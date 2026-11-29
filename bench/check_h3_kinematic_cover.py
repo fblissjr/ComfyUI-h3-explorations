@@ -192,6 +192,56 @@ def check_stitch_pass2_audio_unity() -> None:
         assert err < 1e-4, f"Hann crossfade unity error too large: {err}"
 
 
+def check_pika_and_frozen_cache_options() -> None:
+    import h3_config
+
+    g1p = kc.build_pass1_kinematic_video_graph(
+        ref_images=["job/ref_01.png"],
+        freeze_audio_rel="job/full_voc_32k.wav",
+        prompt="subject_definitions:\n<Subject 1> performer\n",
+        filename_prefix="Video/job/raw/w06_pass1",
+        length=243,
+        use_pika=True,
+    )
+    assert g1p["18"]["class_type"] == "MiniMaxH3LoRABranch"
+    assert g1p["18"]["inputs"]["lora_name"] == h3_config.PIKA_REF2VA_SVD995_LORA
+    assert g1p["119"]["inputs"]["model"] == ["18", 0]
+    assert g1p["86_samp"]["inputs"]["sampler_name"] == h3_config.PIKA_SAMPLER
+    assert g1p["87_sig"]["class_type"] == "ManualSigmas"
+    assert g1p["87_sig"]["inputs"]["sigmas"] == h3_config.PIKA_MANUAL_SIGMAS
+
+    g3p = kc.build_pass3_final_video_graph(
+        ref_images=["job/ref_01.png"],
+        pass2_audio_rel="job/pass2_cover_full.flac",
+        prompt="subject_definitions:\n<Subject 1> performer\n",
+        filename_prefix="Video/job/raw/w02_pass3",
+        length=243,
+        use_pika=True,
+    )
+    assert g3p["18"]["class_type"] == "MiniMaxH3LoRABranch"
+    assert g3p["87_sig"]["class_type"] == "ManualSigmas"
+
+    g2c = kc.build_pass2_ref_audio_2_cover_graph(
+        ref_images=["job/ref_01.png"],
+        ref_audio_1="job/performer_ref.wav",
+        ref_audio_2="job/windows/w00/target_voc_32k.wav",
+        frozen_video_rel=None,
+        frozen_video_latent_rel="job/windows/w00/pass1_video.latent",
+        prompt="subject_definitions:\n<Subject 1> performer\n",
+        filename_prefix="Video/job/raw/w00_pass2",
+        length=243,
+        use_frozen_video_cache=True,
+        cache_precision="fp8",
+        cache_refresh_every=7,
+    )
+    assert g2c["125_fvc"]["class_type"] == "MiniMaxH3FrozenVideoCache"
+    assert g2c["125_fvc"]["inputs"]["model"] == ["123_arr", 0]
+    assert g2c["125_fvc"]["inputs"]["precision"] == "fp8"
+    assert g2c["125_fvc"]["inputs"]["refresh"] is True
+    assert g2c["125_fvc"]["inputs"]["refresh_every"] == 7
+    assert g2c["88_guid"]["inputs"]["model"] == ["125_fvc", 0]
+
+
 def main() -> int:
     for name, fn in (
         ("dual_clock_validation", check_dual_clock_validation),
@@ -202,10 +252,11 @@ def main() -> int:
         ("pass2_ref_audio_2_cover_graph", check_pass2_graph),
         ("pass3_final_video_graph", check_pass3_graph),
         ("stitch_pass2_audio_unity", check_stitch_pass2_audio_unity),
+        ("pika_and_frozen_cache_options", check_pika_and_frozen_cache_options),
     ):
         fn()
         print(f"  ok    {name}")
-    print("\nall 8 kinematic cover checks ok")
+    print("\nall 9 kinematic cover checks ok")
     return 0
 
 

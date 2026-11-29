@@ -384,10 +384,19 @@ class H3AudioRefRouterRuntime:
             return False
         if q.ndim != 4 or k.ndim != 4 or v.ndim != 4:
             return False
-        seq_len = int(q.shape[seq_axis])
-        if int(k.shape[seq_axis]) != seq_len or int(v.shape[seq_axis]) != seq_len:
+        q_len = int(q.shape[seq_axis])
+        kv_len = int(k.shape[seq_axis])
+        if int(v.shape[seq_axis]) != kv_len:
             return False
 
+        live_idx_cpu: torch.Tensor | None = None
+        if q_len != kv_len:
+            cand = options.get("_h3_frozen_cache_live_idx_cpu")
+            if not torch.is_tensor(cand) or cand.ndim != 1 or int(cand.numel()) != q_len:
+                return False
+            live_idx_cpu = cand
+
+        seq_len = kv_len
         blk = _h3layout.block_index(options, seq_len)
         if blk is None:
             return False
@@ -406,6 +415,19 @@ class H3AudioRefRouterRuntime:
         au_spans = tuple((a, b) for a, b, kind in segs if kind == "audio" and b > a)
         if not au_spans:
             return False
+
+        if live_idx_cpu is not None:
+            mapped: list[tuple[int, int]] = []
+            for a, b in au_spans:
+                lo = int(torch.searchsorted(live_idx_cpu, a, side="left"))
+                hi = int(torch.searchsorted(live_idx_cpu, b, side="left"))
+                if hi > lo:
+                    mapped.append((lo, hi))
+            q_au_spans = tuple(mapped)
+            if not q_au_spans:
+                return False
+        else:
+            q_au_spans = au_spans
 
         ref_aud_spans = [(a, b) for a, b, kind in segs if kind == "ref_audio" and b > a]
         if self.melody_source == "cond_audio":
@@ -429,14 +451,14 @@ class H3AudioRefRouterRuntime:
 
         if seq_axis == 1:
             # NHD [B, S, H, D] -> BHND [B, H, S, D]
-            q_aud = _gather_seq(q, au_spans, 1).transpose(1, 2).contiguous()
+            q_aud = _gather_seq(q, q_au_spans, 1).transpose(1, 2).contiguous()
             k_bh = k.transpose(1, 2)
             v_bh = v.transpose(1, 2)
             heads = int(q.shape[2])
             head_dim = int(q.shape[3])
         else:
             # BHND [B, H, S, D]
-            q_aud = _gather_seq(q, au_spans, 2).contiguous()
+            q_aud = _gather_seq(q, q_au_spans, 2).contiguous()
             k_bh = k
             v_bh = v
             heads = int(q.shape[1])
@@ -451,7 +473,7 @@ class H3AudioRefRouterRuntime:
             is_causal=False,
         )
         self._pending_aud_bhnd = aud_out
-        self._pending_au_spans = au_spans
+        self._pending_au_spans = q_au_spans
         self._pending_heads = heads
         self._pending_head_dim = head_dim
         self.stats["blocks_routed"] += 1

@@ -488,8 +488,9 @@ def _base_backbone_and_refs(
     width: int = 1024,
     height: int = 768,
     length: int = 192,
+    use_pika: bool = False,
 ) -> dict[str, Any]:
-    """Pure-Base H3 backbone (`unet_ref2va`, zero Pika) + canonical non-upscaled `<Picture 1..N>` (+ `<Audio>`)."""
+    """H3 `unet_ref2va` backbone (Pure-Base or optional 6-step Pika LoRA) + canonical non-upscaled `<Picture 1..N>` (+ `<Audio>`)."""
     length = validate_dual_clock_length(length)
     if not ref_images:
         raise ValueError("at least one reference image is required")
@@ -499,27 +500,42 @@ def _base_backbone_and_refs(
         "2": {"class_type": "MiniMaxH3EncoderLoader", "inputs": {"encoder_name": h3_config.MODELS["clip"], "device": "default"}},
         "3": {"class_type": "VAELoader", "inputs": {"vae_name": h3_config.MODELS["video_vae"]}},
         "4": {"class_type": "VAELoader", "inputs": {"vae_name": h3_config.MODELS["audio_vae"]}},
-        "119": {"class_type": "MiniMaxH3SigmaShift", "inputs": {"model": ["1", 0], "shift_video": 12.0, "shift_audio": 3.0}},
-        "158": {"class_type": "ModelAttentionBackend", "inputs": {"model": ["119", 0], "attention": "comfy kitchen attention"}},
-        "121": {
-            "class_type": "MiniMaxH3Sol",
+    }
+    shift_in_model: list[Any] = ["1", 0]
+    if use_pika:
+        g["18"] = {
+            "class_type": "MiniMaxH3LoRABranch",
             "inputs": {
-                "model": ["158", 0],
-                "tau": 1.0,
-                "start_percent": 0.2,
+                "model": ["1", 0],
+                "lora_name": h3_config.PIKA_REF2VA_SVD995_LORA,
+                "strength": float(h3_config.PIKA_STRENGTH),
+                "modules": "all",
+                "blocks": "all",
+                "start_percent": 0.0,
                 "end_percent": 1.0,
-                "min_tokens": 12288,
-                "sink_conditioning": "exact_kv_and_all_rows",
-                "verbose": False,
-                "dense_blocks": "49",
-                "quantizer": "rotated",
-                "token_routing": "off",
-                "rows": "per segment",
-                "rows.text_rows": "exact",
-                "rows.reference_rows": "exact",
-                "rows.audio_rows": "exact",
-                "rows.video_reference_rows": "routed",
             },
+        }
+        shift_in_model = ["18", 0]
+    g["119"] = {"class_type": "MiniMaxH3SigmaShift", "inputs": {"model": shift_in_model, "shift_video": 12.0, "shift_audio": 3.0}}
+    g["158"] = {"class_type": "ModelAttentionBackend", "inputs": {"model": ["119", 0], "attention": "comfy kitchen attention"}}
+    g["121"] = {
+        "class_type": "MiniMaxH3Sol",
+        "inputs": {
+            "model": ["158", 0],
+            "tau": 1.0,
+            "start_percent": 0.2,
+            "end_percent": 1.0,
+            "min_tokens": 12288,
+            "sink_conditioning": "exact_kv_and_all_rows",
+            "verbose": False,
+            "dense_blocks": "49",
+            "quantizer": "rotated",
+            "token_routing": "off",
+            "rows": "per segment",
+            "rows.text_rows": "exact",
+            "rows.reference_rows": "exact",
+            "rows.audio_rows": "exact",
+            "rows.video_reference_rows": "routed",
         },
     }
 
@@ -590,8 +606,9 @@ def build_pass1_kinematic_video_graph(
     previous_video_latent_rel: str | None = None,
     save_video_latent_prefix: str | None = None,
     encode_full_track: bool = False,
+    use_pika: bool = False,
 ) -> dict[str, Any]:
-    """Pass 1: Pure Base-28 `MiniMaxH3FreezeAudio` (or chained `MiniMaxH3FreezeAudioWindow`) -> cadence-locked video."""
+    """Pass 1: Pure Base-28 (or optional 6-step Pika) `MiniMaxH3FreezeAudio` / `MiniMaxH3FreezeAudioWindow` -> cadence-locked video."""
     g = _base_backbone_and_refs(
         ref_images=ref_images,
         ref_audio_1=None,
@@ -599,6 +616,7 @@ def build_pass1_kinematic_video_graph(
         width=width,
         height=height,
         length=length,
+        use_pika=use_pika,
     )
     g["5_w1"] = {"class_type": "MiniMaxH3PromptOnReferences", "inputs": {"encoded_references": ["132", 0], "prompt": prompt}}
     g["26_w1"] = {"class_type": "MiniMaxH3Preflight", "inputs": {"conditioning": ["5_w1", 0], "samples": ["132", 1]}}
@@ -657,8 +675,12 @@ def build_pass1_kinematic_video_graph(
         },
     }
     g["85_noise"] = {"class_type": "RandomNoise", "inputs": {"noise_seed": int(seed)}}
-    g["86_samp"] = {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "euler"}}
-    g["87_sig"] = {"class_type": "BasicScheduler", "inputs": {"model": ["122_qr", 0], "scheduler": "simple", "steps": int(steps), "denoise": 1.0}}
+    if use_pika:
+        g["86_samp"] = {"class_type": "KSamplerSelect", "inputs": {"sampler_name": h3_config.PIKA_SAMPLER}}
+        g["87_sig"] = {"class_type": "ManualSigmas", "inputs": {"sigmas": h3_config.PIKA_MANUAL_SIGMAS}}
+    else:
+        g["86_samp"] = {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "euler"}}
+        g["87_sig"] = {"class_type": "BasicScheduler", "inputs": {"model": ["122_qr", 0], "scheduler": "simple", "steps": int(steps), "denoise": 1.0}}
     g["88_guid"] = {"class_type": "BasicGuider", "inputs": {"model": ["122_qr", 0], "conditioning": ["26_w1", 0]}}
     g["89_run"] = {
         "class_type": "SamplerCustomAdvanced",
@@ -723,12 +745,19 @@ def build_pass2_ref_audio_2_cover_graph(
     previous_audio_latent_rel: str | None = None,
     context_audio_steps: int = 65,
     save_audio_latent_prefix: str | None = None,
+    use_frozen_video_cache: bool = False,
+    cache_precision: str = "fp8",
+    cache_refresh_every: int = 0,
 ) -> dict[str, Any]:
     """Pass 2: Pure Base-28 over frozen kinematic video with `<Audio 1>` + `<Audio 2>` `AudioRefRouter` & optional audio tail lock."""
     if use_router and ref_audio_2 is None:
         raise ValueError("ref_audio_2 is required when use_router=True")
     if frozen_video_latent_rel is None and frozen_video_rel is None:
         raise ValueError("either frozen_video_rel or frozen_video_latent_rel is required")
+    if cache_precision not in ("int4", "fp8", "bf16"):
+        raise ValueError(f"cache_precision must be one of ('int4', 'fp8', 'bf16'), got {cache_precision!r}")
+    if int(cache_refresh_every) < 0:
+        raise ValueError(f"cache_refresh_every must be >= 0, got {cache_refresh_every!r}")
 
     g = _base_backbone_and_refs(
         ref_images=ref_images,
@@ -777,6 +806,20 @@ def build_pass2_ref_audio_2_cover_graph(
             },
         }
         model_ref = ["123_arr", 0]
+    if use_frozen_video_cache:
+        ref_every = int(cache_refresh_every)
+        g["125_fvc"] = {
+            "class_type": "MiniMaxH3FrozenVideoCache",
+            "inputs": {
+                "model": model_ref,
+                "precision": str(cache_precision),
+                "refresh": bool(ref_every > 0),
+                "refresh_every": max(1, ref_every) if ref_every > 0 else 2,
+                "verify": False,
+                "halo": 0,
+            },
+        }
+        model_ref = ["125_fvc", 0]
     if observe_x0_prefix is not None:
         g["124_obs"] = {
             "class_type": "MiniMaxH3StepX0Observer",
@@ -831,6 +874,7 @@ def build_pass3_final_video_graph(
     previous_video_latent_rel: str | None = None,
     save_video_latent_prefix: str | None = None,
     encode_full_track: bool = False,
+    use_pika: bool = False,
 ) -> dict[str, Any]:
     """Pass 3: Freeze Pass-2's studio-clean cover audio back into `MiniMaxH3FreezeAudio` / `FreezeAudioWindow` for final video."""
     return build_pass1_kinematic_video_graph(
@@ -848,6 +892,7 @@ def build_pass3_final_video_graph(
         previous_video_latent_rel=previous_video_latent_rel,
         save_video_latent_prefix=save_video_latent_prefix,
         encode_full_track=encode_full_track,
+        use_pika=use_pika,
     )
 
 
@@ -1106,6 +1151,7 @@ def _run_song_mode(args: argparse.Namespace) -> int:
                 previous_video_latent_rel=prev_v_rel,
                 save_video_latent_prefix=str(rel_out_base / "raw" / f"{wname}_pass1_video"),
                 encode_full_track=True,
+                use_pika=bool(args.pass1_pika),
             )
             _preflight_write(f"{wname}_pass1_kinematic", g1)
             if args.dry_run:
@@ -1163,6 +1209,9 @@ def _run_song_mode(args: argparse.Namespace) -> int:
                 previous_audio_latent_rel=prev_a_rel,
                 context_audio_steps=int(plan["context_audio_steps"]),
                 save_audio_latent_prefix=str(rel_out_base / "raw" / f"{wname}_pass2_audio"),
+                use_frozen_video_cache=bool(args.pass2_frozen_cache),
+                cache_precision=str(args.pass2_cache_precision),
+                cache_refresh_every=int(args.pass2_cache_refresh_every),
             )
             _preflight_write(f"{wname}_pass2_cover_audio", g2)
             if args.dry_run:
@@ -1217,6 +1266,7 @@ def _run_song_mode(args: argparse.Namespace) -> int:
                 previous_video_latent_rel=prev_v_rel,
                 save_video_latent_prefix=str(rel_out_base / "raw" / f"{wname}_pass3_video"),
                 encode_full_track=True,
+                use_pika=bool(args.pass3_pika),
             )
             _preflight_write(f"{wname}_pass3_final_video", g3)
             if args.dry_run:
@@ -1276,6 +1326,11 @@ def main() -> int:
     parser.add_argument("--melody-gain-early", type=float, default=3.0)
     parser.add_argument("--timbre-gain-early", type=float, default=0.25)
     parser.add_argument("--timbre-gain-late", type=float, default=2.5)
+    parser.add_argument("--pass1-pika", action="store_true", help="Use 6-step Pika Ref2VA LoRA (lcm + PIKA_MANUAL_SIGMAS) for Pass 1 kinematic driver")
+    parser.add_argument("--pass3-pika", action="store_true", help="Use 6-step Pika Ref2VA LoRA (lcm + PIKA_MANUAL_SIGMAS) for Pass 3 final video")
+    parser.add_argument("--pass2-frozen-cache", action="store_true", help="Attach MiniMaxH3FrozenVideoCache after AudioRefRouter on Pass 2")
+    parser.add_argument("--pass2-cache-precision", choices=["int4", "fp8", "bf16"], default="fp8", help="RAM codec for Pass 2 MiniMaxH3FrozenVideoCache")
+    parser.add_argument("--pass2-cache-refresh-every", type=int, default=0, help="Optional extra refresh cadence for Pass 2 cache (0 = rebuild only on layout change)")
     parser.add_argument("--url", default=DEFAULT_URL)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--skip-existing", action="store_true")
@@ -1323,6 +1378,7 @@ def main() -> int:
         length=length,
         steps=args.steps,
         seed=args.seed,
+        use_pika=bool(args.pass1_pika),
     )
     g2 = build_pass2_ref_audio_2_cover_graph(
         ref_images=args.ref_images,
@@ -1342,6 +1398,9 @@ def main() -> int:
         melody_gain_early=args.melody_gain_early,
         timbre_gain_early=args.timbre_gain_early,
         timbre_gain_late=args.timbre_gain_late,
+        use_frozen_video_cache=bool(args.pass2_frozen_cache),
+        cache_precision=str(args.pass2_cache_precision),
+        cache_refresh_every=int(args.pass2_cache_refresh_every),
     )
     g3 = build_pass3_final_video_graph(
         ref_images=args.ref_images,
@@ -1353,6 +1412,7 @@ def main() -> int:
         length=length,
         steps=args.steps,
         seed=args.seed,
+        use_pika=bool(args.pass3_pika),
     )
 
     for label, g in (("pass1_kinematic", g1), ("pass2_cover_audio", g2), ("pass3_final_video", g3)):

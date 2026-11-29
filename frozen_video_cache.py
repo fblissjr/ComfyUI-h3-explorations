@@ -426,6 +426,7 @@ class _State:
         self.rows = None                    # this call's `_Rows`
         self.live = None                    # the rows this pass computes: `rows.live`, or less for verify's text line
         self.live_idx = None
+        self.live_idx_cpu = None
         self.live_segs = None
         self.stages = None                  # seconds by stage of a cached pass, while verify times one
         self.counts = {"build": 0, "cached": 0, "stock": 0}
@@ -545,9 +546,11 @@ def _cached_block(state, i, args):
     # override was removed here, the call fell to core's default, torch's
     # SDPA, and a cached step cost more than a stock one
     # (`bench/results/2026-10-07_frozen_cache_rectangle_kernel.md`).
+    attn_opts = dict(args["transformer_options"])
+    attn_opts["_h3_frozen_cache_live_idx_cpu"] = state.live_idx_cpu
     out = optimized_attention(q, k, v, attn.heads, preferred_attention=attn.comfy_attention,
                               mask=None, skip_reshape=True,
-                              transformer_options=args["transformer_options"])
+                              transformer_options=attn_opts)
     _lap(state, "attention", x.device)
     xl = mm_h3._mod_gate(xl, gate_msa, attn.out_proj(out.squeeze(0)), segs)
     h = mm_h3._mod_scale_shift(blk.norm2(xl), shift_mlp, scale_mlp, segs)
@@ -576,9 +579,10 @@ def _first_block(state, args):
     """Per-call setup that needs the block arguments: live rows and their segments."""
     rows = args["img"].shape[0]
     device = args["img"].device
-    idx = segs = None
+    idx = idx_cpu = segs = None
     if state.live.numel() == rows:
-        idx = state.live.nonzero().flatten().to(device)
+        idx_cpu = state.live.nonzero().flatten()
+        idx = idx_cpu.to(device)
         segs = _live_segments(args["mod_segments"], idx)
     if segs is None or (state.mode == "cached" and state.slot.h[0][0].shape[0] != rows):
         state.warn_once("segments", "the packed layout does not match what this "
@@ -588,6 +592,7 @@ def _first_block(state, args):
         state.mode = "off"
         return
     state.live_idx = idx
+    state.live_idx_cpu = idx_cpu
     state.live_segs = segs
 
 
@@ -856,6 +861,7 @@ def _make_diffusion_wrapper(state):
             state.mode = "off"
             state.slot = None
             state.rows = state.live = None
+            state.live_idx = state.live_idx_cpu = None
             state.stages = None
     return wrapper
 
