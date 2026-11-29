@@ -70,8 +70,21 @@ Before Round 3, 8 `141f` (`5.875 s`) matched-seed Pure-Base arms tested gradient
 
 ---
 
-## 4. Next Tuning & Scaling Steps
+## 4. `192f` Pass 3, `243f` (`10.125 s`) Full 3-Pass Verification, & Full-Song Chaining
 
+### `192f` Pass 3 & `243f` (`10.125 s`, `15.000 s` Ref2VA Audio Budget) Results
+Scaling to `243f` (`10.125 s`, trimming `<Audio 1>` to `4.875 s` = `156,000` samples @ `32 kHz` so `<Audio 1> + <Audio 2> == 15.000 s` exact per `coderef/MiniMax-H3/README.md:85`) completed cleanly across all 3 passes on Pure Base-28 (`1024x768`, `~60.7k` packed tokens):
+
+| Clip / Stage | Runtime | Mix RMS | Voc − Mix | Peak / Crest | HF Cliff | `L/R` (full / voc) | Bands `<120 / 120–300 / 300–1k / 1–3k` | Ear & Visual Verdict |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **`192f` Pass 3 (`pass3_final_video.mp4`)** | — | — | — | — | — | — | — | **Owner-approved:** medium-to-close-up live stage cut with frame-accurate lip sync and acoustic guitar strumming locked to `r3_arm1`'s lossless `.flac`. |
+| **`243f` Pass 2 (`pass2_cover_audio.flac`)** | `465.1 s` | `-18.36 dB` | **`-2.81 dB`** | `-0.53 / 15.96` | **`7.7 kHz`** | **`0.696 / 0.669`** | `-10.7 / -4.1 / -4.1 / -9.9` | **Even cleaner than `192f` (main + peer ear-verified on full mix + isolated vocal stem):** close-mic solo acoustic guitar + unmistakable raw Performer B vocal, zero clipping, zero female bleed, full closing phrase landing cleanly on a resonant chord sustain. |
+| **`243f` Pass 3 (`pass3_final_video.mp4`)** | `453.1 s` | — | — | — | — | — | — | **Verified:** tight lip sync and strum motion across medium stage shot and close-up vocal mic framing through the final sustained note. |
+
+### Song-Agnostic Multi-Window Chaining Extension (`audio_refine.py` + `bench/h3_kinematic_cover.py`)
 1. **Retired `flow_chef.py` / `MiniMaxH3FlowChef` cleanly:** Reverted `nodes.py` and `bench/node_id_manifest.json` back to `73` registered nodes and removed the uncommitted BigVGAN-backprop prototype after `r3_arm2`'s falsification (`hf_cliff = 2.5 kHz`).
-2. **Scale to `243f` (`10.125 s`) + Pass 3 (`Audio → Video`):** Run [`bench/h3_kinematic_cover.py`](../h3_kinematic_cover.py) on `243f` so full closing phrases land cleanly on a rest, and freeze Pass 2's winning `.flac` back into `MiniMaxH3FreezeAudio` for the final lip- and strum-locked music video. Note upstream `Ref2VA` caps total reference audio across all `<Audio N>` clips at **`<= 15.0 s`** (`coderef/MiniMax-H3/README.md:85`), so at `243f` (`10.125 s` `<Audio 2>`), trim `<Audio 1>` to `4.875 s` (`156,000` samples @ `32 kHz`, `rem800 = 0`) to stay strictly at `15.000 s` total.
-3. **Optional timbre dials on `r3_arm1`:** Sweep `split_block` (`34 / 36 / 38`), `melody_end_percent` (`0.36 / 0.42 / 0.48`), and `melody_clean_level` (`0.75 / 0.88 / 1.0`), or add per-head `V_ref_audio_2` AdaIN timbre-centering onto `<Audio 1>` in `audio_ref_router.py`.
+2. **Lossless Latent-Tail Audio Chaining (`MiniMaxH3AudioRefineMask`, [`audio_refine.py`](../../audio_refine.py), [`bench/check_audio_refine.py`](../check_audio_refine.py)):** Appended two optional inputs (`previous_audio`, `context_audio_steps=65`) at the end of `MiniMaxH3AudioRefineMask` (preserving 100% schema/widget stability). ComfyUI core (`comfy/ldm/minimax/model.py:766-775`) natively supports per-step temporal `audio_denoise_mask`; copying `prev_audio[..., -65:]` directly in latent space (`SaveLatent` / `LoadLatent`, `scale_factor=1.0`, zero Audio VAE round-trip) and locking all `65` overlap steps (`39f = 1.625 s`) flat at `0.0` (keeping the seam edge bit-identical) allows Pass 2 to chain seamlessly across full-length songs.
+3. **Full-Song CLI (`--mode song` in [`bench/h3_kinematic_cover.py`](../h3_kinematic_cover.py), `8/8` checks PASS in [`bench/check_h3_kinematic_cover.py`](../check_h3_kinematic_cover.py)):**
+   - Separates the entire source track **once** via `MelBand-RoFormer` (`44.1 kHz` float32, `0.0 st`), resamples **once** via `soxr`, supports generic `--segments` (`start:end`, `gap=sec`, `tail=sec`), applies **one** global active-vocal scalar RMS gain (`max_gain_db=12.0` cap — preventing bleed amplification on silent/instrumental windows), and auto-disables `<Audio 2>` routing (`use_router=False`) on instrumental-only windows (`voc_active_frac < 0.08`).
+   - Chains Pass 1 and Pass 3 via `MiniMaxH3EncodeTrack` + `MiniMaxH3FreezeAudioWindow(context_frames=39)` + lossless `SaveLatent`/`LoadLatent`, stitches Pass 2 windows via a `200 ms` equal-amplitude Hann crossfade centered inside the `1.625 s` bit-identical overlap (`stitch_pass2_audio`), and trims/muxes Pass 3 (`stitch_pass3_video`, `256k` AAC, `bt709`).
+   - Supports `--windows 0 1` (for 2-window seam proofs before long runs), `--only-window K`, and `--skip-existing` per-window resumability.

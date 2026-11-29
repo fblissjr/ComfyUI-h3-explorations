@@ -162,7 +162,9 @@
     "inputs": [
       "latent",
       "video_mask",
-      "audio_mask"
+      "audio_mask",
+      "previous_audio",
+      "context_audio_steps"
     ],
     "node_id": "MiniMaxH3AudioRefineMask",
     "outputs": [

@@ -8,7 +8,7 @@ this file is only a way to find a script by what it says it does.
 
 | group | scripts |
 |---|---|
-| [`check_*`](#check) | 195 |
+| [`check_*`](#check) | 196 |
 | [`measure_*`](#measure) | 33 |
 | [`analyze_*`](#analyze) | 13 |
 | [`grade_*`](#grade) | 10 |
@@ -25,6 +25,7 @@ this file is only a way to find a script by what it says it does.
 | [`check_attention_defaults.py`](check_attention_defaults.py) | Check every shipped graph carries the attention configuration `h3_config` declares. |
 | [`check_audio_audit_sheet.py`](check_audio_audit_sheet.py) | Offline CPU unit tests for `bench/audio_audit_sheet.py`. |
 | [`check_audio_freeze.py`](check_audio_freeze.py) | The audio-freeze node's contract, and the two ways a graph can silently unfreeze. |
+| [`check_audio_refine.py`](check_audio_refine.py) | Offline unit tests for `MiniMaxH3AudioRefineMask` (including lossless audio tail chaining). |
 | [`check_auto_edit_prompt.py`](check_auto_edit_prompt.py) | Offline checks for heylook-driven auto-edit guidance (`auto_edit_prompt.py` + `heylook_client.py`). |
 | [`check_bench_matches_shipped.py`](check_bench_matches_shipped.py) | Check the e2e bench measures the configuration the graphs actually ship. |
 | [`check_body_pose.py`](check_body_pose.py) | Hold `body_pose.py` to Meta's SAM 3D Body code: the crop bit for bit, the bodies within Meta's own precision, and no ComfyUI SAM node. |
@@ -85,7 +86,7 @@ this file is only a way to find a script by what it says it does.
 | [`check_h3_env.py`](check_h3_env.py) | That this machine's locations stay out of git: `h3.env`, `h3.env.example`, `workflows/h3_env.py` and `bench/write_h3_env.py`. |
 | [`check_h3_image.py`](check_h3_image.py) | MiniMax-H3-Image: the release-to-ComfyUI layout, the size rule and the shipped graphs' chain. |
 | [`check_h3_image_vae_convert.py`](check_h3_image_vae_convert.py) | That bench/convert_h3_image_vae_from_diffusers.py writes a diffusers MiniMax-H3-Image VAE in core's layout. |
-| [`check_h3_kinematic_cover.py`](check_h3_kinematic_cover.py) | Offline CPU checks for `bench/h3_kinematic_cover.py` (3-pass Pure-Base H3 cover builder). |
+| [`check_h3_kinematic_cover.py`](check_h3_kinematic_cover.py) | Offline CPU checks for `bench/h3_kinematic_cover.py` (single & chained full-song Pure-Base H3 cover builder). |
 | [`check_h3_stem_sep.py`](check_h3_stem_sep.py) | Deterministic verification suite for `bench/h3_stem_sep.py`. |
 | [`check_head_reference.py`](check_head_reference.py) | `bench/head_reference.py` against a face whose every line is known by construction, read from the files it wrote. |
 | [`check_head_tube_parts.py`](check_head_tube_parts.py) | Check head_tube_parts: SAM 3.1 head tube gating, temporal seg smoothing, and 39-point face cross-check. |

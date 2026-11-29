@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
-"""Offline CPU checks for `bench/h3_kinematic_cover.py` (3-pass Pure-Base H3 cover builder)."""
+"""Offline CPU checks for `bench/h3_kinematic_cover.py` (single & chained full-song Pure-Base H3 cover builder)."""
 
 from __future__ import annotations
 
+import math
 import sys
+import tempfile
 from pathlib import Path
+
+import numpy as np
+from scipy.io import wavfile
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
@@ -22,6 +27,26 @@ def check_dual_clock_validation() -> None:
             pass
         else:
             raise AssertionError(f"expected ValueError for off-grid length {bad_len}")
+    assert kc.validate_context_frames(243, 39) == 39
+    assert kc.context_frames_to_audio_steps(39) == 65
+    assert kc.context_frames_to_audio_steps(90) == 150
+
+
+def check_scalar_rms_norm_gain_cap() -> None:
+    # Quiet -60 dBFS bleed must be capped at +12 dB (never boosted to -17 dBFS / 0.95 peak!)
+    quiet = np.full((32000, 2), 1e-3, dtype=np.float32)
+    out = kc._scalar_rms_norm(quiet, target_rms_db=-17.0, peak_cap=0.95, max_gain_db=12.0)
+    expected = 1e-3 * (10.0 ** (12.0 / 20.0))
+    assert abs(float(np.max(np.abs(out))) - expected) < 1e-5, (float(np.max(np.abs(out))), expected)
+
+
+def check_parse_segment_spec() -> None:
+    segs = kc.parse_segment_spec("8.50:74.00,gap=2.50,99.25:126.10,tail=1.65")
+    assert len(segs) == 4
+    assert segs[0]["kind"] == "slice" and math.isclose(segs[0]["duration_s"], 65.5)
+    assert segs[1]["kind"] == "gap" and math.isclose(segs[1]["duration_s"], 2.5)
+    assert segs[2]["kind"] == "slice" and math.isclose(segs[2]["duration_s"], 26.85)
+    assert segs[3]["kind"] == "tail" and math.isclose(segs[3]["duration_s"], 1.65)
 
 
 def check_pass1_graph() -> None:
@@ -43,6 +68,28 @@ def check_pass1_graph() -> None:
     assert g["82_frz"]["inputs"]["level"] == "clip_guard"
     assert g["82_frz"]["inputs"]["audio_mask"] == 0.0
     assert g["122_qr"]["inputs"]["section_split"] == "soundscape_to_audio"
+
+
+def check_chained_pass1_and_pass3_graphs() -> None:
+    g = kc.build_pass1_kinematic_video_graph(
+        ref_images=["job/ref_01.png", "job/ref_02.png"],
+        freeze_audio_rel="job/full_voc_32k.wav",
+        prompt="subject_definitions:\n<Subject 1> performer\n",
+        filename_prefix="Video/job/raw/w01_pass1",
+        length=243,
+        start_seconds=8.5,
+        context_frames=39,
+        previous_video_latent_rel="job/windows/w00/pass1_video.latent",
+        save_video_latent_prefix="Video/job/raw/w01_pass1_video",
+        encode_full_track=True,
+    )
+    assert g["81_trk"]["class_type"] == "MiniMaxH3EncodeTrack"
+    assert g["82_frz"]["class_type"] == "MiniMaxH3FreezeAudioWindow"
+    assert g["82_frz"]["inputs"]["context_frames"] == 39
+    assert g["82_frz"]["inputs"]["start_seconds"] == 8.5
+    assert g["82_frz"]["inputs"]["previous"] == ["72_prevav", 0]
+    assert g["70_prevv"]["class_type"] == "LoadLatent"
+    assert g["93_savev"]["class_type"] == "SaveLatent"
 
 
 def check_pass2_graph() -> None:
@@ -71,7 +118,27 @@ def check_pass2_graph() -> None:
     assert g["95_dec"]["class_type"] == "MiniMaxH3DecodeAudio"
     assert g["95_dec"]["inputs"]["level"] == "clip_guard"
 
-    # Unguided kinematic control (use_router=False)
+    # Chained Pass 2 with lossless video latent + previous audio tail lock + SaveLatent
+    gc = kc.build_pass2_ref_audio_2_cover_graph(
+        ref_images=["job/ref_01.png", "job/ref_02.png"],
+        ref_audio_1="job/performer_ref.wav",
+        ref_audio_2="job/windows/w01/target_voc_32k.wav",
+        frozen_video_rel=None,
+        frozen_video_latent_rel="job/windows/w01/pass1_video.latent",
+        previous_audio_latent_rel="job/windows/w00/pass2_audio.latent",
+        context_audio_steps=65,
+        save_audio_latent_prefix="Video/job/raw/w01_pass2_audio",
+        prompt="subject_definitions:\n<Subject 1> performer\n",
+        filename_prefix="Video/job/raw/w01_pass2",
+        length=243,
+    )
+    assert "70_vid" not in gc and gc["72_vlat"]["class_type"] == "LoadLatent"
+    assert gc["76_preva"]["class_type"] == "LoadLatent"
+    assert gc["75_refmask"]["inputs"]["previous_audio"] == ["76_preva", 0]
+    assert gc["75_refmask"]["inputs"]["context_audio_steps"] == 65
+    assert gc["97_savea"]["class_type"] == "SaveLatent"
+
+    # Unguided / instrumental-only window (use_router=False)
     g0 = kc.build_pass2_ref_audio_2_cover_graph(
         ref_images=["job/ref_01.png"],
         ref_audio_1="job/performer_ref.wav",
@@ -102,16 +169,43 @@ def check_pass3_graph() -> None:
     assert g["132"]["inputs"]["length"] == 243
 
 
+def check_stitch_pass2_audio_unity() -> None:
+    # Equal-amplitude Hann crossfade on two overlapping slices of a pure sine must reproduce the sine to <1e-4
+    sr = kc.AUDIO_SR
+    win_samps = int(round((243 / 24.0) * sr))
+    stride_samps = int(round((204 / 24.0) * sr))
+    total = win_samps + stride_samps
+    t = np.arange(total, dtype=np.float64) / sr
+    sine = np.stack([0.5 * np.sin(2.0 * math.pi * 220.0 * t), 0.4 * np.cos(2.0 * math.pi * 330.0 * t)], axis=1).astype(np.float32)
+
+    with tempfile.TemporaryDirectory() as td:
+        td_p = Path(td)
+        p0, p1, pout = td_p / "w0.wav", td_p / "w1.wav", td_p / "out.flac"
+        wavfile.write(str(p0), sr, sine[:win_samps])
+        wavfile.write(str(p1), sr, sine[stride_samps : stride_samps + win_samps])
+        meta = kc.stitch_pass2_audio([p0, p1], pout, context_frames=39, xfade_ms=200.0)
+        assert meta["samples_32k"] == total
+        assert meta["rem800"] == 0
+        assert meta["seams"][0]["overlap_corr"] > 0.9999
+        got = kc._read_audio_32k_f32(pout)
+        err = float(np.max(np.abs(got - sine)))
+        assert err < 1e-4, f"Hann crossfade unity error too large: {err}"
+
+
 def main() -> int:
     for name, fn in (
         ("dual_clock_validation", check_dual_clock_validation),
+        ("scalar_rms_norm_gain_cap", check_scalar_rms_norm_gain_cap),
+        ("parse_segment_spec", check_parse_segment_spec),
         ("pass1_kinematic_video_graph", check_pass1_graph),
+        ("chained_pass1_and_pass3_graphs", check_chained_pass1_and_pass3_graphs),
         ("pass2_ref_audio_2_cover_graph", check_pass2_graph),
         ("pass3_final_video_graph", check_pass3_graph),
+        ("stitch_pass2_audio_unity", check_stitch_pass2_audio_unity),
     ):
         fn()
         print(f"  ok    {name}")
-    print("\nall 4 kinematic cover checks ok")
+    print("\nall 8 kinematic cover checks ok")
     return 0
 
 
