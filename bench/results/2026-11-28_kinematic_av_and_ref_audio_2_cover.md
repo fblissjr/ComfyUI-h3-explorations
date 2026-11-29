@@ -36,12 +36,18 @@
 
 ## 2. Round 3 Observed Results (`192f = 8.00 s`, `1024x768`, `seed = 910427311`)
 
-| Stage / Arm | Runtime | Mechanism | Ear Verdict (Direct Listening) |
-| :--- | :---: | :--- | :--- |
-| **Pass 1 (`kinematic`)** | `351.1 s` | Pure Base-28 `FreezeAudio` on `0.0 st` clean vocal stem | Clean cadence-locked stage video for Pass 2. |
-| **`r3_arm0` (Unguided Kinematic Control)** | `333.1 s` | `denoise=1.0`, `<Audio 1>` only, frozen Pass-1 video, `MiniMaxH3StepX0Observer(save_audio=True)` | **Direct proof of Bidirectional AV Coupling:** with zero audio guidance (`eta = 0`), freezing the vocal-driven Kinematic video broke the slow-ballad tempo trap and locked every syllable onset (`0.4 s` downbeat + bouncy phrasing) in studio-clean live acoustic acoustics, using Performer B's own grunge melody. |
-| **`r3_arm1` (`AudioRefRouter`, `ref_audio_2`, `split_block=38`)** | `330.1 s` | Native dual-`<Audio>` router (`melody_end_percent=0.48`), frozen Pass-1 video, zero BigVGAN backprop | **Owner + agent ear-verified best cover audio to date:** studio-clean unplugged acoustic guitar + real human voice following `Source Song A`'s actual melody, chord progression, and bouncy phrasing with zero tin-can, buzz, or gating. Vocal tone is slightly brighter/lighter than `r3_arm0` (tuning target below). |
-| **`r3_arm2` (Early-Stop `FlowChef`, `steps=40`)** | *in progress* | `eta=0.075, sigma_stop=0.50, w_onset=w_env=0, voc_chroma_weight=1.0` | Pending completion of active GPU run + vocal-stem `audio_audit_sheet.py` + Tweedie `x0_a` decodes. |
+| Stage / Arm | Runtime | Mix RMS | Voc − Mix | Peak / Crest | HF Cliff | `L/R` (full / voc) | Bands `<120 / 120–300 / 300–1k / 1–3k` | Ear Verdict (Full Mix + Isolated Vocal Stem) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **Pass 1 (`kinematic`)** | `351.1 s` | — | — | — | — | — | — | Clean cadence-locked stage video driven by `0.0 st` clean vocal stem. |
+| **`r3_arm0` (Unguided Kinematic Control)** | `333.1 s` | `-18.08 dB` | `-3.70 dB` | `-1.80 / 14.58` | `8.3 kHz` | `0.708 / 0.661` | `-9.5 / -3.7 / -4.5 / -11.9` | **Proof of Bidirectional AV Coupling:** at `eta = 0`, frozen vocal-driven video broke the slow tempo trap and locked every syllable onset in studio-clean live acoustics, using Performer B's own bluesy melody. |
+| **`r3_arm1` (`AudioRefRouter`, `ref_audio_2`, `split_block=38`)** | `330.1 s` | `-16.48 dB` | **`-2.08 dB`** | `-0.01 / 16.45` | **`9.3 kHz`** | `0.582 / 0.557` | `-10.4 / -6.5 / -3.4 / -7.8` | **CLEAR WINNER (owner + agent ear-verified):** studio-clean acoustic guitar + unmistakable raw, raspy Performer B vocal on the isolated stem (zero clipping, zero female bleed, zero vocoder artifact, zero EDM bleed), nailing `Source Song A`'s melody, chord progression, and bouncy hook. |
+| **`r3_arm2` (Early-Stop `FlowChef`, `steps=40`)** | `444.2 s` | `-12.34 dB` | `-3.17 dB` | `-0.38 / 12.06` | **`2.5 kHz`** | `0.742 / 0.593` | `-8.7 / -0.8 / -15.0 / -23.8` | **Definitive falsification of BigVGAN backprop:** even with Kinematic video, zero EDM `w_onset`/`w_env`, and 10 unguided tail steps (`σ_stop = 0.50`), BigVGAN backprop collapsed `hf_cliff` to `2.5 kHz` (`120–300 Hz` mud boom `-0.8 dB`, `1–3 kHz` crushed `-23.8 dB`), producing a muffled, hollow underwater vocal. |
+
+### `MiniMaxH3StepX0Observer` Tweedie `x0_a` Trajectory (`r3_arm0`, `audio_scale = 4.0`)
+Decoding saved audio `x0` predictions (`latent_tensor / 4.0`) at `step 10 (σ_a = 0.844)`, `step 14 (σ_a = 0.750)`, `step 18 (σ_a = 0.626)`, `step 21 (σ_a = 0.500)`, and `step 23 (σ_a = 0.395)` showed:
+- **By `step 10 (σ_a = 0.844)`**, Pure Base-28 has already locked the entire melody, lyrics, chord progression, and phrasing (soft reverb texture only).
+- **By `step 14 (σ_a = 0.750)`** — right where `r3_arm1`'s `melody_end_percent = 0.48` (`σ_a ≈ 0.765`) drops `<Audio 2>` from `PackedLayout` — melody/chords are locked and the remaining 52% of steps render 100% unguided on `<Audio 1>`'s clean manifold.
+- **By `step 21 (σ_a = 0.500)`**, the track is already ~95% studio-clean acoustic guitar + raspy voice.
 
 ---
 
