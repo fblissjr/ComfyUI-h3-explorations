@@ -21,6 +21,7 @@ Read the PR's motive before treating a moved default as the vendor's word.
 
 ## Deep pages in this wiki
 
+- [`../../core/h3_audio_architecture.md`](../../core/h3_audio_architecture.md): `H3-AudioVAE`, dual-shift scheduler, MM-RoPE stereo, `audio_cond_noise_aug`, and `VDN-H3`.
 - [`../../research/sglang_h3_pipeline.md`](../../research/sglang_h3_pipeline.md): what it does, stage by stage.
 - [`../../research/sglang_comparison.md`](../../research/sglang_comparison.md): what it does that we do not. Reads one
   to eleven, plus the owner's 2026-09-11 adopt-upstream decision.

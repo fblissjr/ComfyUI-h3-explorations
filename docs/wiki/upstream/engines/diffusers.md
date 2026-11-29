@@ -18,6 +18,7 @@ release's Hugging Face layout follows it. Where it disagrees with sglang or vllm
 
 ## Deep pages in this wiki
 
+- [`../../core/h3_audio_architecture.md`](../../core/h3_audio_architecture.md): `MiniMaxH3Scheduler` (`12.0`/`3.0` shift), `AutoencoderKLMiniMaxH3Audio`, and `MiniMaxMusic3Vocoder` comparison.
 - [`../../image/p_h3_image.md`](../../image/p_h3_image.md): the P-H3-Image contract, read at `c55ec279`.
 - [`../../image/h3_image.md`](../../image/h3_image.md): MiniMax-H3-Image.
 - `../../references.md`, "Pika H3 Flex".
