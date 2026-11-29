@@ -74,6 +74,7 @@ For active nodes and recipes, start at [`../steering.md`](../steering.md) and [`
 | [`postmortems/2026-10-15_span_fun-kitchen-and-whole-shot.md`](postmortems/2026-10-15_span_fun-kitchen-and-whole-shot.md) | Postmortem: whole-shot vs. split-shot boundary seams |
 | [`postmortems/2026-10-18_24fps_joined_cut.md`](postmortems/2026-10-18_24fps_joined_cut.md) | Why the joined cut was `23.976 fps` and why H3 requires exact `24.0 fps` |
 | [`postmortems/2026-10-18_mom_kitchen_flicker.md`](postmortems/2026-10-18_mom_kitchen_flicker.md) | Why `second_hfp_0604h` fixed the second subject's kitchen flicker (`604–1009`) |
+| [`postmortems/2026-11-28_span_music-cover-audio-2026-11-27-28.md`](postmortems/2026-11-28_span_music-cover-audio-2026-11-27-28.md) | Postmortem (`2026-11-27..28`): cover-song audio compression whiplash, ComfyUI core & `ffmpeg` bugs fixed, `YIN`/`timbre_sim_b` & BigVGAN backprop falsifications, and the native 3-pass AV + `ref_audio_2` resolution |
 
 ## Sparse Attention & VSA (`sparse/`, `vsa/`)
 
