@@ -330,6 +330,10 @@ def plan_project(
     else:
         selected = list(range(n_win))
 
+    eval_windows = list(range(max(selected) + 1)) if selected else []
+    selected_set = set(selected)
+    is_contiguous_prefix = bool(selected) and selected == list(range(len(selected)))
+
     nodes: list[NodeSpec] = []
     node_status: dict[str, str] = {}
     upstream_outputs: dict[str, dict[str, tuple[int, int, str]]] = {}
@@ -470,73 +474,78 @@ def plan_project(
         node_status[node_id] = st
         return spec
 
-    # Pass 1
+    # Pass 1 (evaluate full prefix so w{wi-1} standing outputs resolve for non-0-based --windows)
     if max_stage_idx >= 1:
-        for wi in selected:
+        for wi in eval_windows:
             deps = ("prepare",) if wi == 0 else ("prepare", f"w{wi - 1:02d}:pass1")
-            nodes.append(
-                _eval_node(
-                    f"w{wi:02d}:pass1",
-                    "pass1",
-                    wi,
-                    deps,
-                    str(project["pass1_backend"]),
-                    effective_seed(con, project, wi, "pass1"),
-                    ctx["prompts"].get((wi, "pass1")),
-                    needs_prompt=True,
-                )
+            spec = _eval_node(
+                f"w{wi:02d}:pass1",
+                "pass1",
+                wi,
+                deps,
+                str(project["pass1_backend"]),
+                effective_seed(con, project, wi, "pass1"),
+                ctx["prompts"].get((wi, "pass1")),
+                needs_prompt=True,
             )
+            if wi in selected_set:
+                nodes.append(spec)
 
     # Pass 2
     if max_stage_idx >= 2:
-        for wi in selected:
+        for wi in eval_windows:
             deps = (f"w{wi:02d}:pass1",) if wi == 0 else (f"w{wi:02d}:pass1", f"w{wi - 1:02d}:pass2")
-            nodes.append(
-                _eval_node(
-                    f"w{wi:02d}:pass2",
-                    "pass2",
-                    wi,
-                    deps,
-                    str(project["pass2_backend"]),
-                    effective_seed(con, project, wi, "pass2"),
-                    ctx["prompts"].get((wi, "pass2")),
-                    needs_prompt=True,
-                )
+            spec = _eval_node(
+                f"w{wi:02d}:pass2",
+                "pass2",
+                wi,
+                deps,
+                str(project["pass2_backend"]),
+                effective_seed(con, project, wi, "pass2"),
+                ctx["prompts"].get((wi, "pass2")),
+                needs_prompt=True,
             )
+            if wi in selected_set:
+                nodes.append(spec)
 
-    # Stitch Pass 2
-    if max_stage_idx >= 3 and selected:
+    # Stitch Pass 2 (only when selected windows form a contiguous prefix starting at 0)
+    if max_stage_idx >= 3 and is_contiguous_prefix:
         deps = tuple(f"w{wi:02d}:pass2" for wi in selected)
         nodes.append(
             _eval_node("stitch_pass2", "stitch_pass2", None, deps, "hann_200ms", None, None, needs_prompt=False)
         )
+    elif max_stage_idx >= 4 and selected and not is_contiguous_prefix:
+        st2 = _standing_run(con, int(project["id"]), "stitch_pass2", None)
+        if st2 is not None:
+            upstream_outputs["stitch_pass2"] = _run_outputs_map(con, int(st2["id"]))
+            node_status["stitch_pass2"] = "done"
 
     # Pass 3
     if max_stage_idx >= 4:
-        for wi in selected:
+        for wi in eval_windows:
             deps = ("stitch_pass2",) if wi == 0 else ("stitch_pass2", f"w{wi - 1:02d}:pass3")
-            nodes.append(
-                _eval_node(
-                    f"w{wi:02d}:pass3",
-                    "pass3",
-                    wi,
-                    deps,
-                    str(project["pass3_backend"]),
-                    effective_seed(con, project, wi, "pass3"),
-                    ctx["prompts"].get((wi, "pass3")),
-                    needs_prompt=True,
-                )
+            spec = _eval_node(
+                f"w{wi:02d}:pass3",
+                "pass3",
+                wi,
+                deps,
+                str(project["pass3_backend"]),
+                effective_seed(con, project, wi, "pass3"),
+                ctx["prompts"].get((wi, "pass3")),
+                needs_prompt=True,
             )
+            if wi in selected_set:
+                nodes.append(spec)
 
     # Stitch Pass 3
-    if max_stage_idx >= 5 and selected:
+    if max_stage_idx >= 5 and is_contiguous_prefix:
         deps = ("stitch_pass2", *(f"w{wi:02d}:pass3" for wi in selected))
         nodes.append(
             _eval_node("stitch_pass3", "stitch_pass3", None, deps, "bt709_concat", None, None, needs_prompt=False)
         )
 
     # Stage 4: Audit
-    if max_stage_idx >= 6 and selected:
+    if max_stage_idx >= 6 and is_contiguous_prefix:
         nodes.append(
             _eval_node("audit", "audit", None, ("stitch_pass2",), "audio_audit_sheet", None, None, needs_prompt=False)
         )

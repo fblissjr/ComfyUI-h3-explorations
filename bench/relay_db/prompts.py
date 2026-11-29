@@ -237,9 +237,15 @@ def compile_window_prompts(
                     f"<|lyrics_start|><d>[English] {shot1_lyrics}</d><|lyrics_end|>"
                 )
             else:
-                s1_chunks.append(
-                    "<Subject 1> keeps lips comfortably closed while holding steady accompaniment."
-                )
+                if is_p2:
+                    s1_chunks.append(
+                        "<Subject 1> holds steady phrasing matching <Audio 1> and the melodic contour of <Audio 2> "
+                        "while keeping accompaniment locked in tempo."
+                    )
+                else:
+                    s1_chunks.append(
+                        "<Subject 1> keeps lips comfortably closed while holding steady accompaniment."
+                    )
             if bridge_slot == "shot1_mid":
                 s1_chunks.append(_BRIDGE_PROSE["shot1_mid"])
             s1_chunks.append("Natural jaw articulation, breath cadence, and expression track every syllable cleanly.")
@@ -299,6 +305,7 @@ def upsert_prompts(
     window_prompts: list[dict[str, Any]],
     *,
     note: str = "",
+    commit: bool = True,
 ) -> dict[str, int]:
     """Append new `prompt_rev` rows only when `sha256(body)` differs from standing."""
     inserted = 0
@@ -326,7 +333,8 @@ def upsert_prompts(
                 (int(project_id), wi, stage, next_rev, body, sha, note or None, now),
             )
             inserted += 1
-    con.commit()
+    if commit:
+        con.commit()
     return {"inserted": inserted, "unchanged": unchanged}
 
 
@@ -399,6 +407,7 @@ def import_prompts_json(
     prompts_json: Path,
     *,
     note: str = "imported",
+    commit: bool = True,
 ) -> dict[str, int]:
     raw = json.loads(Path(prompts_json).read_text(encoding="utf-8"))
     items = raw["windows"] if isinstance(raw, dict) and "windows" in raw else raw
@@ -411,4 +420,4 @@ def import_prompts_json(
         p2 = str(entry.get("pass2", "")).strip()
         p3 = str(entry.get("pass3", p1)).strip()
         normalized.append({"window_idx": idx, "pass1": p1, "pass2": p2, "pass3": p3})
-    return upsert_prompts(con, int(project_id), normalized, note=note)
+    return upsert_prompts(con, int(project_id), normalized, note=note, commit=commit)

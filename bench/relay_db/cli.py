@@ -212,6 +212,10 @@ def cmd_create_project(args: argparse.Namespace) -> int:
         if pf is None:
             raise db.Refused(f"performer {args.performer!r} not found")
         out_rel = (args.out_relpath or f"Video/h3_relay/{args.slug}").strip("/")
+        if con.execute("SELECT 1 FROM project WHERE slug = ?", (args.slug,)).fetchone():
+            raise db.Refused(f"project {args.slug!r} already exists")
+        if con.execute("SELECT 1 FROM project WHERE output_relpath = ?", (out_rel,)).fetchone():
+            raise db.Refused(f"project output_relpath {out_rel!r} is already used by another project")
         cur = con.execute(
             "INSERT INTO project ("
             "slug, track_id, performer_id, width, height, base_seed, steps, "
@@ -368,6 +372,7 @@ def cmd_run(args: argparse.Namespace) -> int:
             con, pid,
             until=args.until,
             proof=args.proof,
+            force_proof=args.force_proof,
             windows=args.windows,
             dry_run=args.dry_run,
             min_seam_corr=args.min_seam_corr,
@@ -418,7 +423,9 @@ def cmd_audit(args: argparse.Namespace) -> int:
     con = db.connect(args.db)
     try:
         pid = _project_id_by_slug(con, args.project)
-        res = runner.execute_project(con, pid, until="audit", dry_run=args.dry_run, url=args.url)
+        res = runner.execute_project(
+            con, pid, until="all", only_stages={"audit"}, dry_run=args.dry_run, url=args.url
+        )
         print(json.dumps(res, indent=2))
         return 0
     finally:
@@ -598,6 +605,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--project", required=True)
     p.add_argument("--until", choices=list(dag.UNTIL_CHOICES), default="all")
     p.add_argument("--proof", action="store_true")
+    p.add_argument("--force-proof", action="store_true", help="Allow --proof even if a full-length standing stitch_pass2 already exists")
     p.add_argument("--windows", nargs="+", type=int, default=None)
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--min-seam-corr", type=float, default=0.98)
@@ -666,6 +674,6 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     try:
         return int(args.func(args))
-    except db.Refused as exc:
+    except (db.Refused, sqlite3.IntegrityError) as exc:
         print(f"REFUSED: {exc}", file=sys.stderr)
         return 2

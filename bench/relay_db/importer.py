@@ -95,6 +95,68 @@ def import_existing_job(
     now = db.utc_now()
     git_sha = db.git_head_sha()
 
+    try:
+        return _import_existing_job_tx(
+            con,
+            job_dir=job_dir,
+            job_rel=job_rel,
+            plan=plan,
+            project_slug=project_slug,
+            track_slug=track_slug,
+            performer_slug=performer_slug,
+            source_audio=source_audio,
+            ref_audio_1=ref_audio_1,
+            ref_images=ref_images,
+            prep_mode=prep_mode,
+            subject_def=subject_def,
+            stage_def=stage_def,
+            style_preamble=style_preamble,
+            soundscape=soundscape,
+            audio1_desc=audio1_desc,
+            pass1_backend=pass1_backend,
+            pass2_backend=pass2_backend,
+            pass3_backend=pass3_backend,
+            base_seed=base_seed,
+            width=width,
+            height=height,
+            steps=steps,
+            now=now,
+            git_sha=git_sha,
+        )
+    except Exception:
+        con.rollback()
+        raise
+
+
+def _import_existing_job_tx(
+    con: sqlite3.Connection,
+    *,
+    job_dir: Path,
+    job_rel: str,
+    plan: dict[str, Any],
+    project_slug: str,
+    track_slug: str,
+    performer_slug: str,
+    source_audio: Path,
+    ref_audio_1: Path,
+    ref_images: list[Path],
+    prep_mode: str,
+    subject_def: str,
+    stage_def: str,
+    style_preamble: str,
+    soundscape: str,
+    audio1_desc: str,
+    pass1_backend: str,
+    pass2_backend: str,
+    pass3_backend: str,
+    base_seed: int,
+    width: int,
+    height: int,
+    steps: int,
+    now: str,
+    git_sha: str,
+) -> dict[str, Any]:
+
     # 1. Source track (reuse if slug exists)
     track_row = con.execute("SELECT * FROM source_track WHERE slug = ?", (track_slug,)).fetchone()
     if track_row is None:
@@ -216,12 +278,11 @@ def import_existing_job(
         ),
     )
     project_id = int(cur.lastrowid)
-    con.commit()
 
     # 4. Prompts
     prompt_counts = {"inserted": 0, "unchanged": 0}
     if prompts_path.is_file():
-        prompt_counts = prompts.import_prompts_json(con, project_id, prompts_path, note="import-job")
+        prompt_counts = prompts.import_prompts_json(con, project_id, prompts_path, note="import-job", commit=False)
 
     # 5. Reconstruct standing runs in topological order with canonical input_hashes
     ctx = dag._load_project_context(con, project_id)

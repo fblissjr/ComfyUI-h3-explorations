@@ -395,6 +395,18 @@ def _test_semantic_hash_and_blast_radius() -> None:
             assert kr["run_id"] == int(orig_p3_w1)
             row = con.execute("SELECT status, is_standing FROM run WHERE id = ?", (orig_p3_w1,)).fetchone()
             assert row["status"] == "done" and row["is_standing"] == 1
+            # Regression #1: keep_run must restore seed & prompt so plan immediately sees cache hit
+            proj_row = con.execute("SELECT * FROM project WHERE id = ?", (proj_id,)).fetchone()
+            assert dag.effective_seed(con, proj_row, 1, "pass3") == int(proj_row["base_seed"]) + 1
+            # Restore w02:pass2 prompt via keep_run on its original run and verify cache hit
+            orig_p2_w2 = con.execute(
+                "SELECT id FROM run_standing WHERE project_id = ? AND stage = 'pass2' AND window_idx = 2",
+                (proj_id,),
+            ).fetchone()["id"]
+            runner.keep_run(con, int(orig_p2_w2))
+            plan_after_keep = {n.node_id: n for n in dag.plan_project(con, proj_id)}
+            assert plan_after_keep["w02:pass2"].status == "done", plan_after_keep["w02:pass2"]
+            assert plan_after_keep["w01:pass3"].status == "done", plan_after_keep["w01:pass3"]
         finally:
             con.close()
 
@@ -640,6 +652,93 @@ def _test_import_job_and_graph() -> None:
         assert cli.main(["--db", str(db_path), "verify-files", "--project", "imp_proj", "--hash"]) == 0
 
 
+def _test_edge_cases_and_guardrails() -> None:
+    """Regressions for non-0 --windows, standalone audit, fresh --dry-run, --proof guard, empty lyrics, rollback, dup slug."""
+    with _temp_env() as (_, out_dir, in_dir, db_path):
+        con = db.connect(db_path, create=True)
+        try:
+            proj_id = _seed_synthetic_project(con, out_dir, in_dir, n_windows=4)
+
+            # 1. Non-0-based --windows 2 3 resolves w01 from DB and omits stitches
+            p_sub = dag.plan_project(con, proj_id, windows=[2, 3])
+            ids_sub = {n.node_id: n for n in p_sub}
+            assert "stitch_pass2" not in ids_sub and "stitch_pass3" not in ids_sub and "audit" not in ids_sub
+            assert ids_sub["w02:pass1"].status == "done" and ids_sub["w02:pass2"].status == "done"
+            assert ids_sub["w02:pass3"].status == "done"
+            # Non-contiguous --windows 0 2 also omits stitches
+            ids_gap = {n.node_id for n in dag.plan_project(con, proj_id, windows=[0, 2])}
+            assert "stitch_pass2" not in ids_gap and "stitch_pass3" not in ids_gap
+
+            # 2. --proof on completed 4w project refuses unless force_proof=True
+            try:
+                runner.execute_project(con, proj_id, proof=True, dry_run=True)
+            except db.Refused as exc:
+                assert "force-proof" in str(exc)
+            else:
+                raise AssertionError("expected --proof guard to refuse overwriting full standing stitch_pass2")
+            res_fp = runner.execute_project(con, proj_id, proof=True, force_proof=True, dry_run=True)
+            assert res_fp["dry_run"] is True and "stitch_pass2" in res_fp["planned_to_run"]
+
+            # 3. Standalone audit skips Pass 3 even when Pass 3 is undone and Pass-3 prompts are absent
+            con.execute("UPDATE run SET is_standing = 0, status = 'rejected', prompt_rev_id = NULL WHERE stage IN ('pass3', 'stitch_pass3', 'audit')")
+            con.execute("DELETE FROM prompt_rev WHERE project_id = ? AND stage = 'pass3'", (proj_id,))
+            con.commit()
+            res_aud = runner.execute_project(con, proj_id, until="all", only_stages={"audit"}, dry_run=True)
+            assert res_aud["planned_to_run"] == ["audit"], res_aud
+
+            # 4. --dry-run on fresh project (no standing runs) succeeds without tripping Pass-2 seam guardrail
+            con.execute("UPDATE run SET is_standing = 0, status = 'rejected'")
+            con.commit()
+            # Re-add pass3 prompts so dry-run isn't blocked on missing prompt
+            prompts.upsert_prompts(
+                con, proj_id,
+                [{"window_idx": i, "pass3": f"pass3 prompt window {i}"} for i in range(4)],
+                note="reseed",
+            )
+            res_fresh = runner.execute_project(con, proj_id, until="all", dry_run=True)
+            assert res_fresh["dry_run"] is True and "w00:pass1" in res_fresh["planned_to_run"]
+
+            # 5. Vocal window with empty lyrics still references <Audio 2> in detailed_description
+            perf = {
+                "subject_def": "is performer.", "stage_def": "is stage.",
+                "style_preamble": "Steady shot.", "soundscape": "Studio.", "audio1_desc": "timbre.",
+            }
+            win = {"window_idx": 0, "start_s": 0.0, "end_s": 6.0, "is_instrumental": 0}
+            p2_empty = prompts.compile_window_prompts(perf, win, None)["pass2"]
+            assert "<Audio 2>" in p2_empty.split("detailed_description:")[1]
+
+            # 6. Atomic rollback on failed import_existing_job
+            bad_job = out_dir / "Video/legacy_jobs/bad_job"
+            bad_job.mkdir(parents=True, exist_ok=True)
+            (bad_job / "song_plan.json").write_text(json.dumps({
+                "window_frames": 90, "context_frames": 39, "stride_frames": 51, "context_audio_steps": 65,
+                "n_windows": 1, "total_frames": 90, "total_samples_32k": 120000, "rem800": 0,
+                "windows": [{"index": 0, "name": "w00", "start_frame": 0, "end_frame": 90,
+                             "new_start_frame": 0, "start_s": 0.0, "end_s": 3.75, "new_start_s": 0.0}],
+            }), encoding="utf-8")
+            n_tracks_before = con.execute("SELECT COUNT(*) FROM source_track").fetchone()[0]
+            try:
+                importer.import_existing_job(
+                    con, job_dir=bad_job, project_slug="bad_p", track_slug="bad_t", performer_slug="bad_pf",
+                    source_audio=in_dir / "demo_track.wav", ref_audio_1=in_dir / "demo_perf_ref.wav",
+                    ref_images=[in_dir / "demo_perf_p1.png"],
+                )
+            except db.Refused:
+                pass
+            else:
+                raise AssertionError("expected Refused on missing full_mix_32k.wav")
+            assert con.execute("SELECT COUNT(*) FROM source_track").fetchone()[0] == n_tracks_before
+        finally:
+            con.close()
+
+        # 7. Duplicate project slug via CLI returns exit code 2 cleanly (no traceback)
+        rc_dup = cli.main([
+            "--db", str(db_path), "create-project",
+            "--slug", "demo_proj", "--track", "demo_track", "--performer", "demo_perf",
+        ])
+        assert rc_dup == 2, f"expected exit 2 on duplicate project slug, got {rc_dup}"
+
+
 if __name__ == "__main__":
     case("schema_rules", _test_schema_rules)
     case("reuse_tracks_and_performers", _test_reuse)
@@ -649,4 +748,5 @@ if __name__ == "__main__":
     case("passthrough_and_mute_voc", _test_passthrough_and_mute_voc)
     case("preflight_annotated_output", _test_preflight_annotated_output)
     case("import_job_and_graph_export", _test_import_job_and_graph)
+    case("edge_cases_and_guardrails", _test_edge_cases_and_guardrails)
     raise SystemExit(finish())

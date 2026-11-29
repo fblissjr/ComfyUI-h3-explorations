@@ -194,14 +194,46 @@ def keep_run(con: sqlite3.Connection, run_id: int) -> dict[str, Any]:
         raise db.Refused(f"run_id={run_id} not found")
     if row["status"] not in ("done", "rejected"):
         raise db.Refused(f"cannot promote run_id={run_id} with status={row['status']!r}")
+    project_id = int(row["project_id"])
+    stage = str(row["stage"])
+    wi = row["window_idx"]
     with con:
-        _promote_standing(con, int(row["project_id"]), str(row["stage"]), row["window_idx"], int(run_id))
-    affected = dag.blast_radius(con, int(row["project_id"]), str(row["stage"]), row["window_idx"])
+        _promote_standing(con, project_id, stage, wi, int(run_id))
+        if stage in ("pass1", "pass2", "pass3") and wi is not None:
+            wi_i = int(wi)
+            project = con.execute("SELECT * FROM project WHERE id = ?", (project_id,)).fetchone()
+            if row["seed"] is not None and dag.effective_seed(con, project, wi_i, stage) != int(row["seed"]):
+                ord_row = con.execute(
+                    "SELECT COALESCE(MAX(ord), 0) FROM window_seed WHERE project_id = ? AND window_idx = ? AND stage = ?",
+                    (project_id, wi_i, stage),
+                ).fetchone()
+                con.execute(
+                    "INSERT INTO window_seed (project_id, window_idx, stage, ord, seed, reason, created_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (project_id, wi_i, stage, int(ord_row[0]) + 1, int(row["seed"]), f"keep run #{run_id}", db.utc_now()),
+                )
+            if row["prompt_rev_id"] is not None:
+                kept_pr = con.execute(
+                    "SELECT body, sha256 FROM prompt_rev WHERE id = ?", (int(row["prompt_rev_id"]),)
+                ).fetchone()
+                cur_pr = con.execute(
+                    "SELECT rev, sha256 FROM prompt_standing WHERE project_id = ? AND window_idx = ? AND stage = ?",
+                    (project_id, wi_i, stage),
+                ).fetchone()
+                if kept_pr is not None and (cur_pr is None or cur_pr["sha256"] != kept_pr["sha256"]):
+                    next_rev = 1 if cur_pr is None else int(cur_pr["rev"]) + 1
+                    con.execute(
+                        "INSERT INTO prompt_rev (project_id, window_idx, stage, rev, body, sha256, note, created_at) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                        (project_id, wi_i, stage, next_rev, kept_pr["body"], kept_pr["sha256"],
+                         f"keep run #{run_id}", db.utc_now()),
+                    )
+    affected = dag.blast_radius(con, project_id, stage, wi)
     return {
         "run_id": int(run_id),
-        "project_id": int(row["project_id"]),
-        "stage": str(row["stage"]),
-        "window_idx": row["window_idx"],
+        "project_id": project_id,
+        "stage": stage,
+        "window_idx": wi,
         "blast_radius": affected,
     }
 
@@ -336,13 +368,43 @@ def _build_stage_graph(
     raise db.Refused(f"no ComfyUI graph for stage {stage!r}")
 
 
+def _check_proof_clobber(
+    con: sqlite3.Connection,
+    project_id: int,
+    *,
+    proof: bool,
+    force_proof: bool,
+) -> None:
+    if not proof or force_proof:
+        return
+    st2 = con.execute(
+        "SELECT id FROM run_standing WHERE project_id = ? AND stage = 'stitch_pass2' AND window_idx IS NULL",
+        (int(project_id),),
+    ).fetchone()
+    if st2 is None:
+        return
+    n_in = int(
+        con.execute(
+            "SELECT COUNT(*) FROM run_input WHERE run_id = ? AND role = 'window_audio'",
+            (int(st2["id"]),),
+        ).fetchone()[0]
+    )
+    if n_in > 2:
+        raise db.Refused(
+            f"project already has a full standing stitch_pass2 covering {n_in} windows; "
+            "pass --force-proof to overwrite with a 2-window proof"
+        )
+
+
 def execute_project(
     con: sqlite3.Connection,
     project_id: int,
     *,
     until: str = "all",
     proof: bool = False,
+    force_proof: bool = False,
     windows: list[int] | None = None,
+    only_stages: set[str] | None = None,
     dry_run: bool = False,
     min_seam_corr: float = 0.98,
     ignore_seam_guard: bool = False,
@@ -355,13 +417,27 @@ def execute_project(
 
     while True:
         plan = dag.plan_project(con, project_id, until=until, proof=proof, windows=windows)
-        blocked = [n for n in plan if n.status == "blocked"]
-        if blocked:
-            raise db.Refused(f"cannot run: {blocked[0].node_id} is blocked ({blocked[0].reason})")
+        if only_stages == {"audit"}:
+            st2 = next((n for n in plan if n.stage == "stitch_pass2"), None)
+            if st2 is None or st2.status != "done":
+                raise db.Refused("audit requires an up-to-date standing stitch_pass2 run first")
+            todo = [n for n in plan if n.stage == "audit" and n.status in ("stale", "pending")]
+        else:
+            blocked = [n for n in plan if n.status == "blocked"]
+            if blocked:
+                raise db.Refused(f"cannot run: {blocked[0].node_id} is blocked ({blocked[0].reason})")
+            todo = [
+                n for n in plan
+                if n.status in ("stale", "pending")
+                and n.stage != "prepare"
+                and (only_stages is None or n.stage in only_stages)
+            ]
 
-        todo = [n for n in plan if n.status in ("stale", "pending") and n.stage != "prepare"]
         if not todo:
             break
+
+        if any(n.stage in ("stitch_pass2", "pass3", "stitch_pass3", "audit") for n in todo):
+            _check_proof_clobber(con, project_id, proof=proof, force_proof=force_proof)
 
         # In dry-run mode, inspect and preflight any ready nodes once and return without mutating DB.
         if dry_run:
@@ -369,8 +445,9 @@ def execute_project(
             project = ctx["project"]
             track = ctx["track"]
             proj_dir = out_root / str(project["output_relpath"])
+            st2_in_todo = any(n.stage == "stitch_pass2" for n in todo)
             for node in todo:
-                if node.stage in ("pass3", "stitch_pass3") and not ignore_seam_guard:
+                if node.stage in ("pass3", "stitch_pass3") and not ignore_seam_guard and not st2_in_todo:
                     ok, probs = check_seam_guardrail(con, project_id, min_seam_corr=min_seam_corr)
                     if not ok:
                         raise db.Refused("Pass-2 seam guardrail halted before Pass 3: " + "; ".join(probs))
@@ -534,7 +611,8 @@ def execute_project(
                             "-ac", "2", "-ar", "44100", "-c:a", "pcm_f32le", str(tmp_44),
                         ])
                         _, w44 = wavfile.read(str(tmp_44))
-                        voc_44, _ = stem_sep.separate_vocals_roformer(torch.from_numpy(w44.astype("float32").T), device="cuda")
+                        roformer_dev = "cuda" if torch.cuda.is_available() else "cpu"
+                        voc_44, _ = stem_sep.separate_vocals_roformer(torch.from_numpy(w44.astype("float32").T), device=roformer_dev)
                         wavfile.write(str(out_root / rel_voc), 44100, voc_44.cpu().numpy().T.astype("float32"))
                     finally:
                         if tmp_44.exists():
