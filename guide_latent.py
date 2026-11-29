@@ -48,8 +48,8 @@ except ImportError:
 
 
 def _encode_guide_audio_aligned(audio_vae, audio):
-    """Encode guide audio matching sglang & reference_conditioning: mono->stereo, resample, right-pad to hop."""
-    waveform = audio["waveform"]
+    """Encode guide audio matching sglang & reference_conditioning: float32, mono->stereo, resample, DC+clip_guard, right-pad to hop."""
+    waveform = audio["waveform"][:1].to(torch.float32)
     sample_rate = audio["sample_rate"]
     channels = int(waveform.shape[1])
     if channels == 1:
@@ -61,6 +61,13 @@ def _encode_guide_audio_aligned(audio_vae, audio):
     vae_rate = getattr(audio_vae, "audio_sample_rate", 32000)
     if sample_rate != vae_rate:
         waveform = _resample_audio(waveform, sample_rate, vae_rate)
+    if waveform.numel():
+        dc = float(waveform.mean().item())
+        if abs(dc) > 0.01:
+            waveform = waveform - dc
+        peak = float(waveform.abs().max().item())
+        if peak > 1.0:
+            waveform = waveform * (0.999 / peak)
     spacial_fn = getattr(audio_vae, "spacial_compression_encode", None)
     hop = int(spacial_fn()) if callable(spacial_fn) else 800
     right = -int(waveform.shape[-1]) % hop

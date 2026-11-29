@@ -572,11 +572,13 @@ class MiniMaxH3FreezeAudioWindow(io.ComfyNode):
         start_seconds = float(start_seconds)
 
         waveform, rate, fixes = _stereo(audio)
-        piece, start_step, vae_rate, padded_steps = slice_window(
-            waveform, rate, audio_vae, start_seconds, audio_t)
-        piece, level_fixes = condition_level(piece, level)
-        fixes += level_fixes
+        vae_rate, hop = audio_grid(audio_vae)
+        full = resample(waveform, rate, vae_rate) if rate != vae_rate else waveform
         if track_latent is not None:
+            full, level_fixes = condition_level(full, level)
+            fixes += level_fixes
+            piece, start_step, vae_rate, padded_steps = slice_window(
+                full, vae_rate, audio_vae, start_seconds, audio_t)
             zt = track_latent["samples"]
             if getattr(zt, "is_nested", False) or zt.ndim != 4 or int(zt.shape[1]) != int(target_audio.shape[1]):
                 raise ValueError(
@@ -593,6 +595,10 @@ class MiniMaxH3FreezeAudioWindow(io.ComfyNode):
                 z = torch.nn.functional.pad(z, (0, short))
             fixes.append("audio rows sliced from the pre-encoded track")
         else:
+            piece, start_step, vae_rate, padded_steps = slice_window(
+                full, vae_rate, audio_vae, start_seconds, audio_t)
+            piece, level_fixes = condition_level(piece, level)
+            fixes += level_fixes
             z = audio_vae.encode(piece.movedim(1, -1))
         if tuple(z.shape[:3]) != tuple(target_audio.shape[:3]) or int(z.shape[-1]) != audio_t:
             raise ValueError(
@@ -621,15 +627,14 @@ class MiniMaxH3FreezeAudioWindow(io.ComfyNode):
         out["noise_mask"] = comfy.nested_tensor.NestedTensor((video_mask, audio_part))
 
         # the track from 0 to the end of this window, on the same grid, for the muxer
-        vae_rate2, hop = audio_grid(audio_vae)
-        full = waveform
-        if rate != vae_rate2:
-            full = resample(full, rate, vae_rate2)
         end = (start_step + audio_t) * hop
         span = full[..., :end]
         if span.shape[-1] < end:
             span = torch.nn.functional.pad(span, (0, end - span.shape[-1]))
-        span, _ = condition_level(span.contiguous(), level)
+        if track_latent is None:
+            span, _ = condition_level(span.contiguous(), level)
+        else:
+            span = span.contiguous()
 
         trim = int(geo["context_frames"]) if has_context else 0
         # what the next window starts at if it keeps context_frames of this one

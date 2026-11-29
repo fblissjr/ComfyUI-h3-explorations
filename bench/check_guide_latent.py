@@ -253,7 +253,7 @@ def check_execute_video_and_single_frame() -> None:
     assert "1 frame" in pf_sf.args[3] and "keyframes" in pf_sf.args[3] and "Ref 1 (image)" in pf_sf.args[3]
 
     # 3. Mono & non-multiple-of-800 audio is duplicated to stereo and right-padded to hop=800
-    mono_src = torch.linspace(0.1, 0.9, 8050).view(1, 1, 8050)
+    mono_src = torch.linspace(-0.4, 0.4, 8050).view(1, 1, 8050)
     out_mono = MiniMaxH3GuideLatent.execute(
         positive=pos,
         latent=latent_124,
@@ -413,12 +413,34 @@ def check_shipped_guide_graphs() -> None:
     assert snd["9"]["inputs"]["streams"] == "video_only"
 
 
+def check_guide_audio_dc_clip_and_dtype() -> None:
+    from guide_latent import _encode_guide_audio_aligned
+
+    vae = _DummyAudioVAE()
+    # float16 + DC offset (>0.01) + hot peak (>1.0)
+    t = torch.linspace(0.0, 1.0, 1600)
+    raw = (0.25 + 1.4 * torch.sin(2.0 * 3.1415926 * 5.0 * t)).to(torch.float16).view(1, 1, -1)
+    _encode_guide_audio_aligned(vae, {"waveform": raw, "sample_rate": 32000})
+    seen = vae.seen_waveforms[-1]  # [1, L, 2]
+    assert seen.dtype == torch.float32, f"expected float32, got {seen.dtype}"
+    assert seen.shape == (1, 1600, 2), seen.shape
+    assert float(seen.abs().max().item()) <= 1.0, f"peak not clamped: {seen.abs().max().item()}"
+    assert abs(float(seen.mean().item())) < 1e-4, f"DC not removed: {seen.mean().item()}"
+
+    # Clean zero-mean float32 stays bit-identical
+    clean = (0.5 * torch.sin(2.0 * 3.1415926 * 5.0 * t)).view(1, 1, -1).repeat(1, 2, 1)
+    _encode_guide_audio_aligned(vae, {"waveform": clean, "sample_rate": 32000})
+    seen_clean = vae.seen_waveforms[-1]
+    assert torch.equal(seen_clean[0], clean[0].movedim(0, -1)), "clean audio was altered"
+
+
 def main() -> int:
     cases = (
         ("resolve_guide_frames grid snapping and bounds", check_resolve_guide_frames),
         ("mask_to_rgb shape normalization and clamping", check_mask_to_rgb),
         ("MiniMaxH3GuideLatent.execute video + single-frame + PackedLayout", check_execute_video_and_single_frame),
         ("MiniMaxH3GuideLatent refusal contracts", check_refusals),
+        ("guide audio float32 + DC removal + clip_guard", check_guide_audio_dc_clip_and_dtype),
         ("shipped guide-latent workflows (video + single-frame)", check_shipped_guide_graphs),
     )
     failures = []

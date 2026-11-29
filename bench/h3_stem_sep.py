@@ -472,10 +472,7 @@ def separate_vocals_roformer(
             vocals = _run_roformer_on_device(orig, torch.device("cpu"))
         else:
             raise
-    if null_lock:
-        instrumental = orig - vocals
-    else:
-        instrumental = orig - vocals
+    instrumental = orig - vocals
     return vocals.contiguous(), instrumental.contiguous()
 
 
@@ -950,14 +947,16 @@ def build_raw_guide_32k(
     target_frames: int = 294,
     semitones: float = 0.0,
     shifter: str = "auto",
+    formant: bool | None = None,
     target_rms_db: float | None = None,
     peak_cap: float = 0.95,
 ) -> dict[str, Any]:
     """Build an exact-length 32 kHz stereo full-mix guide WAV shifted at native 44.1 kHz float32.
 
     Avoids both the 32 kHz downshift Nyquist brickwall cutoff (12-16 kHz loss) and sample-count
-    drift across WSOLA/rubberband shifts. `shifter='auto'` picks `atempo` for downward shifts
-    (`semitones < 0`) and `rubberband` (`channels=together:window=short`) for upward shifts.
+    drift across WSOLA/rubberband shifts. When `formant is None`, shifts of `>= 3 st` default to
+    `rubberband` with formant preservation (`formant=True`) so vocal formants do not turn into
+    chipmunk/monster artifacts, while small downward shifts (`< 3 st`) use `atempo`.
     """
     src = Path(source_path)
     if not src.is_file():
@@ -966,11 +965,15 @@ def build_raw_guide_32k(
     target_samps_32k = int(round(dur_s * SCAFFOLD_SR))
     pad_s = 0.35 if abs(semitones) > 1e-6 else 0.05
     wav_44k = _load_audio_ffmpeg(src, sr=STEM_SR, start_s=max(0.0, float(start_s)), duration_s=dur_s + pad_s, channels=2)
+    preserve_formant = (abs(float(semitones)) >= 3.0) if formant is None else bool(formant)
     chosen = shifter
     if chosen == "auto":
-        chosen = "rubberband" if float(semitones) > 0.0 else "atempo"
+        if preserve_formant or float(semitones) > 0.0:
+            chosen = "rubberband"
+        else:
+            chosen = "atempo"
     if abs(semitones) > 1e-6:
-        shifted_44k = _shift_44k(wav_44k, float(semitones), shifter=chosen, formant=False, collapse_mono=False)
+        shifted_44k = _shift_44k(wav_44k, float(semitones), shifter=chosen, formant=preserve_formant, collapse_mono=False)
     else:
         shifted_44k = wav_44k
     with tempfile.TemporaryDirectory() as td:

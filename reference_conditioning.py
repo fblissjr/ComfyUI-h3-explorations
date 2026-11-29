@@ -257,7 +257,7 @@ def _prepare_audio(audio, duration: float, field: str):
     return {"waveform": waveform[..., :sample_count], "sample_rate": sample_rate}
 
 
-def _encode_ref_audio_aligned(audio_vae, audio):
+def _encode_ref_audio_aligned(audio_vae, audio, *, max_duration: float | None = None):
     """Encode a reference waveform with its END zero-padded to the VAE's hop.
 
     Core's `_encode_ref_audio` hands the waveform to `VAE.encode`, whose generic
@@ -291,7 +291,14 @@ def _encode_ref_audio_aligned(audio_vae, audio):
     if sample_rate != vae_rate:
         from .audio_resample import resample
         waveform = resample(waveform, sample_rate, vae_rate)
+    if max_duration is not None:
+        cap = max(1, int(round(float(max_duration) * vae_rate)))
+        if int(waveform.shape[-1]) > cap:
+            waveform = waveform[..., :cap]
     if waveform.numel():
+        dc = float(waveform.mean().item())
+        if abs(dc) > 0.01:
+            waveform = waveform - dc
         peak = float(waveform.abs().max().item())
         if peak > 1.0:
             waveform = waveform * (0.999 / peak)
@@ -708,9 +715,16 @@ def _compile_reference_records(
             frames = _resize(frames, canvas_w, canvas_h, "disabled")
 
             soundtrack = None
+            soundtrack_max_dur = None
             if record.soundtrack is not None:
+                st_rate = int(record.soundtrack["sample_rate"]) if isinstance(record.soundtrack, Mapping) and "sample_rate" in record.soundtrack else None
+                vae_rate = getattr(audio_vae, "audio_sample_rate", 32000) if audio_vae is not None else None
+                prep_dur = duration
+                if audio_vae is not None and st_rate is not None and st_rate != vae_rate:
+                    prep_dur = duration + 0.05
+                    soundtrack_max_dur = duration
                 soundtrack = _prepare_audio(
-                    record.soundtrack, duration, f"reference video {index + 1} soundtrack"
+                    record.soundtrack, prep_dur, f"reference video {index + 1} soundtrack"
                 )
                 # The label is emitted whether or not an audio latent follows;
                 # core does the same, and the two nodes must present one
@@ -752,7 +766,9 @@ def _compile_reference_records(
                     canvas_h // 16, canvas_w // 16)
             audio_latent, ref_audio_t = None, 0
             if soundtrack is not None and audio_vae is not None:
-                audio_latent, ref_audio_t = _encode_ref_audio_aligned(audio_vae,soundtrack)
+                audio_latent, ref_audio_t = _encode_ref_audio_aligned(
+                    audio_vae, soundtrack, max_duration=soundtrack_max_dur
+                )
             ref_blocks.append({
                 "kind": "video_audio" if ref_audio_t else "video",
                 "latent_t": latent.shape[2],
@@ -772,8 +788,15 @@ def _compile_reference_records(
             continue
 
         if isinstance(record, RuntimeAudioReference):
+            aud_rate = int(record.audio["sample_rate"]) if isinstance(record.audio, Mapping) and "sample_rate" in record.audio else None
+            vae_rate = getattr(audio_vae, "audio_sample_rate", 32000) if audio_vae is not None else None
+            prep_dur = duration
+            aud_max_dur = None
+            if audio_vae is not None and aud_rate is not None and aud_rate != vae_rate:
+                prep_dur = duration + 0.05
+                aud_max_dur = duration
             audio = _prepare_audio(
-                record.audio, duration, f"standalone reference audio {index + 1}"
+                record.audio, prep_dur, f"standalone reference audio {index + 1}"
             )
             ref_items.append({"type": "audio"})
             if audio_vae is None:
@@ -782,7 +805,9 @@ def _compile_reference_records(
                 # model. Kept for parity with core, and worth knowing before
                 # wiring it as an experiment.
                 continue
-            audio_latent, ref_audio_t = _encode_ref_audio_aligned(audio_vae,audio)
+            audio_latent, ref_audio_t = _encode_ref_audio_aligned(
+                audio_vae, audio, max_duration=aud_max_dur
+            )
             ref_blocks.append({
                 "kind": "audio",
                 "ref_audio_t": ref_audio_t,

@@ -207,9 +207,13 @@ def check_raw_guide_32k() -> str:
         src = stem_sep._write_wav_f32(tmp / "src_44k.wav", sig, 44100)
         out_dn = tmp / "guide_m5.wav"
         meta_dn = stem_sep.build_raw_guide_32k(src, out_dn, start_s=0.0, target_frames=141, semitones=-5.0)
-        assert meta_dn["samples"] == 188000 and meta_dn["rem800"] == 0 and meta_dn["shifter"] == "atempo", meta_dn
+        assert meta_dn["samples"] == 188000 and meta_dn["rem800"] == 0 and meta_dn["shifter"] == "rubberband", meta_dn
         w_dn, sr_dn = stem_sep._load_audio_native(out_dn)
         assert sr_dn == 32000 and w_dn.shape == (2, 188000)
+
+        out_dn_at = tmp / "guide_m2.wav"
+        meta_dn_at = stem_sep.build_raw_guide_32k(src, out_dn_at, start_s=0.0, target_frames=141, semitones=-2.0)
+        assert meta_dn_at["samples"] == 188000 and meta_dn_at["rem800"] == 0 and meta_dn_at["shifter"] == "atempo", meta_dn_at
 
         out_up = tmp / "guide_p5.wav"
         meta_up = stem_sep.build_raw_guide_32k(src, out_up, start_s=0.0, target_frames=141, semitones=5.0, target_rms_db=-16.0)

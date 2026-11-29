@@ -1085,12 +1085,31 @@ def single_frame_is_one_frame_and_refuses_what_cannot_land():
         raise AssertionError("a keyframe reached a one-frame text-to-image latent")
 
 
+def ref_audio_resample_trim_and_dc_guard():
+    """44.1 kHz reference audio trims after resampling and removes >0.01 DC offset."""
+    import torch
+    sr = 44100
+    t = torch.linspace(0.0, 2.0, sr * 2)
+    wav = (0.15 + 0.5 * torch.sin(2.0 * 3.1415926 * 220.0 * t)).view(1, 1, -1).repeat(1, 2, 1)
+    aud = {"waveform": wav, "sample_rate": sr}
+    vae = _AudioVae()
+    # Compile with frame_count=24 -> duration = 1.0 s -> 32000 samples (40 hops)
+    R._compile_reference_records(
+        (R.RuntimeAudioReference(aud),), _VideoVae(), vae, width=64, height=64, frame_count=24
+    )
+    seen = vae.inputs[-1]  # [1, samples, 2]
+    assert seen.shape == (1, 32000, 2), f"expected (1, 32000, 2), got {tuple(seen.shape)}"
+    assert abs(float(seen.mean().item())) < 1e-3, f"DC not removed: {seen.mean().item()}"
+    assert float(seen.abs().max().item()) <= 1.0
+
+
 CHECKS = (
     append_is_copy_on_add_and_ordered,
     video_metadata_is_owned,
     video_is_normalized_to_24fps,
     audio_is_stereo_and_target_bounded,
     ref_audio_end_padded_to_the_hop,
+    ref_audio_resample_trim_and_dc_guard,
     vhs_lazy_audio_mapping_is_accepted,
     compiler_preserves_one_order_for_both_lists,
     release_video_policy_is_opt_in_and_two_stage,
