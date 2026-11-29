@@ -201,13 +201,17 @@ flowchart LR
 | **Pass 3 (`A → V`)** | `build_pass3_final_video_graph` + `stitch_pass3_video`: `MiniMaxH3EncodeTrack` → `MiniMaxH3FreezeAudioWindow(39f, audio_mask=0)` + `MiniMaxH3QueryRouter` → trim `39f` & BT.709 concat/mux | `windows/wXX/pass3_video.latent`, `pass3_final_video.mp4`, **`pass3_final_full.mp4`** | `1024x768`, `24 fps` BT.709 H.264 + `256k` AAC | `~452–486 s/win` Pure Base-28 (`w00..w01` verified); `--pass3-pika` (`6`-step `lcm`) wired in `6d3993c3` (visual parity pending Gate C A/B) | **CLI** (`--stage pass3 --skip-existing`) |
 | **Stage 4: QA / Audit** | `POST /free` → `MelBand-RoFormer` on `pass2_cover_full.flac` → [`bench/audio_audit_sheet.py`](../../bench/audio_audit_sheet.py) | `checks/audit_full.json`, `checks/audit_full.png` | JSON + 4-panel PNG | `~30 s` + direct ear/eye review | Metrics automated; final sign-off human/agent |
 
-### Repeatability Assessment & Gaps for a 1-Click / Studio DAG Runner
+### SQLite-Backed DAG CLI (`bench/h3_relay.py` + `bench/relay_db/`)
 
-Today the execution core is **~75–80% repeatable** (song- and performer-agnostic CLI, zero hardcoded assets, per-window `--skip-existing` resumability). Closing the last three gaps would turn it into a true incremental ETL / H3 Studio tab:
+To turn the 3-pass relay into a repeatable, content-addressed ETL pipeline (modeled on [`bench/lane_db/`](../../bench/lane_db/)), [`bench/h3_relay.py`](../../bench/h3_relay.py) wraps [`bench/h3_kinematic_cover.py`](../../bench/h3_kinematic_cover.py) behind a local SQLite database (`data/relay.sqlite`, gitignored, WAL + `STRICT` tables, zero JSON columns, named runtime roots resolved from `h3.env`):
 
-1. **Automated Stage 0.5 prompt compiler:** Run forced lyric alignment (`WhisperX` / `stable-ts` against official lyrics) paired with a `-40 dB` vocal-silence detector to emit `prompts_song.json` automatically with phrase-aligned `[Shot 1]`/`[Shot 2]` cuts and exact closed-mouth bridge cues.
-2. **Content-hashed DAG manifest & input symlinks:** Replace file-existence `--skip-existing` and manual `$H3_OUTPUT_DIR` ↔ `$H3_INPUT_DIR` copying with per-`(stage, window)` `sha256(prompt, stem, seed, prev_latent)` cache keys and symlinks, enabling exact stale-node detection and automatic blast-radius re-runs.
-3. **Optional creative/QA gates:** Keep `--segments` breakdown trims, non-vocal chop mutes, `--only-window K --seed` re-rolls, and ear/eye sign-off as explicit review checkpoints in the DAG.
+- **Reusable tracks & performers:** `register-track` (supports `prep_mode = roformer_vocal | passthrough` and typed `mute_voc` spans) and `register-performer` store source tracks and target performer profiles once so multiple projects can share prepared windows without duplicating WAVs.
+- **Zero-copy ComfyUI `[output]` paths & write-once runs:** Runs write unique `runs/rNNNN_wXX_<stage>.*` artifacts under `$H3_OUTPUT_DIR` (guarded by `location_is_written_once`) and pass ComfyUI's native `"<relpath> [output]"` paths to `LoadAudio`, `LoadLatent`, and `LoadImage` (validated by [`bench/preflight_graph.py`](../../bench/preflight_graph.py)), eliminating `$H3_INPUT_DIR` copying.
+- **Stage 0.5 deterministic prompt compiler:** `compile-prompts` reads a lyrics JSON, detects `-40 dBFS` vocal silences `>= 1.0 s` for closed-mouth acoustic bridge placement, splits `[Shot 1]`/`[Shot 2]` cleanly on phrase boundaries with face + mic + instrument framing, and appends `prompt_rev` rows only when `sha256(body)` changes.
+- **Semantic caching, blast-radius planning & seam guardrails:** `plan` / `run` compute canonical `input_hash` keys over semantic inputs (excluding `git_sha`), support `--proof` (`w00..w01`) and `--until <stage>`, auto-halt before Pass 3 if any Pass-2 seam has `overlap_corr < 0.98` or `rem800 != 0`, and support instant A/B seed rollback via `reroll` / `keep` / `reject`.
+- **Graph export & legacy backfill:** `graph --format mermaid|dot|json` exports the live DAG with node status, `import-job` backfills existing `h3_kinematic_cover.py` folders in place (`0` copies, `0` stale nodes), and `verify-files --hash` checks disk integrity. Offline CPU tests live in [`bench/check_relay_db.py`](../../bench/check_relay_db.py).
+
+**Remaining optional future work:** Automated forced-alignment lyrics timing (ASR weights are not bundled in v1) and an H3 Studio UI tab.
 
 ---
 

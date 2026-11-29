@@ -8,14 +8,14 @@ this file is only a way to find a script by what it says it does.
 
 | group | scripts |
 |---|---|
-| [`check_*`](#check) | 196 |
+| [`check_*`](#check) | 197 |
 | [`measure_*`](#measure) | 33 |
 | [`analyze_*`](#analyze) | 13 |
 | [`grade_*`](#grade) | 10 |
 | [`compare_*`](#compare) | 10 |
 | [`build_*`](#build) | 12 |
 | [`probe_*`](#probe) | 16 |
-| [the rest](#the-rest) | 201 |
+| [the rest](#the-rest) | 202 |
 
 ## check
 
@@ -160,6 +160,7 @@ this file is only a way to find a script by what it says it does.
 | [`check_reference_order.py`](check_reference_order.py) | The ordered-reference resolver against the socket resolver it replaces. |
 | [`check_reference_runtime.py`](check_reference_runtime.py) | CPU acceptance checks for the typed MiniMax H3 reference runtime. |
 | [`check_region_against_plate.py`](check_region_against_plate.py) | `bench/region_against_plate.py` against a clip and pieces whose answers are known by construction. |
+| [`check_relay_db.py`](check_relay_db.py) | Offline CPU checks for `bench/relay_db/` and `bench/h3_relay.py` (synthetic fixtures only, zero GPU/share). |
 | [`check_release_qwen_grid.py`](check_release_qwen_grid.py) | The release Qwen video grid, pinned at the boundaries that were got wrong. |
 | [`check_render_history.py`](check_render_history.py) | The render history (`bench/render_history.py`) on a made share and records folder: what each row says, where it read it, what it names as unseen. |
 | [`check_render_ledger.py`](check_render_ledger.py) | The render ledger (`bench/render_ledger.py`) on a made share: what each state of a render's making takes. |
@@ -413,6 +414,7 @@ this file is only a way to find a script by what it says it does.
 | [`h3_cover_workflow.py`](h3_cover_workflow.py) | Generalized 2-step pure-H3 cover music-video CLI workflow (`prepare` -> `render` / `score`). |
 | [`h3_kinematic_cover.py`](h3_kinematic_cover.py) | 3-Pass Pure-Base MiniMax H3 Bidirectional AV + Dual-<Audio> Cover Pipeline. |
 | [`h3_producer_provenance.py`](h3_producer_provenance.py) | Which version of a producer wrote a result. Pure stdlib, either virtualenv. |
+| [`h3_relay.py`](h3_relay.py) | CLI entrypoint for the SQLite-backed 3-Pass Cross-Modal AV Relay DAG (`bench/relay_db/`). |
 | [`h3_stem_sep.py`](h3_stem_sep.py) | Null-locked stem separation (MelBand-RoFormer + HDemucs) and cover-scaffold builder. |
 | [`head_reference.py`](head_reference.py) | The reference video of a head replacement, in one command: the body model cut to the head, with the face drawn on it. |
 | [`head_tube_parts.py`](head_tube_parts.py) | Head-tube conditioned Sapiens2-Seg part masks and Sapiens2-Pose 39-point face cross-check. |
@@ -740,6 +742,19 @@ Arm manifests and the like; a manifest's line is its own `what`.
 | [`hf_first_frame_sushi_cat.txt`](prompts/hf_first_frame_sushi_cat.txt) | For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced. |
 | [`hf_fl2va_robecouch.txt`](prompts/hf_fl2va_robecouch.txt) | How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the 15.08-second mark of the target video. |
 | [`hf_reference_sushi_cat_gothic_hall.txt`](prompts/hf_reference_sushi_cat_gothic_hall.txt) | subject_definitions: |
+
+### relay_db
+
+| file | what it says |
+|---|---|
+| [`__init__.py`](relay_db/__init__.py) | SQLite-backed content-addressed DAG pipeline for 3-pass cross-modal AV relay. |
+| [`cli.py`](relay_db/cli.py) | Command-line interface for the SQLite-backed 3-Pass Cross-Modal AV Relay DAG. |
+| [`dag.py`](relay_db/dag.py) | Content-addressed DAG planner, blast-radius calculator, and Mermaid/DOT/JSON exporter. |
+| [`db.py`](relay_db/db.py) | SQLite connection, schema migrations, named roots, and content-addressed file helpers. |
+| [`importer.py`](relay_db/importer.py) | Generic backfill importer for existing `bench/h3_kinematic_cover.py` job folders. |
+| [`migrations/0001_relay_dag.sql`](relay_db/migrations/0001_relay_dag.sql) | SQLite-backed content-addressed DAG for 3-pass cross-modal AV relay (`data/relay.sqlite`, never in git). |
+| [`prompts.py`](relay_db/prompts.py) | Stage 0.5 deterministic prompt compiler, vocal-silence bridge detector, and append-only revision upsert. |
+| [`runner.py`](relay_db/runner.py) | Write-once DAG executor, Pass-2 seam guardrail, A/B seed reroll/keep/reject, and Stage 4 audit. |
 
 ### results
 

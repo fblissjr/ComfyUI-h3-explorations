@@ -71,6 +71,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
 import sys
 from pathlib import Path
@@ -564,8 +565,21 @@ AUDIO_MARKERS = {"fully_copy", "partially_copy", "reference", "weak_reference"}
 # than assumed: this install runs --input-directory on a share, so the stock
 # ComfyUI/input path is empty and a naive resolver reports every reference
 # missing.
+def _dedupe_paths(dirs: list[Path]) -> list[Path]:
+    seen: set[Path] = set()
+    out: list[Path] = []
+    for d in dirs:
+        if d not in seen:
+            seen.add(d)
+            out.append(d)
+    return out
+
+
 def _input_dirs() -> list[Path]:
-    dirs = []
+    dirs: list[Path] = []
+    env_in = os.environ.get("H3_INPUT_DIR")
+    if env_in:
+        dirs.append(Path(env_in).expanduser())
     start = Path.home() / "ComfyUI" / "start.sh"
     if start.exists():
         # findall, not search, and require a path: the flag is documented in a
@@ -575,12 +589,41 @@ def _input_dirs() -> list[Path]:
             if cand.startswith(("/", "~", "$")):
                 dirs.append(Path(cand).expanduser())
     dirs.append(Path.home() / "ComfyUI" / "input")
-    return dirs
+    return _dedupe_paths(dirs)
+
+
+def _output_dirs() -> list[Path]:
+    dirs: list[Path] = []
+    env_out = os.environ.get("H3_OUTPUT_DIR")
+    if env_out:
+        dirs.append(Path(env_out).expanduser())
+    start = Path.home() / "ComfyUI" / "start.sh"
+    if start.exists():
+        for cand in re.findall(r"--output-directory\s+(\S+)", start.read_text()):
+            if cand.startswith(("/", "~", "$")):
+                dirs.append(Path(cand).expanduser())
+    dirs.append(Path.home() / "ComfyUI" / "output")
+    return _dedupe_paths(dirs)
 
 
 def resolve_image(name: str) -> Path | None:
-    for d in _input_dirs():
-        p = d / name
+    # Mirror ComfyUI folder_paths.annotated_filepath ("<rel> [output]",
+    # "<rel> [input]", "<rel> [temp]") so graphs referencing output-dir
+    # artifacts directly resolve without copying into the input directory.
+    if name.endswith(" [output]"):
+        rel = name[:-9]
+        search_dirs = _output_dirs()
+    elif name.endswith(" [input]"):
+        rel = name[:-8]
+        search_dirs = _input_dirs()
+    elif name.endswith(" [temp]"):
+        rel = name[:-7]
+        search_dirs = [Path.home() / "ComfyUI" / "temp"]
+    else:
+        rel = name
+        search_dirs = _input_dirs()
+    for d in search_dirs:
+        p = d / rel
         if p.exists():
             return p
     return None

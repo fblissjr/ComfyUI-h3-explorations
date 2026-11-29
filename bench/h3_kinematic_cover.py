@@ -301,7 +301,7 @@ def prepare_unshifted_slice(
 def prepare_song_track(
     source_audio: Path,
     out_dir: Path,
-    in_dir: Path,
+    in_dir: Path | None = None,
     *,
     segments_spec: str | None = None,
     window_frames: int = 243,
@@ -312,12 +312,12 @@ def prepare_song_track(
     instrumental_thresh: float = 0.08,
     fade_ms: float = 20.0,
     device: str = "cuda",
+    prep_mode: str = "roformer_vocal",
+    mute_voc_spans: list[tuple[float, float]] | None = None,
 ) -> dict[str, Any]:
-    """Separate full source track ONCE via RoFormer, assemble segments, normalize globally, and slice overlapping windows."""
-    import torch
-
-    sys.path.insert(0, str(REPO / "bench"))
-    import h3_stem_sep as stem_sep
+    """Prepare full source track (RoFormer vocal separation or passthrough), assemble segments, normalize globally, and slice overlapping windows."""
+    if prep_mode not in ("roformer_vocal", "passthrough"):
+        raise ValueError(f"prep_mode must be 'roformer_vocal' or 'passthrough', got {prep_mode!r}")
 
     window_frames = validate_dual_clock_length(window_frames)
     context_frames = validate_context_frames(window_frames, context_frames)
@@ -328,37 +328,59 @@ def prepare_song_track(
     if not src.is_file():
         raise FileNotFoundError(f"source audio not found: {src}")
 
+    out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    in_dir.mkdir(parents=True, exist_ok=True)
+    target_dirs: list[Path] = [out_dir]
+    if in_dir is not None:
+        in_dir = Path(in_dir)
+        in_dir.mkdir(parents=True, exist_ok=True)
+        target_dirs.append(in_dir)
 
     with tempfile.TemporaryDirectory() as td:
         td_p = Path(td)
-        full_44k = td_p / "full_44k.wav"
-        subprocess.check_call([
-            "ffmpeg", "-y", "-v", "error", "-i", str(src),
-            "-ac", "2", "-ar", "44100", "-c:a", "pcm_f32le", str(full_44k),
-        ])
-        sr44, w44 = wavfile.read(str(full_44k))
-        assert sr44 == 44100
-        w44_t = torch.from_numpy(w44.astype(np.float32).T)
-        voc_44, _ = stem_sep.separate_vocals_roformer(w44_t, device=device)
-        voc_44_path = td_p / "full_voc_44k.wav"
-        wavfile.write(str(voc_44_path), 44100, voc_44.cpu().numpy().T.astype(np.float32))
+        if prep_mode == "roformer_vocal":
+            import torch
 
-        mix_32k_path = td_p / "full_mix_32k.wav"
-        voc_32k_path = td_p / "full_voc_32k.wav"
-        for src_p, dst_p in ((full_44k, mix_32k_path), (voc_44_path, voc_32k_path)):
+            sys.path.insert(0, str(REPO / "bench"))
+            import h3_stem_sep as stem_sep
+
+            full_44k = td_p / "full_44k.wav"
             subprocess.check_call([
-                "ffmpeg", "-y", "-v", "error", "-i", str(src_p),
-                "-af", f"aresample={AUDIO_SR}:resampler=soxr:precision=28",
-                "-ac", "2", "-c:a", "pcm_f32le", str(dst_p),
+                "ffmpeg", "-y", "-v", "error", "-i", str(src),
+                "-ac", "2", "-ar", "44100", "-c:a", "pcm_f32le", str(full_44k),
             ])
-        sr_m, full_mix_raw = wavfile.read(str(mix_32k_path))
-        sr_v, full_voc_raw = wavfile.read(str(voc_32k_path))
-        assert sr_m == AUDIO_SR and sr_v == AUDIO_SR
-        n_raw = min(len(full_mix_raw), len(full_voc_raw))
-        full_mix_raw = full_mix_raw[:n_raw].astype(np.float32)
-        full_voc_raw = full_voc_raw[:n_raw].astype(np.float32)
+            sr44, w44 = wavfile.read(str(full_44k))
+            assert sr44 == 44100
+            w44_t = torch.from_numpy(w44.astype(np.float32).T)
+            voc_44, _ = stem_sep.separate_vocals_roformer(w44_t, device=device)
+            voc_44_path = td_p / "full_voc_44k.wav"
+            wavfile.write(str(voc_44_path), 44100, voc_44.cpu().numpy().T.astype(np.float32))
+
+            mix_32k_path = td_p / "full_mix_32k.wav"
+            voc_32k_path = td_p / "full_voc_32k.wav"
+            for src_p, dst_p in ((full_44k, mix_32k_path), (voc_44_path, voc_32k_path)):
+                subprocess.check_call([
+                    "ffmpeg", "-y", "-v", "error", "-i", str(src_p),
+                    "-af", f"aresample={AUDIO_SR}:resampler=soxr:precision=28",
+                    "-ac", "2", "-c:a", "pcm_f32le", str(dst_p),
+                ])
+            sr_m, full_mix_raw = wavfile.read(str(mix_32k_path))
+            sr_v, full_voc_raw = wavfile.read(str(voc_32k_path))
+            assert sr_m == AUDIO_SR and sr_v == AUDIO_SR
+            n_raw = min(len(full_mix_raw), len(full_voc_raw))
+            full_mix_raw = full_mix_raw[:n_raw].astype(np.float32)
+            full_voc_raw = full_voc_raw[:n_raw].astype(np.float32)
+        else:
+            mix_32k_path = td_p / "full_mix_32k.wav"
+            subprocess.check_call([
+                "ffmpeg", "-y", "-v", "error", "-i", str(src),
+                "-af", f"aresample={AUDIO_SR}:resampler=soxr:precision=28",
+                "-ac", "2", "-c:a", "pcm_f32le", str(mix_32k_path),
+            ])
+            sr_m, full_mix_raw = wavfile.read(str(mix_32k_path))
+            assert sr_m == AUDIO_SR
+            full_mix_raw = full_mix_raw.astype(np.float32)
+            full_voc_raw = full_mix_raw.copy()
 
     raw_dur_s = len(full_mix_raw) / AUDIO_SR
     segs = parse_segment_spec(segments_spec) if segments_spec else [
@@ -420,13 +442,40 @@ def prepare_song_track(
         mix_cat = np.concatenate([mix_cat, z_tail], axis=0)
         voc_cat = np.concatenate([voc_cat, z_tail], axis=0)
 
+    # Apply optional output-timeline vocal mute spans (25 ms raised-cosine edges) before gain & slicing
+    applied_mutes: list[list[float]] = []
+    if mute_voc_spans:
+        ramp = int(round(0.025 * AUDIO_SR))
+        n_tot = len(voc_cat)
+        for t0, t1 in mute_voc_spans:
+            f0, f1 = float(t0), float(t1)
+            if f1 <= f0:
+                raise ValueError(f"mute_voc span end must exceed start: ({f0}, {f1})")
+            i0 = max(0, min(n_tot, int(round(f0 * AUDIO_SR))))
+            i1 = max(0, min(n_tot, int(round(f1 * AUDIO_SR))))
+            if i1 > i0:
+                voc_cat[i0:i1] = 0.0
+                if i0 > 0 and ramp > 0:
+                    r0 = max(0, i0 - ramp)
+                    n_r = i0 - r0
+                    if n_r > 0:
+                        w = (0.5 * (1.0 + np.cos(np.linspace(0.0, math.pi, n_r, dtype=np.float32))))[:, None]
+                        voc_cat[r0:i0] *= w
+                if i1 < n_tot and ramp > 0:
+                    r1 = min(n_tot, i1 + ramp)
+                    n_r = r1 - i1
+                    if n_r > 0:
+                        w = (0.5 * (1.0 - np.cos(np.linspace(0.0, math.pi, n_r, dtype=np.float32))))[:, None]
+                        voc_cat[i1:r1] *= w
+            applied_mutes.append([round(f0, 4), round(f1, 4)])
+
     # Global track-wide scalar gain over active frames (no per-window bleed pumping)
     g_mix = _active_rms_scalar_gain(mix_cat, target_rms_db=target_rms_db, peak_cap=peak_cap, max_gain_db=max_gain_db)
     g_voc = _active_rms_scalar_gain(voc_cat, target_rms_db=target_rms_db, peak_cap=peak_cap, max_gain_db=max_gain_db)
     mix_norm = np.clip(mix_cat.astype(np.float64) * g_mix, -1.0, 1.0).astype(np.float32)
     voc_norm = np.clip(voc_cat.astype(np.float64) * g_voc, -1.0, 1.0).astype(np.float32)
 
-    for d in (in_dir, out_dir):
+    for d in target_dirs:
         _write_pcm16_wav(d / "full_mix_32k.wav", mix_norm)
         _write_pcm16_wav(d / "full_voc_32k.wav", voc_norm)
 
@@ -440,7 +489,7 @@ def prepare_song_track(
         voc_frac = vocal_activity_fraction(w_voc)
         is_inst = bool(voc_frac < float(instrumental_thresh))
         w_sub = Path("windows") / f"w{i:02d}"
-        for d in (in_dir, out_dir):
+        for d in target_dirs:
             _write_pcm16_wav(d / w_sub / "target_mix_32k.wav", w_mix)
             _write_pcm16_wav(d / w_sub / "target_voc_32k.wav", w_voc)
         start_f = i * stride_frames
@@ -462,6 +511,8 @@ def prepare_song_track(
         })
 
     plan = {
+        "prep_mode": prep_mode,
+        "mute_voc_spans": applied_mutes,
         "window_frames": window_frames,
         "context_frames": context_frames,
         "stride_frames": stride_frames,
