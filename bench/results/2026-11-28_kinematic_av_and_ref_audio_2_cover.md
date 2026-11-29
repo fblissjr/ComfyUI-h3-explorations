@@ -88,3 +88,19 @@ Scaling to `243f` (`10.125 s`, trimming `<Audio 1>` to `4.875 s` = `156,000` sam
    - Separates the entire source track **once** via `MelBand-RoFormer` (`44.1 kHz` float32, `0.0 st`), resamples **once** via `soxr`, supports generic `--segments` (`start:end`, `gap=sec`, `tail=sec`), applies **one** global active-vocal scalar RMS gain (`max_gain_db=12.0` cap — preventing bleed amplification on silent/instrumental windows), and auto-disables `<Audio 2>` routing (`use_router=False`) on instrumental-only windows (`voc_active_frac < 0.08`).
    - Chains Pass 1 and Pass 3 via `MiniMaxH3EncodeTrack` + `MiniMaxH3FreezeAudioWindow(context_frames=39)` + lossless `SaveLatent`/`LoadLatent`, stitches Pass 2 windows via a `200 ms` equal-amplitude Hann crossfade centered inside the `1.625 s` bit-identical overlap (`stitch_pass2_audio`), and trims/muxes Pass 3 (`stitch_pass3_video`, `256k` AAC, `bt709`).
    - Supports `--windows 0 1` (for 2-window seam proofs before long runs), `--only-window K`, and `--skip-existing` per-window resumability.
+
+---
+
+## 5. Accelerated 3-Pass Full-Song Relay Verification (`16` Windows, `137.625 s`)
+
+Added Pika-6 acceleration for Pass 1 & Pass 3 (`--pass1-pika`, `--pass3-pika`) and `MiniMaxH3FrozenVideoCache(fp8)` + rectangular `Q_live` `AudioRefRouter` acceleration for Pass 2 (`--pass2-frozen-cache`, `--pass2-cache-precision fp8`, commit `6d3993c3`), cutting per-window wall-clock from `~23.6 min` (`Base-28` × 3) to `~7.2 min` (`3.3×` end-to-end speedup) on RTX 4090 (`243f` / `1024x768`, `~60.6k` tokens):
+
+| Stage / Gate | Runtime (per window) | Key Verification Metric | Verdict |
+| :--- | :---: | :--- | :--- |
+| **Gate A — Pass 1 (`--pass1-pika`)** | `147.1 s` cold / `126.1 s` warm (`3.85×` vs `~485 s`) | Lip-sync & strum timing match on `w06`; `w07..w15` chained cleanly | **PASS** |
+| **Gate B — Pass 2 (`FrozenVideoCache(fp8)` + `AudioRefRouter`)** | `189.1 s` matched-seed / `~183 s` warm (`2.43×` vs `445 s`) | Matched-seed `w00`: `L/R = 0.701/0.602` (vs `0.688/0.604`), `cpp_db = 1.036` (vs `0.967`), `flatness = 0.216` (vs `0.266`), `2,311 / 61,057` live rows (`15.30 GiB` RAM) | **PASS** |
+| **Gate C — Pass 3 (`--pass3-pika`)** | `132.1 s` cold / `126.1 s` warm (`3.85×` vs `~485 s`) | Seamless Base-28 (`w01`) → Pika-6 (`w02`) visual handoff; `w03..w15` chained cleanly | **PASS** |
+| **Full 16-Window Cover #1 (`137.625 s`, `4,404,000` samples, `rem800 = 0`)** | `15/15` seams `overlap_corr = 1.0` | `rms = -19.09 dB`, `peak = -0.01 dBFS`, `crest = 19.13 dB`, `voc - mix = -3.87 dB`, `hf_cliff = 8,549.3 Hz`, `L/R = 0.6221 / 0.5430`, bands `-10.97 / -4.28 / -4.41 / -8.82 dB` | **FULL PASS** |
+| **Full 20-Window Cover #2 (`171.625 s`, `5,492,000` samples, `rem800 = 0`)** | `19/19` seams `overlap_corr = 1.0` (`126.1 s` P1/P3, `183.1 s` P2) | `rms = -19.67 dB`, `peak = -5.12 dBFS`, `crest = 13.52 dB`, `hf_cliff = 10,424.7 Hz`, `L/R = 0.7456 / 0.5260`, `cpp_db = 1.016`, `flatness = 0.1655`, `on_r0 = 0.7687`, `ch_lift = +0.0434`, bands `-2.26 / -11.57 / -5.78 / -13.58 dB` | **FULL PASS** |
+
+- **Operational finding (`w00` leading silence in `<Audio 2>`):** Because `ref_audio_2` uses non-causal cross-attention (`t < 0`), leaving `3.5 s` of leading vocal silence in `w00` (`voc_active_frac = 0.683`) caused Pass 2 to pull vocals `~4 s` early against `<Audio 1>`'s immediate onset. Slicing `--segments` to begin right at the vocal pickup (`voc_active_frac = 0.990`) eliminated the early drift completely across all `20` windows (`19/19` seamless transitions and clean outro fade).
