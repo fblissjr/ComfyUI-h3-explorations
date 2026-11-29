@@ -5,8 +5,9 @@ Turn a source audio or motion guide into a **fresh audio + video rendition in a 
 > **Core Rule:** MiniMax H3 succeeds when you treat source material as a **temporary structural scaffold** — anchoring coarse timing, melody, or trajectory during the first half of sampling (`b: 1.0 → 0.500`), then releasing it completely so the second half (`b: 0.500 → 0.0`) generates natively on the target references' manifold (`<Picture 1..N>`, `<Audio 1>`). The result is *"a transformed thing grounded in data — its own thing, yet clearly the same piece"*, rather than a stiff `1:1` vocal paste or sliding cutout.
 
 **Primary Code & Companions:**
-- **Block-depth audio router:** [`audio_ref_router.py`](../../audio_ref_router.py) (`audio_ref_router.py::MiniMaxH3AudioRefRouter`)
-- **3-pass single-clip & full-song builder:** [`bench/h3_kinematic_cover.py`](../../bench/h3_kinematic_cover.py) (`bench/h3_kinematic_cover.py::build_pass2_ref_audio_2_cover_graph`, offline check [`bench/check_h3_kinematic_cover.py`](../../bench/check_h3_kinematic_cover.py))
+- **Block-depth audio router:** [`audio_ref_router.py`](../../audio_ref_router.py) (`audio_ref_router.py::MiniMaxH3AudioRefRouter`, offline check [`bench/check_music_cover_routing.py`](../../bench/check_music_cover_routing.py) `7/7` PASS)
+- **Frozen-video row cache (rectangular `Q_live` composition, `6d3993c3`):** [`frozen_video_cache.py`](../../frozen_video_cache.py) (`frozen_video_cache.py::MiniMaxH3FrozenVideoCache`, offline check [`bench/check_frozen_video_cache.py`](../../bench/check_frozen_video_cache.py))
+- **3-pass single-clip & full-song builder:** [`bench/h3_kinematic_cover.py`](../../bench/h3_kinematic_cover.py) (`bench/h3_kinematic_cover.py::build_pass2_ref_audio_2_cover_graph`, offline check [`bench/check_h3_kinematic_cover.py`](../../bench/check_h3_kinematic_cover.py) `9/9` PASS)
 - **Lossless latent-tail audio chaining:** [`audio_refine.py`](../../audio_refine.py) (`audio_refine.py::MiniMaxH3AudioRefineMask`, offline check [`bench/check_audio_refine.py`](../../bench/check_audio_refine.py))
 - **Unity-gain audio decode:** [`h3_audio_vae.py`](../../h3_audio_vae.py) (`h3_audio_vae.py::MiniMaxH3DecodeAudio`)
 - **Related deep dives:** [`core/h3_audio_architecture.md`](core/h3_audio_architecture.md) (AudioVAE, dual-shift scheduler, MM-RoPE stereo), [`steering/research/2026-11-12_sound_cues_dpad_and_033_release_law.md`](steering/research/2026-11-12_sound_cues_dpad_and_033_release_law.md) (`0.33` visual release proof), [`bench/results/2026-11-28_kinematic_av_and_ref_audio_2_cover.md`](../../bench/results/2026-11-28_kinematic_av_and_ref_audio_2_cover.md) (observed metrics), and [`research/postmortems/2026-11-28_span_music-cover-audio-2026-11-27-28.md`](research/postmortems/2026-11-28_span_music-cover-audio-2026-11-27-28.md) §2.D (all 6 falsified `1:1` paths and why each failed).
@@ -60,7 +61,7 @@ Because all `50` DiT blocks in MiniMax H3 share full audio-video self-attention,
 
 ## 4. Multi-Window Chaining Across `39 + 51m` Timelines (`--mode song`)
 
-Longer tracks chain seamlessly on H3's dual-clock `39 + 51m` grid (`window = 243f = 10.125 s`, `context = 39f = 1.625 s`, `stride = 204f = 8.500 s`) via `bench/h3_kinematic_cover.py --mode song` (`bench/h3_kinematic_cover.py:8-22, 1252`, `8/8` checks PASS in [`bench/check_h3_kinematic_cover.py`](../../bench/check_h3_kinematic_cover.py)):
+Longer tracks chain seamlessly on H3's dual-clock `39 + 51m` grid (`window = 243f = 10.125 s`, `context = 39f = 1.625 s`, `stride = 204f = 8.500 s`) via `bench/h3_kinematic_cover.py --mode song` (`9/9` checks PASS in [`bench/check_h3_kinematic_cover.py`](../../bench/check_h3_kinematic_cover.py), with optional `--pass1-pika`, `--pass3-pika`, and `--pass2-frozen-cache` speed flags landed in `6d3993c3`):
 
 - **Whole-track stem prep (zero bleed boost on quiet bars):** Separate the full source track **once** at `44.1 kHz` float32 (`0.0 st`), resample **once** via `soxr` to `32 kHz`, apply **one** global active-vocal scalar RMS gain clamped at `max_gain_db = 12.0` (so silent/instrumental windows never amplify `-50 dBFS` residual bleed), and automatically bypass `<Audio 2>` routing (`use_router = False`) on instrumental-only windows (`voc_active_frac < 0.08`).
 - **Lossless latent-tail chaining in both modalities:**
@@ -71,7 +72,146 @@ Longer tracks chain seamlessly on H3's dual-clock `39 + 51m` grid (`window = 243
 
 ---
 
-## 5. Proven on Disk vs. Untested Zero-Code Generalizations
+## 5. ETL Data-Flow DAG, Window Blast Radius, & Repeatability
+
+### End-to-End ETL Data-Flow DAG
+
+```mermaid
+flowchart LR
+    classDef src fill:#1e3a5f,stroke:#60a5fa,color:#f8fafc
+    classDef auto fill:#14432a,stroke:#34d399,color:#f8fafc
+    classDef manual fill:#5c3a0a,stroke:#fbbf24,color:#fef3c7
+    classDef lat fill:#3b1f5e,stroke:#c084fc,color:#f3e8ff
+    classDef out fill:#1e3a5f,stroke:#38bdf8,stroke-width:2px,color:#f8fafc
+
+    subgraph S["1. Sources (Immutable Inputs)"]
+        A0["Source Track A (0.0 st)"]:::src
+        P0["Picture 1..N (Target B Stills)"]:::src
+        R1["Audio 1 (4.875 s Target B Timbre)"]:::src
+        L0["Official Lyrics + Segments Spec"]:::manual
+    end
+
+    subgraph E0["2. Stage 0 & 0.5 - Extract & Plan"]
+        PREP["prepare_song_track: RoFormer 1x + soxr 32k + Global RMS Norm + 243f/39f Slice"]:::auto
+        PLAN["song_plan.json + full_voc_32k.wav + wXX target_voc_32k.wav"]:::lat
+        PCOMP["Prompt Compiler: Lyric Alignment + Shot Cuts + Bridge Cues (Manual Gap)"]:::manual
+        PJSON["prompts_song.json (pass1 / pass2 / pass3 per window)"]:::lat
+    end
+
+    subgraph P1["3. Pass 1 - Audio to Video Driver"]
+        G1["FreezeAudioWindow (Pika-6 126 s/win or Base-28 485 s/win, audio_mask=0, NO Audio 1)"]:::auto
+        L1["wXX/pass1_video.latent (21 MB lossless) + pass1_kinematic.mp4"]:::lat
+    end
+
+    subgraph P2["4. Pass 2 - Dual-Audio Cover Synthesis"]
+        G2["AudioRefineMask + AudioRefRouter + FrozenVideoCache fp8 (Base-28 189 s/win, drop Audio 2 at 0.48)"]:::auto
+        L2["wXX/pass2_audio.latent (111 KB) + wXX/pass2_cover_audio.flac"]:::lat
+        SA["stitch_pass2_audio (200 ms Hann xfade in 1.625 s overlap)"]:::auto
+        MA["pass2_cover_full.flac + pass2_stitch_report.json"]:::out
+    end
+
+    subgraph P3["5. Pass 3 - Audio to Final Video"]
+        G3["FreezeAudioWindow (Base-28 475 s/win or optional Pika-6, audio_mask=0)"]:::auto
+        L3["wXX/pass3_video.latent + wXX/pass3_final_video.mp4"]:::lat
+        SV["stitch_pass3_video (trim 39f + BT.709 concat + 256k AAC mux)"]:::auto
+    end
+
+    subgraph OUT["6. Deliverables & QA"]
+        FIN["pass3_final_full.mp4 (1024x768, 24 fps)"]:::out
+        QA["RoFormer + audio_audit_sheet.py + Ear/Eye Check (audit_full.png)"]:::manual
+    end
+
+    A0 --> PREP
+    L0 --> PREP
+    L0 --> PCOMP
+    PREP --> PLAN
+    PLAN --> PCOMP
+    PCOMP --> PJSON
+
+    P0 --> G1
+    PLAN -->|"full_voc_32k.wav"| G1
+    PJSON --> G1
+    G1 --> L1
+
+    P0 --> G2
+    R1 -->|"Audio 1 (timbre)"| G2
+    PLAN -->|"wXX target_voc (Audio 2)"| G2
+    L1 -->|"lossless video carry"| G2
+    PJSON --> G2
+    G2 --> L2
+    L2 --> SA
+    SA --> MA
+
+    P0 --> G3
+    MA -->|"frozen master audio"| G3
+    PJSON --> G3
+    G3 --> L3
+    L3 --> SV
+    MA --> SV
+    SV --> FIN
+
+    MA --> QA
+    R1 --> QA
+    FIN --> QA
+```
+
+### Temporal Window Chaining & Re-Run Blast Radius (`w00 -> wN-1`)
+
+Because each window inherits a lossless latent tail from window `k - 1` (`39f` video latent in Pass 1/3; `65` `40 Hz` audio steps in Pass 2), each pass forms a sequential chain. Re-seeding or editing window `wK` has a strict, predictable downstream invalidation cone:
+
+```mermaid
+flowchart LR
+    classDef cached fill:#14432a,stroke:#34d399,color:#f8fafc
+    classDef edited fill:#7c2d12,stroke:#fb923c,stroke-width:2px,color:#ffedd5
+    classDef rerun fill:#3b1f5e,stroke:#c084fc,color:#f3e8ff
+
+    subgraph P1C["Pass 1 Chain (39f video latent carry)"]
+        direction LR
+        P1_0["w00..wK-1 (cached)"]:::cached --> P1_K["wK (cached)"]:::cached --> P1_N["wK+1..wN-1 (cached)"]:::cached
+    end
+
+    subgraph P2C["Pass 2 Chain (65-step 40 Hz audio latent carry)"]
+        direction LR
+        P2_0["w00..wK-1 (cached)"]:::cached --> P2_K["wK RE-SEEDED"]:::edited --> P2_N["wK+1..wN-1 (re-run)"]:::rerun
+    end
+
+    subgraph P3C["Pass 3 Chain (39f video latent carry)"]
+        direction LR
+        P3_0["w00..wK-1 (cached)"]:::cached --> P3_K["wK (re-run)"]:::rerun --> P3_N["wK+1..wN-1 (re-run)"]:::rerun
+    end
+
+    P1_K --> P2_K
+    P1_N --> P2_N
+    P2_K --> P3_K
+    P2_N --> P3_N
+```
+
+- **Re-rolling `wK` in Pass 3** invalidates only Pass 3 `wK..wN-1` + final video stitch (`pass2_cover_full.flac` untouched).
+- **Re-rolling `wK` in Pass 2** preserves all of Pass 1 and `w00..wK-1`, invalidating Pass 2 `wK..wN-1` + Hann stitch + Pass 3 `wK..wN-1`.
+
+### ETL Stage Lineage & Measured RTX 4090 Timings (`243f / 39f`, `1024x768`)
+
+| Stage | Primary Transform / Nodes | Artifacts (`$H3_OUTPUT_DIR/Video/h3_kinematic_covers/<job>/`) | Format / Contract | Measured Time (RTX 4090) | Automation Status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Sources** | User-supplied inputs (`0.0 st` source track, Target B stills, `<= 4.875 s` timbre clip) | `ref_audio_1_4875ms_32k.wav`, `<Picture 1..N>`, source track | WAV / PNG | Static | Manual once per source/performer |
+| **Stage 0: Prep** | `prepare_song_track`: `MelBand-RoFormer` (1× full track) → `soxr` 32 kHz → global active-RMS gain → `243f/39f` slice | `song_plan.json`, `full_{mix,voc}_32k.wav`, `windows/wXX/target_{mix,voc}_32k.wav` (mirrored to `$H3_INPUT_DIR`) | `32 kHz` PCM16 WAV (`~1.3 MB/win`), `rem800 == 0` | `~20–30 s` total | **CLI** (`--stage prepare`); `--segments` / chop mutes manual |
+| **Stage 0.5: Prompts** | Lyric-to-window alignment, `[Shot 1]`/`[Shot 2]` phrase splits, closed-mouth bridge cues | `lyric_map.json`, `prompts_song.json` | JSON (`{pass1, pass2, pass3}` per window) | `~5–10 min` | **Manual / Agent** *(primary automation gap)* |
+| **Pass 1 (`A → V`)** | `build_pass1_kinematic_video_graph`: `MiniMaxH3EncodeTrack` → `MiniMaxH3FreezeAudioWindow(39f, audio_mask=0)` + `MiniMaxH3QueryRouter` | `windows/wXX/pass1_video.latent` (`21 MB`), `pass1_kinematic.mp4` (`~3.7 MB`) | Lossless `.latent` + H.264 preview | **`126.1 s/win`** warm (`147.1 s` cold) with `--pass1-pika` (`2026-11-29`, `w06..w15`) vs `~485 s/win` Base-28 | **CLI** (`--stage pass1 --skip-existing --pass1-pika`) |
+| **Pass 2 (`V + 2A → A`)** | `build_pass2_ref_audio_2_cover_graph` + `stitch_pass2_audio`: `MiniMaxH3AudioRefineMask(v=0, a=1, ctx=65)` → Base-28 + `MiniMaxH3AudioRefRouter(ref_audio_2, split=38, drop@0.48)` + `MiniMaxH3FrozenVideoCache(fp8)` (`6d3993c3`) | `windows/wXX/pass2_audio.latent` (`111 KB`), `pass2_cover_audio.flac`, **`pass2_cover_full.flac`**, `pass2_stitch_report.json` | `32 kHz` 24-bit FLAC, `rem800 == 0`, `200 ms` Hann xfade | **`189.1 s/win`** with `--pass2-frozen-cache --pass2-cache-precision fp8` (`2,311 / 61,057` live rows, `15.30 GiB` RAM, matched-seed A/B verified `2026-11-29`: `L/R = 0.701/0.602`, `cpp_db_med = 1.036`, `flatness = 0.216` vs stock `445 s/win`, `L/R = 0.688/0.604`, `cpp_db_med = 0.967`, `flatness = 0.266`) | **CLI** (`--stage pass2 --skip-existing --pass2-frozen-cache`) |
+| **Pass 3 (`A → V`)** | `build_pass3_final_video_graph` + `stitch_pass3_video`: `MiniMaxH3EncodeTrack` → `MiniMaxH3FreezeAudioWindow(39f, audio_mask=0)` + `MiniMaxH3QueryRouter` → trim `39f` & BT.709 concat/mux | `windows/wXX/pass3_video.latent`, `pass3_final_video.mp4`, **`pass3_final_full.mp4`** | `1024x768`, `24 fps` BT.709 H.264 + `256k` AAC | `~452–486 s/win` Pure Base-28 (`w00..w01` verified); `--pass3-pika` (`6`-step `lcm`) wired in `6d3993c3` (visual parity pending Gate C A/B) | **CLI** (`--stage pass3 --skip-existing`) |
+| **Stage 4: QA / Audit** | `POST /free` → `MelBand-RoFormer` on `pass2_cover_full.flac` → [`bench/audio_audit_sheet.py`](../../bench/audio_audit_sheet.py) | `checks/audit_full.json`, `checks/audit_full.png` | JSON + 4-panel PNG | `~30 s` + direct ear/eye review | Metrics automated; final sign-off human/agent |
+
+### Repeatability Assessment & Gaps for a 1-Click / Studio DAG Runner
+
+Today the execution core is **~75–80% repeatable** (song- and performer-agnostic CLI, zero hardcoded assets, per-window `--skip-existing` resumability). Closing the last three gaps would turn it into a true incremental ETL / H3 Studio tab:
+
+1. **Automated Stage 0.5 prompt compiler:** Run forced lyric alignment (`WhisperX` / `stable-ts` against official lyrics) paired with a `-40 dB` vocal-silence detector to emit `prompts_song.json` automatically with phrase-aligned `[Shot 1]`/`[Shot 2]` cuts and exact closed-mouth bridge cues.
+2. **Content-hashed DAG manifest & input symlinks:** Replace file-existence `--skip-existing` and manual `$H3_OUTPUT_DIR` ↔ `$H3_INPUT_DIR` copying with per-`(stage, window)` `sha256(prompt, stem, seed, prev_latent)` cache keys and symlinks, enabling exact stale-node detection and automatic blast-radius re-runs.
+3. **Optional creative/QA gates:** Keep `--segments` breakdown trims, non-vocal chop mutes, `--only-window K --seed` re-rolls, and ear/eye sign-off as explicit review checkpoints in the DAG.
+
+---
+
+## 6. Proven on Disk vs. Untested Zero-Code Generalizations
 
 Nothing inside [`audio_ref_router.py`](../../audio_ref_router.py) or [`bench/h3_kinematic_cover.py`](../../bench/h3_kinematic_cover.py) is music-specific — both operate purely on a clean `0.0 st` structural audio guide plus target `<Picture 1..N>` and `<Audio 1>` references. Still, keep proven renders strictly separated from untested generalizations:
 
@@ -86,7 +226,7 @@ Nothing inside [`audio_ref_router.py`](../../audio_ref_router.py) or [`bench/h3_
 
 ---
 
-## 6. Hard Guardrails & Current Code Boundaries
+## 7. Hard Guardrails & Current Code Boundaries
 
 1. **Always use `0.0 st` unshifted source audio** — never `ffmpeg` pitch-shift `<Audio 2>` or Pass-1 drivers; let H3 transpose register natively inside the DiT.
 2. **Respect Ref2VA's `<= 15.0 s` total `<Audio>` reference ceiling** (`coderef/MiniMax-H3/README.md:85`): size `<Audio 1>` + `<Audio 2> <= 15.0 s` (e.g., `4.875 s + 10.125 s` for `243f` windows).
