@@ -8,14 +8,14 @@ this file is only a way to find a script by what it says it does.
 
 | group | scripts |
 |---|---|
-| [`check_*`](#check) | 194 |
+| [`check_*`](#check) | 195 |
 | [`measure_*`](#measure) | 33 |
 | [`analyze_*`](#analyze) | 13 |
 | [`grade_*`](#grade) | 10 |
 | [`compare_*`](#compare) | 10 |
 | [`build_*`](#build) | 12 |
 | [`probe_*`](#probe) | 16 |
-| [the rest](#the-rest) | 200 |
+| [the rest](#the-rest) | 201 |
 
 ## check
 
@@ -85,6 +85,7 @@ this file is only a way to find a script by what it says it does.
 | [`check_h3_env.py`](check_h3_env.py) | That this machine's locations stay out of git: `h3.env`, `h3.env.example`, `workflows/h3_env.py` and `bench/write_h3_env.py`. |
 | [`check_h3_image.py`](check_h3_image.py) | MiniMax-H3-Image: the release-to-ComfyUI layout, the size rule and the shipped graphs' chain. |
 | [`check_h3_image_vae_convert.py`](check_h3_image_vae_convert.py) | That bench/convert_h3_image_vae_from_diffusers.py writes a diffusers MiniMax-H3-Image VAE in core's layout. |
+| [`check_h3_kinematic_cover.py`](check_h3_kinematic_cover.py) | Offline CPU checks for `bench/h3_kinematic_cover.py` (3-pass Pure-Base H3 cover builder). |
 | [`check_h3_stem_sep.py`](check_h3_stem_sep.py) | Deterministic verification suite for `bench/h3_stem_sep.py`. |
 | [`check_head_reference.py`](check_head_reference.py) | `bench/head_reference.py` against a face whose every line is known by construction, read from the files it wrote. |
 | [`check_head_tube_parts.py`](check_head_tube_parts.py) | Check head_tube_parts: SAM 3.1 head tube gating, temporal seg smoothing, and 39-point face cross-check. |
@@ -409,6 +410,7 @@ this file is only a way to find a script by what it says it does.
 | [`gen_phaseb_grid.py`](gen_phaseb_grid.py) | CLOSED RECORD since 2026-09-18. This grid pairs full-length bank prompts with fixed lengths of 243, 311 and 362 frames (all on the grid; 362 is the trained ceiling), which bench/run_graph_arms.py now refuses for a 345-frame prompt. Kept ... |
 | [`generate_capture_manifest.py`](generate_capture_manifest.py) | Generate an auditable, fully dynamic manifest.json for an activation capture directory. |
 | [`h3_cover_workflow.py`](h3_cover_workflow.py) | Generalized 2-step pure-H3 cover music-video CLI workflow (`prepare` -> `render` / `score`). |
+| [`h3_kinematic_cover.py`](h3_kinematic_cover.py) | 3-Pass Pure-Base MiniMax H3 Bidirectional AV + Dual-<Audio> Cover Pipeline. |
 | [`h3_producer_provenance.py`](h3_producer_provenance.py) | Which version of a producer wrote a result. Pure stdlib, either virtualenv. |
 | [`h3_stem_sep.py`](h3_stem_sep.py) | Null-locked stem separation (MelBand-RoFormer + HDemucs) and cover-scaffold builder. |
 | [`head_reference.py`](head_reference.py) | The reference video of a head replacement, in one command: the body model cut to the head, with the face drawn on it. |
@@ -740,7 +742,7 @@ Arm manifests and the like; a manifest's line is its own `what`.
 
 ### results
 
-281 tracked files: [`results/INDEX.md`](results/INDEX.md).
+282 tracked files: [`results/INDEX.md`](results/INDEX.md).
 
 ### rubrics
 
