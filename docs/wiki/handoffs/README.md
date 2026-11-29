@@ -11,8 +11,7 @@ the single `handover.md` (archived as
 - **Consumed means deleted.** The session that takes a handoff up deletes the
   file in the commit that finishes or absorbs the work. Git history is the
   archive; nothing moves to `archive/`.
-- **Not a record.** What was learned goes where it always goes: dated
-  decisions in [`../decisions.md`](../decisions.md), measurements in
+- **Not a record.** What was learned goes where it always goes: measurements in
   `bench/results/`, the backlog in [`../next_steps.md`](../next_steps.md).
 - **An empty folder (this README only) means nothing is waiting.** List it
   at the start of a session: `ls docs/wiki/handoffs/`.

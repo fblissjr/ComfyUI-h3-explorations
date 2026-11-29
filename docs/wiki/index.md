@@ -1,6 +1,6 @@
 # H3 LLM Wiki (`docs/wiki/`)
 
-Master router for `ComfyUI-h3-explorations`. Root [`../../AGENTS.md`](../../AGENTS.md) holds the operative rules, peer collaboration norms, and H3 clock/frame/mask cheat sheet; [`../../nodes.py`](../../nodes.py) holds the grouped pack node list. Where any wiki page disagrees with the code on disk, the code wins â€” fix the page and record the correction in [`decisions.md`](decisions.md).
+Master router for `ComfyUI-h3-explorations`. Root [`../../AGENTS.md`](../../AGENTS.md) holds the operative rules, peer collaboration norms, and H3 clock/frame/mask cheat sheet; [`../../nodes.py`](../../nodes.py) holds the grouped pack node list. Where any wiki page disagrees with the code on disk, the code wins â€” fix the page.
 
 ---
 
@@ -21,7 +21,6 @@ Master router for `ComfyUI-h3-explorations`. Root [`../../AGENTS.md`](../../AGEN
 | [`projects/index.md`](projects/index.md) | Project directory index & structured dossier standard ([`projects/AGENTS.md`](projects/AGENTS.md)) |
 | [`handoffs/`](handoffs/README.md) | Pending notes for the next session, one dated file each, deleted once taken up (the old single `handover.md` is [`archive/2026-11-28_handover.md`](archive/2026-11-28_handover.md)) |
 | [`next_steps.md`](next_steps.md) | Active queues by track, ordered next experiments, and pending checks |
-| [`decisions.md`](decisions.md) | Dated decisions & reversals (`2026-11-11`..`2026-11-27` active + shards `decisions/*.md`) |
 | [`h3_uses.md`](h3_uses.md) | End-to-end modes (`t2va`, `fl2va`, `ref2va`, `P-H3-Image`, `MiniMax-H3-Image`, audio freeze, masked V2V) |
 | [`stages.md`](stages.md) | Stage-by-stage code -> owner -> guard map across conditioning, sampling, attention, and decode |
 | [`known_before_a_render.md`](known_before_a_render.md) | Facts resolved in code/weights without spending card time |
@@ -149,7 +148,6 @@ Start at **[`query_routing.md`](query_routing.md)** (Cross-Modal Query Routing â
 
 | Page | What It Owns |
 | :--- | :--- |
-| [`ops/comfy_notes.md`](ops/comfy_notes.md) | ComfyUI `:8188` server flags, `$H3_*` discovery, `.venv/bin/python`, `bootstrap`, worktree conventions |
 | [`ops/checks.md`](ops/checks.md) | Check standard & sharded inventory ([`standard_and_gaps.md`](ops/checks/standard_and_gaps.md), [`doc_link_absent_history.md`](ops/checks/doc_link_absent_history.md), [`index_01.md`](ops/checks/index_01.md)..[`index_15.md`](ops/checks/index_15.md)) |
 | [`ops/evidence.md`](ops/evidence.md) & [`ops/prose_measurements.md`](ops/prose_measurements.md) | Evidence standards, retracted-claim allowlist, prose measurement audit rules |
 | [`ops/eval_comparison.md`](ops/eval_comparison.md) | Paired evaluation discipline, blind judges, control arms, audio+video checks |
@@ -165,4 +163,4 @@ Start at **[`query_routing.md`](query_routing.md)** (Cross-Modal Query Routing â
 - **Research index**: [`research/INDEX.md`](research/INDEX.md) (all dated studies, Control Vectors, Chain Lens, Masking, PDD, Sparse, VSA, and postmortems).
 - **Upstream wiki (start here for anything upstream)**: [`upstream/index.md`](upstream/index.md): our trust ranking (sglang, vllm-omni, diffusers; core trusted least; the rest periphery), a page per engine (`upstream/engines/`), [`upstream/periphery.md`](upstream/periphery.md), cross-implementation topic pages (`upstream/topics/`), how a sweep is run (`bench/upstream_watch.py`, [`upstream/watchlist.json`](upstream/watchlist.json)), open upstream work in [`upstream/horizon.md`](upstream/horizon.md), and dated records in `upstream/sweeps/`.
 - **External references (history to 2026-11-07)**: [`references.md`](references.md) (upstream `sglang`, `FastVideo`, `LightX2V`, `vllm-omni`, `TaoMate-H3`, ComfyUI core comparisons).
-- **Archive & history**: [`decisions.md`](decisions.md) (`decisions/*.md` shards) and [`archive/INDEX.md`](archive/INDEX.md) (`37` frozen/superseded files).
+- **Archive & history**: [`archive/INDEX.md`](archive/INDEX.md) (`37` frozen/superseded files).

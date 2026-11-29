@@ -485,4 +485,4 @@ paragraph is the instrument.
 
 ## Environment, because it is not in git
 
-The historical August 2026 notes on `comfy-kitchen` Sol-Attn wheel tags (`0.2.31+sol.dae00a1`), AdaLN rank-8 SVD pruning residuals (`0.1-0.2%` modulation, `5.6-9.4%` first-step velocity L2 vs `12-21%` fp8 quantization delta), and host GPU board power limits (`docs/wiki/ops/hardware.md`, `bench/hwinfo.py`) are archived verbatim in [`docs/wiki/archive/2026-09-05_retracted_claims_part2.md`](../archive/2026-09-05_retracted_claims_part2.md#environment-because-it-is-not-in-git). For current live environment setup, see [`docs/wiki/ops/comfy_notes.md`](comfy_notes.md).
+The historical August 2026 notes on `comfy-kitchen` Sol-Attn wheel tags (`0.2.31+sol.dae00a1`), AdaLN rank-8 SVD pruning residuals (`0.1-0.2%` modulation, `5.6-9.4%` first-step velocity L2 vs `12-21%` fp8 quantization delta), and host GPU board power limits (`docs/wiki/ops/hardware.md`, `bench/hwinfo.py`) are archived verbatim in [`docs/wiki/archive/2026-09-05_retracted_claims_part2.md`](../archive/2026-09-05_retracted_claims_part2.md#environment-because-it-is-not-in-git).

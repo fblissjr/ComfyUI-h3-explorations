@@ -282,4 +282,55 @@ WHY: FastH3 checkpoint overlay check retired 2026-11-25 to archive/bench/check_c
 PATH: bench/measure_checkpoint_overlay.py
 WHY: FastH3 checkpoint overlay size probe retired 2026-11-25 to archive/bench/measure_checkpoint_overlay.py
 
+PATH: comfy_notes.md
+WHY: moved out of git to gitignored .agents/rules/comfy_notes.md (+ .claude/rules/comfy_notes.md) on 2026-11-29
+
+PATH: decisions.md
+WHY: moved out of git to gitignored internal/decisions/ on 2026-11-29
+
+PATH: docs/wiki/decisions.md
+WHY: moved out of git to gitignored internal/decisions/ on 2026-11-29
+
+PATH: 2026-09-11_to_2026-09-15.md
+WHY: decisions shard moved out of git to gitignored internal/decisions/ on 2026-11-29
+
+PATH: 2026-09-25_to_2026-09-29.md
+WHY: decisions shard moved out of git to gitignored internal/decisions/ on 2026-11-29
+
+PATH: 2026-10-14.md
+WHY: decisions shard moved out of git to gitignored internal/decisions/ on 2026-11-29
+
+PATH: 2026-10-18_to_2026-10-20.md
+WHY: decisions shard moved out of git to gitignored internal/decisions/ on 2026-11-29
+
+PATH: docs/wiki/decisions/2026-10-05_to_2026-10-09.md
+WHY: decisions shard moved out of git to gitignored internal/decisions/ on 2026-11-29
+
+PATH: docs/wiki/decisions/2026-10-10_part1.md
+WHY: decisions shard moved out of git to gitignored internal/decisions/ on 2026-11-29
+
+PATH: docs/wiki/decisions/2026-10-10_part2.md
+WHY: decisions shard moved out of git to gitignored internal/decisions/ on 2026-11-29
+
+PATH: docs/wiki/decisions/2026-10-11.md
+WHY: decisions shard moved out of git to gitignored internal/decisions/ on 2026-11-29
+
+PATH: docs/wiki/decisions/2026-10-12.md
+WHY: decisions shard moved out of git to gitignored internal/decisions/ on 2026-11-29
+
+PATH: docs/wiki/decisions/2026-10-13.md
+WHY: decisions shard moved out of git to gitignored internal/decisions/ on 2026-11-29
+
+PATH: docs/wiki/decisions/2026-10-15.md
+WHY: decisions shard moved out of git to gitignored internal/decisions/ on 2026-11-29
+
+PATH: docs/wiki/decisions/2026-10-16_to_2026-10-17.md
+WHY: decisions shard moved out of git to gitignored internal/decisions/ on 2026-11-29
+
+PATH: docs/wiki/decisions/2026-10-21.md
+WHY: decisions shard moved out of git to gitignored internal/decisions/ on 2026-11-29
+
+PATH: docs/wiki/decisions/2026-10-22.md
+WHY: decisions shard moved out of git to gitignored internal/decisions/ on 2026-11-29
+
 ```

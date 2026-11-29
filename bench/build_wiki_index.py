@@ -46,11 +46,9 @@ ACTIVE_ROUTERS = (
     "docs/AGENTS.md",
     "docs/wiki/index.md",
     "docs/wiki/next_steps.md",
-    "docs/wiki/decisions.md",
     "docs/wiki/query_routing.md",
     "docs/wiki/steering.md",
     "docs/wiki/masked_v2v.md",
-    "docs/wiki/ops/comfy_notes.md",
     "docs/wiki/ops/checks.md",
     "docs/wiki/ops/evidence.md",
     "docs/wiki/ops/roadmap.md",
@@ -152,7 +150,7 @@ def main() -> int:
     oversized = []
     missing_routers = []
     checked_paths = list(ACTIVE_ROUTERS)
-    for shard_dir in ("docs/wiki/ops/checks", "docs/wiki/prompting", "docs/wiki/decisions"):
+    for shard_dir in ("docs/wiki/ops/checks", "docs/wiki/prompting"):
         d = REPO / shard_dir
         if d.is_dir():
             for sp in sorted(d.glob("*.md")):

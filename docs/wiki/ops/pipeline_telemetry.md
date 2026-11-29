@@ -17,8 +17,8 @@ The server reads its environment once, at pack import:
 
 Unset, the module registers nothing. Armed, every prompt writes
 `<dir>/<date>_<time>_<prompt id prefix>.jsonl`. It is the fourth arming key
-beside the three in [`comfy_notes.md`](comfy_notes.md). Read the port
-owner's environment before trusting a number, as for those. **Arming cost
+beside `H3_CAPTURE`, `H3_SOL_OBSERVE` and `H3_SOL_PROBE`. Check the server's
+environment before trusting a timing number, as for those. **Arming cost
 no measurable time** on a warm FlashGen render at the default interval
 (`bench/results/2026-09-26_telemetry_first_records.md`). That is one graph
 in one cache state; still compare a timing with another taken the same way.

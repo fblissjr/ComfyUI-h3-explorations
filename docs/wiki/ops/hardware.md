@@ -212,9 +212,6 @@ that stays honest when the card is asleep.
 
 ## Related
 
-- [`docs/wiki/ops/comfy_notes.md`](comfy_notes.md) — running ComfyUI, restarting it
-  correctly, and the settings inside the launcher that are not this file's
-  business
 - [`docs/wiki/archive/bench_plan.md`](../archive/bench_plan.md) — the runs whose timings the power-state
   caveat applies to
 - [`docs/wiki/ops/evidence.md`](evidence.md) — its Environment section is the software
