@@ -72,6 +72,6 @@ Before Round 3, 8 `141f` (`5.875 s`) matched-seed Pure-Base arms tested gradient
 
 ## 4. Next Tuning & Scaling Steps
 
-1. Complete `r3_arm2` + `MelBand-RoFormer` vocal separation + `audio_audit_sheet.py` + `MiniMaxH3StepX0Observer` Tweedie `x0_a` decodes (`audio_scale = 4.0`) and append exact metrics here.
-2. Dial deeper Performer B vocal gravel into `r3_arm1` without losing melody lock: sweep `split_block` (`34 / 36 / 38`), `melody_end_percent` (`0.36 / 0.42 / 0.48`), and `melody_clean_level` (`0.75 / 0.88 / 1.0`), plus optional per-head `V_ref_audio_2` AdaIN timbre-centering onto `<Audio 1>` in `audio_ref_router.py`.
-3. Scale the winning setting to `243f` (`10.125 s`) for full-phrase phrasing and run **Pass 3 (`Audio → Video`)** for the final locked music video.
+1. **Retired `flow_chef.py` / `MiniMaxH3FlowChef` cleanly:** Reverted `nodes.py` and `bench/node_id_manifest.json` back to `73` registered nodes and removed the uncommitted BigVGAN-backprop prototype after `r3_arm2`'s falsification (`hf_cliff = 2.5 kHz`).
+2. **Scale to `243f` (`10.125 s`) + Pass 3 (`Audio → Video`):** Run [`bench/h3_kinematic_cover.py`](../h3_kinematic_cover.py) on `243f` so full closing phrases land cleanly on a rest, and freeze Pass 2's winning `.flac` back into `MiniMaxH3FreezeAudio` for the final lip- and strum-locked music video. Note upstream `Ref2VA` caps total reference audio across all `<Audio N>` clips at **`<= 15.0 s`** (`coderef/MiniMax-H3/README.md:85`), so at `243f` (`10.125 s` `<Audio 2>`), trim `<Audio 1>` to `4.875 s` (`156,000` samples @ `32 kHz`, `rem800 = 0`) to stay strictly at `15.000 s` total.
+3. **Optional timbre dials on `r3_arm1`:** Sweep `split_block` (`34 / 36 / 38`), `melody_end_percent` (`0.36 / 0.42 / 0.48`), and `melody_clean_level` (`0.75 / 0.88 / 1.0`), or add per-head `V_ref_audio_2` AdaIN timbre-centering onto `<Audio 1>` in `audio_ref_router.py`.
