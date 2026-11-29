@@ -1,6 +1,6 @@
 # Notes on building custom nodes and workflows inside ComfyUI
 
-Last updated: 2026-11-18 (core's stock media folders locked; `bootstrap` moves them); 2026-11-14 (this machine's values in the gitignored `h3.env`); 2026-10-28.
+Last updated: 2026-11-29 (sessions restart the server themselves with `comfy restart`); 2026-11-18 (core's stock media folders locked; `bootstrap` moves them); 2026-11-14 (this machine's values in the gitignored `h3.env`); 2026-10-28.
 
 ## Running things
 
@@ -104,16 +104,31 @@ While the card runs or when isolating a build, cut the worktree two levels below
 
 **ComfyUI on `:8188` is the system unit `comfyui.service`**, running as user
 `comfy` and launched as `<comfy>/start.sh default` (`systemctl cat comfyui.service`).
-A session cannot stop or restart it: `ss -ltnp` shows no pid for another
-user's process, `/proc/<pid>/environ` is unreadable, and `sudo` asks for a
-password. When changed node code needs loading, ask the owner to run
-`! sudo systemctl restart comfyui.service`. Before asking, check the queue
-(`curl -s localhost:8188/queue`) and whether an arming key (below) is set in
-`<comfy>/start.sh` or `<comfy>/comfy.env`; mention either if so. Without a
-restart, `POST /free` unloads models and `/system_stats` shows the server's
-arguments under `system.argv`. `bench/restart_comfy.sh` is disabled (it
-exits 2). The service runs with a private temp folder: fetch temp files
-through `/view?type=temp`, never from the shell.
+A session cannot see inside it: `ss -ltnp` shows no pid for another user's
+process, `/proc/<pid>/environ` is unreadable, and `sudo` asks for a password.
+It can restart it, since 2026-11-29: `comfy restart`, the owner's wrapper for
+the unit, needs no password (a polkit rule from the owner's dotfiles lets
+this account start, stop and restart this one unit and nothing else). When
+changed node code needs loading, run it yourself instead of asking the owner:
+
+- **It checks the queue for you** and refuses (exit 3) while anything is
+  running or pending, or while the server is listening but not answering,
+  which a render in progress can look like. Wait and run it again.
+  `comfy restart --force` and a plain `systemctl restart` skip that check:
+  neither without the owner's go, because the job dropped may be a peer's.
+- **Read its output.** It exits non-zero unless the server comes back up and
+  listening, and it names any node pack that failed to import. ComfyUI starts
+  without a pack whose import failed, so exit 0 alone does not mean this
+  pack loaded.
+- **Check the arming keys first** (below): if one is set in `<comfy>/start.sh`
+  or `<comfy>/comfy.env`, tell the owner before restarting.
+
+`comfy status` shows the unit's state and its queue, `comfy logs 200` the
+last lines of its log. Without a restart, `POST /free` unloads models and
+`/system_stats` shows the server's arguments under `system.argv`.
+`bench/restart_comfy.sh` is disabled (it exits 2). The service runs with a
+private temp folder: fetch temp files through `/view?type=temp`, never from
+the shell.
 
 **`start.sh` must never reach `uv run`.** Until 2026-09-10 its last line fell
 back to `<comfy-venv-python> main.py` when `COMFY_PYTHON` was unset. That
@@ -174,7 +189,7 @@ each prompt loaded, moved and spent per node:
 its timings are void, which is the reason to check `start.sh` and
 `comfy.env` for these keys before you trust a number from it.
 
-After the owner restarts the server, confirm it is running the new code: its
+After a restart, confirm the server is running the new code: its
 start time (`systemctl show comfyui.service -p ActiveEnterTimestamp`) must be
 LATER than the file you changed. The running server's log is
 `GET /internal/logs/raw` (see "Traps" below).
