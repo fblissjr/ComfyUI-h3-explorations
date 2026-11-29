@@ -85,6 +85,10 @@ base   step (50-knot)  step (40-knot)  sigma_v (s=12)  sigma_a (s=3)  phase note
 
 SGLang's Cache-DiT audit (`coderef/sglang/python/sglang/multimodal_gen/runtime/pipelines_core/stages/model_specific_stages/minimax_h3/constants.py:59-67`) explicitly records that reusing DiT residuals before step `15` (of `50`, `base ~ 0.70`) changes the global layout of the sample. Any audio guidance schedule thresholded on `sigma_a` must account for `shift_a = 3.0`: stopping at `sigma_a = 0.50` steers through `75%` of all steps (`base = 0.25`), whereas a true `50%` early-stop is `sigma_a = 0.75` and a layout-only stop is `sigma_a ~ 0.85-0.88`.
 
+### ComfyUI `ModelSamplingAV` Carry Algebra (`audio_scale = 4.0`)
+
+To drive both streams through a single ComfyUI video-sigma sampler loop, `ModelSamplingAV` (`comfy/model_sampling.py:338-352`) carries the audio stream scaled by `s = audio_scale = shift_v / shift_a = 4.0` as `z_a_carried = (1 - sigma_v) * (s * x_a) + sigma_v * eps_a`. Outside model wrappers, `MiniMaxH3Model.forward` multiplies `x[1]` by `sigma_a / sigma_v` (`comfy/ldm/minimax/model.py:674-685`) so hooks and the DiT see the exact native audio state `(1 - sigma_a) * x_a + sigma_a * eps_a`, while sampler-level `denoised_a` callbacks (`post_cfg_function`, [`step_x0_observer.py`](../../../step_x0_observer.py) at `step_x0_observer.py:23-24`, and custom samplers like [`echo_edit.py`](../../../echo_edit.py) at `echo_edit.py:7-11`) still hold `s * x0_a = 4.0 * x0_a` and **must divide by `audio_scale` (`4.0`)** before passing intermediate audio latents to `MiniMaxH3DecodeAudio` (core `process_latent_out` only divides by `4.0` once at sample completion).
+
 ---
 
 ## 4. Training-Data Clues, `audio_cond_noise_aug`, and the Cross-Modal AV Relay
