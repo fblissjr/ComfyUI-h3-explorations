@@ -83,6 +83,7 @@ DEFAULT_CONTRAST_HEADS: tuple[tuple[int, int], ...] = (
     (48, 29),
     (47, 17),
 )
+HEAD_PRESETS: tuple[str, ...] = ("shipped_b35_b40", "movers_b45_h43")
 FRAME_PER_TOKEN: tuple[int, ...] = (1, 4, 4, 4, 4)
 FRAME_RESCALE: float = 5.0 / 3.0
 AUDIO_HZ: float = 40.0
@@ -2853,6 +2854,28 @@ class MiniMaxH3SelfMaskRouter(io.ComfyNode):
                         "Step 0 before the sampler advances (1.0x when clean; also activatable via H3_LIVE_CRITIC=1)."
                     ),
                 ),
+                io.String.Input(
+                    "contrast_phrase",
+                    default="",
+                    optional=True,
+                    tooltip=(
+                        "Optional bystander/exclusion phrase(s) for single-pass two-stage multi-subject separation "
+                        "(text_phrase only, e.g. 'man, yellow, raincoat'). Intersects Stage-1 support with "
+                        "Stage-2 contrastive word-binding heads (B46 H13, B48 H3/29, B47 H17) to zero out the "
+                        "bystander with zero extra DiT steps. Leave empty to disable."
+                    ),
+                ),
+                io.Combo.Input(
+                    "head_preset",
+                    options=list(HEAD_PRESETS),
+                    default="shipped_b35_b40",
+                    optional=True,
+                    tooltip=(
+                        "'shipped_b35_b40' (default): calibrated B35+B40 all-head mean (general/static/audio). "
+                        "'movers_b45_h43': specialist Block 45 Head 43 moving-subject detector (text_phrase only; "
+                        "pair with threshold_z=1.80, dilation_passes=1, and optional contrast_phrase)."
+                    ),
+                ),
             ],
             outputs=[io.Model.Output()],
         )
@@ -2876,7 +2899,22 @@ class MiniMaxH3SelfMaskRouter(io.ComfyNode):
         base_prompt: str = "",
         replay_step0: bool = False,
         step0_critic: bool = False,
+        contrast_phrase: str = "",
+        head_preset: str = "shipped_b35_b40",
     ) -> io.NodeOutput:
+        preset = str(head_preset or "shipped_b35_b40").strip()
+        if preset not in HEAD_PRESETS:
+            raise ValueError(f"MiniMaxH3SelfMaskRouter head_preset must be one of {HEAD_PRESETS}, got {head_preset!r}")
+        h_blocks_arg: list[int] | None = None
+        h_heads_arg: list[int] | None = None
+        if preset == "movers_b45_h43":
+            if str(mask_source or "text_phrase").strip() != "text_phrase":
+                raise ValueError(
+                    f"MiniMaxH3SelfMaskRouter head_preset='movers_b45_h43' applies to mask_source='text_phrase' only, "
+                    f"got {mask_source!r}"
+                )
+            h_blocks_arg = [45]
+            h_heads_arg = [43]
         routed, _policy = attach_self_mask_router(
             model,
             region_conditioning=region_conditioning,
@@ -2894,5 +2932,8 @@ class MiniMaxH3SelfMaskRouter(io.ComfyNode):
             end_percent=end_percent,
             replay_step0=replay_step0,
             enable_heylook_critic=bool(step0_critic),
+            harvest_blocks=h_blocks_arg,
+            harvest_heads=h_heads_arg,
+            contrast_phrase=contrast_phrase,
         )
         return io.NodeOutput(routed)

@@ -1039,7 +1039,9 @@
       "clip",
       "base_prompt",
       "replay_step0",
-      "step0_critic"
+      "step0_critic",
+      "contrast_phrase",
+      "head_preset"
     ],
     "node_id": "MiniMaxH3SelfMaskRouter",
     "outputs": [

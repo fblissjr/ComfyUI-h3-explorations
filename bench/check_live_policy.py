@@ -590,9 +590,19 @@ def main() -> int:
     assert schema.node_id == "MiniMaxH3SelfMaskRouter"
     input_ids = [inp.id for inp in schema.inputs]
     assert input_ids[:4] == ["model", "region_conditioning", "mask_source", "target_phrase"]
-    assert input_ids[-2:] == ["replay_step0", "step0_critic"] and len(input_ids) == 16
+    assert input_ids[-4:] == ["replay_step0", "step0_critic", "contrast_phrase", "head_preset"] and len(input_ids) == 18
     assert getattr(schema.inputs[1], "optional", False) is True, "region_conditioning must be optional=True"
-    assert getattr(schema.inputs[-1], "optional", False) is True, "step0_critic must be optional=True"
+    assert getattr(schema.inputs[-3], "optional", False) is True, "step0_critic must be optional=True"
+    assert getattr(schema.inputs[-2], "optional", False) is True, "contrast_phrase must be optional=True"
+    assert getattr(schema.inputs[-1], "optional", False) is True, "head_preset must be optional=True"
+    _expect_err(
+        lambda: lp.MiniMaxH3SelfMaskRouter.execute(base_p, mask_source="text_phrase", target_phrase="bread", head_preset="unknown_preset"),
+        "head_preset",
+    )
+    _expect_err(
+        lambda: lp.MiniMaxH3SelfMaskRouter.execute(base_p, mask_source="left_speaker", head_preset="movers_b45_h43"),
+        "text_phrase",
+    )
     print(f"[ok] 7. All refusal guards & MiniMaxH3SelfMaskRouter schema ({len(input_ids)} inputs) verified")
 
     # 8. `audio_transients` Step-0 burst mask (with 2-step smooth decay) + optional `region_conditioning=None` + `SelfMask -> 2x EditGuider` bridge
