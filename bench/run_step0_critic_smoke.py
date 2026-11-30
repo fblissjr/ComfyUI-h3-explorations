@@ -125,6 +125,18 @@ def _http_json(url: str, payload: dict[str, Any] | None = None, timeout: float =
         return json.loads(resp.read())
 
 
+def _preflight_heylook(timeout_s: float = 10.0) -> tuple[str, str]:
+    """Verify remote `heylook` responds with a chat+vision model before spending GPU time."""
+    import httpx
+    import heylook_client as hc
+
+    base = hc.resolve_heylook_base_url("")
+    timeout = httpx.Timeout(connect=5.0, read=max(3.0, float(timeout_s)), write=10.0, pool=5.0)
+    with hc.make_heylook_client(base, timeout=timeout) as client:
+        row = hc.discover_heylook_model(client, base, "", need=frozenset({"chat", "vision"}))
+    return base, str(row.get("id") or "")
+
+
 def _validate_graph_against_server(server_url: str, label: str, graph: dict[str, Any]) -> None:
     obj_info = _http_json(f"{server_url}/object_info", timeout=15.0)
     if "MiniMaxH3SelfMaskRouter" not in obj_info:
@@ -220,18 +232,39 @@ def main() -> int:
         nargs="+",
         choices=list(SCENES.keys()),
         default=list(SCENES.keys()),
-        help="Subset of scenes to run (default: all 3)",
+        help="Subset of built-in scenes to run (ignored if --prompt or --prompt-file is given)",
     )
+    prompt_grp = p.add_mutually_exclusive_group()
+    prompt_grp.add_argument("--prompt", default="", help="Custom prompt text to A/B (off vs on) instead of built-in scenes")
+    prompt_grp.add_argument("--prompt-file", type=Path, default=None, help="Path to a .txt prompt file to A/B (off vs on)")
+    p.add_argument("--label", default="", help="Output prefix/key for --prompt / --prompt-file (default: file stem or 'custom')")
     p.add_argument("--seed", type=int, default=DEFAULT_SEED)
     p.add_argument("--length", type=int, default=DEFAULT_LENGTH)
     p.add_argument("--out-subdir", default=DEFAULT_OUT_SUBDIR)
     p.add_argument("--dry-run", action="store_true", help="Build and validate all graphs against :8188 without queueing")
     p.add_argument("--allow-busy", action="store_true", help="Queue even if :8188 currently has active/pending jobs")
+    p.add_argument(
+        "--allow-offline-heylook",
+        action="store_true",
+        help="Allow queueing even if remote heylook vision critic is unreachable (e.g., HTTP 502)",
+    )
     args = p.parse_args()
 
     out_root = Path(os.environ.get("H3_OUTPUT_DIR", ""))
     if not args.dry_run and not str(out_root).strip():
         raise SystemExit("H3_OUTPUT_DIR is unset; source h3.env first")
+
+    heylook_model = ""
+    try:
+        hl_base, heylook_model = _preflight_heylook()
+        print(f"ok  heylook preflight: {hl_base} -> {heylook_model}", flush=True)
+    except Exception as exc:
+        if not args.dry_run and not args.allow_offline_heylook:
+            raise SystemExit(
+                f"REFUSED: remote heylook vision critic is unreachable ({type(exc).__name__}: {exc}). "
+                "Start heylook first or pass --allow-offline-heylook to test fail-open behavior."
+            ) from exc
+        print(f"warn heylook preflight failed ({type(exc).__name__}: {exc})", flush=True)
 
     server = args.server.rstrip("/")
     if not args.dry_run and not args.allow_busy:
@@ -242,9 +275,20 @@ def main() -> int:
                 f"pending={len(q.get('queue_pending', []))}); pass --allow-busy or wait until idle"
             )
 
+    selected_specs: dict[str, dict[str, str]] = {}
+    if args.prompt or args.prompt_file is not None:
+        raw_prompt = args.prompt_file.read_text(encoding="utf-8").strip() if args.prompt_file is not None else args.prompt.strip()
+        if not raw_prompt:
+            raise SystemExit("Custom prompt is empty")
+        raw_label = args.label.strip() or (args.prompt_file.stem if args.prompt_file is not None else "custom")
+        safe_label = "".join(ch if (ch.isalnum() or ch in "-_") else "_" for ch in raw_label).strip("_") or "custom"
+        selected_specs[safe_label] = {"purpose": "Custom prompt A/B (off vs on)", "prompt": raw_prompt}
+    else:
+        for scene_id in args.scenes:
+            selected_specs[scene_id] = SCENES[scene_id]
+
     graphs: list[tuple[str, str, bool, dict[str, Any]]] = []
-    for scene_id in args.scenes:
-        spec = SCENES[scene_id]
+    for scene_id, spec in selected_specs.items():
         for flag, tag in ((False, "off"), (True, "on")):
             label = f"{scene_id}_{tag}"
             prefix = f"{args.out_subdir}/{label}"
@@ -263,13 +307,24 @@ def main() -> int:
             print(f"ok  dry-run validated {label} ({len(g)} nodes, step0_critic={g['149']['inputs']['step0_critic']})")
         return 0
 
+    report_path = out_root / args.out_subdir / "report.json"
+    existing_scenes: dict[str, Any] = {}
+    if report_path.is_file():
+        try:
+            prev = json.loads(report_path.read_text(encoding="utf-8"))
+            if isinstance(prev.get("scenes"), dict):
+                existing_scenes = dict(prev["scenes"])
+        except Exception:
+            existing_scenes = {}
+
     report: dict[str, Any] = {
         "seed": args.seed,
         "length": args.length,
-        "scenes": {},
+        "heylook_model": heylook_model,
+        "scenes": existing_scenes,
     }
-    for scene_id in args.scenes:
-        scene_out: dict[str, Any] = {"purpose": SCENES[scene_id]["purpose"], "arms": {}}
+    for scene_id, spec in selected_specs.items():
+        scene_out: dict[str, Any] = {"purpose": spec["purpose"], "arms": {}}
         paths: dict[str, Path] = {}
         for sid, label, flag, g in graphs:
             if sid != scene_id:
@@ -285,7 +340,6 @@ def main() -> int:
         scene_out["off_vs_on_rgb_mae"] = _pair_rgb_mae(paths["off"], paths["on"])
         report["scenes"][scene_id] = scene_out
 
-    report_path = out_root / args.out_subdir / "report.json"
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"wrote {report_path}")
