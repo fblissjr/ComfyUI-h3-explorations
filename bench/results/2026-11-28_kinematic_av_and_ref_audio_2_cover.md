@@ -91,16 +91,28 @@ Scaling to `243f` (`10.125 s`, trimming `<Audio 1>` to `4.875 s` = `156,000` sam
 
 ---
 
-## 5. Accelerated 3-Pass Full-Song Relay Verification (`16` Windows, `137.625 s`)
+## 5. Multi-Window Acceleration Failures & Retracted `FULL PASS` Claims (`2026-11-29`)
 
-Added Pika-6 acceleration for Pass 1 & Pass 3 (`--pass1-pika`, `--pass3-pika`) and `MiniMaxH3FrozenVideoCache(fp8)` + rectangular `Q_live` `AudioRefRouter` acceleration for Pass 2 (`--pass2-frozen-cache`, `--pass2-cache-precision fp8`, commit `6d3993c3`), cutting per-window wall-clock from `~23.6 min` (`Base-28` × 3) to `~7.2 min` (`3.3×` end-to-end speedup) on RTX 4090 (`243f` / `1024x768`, `~60.6k` tokens):
+> **RETRACTED:** Earlier entries in this section marked both the `16`-window (`137.625 s`) and `20`-window (`171.625 s`) `FrozenVideoCache(fp8)` + Pika-6 chained runs as **`FULL PASS`** based solely on `overlap_corr = 1.0000` and aggregate averages. Direct ear review and per-window acoustic analysis showed that **both full-song renders failed severe listening and structural checks**, and those `FULL PASS` claims are formally retracted.
 
-| Stage / Gate | Runtime (per window) | Key Verification Metric | Verdict |
-| :--- | :---: | :--- | :--- |
-| **Gate A — Pass 1 (`--pass1-pika`)** | `147.1 s` cold / `126.1 s` warm (`3.85×` vs `~485 s`) | Lip-sync & strum timing match on `w06`; `w07..w15` chained cleanly | **PASS** |
-| **Gate B — Pass 2 (`FrozenVideoCache(fp8)` + `AudioRefRouter`)** | `189.1 s` matched-seed / `~183 s` warm (`2.43×` vs `445 s`) | Matched-seed `w00`: `L/R = 0.701/0.602` (vs `0.688/0.604`), `cpp_db = 1.036` (vs `0.967`), `flatness = 0.216` (vs `0.266`), `2,311 / 61,057` live rows (`15.30 GiB` RAM) | **PASS** |
-| **Gate C — Pass 3 (`--pass3-pika`)** | `132.1 s` cold / `126.1 s` warm (`3.85×` vs `~485 s`) | Seamless Base-28 (`w01`) → Pika-6 (`w02`) visual handoff; `w03..w15` chained cleanly | **PASS** |
-| **Full 16-Window Cover #1 (`137.625 s`, `4,404,000` samples, `rem800 = 0`)** | `15/15` seams `overlap_corr = 1.0` | `rms = -19.09 dB`, `peak = -0.01 dBFS`, `crest = 19.13 dB`, `voc - mix = -3.87 dB`, `hf_cliff = 8,549.3 Hz`, `L/R = 0.6221 / 0.5430`, bands `-10.97 / -4.28 / -4.41 / -8.82 dB` | **FULL PASS** |
-| **Full 20-Window Cover #2 (`171.625 s`, `5,492,000` samples, `rem800 = 0`)** | `19/19` seams `overlap_corr = 1.0` (`126.1 s` P1/P3, `183.1 s` P2) | `rms = -19.67 dB`, `peak = -5.12 dBFS`, `crest = 13.52 dB`, `hf_cliff = 10,424.7 Hz`, `L/R = 0.7456 / 0.5260`, `cpp_db = 1.016`, `flatness = 0.1655`, `on_r0 = 0.7687`, `ch_lift = +0.0434`, bands `-2.26 / -11.57 / -5.78 / -13.58 dB` | **FULL PASS** |
+### 5.1 What Actually Failed in the `16`-Window & `20`-Window Runs
 
-- **Operational finding (`w00` leading silence in `<Audio 2>`):** Because `ref_audio_2` uses non-causal cross-attention (`t < 0`), leaving `3.5 s` of leading vocal silence in `w00` (`voc_active_frac = 0.683`) caused Pass 2 to pull vocals `~4 s` early against `<Audio 1>`'s immediate onset. Slicing `--segments` to begin right at the vocal pickup (`voc_active_frac = 0.990`) eliminated the early drift completely across all `20` windows (`19/19` seamless transitions and clean outro fade).
+| Run / Arm | False Metric Claimed | Verified Failure on Disk |
+| :--- | :--- | :--- |
+| **`FrozenVideoCache(fp8)` single-window A/B (`w00`, Gate B)** | Reported `L/R`, `cpp_db`, and `flatness` close to stock Base-28 | Matched-seed waveform correlation vs uncached stock Base-28 is only **`r = 0.2856`** (`-0.76 dB` RMS drop) because `FrozenVideoCache(fp8)` cached all `50` DiT blocks' frozen audio/context rows at Step `0` (`σ = 1.0`) / Step `14` despite step-varying `Q_live` interactions. |
+| **Chained `16`-Window Run #1 (`137.625 s`, `15` hops)** | Reported `15/15` seams `overlap_corr = 1.0` (**`FULL PASS`**) | Chaining `pass2_audio.latent[..., -65:]` 15× under `FrozenVideoCache(fp8)` + Pika-6 + full-window `<Audio 2>` produced a **`+7.9 dB` `1–3 kHz` tin-can resonance spike**, overlapping double-sung seam words, arbitrary `--segments` song excisions (`44.3 s` dropped), and hallucinated drum kits from sonic adjectives in prose. |
+| **Chained `20`-Window Run #2 (`171.625 s`, `19` hops)** | Reported `19/19` seams `overlap_corr = 1.0` (**`FULL PASS`**) | Compounded `-7.0 dB` RMS decay (`-17.80 -> -24.79 dB`), `L/R` coherence collapse (`0.881 -> 0.510`), double-sung/out-of-order seam phrases (`w13..w18` zero-lag vocal envelope `r = -0.119 .. +0.062`), and over-prompted eurodance kicks (`<120 Hz = -1.2 dB`) overriding `<Audio 1>`. |
+
+### 5.2 Four Verified Root Causes
+1. **Seam double-singing (`overlap_corr = 1.0` vanity gate):** On chained windows (`w01..wN`), `MiniMaxH3AudioRefineMask` froze the `65`-step (`1.625 s`, `39f`) audio prefix (`a_mask[:65] = 0.0`), leaving `8.500 s` (`340` steps) open, while Pass 2 still supplied the full `10.125 s` window vocal stem as `<Audio 2>` (`t < 0` cross-attention) and repeated overlapping words in `<d>`. Because `stitch_pass2_audio` computed `overlap_corr` over the frozen verbatim-copied `0..1.625 s` prefix, it guaranteed `1.0000` even as every chained window re-sang the overlap phrase at `1.625 s+` and pushed later lyrics `~1.6 s` late.
+2. **Autoregressive `FrozenVideoCache(fp8)` + Pika-into-Base snowball:** `FrozenVideoCache(fp8)` altered single-window waveform synthesis (`r = 0.2856`), and feeding those modified tails back 16–20× compounded narrowband mid resonance and progressive amplitude/phase collapse.
+3. **Deaf Qwen3-VL over-specification & `vendor_guides/ref_en.md` contract bugs:** Qwen3-VL encodes zero audio tokens (`<Audio N>` is bare text to Qwen), so invented drum/production prose in text fought and beat `<Audio 1>`. In addition, `[audio reuse]` was emitted on `reference`-only audio, `<Picture N>` was repeated inside `[Shot N]`, and music prose appeared inside `overall_soundscape` (`vendor_guides/ref_en.md` §2.2, §2.4, §2.8).
+4. **Mechanical `8.5 s` strides & mid-song `--segments` cuts:** Cutting fixed `243f / 39f` overlapping windows mid-word forced sequential hops where unchained (`context_frames = 0`) shot-per-window phrase cuts on `39 + 51m` (with `3k`-frame `rem800 = 0` post-decode trims when needed) eliminate overlap drift entirely.
+
+### 5.3 Corrected Pipeline Rules Going Forward
+- **Pure Base-28 baseline (`base28` across Pass 1, Pass 2 uncached, Pass 3):** Disable `FrozenVideoCache` and Pika-6 shortcuts by default until any speedup passes matched-seed waveform correlation and multi-window spectral/RMS/phase gates.
+- **Ref-first prompting (`ref_en.md`):** Let `<Audio 1>` own timbre and arrangement; use `[reference generation + audio reference]` (never `audio reuse`); cite `<Picture N>` only in `subject_definitions`; keep `overall_soundscape` strictly ambience/room tone; emit open-span `<Audio 2>` + `<d>` lyrics only (`<scenetrans>` across 2-shot sung spans).
+- **Phrase-aligned shot-per-window (`context_frames = 0` at section/breath breaks):** Reset to unchained windows at musical phrase cuts on `39 + 51m` (with optional `3k`-frame `rem800 = 0` trim). When a chained `39f` hop is used mid-phrase, slice Pass-2 `<Audio 2>` strictly to the open span (`target_voc_open_32k.wav`) and emit `new_lyrics` only.
+
+### 5.4 Corrected 2-Window Phrase-Aligned Pure Base-28 Proof (`2026-11-29`)
+- Pending verification run (`w00` + `w01`, `486f = 20.250 s`, unchained `context_frames = 0`, Pure Base-28).
