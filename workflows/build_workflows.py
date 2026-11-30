@@ -331,6 +331,19 @@ SPATIAL_BINAURAL_STAIRWELL_PROMPT = (
     "and a faint 60 Hz electrical hum from the caged bulb overhead.\n\n"
     "non_diegetic_music: N/A"
 )
+SELF_MASK_CONTRASTIVE_COURTYARD_PROMPT = (
+    "integrated_multimodal_description: [Shot 1] Live-action, cinematic, locked-off wide static camera on 35mm tripod "
+    "framing a quiet sunlit European limestone cloister courtyard with weathered stone arches, terracotta tile roofs, "
+    "and empty cobbled flagstones. A woman in a long crimson wool coat enters from the far left edge of the frame and "
+    "walks briskly and steadily across the wide cobbled courtyard from left to right in full-body profile. At the same "
+    "moment a man in a bright yellow raincoat enters from the far right edge of the frame and walks briskly and steadily "
+    "across the courtyard from right to left in full-body profile. They pass each other in the middle of the courtyard "
+    "without stopping and continue toward the opposite archways, each casting a crisp shadow across the sunlit stones.\n\n"
+    "overall_soundscape: Two sets of steady footsteps, crisp leather heels and soft rubber soles, crossing dry cobbled "
+    "flagstones in opposite directions in an open stone courtyard, accompanied by gentle afternoon breeze and distant "
+    "birdsong.\n\n"
+    "non_diegetic_music: N/A"
+)
 SPATIAL_BINAURAL_FERRY_PROMPT = (
     "integrated_multimodal_description: [Shot 1] Live-action, cinematic, handheld on 35mm, a medium two-shot frames "
     "a woman with dark shoulder-length hair in a charcoal cashmere coat facing a man with a close-cropped beard in "
@@ -3552,6 +3565,10 @@ def _wire_self_mask_router(
     }
     if "step0_critic" in spec:
         smr_in["step0_critic"] = bool(spec["step0_critic"])
+    if "contrast_phrase" in spec and str(spec["contrast_phrase"] or "").strip():
+        smr_in["contrast_phrase"] = str(spec["contrast_phrase"])
+    if "head_preset" in spec and str(spec["head_preset"] or "").strip():
+        smr_in["head_preset"] = str(spec["head_preset"])
     if "region_prompt" in spec and spec["region_prompt"] is not None:
         if bool(spec.get("same_prompt", False)):
             smr_in["region_conditioning"] = ["5", 0]
@@ -3647,6 +3664,8 @@ def _wire_edit_guidance(g: dict, prompt: str, spec: dict) -> None:
     else:
         g["133"] = {"class_type": "PrimitiveStringMultiline", "inputs": {"value": prompt}}
         written = ["133", 0]
+    if "149" in g and g["149"].get("class_type") == SELF_MASK_ROUTER_NODE and "base_prompt" in g["149"]["inputs"]:
+        g["149"]["inputs"]["base_prompt"] = list(written)
     if same_prompt:
         edited_prompt_src = list(written)
     elif has_auto_edit:
@@ -6820,6 +6839,37 @@ def main():
               ),
               out_prefix="Video/h3_t2v_pika_self_mask_speaker_edit_guider"),
          "zero-coordinate speaker spotlight -> 2x EditGuider (`SelfMaskRouter(mask_source='right_speaker', dilation_passes=1)` harvests Step-0 Q_vid@K_aud speaker mask and hands it to `MiniMaxH3EditGuider(first_step=1, last_step=3, scale=1.95, streams='video_only')`, transforming the right speaker into a crystal android with locked lip-sync and photoreal left speaker)"),
+        ("h3_text_to_video_pika_self_mask_contrastive_edit_guider.json", "t2v-pika-self-mask-contrastive-edit-guider", "t2v",
+         SELF_MASK_CONTRASTIVE_COURTYARD_PROMPT,
+         dict(width=1344, height=768, length=141,
+              lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
+              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              manual_sigmas=PIKA_MANUAL_SIGMAS,
+              self_mask_router=dict(
+                  mask_source="text_phrase",
+                  target_phrase="woman, crimson, coat",
+                  contrast_phrase="man, yellow, raincoat",
+                  head_preset="movers_b45_h43",
+                  threshold_z=1.80,
+                  softness=0.25,
+                  dilation_passes=1,
+                  isolation="early_0_24_shield",
+                  audio_zone="base",
+                  invert=False,
+                  start_percent=0.0,
+                  end_percent=1.0,
+                  replay_step0=False,
+              ),
+              edit_guidance=dict(
+                  edits=_edit_guidance_text("t2va_courtyard_contrastive_blue_coat"),
+                  scale=1.95,
+                  first_step=1,
+                  last_step=3,
+                  streams="video_only",
+                  audio_scale=1.0,
+              ),
+              out_prefix="Video/h3_t2v_pika_self_mask_contrastive_edit_guider"),
+         "zero-SAM two-stage contrastive self-mask -> 2x EditGuider (`SelfMaskRouter(head_preset='movers_b45_h43', target_phrase='woman, crimson, coat', contrast_phrase='man, yellow, raincoat', threshold_z=1.80, dilation_passes=1)` intersects Step-0 B45 H43 support with B46 H13 / B48 H3,29 / B47 H17 word-binding contrast and feeds `MiniMaxH3EditGuider(first_step=1, last_step=3, scale=1.95, streams='video_only')`, swapping her coat crimson -> royal blue while locking courtyard arches and keeping the passing man untouched)"),
         ("h3_text_to_video_pika_self_mask_audio_transients.json", "t2v-pika-self-mask-audio-transients", "t2v",
          AUDIO_TRANSIENTS_STUDY_BASE_PROMPT,
          dict(width=1344, height=768, length=141,

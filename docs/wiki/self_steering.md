@@ -6,7 +6,7 @@ Last updated: 2026-11-27.
 
 ![Closed-Loop Self-Steering Architecture](assets/h3_self_steering_closed_loop.svg)
 
-**Quick links:** [Implementation (`steering/live_policy.py`)](../../steering/live_policy.py) · [Offline Gate (`bench/check_live_policy.py`)](../../bench/check_live_policy.py) · [Step-0 Critic Smoke Harness (`bench/run_step0_critic_smoke.py`)](../../bench/run_step0_critic_smoke.py) · [Curated Video Workflow (`tb1` Speaker → Android)](../../workflows/h3_text_to_video_pika_self_mask_speaker_edit_guider_api.json) · [Emergent Audio Transients (`tb3_v2`)](../../workflows/h3_text_to_video_pika_self_mask_audio_transients_api.json) · [Curated 4 MP Image Workflow (`bread` → Emerald Crystal)](../../workflows/image/h3_image_t2i_self_mask_router_api.json) · [Silicon Calibration Gate (`2026-11-26`)](../../bench/results/2026-11-26_h3_4sensor_calibration.md) · [Closed-Loop GPU Slot 3 & Studio 2.0 Report (`2026-11-26`)](../../bench/results/2026-11-26_full_unlock_scout_self_mask_and_thermostat.md) · [Batch A/B Rescues, `MoGe-2` Portal Tear, & Showcase Reel (`2026-11-26`)](../../bench/results/2026-11-26_closed_loop_rescues_portal_tear_and_reel.md)
+**Quick links:** **[Canonical Contrastive Self-Mask Guide (`contrastive_self_mask.md`)](contrastive_self_mask.md)** · [Implementation (`steering/live_policy.py`)](../../steering/live_policy.py) · [Offline Gate (`bench/check_live_policy.py`)](../../bench/check_live_policy.py) · [Step-0 Critic Smoke Harness (`bench/run_step0_critic_smoke.py`)](../../bench/run_step0_critic_smoke.py) · [Canonical Contrastive EditGuider Workflow](../../workflows/h3_text_to_video_pika_self_mask_contrastive_edit_guider_api.json) · [Curated Video Workflow (`tb1` Speaker → Android)](../../workflows/h3_text_to_video_pika_self_mask_speaker_edit_guider_api.json) · [Emergent Audio Transients (`tb3_v2`)](../../workflows/h3_text_to_video_pika_self_mask_audio_transients_api.json) · [Curated 4 MP Image Workflow (`bread` → Emerald Crystal)](../../workflows/image/h3_image_t2i_self_mask_router_api.json) · [Silicon Calibration Gate (`2026-11-26`)](../../bench/results/2026-11-26_h3_4sensor_calibration.md) · [Closed-Loop GPU Slot 3 & Studio 2.0 Report (`2026-11-26`)](../../bench/results/2026-11-26_full_unlock_scout_self_mask_and_thermostat.md) · [Batch A/B Rescues, `MoGe-2` Portal Tear, & Showcase Reel (`2026-11-26`)](../../bench/results/2026-11-26_closed_loop_rescues_portal_tear_and_reel.md)
 
 ---
 
@@ -58,7 +58,7 @@ The speaker modes are the same reading with audio keys in place of text keys: ea
 - **In a mask strip the green is the mask, not the attention.**
 - **`in_over_out_ratio` in the run reports compares against a separately rendered base clip,** so it mixes the edit with any difference in where the subject stands.
 
-- **Two options answer the first two limits, on `attach_self_mask_router` only and off by default:** `harvest_heads` reads named attention heads instead of the mean over all of them, and `reharvest` reads the mask again on the routed pass. The node has no input for either. The recipe and what it was tried on: [`self_attention.md`](self_attention.md) section 2.
+- **Moving-subject & multi-subject contrastive preset (landed `2026-11-30`):** `MiniMaxH3SelfMaskRouter` now exposes optional trailing inputs `head_preset="movers_b45_h43"` (Block `45` Head `43` Step-0 mover detector) and `contrast_phrase` (Stage-2 bystander exclusion via `B46 H13`, `B48 H3`, `B48 H29`, `B47 H17`), shipped in [`workflows/h3_text_to_video_pika_self_mask_contrastive_edit_guider_api.json`](../../workflows/h3_text_to_video_pika_self_mask_contrastive_edit_guider_api.json) and documented end-to-end in [`contrastive_self_mask.md`](contrastive_self_mask.md). Low-level `reharvest` and arbitrary `harvest_heads` remain Python-only on `attach_self_mask_router`.
 
 What was tried, what held, and what is next: [`self_attention.md`](self_attention.md), with every figure in [`2026-11-27_self_mask_harvest_step_and_heads.md`](../../bench/results/2026-11-27_self_mask_harvest_step_and_heads.md).
 
@@ -82,17 +82,17 @@ What was tried, what held, and what is next: [`self_attention.md`](self_attentio
 
 ---
 
-## 4. `MiniMaxH3SelfMaskRouter` Controls Reference (`16` Inputs)
+## 4. `MiniMaxH3SelfMaskRouter` Controls Reference (`18` Inputs)
 
 | # | Input | Default | Role |
 | :-: | :--- | :---: | :--- |
 | 1 | **`model`** | *required* | Base H3 / `MiniMax-H3-Image` model (`comfy kitchen attention` + optional `MiniMaxH3Sol`) |
 | 2 | **`region_conditioning`** | `None` *(optional)* | World B prompt for `1×` routing; leave unwired when bridging into `2× EditGuider` or running pure thermostat mode |
 | 3 | **`mask_source`** | `text_phrase` | `text_phrase` · `active_speaker` · `left_speaker` · `right_speaker` · `audio_transients` · `thermostat_only` |
-| 4 | **`target_phrase`** | `""` | Target noun/phrase for `text_phrase` mode (e.g., `"bread"`, `"woman in coat"`) |
-| 5 | **`threshold_z`** | `1.35` | Z-score mask cutoff (`1.35` calibrated for spatial masks; `2.2` recommended for `audio_transients` onset bursts) |
+| 4 | **`target_phrase`** | `""` | Target noun/phrase for `text_phrase` mode (e.g., `"bread"`, `"woman, crimson, coat"`) |
+| 5 | **`threshold_z`** | `1.35` | Z-score mask cutoff (`1.35` calibrated for `shipped_b35_b40`; `1.80` recommended for `movers_b45_h43`; `2.2` for `audio_transients`) |
 | 6 | **`softness`** | `0.25` | Sigmoid feather width around `threshold_z` |
-| 7 | **`dilation_passes`** | `0` | Spatial `3×3` patch dilations (`1` recommended for `right_speaker → 2× EditGuider`) |
+| 7 | **`dilation_passes`** | `0` | Spatial `3×3` patch dilations (`1` recommended for `right_speaker` and `movers_b45_h43` → `2× EditGuider`) |
 | 8 | **`isolation`** | `early_0_24_shield` | All `9` `SpatialQueryRouter` isolation modes (`early_0_24_shield`, `mid_20_34_shield`, `all_0_49`, etc.) |
 | 9 | **`audio_zone`** | `base` | `base` · `region` · `follow_mask` · `binaural_split` |
 | 10 | **`invert`** | `False` | Flips harvested mask before routing (keep `False` on `*_shield`) |
@@ -101,3 +101,5 @@ What was tried, what held, and what is next: [`self_attention.md`](self_attentio
 | 14 | **`base_prompt`** *(optional)* | `""` | Base prompt text (auto-reads `_h3_tail_text` if omitted on compatible conditioning) |
 | 15 | **`replay_step0`** *(optional)* | `False` | Re-runs Step 0 with the freshly harvested mask (`1.17×`, ideal for `4 MP` stills & bold material swaps) |
 | 16 | **`step0_critic`** *(optional)* | `False` | Zero-local-VRAM remote `heylook` Step-0 Visual Critic: decodes Step-0 `x0` on CPU via `taeh3`, inspects for borders/seams/watermarks/color-bleed, and ONLY on defect scrubs artifact words via CPU J-Lens and triggers a `1.17×` Step-0 rollback replay (`1.0×` when clean; also activatable via `H3_LIVE_CRITIC=1`) |
+| 17 | **`contrast_phrase`** *(optional)* | `""` | Optional bystander/exclusion phrase(s) for single-pass two-stage multi-subject separation (`text_phrase` only, e.g. `"man, yellow, raincoat"`); intersects Stage-1 support with `B46 H13 / B48 H3,29 / B47 H17` (`A - B`) and strips shared generic tokens ([`contrastive_self_mask.md`](contrastive_self_mask.md)) |
+| 18 | **`head_preset`** *(optional)* | `shipped_b35_b40` | `shipped_b35_b40` (default general/static/audio) · `movers_b45_h43` (Block `45` Head `43` Step-0 moving-subject detector, `text_phrase` only; pair with `threshold_z=1.80`, `dilation_passes=1`, and optional `contrast_phrase`) |

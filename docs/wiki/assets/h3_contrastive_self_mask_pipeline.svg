@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 570" width="100%" height="100%" role="img" aria-label="Canonical Zero-SAM Contrastive Self-Mask to 2x EditGuider Workflow">
+  <defs>
+    <filter id="csmShadow" x="-3%" y="-3%" width="106%" height="110%">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0f172a" flood-opacity="0.06"/>
+    </filter>
+    <marker id="cArrTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0d9488"/>
+    </marker>
+    <marker id="cArrViolet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#7c3aed"/>
+    </marker>
+    <marker id="cArrAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#d97706"/>
+    </marker>
+  </defs>
+
+  <style>
+    .canvas { fill: #faf9f5; stroke: #e5e3dc; stroke-width: 1.5; }
+    .card { fill: #ffffff; stroke: #e5e7eb; stroke-width: 1.2; filter: url(#csmShadow); }
+    .heading { font-family: Georgia, "Newsreader", "Charter", serif; font-size: 20px; font-weight: 700; fill: #18181b; }
+    .subhead { font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 12px; fill: #52525b; }
+    .sec-hdr { font-family: Georgia, "Newsreader", "Charter", serif; font-size: 14px; font-weight: 700; fill: #1e293b; }
+    .title { font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 11.4px; font-weight: 700; }
+    .body { font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 10.3px; fill: #334155; }
+    .muted { font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 9.7px; fill: #64748b; }
+    .mono { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 9.6px; font-weight: 600; }
+    .stat { font-family: Georgia, "Newsreader", serif; font-size: 15px; font-weight: 700; }
+  </style>
+
+  <!-- Outer Canvas -->
+  <rect x="4" y="4" width="972" height="562" rx="16" class="canvas"/>
+
+  <!-- Header -->
+  <text x="28" y="36" class="heading">Zero-SAM Contrastive Self-Mask → 2× EditGuider (Canonical Workflow)</text>
+  <text x="28" y="55" class="subhead">One Step-0 peek isolates a single moving subject from bystanders with zero SAM, zero boxes, and zero extra DiT steps.</text>
+
+  <!-- TOP CARD: Canonical ComfyUI Node Chain -->
+  <rect x="24" y="70" width="932" height="132" rx="12" class="card"/>
+  <text x="40" y="92" class="sec-hdr">1. Canonical Graph Wiring (h3_text_to_video_pika_self_mask_contrastive_edit_guider_api.json)</text>
+
+  <!-- Node 1: Base + PromptEdit -->
+  <rect x="40" y="104" width="206" height="84" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="52" y="121" class="title" fill="#0f172a">Base + Minimal Prompt Edit</text>
+  <text x="52" y="137" class="mono" fill="#475569">MiniMaxH3PromptEdit (130)</text>
+  <text x="52" y="153" class="body">long crimson wool coat</text>
+  <text x="52" y="167" class="body">→ long bright royal-blue wool coat</text>
+  <text x="52" y="181" class="muted">Bystander clause stays verbatim</text>
+
+  <line x1="246" y1="146" x2="270" y2="146" stroke="#0d9488" stroke-width="1.8" marker-end="url(#cArrTeal)"/>
+
+  <!-- Node 2: MiniMaxH3SelfMaskRouter -->
+  <rect x="276" y="104" width="318" height="84" rx="8" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.4"/>
+  <text x="288" y="121" class="title" fill="#5b21b6">MiniMaxH3SelfMaskRouter (149, region=None)</text>
+  <text x="288" y="137" class="mono" fill="#6d28d9">head_preset = "movers_b45_h43"</text>
+  <text x="288" y="152" class="mono" fill="#0f766e">target_phrase = "woman, crimson, coat"</text>
+  <text x="288" y="167" class="mono" fill="#b45309">contrast_phrase = "man, yellow, raincoat"</text>
+  <text x="288" y="181" class="muted">threshold_z=1.80 · dilation=1 · replay_step0=False</text>
+
+  <line x1="594" y1="146" x2="618" y2="146" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#cArrViolet)"/>
+
+  <!-- Node 3: MiniMaxH3EditGuider -->
+  <rect x="624" y="104" width="316" height="84" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.4"/>
+  <text x="636" y="121" class="title" fill="#065f46">MiniMaxH3EditGuider (9) → 6-Step Pika</text>
+  <text x="636" y="137" class="mono" fill="#047857">scale=1.95 · steps 1..3 · video_only</text>
+  <text x="636" y="153" class="body">mask=None → auto-reads live policy mask</text>
+  <text x="636" y="167" class="body">v = v_orig + (scale · mask) · (v_edit - v_orig)</text>
+  <text x="636" y="181" class="muted">Step 0 unmutated (harvest) · Steps 4..5 refine</text>
+
+  <!-- MIDDLE LEFT CARD: Inside Step 0 Two-Stage Circuit -->
+  <rect x="24" y="216" width="538" height="248" rx="12" class="card"/>
+  <text x="40" y="239" class="sec-hdr">2. Inside Step 0: Single-Pass Two-Stage Mask Synthesis (&lt; 3 ms extra)</text>
+
+  <!-- Stage 1 -->
+  <rect x="40" y="254" width="234" height="78" rx="8" fill="#fefce8" stroke="#eab308" stroke-width="1.3"/>
+  <text x="52" y="271" class="title" fill="#854d0e">Stage 1: Generic "Movers" Support</text>
+  <text x="52" y="287" class="mono" fill="#a16207">Block 45, Head 43 (#1/392, 7/7 clips)</text>
+  <text x="52" y="302" class="body">Finds ALL moving subjects on Step 0.</text>
+  <text x="52" y="316" class="body">Builds sparse k2 support at thr=1.80, d1.</text>
+  <text x="52" y="328" class="muted">Limitation alone: covers bystander too.</text>
+
+  <!-- Stage 2 -->
+  <rect x="304" y="254" width="242" height="78" rx="8" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.3"/>
+  <text x="316" y="271" class="title" fill="#5b21b6">Stage 2: Contrastive "Who Is Who"</text>
+  <text x="316" y="287" class="mono" fill="#6d28d9">B46 H13 · B48 H3 · B48 H29 · B47 H17</text>
+  <text x="316" y="302" class="body">Computes Q_vid · (K_target - K_contrast)</text>
+  <text x="316" y="316" class="body">Strips shared generic tokens (e.g. "coat").</text>
+  <text x="316" y="328" class="muted">Target &gt; 0 · Bystander &lt; 0 (AUC 0.906).</text>
+
+  <!-- Merge arrows -->
+  <line x1="157" y1="332" x2="230" y2="360" stroke="#d97706" stroke-width="1.8" marker-end="url(#cArrAmber)"/>
+  <line x1="425" y1="332" x2="352" y2="360" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#cArrViolet)"/>
+
+  <!-- Gate box -->
+  <rect x="40" y="364" width="506" height="84" rx="8" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.4"/>
+  <text x="52" y="382" class="title" fill="#0f766e">Support-Gated Intersection (synthesize_contrastive_4d_mask)</text>
+  <text x="52" y="399" class="mono" fill="#115e59">fused = min(z_frame(B45 H43), mean_h(z_frame(score_A - score_B)))</text>
+  <text x="52" y="415" class="mono" fill="#115e59">mask  = threshold(fused, z=1.35, d1) * (support_k2 &gt; 0)</text>
+  <text x="52" y="432" class="body">Multiplying strictly by (support_k2 &gt; 0) eliminates upper-building spill (31.5% → 10.2%)</text>
+  <text x="52" y="444" class="muted">while leaving 84–91% of latent cells exact 0.0 so architecture and bystander stay locked.</text>
+
+  <!-- MIDDLE RIGHT CARD: Live Silicon Proof Scorecard -->
+  <rect x="578" y="216" width="378" height="248" rx="12" class="card"/>
+  <text x="594" y="239" class="sec-hdr">3. Live Silicon Scorecard (Zero .npz Masks)</text>
+  <text x="594" y="255" class="muted">3 held-out / stress-test scenes · 1344×768 · 141f · seed 730451892</text>
+
+  <!-- Row 1: p3 Wardrobe -->
+  <rect x="594" y="266" width="346" height="58" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.1"/>
+  <text x="606" y="282" class="title" fill="#1d4ed8">p3 Royal-Blue Coat Swap (vs. Yellow Man)</text>
+  <text x="606" y="297" class="body">Mask: target 0.779 / man 0.001 · Woman height: +3.0 px</text>
+  <text x="606" y="311" class="body">Man coat area 0.98, hem 0.0 px · &lt;0.9% px &gt;40 diff</text>
+
+  <!-- Row 2: s2 Flipped Gallery -->
+  <rect x="594" y="332" width="346" height="58" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.1"/>
+  <text x="606" y="348" class="title" fill="#15803d">s2 Flipped Gallery (Child R→L vs. Elder L→R)</text>
+  <text x="606" y="363" class="body">Mask: child 0.961 / elder 0.095 · Gallery upper MAE 3.88</text>
+  <text x="606" y="377" class="body">Elder untouched (MAE 8.42) · Audio env corr 0.748</text>
+
+  <!-- Row 3: s3 Plaza Cyclist vs Dog -->
+  <rect x="594" y="398" width="346" height="58" rx="8" fill="#fef3c7" stroke="#fcd34d" stroke-width="1.1"/>
+  <text x="606" y="414" class="title" fill="#92400e">s3 Plaza Cyclist vs. Golden Retriever Dog</text>
+  <text x="606" y="429" class="body">Mask: cyclist 0.889 / dog 0.002 · Zero dog leakage</text>
+  <text x="606" y="443" class="body">Chrome bike + rider swapped · Dog &amp; crossing intact</text>
+
+  <!-- BOTTOM STRIP: Honest Boundaries -->
+  <rect x="24" y="478" width="932" height="72" rx="10" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="40" y="499" class="title" fill="#0f172a">When to Use Which Preset (Verified Scope Boundaries):</text>
+  <text x="40" y="517" class="body"><tspan font-weight="700" fill="#0f766e">movers_b45_h43 + contrast_phrase:</tspan> Moving subjects in wide shots (1+ bystanders). Holds layout, height (wardrobe swaps), and bystanders with zero SAM.</text>
+  <text x="40" y="534" class="body"><tspan font-weight="700" fill="#4f46e5">shipped_b35_b40 (default):</tspan> Static MiniMax-H3-Image stills &amp; speaker-spotlight audio masks until Track B checks static t=1 &amp; ref2va head rankings.</text>
+</svg>

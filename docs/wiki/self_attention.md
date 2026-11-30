@@ -28,13 +28,14 @@ Every measurement for the self-mask campaign lives in the dated record
 [`2026-11-27_self_mask_harvest_step_and_heads.md`](../../bench/results/2026-11-27_self_mask_harvest_step_and_heads.md);
 nothing is restated as prose-only claims here.
 
-**Quick links:** [sensor & router code (`steering/live_policy.py`)](../../steering/live_policy.py) ·
+**Quick links:** **[Canonical Contrastive Self-Mask Guide & Workflow (`contrastive_self_mask.md`)](contrastive_self_mask.md)** ·
+[sensor & router code (`steering/live_policy.py`)](../../steering/live_policy.py) ·
 [spatial router (`steering/spatial_query_router.py`)](../../steering/spatial_query_router.py) ·
 [query router firewall (`steering/hooks.py`)](../../steering/hooks.py) ·
 [read-only probe (`bench/probe_h3_sensors.py`)](../../bench/probe_h3_sensors.py) ·
 [full node reference (`self_steering.md`)](self_steering.md) ·
-scripts and arrays: `data/self_mask_probe_2026-11-27/` ·
-clips and sheets: `$H3_OUTPUT_DIR/Video/self_mask_late_harvest_2026-11-27/`
+scripts and arrays: `data/self_mask_probe_2026-11-27/`, `data/head_atlas_2026-11-27/` ·
+clips and sheets: `$H3_OUTPUT_DIR/Video/head_atlas_2026-11-27/`
 
 ---
 
@@ -107,6 +108,12 @@ Nothing in H3 asks the model to introspect or report its own attention; we read 
 ## 2. The Best Current Recipes (Moving Subject on 6-Step Pika)
 
 ![Zero-SAM Self-Mask Proof: B45 H43 (d1) -> 2x EditGuider vs. 1x Routing & Mask-Off Controls](assets/h3_self_attention_mask_off_proof.jpg)
+
+![Live Zero-SAM Contrastive Self-Mask Proof Board](assets/h3_contrastive_self_mask_proof_board.jpg)
+
+> **Canonical workflow & standalone guide:** [`contrastive_self_mask.md`](contrastive_self_mask.md) ·
+> [`workflows/h3_text_to_video_pika_self_mask_contrastive_edit_guider_api.json`](../../workflows/h3_text_to_video_pika_self_mask_contrastive_edit_guider_api.json)
+> (`MiniMaxH3SelfMaskRouter(head_preset="movers_b45_h43", target_phrase=..., contrast_phrase=...)` → `MiniMaxH3EditGuider`).
 
 ### Small `< 9%` Moving Subject — Hold the Base Take Still (`2× EditGuider`, Verified `2026-11-27`)
 

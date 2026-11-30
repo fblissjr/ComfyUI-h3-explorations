@@ -39,8 +39,12 @@ Every claim below rests on dated measurements in
 **Goal:** Turn Sweep 1A's offline `.npz` two-stage recipe into a live, single-pass Step-0 primitive inside
 `steering/live_policy.py` and validate it end-to-end on unseen multi-subject scenes and a non-android wardrobe edit.
 
-> **Result (`2026-11-30`, merged `78b0b0a5`, Section 19):** All 3 exit gates passed. All `16` CPU checks in
-> [`bench/check_live_policy.py`](../../../bench/check_live_policy.py) plus `check_node_ids.py` /
+> **Result (`2026-11-30`, merged `78b0b0a5` + `71188ae4`, Section 19):** All 3 exit gates passed, and the feature
+> is now shipped as a canonical workflow ([`../contrastive_self_mask.md`](../contrastive_self_mask.md),
+> [`workflows/h3_text_to_video_pika_self_mask_contrastive_edit_guider_api.json`](../../../workflows/h3_text_to_video_pika_self_mask_contrastive_edit_guider_api.json))
+> via optional trailing inputs `contrast_phrase` and `head_preset` (`"shipped_b35_b40"` default | `"movers_b45_h43"`)
+> on `MiniMaxH3SelfMaskRouter` (`18` inputs, validated against live `:8188` across all `137` graphs). All `16` CPU
+> checks in [`bench/check_live_policy.py`](../../../bench/check_live_policy.py) plus `check_node_ids.py` /
 > `check_literal_widgets.py` passed; live zero-`.npz` GPU validation (`data/head_atlas_2026-11-27/run_option_a_live_twostage.py`)
 > passed across all 3 arms:
 > - **`s2_live_child_to_chrome` (`91.0 s`, flipped right-entry child vs. elder):** live mask `0.961 / 0.095`, elder
@@ -105,39 +109,27 @@ Runner: `data/head_atlas_2026-11-27/run_option_a_live_twostage.py` — calls liv
 
 ---
 
-## Track B — Wider Shot & Modality Generalization Survey (`Queued`, Priority 2)
+## Track B — Fast Two-Boundary Generalization Check (`Streamlined`, ~2.5 min GPU total)
 
-**Goal:** Determine whether `B45 H43` (Stage 1) and `B46 H13 / B48 H3 / B48 H29 / B47 H17` (Stage 2) are general
-object/entity-binding heads across H3's operating regimes — or specific to wide locked-off moving subjects —
-**before** exposing any head-index defaults on `MiniMaxH3SelfMaskRouter`.
+**Updated after Track A (`2026-11-30`):** Because `shipped_b35_b40` remains the safe default on
+`MiniMaxH3SelfMaskRouter` and `movers_b45_h43` + `contrast_phrase` is an explicit opt-in preset + canonical workflow
+for wide moving-subject shots, **we do not need a 10-minute 4-scene Track B GPU sweep**. Only **two** sharp
+boundaries remain worth checking, and one of them piggybacks for free on Track C1:
 
-### B1. Test Matrix (`4` New Shot Families, ~8–10 min GPU total)
-Because background-median subtraction fails on static scenes and moving cameras, score every shot against **offline
-`SAM 3.1` truth masks** (`SAM3_Detect` on rendered frames, CPU/GPU decoupled):
+1. **Boundary 1 — Static single-frame `MiniMax-H3-Image` (`4 MP`, `t = 1`, `~15–20 s` GPU — 1 still!):**
+   - One two-object tabletop still (`"crusty sourdough bread loaf"` vs. `"cobalt ceramic pitcher"` on linen table),
+     probing Step-0 `B35..49 × 56` heads against `SAM 3.1` truth.
+   - Immediately answers whether `B45 H43` + `B46 H13` work on static `t = 1` stills or whether static stills stay on
+     `shipped_b35_b40` + `contrast_phrase`.
+2. **Boundary 2 — `ref2va` (`<Picture 1>`, `90f`, piggybacked onto Track C1 Sweep 1B — `0` extra GPU runs!):**
+   - Runs at `90f` (`~35 s` per clip instead of `90 s` at `141f`, since `Q_vid -> K_ref_img` copy-freeze and Step-0
+     self-mask both lock in Steps `0..2`).
+   - One combined `2.5–3 min` GPU sweep on 2–3 short `90f` `ref2va` clips answers **both** whether `<Picture N>`
+     tokens disturb `B45 H43` / `B46 H13` **and** which heads in `Q_vid -> K_ref_img` carry face identity vs.
+     pose/background copy-freeze (Track C1).
 
-1. **Static single-frame `MiniMax-H3-Image` (`4 MP`, `t = 1`):**
-   - Two-object tabletop still (e.g., `"crusty sourdough bread loaf"` vs. `"cobalt ceramic pitcher"` on linen table).
-   - Measures: does `B45 H43` find static foreground objects at `t = 1` (`AUC` vs. all `56` heads across `B35..49`),
-     and does `B46 H13` (`raw(bread - pitcher)`) separate static nouns without motion?
-2. **Tight close-up / two-speaker portrait (`1344×768`, `90f`, 6-step Pika):**
-   - Two seated speakers filling `> 30%` of frame (`"woman in green cardigan"` left vs. `"man in tweed blazer"` right).
-   - Measures: Stage-1 & Stage-2 head rankings when subjects are large, mostly stationary, and talking (also compare
-     `Q_vid -> K_txt` Stage-2 heads vs. `Q_vid -> K_aud` speaker-spotlight heads!).
-3. **Moving tracking/dolly camera (`1344×768`, `90f`, 6-step Pika):**
-   - Slow pan/dolly following two walkers on a city sidewalk (tests whether `B45 H43` tracks semantic foreground
-     rather than pixel-optical-flow background difference).
-4. **`ref2va` with `<Picture 1>` + `<Picture 2>` (`1344×768`, `90f`, 6-step Pika):**
-   - Two identity-referenced subjects crossing; tests whether `B45 H43` and `B46 H13` still work when `<Picture N>`
-     tokens occupy the `refs` segment of `PackedLayout`.
-
-### B2. Decision Gate for Node UI Promotion
-- **If `B45 H43` + `B46 H13 / B48 H3 / B48 H29` hold `AUC >= 0.80` across `>= 3/4` regimes:** promote optional
-  `contrast_phrase` (and a clean `head_mode` / optional `harvest_heads` override, never silently breaking existing
-  `B35 + B40` workflows) onto `MiniMaxH3SelfMaskRouter` (`nodes.py` / `steering/live_policy.py`, appending new
-  inputs strictly at the **end** per Rule 5) and wire into H3 Studio.
-- **If different heads win for static `t = 1` vs. moving video (e.g., `B35 + B40` wins static while `B45 H43` wins
-  motion):** document the exact regime map and keep Stage-1/Stage-2 head selection explicitly scoped by regime
-  rather than forcing one global default.
+*(Close-up seated speakers and moving cameras remain optional later checks if a specific user workflow hits a
+failure mode; wide moving shots are already proven across 4 scenes.)*
 
 ---
 
@@ -194,8 +186,7 @@ sets) to H3's high-leverage non-masking self-attention corners.
 
 | Track | Scope | GPU Budget | Status (`2026-11-30`) |
 | :--- | :--- | :---: | :--- |
-| **Track A** | Live `contrast_phrase` two-stage harvest in `steering/live_policy.py` + `s2`, `s3`, `p3` wardrobe GPU validation | ~5.5 min | **Completed (`78b0b0a5`, Section 19)** |
-| **Track B** | Cross-shot survey (`MiniMax-H3-Image` `t=1`, close-up dialogue, moving camera, `ref2va`) vs. `SAM 3.1` truth | ~8–10 min | **Next** (gates Node UI promotion) |
-| **Track C1** | Sweep 1B (`Q_vid -> K_ref_img` identity vs. copy-freeze head surgery) | ~6–8 min | Queued |
-| **Track C2** | Sweep 1C (`Q_aud <-> K_vid` realized firewall calibration + lip-sync vs. ambience-bleed heads) | ~6–8 min | Queued |
+| **Track A** | Live `contrast_phrase` + `head_preset` on `MiniMaxH3SelfMaskRouter`, canonical workflow (`h3_text_to_video_pika_self_mask_contrastive_edit_guider_api.json`), & `s2`/`s3`/`p3` GPU validation | ~5.5 min | **Completed (`78b0b0a5`, `71188ae4`, Section 19)** |
+| **Track B (slim) + C1** | 1 static `MiniMax-H3-Image` `t=1` probe (`~15–20 s`) + `90f` `ref2va` Sweep 1B (`Q_vid -> K_ref_img` identity vs. copy-freeze + `ref2va` self-mask check) | **~2.5–3 min** | **Next** (fast combined GPU pass) |
+| **Track C2** | Sweep 1C (`Q_aud <-> K_vid` realized firewall calibration + lip-sync vs. ambience-bleed heads) | ~3–4 min (`90f`) | Queued |
 | **Track C3** | Sweep 1D (`±log(m)` word volume knobs) + temporal memory + Qwen layer-50 bridge | TBD | Parked behind C1–C2 |
