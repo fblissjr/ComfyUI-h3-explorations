@@ -117,6 +117,7 @@ and stride intact**, harvest `block 45, head 43` on Step 0 with `region_conditio
 ```python
 routed, _pol = attach_self_mask_router(
     model, region_conditioning=None, mask_source="text_phrase", target_phrase="woman, crimson, coat",
+    contrast_phrase="man, yellow, raincoat",  # optional Stage-2 bystander exclusion (B46 H13, B48 H3/29, B47 H17)
     threshold_z=1.80, dilation_passes=1, replay_step0=False,
     harvest_blocks=[45], harvest_heads=[43], reharvest="off",
 )
@@ -308,17 +309,27 @@ criteria): [`research/2026-11-30_self_attention_head_surgery_plan.md`](research/
        **saved him on all `127/127` frames** (vs. erased under `k2`, hem `+3.0 px`, area `1.12`, `man` MAE `17.24`),
        with `woman_still_red = 0.000`. Warts: brief chrome-torso translucency at the `f092` crossing frame on
        `p3_twostage_paired`, and a center-arch lantern still shifted at `f020`.
-3. **Next (Candidate code work in a worktree, or wider shot survey first):**
-   - **Option A — Wire optional two-stage `contrast_phrase` into `attach_self_mask_router` (`steering/live_policy.py`):**
-     optional `contrast_phrase` + `word_heads` (`B46 H13`, `B48 H3`, `B48 H29`, `B47 H17`) intersected with `B45 H43`
-     and gated by `k2` support, then verify on held-out `s2` / `s3` real-silicon `EditGuider` renders.
-   - **Option B — Wider shot survey before changing any node default:**
-     test `B45 H43` and `B46 H13` on **still objects** (`MiniMax-H3-Image` `4 MP` bread on a table), **close-ups**,
+3. **Completed (`2026-11-30`, `78b0b0a5`, record section 19) — Track A: Live single-pass `contrast_phrase` harvesting in `steering/live_policy.py`:**
+   - Landed `DEFAULT_CONTRAST_HEADS = ((46, 13), (48, 3), (48, 29), (47, 17))`, `synthesize_contrastive_4d_mask`,
+     and optional `contrast_phrase` / `contrast_indices` / `contrast_heads` / `contrast_threshold_z` on
+     `attach_self_mask_router` (`bench/check_live_policy.py` test #16 passing; node UI schema unchanged).
+   - Validated end-to-end live on GPU (`data/head_atlas_2026-11-27/run_option_a_live_twostage.py`, zero pre-saved
+     `.npz` masks):
+     - **`s2_live_child_to_chrome`** (flipped right-entry child vs. elder): `0.961 / 0.095` mask cov, elder MAE `8.42`,
+       gallery `upper_mae = 3.88`, `audio_env_corr = 0.748`, clean `f084` crossing.
+     - **`s3_live_cyclist_to_chrome`** (cyclist vs. golden retriever): `0.889 / 0.002` mask cov, dog untouched across
+       `141f`, `bystander_mae = 13.28` (small right-wall lamp added).
+     - **`p3_live_wardrobe_blue_coat`** (crimson → royal-blue wool coat): `0.779 / 0.001` mask cov, **woman height
+       held to `+3.0 px`** (resolving the sections 14/16 height question — taller body came from the chrome android
+       prior), man coat area **`0.98`**, hem **`0.0 px`**, `< 0.9%` pixels `> 40` diff, `audio_env_corr = 0.745`,
+       zero crossing ghosting, zero center-arch lantern shift at `f020`.
+4. **Next — Track B (Wider shot survey before changing any node default):**
+   - Test `B45 H43` and `B46 H13` on **still objects** (`MiniMax-H3-Image` `4 MP` bread on a table), **close-ups**,
      **moving cameras**, and **`ref2va`** — using offline `SAM 3.1` truth for static/close-up scoring (since
      background-median subtraction requires a moving subject on a locked camera).
    - If promoted to the node, prefer exposing optional `contrast_phrase` / `harvest_heads` / `reharvest` rather than
      baking checkpoint-specific head indices into a preset default.
-4. **Non-direction region-prompt cues:**
+5. **Non-direction region-prompt cues:**
    - Test a region prompt cue other than walking direction (color, wardrobe, size) to see how far "the region
      prompt picks who changes" extends when two subjects share a mask.
 
@@ -413,6 +424,9 @@ With the ComfyUI venv's python, from the repo root, after `set -a; . ./h3.env; s
 - `data/head_atlas_2026-11-27/run_sweep1a_who_is_who.py --clips <folder> --p3-base <p3> --p3-k2 <p3_k2> --p3-single <p3_single>`:
   Sweep 1A (held-out `s1..s3` rotation + text-only softmax + `k2`-limited two-stage zero-man `EditGuider` test on `p3`);
   re-score held-out AUCs, zero-shot masks, and Part 2 audio with `data/head_atlas_2026-11-27/analyze_sweep1a_verified.py`.
+- `data/head_atlas_2026-11-27/run_option_a_live_twostage.py --clips <folder> --p3-base <p3>`:
+  Track A end-to-end live `attach_self_mask_router(..., contrast_phrase=...)` → `EditGuider(mask=None)` validation on
+  held-out `s2`, `s3`, and `p3` wardrobe-only coat swap (zero pre-saved masks).
 
 Each frees the card through `:8188` first and refuses when its queue is busy. The `analyze_*.py` files beside
 them turn the arrays into the record's tables on the CPU.

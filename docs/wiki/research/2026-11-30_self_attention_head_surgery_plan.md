@@ -34,10 +34,23 @@ Every claim below rests on dated measurements in
 
 ---
 
-## Track A — Live Two-Stage Contrastive Self-Masking (`Active`, Priority 1)
+## Track A — Live Two-Stage Contrastive Self-Masking (`Completed 2026-11-30`, `78b0b0a5`, Section 19)
 
 **Goal:** Turn Sweep 1A's offline `.npz` two-stage recipe into a live, single-pass Step-0 primitive inside
 `steering/live_policy.py` and validate it end-to-end on unseen multi-subject scenes and a non-android wardrobe edit.
+
+> **Result (`2026-11-30`, merged `78b0b0a5`, Section 19):** All 3 exit gates passed. All `16` CPU checks in
+> [`bench/check_live_policy.py`](../../../bench/check_live_policy.py) plus `check_node_ids.py` /
+> `check_literal_widgets.py` passed; live zero-`.npz` GPU validation (`data/head_atlas_2026-11-27/run_option_a_live_twostage.py`)
+> passed across all 3 arms:
+> - **`s2_live_child_to_chrome` (`91.0 s`, flipped right-entry child vs. elder):** live mask `0.961 / 0.095`, elder
+>   MAE `8.42`, `rest` MAE `4.72`, `upper` MAE `3.88`, audio env corr `0.748`, clean `f084` crossing.
+> - **`s3_live_cyclist_to_chrome` (`88.5 s`, cyclist vs. golden retriever):** live mask `0.889 / 0.002`, dog
+>   untouched across `141f`, `bystander` MAE `13.28`, audio env corr `0.634` (minor right-wall lamp added).
+> - **`p3_live_wardrobe_blue_coat` (`88.3 s`, crimson → royal-blue coat):** live mask `0.779 / 0.001`, woman height
+>   held to **`+3.0 px`** (`red 0.672 -> 0.022`, `blue = 0.519`), man coat area **`0.98`**, hem **`0.0 px`**, `man`
+>   MAE `13.67`, `rest` MAE `6.01`, `< 0.9%` pixels `> 40` diff, audio env corr `0.745`, zero crossing ghosting, zero
+>   center-arch lantern shift at `f020`.
 
 ### A1. Code Implementation (Isolated Worktree `../../h3_worktrees/self-mask-contrast-heads`)
 - **Scope boundary:** Keep changes strictly on `attach_self_mask_router(...)`, `_Step0HarvestState`, and pure
@@ -181,8 +194,8 @@ sets) to H3's high-leverage non-masking self-attention corners.
 
 | Track | Scope | GPU Budget | Status (`2026-11-30`) |
 | :--- | :--- | :---: | :--- |
-| **Track A** | Live `contrast_phrase` two-stage harvest in `steering/live_policy.py` + `s2`, `s3`, `p3` wardrobe GPU validation | ~6 min | **In Progress** |
-| **Track B** | Cross-shot survey (`MiniMax-H3-Image` `t=1`, close-up dialogue, moving camera, `ref2va`) vs. `SAM 3.1` truth | ~8–10 min | Queued (gates Node UI promotion) |
+| **Track A** | Live `contrast_phrase` two-stage harvest in `steering/live_policy.py` + `s2`, `s3`, `p3` wardrobe GPU validation | ~5.5 min | **Completed (`78b0b0a5`, Section 19)** |
+| **Track B** | Cross-shot survey (`MiniMax-H3-Image` `t=1`, close-up dialogue, moving camera, `ref2va`) vs. `SAM 3.1` truth | ~8–10 min | **Next** (gates Node UI promotion) |
 | **Track C1** | Sweep 1B (`Q_vid -> K_ref_img` identity vs. copy-freeze head surgery) | ~6–8 min | Queued |
 | **Track C2** | Sweep 1C (`Q_aud <-> K_vid` realized firewall calibration + lip-sync vs. ambience-bleed heads) | ~6–8 min | Queued |
 | **Track C3** | Sweep 1D (`±log(m)` word volume knobs) + temporal memory + Qwen layer-50 bridge | TBD | Parked behind C1–C2 |

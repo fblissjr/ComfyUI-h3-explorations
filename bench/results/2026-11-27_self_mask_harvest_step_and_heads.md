@@ -609,3 +609,40 @@ MP4 playback plus `$H3_OUTPUT_DIR/Video/head_atlas_2026-11-27/sweep1a_second_rea
     through global self-attention context.
   - Still tested on moving subjects on locked-off wide shots only; static objects, close-ups, moving cameras, and
     real-silicon renders on `s1..s3` remain untested.
+
+## 19. Track A (`2026-11-30`): Live Single-Pass `contrast_phrase` Harvesting (`steering/live_policy.py`) — Held-Out `s2`/`s3` + Wardrobe Swap
+
+Landed optional `contrast_phrase` / `contrast_indices` / `contrast_heads` (`DEFAULT_CONTRAST_HEADS = ((46, 13), (48, 3), (48, 29), (47, 17))`) /
+`contrast_threshold_z` on `steering/live_policy.py::attach_self_mask_router` and `synthesize_contrastive_4d_mask`
+(`78b0b0a5`, verified offline via test #16 in `bench/check_live_policy.py`; zero node UI schema changes).
+
+Validated end-to-end on real silicon with **zero pre-saved masks** (`data/head_atlas_2026-11-27/run_option_a_live_twostage.py`,
+`option_a_live_metrics.json`, `option_a_p3_wardrobe_second_reading.json`; clips & sheets under
+`$H3_OUTPUT_DIR/Video/head_atlas_2026-11-27/`): `attach_self_mask_router(..., region_conditioning=None,
+harvest_blocks=[45], harvest_heads=[43], threshold_z=1.80, contrast_threshold_z=1.35, dilation_passes=1,
+contrast_phrase=...)` → `MiniMaxH3EditGuider(..., scale=1.95, first_step=1, last_step=3, streams="video_only", mask=None)`
+(`1344×768`, `141f`, 6-step Pika, seed `730451892`).
+
+| Live Arm | Time | Live mask `target / bystander` cov (`exact_zero`) | `target / bystander / rest / upper` MAE vs. base | Audio `rms` (`base -> edit`), env corr | Visual & Crossing Check (MP4 + close-up sheets) |
+| :--- | :-: | :-: | :-: | :-: | :--- |
+| **`s2_live_child_to_chrome`** (flipped: child `R→L` vs. elder `L→R`) | `91.0 s` | **`0.961 / 0.095`** (`0.844`) | `31.93 / 8.42 / 4.72 / 3.88` | `0.0118 -> 0.0112` (`0.748`) | Child turns child-sized chrome/cyan android cleanly; elder in charcoal suit, statue, paintings, and oak reflections hold pixel-tight; clean `f084` crossing (`option_a_s2_live_child_to_chrome_sheet.png`) |
+| **`s3_live_cyclist_to_chrome`** (cyclist `L→R` vs. golden retriever `R→L`) | `88.5 s` | **`0.889 / 0.002`** (`0.905`) | `42.94 / 13.28 / 8.68 / 9.38` | `0.0012 -> 0.0011` (`0.634`) | Cyclist + bike turn chrome + glowing cyan; golden retriever untouched (`bystander_cov = 0.002`) across full clip including `f052` crossing; small wall lamp appeared on right-hand facade (`option_a_s3_live_cyclist_to_chrome_sheet.png`) |
+| **`p3_live_wardrobe_blue_coat`** (crimson → royal-blue wool coat vs. yellow man) | `88.3 s` | **`0.779 / 0.001`** (`0.860`) | `16.26 / 12.62 / 5.03 / 5.13` | `0.0134 -> 0.0109` (`0.745`) | Woman's coat turns royal blue (`red 0.672 -> 0.022`, `blue = 0.519`) with **zero ghosting at `f088..f092`**, exact base man, and **zero hallucinated center lantern at `f020`** (`option_a_p3_wardrobe_second_reading/`) |
+
+- **Wardrobe-only swap resolves the figure-height question (Sections 14 & 16):** Running
+  `data/self_mask_probe_2026-11-27/analyze_phase0b_second_reading.py` on `p3_live_wardrobe_blue_coat` shows:
+  - **`woman_figure.top_row_minus_base_median_px = +3.0 px`** (vs. `-41..-72 px` on the chrome-android swaps) —
+    confirming the taller figure height in `k1`/`k2`/`p3` came from the chrome-android body prior, not from the
+    self-mask or `EditGuider`.
+  - **`his_coat`:** `127/127` frames, area ratio **`0.98`** (`[0.93, 0.98, 1.09]`), hem offset **`0.0 px`**,
+    `man_figure.top_row_minus_base_median_px = -1.1 px`, `man` MAE `13.67`, `rest` MAE `6.01`, whole-clip pixels
+    differing `> 10 / > 20 / > 40` = **`0.118 / 0.037 / 0.009`** (`< 1%` of pixels differ by `> 40` across all `141f`).
+  - Minor details observed on close-ups: the woman dropped the small brown purse she held in `p3_two_people_base`,
+    the man's coat front opened slightly wider on `f024..f036` while holding exact thigh length, and horizontal bars
+    appeared inside the small left back-wall slit window at `f020`.
+- **Shared-token stripping exercised live:** `p3_live_wardrobe_blue_coat` matched `coat` in both `target_phrase`
+  (`"woman, crimson, coat"`) and `contrast_phrase` (`"man, yellow, raincoat"` -> `'Ġrain', 'coat'`); stripping the
+  shared token kept Stage-2 `bystander_cov = 0.001`.
+- **What remains open (Track B):** Still locked-off wide shots with moving subjects; static `MiniMax-H3-Image`
+  (`t = 1`), close-ups, moving cameras, and `ref2va` are queued in
+  [`docs/wiki/research/2026-11-30_self_attention_head_surgery_plan.md`](../../docs/wiki/research/2026-11-30_self_attention_head_surgery_plan.md).
