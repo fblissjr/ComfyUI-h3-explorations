@@ -11,6 +11,10 @@ app/
 /data/*
 data/spatial_director_app/
 !/data/AGENTS.md
+
+# archive folder
+archive/
+
 # Database files never go in git, wherever they sit (the owner, 2026-11-10). The lane's records are planned for
 # data/<video>/lane.sqlite, which /data/* already leaves out; these catch a copy or a scratch database anywhere else.
 *.sqlite
