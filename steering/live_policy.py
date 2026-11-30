@@ -75,6 +75,14 @@ MASK_SOURCES: tuple[str, ...] = (
 )
 # When the mask is read again after routing has begun: never, once on the first routed pass, or on every routed pass.
 REHARVEST_MODES: tuple[str, ...] = ("off", "first_routed_step", "every_step")
+# Stage-2 contrastive word-binding `(block, head)` pairs replicated #1..#4 across held-out multi-subject scenes
+# (bench/results/2026-11-27_self_mask_harvest_step_and_heads.md, sections 10 & 18).
+DEFAULT_CONTRAST_HEADS: tuple[tuple[int, int], ...] = (
+    (46, 13),
+    (48, 3),
+    (48, 29),
+    (47, 17),
+)
 FRAME_PER_TOKEN: tuple[int, ...] = (1, 4, 4, 4, 4)
 FRAME_RESCALE: float = 5.0 / 3.0
 AUDIO_HZ: float = 40.0
@@ -310,8 +318,14 @@ def synthesize_4d_attention_mask(
 
     # Compute normalized overlay geometry for Studio `h3_self_steer` pills & bounding boxes.
     # Use pre-saturation `z` for `peak_xy` so clamped 1.0 plateaus never bias argmax top-left.
+    peak_hw = (-z if invert else z).mean(dim=0)
+    return prob.contiguous(), _compute_mask_stats(prob, peak_hw=peak_hw)
+
+
+def _compute_mask_stats(prob: torch.Tensor, *, peak_hw: torch.Tensor) -> dict[str, Any]:
+    """Compute Studio overlay geometry and sparsity stats for a `[T, H, W]` mask."""
+    t_len, ph, pw = (int(d) for d in prob.shape)
     mean_hw = prob.mean(dim=0)
-    peak_src = (-z if invert else z).mean(dim=0)
     ys = (torch.arange(ph, dtype=torch.float32) + 0.5) / float(ph)
     xs = (torch.arange(pw, dtype=torch.float32) + 0.5) / float(pw)
     gy, gx = torch.meshgrid(ys, xs, indexing="ij")
@@ -322,7 +336,7 @@ def synthesize_4d_attention_mask(
     else:
         cx, cy = 0.5, 0.5
 
-    peak_flat = int(peak_src.reshape(-1).argmax().item())
+    peak_flat = int(peak_hw.reshape(-1).argmax().item())
     py, px = divmod(peak_flat, pw)
     peak_xy = [round((px + 0.5) / float(pw), 4), round((py + 0.5) / float(ph), 4)]
 
@@ -342,7 +356,7 @@ def synthesize_4d_attention_mask(
     frame_hard_vals = [round(float(v), 4) for v in frame_hard.tolist()]
     silent_frames = int((frame_hard < 0.005).sum().item())
 
-    stats = {
+    stats: dict[str, Any] = {
         "shape_thw": [t_len, ph, pw],
         "coverage_mean": round(float(prob.mean().item()), 4),
         "hard_coverage_mean": round(float((prob >= 0.5).float().mean().item()), 4),
@@ -356,7 +370,80 @@ def synthesize_4d_attention_mask(
     }
     if t_len > 1:
         stats["frame_hard_coverage"] = frame_hard_vals
-    return prob.contiguous(), stats
+    return stats
+
+
+def _z_per_frame_thw(x_thw: torch.Tensor) -> torch.Tensor:
+    """Robust per-frame median/MAD-or-std z-score matching Sweep 1A's Stage-2 fusion."""
+    s = x_thw.detach().to(device="cpu", dtype=torch.float32)
+    if s.ndim == 2:
+        s = s.unsqueeze(0)
+    t_len = int(s.shape[0])
+    flat = s.reshape(t_len, -1)
+    med = flat.median(dim=1, keepdim=True).values
+    mad = (flat - med).abs().median(dim=1, keepdim=True).values * 1.4826
+    std = flat.std(dim=1, unbiased=False, keepdim=True)
+    scale = torch.maximum(mad, std * 0.5) + 1e-6
+    return ((flat - med) / scale).reshape_as(s)
+
+
+def synthesize_contrastive_4d_mask(
+    stage1_scores_thw: torch.Tensor,
+    contrast_diff_maps_thw: Sequence[torch.Tensor],
+    *,
+    threshold_z: float = 1.80,
+    contrast_threshold_z: float = 1.35,
+    softness: float = 0.25,
+    dilation_passes: int = 1,
+    spatial_blur: bool = True,
+    temporal_smooth: bool = True,
+    invert: bool = False,
+    sparse_floor: float = 0.10,
+    cross_time_scale_floor: float = 0.55,
+) -> tuple[torch.Tensor, dict[str, Any]]:
+    """Two-stage contrastive 4D mask: Stage-1 foreground support gated with Stage-2 word-binding `A - B`.
+
+    Synthesizes Stage-1 support at `threshold_z`, intersects per-frame z-scored Stage-1 logits with the
+    mean of per-frame z-scored contrastive `(A - B)` head maps via `min(z_mover, z_word)`, thresholds at
+    `contrast_threshold_z`, and multiplies strictly by `(support > 0)` so re-z-scoring `min(...)` cannot
+    spill onto background outside the Stage-1 silhouette.
+    """
+    if not contrast_diff_maps_thw:
+        raise ValueError("contrast_diff_maps_thw must be non-empty")
+    support_thw, _ = synthesize_4d_attention_mask(
+        stage1_scores_thw,
+        threshold_z=threshold_z,
+        softness=softness,
+        dilation_passes=dilation_passes,
+        spatial_blur=spatial_blur,
+        temporal_smooth=temporal_smooth,
+        invert=False,
+        sparse_floor=sparse_floor,
+        cross_time_scale_floor=cross_time_scale_floor,
+    )
+    z_mover = _z_per_frame_thw(stage1_scores_thw)
+    z_word = torch.stack([_z_per_frame_thw(dm) for dm in contrast_diff_maps_thw], dim=0).mean(dim=0)
+    fused = torch.minimum(z_mover, z_word)
+    raw_thw, _ = synthesize_4d_attention_mask(
+        fused,
+        threshold_z=contrast_threshold_z,
+        softness=softness,
+        dilation_passes=dilation_passes,
+        spatial_blur=spatial_blur,
+        temporal_smooth=temporal_smooth,
+        invert=False,
+        sparse_floor=sparse_floor,
+        cross_time_scale_floor=cross_time_scale_floor,
+    )
+    prob = (raw_thw * (support_thw > 0).to(raw_thw.dtype)).contiguous()
+    if invert:
+        prob = (1.0 - prob).clamp(0.0, 1.0)
+    peak_hw = (-fused if invert else fused).mean(dim=0)
+    if not invert:
+        supp_any = (support_thw > 0).any(dim=0)
+        if bool(supp_any.any().item()):
+            peak_hw = peak_hw.masked_fill(~supp_any, -1e9)
+    return prob, _compute_mask_stats(prob, peak_hw=peak_hw)
 
 
 # ------------------------------------------------------------------ Visual & Acoustic Thermostats
@@ -1533,7 +1620,7 @@ class H3LivePolicy:
 
 
 class _Step0HarvestState:
-    """Per-step read-only `B35 + B40` attention harvester (`malloc_graph`-safe)."""
+    """Per-step read-only attention harvester (`malloc_graph`-safe), with optional Stage-2 contrast heads."""
 
     def __init__(
         self,
@@ -1542,12 +1629,23 @@ class _Step0HarvestState:
         noun_indices: Sequence[int],
         harvest_blocks: frozenset[int],
         harvest_heads: Sequence[int] | None = None,
+        contrast_indices: Sequence[int] | None = None,
+        contrast_heads: Sequence[tuple[int, int]] | None = None,
     ) -> None:
         self.mask_source = mask_source
         self.noun_indices = [int(i) for i in noun_indices]
         self.harvest_blocks = harvest_blocks
         # `text_phrase` only: read these attention heads instead of the mean over all of them.
         self.harvest_heads = sorted({int(h) for h in harvest_heads}) if harvest_heads else None
+        self.contrast_indices = [int(i) for i in contrast_indices] if contrast_indices else None
+        by_blk: dict[int, list[int]] = {}
+        if contrast_heads:
+            for b_i, h_i in contrast_heads:
+                b_int, h_int = int(b_i), int(h_i)
+                hs = by_blk.setdefault(b_int, [])
+                if h_int not in hs:
+                    hs.append(h_int)
+        self.contrast_heads_by_block = by_blk
         self.tx_a = 0
         self.tx_b = 0
         self.va = 0
@@ -1559,6 +1657,7 @@ class _Step0HarvestState:
         self.patch_w = 1
         self.audio_t = 0
         self.maps_thw: list[torch.Tensor] = []
+        self.contrast_diff_maps: list[torch.Tensor] = []
 
     def register_layout(self, layout: Any) -> None:
         segs = layout.segments
@@ -1582,7 +1681,13 @@ class _Step0HarvestState:
     def probe_block(self, block_index: int, q_p: torch.Tensor, k_p: torch.Tensor, scale: float | None) -> None:
         if self.mask_source == "audio_transients":
             return
-        if block_index not in self.harvest_blocks:
+        want_s1 = block_index in self.harvest_blocks
+        c_heads = (
+            self.contrast_heads_by_block.get(block_index)
+            if (self.mask_source == "text_phrase" and self.contrast_indices)
+            else None
+        )
+        if not want_s1 and not c_heads:
             return
         va, vb = self.va, self.vb
         if vb <= va or int(q_p.shape[2]) < vb:
@@ -1594,27 +1699,57 @@ class _Step0HarvestState:
 
         if self.mask_source == "text_phrase":
             l_txt = self.tx_b - self.tx_a
-            valid = [self.tx_a + i for i in self.noun_indices if 0 <= i < l_txt]
-            if not valid:
+            valid_a = [self.tx_a + i for i in self.noun_indices if 0 <= i < l_txt]
+            if not valid_a:
                 return
-            q_h, k_h = q_p[0], k_p[0]  # [H, S, D]
-            if self.harvest_heads is not None:
-                n_heads = int(q_h.shape[0])
-                bad = [h for h in self.harvest_heads if h < 0 or h >= n_heads]
-                if bad:
-                    raise ValueError(
-                        f"MiniMaxH3SelfMaskRouter harvest_heads {bad} out of range: block {block_index} has {n_heads} heads"
-                    )
-                idx_h = torch.tensor(self.harvest_heads, dtype=torch.long, device=q_h.device)
-                q_h = q_h.index_select(0, idx_h)
-                k_h = k_h.index_select(0, idx_h)
-            q_vid = q_h[:, va:vb, :].detach().float()  # [H or chosen heads, S_vid, D]
-            idx_t = torch.tensor(valid, dtype=torch.long, device=k_p.device)
-            k_span = k_h.index_select(1, idx_t).detach().float()  # [H, K, D]
-            logits = torch.einsum("hsd,hkd->hsk", q_vid, k_span) * scale_eff
-            score = logits.mean(dim=(0, 2)).reshape(self.latent_t, self.patch_h, self.patch_w).cpu().clone()
-            self.maps_thw.append(score)
-            del idx_t, k_span, logits, q_vid, q_h, k_h
+            q_all, k_all = q_p[0], k_p[0]  # [H, S, D]
+            n_heads = int(q_all.shape[0])
+            if want_s1:
+                q_h, k_h = q_all, k_all
+                if self.harvest_heads is not None:
+                    bad = [h for h in self.harvest_heads if h < 0 or h >= n_heads]
+                    if bad:
+                        raise ValueError(
+                            f"MiniMaxH3SelfMaskRouter harvest_heads {bad} out of range: block {block_index} has {n_heads} heads"
+                        )
+                    idx_h = torch.tensor(self.harvest_heads, dtype=torch.long, device=q_h.device)
+                    q_h = q_h.index_select(0, idx_h)
+                    k_h = k_h.index_select(0, idx_h)
+                q_vid = q_h[:, va:vb, :].detach().float()  # [H or chosen heads, S_vid, D]
+                idx_t = torch.tensor(valid_a, dtype=torch.long, device=k_p.device)
+                k_span = k_h.index_select(1, idx_t).detach().float()  # [H, K, D]
+                logits = torch.einsum("hsd,hkd->hsk", q_vid, k_span) * scale_eff
+                score = logits.mean(dim=(0, 2)).reshape(self.latent_t, self.patch_h, self.patch_w).cpu().clone()
+                self.maps_thw.append(score)
+                del idx_t, k_span, logits, q_vid, q_h, k_h
+
+            if c_heads and self.contrast_indices:
+                valid_b = [self.tx_a + i for i in self.contrast_indices if 0 <= i < l_txt]
+                if valid_b:
+                    bad_c = [h for h in c_heads if h < 0 or h >= n_heads]
+                    if bad_c:
+                        raise ValueError(
+                            f"MiniMaxH3SelfMaskRouter contrast_heads {bad_c} out of range: block {block_index} has {n_heads} heads"
+                        )
+                    # Strip shared generic tokens (e.g. "man" or "coat" present in both phrases) when residuals remain.
+                    set_a, set_b = set(valid_a), set(valid_b)
+                    only_a = [i for i in valid_a if i not in set_b]
+                    only_b = [i for i in valid_b if i not in set_a]
+                    use_a = only_a if (only_a and only_b) else valid_a
+                    use_b = only_b if (only_a and only_b) else valid_b
+                    idx_hc = torch.tensor(c_heads, dtype=torch.long, device=q_all.device)
+                    q_c = q_all.index_select(0, idx_hc)[:, va:vb, :].detach().float()  # [Hc, S_vid, D]
+                    k_c = k_all.index_select(0, idx_hc)
+                    idx_ta = torch.tensor(use_a, dtype=torch.long, device=k_p.device)
+                    idx_tb = torch.tensor(use_b, dtype=torch.long, device=k_p.device)
+                    ka = k_c.index_select(1, idx_ta).detach().float()
+                    kb = k_c.index_select(1, idx_tb).detach().float()
+                    sa = (torch.einsum("hsd,hkd->hsk", q_c, ka) * scale_eff).mean(dim=2)
+                    sb = (torch.einsum("hsd,hkd->hsk", q_c, kb) * scale_eff).mean(dim=2)
+                    diff = (sa - sb).reshape(len(c_heads), self.latent_t, self.patch_h, self.patch_w).cpu()
+                    for hi in range(len(c_heads)):
+                        self.contrast_diff_maps.append(diff[hi].clone())
+                    del idx_hc, q_c, k_c, idx_ta, idx_tb, ka, kb, sa, sb, diff
             return
 
         q_vid = q_p[0, :, va:vb, :].detach().float()  # [H, S_vid, D]
@@ -1648,6 +1783,9 @@ class _Step0HarvestState:
         if not self.maps_thw:
             return None
         return torch.stack(self.maps_thw, dim=0).mean(dim=0)
+
+    def contrast_maps(self) -> list[torch.Tensor]:
+        return list(self.contrast_diff_maps)
 
 
 class _SelfMaskBlockPatch:
@@ -1809,6 +1947,10 @@ def attach_self_mask_router(
     auto_shield_max_coverage: float = 0.32,
     harvest_heads: Sequence[int] | None = None,
     reharvest: str = "off",
+    contrast_phrase: str = "",
+    contrast_indices: Sequence[int] | None = None,
+    contrast_heads: Sequence[tuple[int, int]] | None = None,
+    contrast_threshold_z: float | None = None,
 ) -> tuple[Any, H3LivePolicy]:
     """Clone `model` and attach zero-coordinate Self-Masked Routing + live `H3LivePolicy` bus.
 
@@ -1816,8 +1958,14 @@ def attach_self_mask_router(
       instead of the mean over all heads. `reharvest` reads the mask again while routing is on
       (`"first_routed_step"` once, `"every_step"` on each routed pass) and uses the new mask from
       the next step, so the mask follows the render the routing produces rather than the
-      unrouted first pass. Both default to the shipped behavior. What they are for:
-      `docs/wiki/self_attention.md`.
+      unrouted first pass.
+    - `contrast_phrase` / `contrast_indices` (`text_phrase` only) enable single-pass two-stage
+      multi-subject separation: Stage 1 (`harvest_blocks`/`harvest_heads`) builds foreground
+      support at `threshold_z`, while Stage 2 (`contrast_heads`, default `DEFAULT_CONTRAST_HEADS`
+      on 50-block H3) reads `Q_vid @ (K_txt[target] - K_txt[contrast])^T`, fuses via
+      `min(z_stage1, mean(z_contrast))` at `contrast_threshold_z` (default `min(threshold_z, 1.35)`),
+      and gates strictly by Stage-1 support to eliminate background spill.
+      Defaults keep the shipped behavior unchanged. See `docs/wiki/self_attention.md`.
 
     - When `region_conditioning` is wired and not inside an `EditGuider` pass (`h3_edit_pass`
       not in `("original", "edited")`), Phase 1 harvests a 4D mask on Step 0 (`B35 + B40`, or
@@ -1856,6 +2004,17 @@ def attach_self_mask_router(
         h_heads = sorted({int(h) for h in harvest_heads})
         if h_heads[0] < 0:
             raise ValueError(f"harvest_heads must be non-negative head indices, got {list(harvest_heads)!r}")
+
+    has_contrast = bool(str(contrast_phrase or "").strip() or (contrast_indices is not None and len(contrast_indices) > 0))
+    if has_contrast and src != "text_phrase":
+        raise ValueError(f"contrast_phrase/contrast_indices apply to mask_source='text_phrase' only, got {src!r}")
+    if contrast_heads is not None and len(contrast_heads) > 0 and not has_contrast:
+        raise ValueError("contrast_heads requires non-empty contrast_phrase or contrast_indices")
+    eff_contrast_tz = (
+        float(contrast_threshold_z)
+        if contrast_threshold_z is not None
+        else min(float(threshold_z), 1.35)
+    )
 
     s_pct = float(start_percent)
     e_pct = float(end_percent)
@@ -1926,6 +2085,31 @@ def attach_self_mask_router(
     iso_set = parse_isolation_blocks(iso_mode, n_blocks)
     shield_region = iso_mode.endswith("_shield")
     h_blocks = _resolve_harvest_blocks(n_blocks, harvest_blocks)
+    c_heads: list[tuple[int, int]] | None = None
+    if has_contrast:
+        if contrast_heads is not None and len(contrast_heads) > 0:
+            parsed: list[tuple[int, int]] = []
+            seen_ch: set[tuple[int, int]] = set()
+            for pair in contrast_heads:
+                if not isinstance(pair, (tuple, list)) or len(pair) != 2:
+                    raise ValueError(f"contrast_heads entries must be (block, head) pairs, got {pair!r}")
+                b_i, h_i = int(pair[0]), int(pair[1])
+                if b_i < 0 or b_i >= n_blocks:
+                    raise ValueError(f"contrast_heads block {b_i} out of range for {n_blocks}-block DiT")
+                if h_i < 0:
+                    raise ValueError(f"contrast_heads head index must be non-negative, got {h_i}")
+                if (b_i, h_i) not in seen_ch:
+                    seen_ch.add((b_i, h_i))
+                    parsed.append((b_i, h_i))
+            c_heads = parsed
+        else:
+            max_default_b = max(b for b, _ in DEFAULT_CONTRAST_HEADS)
+            if max_default_b >= n_blocks:
+                raise ValueError(
+                    f"DEFAULT_CONTRAST_HEADS requires a >={max_default_b + 1}-block DiT (got {n_blocks}); "
+                    "pass explicit contrast_heads=[(block, head), ...]"
+                )
+            c_heads = list(DEFAULT_CONTRAST_HEADS)
 
     if not thermostat_only:
         for b_idx in range(n_blocks):
@@ -1959,6 +2143,7 @@ def attach_self_mask_router(
         "fresh_run": True,
         "last_layout": None,
         "noun_idxs": None,
+        "contrast_idxs": None,
         "reharvested": False,
     }
 
@@ -1968,15 +2153,12 @@ def attach_self_mask_router(
         step_state["fresh_run"] = True
         step_state["last_layout"] = None
         step_state["noun_idxs"] = None
+        step_state["contrast_idxs"] = None
         step_state["reharvested"] = False
 
     m.add_callback_with_key(CallbacksMP.ON_CLEANUP, f"{SELF_MASK_WRAPPER_KEY}_cleanup", _on_cleanup)
 
-    def _resolve_noun_idxs(context: torch.Tensor, kwargs: Mapping[str, Any]) -> list[int]:
-        if src != "text_phrase":
-            return []
-        if noun_indices is not None and len(noun_indices) > 0:
-            return [int(i) for i in noun_indices]
+    def _resolve_token_pieces(context: torch.Tensor, kwargs: Mapping[str, Any]) -> list[str]:
         txt_len = int(context.shape[1])
         pieces = list(token_pieces) if token_pieces is not None else None
         if pieces is None and clip is not None:
@@ -1996,12 +2178,64 @@ def attach_self_mask_router(
                 "`token_pieces`, or `clip` + `base_prompt` (or conditioning with `_h3_tail_text`) "
                 "to locate target_phrase token spans."
             )
-        idxs = resolve_phrase_token_indices(pieces, str(target_phrase))
-        if not idxs:
+        return pieces
+
+    def _resolve_phrase_idxs(context: torch.Tensor, kwargs: Mapping[str, Any]) -> tuple[list[int], list[int] | None]:
+        if src != "text_phrase":
+            return [], None
+        pieces: list[str] | None = None
+        if noun_indices is not None and len(noun_indices) > 0:
+            idxs_a = [int(i) for i in noun_indices]
+        else:
+            pieces = _resolve_token_pieces(context, kwargs)
+            idxs_a = resolve_phrase_token_indices(pieces, str(target_phrase))
+            if not idxs_a:
+                raise ValueError(
+                    f"MiniMaxH3SelfMaskRouter: target_phrase={target_phrase!r} matched 0 tokens in prompt"
+                )
+        if not has_contrast:
+            return idxs_a, None
+        if contrast_indices is not None and len(contrast_indices) > 0:
+            idxs_b = [int(i) for i in contrast_indices]
+        else:
+            if pieces is None:
+                pieces = _resolve_token_pieces(context, kwargs)
+            idxs_b = resolve_phrase_token_indices(pieces, str(contrast_phrase))
+            if not idxs_b:
+                raise ValueError(
+                    f"MiniMaxH3SelfMaskRouter: contrast_phrase={contrast_phrase!r} matched 0 tokens in prompt"
+                )
+        if set(idxs_a) == set(idxs_b):
             raise ValueError(
-                f"MiniMaxH3SelfMaskRouter: target_phrase={target_phrase!r} matched 0 tokens in prompt"
+                f"MiniMaxH3SelfMaskRouter: contrast_phrase={contrast_phrase!r} resolved to the same tokens as "
+                f"target_phrase={target_phrase!r} ({idxs_a})"
             )
-        return idxs
+        return idxs_a, idxs_b
+
+    def _synthesize_from_harvest(h_state: _Step0HarvestState) -> tuple[torch.Tensor | None, dict[str, Any] | None]:
+        fused = h_state.fused_map()
+        if fused is None:
+            return None, None
+        c_maps = h_state.contrast_maps()
+        if c_heads and c_maps:
+            return synthesize_contrastive_4d_mask(
+                fused,
+                c_maps,
+                threshold_z=float(threshold_z),
+                contrast_threshold_z=eff_contrast_tz,
+                softness=float(softness),
+                dilation_passes=int(dilation_passes),
+                invert=bool(invert),
+                cross_time_scale_floor=float(cross_time_scale_floor),
+            )
+        return synthesize_4d_attention_mask(
+            fused,
+            threshold_z=float(threshold_z),
+            softness=float(softness),
+            dilation_passes=int(dilation_passes),
+            invert=bool(invert),
+            cross_time_scale_floor=float(cross_time_scale_floor),
+        )
 
     def _wrapper(executor, x, timestep, context, transformer_options={}, **kwargs):
         cond_or_uncond = (
@@ -2118,14 +2352,17 @@ def attach_self_mask_router(
         replayed_step0 = False
         if policy.harvested_mask_frames is None:
             with _steer_hooks.pause_malloc_graph_ctx(), torch.no_grad():
-                idxs = _resolve_noun_idxs(context, kwargs)
+                idxs, c_idxs = _resolve_phrase_idxs(context, kwargs)
                 step_state["noun_idxs"] = idxs
+                step_state["contrast_idxs"] = c_idxs
                 step_state["reharvested"] = False
                 harvest = _Step0HarvestState(
                     mask_source=src,
                     noun_indices=idxs,
                     harvest_blocks=h_blocks,
                     harvest_heads=h_heads,
+                    contrast_indices=c_idxs,
+                    contrast_heads=c_heads,
                 )
                 to_next = dict(transformer_options or {})
                 to_next[LIVE_POLICY_KEY] = policy
@@ -2145,16 +2382,8 @@ def attach_self_mask_router(
                         int(harvest.audio_t),
                     )
                     if src != "audio_transients":
-                        fused = harvest.fused_map()
-                        if fused is not None:
-                            m_thw, m_stats = synthesize_4d_attention_mask(
-                                fused,
-                                threshold_z=float(threshold_z),
-                                softness=float(softness),
-                                dilation_passes=int(dilation_passes),
-                                invert=bool(invert),
-                                cross_time_scale_floor=float(cross_time_scale_floor),
-                            )
+                        m_thw, m_stats = _synthesize_from_harvest(harvest)
+                        if m_thw is not None and m_stats is not None:
                             policy.harvested_mask_thw = m_thw
                             policy.harvested_mask_frames = expand_latent_mask_to_frames(m_thw)
                             policy.mask_stats = m_stats
@@ -2165,6 +2394,15 @@ def attach_self_mask_router(
                                     "blocks": sorted(h_blocks),
                                     "noun_indices": idxs,
                                     **({"heads": h_heads} if h_heads else {}),
+                                    **(
+                                        {
+                                            "contrast_indices": c_idxs,
+                                            "contrast_heads": [list(p) for p in c_heads],
+                                            "contrast_threshold_z": eff_contrast_tz,
+                                        }
+                                        if (c_idxs and c_heads)
+                                        else {}
+                                    ),
                                     **m_stats,
                                 }
                             )
@@ -2276,14 +2514,18 @@ def attach_self_mask_router(
                 reharvest_mode == "first_routed_step" and not step_state["reharvested"]
             ):
                 idxs_again = step_state["noun_idxs"]
+                c_idxs_again = step_state["contrast_idxs"]
                 if idxs_again is None:
-                    idxs_again = _resolve_noun_idxs(context, kwargs)
+                    idxs_again, c_idxs_again = _resolve_phrase_idxs(context, kwargs)
                     step_state["noun_idxs"] = idxs_again
+                    step_state["contrast_idxs"] = c_idxs_again
                 reharvest_state = _Step0HarvestState(
                     mask_source=src,
                     noun_indices=idxs_again,
                     harvest_blocks=h_blocks,
                     harvest_heads=h_heads,
+                    contrast_indices=c_idxs_again,
+                    contrast_heads=c_heads,
                 )
                 to_next["_h3_self_mask_harvest"] = reharvest_state
                 to_next["optimized_attention_override"] = _make_harvest_attn_override(
@@ -2302,16 +2544,8 @@ def attach_self_mask_router(
             policy.step_history.append(rec_step)
             if reharvest_state is not None:
                 with _steer_hooks.pause_malloc_graph_ctx(), torch.no_grad():
-                    fused_again = reharvest_state.fused_map()
-                    if fused_again is not None:
-                        m_again, stats_again = synthesize_4d_attention_mask(
-                            fused_again,
-                            threshold_z=float(threshold_z),
-                            softness=float(softness),
-                            dilation_passes=int(dilation_passes),
-                            invert=bool(invert),
-                            cross_time_scale_floor=float(cross_time_scale_floor),
-                        )
+                    m_again, stats_again = _synthesize_from_harvest(reharvest_state)
+                    if m_again is not None and stats_again is not None:
                         policy.harvested_mask_thw = m_again
                         policy.harvested_mask_frames = expand_latent_mask_to_frames(m_again)
                         policy.mask_stats = stats_again

@@ -1330,6 +1330,125 @@ def main() -> int:
     assert _phases(pol_once) == ["harvest", "routed", "reharvest"], _phases(pol_once)
     print("[ok] 15. harvest_heads (named heads only, refusals) and reharvest (peek-only second reading, once / every step) verified")
 
+    # 16. Two-stage contrastive harvesting (`contrast_phrase`, `contrast_heads`, Stage-1 support gating, shared-token strip)
+    va_c, vb_c = next((a, b) for (a, b, k) in layout_av.segments if k == "video")
+    _tl_c, lt_c, lh_c, lw_c, _at_c = layout_av.signature
+    ph_c, pw_c = lh_c // 2, lw_c // 2
+
+    def _qkv_two_subjects(x, opts):
+        s = x.shape[0]
+        h, d = 4, 8
+        q = torch.zeros((1, h, s, d), dtype=x.dtype, device=x.device)
+        k = torch.zeros((1, h, s, d), dtype=x.dtype, device=x.device)
+        v = x.view(1, s, h, d).transpose(1, 2).contiguous()
+        b_idx = int(opts.get("block_index", -1))
+        # Stage 1 (block 2, head 2): generic mover detector — fires on BOTH top-left and bottom-right for all words.
+        # Stage 2 (block 3, head 1): word-binding head — bottom-right -> "bread" (idx 5), top-left -> "wood" (idx 8),
+        # plus a decoy spike in top-right background (outside Stage-1 support) to verify support gating blocks spill.
+        if b_idx == 2:
+            k[:, 2, 4, 0] = 6.0  # "warm"
+            k[:, 2, 5, 0] = 6.0  # "bread"
+            k[:, 2, 8, 0] = 6.0  # "wood"
+            for kt in range(lt_c):
+                for py, px in ((0, 0), (ph_c - 1, pw_c - 1)):
+                    idx_v = va_c + kt * (ph_c * pw_c) + py * pw_c + px
+                    q[:, 2, idx_v, 0] = 6.0
+        elif b_idx == 3:
+            k[:, 1, 5, 0] = 6.0  # "bread" -> dim 0
+            k[:, 1, 8, 1] = 6.0  # "wood"  -> dim 1
+            k[:, 1, 4, 2] = 6.0  # "warm"  -> dim 2 (shared token)
+            for kt in range(lt_c):
+                q[:, 1, va_c + kt * (ph_c * pw_c) + (ph_c - 1) * pw_c + (pw_c - 1), 0] = 6.0  # bottom-right -> bread
+                q[:, 1, va_c + kt * (ph_c * pw_c) + 0 * pw_c + 0, 1] = 6.0                    # top-left -> wood
+                # Background decoy in top-right (outside Stage-1 support) with strong (bread - wood)
+                q[:, 1, va_c + kt * (ph_c * pw_c) + 0 * pw_c + (pw_c - 1), 0] = 8.0
+        return q, k, v
+
+    p_two = _MiniPatcher(_MockDM(n_blocks=4, custom_qkv=_qkv_two_subjects), latent_shapes=[v_shape, a_shape])
+    base_two_kw = dict(
+        region_conditioning=None,
+        mask_source="text_phrase",
+        token_pieces=tok_pieces,
+        threshold_z=0.8,
+        contrast_threshold_z=0.8,
+        softness=0.20,
+        dilation_passes=0,
+        harvest_blocks=(2,),
+        harvest_heads=(2,),
+        emit_ws_events=False,
+    )
+    # 16a. Stage 1 alone covers BOTH top-left and bottom-right subjects
+    p_s1_only, pol_s1_only = lp.attach_self_mask_router(p_two, target_phrase="bread", **base_two_kw)
+    p_s1_only.run_step(ctx, layout_av, img, t_emb, mod_segs, sigma=1.0, denoised=packed_x0)
+    m_s1 = pol_s1_only.harvested_mask_thw
+    assert float(m_s1[:, 0, 0].mean().item()) >= 0.5, "Stage 1 alone should cover top-left"
+    assert float(m_s1[:, ph_c - 1, pw_c - 1].mean().item()) >= 0.5, "Stage 1 alone should cover bottom-right"
+
+    # 16b. Two-stage `bread` minus `wood` isolates bottom-right, zeroes top-left AND blocks top-right decoy spill
+    p_a_vs_b, pol_a_vs_b = lp.attach_self_mask_router(
+        p_two, target_phrase="bread", contrast_phrase="wood", contrast_heads=[(3, 1)], **base_two_kw
+    )
+    p_a_vs_b.run_step(ctx, layout_av, img, t_emb, mod_segs, sigma=1.0, denoised=packed_x0)
+    m_ab = pol_a_vs_b.harvested_mask_thw
+    assert float(m_ab[:, ph_c - 1, pw_c - 1].mean().item()) >= 0.5, f"expected bottom-right active: {m_ab}"
+    assert float(m_ab[:, 0, 0].max().item()) == 0.0, "contrast subject (top-left) must be zeroed"
+    assert float(m_ab[:, 0, pw_c - 1].max().item()) == 0.0, "top-right decoy outside Stage-1 support must be zeroed"
+    assert pol_a_vs_b.mask_stats["peak_xy"][0] >= 0.5 and pol_a_vs_b.mask_stats["peak_xy"][1] >= 0.5, pol_a_vs_b.mask_stats
+    assert pol_a_vs_b.step_history[0]["contrast_heads"] == [[3, 1]] and pol_a_vs_b.step_history[0]["contrast_indices"] == [8]
+
+    # 16c. Flipping target/contrast phrases flips cleanly onto top-left and zeroes bottom-right
+    p_b_vs_a, pol_b_vs_a = lp.attach_self_mask_router(
+        p_two, target_phrase="wood", contrast_phrase="bread", contrast_heads=[(3, 1)], **base_two_kw
+    )
+    p_b_vs_a.run_step(ctx, layout_av, img, t_emb, mod_segs, sigma=1.0, denoised=packed_x0)
+    m_ba = pol_b_vs_a.harvested_mask_thw
+    assert float(m_ba[:, 0, 0].mean().item()) >= 0.5, "flipped target (top-left) must be active"
+    assert float(m_ba[:, ph_c - 1, pw_c - 1].max().item()) == 0.0, "flipped bystander (bottom-right) must be zeroed"
+    assert float(m_ba[:, 0, pw_c - 1].max().item()) == 0.0, "top-right decoy must stay zeroed"
+    assert pol_b_vs_a.mask_stats["peak_xy"][0] < 0.5 and pol_b_vs_a.mask_stats["peak_xy"][1] < 0.5, pol_b_vs_a.mask_stats
+
+    # 16d. Shared generic word ("warm") in both phrases is stripped cleanly in Stage 2 + cleanup resets cleanly
+    p_shared, pol_shared = lp.attach_self_mask_router(
+        p_two, target_phrase="warm, bread", contrast_phrase="warm, wood", contrast_heads=[(3, 1)], **base_two_kw
+    )
+    p_shared.run_step(ctx, layout_av, img, t_emb, mod_segs, sigma=1.0, denoised=packed_x0)
+    assert float(pol_shared.harvested_mask_thw[:, ph_c - 1, pw_c - 1].mean().item()) >= 0.5
+    assert float(pol_shared.harvested_mask_thw[:, 0, 0].max().item()) == 0.0
+    p_shared.trigger_cleanup()
+    p_shared.run_step(ctx, layout_av, img, t_emb, mod_segs, sigma=1.0, denoised=packed_x0)
+    assert float(pol_shared.harvested_mask_thw[:, ph_c - 1, pw_c - 1].mean().item()) >= 0.5
+
+    # 16e. Refusal coverage
+    _expect_err(
+        lambda: lp.attach_self_mask_router(p_two, region_conditioning=None, mask_source="left_speaker", contrast_phrase="wood"),
+        "text_phrase",
+    )
+    _expect_err(
+        lambda: lp.attach_self_mask_router(p_two, target_phrase="bread", contrast_heads=[(3, 1)], **base_two_kw),
+        "contrast_heads requires",
+    )
+    _expect_err(
+        lambda: lp.attach_self_mask_router(p_two, target_phrase="bread", contrast_phrase="wood", **base_two_kw),
+        "DEFAULT_CONTRAST_HEADS requires",
+    )
+    _expect_err(
+        lambda: lp.attach_self_mask_router(p_two, target_phrase="bread", contrast_phrase="wood", contrast_heads=[(9, 1)], **base_two_kw),
+        "out of range",
+    )
+    p_bad_c_tok, _ = lp.attach_self_mask_router(
+        p_two, target_phrase="bread", contrast_phrase="nonexistent", contrast_heads=[(3, 1)], **base_two_kw
+    )
+    _expect_err(lambda: p_bad_c_tok.run_step(ctx, layout_av, img, t_emb, mod_segs, sigma=1.0, denoised=packed_x0), "matched 0 tokens")
+    p_same_tok, _ = lp.attach_self_mask_router(
+        p_two, target_phrase="bread", contrast_phrase="bread", contrast_heads=[(3, 1)], **base_two_kw
+    )
+    _expect_err(lambda: p_same_tok.run_step(ctx, layout_av, img, t_emb, mod_segs, sigma=1.0, denoised=packed_x0), "same tokens")
+    p_bad_c_head, _ = lp.attach_self_mask_router(
+        p_two, target_phrase="bread", contrast_phrase="wood", contrast_heads=[(3, 9)], **base_two_kw
+    )
+    _expect_err(lambda: p_bad_c_head.run_step(ctx, layout_av, img, t_emb, mod_segs, sigma=1.0, denoised=packed_x0), "out of range")
+    print("[ok] 16. Two-stage contrast_phrase + contrast_heads (isolation, support-gate spill block, flip, shared-word strip, refusals) verified")
+
     print("ALL H3 LivePolicy & SelfMaskRouter CPU checks passed!")
     return 0
 
