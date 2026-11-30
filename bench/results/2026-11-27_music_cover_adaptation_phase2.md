@@ -1,7 +1,7 @@
 # 2026-11-27 — Phase 2 Silicon A/B: `MiniMaxH3AudioRefRouter` Music-Cover Adaptation
 
 **Verdict: PASS (`1.04x–1.06x` wall-clock cost, zero core patches, zero K/V mutation).**
-`MiniMaxH3AudioRefRouter` ([`audio_ref_router.py`](../../audio_ref_router.py)) resolves the Phase 1 `b1`/`b2` cliff ([`2026-11-27_music_cover_adaptation_gate.md`](2026-11-27_music_cover_adaptation_gate.md)) on **both** a real-world commercial pair (**Nirvana MTV Unplugged covering Cyndi Lauper's *"Girls Just Want to Have Fun"***) and a **zero-memorization synthetic extreme-contrast pair** (**male delta blues + steel resonator guitar covering female disco soprano**).
+`MiniMaxH3AudioRefRouter` ([`audio_ref_router.py`](../../audio_ref_router.py)) resolves the Phase 1 `b1`/`b2` cliff ([`2026-11-27_music_cover_adaptation_gate.md`](2026-11-27_music_cover_adaptation_gate.md)) on **both** a commercial pair (**live 1990s acoustic band covering a 1980s pop hit**) and a **zero-memorization synthetic extreme-contrast pair** (**male delta blues + steel resonator guitar covering female disco soprano**).
 
 ---
 
@@ -19,24 +19,24 @@ CPU verification ([`bench/check_music_cover_routing.py`](../check_music_cover_ro
 
 ---
 
-## 2. Real-World Silicon A/B: Unplugged Covers Fun
+## 2. Real-World Silicon A/B: Acoustic Session B Covers Pop Source
 
-- **Setup:** [`archive/bench/unplugged_fun_cover.py`](../../archive/bench/unplugged_fun_cover.py) · `1024x768` (exact 4:3 MTV Unplugged framing) · `192f = 8.000 s` (exact dual-clock grid `39 + 51*3`) · `seed = 840519203` · `MiniMaxH3Sol` (`tau=1.0`, `rotated`, `dense_blocks="49"`, `per segment`) · prompt [`data/music_cover_gate/ref2va_unplugged_covers_fun.txt`](../../data/music_cover_gate/ref2va_unplugged_covers_fun.txt).
-- **Target B refs (`$H3_INPUT_DIR/music_cover_gate/`):** `<Picture 1>` `unplugged_b_face.png`, `<Picture 2>` `unplugged_b_stage.png`, `<Audio 1>` `unplugged_b_audio_192f.wav` (`unplugged_compressed.mp4`, `44.5–52.5 s`, `median_f0 = 69.63 Hz` guitar/cello bass + raw raspy grunge vocal).
-- **Song X melody scaffold (`$H3_INPUT_DIR/music_cover_gate/`):** `fun_x_chorus_clean_192f.wav` (`fun.mp4`, `57.15–65.15 s`, `median_f0 = 460.99 Hz` Cyndi Lauper soprano + 80s synth/drums: *"Oh daddy dear, you know you're still number one! But girls, they wanna have fun!"*) and its non-pitch-shifted STFT-HPSS drum-stripped harmonic scaffold `fun_x_chorus_clean_harmonic_192f.wav`.
-- **Outputs (`$H3_OUTPUT_DIR/Video/unplugged_covers_fun_2026-11-27/`):** Triage saved to [`data/music_cover_gate/unplugged_fun_triage_report.json`](../../data/music_cover_gate/unplugged_fun_triage_report.json); all 9 clips audited natively (video + audio) via `read_file`.
+- **Setup:** [`archive/bench/unplugged_fun_cover.py`](../../archive/bench/unplugged_fun_cover.py) · `1024x768` (exact 4:3 acoustic session framing) · `192f = 8.000 s` (exact dual-clock grid `39 + 51*3`) · `seed = 840519203` · `MiniMaxH3Sol` (`tau=1.0`, `rotated`, `dense_blocks="49"`, `per segment`) · prompt [`data/music_cover_gate/ref2va_acoustic_covers_pop.txt`](../../data/music_cover_gate/ref2va_acoustic_covers_pop.txt).
+- **Target B refs (`$H3_INPUT_DIR/music_cover_gate/`):** `<Picture 1>` `acoustic_b_face.png`, `<Picture 2>` `acoustic_b_stage.png`, `<Audio 1>` `acoustic_b_audio_192f.wav` (`acoustic_session_b.mp4`, `44.5–52.5 s`, `median_f0 = 69.63 Hz` guitar/cello bass + raspy male vocal).
+- **Song X melody scaffold (`$H3_INPUT_DIR/music_cover_gate/`):** `pop_x_chorus_clean_192f.wav` (`pop_source.mp4`, `57.15–65.15 s`, `median_f0 = 460.99 Hz` 1980s pop soprano chorus + synth/drums) and its non-pitch-shifted STFT-HPSS drum-stripped harmonic scaffold `pop_x_chorus_clean_harmonic_192f.wav`.
+- **Outputs (`$H3_OUTPUT_DIR/Video/acoustic_covers_pop_2026-11-27/`):** Triage saved to [`data/music_cover_gate/acoustic_pop_triage_report.json`](../../data/music_cover_gate/acoustic_pop_triage_report.json); all 9 clips audited natively (video + audio) via `read_file`.
 
-| Arm | Model / Steps | Router / Release Settings | Wall (s) | `med F0` (Hz) | `st vs fun` | `ltas_cos B` | `frame_mel B` | Audible & Visual Assessment (Native `read_file`) |
+| Arm | Model / Steps | Router / Release Settings | Wall (s) | `med F0` (Hz) | `st vs pop` | `ltas_cos B` | `frame_mel B` | Audible & Visual Assessment (Native `read_file`) |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| `u0_ceiling` | Pika 6-step | No `fun.mp4` (`<Picture 1,2>+<Audio 1>` only) | 131.8 | 114.8 | -24.1 | **0.971** | 0.710 | Photorealistic MTV Unplugged stage + close-up cut (`t=4s`), pure Kurt timbre/guitar/cello, **but invents a slow folk melody** instead of Cyndi's chorus. |
-| `u1_b2_raw_rel50` | Pika 6-step | Unrouted `ReleaseReferences(aud_end=0.50)` raw | 110.9 | 230.5 | -12.0 | 0.917 | 0.653 | Locks Cyndi's exact melody transposed `-12 st` (1 octave down), **but carries cleaner pop-rock vocal sheen + faint snare bleed** on *"wanna have fun!"*. |
+| `u0_ceiling` | Pika 6-step | No `pop_source.mp4` (`<Picture 1,2>+<Audio 1>` only) | 131.8 | 114.8 | -24.1 | **0.971** | 0.710 | Photorealistic acoustic stage + close-up cut (`t=4s`), pure Target B timbre/guitar/cello, **but invents a slow folk melody** instead of the pop chorus. |
+| `u1_b2_raw_rel50` | Pika 6-step | Unrouted `ReleaseReferences(aud_end=0.50)` raw | 110.9 | 230.5 | -12.0 | 0.917 | 0.653 | Locks the exact melody transposed `-12 st` (1 octave down), **but carries cleaner pop-rock vocal sheen + faint snare bleed** on the chorus hook. |
 | `u2_b2_harm_rel50` | Pika 6-step | Unrouted `ReleaseReferences(aud_end=0.50)` HPSS | 110.7 | 236.0 | -11.6 | 0.940 | 0.667 | HPSS drum stripping removes 80s percussion bleed completely while keeping exact melody; slight clean-tenor polish remains vs `u0`. |
-| `u3_base16_raw_rel38` | Base 16-step | Unrouted `ReleaseReferences(aud_end=0.38)` raw | 195.2 | 312.9 | -6.7 | 0.948 | 0.720 | Richer close-up micro-expressions and grittier grunge strain while locking melody; mild snare/electric sheen from raw track. |
-| `u4_router_raw_s20` | Pika 6-step | `AudioRefRouter(s=20, l_mel=0, l_tim=2.0, rel=0.50, clean=1.0)` raw | 147.4\* | 276.6 | -8.8 | 0.945 | 0.709 | Matched to `u1`: `+0.028` `ltas_cos B` & `+0.056` `frame_mel B`, visibly more raw grunge grit + wide mouth belt on *"wanna have fun!"* with 100% melody lock. |
-| **`u5_router_raw_s24_soft70`** | Pika 6-step | `AudioRefRouter(s=24, e_tim=0.75, l_tim=2.5, rel=0.50, clean=0.70)` raw | **115.6** (`1.04x`) | 219.0 | -12.9 | **0.950** | **0.728** | **Best 6-step Pika arm (raw input).** Unmistakable Kurt rasp + pure acoustic guitar/cello (zero 80s synth/snare), dead-on Cyndi melody & punchy downbeat. |
-| **`u6_router_harm_s24_soft75`** | Pika 6-step | `AudioRefRouter(s=24, e_tim=0.75, l_tim=2.5, rel=0.50, clean=0.75)` HPSS | **115.8** (`1.04x`) | 175.6 | -16.7 | 0.941 | 0.690 | Pure intimate unplugged acoustic texture with zero percussion pulse; slightly mellower opening attack than `u5`. |
-| `u7_router_raw_s16_rel67` | Pika 6-step | `AudioRefRouter(s=16, e_tim=0.75, l_tim=3.0, rel=0.67, clean=0.80)` raw | 116.9 (`1.05x`) | 351.1 | -4.7 | 0.912 | 0.673 | Extra step (`0.67`) gives tightest Cyndi phrasing while firewall keeps voice male/acoustic, but higher tenor pitch & faint rock punch confirm `0.50` is the cleaner sweet spot. |
-| **`u8_router_base16_harm_s24`** | Base 16-step | `AudioRefRouter(s=24, e_tim=0.75, l_tim=2.5, rel=0.44, clean=0.80)` HPSS | **206.7** (`1.06x`) | 116.0 | -23.9 | **0.952** | **0.731** | **Overall winner.** Authentic 1993 MTV Unplugged Kurt Cobain voice, acoustic guitar, bowed cello, room tone, and photorealistic lip-synced close-up singing *"Girls Just Want to Have Fun"*'s recognizable melody. |
+| `u3_base16_raw_rel38` | Base 16-step | Unrouted `ReleaseReferences(aud_end=0.38)` raw | 195.2 | 312.9 | -6.7 | 0.948 | 0.720 | Richer close-up micro-expressions and grittier rasp while locking melody; mild snare/electric sheen from raw track. |
+| `u4_router_raw_s20` | Pika 6-step | `AudioRefRouter(s=20, l_mel=0, l_tim=2.0, rel=0.50, clean=1.0)` raw | 147.4\* | 276.6 | -8.8 | 0.945 | 0.709 | Matched to `u1`: `+0.028` `ltas_cos B` & `+0.056` `frame_mel B`, visibly more grit + wide mouth belt on the chorus hook with 100% melody lock. |
+| **`u5_router_raw_s24_soft70`** | Pika 6-step | `AudioRefRouter(s=24, e_tim=0.75, l_tim=2.5, rel=0.50, clean=0.70)` raw | **115.6** (`1.04x`) | 219.0 | -12.9 | **0.950** | **0.728** | **Best 6-step Pika arm (raw input).** Unmistakable Target B rasp + pure acoustic guitar/cello (zero 80s synth/snare), dead-on chorus melody & punchy downbeat. |
+| **`u6_router_harm_s24_soft75`** | Pika 6-step | `AudioRefRouter(s=24, e_tim=0.75, l_tim=2.5, rel=0.50, clean=0.75)` HPSS | **115.8** (`1.04x`) | 175.6 | -16.7 | 0.941 | 0.690 | Pure intimate acoustic texture with zero percussion pulse; slightly mellower opening attack than `u5`. |
+| `u7_router_raw_s16_rel67` | Pika 6-step | `AudioRefRouter(s=16, e_tim=0.75, l_tim=3.0, rel=0.67, clean=0.80)` raw | 116.9 (`1.05x`) | 351.1 | -4.7 | 0.912 | 0.673 | Extra step (`0.67`) gives tightest phrasing while firewall keeps voice male/acoustic, but higher tenor pitch & faint rock punch confirm `0.50` is the cleaner sweet spot. |
+| **`u8_router_base16_harm_s24`** | Base 16-step | `AudioRefRouter(s=24, e_tim=0.75, l_tim=2.5, rel=0.44, clean=0.80)` HPSS | **206.7** (`1.06x`) | 116.0 | -23.9 | **0.952** | **0.731** | **Overall winner.** Authentic acoustic Target B voice, acoustic guitar, bowed cello, room tone, and photorealistic lip-synced close-up singing the recognizable pop chorus melody. |
 
 \*`u4` was the first run after server restart (cold UNET/encoder load); steady-state warm Pika router arms ran `115.6–116.9 s` (`1.04x–1.05x` vs `110.9 s` unrouted `u1`).
 
@@ -44,7 +44,7 @@ CPU verification ([`bench/check_music_cover_routing.py`](../check_music_cover_ro
 
 ## 3. Zero-Memorization Causal Proof: Blues Covers Disco
 
-To rule out pretraining familiarity with *"Girls Just Want to Have Fun"*, we re-ran the Phase 1 synthetic **zero-memorization** extreme-contrast pair ([`archive/bench/music_cover_gate.py`](../../archive/bench/music_cover_gate.py), `1152x768`, `141f = 5.875 s`, `seed = 730451892`, male delta blues `194.63 Hz` + steel resonator guitar covering original female disco soprano `456.81 Hz`):
+To rule out pretraining familiarity with the 1980s commercial pop hit, we re-ran the Phase 1 synthetic **zero-memorization** extreme-contrast pair ([`archive/bench/music_cover_gate.py`](../../archive/bench/music_cover_gate.py), `1152x768`, `141f = 5.875 s`, `seed = 730451892`, male delta blues `194.63 Hz` + steel resonator guitar covering original female disco soprano `456.81 Hz`):
 
 | Arm | Settings | Wall (s) | `med F0` (Hz) | `st vs B` | `env_corr X` | `ltas_cos B` | `frame_mel B` | Native Audit |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
@@ -60,4 +60,4 @@ To rule out pretraining familiarity with *"Girls Just Want to Have Fun"*, we re-
 2. **Melody-lift vs. natural-register balance:**
    - **Max Target-B vocal authenticity (recommended default):** `melody_clean_level = 0.70..0.80`, `melody_gain_early = 1.0` (e.g. `u5`, `u8`, `p2_b2_router_raw_s24`).
    - **Max Song-X high-note melodic belt (for original/unfamiliar melodies with big jumps):** `melody_clean_level = 1.00`, `melody_gain_early = 1.0..1.5`, `split_block = 20` (e.g. `u4`, `p2_b2_router_raw_clean100_s20`).
-3. **Optional HPSS pre-pass:** Recommended whenever Song X has loud drum-machine/electronic percussion (`fun.mp4`) and Target B is acoustic unplugged (`unplugged_compressed.mp4`). Never use heavy `-12 st` phase-vocoder pitch shifting (proven OOD in Phase 1).
+3. **Optional HPSS pre-pass:** Recommended whenever Song X has loud drum-machine/electronic percussion (`pop_source.mp4`) and Target B is acoustic live (`acoustic_session_b.mp4`). Never use heavy `-12 st` phase-vocoder pitch shifting (proven OOD in Phase 1).

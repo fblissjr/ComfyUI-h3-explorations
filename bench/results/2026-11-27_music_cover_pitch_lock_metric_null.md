@@ -24,12 +24,12 @@
 ```bash
 S="$H3_OUTPUT_DIR/Video/music_cover_pitch_lock_2026-11-27/vocal_stems"; I="$H3_INPUT_DIR/music_cover_pitch_lock"
 "$PY" bench/pitch_lock_metrics.py \
-  "$S/p1_flicker_chord_d36_voc.wav" "$I/flicker_voc_orig_192f.wav" \
-  "$S/p2_flicker_editguider_d40_voc.wav" "$I/flicker_voc_orig_192f.wav" \
-  "$S/p3_flicker_voconly_d40_voc.wav" "$I/flicker_voc_orig_192f.wav" \
-  "$S/p4_whatever_dedroned_origkey_d38_voc.wav" "$I/whatever_voc_orig_192f.wav" \
-  "$S/p5_whatever_capo_csharp_d38_voc.wav" "$I/whatever_voc_capo_csharp_192f.wav" \
-  "$S/p6_fridge_gfunk_unplugged_d40_voc.wav" "$I/fridge_voc_orig_192f.wav"
+  "$S/p1_song_b_chord_d36_voc.wav" "$I/song_b_voc_orig_192f.wav" \
+  "$S/p2_song_b_editguider_d40_voc.wav" "$I/song_b_voc_orig_192f.wav" \
+  "$S/p3_song_b_voconly_d40_voc.wav" "$I/song_b_voc_orig_192f.wav" \
+  "$S/p4_song_a_dedroned_origkey_d38_voc.wav" "$I/song_a_voc_orig_192f.wav" \
+  "$S/p5_song_a_capo_csharp_d38_voc.wav" "$I/song_a_voc_capo_csharp_192f.wav" \
+  "$S/p6_song_f_gfunk_acoustic_d40_voc.wav" "$I/song_f_voc_orig_192f.wav"
 ```
 
 ## 3. Results
@@ -40,45 +40,45 @@ No transposition:
 
 | Arm | `med_abs_cent_err` | `in_tune_frac_50c` |
 | :--- | :---: | :---: |
-| `p1_flicker_chord_d36` | `455.7` / `412.9` / `112.7` / `0.25` | `0.111` / `0.050` / `0.244` / `0.67` |
-| `p2_flicker_editguider_d40` | `457.6` / `412.8` / `211.9` / `0.17` | `0.028` / `0.058` / `0.267` / `0.42` |
-| `p3_flicker_voconly_d40` | `250.2` / `416.3` / `69.7` / `0.75` | `0.307` / `0.000` / `0.439` / `0.88` |
-| `p4_whatever_dedroned_origkey_d38` | `382.0` / `396.4` / `291.5` / `0.62` | `0.012` / `0.012` / `0.136` / `0.50` |
-| `p5_whatever_capo_csharp_d38` | `128.2` / `168.1` / `55.2` / `0.83` | `0.323` / `0.127` / `0.481` / `0.88` |
-| `p6_fridge_gfunk_unplugged_d40` | `300.7` / `395.0` / `15.6` / `0.59` | `0.036` / `0.025` / `0.625` / `0.53` |
+| `p1_song_b_chord_d36` | `455.7` / `412.9` / `112.7` / `0.25` | `0.111` / `0.050` / `0.244` / `0.67` |
+| `p2_song_b_editguider_d40` | `457.6` / `412.8` / `211.9` / `0.17` | `0.028` / `0.058` / `0.267` / `0.42` |
+| `p3_song_b_voconly_d40` | `250.2` / `416.3` / `69.7` / `0.75` | `0.307` / `0.000` / `0.439` / `0.88` |
+| `p4_song_a_dedroned_origkey_d38` | `382.0` / `396.4` / `291.5` / `0.62` | `0.012` / `0.012` / `0.136` / `0.50` |
+| `p5_song_a_capo_csharp_d38` | `128.2` / `168.1` / `55.2` / `0.83` | `0.323` / `0.127` / `0.481` / `0.88` |
+| `p6_song_f_gfunk_acoustic_d40` | `300.7` / `395.0` / `15.6` / `0.59` | `0.036` / `0.025` / `0.625` / `0.53` |
 
 Best whole-semitone transposition, chosen separately for the aligned pair and for each shift:
 
 | Arm | `rel_med_abs_cent_err` | `rel_in_tune_frac_50c` |
 | :--- | :---: | :---: |
-| `p1_flicker_chord_d36` | `71.4` / `92.9` / `42.5` / `0.88` | `0.393` / `0.270` / `0.562` / `0.83` |
-| `p2_flicker_editguider_d40` | `68.6` / `111.5` / `39.4` / `0.96` | `0.404` / `0.147` / `0.556` / `0.79` |
-| `p3_flicker_voconly_d40` | `149.8` / `96.0` / `32.6` / `0.08` | `0.088` / `0.300` / `0.607` / `0.12` |
-| `p4_whatever_dedroned_origkey_d38` | `167.7` / `147.7` / `96.3` / `0.33` | `0.102` / `0.113` / `0.278` / `0.50` |
-| `p5_whatever_capo_csharp_d38` | `121.5` / `114.9` / `38.4` / `0.42` | `0.086` / `0.152` / `0.551` / `0.42` |
-| `p6_fridge_gfunk_unplugged_d40` | `142.2` / `80.5` / `15.6` / `0.18` | `0.107` / `0.429` / `0.737` / `0.18` |
+| `p1_song_b_chord_d36` | `71.4` / `92.9` / `42.5` / `0.88` | `0.393` / `0.270` / `0.562` / `0.83` |
+| `p2_song_b_editguider_d40` | `68.6` / `111.5` / `39.4` / `0.96` | `0.404` / `0.147` / `0.556` / `0.79` |
+| `p3_song_b_voconly_d40` | `149.8` / `96.0` / `32.6` / `0.08` | `0.088` / `0.300` / `0.607` / `0.12` |
+| `p4_song_a_dedroned_origkey_d38` | `167.7` / `147.7` / `96.3` / `0.33` | `0.102` / `0.113` / `0.278` / `0.50` |
+| `p5_song_a_capo_csharp_d38` | `121.5` / `114.9` / `38.4` / `0.42` | `0.086` / `0.152` / `0.551` / `0.42` |
+| `p6_song_f_gfunk_acoustic_d40` | `142.2` / `80.5` / `15.6` / `0.18` | `0.107` / `0.429` / `0.737` / `0.18` |
 
 Contour correlation, one octave count for the clip and the legacy per-frame version:
 
 | Arm | `vocal_f0_r_one_shift` | `vocal_f0_r` |
 | :--- | :---: | :---: |
-| `p1_flicker_chord_d36` | `0.200` / `0.003` / `0.495` / `0.79` | `0.495` / `0.789` / `0.919` / `0.08` |
-| `p2_flicker_editguider_d40` | `-0.138` / `-0.055` / `0.525` / `0.42` | `0.606` / `0.786` / `0.914` / `0.00` |
-| `p3_flicker_voconly_d40` | `0.352` / `-0.013` / `0.565` / `0.88` | `0.788` / `0.821` / `0.973` / `0.38` |
-| `p4_whatever_dedroned_origkey_d38` | `-0.110` / `-0.023` / `0.506` / `0.46` | `0.671` / `0.709` / `0.842` / `0.33` |
-| `p5_whatever_capo_csharp_d38` | `0.109` / `-0.072` / `0.174` / `0.92` | `0.139` / `0.547` / `0.833` / `0.21` |
-| `p6_fridge_gfunk_unplugged_d40` | `0.122` / `-0.323` / `0.769` / `0.65` | `0.582` / `0.807` / `0.985` / `0.23` |
+| `p1_song_b_chord_d36` | `0.200` / `0.003` / `0.495` / `0.79` | `0.495` / `0.789` / `0.919` / `0.08` |
+| `p2_song_b_editguider_d40` | `-0.138` / `-0.055` / `0.525` / `0.42` | `0.606` / `0.786` / `0.914` / `0.00` |
+| `p3_song_b_voconly_d40` | `0.352` / `-0.013` / `0.565` / `0.88` | `0.788` / `0.821` / `0.973` / `0.38` |
+| `p4_song_a_dedroned_origkey_d38` | `-0.110` / `-0.023` / `0.506` / `0.46` | `0.671` / `0.709` / `0.842` / `0.33` |
+| `p5_song_a_capo_csharp_d38` | `0.109` / `-0.072` / `0.174` / `0.92` | `0.139` / `0.547` / `0.833` / `0.21` |
+| `p6_song_f_gfunk_acoustic_d40` | `0.122` / `-0.323` / `0.769` / `0.65` | `0.582` / `0.807` / `0.985` / `0.23` |
 
 What each score rests on:
 
 | Arm | Time shifts | Frames voiced in both | Frames the target voices | `voiced_overlap_frac` | `best_tr_st` | `med_signed_cent_bias` |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `p1_flicker_chord_d36` | `24` | `135` | `475` | `0.284` | `+5` | `+444.7` |
-| `p2_flicker_editguider_d40` | `24` | `141` | `475` | `0.297` | `+5` | `+434.4` |
-| `p3_flicker_voconly_d40` | `24` | `114` | `475` | `0.240` | `+4` | `+250.2` |
-| `p4_whatever_dedroned_origkey_d38` | `24` | `255` | `484` | `0.527` | `+5` | `+200.0` |
-| `p5_whatever_capo_csharp_d38` | `24` | `93` | `406` | `0.229` | `+1` | `-21.5` |
-| `p6_fridge_gfunk_unplugged_d40` | `17` | `28` | `184` | `0.152` | `+3` | `+165.1` |
+| `p1_song_b_chord_d36` | `24` | `135` | `475` | `0.284` | `+5` | `+444.7` |
+| `p2_song_b_editguider_d40` | `24` | `141` | `475` | `0.297` | `+5` | `+434.4` |
+| `p3_song_b_voconly_d40` | `24` | `114` | `475` | `0.240` | `+4` | `+250.2` |
+| `p4_song_a_dedroned_origkey_d38` | `24` | `255` | `484` | `0.527` | `+5` | `+200.0` |
+| `p5_song_a_capo_csharp_d38` | `24` | `93` | `406` | `0.229` | `+1` | `-21.5` |
+| `p6_song_f_gfunk_acoustic_d40` | `17` | `28` | `184` | `0.152` | `+3` | `+165.1` |
 
 ## 4. Reading
 
@@ -99,9 +99,9 @@ What each score rests on:
 
 ## 6. The same scoring on the next gate's first three arms
 
-A null that nothing can beat would be no test, so the scoring was run on renders that had a chance of passing: `c1`, `c2` and `c3` of the 243-frame calibration gate (`$H3_OUTPUT_DIR/Video/pure_h3_cover_song_2026-11-27/c{1,2,3}_*_00001-audio.mp4`), against `$H3_INPUT_DIR/music_cover_stems/flicker_voc_m5_{verse,chorus}_243f.wav`. `c4` had not rendered.
+A null that nothing can beat would be no test, so the scoring was run on renders that had a chance of passing: `c1`, `c2` and `c3` of the 243-frame calibration gate (`$H3_OUTPUT_DIR/Video/pure_h3_cover_song_2026-11-27/c{1,2,3}_*_00001-audio.mp4`), against `$H3_INPUT_DIR/music_cover_stems/song_b_voc_m5_{verse,chorus}_243f.wav`. `c4` had not rendered.
 
-**Conditions that differ from that gate's own analysis:** the output vocal was separated with `sepaudio stems -r six` (sepaudio `2d3570b`), not `MelBand-RoFormer`. The two control rows put each scaffold (`flicker_m5_{verse,chorus}_cal_243f.wav`) through the same separation and score it against the same target, so they show what that path does to a vocal known to match.
+**Conditions that differ from that gate's own analysis:** the output vocal was separated with `sepaudio stems -r six` (sepaudio `2d3570b`), not `MelBand-RoFormer`. The two control rows put each scaffold (`song_b_m5_{verse,chorus}_cal_243f.wav`) through the same separation and score it against the same target, so they show what that path does to a vocal known to match.
 
 Every cell is aligned / null median / null best / share of `33` shifts beaten (`31` for `c2`).
 

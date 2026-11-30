@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Pure-H3 Calibrated & 4-Window Chained Music-Video Cover (`justaflicker`).
+"""Pure-H3 Calibrated & 4-Window Chained Music-Video Cover (`indie_song_b`).
 
 Stages phase-clean MelBand-RoFormer + HDemucs cascade stems via `bench/h3_stem_sep.py`
 and executes two GPU tracks against `:8188`:
-  - `--calibrate`: 9-arm 243f (`10.125 s`) multi-song register-locked gate (`justaflicker`
+  - `--calibrate`: 9-arm 243f (`10.125 s`) multi-song register-locked gate (`indie_song_b`
     `-5 st` Verse / Chorus / Peak Bridge with `d=0.26..0.32`, 2-seed `d=0.30` repeat, and
-    `MiniMaxH3QueryRouter(aud_to_vid_gain=0.0)` rain-diner split; `thatsnotakite` `-6 st` and
-    `inthefridge` `+2 st` `vocals + bass` choruses; `vocal_formant=False`).
+    `MiniMaxH3QueryRouter(aud_to_vid_gain=0.0)` rain-diner split; `alt_song_e` `-6 st` and
+    `gfunk_song_f` `+2 st` `vocals + bass` choruses; `vocal_formant=False`).
   - `--song`: 4-window chained 294f (`44.125 s`, `1059` frames, `8.875..53.000 s`) Verse+Chorus
     pure-H3 cover using `TrimAudioDuration + AudioConcat -> MiniMaxH3FreezeAudioWindow(
     context_frames=39, context_noise=0.35, context_profile="seam_taper")` on stock RoPE across
@@ -50,10 +50,10 @@ OUT_PREFIX_DIR = "Video/pure_h3_cover_song_2026-11-27"
 DATA_DIR = REPO / "data" / "pure_h3_cover_song"
 GRAPHS_DIR = DATA_DIR / "graphs"
 
-PIC_FACE = "music_cover_pitch_lock/kurt_closeup.png"
-PIC_STAGE = "music_cover_pitch_lock/kurt_solo_medium.png"
-REF_AUDIO = "music_cover_stems/kurt_vocal_clean_192f.wav"
-STEMS_SUBDIR = "music_cover_stems/justaflicker"
+PIC_FACE = "music_cover_pitch_lock/target_b_closeup.png"
+PIC_STAGE = "music_cover_pitch_lock/target_b_solo_medium.png"
+REF_AUDIO = "music_cover_stems/target_b_vocal_clean_192f.wav"
+STEMS_SUBDIR = "music_cover_stems/indie_song_b"
 
 WIDTH = 1024
 HEIGHT = 768
@@ -62,10 +62,10 @@ CAL_DUR_S = CAL_LENGTH / 24.0  # 10.125 s
 VERSE_CAL_START_S = 10.500
 CHORUS_CAL_START_S = 42.200
 BRIDGE_CAL_START_S = 103.000
-KITE_CAL_START_S = 63.625
-FRIDGE_CAL_START_S = 60.500
-KITE_SEMITONES = -6.0
-FRIDGE_SEMITONES = 2.0
+SONG_E_CAL_START_S = 63.625
+SONG_F_CAL_START_S = 60.500
+SONG_E_SEMITONES = -6.0
+SONG_F_SEMITONES = 2.0
 SONG_WIN_FRAMES = 294
 SONG_CTX_FRAMES = 39
 SONG_STRIDE_FRAMES = SONG_WIN_FRAMES - SONG_CTX_FRAMES  # 255
@@ -78,24 +78,24 @@ SONG_DUR_S = SONG_TOTAL_FRAMES / 24.0  # 44.125 s
 COVER_SEMITONES = -5.0
 SEED = 910427311
 
-VERSE_SCAFFOLD_REL = "music_cover_stems/flicker_m5_verse_cal_243f.wav"
-VERSE_VOC_TGT_REL = "music_cover_stems/flicker_voc_m5_verse_243f.wav"
-VERSE_RAW_ORIG_REL = "music_cover_stems/flicker_raw_orig_verse_243f.wav"
-CHORUS_SCAFFOLD_REL = "music_cover_stems/flicker_m5_chorus_cal_243f.wav"
-CHORUS_VOC_TGT_REL = "music_cover_stems/flicker_voc_m5_chorus_243f.wav"
-CHORUS_RAW_ORIG_REL = "music_cover_stems/flicker_raw_orig_chorus_243f.wav"
-BRIDGE_SCAFFOLD_REL = "music_cover_stems/flicker_m5_bridge_cal_243f.wav"
-BRIDGE_VOC_TGT_REL = "music_cover_stems/flicker_voc_m5_bridge_243f.wav"
-BRIDGE_RAW_ORIG_REL = "music_cover_stems/flicker_raw_orig_bridge_243f.wav"
-KITE_SCAFFOLD_REL = "music_cover_stems/kite_m6_voc_bass_cal_243f.wav"
-KITE_VOC_TGT_REL = "music_cover_stems/kite_voc_m6_243f.wav"
-KITE_RAW_ORIG_REL = "music_cover_stems/kite_raw_orig_243f.wav"
-FRIDGE_SCAFFOLD_REL = "music_cover_stems/fridge_p2_voc_bass_cal_243f.wav"
-FRIDGE_VOC_TGT_REL = "music_cover_stems/fridge_voc_p2_243f.wav"
-FRIDGE_RAW_ORIG_REL = "music_cover_stems/fridge_raw_orig_243f.wav"
-SONG_SCAFFOLD_REL = "music_cover_stems/flicker_m5_verse_chorus_44s.wav"
-SONG_VOC_TGT_REL = "music_cover_stems/flicker_voc_m5_44s.wav"
-SONG_RAW_ORIG_REL = "music_cover_stems/flicker_raw_orig_44s.wav"
+VERSE_SCAFFOLD_REL = "music_cover_stems/song_b_m5_verse_cal_243f.wav"
+VERSE_VOC_TGT_REL = "music_cover_stems/song_b_voc_m5_verse_243f.wav"
+VERSE_RAW_ORIG_REL = "music_cover_stems/song_b_raw_orig_verse_243f.wav"
+CHORUS_SCAFFOLD_REL = "music_cover_stems/song_b_m5_chorus_cal_243f.wav"
+CHORUS_VOC_TGT_REL = "music_cover_stems/song_b_voc_m5_chorus_243f.wav"
+CHORUS_RAW_ORIG_REL = "music_cover_stems/song_b_raw_orig_chorus_243f.wav"
+BRIDGE_SCAFFOLD_REL = "music_cover_stems/song_b_m5_bridge_cal_243f.wav"
+BRIDGE_VOC_TGT_REL = "music_cover_stems/song_b_voc_m5_bridge_243f.wav"
+BRIDGE_RAW_ORIG_REL = "music_cover_stems/song_b_raw_orig_bridge_243f.wav"
+SONG_E_SCAFFOLD_REL = "music_cover_stems/song_e_m6_voc_bass_cal_243f.wav"
+SONG_E_VOC_TGT_REL = "music_cover_stems/song_e_voc_m6_243f.wav"
+SONG_E_RAW_ORIG_REL = "music_cover_stems/song_e_raw_orig_243f.wav"
+SONG_F_SCAFFOLD_REL = "music_cover_stems/song_f_p2_voc_bass_cal_243f.wav"
+SONG_F_VOC_TGT_REL = "music_cover_stems/song_f_voc_p2_243f.wav"
+SONG_F_RAW_ORIG_REL = "music_cover_stems/song_f_raw_orig_243f.wav"
+SONG_SCAFFOLD_REL = "music_cover_stems/song_b_m5_verse_chorus_44s.wav"
+SONG_VOC_TGT_REL = "music_cover_stems/song_b_voc_m5_44s.wav"
+SONG_RAW_ORIG_REL = "music_cover_stems/song_b_raw_orig_44s.wav"
 
 UNET_REF2VA = h3_config.MODELS["unet_ref2va"]
 ENCODER_BF16 = h3_config.MODELS["clip"]
@@ -112,7 +112,7 @@ CAL_ARMS: dict[str, dict[str, Any]] = {
         "scaffold_rel": VERSE_SCAFFOLD_REL,
         "voc_tgt_rel": VERSE_VOC_TGT_REL,
         "raw_orig_rel": VERSE_RAW_ORIG_REL,
-        "cam_prompt": DATA_DIR / "ref2va_cal_unplugged_v1.txt",
+        "cam_prompt": DATA_DIR / "ref2va_cal_acoustic_v1.txt",
         "mic_prompt": None,
     },
     "c2_verse_m5_d32": {
@@ -122,7 +122,7 @@ CAL_ARMS: dict[str, dict[str, Any]] = {
         "scaffold_rel": VERSE_SCAFFOLD_REL,
         "voc_tgt_rel": VERSE_VOC_TGT_REL,
         "raw_orig_rel": VERSE_RAW_ORIG_REL,
-        "cam_prompt": DATA_DIR / "ref2va_cal_unplugged_v1.txt",
+        "cam_prompt": DATA_DIR / "ref2va_cal_acoustic_v1.txt",
         "mic_prompt": None,
     },
     "c3_chorus_m5_d30": {
@@ -132,7 +132,7 @@ CAL_ARMS: dict[str, dict[str, Any]] = {
         "scaffold_rel": CHORUS_SCAFFOLD_REL,
         "voc_tgt_rel": CHORUS_VOC_TGT_REL,
         "raw_orig_rel": CHORUS_RAW_ORIG_REL,
-        "cam_prompt": DATA_DIR / "ref2va_cal_unplugged_chorus.txt",
+        "cam_prompt": DATA_DIR / "ref2va_cal_acoustic_chorus.txt",
         "mic_prompt": None,
     },
     "c4_verse_m5_rain_a2v0_d30": {
@@ -153,7 +153,7 @@ CAL_ARMS: dict[str, dict[str, Any]] = {
         "scaffold_rel": VERSE_SCAFFOLD_REL,
         "voc_tgt_rel": VERSE_VOC_TGT_REL,
         "raw_orig_rel": VERSE_RAW_ORIG_REL,
-        "cam_prompt": DATA_DIR / "ref2va_cal_unplugged_v1.txt",
+        "cam_prompt": DATA_DIR / "ref2va_cal_acoustic_v1.txt",
         "mic_prompt": None,
     },
     "c6_verse_m5_d30_s2": {
@@ -164,7 +164,7 @@ CAL_ARMS: dict[str, dict[str, Any]] = {
         "scaffold_rel": VERSE_SCAFFOLD_REL,
         "voc_tgt_rel": VERSE_VOC_TGT_REL,
         "raw_orig_rel": VERSE_RAW_ORIG_REL,
-        "cam_prompt": DATA_DIR / "ref2va_cal_unplugged_v1.txt",
+        "cam_prompt": DATA_DIR / "ref2va_cal_acoustic_v1.txt",
         "mic_prompt": None,
     },
     "c7_bridge_peak_m5_d30": {
@@ -174,16 +174,16 @@ CAL_ARMS: dict[str, dict[str, Any]] = {
         "scaffold_rel": BRIDGE_SCAFFOLD_REL,
         "voc_tgt_rel": BRIDGE_VOC_TGT_REL,
         "raw_orig_rel": BRIDGE_RAW_ORIG_REL,
-        "cam_prompt": DATA_DIR / "ref2va_cal_unplugged_bridge.txt",
+        "cam_prompt": DATA_DIR / "ref2va_cal_acoustic_bridge.txt",
         "mic_prompt": None,
     },
     "c8_kite_chorus_d30": {
         "denoise": 0.30,
         "custom_rain": False,
         "tr_st": -6,
-        "scaffold_rel": KITE_SCAFFOLD_REL,
-        "voc_tgt_rel": KITE_VOC_TGT_REL,
-        "raw_orig_rel": KITE_RAW_ORIG_REL,
+        "scaffold_rel": SONG_E_SCAFFOLD_REL,
+        "voc_tgt_rel": SONG_E_VOC_TGT_REL,
+        "raw_orig_rel": SONG_E_RAW_ORIG_REL,
         "cam_prompt": DATA_DIR / "ref2va_cal_kite_chorus.txt",
         "mic_prompt": None,
     },
@@ -191,9 +191,9 @@ CAL_ARMS: dict[str, dict[str, Any]] = {
         "denoise": 0.30,
         "custom_rain": False,
         "tr_st": 2,
-        "scaffold_rel": FRIDGE_SCAFFOLD_REL,
-        "voc_tgt_rel": FRIDGE_VOC_TGT_REL,
-        "raw_orig_rel": FRIDGE_RAW_ORIG_REL,
+        "scaffold_rel": SONG_F_SCAFFOLD_REL,
+        "voc_tgt_rel": SONG_F_VOC_TGT_REL,
+        "raw_orig_rel": SONG_F_RAW_ORIG_REL,
         "cam_prompt": DATA_DIR / "ref2va_cal_fridge_chorus.txt",
         "mic_prompt": None,
     },
@@ -215,9 +215,9 @@ def _ensure_assets(input_dir: Path) -> dict[str, Any]:
     stems_dir = input_dir / STEMS_SUBDIR
     if not (stems_dir / "vocals.wav").is_file():
         raise FileNotFoundError(f"Missing stems in {stems_dir}; run bench/h3_stem_sep.py stems first")
-    kurt_ref = input_dir / REF_AUDIO
-    if not kurt_ref.is_file():
-        raise FileNotFoundError(f"Missing clean Kurt ref {kurt_ref}")
+    target_b_ref = input_dir / REF_AUDIO
+    if not target_b_ref.is_file():
+        raise FileNotFoundError(f"Missing clean Target B ref {target_b_ref}")
 
     verse_info = stem_sep.build_cover_scaffold(
         stems_dir,
@@ -246,33 +246,33 @@ def _ensure_assets(input_dir: Path) -> dict[str, Any]:
         out_wav_32k=input_dir / BRIDGE_SCAFFOLD_REL,
         out_voc_wav_32k=input_dir / BRIDGE_VOC_TGT_REL,
     )
-    kite_info: dict[str, Any] = {}
-    kite_stems = input_dir / "music_cover_stems" / "thatsnotakite"
-    if (kite_stems / "vocals.wav").is_file():
-        kite_info = stem_sep.build_cover_scaffold(
-            kite_stems,
-            start_s=KITE_CAL_START_S,
+    song_e_info: dict[str, Any] = {}
+    song_e_stems = input_dir / "music_cover_stems" / "alt_song_e"
+    if (song_e_stems / "vocals.wav").is_file():
+        song_e_info = stem_sep.build_cover_scaffold(
+            song_e_stems,
+            start_s=SONG_E_CAL_START_S,
             duration_s=CAL_DUR_S,
-            semitones=KITE_SEMITONES,
+            semitones=SONG_E_SEMITONES,
             harmonic_db=-120.0,
             bass_db=-11.0,
             vocal_formant=False,
-            out_wav_32k=input_dir / KITE_SCAFFOLD_REL,
-            out_voc_wav_32k=input_dir / KITE_VOC_TGT_REL,
+            out_wav_32k=input_dir / SONG_E_SCAFFOLD_REL,
+            out_voc_wav_32k=input_dir / SONG_E_VOC_TGT_REL,
         )
-    fridge_info: dict[str, Any] = {}
-    fridge_stems = input_dir / "music_cover_stems" / "inthefridge"
-    if (fridge_stems / "vocals.wav").is_file():
-        fridge_info = stem_sep.build_cover_scaffold(
-            fridge_stems,
-            start_s=FRIDGE_CAL_START_S,
+    song_f_info: dict[str, Any] = {}
+    song_f_stems = input_dir / "music_cover_stems" / "gfunk_song_f"
+    if (song_f_stems / "vocals.wav").is_file():
+        song_f_info = stem_sep.build_cover_scaffold(
+            song_f_stems,
+            start_s=SONG_F_CAL_START_S,
             duration_s=CAL_DUR_S,
-            semitones=FRIDGE_SEMITONES,
+            semitones=SONG_F_SEMITONES,
             harmonic_db=-120.0,
             bass_db=-11.0,
             vocal_formant=False,
-            out_wav_32k=input_dir / FRIDGE_SCAFFOLD_REL,
-            out_voc_wav_32k=input_dir / FRIDGE_VOC_TGT_REL,
+            out_wav_32k=input_dir / SONG_F_SCAFFOLD_REL,
+            out_voc_wav_32k=input_dir / SONG_F_VOC_TGT_REL,
         )
     song_info = stem_sep.build_cover_scaffold(
         stems_dir,
@@ -291,10 +291,10 @@ def _ensure_assets(input_dir: Path) -> dict[str, Any]:
         (stems_dir / "mix.wav", BRIDGE_RAW_ORIG_REL, BRIDGE_CAL_START_S, CAL_DUR_S),
         (stems_dir / "mix.wav", SONG_RAW_ORIG_REL, SONG_START_S, SONG_DUR_S),
     ]
-    if (kite_stems / "mix.wav").is_file():
-        raw_jobs.append((kite_stems / "mix.wav", KITE_RAW_ORIG_REL, KITE_CAL_START_S, CAL_DUR_S))
-    if (fridge_stems / "mix.wav").is_file():
-        raw_jobs.append((fridge_stems / "mix.wav", FRIDGE_RAW_ORIG_REL, FRIDGE_CAL_START_S, CAL_DUR_S))
+    if (song_e_stems / "mix.wav").is_file():
+        raw_jobs.append((song_e_stems / "mix.wav", SONG_E_RAW_ORIG_REL, SONG_E_CAL_START_S, CAL_DUR_S))
+    if (song_f_stems / "mix.wav").is_file():
+        raw_jobs.append((song_f_stems / "mix.wav", SONG_F_RAW_ORIG_REL, SONG_F_CAL_START_S, CAL_DUR_S))
     for mix_src, rel, ss, dur in raw_jobs:
         out_p = input_dir / rel
         if rel == SONG_RAW_ORIG_REL or not out_p.is_file():
@@ -306,8 +306,8 @@ def _ensure_assets(input_dir: Path) -> dict[str, Any]:
         "verse_cal": verse_info,
         "chorus_cal": chorus_info,
         "bridge_cal": bridge_info,
-        "kite_cal": kite_info,
-        "fridge_cal": fridge_info,
+        "song_e_cal": song_e_info,
+        "song_f_cal": song_f_info,
         "song": song_info,
     }
 
@@ -535,7 +535,7 @@ def build_song_graph(denoise: float) -> dict[str, Any]:
         pass2_cond = f"26_{sfx}"
         if k > 1:
             prev_sfx = f"w{k - 1}"
-            # Overlap continuity: prepend Window (k-1)'s 1.625s generated Kurt tail onto Window k's
+            # Overlap continuity: prepend Window (k-1)'s 1.625s generated Target B tail onto Window k's
             # stem scaffold via AudioConcat on 100% stock RoPE (no MiniMaxH3GuideLatent collision).
             g[f"trim_prev_{sfx}"] = {
                 "class_type": "TrimAudioDuration",
@@ -801,7 +801,7 @@ def _score_clip(
     *,
     src_mix_path: Path,
     tgt_voc_path: Path,
-    kurt_ref_y: np.ndarray,
+    target_b_ref_y: np.ndarray,
     stem_out_wav: Path,
     base_tr_st: int,
     output_dir: Path,
@@ -832,7 +832,7 @@ def _score_clip(
         "chroma_drift_st": tr,
         "onset_x": round(ox, 3),
         "onset_lag_x": olx,
-        "ltas_cos_kurt_unplugged": round(_ltas_cos(y_mix, kurt_ref_y), 3),
+        "ltas_cos_target_b": round(_ltas_cos(y_mix, target_b_ref_y), 3),
         **v_metrics,
     }
 
@@ -849,7 +849,7 @@ def stitch_pure_h3_windows(output_dir: Path, window_mp4s: list[Path], window_fla
     """
     out_dir = output_dir / OUT_PREFIX_DIR
     out_dir.mkdir(parents=True, exist_ok=True)
-    out_mp4 = out_dir / "kurt_unplugged_justaflicker_verse_chorus_44s-audio.mp4"
+    out_mp4 = out_dir / "target_b_acoustic_song_b_verse_chorus_44s-audio.mp4"
 
     vid_chunks: list[np.ndarray] = []
     seam_metrics: list[dict[str, Any]] = []
@@ -975,10 +975,10 @@ def _metric_controls(input_dir: Path, stems_out: Path | None = None) -> dict[str
     pos = _vocal_pitch_metrics(voc_rt_24k, tgt_voc_24k)
 
     neg_pool = [
-        ("flicker_verse", input_dir / VERSE_VOC_TGT_REL),
-        ("flicker_chorus", input_dir / CHORUS_VOC_TGT_REL),
-        ("kite_chorus", input_dir / KITE_VOC_TGT_REL),
-        ("fridge_chorus", input_dir / FRIDGE_VOC_TGT_REL),
+        ("song_b_verse", input_dir / VERSE_VOC_TGT_REL),
+        ("song_b_chorus", input_dir / CHORUS_VOC_TGT_REL),
+        ("song_e_chorus", input_dir / SONG_E_VOC_TGT_REL),
+        ("song_f_chorus", input_dir / SONG_F_VOC_TGT_REL),
     ]
     avail = [(label, p) for label, p in neg_pool if p.is_file()]
     pairs: dict[str, Any] = {}
@@ -1102,7 +1102,7 @@ def main(argv: list[str] | None = None) -> int:
         vid_dir = output_dir / OUT_PREFIX_DIR
         stems_out = vid_dir / "vocal_stems"
         stems_out.mkdir(parents=True, exist_ok=True)
-        kurt_ref_y = _load_audio_np(input_dir / REF_AUDIO, sr=24000, channels=1)
+        target_b_ref_y = _load_audio_np(input_dir / REF_AUDIO, sr=24000, channels=1)
 
         if vid_dir.is_dir():
             cal_rep: dict[str, Any] = {"arms": {}}
@@ -1114,7 +1114,7 @@ def main(argv: list[str] | None = None) -> int:
                         mp4,
                         src_mix_path=input_dir / spec["raw_orig_rel"],
                         tgt_voc_path=input_dir / spec["voc_tgt_rel"],
-                        kurt_ref_y=kurt_ref_y,
+                        target_b_ref_y=target_b_ref_y,
                         stem_out_wav=stems_out / f"{arm}_voc.wav",
                         base_tr_st=int(spec.get("tr_st", int(COVER_SEMITONES))),
                         output_dir=output_dir,
@@ -1126,13 +1126,13 @@ def main(argv: list[str] | None = None) -> int:
                 (DATA_DIR / "cal_triage_report.json").write_text(json.dumps(cal_rep, indent=2) + "\n", encoding="utf-8")
                 print(json.dumps(cal_rep, indent=2))
 
-            song_mp4 = vid_dir / "kurt_unplugged_justaflicker_verse_chorus_44s-audio.mp4"
+            song_mp4 = vid_dir / "target_b_acoustic_song_b_verse_chorus_44s-audio.mp4"
             if song_mp4.is_file():
                 song_metrics = _score_clip(
                     song_mp4,
                     src_mix_path=input_dir / SONG_RAW_ORIG_REL,
                     tgt_voc_path=input_dir / SONG_VOC_TGT_REL,
-                    kurt_ref_y=kurt_ref_y,
+                    target_b_ref_y=target_b_ref_y,
                     stem_out_wav=stems_out / "song_44s_voc.wav",
                     base_tr_st=int(COVER_SEMITONES),
                     output_dir=output_dir,

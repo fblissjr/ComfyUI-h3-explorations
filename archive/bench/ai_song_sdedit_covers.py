@@ -7,15 +7,15 @@ Architecture (proven winner of `bench/music_cover_shootout.py` on zero-memorizat
                locked to Song X, and stores Song X's clean latent in `latent["samples"][1]`.
   - Pass 2: Undistilled Base `ref2va` (16-step `euler/simple`) + `MiniMaxH3AudioRefineMask(0.0, 1.0)`
             + `BasicScheduler(steps=16, denoise=0.45..0.52)` (exact `sigma_a0 = 0.71..0.77`),
-            NO `cond_audio`, ONLY `<Audio 1>` (clean solo Kurt vocal+guitar) + verbatim lyrics prompt!
+            NO `cond_audio`, ONLY `<Audio 1>` (clean solo Target B vocal+guitar) + verbatim lyrics prompt!
             Video stays pixel-exact frozen (`MAE = 0.0`) while audio denoises 100% freely from
             Song X's coarse melody/rhythm latent into Target B's raw voice & acoustic guitar.
 
-Arms (all 1024x768 exact 4:3 MTV Unplugged, zero pretraining memorization):
-  - `ai1_whatevercomes_d45`      : whatevercomes.wav raw ballad (243f = 10.125s), denoise=0.45
-  - `ai2_whatevercomes_d52`      : whatevercomes.wav raw ballad (243f = 10.125s), denoise=0.52 (Pass 1 cached)
-  - `ai3_idontwannacry_harm_d45` : idontwannacry.wav HPSS pop-punk (192f = 8.000s), denoise=0.45
-  - `ai4_violet_v1_harm_d45`     : violet.mp3 HPSS verse 1 (192f = 8.000s), denoise=0.45
+Arms (all 1024x768 exact 4:3 live acoustic session, zero pretraining memorization):
+  - `ai1_ballad_song_a_d45`      : ballad_song_a.wav raw ballad (243f = 10.125s), denoise=0.45
+  - `ai2_ballad_song_a_d52`      : ballad_song_a.wav raw ballad (243f = 10.125s), denoise=0.52 (Pass 1 cached)
+  - `ai3_poppunk_song_c_harm_d45` : poppunk_song_c.wav HPSS pop-punk (192f = 8.000s), denoise=0.45
+  - `ai4_song_d_v1_harm_d45`     : electro_song_d.mp3 HPSS verse 1 (192f = 8.000s), denoise=0.45
 """
 
 from __future__ import annotations
@@ -53,9 +53,9 @@ OUT_PREFIX_DIR = "Video/ai_song_sdedit_covers_2026-11-27"
 DATA_DIR = REPO / "data" / "music_cover_gate"
 GRAPHS_DIR = DATA_DIR / "graphs_ai_sdedit"
 
-PIC_FACE = "music_cover_gate/unplugged_b_face.png"
-PIC_STAGE = "music_cover_gate/unplugged_b_stage.png"
-AUDIO_TARGET_B = "music_cover_gate/unplugged_b_solo_vocal_243f.wav"
+PIC_FACE = "music_cover_gate/acoustic_b_face.png"
+PIC_STAGE = "music_cover_gate/acoustic_b_stage.png"
+AUDIO_TARGET_B = "music_cover_gate/acoustic_b_solo_vocal_243f.wav"
 
 WIDTH = 1024
 HEIGHT = 768
@@ -69,31 +69,31 @@ LORA_PIKA_REF2VA = h3_config.PIKA_REF2VA_SVD995_LORA
 PIKA_SIGMAS = h3_config.PIKA_MANUAL_SIGMAS
 
 ARM_SPECS: dict[str, dict[str, Any]] = {
-    "ai1_whatevercomes_d45": {
-        "song_x": "music_cover_gate/whatevercomes_243f.wav",
-        "song_x_raw": "music_cover_gate/whatevercomes_243f.wav",
-        "prompt": DATA_DIR / "ref2va_unplugged_whatevercomes.txt",
+    "ai1_ballad_song_a_d45": {
+        "song_x": "music_cover_gate/ballad_song_a_243f.wav",
+        "song_x_raw": "music_cover_gate/ballad_song_a_243f.wav",
+        "prompt": DATA_DIR / "ref2va_acoustic_ballad_song_a.txt",
         "length": 243,
         "denoise": 0.45,
     },
-    "ai2_whatevercomes_d52": {
-        "song_x": "music_cover_gate/whatevercomes_243f.wav",
-        "song_x_raw": "music_cover_gate/whatevercomes_243f.wav",
-        "prompt": DATA_DIR / "ref2va_unplugged_whatevercomes.txt",
+    "ai2_ballad_song_a_d52": {
+        "song_x": "music_cover_gate/ballad_song_a_243f.wav",
+        "song_x_raw": "music_cover_gate/ballad_song_a_243f.wav",
+        "prompt": DATA_DIR / "ref2va_acoustic_ballad_song_a.txt",
         "length": 243,
         "denoise": 0.52,
     },
-    "ai3_idontwannacry_harm_d45": {
-        "song_x": "music_cover_gate/idontwannacry_harm_192f.wav",
-        "song_x_raw": "music_cover_gate/idontwannacry_192f.wav",
-        "prompt": DATA_DIR / "ref2va_unplugged_idontwannacry.txt",
+    "ai3_poppunk_song_c_harm_d45": {
+        "song_x": "music_cover_gate/poppunk_song_c_harm_192f.wav",
+        "song_x_raw": "music_cover_gate/poppunk_song_c_192f.wav",
+        "prompt": DATA_DIR / "ref2va_acoustic_poppunk_song_c.txt",
         "length": 192,
         "denoise": 0.45,
     },
-    "ai4_violet_v1_harm_d45": {
-        "song_x": "music_cover_gate/violet_v1_harm_192f.wav",
-        "song_x_raw": "music_cover_gate/violet_v1_192f.wav",
-        "prompt": DATA_DIR / "ref2va_unplugged_violet_v1.txt",
+    "ai4_song_d_v1_harm_d45": {
+        "song_x": "music_cover_gate/song_d_v1_harm_192f.wav",
+        "song_x_raw": "music_cover_gate/song_d_v1_192f.wav",
+        "prompt": DATA_DIR / "ref2va_acoustic_song_d_v1.txt",
         "length": 192,
         "denoise": 0.45,
     },
@@ -168,7 +168,7 @@ def build_arm_graph(arm: str) -> dict[str, Any]:
     pika_sol = _wire_sol(g, in_id="18", shift_id="19", attn_id="58", sol_id="21")
     base_sol = _wire_sol(g, in_id="1", shift_id="119", attn_id="158", sol_id="121")
 
-    # References: <Picture 1> face + <Picture 2> stage + <Audio 1> clean solo vocal+guitar Kurt
+    # References: <Picture 1> face + <Picture 2> stage + <Audio 1> clean solo vocal+guitar Target B
     g["15"] = {"class_type": "LoadImage", "inputs": {"image": PIC_FACE}}
     g["16"] = {"class_type": "LoadImage", "inputs": {"image": PIC_STAGE}}
     pic_policy = {"size_policy": "tiered", "qwen_view": "separate", "qwen_view.qwen_short_edge": 512}
@@ -193,7 +193,7 @@ def build_arm_graph(arm: str) -> dict[str, Any]:
     g["5"] = {"class_type": "MiniMaxH3PromptOnReferences", "inputs": {"encoded_references": ["132", 0], "prompt": prompt_text}}
     g["26"] = {"class_type": "MiniMaxH3Preflight", "inputs": {"conditioning": ["5", 0], "samples": ["132", 1]}}
 
-    # Pass 1: Freeze Song X to sync Kurt's lip/guitar video and seed audio latent
+    # Pass 1: Freeze Song X to sync Target B's lip/guitar video and seed audio latent
     g["48"] = {"class_type": "LoadAudio", "inputs": {"audio": spec["song_x"]}}
     g["49"] = {
         "class_type": "MiniMaxH3FreezeAudio",
@@ -399,7 +399,7 @@ def analyze(input_dir: Path, output_dir: Path, arm_files: dict[str, Path]) -> di
             "chroma_tr_st": tr,
             "onset_x": round(ox, 3),
             "onset_lag_x": olx,
-            "ltas_cos_unplugged_b": round(_ltas_cos(y, tb), 3),
+            "ltas_cos_acoustic_b": round(_ltas_cos(y, tb), 3),
             "ltas_cos_song_x": round(_ltas_cos(y, sx), 3),
         }
     return rep

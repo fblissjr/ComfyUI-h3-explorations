@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Real-world Unplugged-covers-Fun (`unplugged_compressed.mp4` covering `fun.mp4`) harness.
+"""Real-world Acoustic-covers-Pop (`acoustic_session_b.mp4` covering `pop_source.mp4`) harness.
 
 Tests both zero-restart baselines (`u0`..`u3`) and matched-seed Phase 2
-`MiniMaxH3AudioRefRouter` arms (`u4`..`u7`) at `1024x768` (exact 4:3 MTV Unplugged
+`MiniMaxH3AudioRefRouter` arms (`u4`..`u7`) at `1024x768` (exact 4:3 live acoustic session
 aspect), `192f = 8.000 s` (exact dual-clock grid `39 + 51*3`), `seed = 840519203`:
 
   Zero-restart baselines (work on live :8188 before reload):
-    - `u0_ceiling`             -- <Picture 1,2> + <Audio 1> (Kurt) only, no fun.mp4
-    - `u1_b2_raw_rel50`        -- Raw fun.mp4 cond_audio released @ 0.50 (matched Phase 2 control)
-    - `u2_b2_harm_rel50`       -- HPSS drum-stripped fun.mp4 cond_audio released @ 0.50
+    - `u0_ceiling`             -- <Picture 1,2> + <Audio 1> (Target B) only, no pop_source.mp4
+    - `u1_b2_raw_rel50`        -- Raw pop_source.mp4 cond_audio released @ 0.50 (matched Phase 2 control)
+    - `u2_b2_harm_rel50`       -- HPSS drum-stripped pop_source.mp4 cond_audio released @ 0.50
     - `u3_base16_raw_rel38`    -- Base ref2va (16-step euler/simple) raw cond_audio released @ 0.38
 
   Phase 2 `MiniMaxH3AudioRefRouter` matched-seed A/B (requires :8188 reload):
@@ -18,10 +18,10 @@ aspect), `192f = 8.000 s` (exact dual-clock grid `39 + 51*3`), `seed = 840519203
     - `u7_router_raw_s16_rel67`   -- Raw cond_audio + AudioRefRouter(split=16, late_tim=3.0, rel=0.67)
 
 Usage:
-  "$PY" bench/unplugged_fun_cover.py --dry-run
-  "$PY" bench/unplugged_fun_cover.py --run --arms u0_ceiling u1_b2_raw_rel50 u2_b2_harm_rel50 u3_base16_raw_rel38
-  "$PY" bench/unplugged_fun_cover.py --run --arms u4_router_raw_s20 u5_router_raw_s24_soft70 u6_router_harm_s24_soft75 u7_router_raw_s16_rel67
-  "$PY" bench/unplugged_fun_cover.py --analyze
+  "$PY" bench/acoustic_pop_cover.py --dry-run
+  "$PY" bench/acoustic_pop_cover.py --run --arms u0_ceiling u1_b2_raw_rel50 u2_b2_harm_rel50 u3_base16_raw_rel38
+  "$PY" bench/acoustic_pop_cover.py --run --arms u4_router_raw_s20 u5_router_raw_s24_soft70 u6_router_harm_s24_soft75 u7_router_raw_s16_rel67
+  "$PY" bench/acoustic_pop_cover.py --analyze
 """
 
 from __future__ import annotations
@@ -56,16 +56,16 @@ import preflight_graph as pf  # noqa: E402
 import probe_yin_f0_drift as yin_probe  # noqa: E402
 
 DEFAULT_URL = comfy_client.DEFAULT_COMFY_URL
-OUT_PREFIX_DIR = "Video/unplugged_covers_fun_2026-11-27"
+OUT_PREFIX_DIR = "Video/acoustic_covers_pop_2026-11-27"
 DATA_DIR = REPO / "data" / "music_cover_gate"
-GRAPHS_DIR = DATA_DIR / "graphs_unplugged_fun"
+GRAPHS_DIR = DATA_DIR / "graphs_acoustic_pop"
 
-PIC_FACE = "music_cover_gate/unplugged_b_face.png"
-PIC_STAGE = "music_cover_gate/unplugged_b_stage.png"
-AUDIO_TARGET_B = "music_cover_gate/unplugged_b_audio_192f.wav"
-AUDIO_SONG_X_RAW = "music_cover_gate/fun_x_chorus_clean_192f.wav"
-AUDIO_SONG_X_HARM = "music_cover_gate/fun_x_chorus_clean_harmonic_192f.wav"
-PROMPT_PATH = DATA_DIR / "ref2va_unplugged_covers_fun.txt"
+PIC_FACE = "music_cover_gate/acoustic_b_face.png"
+PIC_STAGE = "music_cover_gate/acoustic_b_stage.png"
+AUDIO_TARGET_B = "music_cover_gate/acoustic_b_audio_192f.wav"
+AUDIO_SONG_X_RAW = "music_cover_gate/pop_x_chorus_clean_192f.wav"
+AUDIO_SONG_X_HARM = "music_cover_gate/pop_x_chorus_clean_harmonic_192f.wav"
+PROMPT_PATH = DATA_DIR / "ref2va_acoustic_covers_pop.txt"
 
 WIDTH = 1024
 HEIGHT = 768
@@ -162,8 +162,8 @@ def _wire_model_chain(g: dict[str, Any], *, use_pika: bool) -> str:
     return "21"
 
 
-def _wire_unplugged_refs(g: dict[str, Any], *, prompt_text: str, use_pika: bool) -> tuple[str, str]:
-    """Wire <Picture 1> (face) + <Picture 2> (stage) + <Audio 1> (Kurt voice/guitar)."""
+def _wire_acoustic_refs(g: dict[str, Any], *, prompt_text: str, use_pika: bool) -> tuple[str, str]:
+    """Wire <Picture 1> (face) + <Picture 2> (stage) + <Audio 1> (Target B voice/guitar)."""
     g["15"] = {"class_type": "LoadImage", "inputs": {"image": PIC_FACE}}
     g["16"] = {"class_type": "LoadImage", "inputs": {"image": PIC_STAGE}}
     pic_policy = (
@@ -261,7 +261,7 @@ def build_arm_graph(arm: str) -> dict[str, Any]:
 
     g = _base_loaders()
     sol_id = _wire_model_chain(g, use_pika=use_pika)
-    cond_id, enc_id = _wire_unplugged_refs(g, prompt_text=prompt_text, use_pika=use_pika)
+    cond_id, enc_id = _wire_acoustic_refs(g, prompt_text=prompt_text, use_pika=use_pika)
 
     if arm == "u0_ceiling":
         g["26"] = {"class_type": "MiniMaxH3Preflight", "inputs": {"conditioning": [cond_id, 0], "samples": [enc_id, 1]}}
@@ -529,11 +529,11 @@ def analyze_renders(input_dir: Path, output_dir: Path, arm_files: dict[str, Path
 
     summary: dict[str, Any] = {
         "references": {
-            "unplugged_b_median_f0_hz": round(med_b, 2),
-            "unplugged_b_hf4k_share": round(_hf_share(ref_b), 4),
-            "fun_x_raw_median_f0_hz": round(med_x, 2),
-            "fun_x_raw_hf4k_share": round(_hf_share(ref_x), 4),
-            "fun_x_harm_hf4k_share": round(_hf_share(ref_xh), 4),
+            "acoustic_b_median_f0_hz": round(med_b, 2),
+            "acoustic_b_hf4k_share": round(_hf_share(ref_b), 4),
+            "pop_x_raw_median_f0_hz": round(med_x, 2),
+            "pop_x_raw_hf4k_share": round(_hf_share(ref_x), 4),
+            "pop_x_harm_hf4k_share": round(_hf_share(ref_xh), 4),
         },
         "arms": {},
     }
@@ -558,26 +558,26 @@ def analyze_renders(input_dir: Path, output_dir: Path, arm_files: dict[str, Path
             "hf4k_share": round(_hf_share(wav), 4),
             "voiced_frac": round(float(np.mean(valid)), 3),
             "median_f0_hz": round(med_f0, 2) if math.isfinite(med_f0) else None,
-            "st_vs_unplugged_b": round(st_b, 2) if math.isfinite(st_b) else None,
+            "st_vs_acoustic_b": round(st_b, 2) if math.isfinite(st_b) else None,
             "st_vs_fun_x": round(st_x, 2) if math.isfinite(st_x) else None,
             "f0_contour_corr_fun_raw": round(cf_x, 3) if math.isfinite(cf_x) else None,
             "f0_contour_n_fun_raw": nf_x,
             "f0_contour_corr_fun_harm": round(cf_xh, 3) if math.isfinite(cf_xh) else None,
             "f0_contour_n_fun_harm": nf_xh,
-            "f0_contour_corr_unplugged_b": round(cf_b, 3) if math.isfinite(cf_b) else None,
+            "f0_contour_corr_acoustic_b": round(cf_b, 3) if math.isfinite(cf_b) else None,
             "env_corr_fun_raw": round(_pearson(env, env_x), 3),
             "env_corr_fun_harm": round(_pearson(env, env_xh), 3),
-            "env_corr_unplugged_b": round(_pearson(env, env_b), 3),
-            "ltas_cos_unplugged_b": round(_ltas_cosine(wav, ref_b), 3),
+            "env_corr_acoustic_b": round(_pearson(env, env_b), 3),
+            "ltas_cos_acoustic_b": round(_ltas_cosine(wav, ref_b), 3),
             "ltas_cos_fun_raw": round(_ltas_cosine(wav, ref_x), 3),
             "frame_mel_corr_fun_raw": round(_frame_logmel_corr(wav, ref_x), 3),
-            "frame_mel_corr_unplugged_b": round(_frame_logmel_corr(wav, ref_b), 3),
+            "frame_mel_corr_acoustic_b": round(_frame_logmel_corr(wav, ref_b), 3),
         }
     return summary
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Unplugged-covers-Fun real-world silicon harness")
+    ap = argparse.ArgumentParser(description="Acoustic-covers-Pop real-world silicon harness")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--run", action="store_true")
     ap.add_argument("--analyze", action="store_true")
@@ -643,7 +643,7 @@ def main(argv: list[str] | None = None) -> int:
         report = analyze_renders(input_dir, output_dir, arm_files)
         if timings:
             report["timings_s"] = timings
-        report_path = DATA_DIR / "unplugged_fun_triage_report.json"
+        report_path = DATA_DIR / "acoustic_pop_triage_report.json"
         report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         print(f"\n[triage] wrote {report_path.relative_to(REPO)}")
         print(json.dumps(report, indent=2))

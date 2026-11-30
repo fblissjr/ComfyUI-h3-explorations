@@ -1,11 +1,11 @@
 # What the Unscored Frames of the 243-Frame Cover Gate Hold (`2026-11-27`)
 
-- **Verdict:** In the seven `justaflicker` arms the target's voiced frames that go unscored are not silent, not off the beat and not lost by the separator: the output is as loud there as in its scored frames and YIN finds no pitch in it. They are mostly the frames where the target itself is least steady, and there are more of them at higher `denoise`. The two other-song arms cannot be read, because their target vocals are mostly unpitched before any render. Accompaniment is left in the vocal stems, and it is too quiet to explain the loss (section 11). The rendered vocal is measurably brighter than its target, more so at higher `denoise` (section 12). The gate's timbre figure does not show whether the singer changed (section 9). What the unpitched sound is has to be judged by ear; no session has listened.
+- **Verdict:** In the seven `indie_song_b` arms the target's voiced frames that go unscored are not silent, not off the beat and not lost by the separator: the output is as loud there as in its scored frames and YIN finds no pitch in it. They are mostly the frames where the target itself is least steady, and there are more of them at higher `denoise`. The two other-song arms cannot be read, because their target vocals are mostly unpitched before any render. Accompaniment is left in the vocal stems, and it is too quiet to explain the loss (section 11). The rendered vocal is measurably brighter than its target, more so at higher `denoise` (section 12). The gate's timbre figure does not show whether the singer changed (section 9). What the unpitched sound is has to be judged by ear; no session has listened.
 - **Date:** `2026-11-27`
 - **Corrected the same day:** section 7 first read the six-stem levels as the bass having left the renders and the guitar stem gaining nothing. Section 11 measures the vocal rests and shows otherwise; items 2 and 3 of section 7 are rewritten. The other session's listening prompted the check.
 - **Extends:** [`2026-11-27_music_cover_pitch_lock_metric_null.md`](2026-11-27_music_cover_pitch_lock_metric_null.md), section 5 (it could not say why most frames have no pitch) and section 6 (scored from a different separator, on another machine).
 - **Scripts:** [`bench/pitch_lock_coverage.py`](../pitch_lock_coverage.py), [`bench/check_pitch_lock_coverage.py`](../check_pitch_lock_coverage.py), [`bench/pitch_lock_metrics.py`](../pitch_lock_metrics.py)
-- **Inputs:** the gate's own files, no new renders. Under `$H3_OUTPUT_DIR/Video/pure_h3_cover_song_2026-11-27/`: `<arm>_00001-audio.mp4` and the gate's `MelBand-RoFormer` stems `vocal_stems/<arm>_voc.wav` ("gate stem" below). Under `$H3_INPUT_DIR/music_cover_stems/`: each arm's target vocal and scaffold, the three songs' stem folders, and the reference voice `kurt_vocal_clean_192f.wav`.
+- **Inputs:** the gate's own files, no new renders. Under `$H3_OUTPUT_DIR/Video/pure_h3_cover_song_2026-11-27/`: `<arm>_00001-audio.mp4` and the gate's `MelBand-RoFormer` stems `vocal_stems/<arm>_voc.wav` ("gate stem" below). Under `$H3_INPUT_DIR/music_cover_stems/`: each arm's target vocal and scaffold, the three songs' stem folders, and the reference voice `target_b_vocal_clean_192f.wav`.
 - **Second separator:** `sepaudio stems <clip> -r six` (the `sepaudio` project at `f789100`, whose code is that of `2d3570b`), written to a scratch folder; "`six`" below is one of its six stems.
 - **Conditions:** CPU on the card machine, `sepaudio` with the card hidden. All nine arms are scored from the gate stems as the gate's analysis of all arms left them. The first commit of this record scored `c5`..`c7` from `six` vocals, before those gate stems existed; the reading did not change.
 
@@ -27,7 +27,7 @@ Every cell is aligned / null median / null best / share of shifts beaten, as in 
 | `c8_kite_chorus_d30` | `0.074` (`21` of `283`) | `10` | `+1` | `109.5` / `183.5` / `16.3` / `0.80` | `0.381` / `0.113` / `0.833` / `0.80` | `96.9` / `104.9` / `16.3` / `0.60` | `0.190` / `0.225` / `0.917` / `0.40` |
 | `c9_fridge_chorus_d30` | `0.098` (`22` of `224`) | - | `+0` | no null | no null | no null | no null |
 
-Targets: `flicker_voc_m5_verse_243f.wav` for `c1`, `c2`, `c4`, `c5` and `c6`; `flicker_voc_m5_chorus_243f.wav` for `c3`; `flicker_voc_m5_bridge_243f.wav` for `c7`; `kite_voc_m6_243f.wav` for `c8`; `fridge_voc_p2_243f.wav` for `c9`.
+Targets: `song_b_voc_m5_verse_243f.wav` for `c1`, `c2`, `c4`, `c5` and `c6`; `song_b_voc_m5_chorus_243f.wav` for `c3`; `song_b_voc_m5_bridge_243f.wav` for `c7`; `song_e_voc_m6_243f.wav` for `c8`; `song_f_voc_p2_243f.wav` for `c9`.
 
 1. **The gate's stems give the reading the other separator gave.** `c1` and `c3` beat every shift on all four columns and `c2` cannot be read, as in section 6 of the earlier record. The pitch columns here equal those of the gate's own `data/pure_h3_cover_song/cal_triage_report.json` in every arm but `c9`, apart from the last digit of `med_signed_cent_bias` in `c5`. In `c9` one frame differs, and on a score of about twenty frames that moves every column: the gate scores each stem in memory, and this reads the 16-bit file it wrote.
 2. **`c4` and `c7` also beat every shift on all four columns.** `c7` is the window above the chorus that the earlier record listed as untested.
@@ -51,7 +51,7 @@ Targets: `flicker_voc_m5_verse_243f.wav` for `c1`, `c2`, `c4`, `c5` and `c6`; `f
 | `c9_fridge_chorus_d30` | `224` | `22` | `8` | `194` | `15` | `-70 ms` (`28` against `22`) | `-15.26` / `-17.30` | `0.11` / `0.33` |
 
 1. **Not silence.** Almost no missed frame is under the level gate. In the verse arms the output is as loud in its missed frames as in its scored ones; in `c3` and `c7` the missed frames are quieter, though still above the gate.
-2. **Not a shifted rhythm.** In the `justaflicker` arms the two voicings overlap most at no shift or within a few frames of it, and no shift adds more than a few frames. In those arms the output has a pitch in few frames where the target has none.
+2. **Not a shifted rhythm.** In the `indie_song_b` arms the two voicings overlap most at no shift or within a few frames of it, and no shift adds more than a few frames. In those arms the output has a pitch in few frames where the target has none.
 
 ## 3. Two separators and the unseparated mix name the same frames
 
@@ -126,7 +126,7 @@ Scored share in each quarter of the target's voiced frames, ranked by the target
 | `c8_kite_chorus_d30` | `0.070` / `0.028` / `0.113` / `0.086` | `0.085` / `0.141` / `0.070` / `0.000` | `0.155` / `0.056` / `0.056` / `0.029` |
 | `c9_fridge_chorus_d30` | `0.089` / `0.071` / `0.071` / `0.161` | `0.054` / `0.071` / `0.125` / `0.143` | `0.089` / `0.179` / `0.089` / `0.036` |
 
-1. **In each of the seven `justaflicker` arms the target's steadiest frames are the ones that survive.** The quarter of frames where the target vocal is most periodic is scored far more often than the quarter where it is least. Every one of these target frames already passes YIN, so this is a ranking among clean frames. `c8` and `c9` show no order, on about twenty scored frames each.
+1. **In each of the seven `indie_song_b` arms the target's steadiest frames are the ones that survive.** The quarter of frames where the target vocal is most periodic is scored far more often than the quarter where it is least. Every one of these target frames already passes YIN, so this is a ranking among clean frames. `c8` and `c9` show no order, on about twenty scored frames each.
 2. **Level and pitch each matter in some arms and not in others.** The second and third columns do not order the same way from arm to arm: level makes no difference in `c2` and `c5`, pitch makes none in `c7`, and in `c3` it is the highest quarter that is lost where in `c1`, `c2` and `c6` it is the lowest. Within a phrase the three rankings move together, and nothing here separates them.
 
 The four verse arms that share one prompt:
@@ -146,12 +146,12 @@ The four verse arms that share one prompt:
 
 | File | Active frames | Share with a pitch | `min_cmndf` quartiles |
 | :--- | :---: | :---: | :---: |
-| `flicker_voc_m5_verse_243f.wav` | `786` | `0.782` | `0.01` / `0.03` / `0.10` |
-| `flicker_voc_m5_chorus_243f.wav` | `853` | `0.728` | `0.03` / `0.07` / `0.17` |
-| `flicker_voc_m5_bridge_243f.wav` | `822` | `0.713` | `0.01` / `0.04` / `0.24` |
-| `kite_voc_m6_243f.wav` | `925` | `0.293` | `0.13` / `0.27` / `0.53` |
-| `fridge_voc_p2_243f.wav` | `830` | `0.265` | `0.14` / `0.29` / `0.56` |
-| `kurt_vocal_clean_192f.wav` | `486` | `0.714` | `0.04` / `0.07` / `0.19` |
+| `song_b_voc_m5_verse_243f.wav` | `786` | `0.782` | `0.01` / `0.03` / `0.10` |
+| `song_b_voc_m5_chorus_243f.wav` | `853` | `0.728` | `0.03` / `0.07` / `0.17` |
+| `song_b_voc_m5_bridge_243f.wav` | `822` | `0.713` | `0.01` / `0.04` / `0.24` |
+| `song_e_voc_m6_243f.wav` | `925` | `0.293` | `0.13` / `0.27` / `0.53` |
+| `song_f_voc_p2_243f.wav` | `830` | `0.265` | `0.14` / `0.29` / `0.56` |
+| `target_b_vocal_clean_192f.wav` | `486` | `0.714` | `0.04` / `0.07` / `0.19` |
 | `c1_verse_m5_d26_voc.wav` | `793` | `0.253` | `0.14` / `0.27` / `0.46` |
 | `c2_verse_m5_d32_voc.wav` | `816` | `0.075` | `0.26` / `0.37` / `0.51` |
 | `c3_chorus_m5_d30_voc.wav` | `819` | `0.242` | `0.15` / `0.27` / `0.49` |
@@ -166,14 +166,14 @@ The same figure for each source vocal before the gate's pitch shift, cut from th
 
 | Source vocal | Active frames | Share with a pitch | `min_cmndf` quartiles |
 | :--- | :---: | :---: | :---: |
-| `justaflicker`, verse window | `788` | `0.782` | `0.02` / `0.03` / `0.08` |
-| `justaflicker`, chorus window | `880` | `0.769` | `0.02` / `0.04` / `0.14` |
-| `justaflicker`, bridge window | `837` | `0.717` | `0.01` / `0.02` / `0.26` |
-| `thatsnotakite`, `c8` window | `926` | `0.313` | `0.12` / `0.25` / `0.51` |
-| `inthefridge`, `c9` window | `839` | `0.243` | `0.15` / `0.28` / `0.57` |
+| `indie_song_b`, verse window | `788` | `0.782` | `0.02` / `0.03` / `0.08` |
+| `indie_song_b`, chorus window | `880` | `0.769` | `0.02` / `0.04` / `0.14` |
+| `indie_song_b`, bridge window | `837` | `0.717` | `0.01` / `0.02` / `0.26` |
+| `alt_song_e`, `c8` window | `926` | `0.313` | `0.12` / `0.25` / `0.51` |
+| `gfunk_song_f`, `c9` window | `839` | `0.243` | `0.15` / `0.28` / `0.57` |
 
-1. **The output vocal stems are far less periodic than the voice they imitate.** The reference recording and the three `justaflicker` targets have a pitch in most of their active frames; the output vocal stems have one in a minority. Section 11 shows the stems carry some accompaniment, and that it is too quiet to account for this. The scaffold keeps nearly every frame through the second separator (earlier record, section 6) and through the audio VAE followed by the gate's separator (`controls.audiovae_roundtrip` in the gate's report), so neither the separation nor the VAE does this.
-2. **The `thatsnotakite` and `inthefridge` targets are themselves mostly unpitched.** They read like the renders, not like the `justaflicker` targets, and their source vocals read the same before the pitch shift, so the shift is not the cause. That leaves the scoring of `c8` and `c9` with few target frames to stand on. Whether those vocals are layered, harmonized or processed is a listening question; a pitch tracker that follows one voice will not score them as they are.
+1. **The output vocal stems are far less periodic than the voice they imitate.** The reference recording and the three `indie_song_b` targets have a pitch in most of their active frames; the output vocal stems have one in a minority. Section 11 shows the stems carry some accompaniment, and that it is too quiet to account for this. The scaffold keeps nearly every frame through the second separator (earlier record, section 6) and through the audio VAE followed by the gate's separator (`controls.audiovae_roundtrip` in the gate's report), so neither the separation nor the VAE does this.
+2. **The `alt_song_e` and `gfunk_song_f` targets are themselves mostly unpitched.** They read like the renders, not like the `indie_song_b` targets, and their source vocals read the same before the pitch shift, so the shift is not the cause. That leaves the scoring of `c8` and `c9` with few target frames to stand on. Whether those vocals are layered, harmonized or processed is a listening question; a pitch tracker that follows one voice will not score them as they are.
 
 ## 7. Stem levels
 
@@ -190,17 +190,17 @@ The same figure for each source vocal before the gate's pitch shift, cut from th
 | `c7_bridge_peak_m5_d30` | `-0.53` | `-10.89` | `-0.47` | `-31.34` | `-40.54` | `-18.33` | `-32.29` | `-86.46` |
 | `c8_kite_chorus_d30` | `-0.25` | `-14.59` | `-0.00` | `-98.57` | `-97.39` | `-100.07` | `-104.14` | `-91.66` |
 | `c9_fridge_chorus_d30` | `-0.44` | `-10.48` | `-0.50` | `-82.55` | `-14.90` | `-12.15` | `-102.27` | `-47.26` |
-| scaffold `flicker_m5_verse_cal_243f.wav` | | | `-0.51` | `-20.02` | `-10.48` | `-94.39` | `-99.94` | `-92.03` |
-| scaffold `flicker_m5_chorus_cal_243f.wav` | | | `-0.38` | `-23.18` | `-13.17` | `-18.47` | `-97.79` | `-95.49` |
-| scaffold `flicker_m5_bridge_cal_243f.wav` | | | `-0.38` | `-20.81` | `-12.40` | `-21.17` | `-97.89` | `-96.33` |
-| scaffold `kite_m6_voc_bass_cal_243f.wav` | | | `-0.31` | `-100.93` | `-11.68` | `-100.76` | `-103.99` | `-98.70` |
-| scaffold `fridge_p2_voc_bass_cal_243f.wav` | | | `-0.31` | `-100.30` | `-11.68` | `-100.07` | `-104.52` | `-100.07` |
+| scaffold `song_b_m5_verse_cal_243f.wav` | | | `-0.51` | `-20.02` | `-10.48` | `-94.39` | `-99.94` | `-92.03` |
+| scaffold `song_b_m5_chorus_cal_243f.wav` | | | `-0.38` | `-23.18` | `-13.17` | `-18.47` | `-97.79` | `-95.49` |
+| scaffold `song_b_m5_bridge_cal_243f.wav` | | | `-0.38` | `-20.81` | `-12.40` | `-21.17` | `-97.89` | `-96.33` |
+| scaffold `song_e_m6_voc_bass_cal_243f.wav` | | | `-0.31` | `-100.93` | `-11.68` | `-100.76` | `-103.99` | `-98.70` |
+| scaffold `song_f_p2_voc_bass_cal_243f.wav` | | | `-0.31` | `-100.30` | `-11.68` | `-100.07` | `-104.52` | `-100.07` |
 
 By level only, not by ear:
 
 1. **Both separators put nearly the whole render in the vocal stem.** Each vocal stem is within a decibel of the mix, and taking the gate stem out leaves a residue well under it.
 2. **The `six` bass stem is close to empty in five arms and well below its scaffold's in three more.** That is not the bass leaving the render. Section 11 finds low-band sound in the vocal rests of every arm, and `six` files it under vocals; in `c8` all of it.
-3. **Over the whole clip the guitar stem of each `justaflicker` render is near its scaffold's level, and it is empty in `c8` and `c9`, whose scaffolds have none.** In the vocal rests it is a different picture (section 11).
+3. **Over the whole clip the guitar stem of each `indie_song_b` render is near its scaffold's level, and it is empty in `c8` and `c9`, whose scaffolds have none.** In the vocal rests it is a different picture (section 11).
 4. **`other` holds something the scaffold does not have in several arms, most in `c6` and `c9`.**
 
 These are two separators trained on recorded music reading generated audio. Whether a guitar or a bass can be heard is a listening question.
@@ -225,7 +225,7 @@ The verse arms lose the same passages, which is section 5 seen in time. What to 
 
 ## 9. The gate's timbre figure against controls
 
-`ltas`: the cosine of two long-term mel spectra, here each file against `kurt_vocal_clean_192f.wav`, computed as the gate computes `ltas_cos_kurt_unplugged`. The "Render mix" column equals the gate's report in all nine arms. The reference's first half against its second reads `0.804`.
+`ltas`: the cosine of two long-term mel spectra, here each file against `target_b_vocal_clean_192f.wav`, computed as the gate computes `ltas_cos_target_b`. The "Render mix" column equals the gate's report in all nine arms. The reference's first half against its second reads `0.804`.
 
 | Arm | Its scaffold | Render mix (the gate's figure) | Its target vocal | Gate stem | Gate stem minus target vocal |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -267,11 +267,11 @@ The other session, listening, hears chords under the voice in `c3` and a bass ri
 
 | Clip | Rest frames | Rests against sung, dB | Rests' sound under `150 Hz` / `150`–`1000 Hz` / above, dB | In the rests, against the clip: gate stem | `six` vocals | `six` bass | `six` guitar | `six` other |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| scaffold `flicker_m5_verse_cal_243f.wav` | `141` | `-9.8` | `-0.5` / `-9.5` / `-26.0` |  | `-19.1` | `-0.6` | `-11.3` | `-99.5` |
-| scaffold `flicker_m5_chorus_cal_243f.wav` | `27` | `-8.3` | `-0.8` / `-7.9` / `-17.8` |  | `-18.3` | `-1.0` | `-16.2` | `-9.9` |
-| scaffold `flicker_m5_bridge_cal_243f.wav` | `18` | `-10.1` | `-1.0` / `-7.0` / `-21.7` |  | `-18.1` | `-1.2` | `-13.6` | `-9.2` |
-| scaffold `kite_m6_voc_bass_cal_243f.wav` | `35` | `-7.5` | `-0.1` / `-17.1` / `-28.0` |  | `-24.0` | `-0.0` | `-106.5` | `-104.4` |
-| scaffold `fridge_p2_voc_bass_cal_243f.wav` | `30` | `-10.8` | `-0.3` / `-13.3` / `-19.4` |  | `-18.2` | `-0.1` | `-102.9` | `-103.1` |
+| scaffold `song_b_m5_verse_cal_243f.wav` | `141` | `-9.8` | `-0.5` / `-9.5` / `-26.0` |  | `-19.1` | `-0.6` | `-11.3` | `-99.5` |
+| scaffold `song_b_m5_chorus_cal_243f.wav` | `27` | `-8.3` | `-0.8` / `-7.9` / `-17.8` |  | `-18.3` | `-1.0` | `-16.2` | `-9.9` |
+| scaffold `song_b_m5_bridge_cal_243f.wav` | `18` | `-10.1` | `-1.0` / `-7.0` / `-21.7` |  | `-18.1` | `-1.2` | `-13.6` | `-9.2` |
+| scaffold `song_e_m6_voc_bass_cal_243f.wav` | `35` | `-7.5` | `-0.1` / `-17.1` / `-28.0` |  | `-24.0` | `-0.0` | `-106.5` | `-104.4` |
+| scaffold `song_f_p2_voc_bass_cal_243f.wav` | `30` | `-10.8` | `-0.3` / `-13.3` / `-19.4` |  | `-18.2` | `-0.1` | `-102.9` | `-103.1` |
 | `c1_verse_m5_d26` | `140` | `-10.3` | `-3.1` / `-3.2` / `-14.5` | `-14.1` | `-3.2` | `-76.8` | `-8.0` | `-48.7` |
 | `c2_verse_m5_d32` | `140` | `-9.6` | `-7.0` / `-1.7` / `-9.4` | `-11.2` | `-9.2` | `-55.2` | `-3.4` | `-21.5` |
 | `c3_chorus_m5_d30` | `27` | `-6.8` | `-7.3` / `-1.7` / `-8.6` | `-20.3` | `-8.3` | `-87.6` | `-27.5` | `-8.2` |
@@ -283,7 +283,7 @@ The other session, listening, hears chords under the voice in `c3` and a bass ri
 | `c9_fridge_chorus_d30` | `30` | `-8.5` | `-2.3` / `-4.2` / `-14.9` | `-20.2` | `-8.9` | `-2.0` | `-92.3` | `-16.1` |
 
 1. **Every render sounds through the vocal rests, at about the level its scaffold does.**
-2. **The scaffolds' rests are bass; the renders' rests are not only bass.** In the scaffolds nearly all of the rests' sound is under `150 Hz` and `six` files it under bass. In the `justaflicker` renders much of it sits between `150` and `1000 Hz`, and `six` files a good part of that under guitar or other. So where the voice rests, these renders hold more mid-range sound than their scaffold did, most in the verse arms at `0.30` and `0.32`.
+2. **The scaffolds' rests are bass; the renders' rests are not only bass.** In the scaffolds nearly all of the rests' sound is under `150 Hz` and `six` files it under bass. In the `indie_song_b` renders much of it sits between `150` and `1000 Hz`, and `six` files a good part of that under guitar or other. So where the voice rests, these renders hold more mid-range sound than their scaffold did, most in the verse arms at `0.30` and `0.32`.
 3. **Both separators leave some of it in the vocal stem.** The gate stem carries the rests' sound at the levels in its column, least in `c3` and `c9`, most in `c6` and `c8`. `six` calls all of `c8`'s rests vocal, though they are almost entirely under `150 Hz`.
 
 The share of each clip's sound under `150 Hz`, over all frames, in dB against the clip:
@@ -306,11 +306,11 @@ The share of each clip's sound under `150 Hz`, over all frames, in dB against th
 
 | Clip scored against its target | Scored frames as is | High-passed at `150 Hz` | Target voiced |
 | :--- | :---: | :---: | :---: |
-| scaffold `flicker_m5_verse_cal_243f.wav`, unseparated | `414` | `535` | `627` |
-| scaffold `flicker_m5_chorus_cal_243f.wav`, unseparated | `342` | `442` | `659` |
-| scaffold `flicker_m5_bridge_cal_243f.wav`, unseparated | `450` | `569` | `634` |
-| scaffold `kite_m6_voc_bass_cal_243f.wav`, unseparated | `142` | `266` | `283` |
-| scaffold `fridge_p2_voc_bass_cal_243f.wav`, unseparated | `154` | `201` | `226` |
+| scaffold `song_b_m5_verse_cal_243f.wav`, unseparated | `414` | `535` | `627` |
+| scaffold `song_b_m5_chorus_cal_243f.wav`, unseparated | `342` | `442` | `659` |
+| scaffold `song_b_m5_bridge_cal_243f.wav`, unseparated | `450` | `569` | `634` |
+| scaffold `song_e_m6_voc_bass_cal_243f.wav`, unseparated | `142` | `266` | `283` |
+| scaffold `song_f_p2_voc_bass_cal_243f.wav`, unseparated | `154` | `201` | `226` |
 | `c1_verse_m5_d26`, gate stem | `193` | `164` | `627` |
 | `c2_verse_m5_d32`, gate stem | `56` | `56` | `627` |
 | `c3_chorus_m5_d30`, gate stem | `192` | `142` | `657` |
@@ -323,7 +323,7 @@ The share of each clip's sound under `150 Hz`, over all frames, in dB against th
 
 5. **Taking the low band out restores the scaffolds and does nothing for the renders.** With its bass in, an unseparated scaffold loses a good part of its frames, and the filter brings many of them back (`check_rests_and_highpass_find_a_bass_left_in_the_stem` holds the same on a synthetic voice). No render stem gains more than a frame; most lose some, as a clean vocal does under the same filter. The pitch is lost above `150 Hz`.
 
-**How loud a bed must be.** `under`: the `justaflicker` verse vocal before the pitch shift, with the same song's `harmonic.wav` mixed under it.
+**How loud a bed must be.** `under`: the `indie_song_b` verse vocal before the pitch shift, with the same song's `harmonic.wav` mixed under it.
 
 | Bed level against the voice | `-20 dB` | `-15 dB` | `-10 dB` | `-5 dB` | `+0 dB` |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -350,7 +350,7 @@ The side session noted that the renders carry more of their energy between `1` a
 | `c9_fridge_chorus_d30` | `-2.6` | `-2.6` | `-4.7` | `-4.8` | `-2.1` |
 
 1. **Separation does not change this figure.** A scaffold's vocal through `six` reads the same as the target vocal it was built from.
-2. **In every `justaflicker` arm the rendered vocal is several decibels brighter than its target, toward the reference.** The two separators agree to within a few tenths.
+2. **In every `indie_song_b` arm the rendered vocal is several decibels brighter than its target, toward the reference.** The two separators agree to within a few tenths.
 3. **More so at higher `denoise`.** Across the verse arms that share a prompt, the shift grows from `c1` to the two `0.30` seeds, which read the same, to `c2`.
 4. **`c8` and `c9` start about as bright as the reference and end within about a decibel of it.**
 
@@ -358,14 +358,14 @@ Measured on the stems and only where the target sings, this figure is about the 
 
 ## 13. The reference's register against each window's
 
-The side session proposed giving each window an `<Audio 1>` reference in its own register, on the premise that the one reference used everywhere sits below the choruses. Every graph loads the same `kurt_vocal_clean_192f.wav`. `periodic` gives the quartiles of the pitch YIN finds in it and in each `justaflicker` target, in Hz:
+The side session proposed giving each window an `<Audio 1>` reference in its own register, on the premise that the one reference used everywhere sits below the choruses. Every graph loads the same `target_b_vocal_clean_192f.wav`. `periodic` gives the quartiles of the pitch YIN finds in it and in each `indie_song_b` target, in Hz:
 
 | File | Lower quartile | Median | Upper quartile |
 | :--- | :---: | :---: | :---: |
-| `kurt_vocal_clean_192f.wav` (the reference) | `206.7` | `238.0` | `273.5` |
-| `flicker_voc_m5_verse_243f.wav` | `154.7` | `174.6` | `196.1` |
-| `flicker_voc_m5_chorus_243f.wav` | `194.3` | `229.7` | `293.5` |
-| `flicker_voc_m5_bridge_243f.wav` | `232.2` | `261.9` | `293.5` |
+| `target_b_vocal_clean_192f.wav` (the reference) | `206.7` | `238.0` | `273.5` |
+| `song_b_voc_m5_verse_243f.wav` | `154.7` | `174.6` | `196.1` |
+| `song_b_voc_m5_chorus_243f.wav` | `194.3` | `229.7` | `293.5` |
+| `song_b_voc_m5_bridge_243f.wav` | `232.2` | `261.9` | `293.5` |
 
 The scored share of the lowest and highest quarter of each target's notes (section 5), the coverage and the signed pitch error on the scored frames (section 1's scoring, positive when the output is sharp):
 
@@ -392,21 +392,21 @@ So the reference's register is a candidate cause for the verse's lost low notes,
 ```bash
 V="$H3_OUTPUT_DIR/Video/pure_h3_cover_song_2026-11-27"; S="$V/vocal_stems"; I="$H3_INPUT_DIR/music_cover_stems"
 X=<scratch folder>   # sepaudio stems "$V/<arm>_00001-audio.mp4" -r six -o "$X", run in the sepaudio checkout's own environment
-"$PY" bench/pitch_lock_metrics.py "$S/c1_verse_m5_d26_voc.wav" "$I/flicker_voc_m5_verse_243f.wav"      # section 1
-"$PY" bench/pitch_lock_coverage.py frames "$S/c1_verse_m5_d26_voc.wav" "$I/flicker_voc_m5_verse_243f.wav"  # sections 2, 4, 5, 8
-"$PY" bench/pitch_lock_coverage.py agree "$S/c1_verse_m5_d26_voc.wav" "$X/c1_verse_m5_d26_00001-audio/vocals.wav" "$I/flicker_voc_m5_verse_243f.wav"  # section 3
-"$PY" bench/pitch_lock_coverage.py agree "$S/c1_verse_m5_d26_voc.wav" "$V/c1_verse_m5_d26_00001-audio.mp4" "$I/flicker_voc_m5_verse_243f.wav"  # section 3, the mix
-"$PY" bench/pitch_lock_coverage.py periodic "$I/kurt_vocal_clean_192f.wav" "$I/kite_voc_m6_243f.wav" "$S/c1_verse_m5_d26_voc.wav"  # section 6
-ffmpeg -ss 63.625 -t 10.125 -i "$I/thatsnotakite/vocals.wav" "$X/kite_chorus_src_voc.wav"   # section 6, a source window; inthefridge starts at 60.500
+"$PY" bench/pitch_lock_metrics.py "$S/c1_verse_m5_d26_voc.wav" "$I/song_b_voc_m5_verse_243f.wav"      # section 1
+"$PY" bench/pitch_lock_coverage.py frames "$S/c1_verse_m5_d26_voc.wav" "$I/song_b_voc_m5_verse_243f.wav"  # sections 2, 4, 5, 8
+"$PY" bench/pitch_lock_coverage.py agree "$S/c1_verse_m5_d26_voc.wav" "$X/c1_verse_m5_d26_00001-audio/vocals.wav" "$I/song_b_voc_m5_verse_243f.wav"  # section 3
+"$PY" bench/pitch_lock_coverage.py agree "$S/c1_verse_m5_d26_voc.wav" "$V/c1_verse_m5_d26_00001-audio.mp4" "$I/song_b_voc_m5_verse_243f.wav"  # section 3, the mix
+"$PY" bench/pitch_lock_coverage.py periodic "$I/target_b_vocal_clean_192f.wav" "$I/song_e_voc_m6_243f.wav" "$S/c1_verse_m5_d26_voc.wav"  # section 6
+ffmpeg -ss 63.625 -t 10.125 -i "$I/alt_song_e/vocals.wav" "$X/song_e_chorus_src_voc.wav"   # section 6, a source window; gfunk_song_f starts at 60.500
 "$PY" bench/pitch_lock_coverage.py levels "$V/c1_verse_m5_d26_00001-audio.mp4" "$S/c1_verse_m5_d26_voc.wav" "$X/c1_verse_m5_d26_00001-audio/"{vocals,guitar,bass,other,piano,drums}.wav  # section 7
-"$PY" bench/pitch_lock_coverage.py ltas "$I/kurt_vocal_clean_192f.wav" "$I/flicker_m5_verse_cal_243f.wav" "$I/flicker_voc_m5_verse_243f.wav" "$V/c1_verse_m5_d26_00001-audio.mp4" "$S/c1_verse_m5_d26_voc.wav"  # section 9
-"$PY" bench/pitch_lock_coverage.py rests "$I/flicker_voc_m5_verse_243f.wav" "$V/c1_verse_m5_d26_00001-audio.mp4" "$S/c1_verse_m5_d26_voc.wav" "$X/c1_verse_m5_d26_00001-audio/"{vocals,bass,guitar,other}.wav  # section 11
-"$PY" bench/pitch_lock_coverage.py frames --highpass 150 "$S/c1_verse_m5_d26_voc.wav" "$I/flicker_voc_m5_verse_243f.wav"  # section 11
-"$PY" bench/pitch_lock_coverage.py under "$X/flicker_verse_src_voc.wav" "$X/flicker_verse_src_bed.wav"  # section 11; both cut at 10.500 as below, from vocals.wav and harmonic.wav
-"$PY" bench/pitch_lock_coverage.py rests "$I/flicker_voc_m5_verse_243f.wav" "$S/c1_verse_m5_d26_voc.wav"  # section 12, the stem as the clip
+"$PY" bench/pitch_lock_coverage.py ltas "$I/target_b_vocal_clean_192f.wav" "$I/song_b_m5_verse_cal_243f.wav" "$I/song_b_voc_m5_verse_243f.wav" "$V/c1_verse_m5_d26_00001-audio.mp4" "$S/c1_verse_m5_d26_voc.wav"  # section 9
+"$PY" bench/pitch_lock_coverage.py rests "$I/song_b_voc_m5_verse_243f.wav" "$V/c1_verse_m5_d26_00001-audio.mp4" "$S/c1_verse_m5_d26_voc.wav" "$X/c1_verse_m5_d26_00001-audio/"{vocals,bass,guitar,other}.wav  # section 11
+"$PY" bench/pitch_lock_coverage.py frames --highpass 150 "$S/c1_verse_m5_d26_voc.wav" "$I/song_b_voc_m5_verse_243f.wav"  # section 11
+"$PY" bench/pitch_lock_coverage.py under "$X/song_b_verse_src_voc.wav" "$X/song_b_verse_src_bed.wav"  # section 11; both cut at 10.500 as below, from vocals.wav and harmonic.wav
+"$PY" bench/pitch_lock_coverage.py rests "$I/song_b_voc_m5_verse_243f.wav" "$S/c1_verse_m5_d26_voc.wav"  # section 12, the stem as the clip
 ```
 
-The `justaflicker` source windows start at `10.500`, `42.200` and `103.000` for the verse, chorus and bridge.
+The `indie_song_b` source windows start at `10.500`, `42.200` and `103.000` for the verse, chorus and bridge.
 
 ## 15. Limits
 
@@ -422,4 +422,4 @@ The `justaflicker` source windows start at `10.500`, `42.200` and `103.000` for 
 
 - The 4-window song.
 - The other two songs, beyond showing that their targets cannot carry this scoring.
-- The choice of transposition by median error (earlier record, section 1, item 3). Every `justaflicker` arm here is scored at no transposition, so it did not arise.
+- The choice of transposition by median error (earlier record, section 1, item 3). Every `indie_song_b` arm here is scored at no transposition, so it did not arise.

@@ -1,18 +1,18 @@
 # 2026-11-27 — 2-Pass Audio SDEdit Music-Cover Audit: Rhythm/Texture Win, Musical Pitch Failure
 
 **Verdict: MIXED / FAILED MUSICAL PITCH BAR (Corrected `2026-11-27` after owner ear-audit + pitch-chroma verification).**
-While **2-Pass Audio SDEdit** (`MiniMaxH3FreezeAudio` Pass 1 → `MiniMaxH3AudioRefineMask(video_mask=0.0, audio_mask=1.0)` + undistilled Base `ref2va` 16-step `euler/simple` at `denoise = 0.45–0.52`) beat `cond_audio` + `MiniMaxH3AudioRefRouter` on onset alignment (`onset_lag_x = 0..1`) and acoustic timbre (`ltas_cos_unplugged_b = 0.918–0.940`), **all 4 AI-song covers and the `s1`–`s3` shootout arms failed musical pitch/key fidelity** (`ai1` `chroma_sameKey_x = 0.129` / `+4 st` drift, `ai2` `0.099` / `+4 st`, `ai3` `0.188` / `+5 st`, `ai4` `-0.087` off-key; `s1` `0.113`, `s2` `0.086`, `s3` `0.064`).
+While **2-Pass Audio SDEdit** (`MiniMaxH3FreezeAudio` Pass 1 → `MiniMaxH3AudioRefineMask(video_mask=0.0, audio_mask=1.0)` + undistilled Base `ref2va` 16-step `euler/simple` at `denoise = 0.45–0.52`) beat `cond_audio` + `MiniMaxH3AudioRefRouter` on onset alignment (`onset_lag_x = 0..1`) and acoustic timbre (`ltas_cos_acoustic_b = 0.918–0.940`), **all 4 AI-song covers and the `s1`–`s3` shootout arms failed musical pitch/key fidelity** (`ai1` `chroma_sameKey_x = 0.129` / `+4 st` drift, `ai2` `0.099` / `+4 st`, `ai3` `0.188` / `+5 st`, `ai4` `-0.087` off-key; `s1` `0.113`, `s2` `0.086`, `s3` `0.064`).
 
 **Three verified root causes (not yet isolated in this run):**
-1. **`<Audio 1>` Drop-C# chord-drone pull:** `unplugged_b_solo_vocal_243f.wav` (*"All Apologies"*) rings a `C# (0.81) + G# (0.49)` drone across all steps, pulling `whatevercomes.wav` (`F#/G`) sharp (`cos_vs_ref_kurt = 0.632 → 0.757`) and pulling `violet.mp3` (`A = 0.71`) one semitone flat onto `G# (0.68)`.
+1. **`<Audio 1>` Drop-C# chord-drone pull:** `acoustic_b_solo_vocal_243f.wav` rings a `C# (0.81) + G# (0.49)` drone across all steps, pulling `ballad_song_a.wav` (`F#/G`) sharp (`cos_vs_ref_b = 0.632 → 0.757`) and pulling `electro_song_d.mp3` (`A = 0.71`) one semitone flat onto `G# (0.68)`.
 2. **Unseparated pop drums/synths & octave mismatch in `x_0[audio]`:** Raw/HPSS mixes in a female octave forced `denoise = 0.45–0.52` (`σ_a0 = 0.71–0.77`) without isolating a clean male-octave vocal stem (`MelBand-RoFormer` + clean octave shift).
-3. **`[Shot 1]` speaker misattribution (`00:00–00:03`):** Freezing a full pop mix onto the multi-person `unplugged_b_stage.png` without `MiniMaxH3QueryRouter` or solo-performer framing caused the background guitarist in the grey T-shirt to sing `[Shot 1]` while Kurt's mouth stayed closed until `00:04`.
+3. **`[Shot 1]` speaker misattribution (`00:00–00:03`):** Freezing a full pop mix onto the multi-person `acoustic_b_stage.png` without `MiniMaxH3QueryRouter` or solo-performer framing caused the background guitarist in the grey T-shirt to sing `[Shot 1]` while Target Subject B's mouth stayed closed until `00:04`.
 
 ---
 
 ## 1. Root Cause Found via Chroma Audit & Upstream `sglang` Verification
 
-1. **Pretraining confounder caught on `fun.mp4`:** Octave-invariant pitch-chroma (`chroma_sameKey`) revealed that *"Girls Just Want to Have Fun"* was famous enough that even `u0_ceiling` (zero `fun.mp4` audio) scored `chroma_sameKey = +0.167` from lyrics alone, masking that `MiniMaxH3AudioRefRouter(split_block=20..24)` collapsed melody lock on the zero-memorization Blues-covers-Disco pair (`b2` `+0.462` → router `+0.040..+0.083`).
+1. **Pretraining confounder caught on `pop_source.mp4`:** Octave-invariant pitch-chroma (`chroma_sameKey`) revealed that the 1980s commercial pop track was famous enough in pretraining that even `u0_ceiling` (zero source-track audio) scored `chroma_sameKey = +0.167` from lyrics alone, masking that `MiniMaxH3AudioRefRouter(split_block=20..24)` collapsed melody lock on the zero-memorization Blues-covers-Disco pair (`b2` `+0.462` → router `+0.040..+0.083`).
 2. **Upstream `sglang` explanation (`coderef/sglang` at `db8c562023`, `docs/wiki/core/h3_audio_freeze.md`):** Upstream `sglang` has **no `cond_audio` / guide-audio path** (`task_profiles.py` exposes only `t2va`, `fl2va`, `ref2va` with `ref_audio` at `t < 0` and target `audio` at `t >= 0`). `MiniMaxH3AddGuide(audio=...)` is a ComfyUI-only extension never trained by MiniMax.
 3. **Exact Audio SDEdit carry math (`comfy/model_base.py:2238-2254`, `comfy/ldm/minimax/model.py:678-684`, `comfy/samplers.py:638-642`):**
    - Setting `audio_mask < 1.0` on `MiniMaxH3FreezeAudio` mixes `(1 - audio_mask)` of raw Song X back into the final step (`comfy/samplers.py:642`).
@@ -43,16 +43,16 @@ While **2-Pass Audio SDEdit** (`MiniMaxH3FreezeAudio` Pass 1 → `MiniMaxH3Audio
 
 ---
 
-## 3. Real-World Zero-Memorization Validation: 3 User AI-Generated Songs Covered by MTV Unplugged
+## 3. Real-World Zero-Memorization Validation: 3 AI-Generated Songs Covered in 4:3 Live Acoustic Style
 
-- **Harness:** [`archive/bench/ai_song_sdedit_covers.py`](../../archive/bench/ai_song_sdedit_covers.py) · `1024x768` (exact 4:3 MTV Unplugged), `seed = 910427311`, `<Audio 1>` (`unplugged_compressed.mp4` `24.0–34.125 s`, Drop-C# `C#/G#` drone), `<Picture 1,2>` stills · outputs under `$H3_OUTPUT_DIR/Video/ai_song_sdedit_covers_2026-11-27/` · report [`data/music_cover_gate/ai_song_sdedit_triage_report.json`](../../data/music_cover_gate/ai_song_sdedit_triage_report.json).
+- **Harness:** [`archive/bench/ai_song_sdedit_covers.py`](../../archive/bench/ai_song_sdedit_covers.py) · `1024x768` (exact 4:3 live acoustic framing), `seed = 910427311`, `<Audio 1>` (`acoustic_session_b.mp4` `24.0–34.125 s`, Drop-C# `C#/G#` drone), `<Picture 1,2>` stills · outputs under `$H3_OUTPUT_DIR/Video/ai_song_sdedit_covers_2026-11-27/` · report [`data/music_cover_gate/ai_song_sdedit_triage_report.json`](../../data/music_cover_gate/ai_song_sdedit_triage_report.json).
 
 | Arm | Source AI Song (Zero Memorization) | Len | Pass-2 `denoise` | Wall (s) | `med F0` (Hz) | `chroma_sameKey` (`tr_st`) | `onset_x` (lag) | `ltas_cos B` | Native Audit |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| `ai1_whatevercomes_d45` | `whatevercomes.wav` (lush female ballad, raw) | `243f` (`10.1 s`) | `0.45` (`σ_a0=0.710`) | 455.5 | 207.6 | **0.129 (`+4 st`)** | 0.257 (`0`) | 0.918 | Acoustic Kurt timbre & onset timing, **but pitch drifts sharp/off-key, pop drums/pads bleed through, and grey-shirt guitarist sings `[Shot 1]` (`00:00–00:03`)**. |
-| `ai2_whatevercomes_d52` | `whatevercomes.wav` (lush female ballad, raw) | `243f` (`10.1 s`) | `0.52` (`σ_a0=0.766`) | 312.5\* | 206.4 | **0.099 (`+4 st`)** | 0.272 (`0`) | 0.938 | Cleaner unplugged texture, **but pitch still off-key (`+4 st` drift, flattens melody on line 2), subtle drum trace, and grey-shirt guitarist sings `[Shot 1]`**. |
-| `ai3_idontwannacry_harm_d45` | `idontwannacry.wav` (fast female pop-punk, HPSS) | `192f` (`8.0 s`) | `0.45` (`σ_a0=0.710`) | 352.8 | 122.7 | **0.188 (`+5 st`)** | 0.382 (`+1`) | 0.922 | Tight rhythmic hits & grunge strumming, **but vocals sit off-key (`+5 st` drift) and grey-shirt guitarist sings `[Shot 1]`**. |
-| `ai4_violet_v1_harm_d45` | `violet.mp3` (electro-indie verse 1, HPSS) | `192f` (`8.0 s`) | `0.45` (`σ_a0=0.710`) | 347.1 | 204.1 | **-0.087 (`+1 st`)** | 0.267 (`0`) | 0.940 | Unplugged texture, **but severely out-of-tune (`G#` Kurt drone clashes `1 st` against `A` song tonic) and grey-shirt guitarist sings `[Shot 1]`**. |
+| `ai1_song_a_d45` | `ballad_song_a.wav` (lush female ballad, raw) | `243f` (`10.1 s`) | `0.45` (`σ_a0=0.710`) | 455.5 | 207.6 | **0.129 (`+4 st`)** | 0.257 (`0`) | 0.918 | Acoustic Target B timbre & onset timing, **but pitch drifts sharp/off-key, pop drums/pads bleed through, and grey-shirt guitarist sings `[Shot 1]` (`00:00–00:03`)**. |
+| `ai2_song_a_d52` | `ballad_song_a.wav` (lush female ballad, raw) | `243f` (`10.1 s`) | `0.52` (`σ_a0=0.766`) | 312.5\* | 206.4 | **0.099 (`+4 st`)** | 0.272 (`0`) | 0.938 | Cleaner acoustic texture, **but pitch still off-key (`+4 st` drift, flattens melody on line 2), subtle drum trace, and grey-shirt guitarist sings `[Shot 1]`**. |
+| `ai3_song_c_harm_d45` | `poppunk_song_c.wav` (fast female pop-punk, HPSS) | `192f` (`8.0 s`) | `0.45` (`σ_a0=0.710`) | 352.8 | 122.7 | **0.188 (`+5 st`)** | 0.382 (`+1`) | 0.922 | Tight rhythmic hits & acoustic strumming, **but vocals sit off-key (`+5 st` drift) and grey-shirt guitarist sings `[Shot 1]`**. |
+| `ai4_song_d_v1_harm_d45` | `electro_song_d.mp3` (electro-indie verse 1, HPSS) | `192f` (`8.0 s`) | `0.45` (`σ_a0=0.710`) | 347.1 | 204.1 | **-0.087 (`+1 st`)** | 0.267 (`0`) | 0.940 | Acoustic texture, **but severely out-of-tune (`G#` drone clashes `1 st` against `A` song tonic) and grey-shirt guitarist sings `[Shot 1]`**. |
 
 \*Pass 1 cached by ComfyUI from `ai1`.
 
@@ -64,4 +64,4 @@ While **2-Pass Audio SDEdit** (`MiniMaxH3FreezeAudio` Pass 1 → `MiniMaxH3Audio
 2. Isolate and test the three suspected pitch/attribution confounders on `:8188`:
    - Strip `<Audio 1>`'s `C#/G#` guitar drone via `MelBandRoformer_fp16.safetensors` (and test minimal `±st` capo key-matching when full vocal+guitar `<Audio 1>` is kept),
    - Feed Song X as a clean octave-matched `MelBand-RoFormer` vocal stem (+ optional quiet in-key harmonic chord root bed),
-   - Fix `[Shot 1]` speaker misattribution with solo-Kurt `<Picture>` framing + `MiniMaxH3QueryRouter`, and test `MiniMaxH3EditGuider(streams="audio_only")` on Pass 2.
+   - Fix `[Shot 1]` speaker misattribution with solo Target-B `<Picture>` framing + `MiniMaxH3QueryRouter`, and test `MiniMaxH3EditGuider(streams="audio_only")` on Pass 2.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare solo-Kurt visual anchors and MelBand-RoFormer + RubberBand stems for the pitch-lock cover gate.
+"""Prepare solo-Target B visual anchors and MelBand-RoFormer + RubberBand stems for the pitch-lock cover gate.
 
 Outputs:
   - `$H3_INPUT_DIR/music_cover_pitch_lock/*.png` & `*.wav` (exact 192f = 256,000 samples @ 32 kHz stereo)
@@ -326,23 +326,23 @@ def main() -> int:
     data_dir = REPO / "data" / "music_cover_pitch_lock"
     data_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Solo Kurt stills (clean 4:3 edge-to-edge without pillarbox bars or foreground competing vocalist)
-    src_vid = inp / "unplugged_compressed.mp4"
+    # 1. Solo Target B stills (clean 4:3 edge-to-edge without pillarbox bars or foreground competing vocalist)
+    src_vid = inp / "acoustic_session_b.mp4"
     subprocess.run(
-        ["ffmpeg", "-y", "-v", "error", "-ss", "72.0", "-i", str(src_vid), "-frames:v", "1", "-vf", "crop=1380:1035:270:22,scale=1440:1080:flags=lanczos", str(dest_inp / "kurt_closeup.png")],
+        ["ffmpeg", "-y", "-v", "error", "-ss", "72.0", "-i", str(src_vid), "-frames:v", "1", "-vf", "crop=1380:1035:270:22,scale=1440:1080:flags=lanczos", str(dest_inp / "target_b_closeup.png")],
         check=True,
     )
     subprocess.run(
-        ["ffmpeg", "-y", "-v", "error", "-ss", "195.0", "-i", str(src_vid), "-frames:v", "1", "-vf", "crop=1380:1035:270:22,scale=1440:1080:flags=lanczos", str(dest_inp / "kurt_solo_medium.png")],
+        ["ffmpeg", "-y", "-v", "error", "-ss", "195.0", "-i", str(src_vid), "-frames:v", "1", "-vf", "crop=1380:1035:270:22,scale=1440:1080:flags=lanczos", str(dest_inp / "target_b_solo_medium.png")],
         check=True,
     )
 
     # 2. Load raw slices (with 1s extra buffer if needed, here exact 8.0s slices padded safely)
     slices = {
-        "kurt": (src_vid, 24.8, 8.0),
-        "flicker": (inp / "justaflicker.mp3", 32.0, 8.0),
-        "whatever": (inp / "whatevercomes.wav", 0.0, 8.0),
-        "fridge": (inp / "In The Fridge.mp3", 60.6, 8.0),
+        "target_b": (src_vid, 24.8, 8.0),
+        "song_b": (inp / "indie_song_b.mp3", 32.0, 8.0),
+        "song_a": (inp / "ballad_song_a.wav", 0.0, 8.0),
+        "song_f": (inp / "gfunk_song_f.mp3", 60.6, 8.0),
     }
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -359,46 +359,46 @@ def main() -> int:
             torch.cuda.empty_cache()
 
     # 3. Export exact 32 kHz 192f stems + scaffolds
-    raw_kurt, voc_kurt, _ = stems["kurt"]
-    _write_wav_32k_exact(dest_inp / "kurt_vocal_only_192f.wav", voc_kurt, 44100)
-    _write_wav_32k_exact(dest_inp / "kurt_vocal_guitar_192f.wav", raw_kurt, 44100)
+    raw_target_b, voc_target_b, _ = stems["target_b"]
+    _write_wav_32k_exact(dest_inp / "target_b_vocal_only_192f.wav", voc_target_b, 44100)
+    _write_wav_32k_exact(dest_inp / "target_b_vocal_guitar_192f.wav", raw_target_b, 44100)
 
-    raw_flk, voc_flk, inst_flk = stems["flicker"]
-    _write_wav_32k_exact(dest_inp / "flicker_raw_192f.wav", raw_flk, 44100)
-    _write_wav_32k_exact(dest_inp / "flicker_voc_orig_192f.wav", voc_flk, 44100)
+    raw_flk, voc_flk, inst_flk = stems["song_b"]
+    _write_wav_32k_exact(dest_inp / "song_b_raw_192f.wav", raw_flk, 44100)
+    _write_wav_32k_exact(dest_inp / "song_b_voc_orig_192f.wav", voc_flk, 44100)
     voc_flk_oct = _rubberband_shift(voc_flk, -12.0, formant=False)
-    _write_wav_32k_exact(dest_inp / "flicker_voc_oct_192f.wav", voc_flk_oct, 44100)
+    _write_wav_32k_exact(dest_inp / "song_b_voc_oct_192f.wav", voc_flk_oct, 44100)
     chord_flk = _hpss_harmonic_band(inst_flk, 80.0, 1200.0)
-    _write_wav_32k_exact(dest_inp / "flicker_chord_scaf_192f.wav", _mix_voc_and_chord(voc_flk_oct, chord_flk, -11.0), 44100)
+    _write_wav_32k_exact(dest_inp / "song_b_chord_scaf_192f.wav", _mix_voc_and_chord(voc_flk_oct, chord_flk, -11.0), 44100)
 
-    raw_wh, voc_wh, inst_wh = stems["whatever"]
-    _write_wav_32k_exact(dest_inp / "whatever_raw_192f.wav", raw_wh, 44100)
-    _write_wav_32k_exact(dest_inp / "whatever_voc_orig_192f.wav", voc_wh, 44100)
+    raw_wh, voc_wh, inst_wh = stems["song_a"]
+    _write_wav_32k_exact(dest_inp / "song_a_raw_192f.wav", raw_wh, 44100)
+    _write_wav_32k_exact(dest_inp / "song_a_voc_orig_192f.wav", voc_wh, 44100)
     voc_wh_oct = _rubberband_shift(voc_wh, -12.0, formant=False)
     chord_wh = _hpss_harmonic_band(inst_wh, 80.0, 1200.0)
-    _write_wav_32k_exact(dest_inp / "whatever_origkey_scaf_192f.wav", _mix_voc_and_chord(voc_wh_oct, chord_wh, -11.0), 44100)
+    _write_wav_32k_exact(dest_inp / "song_a_origkey_scaf_192f.wav", _mix_voc_and_chord(voc_wh_oct, chord_wh, -11.0), 44100)
 
     voc_wh_capo = _rubberband_shift(voc_wh, -5.0, formant=True)
-    _write_wav_32k_exact(dest_inp / "whatever_voc_capo_csharp_192f.wav", voc_wh_capo, 44100)
+    _write_wav_32k_exact(dest_inp / "song_a_voc_capo_csharp_192f.wav", voc_wh_capo, 44100)
     chord_wh_capo = _rubberband_shift(chord_wh, -5.0, formant=False)
-    _write_wav_32k_exact(dest_inp / "whatever_capo_csharp_scaf_192f.wav", _mix_voc_and_chord(voc_wh_capo, chord_wh_capo, -11.0), 44100)
+    _write_wav_32k_exact(dest_inp / "song_a_capo_csharp_scaf_192f.wav", _mix_voc_and_chord(voc_wh_capo, chord_wh_capo, -11.0), 44100)
 
-    raw_fr, voc_fr, inst_fr = stems["fridge"]
-    _write_wav_32k_exact(dest_inp / "fridge_raw_192f.wav", raw_fr, 44100)
-    _write_wav_32k_exact(dest_inp / "fridge_voc_orig_192f.wav", voc_fr, 44100)
+    raw_fr, voc_fr, inst_fr = stems["song_f"]
+    _write_wav_32k_exact(dest_inp / "song_f_raw_192f.wav", raw_fr, 44100)
+    _write_wav_32k_exact(dest_inp / "song_f_voc_orig_192f.wav", voc_fr, 44100)
     chord_fr = _hpss_harmonic_band(inst_fr, 80.0, 1100.0)
-    _write_wav_32k_exact(dest_inp / "fridge_scaf_192f.wav", _mix_voc_and_chord(voc_fr, chord_fr, -12.0), 44100)
+    _write_wav_32k_exact(dest_inp / "song_f_scaf_192f.wav", _mix_voc_and_chord(voc_fr, chord_fr, -12.0), 44100)
 
     # 4. Verify sample counts, YIN F0, chroma_sameKey, and voice spans
     report: dict[str, Any] = {"items": {}}
     checks = [
-        ("kurt_vocal_only_192f.wav", "kurt_vocal_guitar_192f.wav", "kurt_vocal_only_192f.wav", 0),
-        ("kurt_vocal_guitar_192f.wav", "kurt_vocal_guitar_192f.wav", "kurt_vocal_only_192f.wav", 0),
-        ("flicker_voc_oct_192f.wav", "flicker_raw_192f.wav", "flicker_voc_orig_192f.wav", 0),
-        ("flicker_chord_scaf_192f.wav", "flicker_raw_192f.wav", "flicker_voc_orig_192f.wav", 0),
-        ("whatever_origkey_scaf_192f.wav", "whatever_raw_192f.wav", "whatever_voc_orig_192f.wav", 0),
-        ("whatever_capo_csharp_scaf_192f.wav", "whatever_raw_192f.wav", "whatever_voc_orig_192f.wav", -5),
-        ("fridge_scaf_192f.wav", "fridge_raw_192f.wav", "fridge_voc_orig_192f.wav", 0),
+        ("target_b_vocal_only_192f.wav", "target_b_vocal_guitar_192f.wav", "target_b_vocal_only_192f.wav", 0),
+        ("target_b_vocal_guitar_192f.wav", "target_b_vocal_guitar_192f.wav", "target_b_vocal_only_192f.wav", 0),
+        ("song_b_voc_oct_192f.wav", "song_b_raw_192f.wav", "song_b_voc_orig_192f.wav", 0),
+        ("song_b_chord_scaf_192f.wav", "song_b_raw_192f.wav", "song_b_voc_orig_192f.wav", 0),
+        ("song_a_origkey_scaf_192f.wav", "song_a_raw_192f.wav", "song_a_voc_orig_192f.wav", 0),
+        ("song_a_capo_csharp_scaf_192f.wav", "song_a_raw_192f.wav", "song_a_voc_orig_192f.wav", -5),
+        ("song_f_scaf_192f.wav", "song_f_raw_192f.wav", "song_f_voc_orig_192f.wav", 0),
     ]
     for fn, src_fn, voc_fn, tr_st in checks:
         p = dest_inp / fn

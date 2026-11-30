@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""6-Arm Pitch-Locked H3 Music-Video Cover Gate (MTV Unplugged covering AI songs).
+"""6-Arm Pitch-Locked H3 Music-Video Cover Gate (live acoustic session covering AI songs).
 
 Tests the three isolated fixes for `ai_song_sdedit_covers`'s pitch & attribution bugs:
-  1. De-droned `<Audio 1>` (`kurt_vocal_only_192f.wav`) vs capo key-matched full vocal+guitar (`kurt_vocal_guitar_192f.wav`).
+  1. De-droned `<Audio 1>` (`target_b_vocal_only_192f.wav`) vs capo key-matched full vocal+guitar (`target_b_vocal_guitar_192f.wav`).
   2. Clean `MelBand-RoFormer` vocal stems + minimal `RubberBand` pitch matching + optional `-11 dB` HPSS harmonic chord root bed.
-  3. Solo-Kurt medium & close-up `<Picture>` framing + Pass-1 `MiniMaxH3QueryRouter(section_split="soundscape_to_audio")`
+  3. Solo-Target B medium & close-up `<Picture>` framing + Pass-1 `MiniMaxH3QueryRouter(section_split="soundscape_to_audio")`
      to eliminate `[Shot 1]` background-singer lip-sync theft, plus Pass-2 `MiniMaxH3EditGuider(streams="audio_only")`
      contrastive velocity steering.
 
 All 6 arms run at `1024x768`, `192f = 8.000 s` (`on_both_clocks`), `seed = 910427311`:
-  - `p1_flicker_chord_d36`          : `justaflicker` (`flicker_chord_scaf`, natural C#/G# key) + `kurt_vocal_guitar` + Base-12 `denoise=0.36`
+  - `p1_flicker_chord_d36`          : `indie_song_b` (`song_b_chord_scaf`, natural C#/G# key) + `target_b_vocal_guitar` + Base-12 `denoise=0.36`
   - `p2_flicker_editguider_d40`     : Cached Pass 1 (`p1`) + Pass-2 `MiniMaxH3EditGuider(streams="audio_only", scale=1.75)` `denoise=0.40`
-  - `p3_flicker_voconly_d40`        : `justaflicker` (`flicker_voc_oct` ONLY) + de-droned `kurt_vocal_only` + Base-12 `denoise=0.40`
-  - `p4_whatever_dedroned_origkey_d38`: `whatevercomes` (`whatever_origkey_scaf`, F#) + de-droned `kurt_vocal_only` + Base-12 `denoise=0.38`
-  - `p5_whatever_capo_csharp_d38`   : `whatevercomes` (`whatever_capo_csharp_scaf`, -5 st -> C#) + `kurt_vocal_guitar` + Base-12 `denoise=0.38`
-  - `p6_fridge_gfunk_unplugged_d40` : `In The Fridge` (`fridge_scaf`, 0 st male) + de-droned `kurt_vocal_only` + Base-12 `denoise=0.40`
+  - `p3_flicker_voconly_d40`        : `indie_song_b` (`song_b_voc_oct` ONLY) + de-droned `target_b_vocal_only` + Base-12 `denoise=0.40`
+  - `p4_whatever_dedroned_origkey_d38`: `ballad_song_a` (`song_a_origkey_scaf`, F#) + de-droned `target_b_vocal_only` + Base-12 `denoise=0.38`
+  - `p5_whatever_capo_csharp_d38`   : `ballad_song_a` (`song_a_capo_csharp_scaf`, -5 st -> C#) + `target_b_vocal_guitar` + Base-12 `denoise=0.38`
+  - `p6_song_f_gfunk_acoustic_d40` : `gfunk_song_f` (`song_f_scaf`, 0 st male) + de-droned `target_b_vocal_only` + Base-12 `denoise=0.40`
 """
 
 from __future__ import annotations
@@ -53,8 +53,8 @@ OUT_PREFIX_DIR = "Video/music_cover_pitch_lock_2026-11-27"
 DATA_DIR = REPO / "data" / "music_cover_pitch_lock"
 GRAPHS_DIR = DATA_DIR / "graphs"
 
-PIC_FACE = "music_cover_pitch_lock/kurt_closeup.png"
-PIC_STAGE = "music_cover_pitch_lock/kurt_solo_medium.png"
+PIC_FACE = "music_cover_pitch_lock/target_b_closeup.png"
+PIC_STAGE = "music_cover_pitch_lock/target_b_solo_medium.png"
 
 WIDTH = 1024
 HEIGHT = 768
@@ -70,64 +70,64 @@ PIKA_SIGMAS = h3_config.PIKA_MANUAL_SIGMAS
 
 ARM_SPECS: dict[str, dict[str, Any]] = {
     "p1_flicker_chord_d36": {
-        "ref_audio": "music_cover_pitch_lock/kurt_vocal_guitar_192f.wav",
-        "song_x": "music_cover_pitch_lock/flicker_chord_scaf_192f.wav",
-        "src_mix": "music_cover_pitch_lock/flicker_raw_192f.wav",
-        "src_voc": "music_cover_pitch_lock/flicker_voc_orig_192f.wav",
+        "ref_audio": "music_cover_pitch_lock/target_b_vocal_guitar_192f.wav",
+        "song_x": "music_cover_pitch_lock/song_b_chord_scaf_192f.wav",
+        "src_mix": "music_cover_pitch_lock/song_b_raw_192f.wav",
+        "src_voc": "music_cover_pitch_lock/song_b_voc_orig_192f.wav",
         "target_tr_st": 0,
-        "prompt": DATA_DIR / "ref2va_unplugged_flicker.txt",
+        "prompt": DATA_DIR / "ref2va_acoustic_song_b.txt",
         "neutral_prompt": None,
         "denoise": 0.36,
     },
     "p2_flicker_editguider_d40": {
-        "ref_audio": "music_cover_pitch_lock/kurt_vocal_guitar_192f.wav",
-        "song_x": "music_cover_pitch_lock/flicker_chord_scaf_192f.wav",
-        "src_mix": "music_cover_pitch_lock/flicker_raw_192f.wav",
-        "src_voc": "music_cover_pitch_lock/flicker_voc_orig_192f.wav",
+        "ref_audio": "music_cover_pitch_lock/target_b_vocal_guitar_192f.wav",
+        "song_x": "music_cover_pitch_lock/song_b_chord_scaf_192f.wav",
+        "src_mix": "music_cover_pitch_lock/song_b_raw_192f.wav",
+        "src_voc": "music_cover_pitch_lock/song_b_voc_orig_192f.wav",
         "target_tr_st": 0,
-        "prompt": DATA_DIR / "ref2va_unplugged_flicker.txt",
-        "neutral_prompt": DATA_DIR / "ref2va_unplugged_flicker_neutral.txt",
+        "prompt": DATA_DIR / "ref2va_acoustic_song_b.txt",
+        "neutral_prompt": DATA_DIR / "ref2va_acoustic_flicker_neutral.txt",
         "denoise": 0.40,
         "edit_scale": 1.75,
         "edit_last_step": 8,
     },
     "p3_flicker_voconly_d40": {
-        "ref_audio": "music_cover_pitch_lock/kurt_vocal_only_192f.wav",
-        "song_x": "music_cover_pitch_lock/flicker_voc_oct_192f.wav",
-        "src_mix": "music_cover_pitch_lock/flicker_raw_192f.wav",
-        "src_voc": "music_cover_pitch_lock/flicker_voc_orig_192f.wav",
+        "ref_audio": "music_cover_pitch_lock/target_b_vocal_only_192f.wav",
+        "song_x": "music_cover_pitch_lock/song_b_voc_oct_192f.wav",
+        "src_mix": "music_cover_pitch_lock/song_b_raw_192f.wav",
+        "src_voc": "music_cover_pitch_lock/song_b_voc_orig_192f.wav",
         "target_tr_st": 0,
-        "prompt": DATA_DIR / "ref2va_unplugged_flicker.txt",
+        "prompt": DATA_DIR / "ref2va_acoustic_song_b.txt",
         "neutral_prompt": None,
         "denoise": 0.40,
     },
     "p4_whatever_dedroned_origkey_d38": {
-        "ref_audio": "music_cover_pitch_lock/kurt_vocal_only_192f.wav",
-        "song_x": "music_cover_pitch_lock/whatever_origkey_scaf_192f.wav",
-        "src_mix": "music_cover_pitch_lock/whatever_raw_192f.wav",
-        "src_voc": "music_cover_pitch_lock/whatever_voc_orig_192f.wav",
+        "ref_audio": "music_cover_pitch_lock/target_b_vocal_only_192f.wav",
+        "song_x": "music_cover_pitch_lock/song_a_origkey_scaf_192f.wav",
+        "src_mix": "music_cover_pitch_lock/song_a_raw_192f.wav",
+        "src_voc": "music_cover_pitch_lock/song_a_voc_orig_192f.wav",
         "target_tr_st": 0,
-        "prompt": DATA_DIR / "ref2va_unplugged_whatever_192f.txt",
+        "prompt": DATA_DIR / "ref2va_acoustic_whatever_192f.txt",
         "neutral_prompt": None,
         "denoise": 0.38,
     },
     "p5_whatever_capo_csharp_d38": {
-        "ref_audio": "music_cover_pitch_lock/kurt_vocal_guitar_192f.wav",
-        "song_x": "music_cover_pitch_lock/whatever_capo_csharp_scaf_192f.wav",
-        "src_mix": "music_cover_pitch_lock/whatever_raw_192f.wav",
-        "src_voc": "music_cover_pitch_lock/whatever_voc_capo_csharp_192f.wav",
+        "ref_audio": "music_cover_pitch_lock/target_b_vocal_guitar_192f.wav",
+        "song_x": "music_cover_pitch_lock/song_a_capo_csharp_scaf_192f.wav",
+        "src_mix": "music_cover_pitch_lock/song_a_raw_192f.wav",
+        "src_voc": "music_cover_pitch_lock/song_a_voc_capo_csharp_192f.wav",
         "target_tr_st": -5,
-        "prompt": DATA_DIR / "ref2va_unplugged_whatever_192f.txt",
+        "prompt": DATA_DIR / "ref2va_acoustic_whatever_192f.txt",
         "neutral_prompt": None,
         "denoise": 0.38,
     },
-    "p6_fridge_gfunk_unplugged_d40": {
-        "ref_audio": "music_cover_pitch_lock/kurt_vocal_only_192f.wav",
-        "song_x": "music_cover_pitch_lock/fridge_scaf_192f.wav",
-        "src_mix": "music_cover_pitch_lock/fridge_raw_192f.wav",
-        "src_voc": "music_cover_pitch_lock/fridge_voc_orig_192f.wav",
+    "p6_song_f_gfunk_acoustic_d40": {
+        "ref_audio": "music_cover_pitch_lock/target_b_vocal_only_192f.wav",
+        "song_x": "music_cover_pitch_lock/song_f_scaf_192f.wav",
+        "src_mix": "music_cover_pitch_lock/song_f_raw_192f.wav",
+        "src_voc": "music_cover_pitch_lock/song_f_voc_orig_192f.wav",
         "target_tr_st": 0,
-        "prompt": DATA_DIR / "ref2va_unplugged_fridge.txt",
+        "prompt": DATA_DIR / "ref2va_acoustic_song_f.txt",
         "neutral_prompt": None,
         "denoise": 0.40,
     },
@@ -201,7 +201,7 @@ def build_arm_graph(arm: str) -> dict[str, Any]:
     pika_sol = _wire_sol(g, in_id="18", shift_id="19", attn_id="58", sol_id="21")
     base_sol = _wire_sol(g, in_id="1", shift_id="119", attn_id="158", sol_id="121")
 
-    # References: <Picture 1> closeup + <Picture 2> solo medium stage + <Audio 1> Kurt ref
+    # References: <Picture 1> closeup + <Picture 2> solo medium stage + <Audio 1> Target B ref
     g["15"] = {"class_type": "LoadImage", "inputs": {"image": PIC_FACE}}
     g["16"] = {"class_type": "LoadImage", "inputs": {"image": PIC_STAGE}}
     pic_policy = {"size_policy": "tiered", "qwen_view": "separate", "qwen_view.qwen_short_edge": 512}
@@ -454,7 +454,7 @@ def _vocal_pitch_metrics(out_voc_24k: torch.Tensor, tgt_voc_24k: torch.Tensor) -
 
 
 def analyze(input_dir: Path, output_dir: Path, arm_files: dict[str, Path]) -> dict[str, Any]:
-    kurt_ref_y = _load_mono_np(input_dir / "music_cover_pitch_lock" / "kurt_vocal_guitar_192f.wav")
+    target_b_ref_y = _load_mono_np(input_dir / "music_cover_pitch_lock" / "target_b_vocal_guitar_192f.wav")
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     roformer = prep_mod._load_mel_roformer(device)
     stems_dir = output_dir / OUT_PREFIX_DIR / "vocal_stems"
@@ -489,7 +489,7 @@ def analyze(input_dir: Path, output_dir: Path, arm_files: dict[str, Path]) -> di
                 "chroma_drift_st": tr,
                 "onset_x": round(ox, 3),
                 "onset_lag_x": olx,
-                "ltas_cos_kurt_unplugged": round(_ltas_cos(y_mix, kurt_ref_y), 3),
+                "ltas_cos_target_b": round(_ltas_cos(y_mix, target_b_ref_y), 3),
                 **v_metrics,
             }
     finally:
