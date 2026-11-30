@@ -270,6 +270,9 @@ Several of our probing habits and next-step experiments are directly adapted fro
 
 ## 5. What to Try Next & Open Questions
 
+Full ordered engineering and research plan across **Tracks A, B, and C** (gates, GPU budgets, and decision
+criteria): [`research/2026-11-30_self_attention_head_surgery_plan.md`](research/2026-11-30_self_attention_head_surgery_plan.md).
+
 ### 5A. Immediate Self-Mask & Small-Subject Follow-Ups
 
 1. **Completed (`2026-11-27`, record sections 12–17) — Hold the base layout on `< 9%` subjects + mask-off control (`B45 H43` SelfMask → `2× MiniMaxH3EditGuider`):**
