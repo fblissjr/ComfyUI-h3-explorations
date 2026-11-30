@@ -125,6 +125,33 @@ def _effective_steps(backend: str, project_steps: int) -> int:
     return 6 if backend == "pika6" else int(project_steps)
 
 
+def _keep_frames_param(
+    con: sqlite3.Connection,
+    track_id: int,
+    selected_windows: list[int],
+) -> list[int] | None:
+    """Return per-window `keep_frames` list only when any selected window trims tail pad frames."""
+    wrows = {
+        int(r["window_idx"]): r
+        for r in con.execute(
+            "SELECT window_idx, start_frame, end_frame, keep_frames FROM track_window WHERE track_id = ?",
+            (int(track_id),),
+        ).fetchall()
+    }
+    pairs = [_window_render_and_keep(wrows[wi]) for wi in selected_windows if wi in wrows]
+    if any(kf != rf for rf, kf in pairs):
+        return [kf for _, kf in pairs]
+    return None
+
+
+def _window_render_and_keep(w: sqlite3.Row | dict[str, Any]) -> tuple[int, int]:
+    """Return `(render_frames, keep_frames)` for a `track_window` row or mapping."""
+    rf = int(w["end_frame"]) - int(w["start_frame"])
+    kf_raw = w.get("keep_frames") if isinstance(w, dict) else (w["keep_frames"] if "keep_frames" in w.keys() else None)
+    kf = int(kf_raw) if kf_raw is not None else rf
+    return rf, kf
+
+
 def build_node_params_and_inputs(
     con: sqlite3.Connection,
     project: sqlite3.Row,
@@ -162,7 +189,7 @@ def build_node_params_and_inputs(
         params = {
             "width": int(project["width"]),
             "height": int(project["height"]),
-            "window_frames": int(track["window_frames"]),
+            "window_frames": _window_render_and_keep(window_row)[0],
             "context_frames": int(track["context_frames"]),
             "backend": backend,
             "steps": _effective_steps(backend, int(project["steps"])),
@@ -192,7 +219,7 @@ def build_node_params_and_inputs(
         params = {
             "width": int(project["width"]),
             "height": int(project["height"]),
-            "window_frames": int(track["window_frames"]),
+            "window_frames": _window_render_and_keep(window_row)[0],
             "context_audio_steps": int(track["context_audio_steps"]),
             "backend": backend,
             "cache_refresh_every": int(project["pass2_cache_refresh_every"]) if backend != "base28" else 0,
@@ -215,11 +242,14 @@ def build_node_params_and_inputs(
         for ord_, wi in enumerate(selected_windows):
             aud = upstream_outputs[f"w{wi:02d}:pass2"]["audio"]
             inputs.append(("window_audio", ord_, *aud))
-        params = {
+        params: dict[str, Any] = {
             "context_frames": int(track["context_frames"]),
             "xfade_ms": 200.0,
             "windows": list(selected_windows),
         }
+        keep_list = _keep_frames_param(con, int(track["id"]), selected_windows)
+        if keep_list is not None:
+            params["keep_frames"] = keep_list
         return params, inputs
 
     if stage == "pass3":
@@ -240,7 +270,7 @@ def build_node_params_and_inputs(
         params = {
             "width": int(project["width"]),
             "height": int(project["height"]),
-            "window_frames": int(track["window_frames"]),
+            "window_frames": _window_render_and_keep(window_row)[0],
             "context_frames": int(track["context_frames"]),
             "backend": backend,
             "steps": _effective_steps(backend, int(project["steps"])),
@@ -261,6 +291,9 @@ def build_node_params_and_inputs(
             "crf": 19,
             "windows": list(selected_windows),
         }
+        keep_list = _keep_frames_param(con, int(track["id"]), selected_windows)
+        if keep_list is not None:
+            params["keep_frames"] = keep_list
         return params, inputs
 
     if stage == "audit":
@@ -555,7 +588,7 @@ def plan_project(
         p3_eval = eval_windows if is_chained else selected
         for wi in p3_eval:
             if not is_chained:
-                deps = ("stitch_pass2", f"w{wi:02d}:pass2")
+                deps = (f"w{wi:02d}:pass2",)
             elif wi == 0:
                 deps = ("stitch_pass2",)
             else:

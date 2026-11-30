@@ -333,7 +333,7 @@ def _build_stage_graph(
             filename_prefix=f"{proj_rel}/raw/{run_tag}_w{wi:02d}_pass1",
             width=int(project["width"]),
             height=int(project["height"]),
-            length=int(track["window_frames"]),
+            length=int(window_row["end_frame"]) - int(window_row["start_frame"]),
             steps=int(project["steps"]),
             seed=int(seed),
             start_seconds=p1_start_s,
@@ -367,7 +367,7 @@ def _build_stage_graph(
             filename_prefix=f"{proj_rel}/raw/{run_tag}_w{wi:02d}_pass2",
             width=int(project["width"]),
             height=int(project["height"]),
-            length=int(track["window_frames"]),
+            length=int(window_row["end_frame"]) - int(window_row["start_frame"]),
             steps=int(project["steps"]),
             seed=int(seed),
             use_router=use_router,
@@ -407,7 +407,7 @@ def _build_stage_graph(
             filename_prefix=f"{proj_rel}/raw/{run_tag}_w{wi:02d}_pass3",
             width=int(project["width"]),
             height=int(project["height"]),
-            length=int(track["window_frames"]),
+            length=int(window_row["end_frame"]) - int(window_row["start_frame"]),
             steps=int(project["steps"]),
             seed=int(seed),
             start_seconds=p3_start_s,
@@ -461,6 +461,7 @@ def execute_project(
     dry_run: bool = False,
     min_seam_corr: float = 0.98,
     ignore_seam_guard: bool = False,
+    audit_roformer: bool = True,
     url: str = kc.DEFAULT_URL,
 ) -> dict[str, Any]:
     """Execute all stale/pending nodes in topological order with write-once outputs and seam guardrails."""
@@ -500,7 +501,12 @@ def execute_project(
             proj_dir = out_root / str(project["output_relpath"])
             st2_in_todo = any(n.stage == "stitch_pass2" for n in todo)
             for node in todo:
-                if node.stage in ("pass3", "stitch_pass3") and not ignore_seam_guard and not st2_in_todo:
+                if (
+                    node.stage in ("pass3", "stitch_pass3")
+                    and "stitch_pass2" in node.deps
+                    and not ignore_seam_guard
+                    and not st2_in_todo
+                ):
                     ok, probs = check_seam_guardrail(con, project_id, min_seam_corr=min_seam_corr)
                     if not ok:
                         raise db.Refused("Pass-2 seam guardrail halted before Pass 3: " + "; ".join(probs))
@@ -521,7 +527,7 @@ def execute_project(
         if node.input_hash is None:
             raise db.Refused(f"node {node.node_id} has unresolved upstream dependency ({node.reason})")
 
-        if node.stage in ("pass3", "stitch_pass3") and not ignore_seam_guard:
+        if node.stage in ("pass3", "stitch_pass3") and "stitch_pass2" in node.deps and not ignore_seam_guard:
             ok, probs = check_seam_guardrail(con, project_id, min_seam_corr=min_seam_corr)
             if not ok:
                 raise db.Refused("Pass-2 seam guardrail halted before Pass 3: " + "; ".join(probs))
@@ -612,9 +618,13 @@ def execute_project(
 
             elif node.stage == "stitch_pass2":
                 flacs = [db.resolve_location(con, lid) for lid in by_role["window_audio"]]
+                keep_list = dag._keep_frames_param(con, int(track["id"]), list(range(len(flacs))))
                 rel_master = f"{proj_rel}/runs/{run_tag}_stitch_pass2_master.flac"
                 st_meta = kc.stitch_pass2_audio(
-                    flacs, out_root / rel_master, context_frames=int(track["context_frames"])
+                    flacs,
+                    out_root / rel_master,
+                    context_frames=int(track["context_frames"]),
+                    keep_frames_list=keep_list,
                 )
                 elapsed = time.time() - t0
                 outputs = [("master_audio", 0, rel_master)]
@@ -622,10 +632,15 @@ def execute_project(
 
             elif node.stage == "stitch_pass3":
                 mp4s = [db.resolve_location(con, lid) for lid in by_role["window_video"]]
+                keep_list = dag._keep_frames_param(con, int(track["id"]), list(range(len(mp4s))))
                 master_a = db.resolve_location(con, by_role["master_audio"][0])
                 rel_vid = f"{proj_rel}/runs/{run_tag}_stitch_pass3_final.mp4"
                 kc.stitch_pass3_video(
-                    mp4s, master_a, out_root / rel_vid, context_frames=int(track["context_frames"])
+                    mp4s,
+                    master_a,
+                    out_root / rel_vid,
+                    context_frames=int(track["context_frames"]),
+                    keep_frames_list=keep_list,
                 )
                 elapsed = time.time() - t0
                 outputs = [("final_video", 0, rel_vid)]
@@ -651,38 +666,39 @@ def execute_project(
                     cmd += ["--target-b-ref", str(ref_b)]
                 outputs = [("audit_json", 0, rel_json), ("audit_png", 0, rel_png)]
 
-                import torch
-                from scipy.io import wavfile
-                import h3_stem_sep as stem_sep
+                if audit_roformer:
+                    import torch
+                    from scipy.io import wavfile
+                    import h3_stem_sep as stem_sep
 
-                rel_voc = f"{proj_rel}/runs/{run_tag}_audit_voc_44k.wav"
-                roformer_dev = "cuda" if torch.cuda.is_available() else "cpu"
+                    rel_voc = f"{proj_rel}/runs/{run_tag}_audit_voc_44k.wav"
+                    roformer_dev = "cuda" if torch.cuda.is_available() else "cpu"
 
-                def _sep_to_wav(src_audio: Path, dst_wav: Path, tag: str) -> None:
-                    tmp_44 = runs_dir / f"{run_tag}_{tag}_tmp_44k.wav"
-                    try:
-                        subprocess.check_call([
-                            "ffmpeg", "-y", "-v", "error", "-i", str(src_audio),
-                            "-ac", "2", "-ar", "44100", "-c:a", "pcm_f32le", str(tmp_44),
-                        ])
-                        _, w44 = wavfile.read(str(tmp_44))
-                        voc_44, _ = stem_sep.separate_vocals_roformer(
-                            torch.from_numpy(w44.astype("float32").T), device=roformer_dev,
-                        )
-                        wavfile.write(str(dst_wav), 44100, voc_44.cpu().numpy().T.astype("float32"))
-                    finally:
-                        if tmp_44.exists():
-                            tmp_44.unlink()
+                    def _sep_to_wav(src_audio: Path, dst_wav: Path, tag: str) -> None:
+                        tmp_44 = runs_dir / f"{run_tag}_{tag}_tmp_44k.wav"
+                        try:
+                            subprocess.check_call([
+                                "ffmpeg", "-y", "-v", "error", "-i", str(src_audio),
+                                "-ac", "2", "-ar", "44100", "-c:a", "pcm_f32le", str(tmp_44),
+                            ])
+                            _, w44 = wavfile.read(str(tmp_44))
+                            voc_44, _ = stem_sep.separate_vocals_roformer(
+                                torch.from_numpy(w44.astype("float32").T), device=roformer_dev,
+                            )
+                            wavfile.write(str(dst_wav), 44100, voc_44.cpu().numpy().T.astype("float32"))
+                        finally:
+                            if tmp_44.exists():
+                                tmp_44.unlink()
 
-                _sep_to_wav(master_a, out_root / rel_voc, "cover")
-                cmd += ["--arm-vocals", f"cover={out_root / rel_voc}"]
-                outputs.append(("audit_vocal", 0, rel_voc))
-                if str(track["prep_mode"]) != "roformer_vocal":
-                    rel_tgt_voc = f"{proj_rel}/runs/{run_tag}_audit_target_voc_44k.wav"
-                    _sep_to_wav(full_mix, out_root / rel_tgt_voc, "target")
-                    idx_tv = cmd.index("--target-vocal-ref")
-                    cmd[idx_tv + 1] = str(out_root / rel_tgt_voc)
-                    outputs.append(("audit_target_vocal", 0, rel_tgt_voc))
+                    _sep_to_wav(master_a, out_root / rel_voc, "cover")
+                    cmd += ["--arm-vocals", f"cover={out_root / rel_voc}"]
+                    outputs.append(("audit_vocal", 0, rel_voc))
+                    if str(track["prep_mode"]) != "roformer_vocal":
+                        rel_tgt_voc = f"{proj_rel}/runs/{run_tag}_audit_target_voc_44k.wav"
+                        _sep_to_wav(full_mix, out_root / rel_tgt_voc, "target")
+                        idx_tv = cmd.index("--target-vocal-ref")
+                        cmd[idx_tv + 1] = str(out_root / rel_tgt_voc)
+                        outputs.append(("audit_target_vocal", 0, rel_tgt_voc))
 
                 subprocess.check_call(cmd)
                 elapsed = time.time() - t0

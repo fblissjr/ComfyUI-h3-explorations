@@ -64,6 +64,7 @@ def cmd_register_track(args: argparse.Namespace) -> int:
         out_rel = (args.out_relpath or f"Video/h3_relay/tracks/{args.slug}").strip("/")
         out_dir = out_root / out_rel
         mute_spans = _parse_mute_spans(args.mute_voc)
+        win_spans = kc._parse_window_spans(args.window_spans)
 
         plan = kc.prepare_song_track(
             src_path,
@@ -72,6 +73,7 @@ def cmd_register_track(args: argparse.Namespace) -> int:
             segments_spec=args.segments,
             window_frames=args.window_frames,
             context_frames=args.context_frames,
+            window_spans=win_spans,
             target_rms_db=args.target_rms_db,
             peak_cap=args.peak_cap,
             max_gain_db=args.max_gain_db,
@@ -136,15 +138,16 @@ def cmd_register_track(args: argparse.Namespace) -> int:
             wname = str(w["name"])
             mlid, _, _ = db.register_file(con, "share_output", f"{out_rel}/windows/{wname}/target_mix_32k.wav")
             vlid, _, _ = db.register_file(con, "share_output", f"{out_rel}/windows/{wname}/target_voc_32k.wav")
+            keep_f = int(w.get("keep_frames", int(w["end_frame"]) - int(w["start_frame"])))
             con.execute(
                 "INSERT INTO track_window ("
-                "track_id, window_idx, name, start_frame, end_frame, new_start_frame, "
+                "track_id, window_idx, name, start_frame, end_frame, keep_frames, new_start_frame, "
                 "start_s, end_s, new_start_s, voc_active_frac, is_instrumental, "
                 "mix_location_id, voc_location_id"
-                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     track_id, wi, wname,
-                    int(w["start_frame"]), int(w["end_frame"]), int(w["new_start_frame"]),
+                    int(w["start_frame"]), int(w["end_frame"]), keep_f, int(w["new_start_frame"]),
                     float(w["start_s"]), float(w["end_s"]), float(w["new_start_s"]),
                     float(w["voc_active_frac"]), 1 if w["is_instrumental"] else 0,
                     mlid, vlid,
@@ -525,8 +528,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--prep-mode", choices=["roformer_vocal", "passthrough"], default="passthrough")
     p.add_argument("--segments", default=None)
     p.add_argument("--mute-voc", nargs="*", default=None, help="Output-timeline mute spans as START:END")
+    p.add_argument("--window-spans", default=None, help="Comma-separated START:END seconds or JSON path for variable 3k phrase windows")
     p.add_argument("--window-frames", type=int, default=243)
-    p.add_argument("--context-frames", type=int, default=39)
+    p.add_argument("--context-frames", type=int, default=0)
     p.add_argument("--target-rms-db", type=float, default=-17.0)
     p.add_argument("--peak-cap", type=float, default=0.95)
     p.add_argument("--max-gain-db", type=float, default=12.0)

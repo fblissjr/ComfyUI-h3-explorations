@@ -13,25 +13,25 @@ from scipy.io import wavfile
 
 from . import db
 
-# Diverse solo performance shot-pair framing templates: identity `<Picture N>` stays strictly in `subject_definitions`.
-# Positive solo chest-up / shoulders-up / tight medium-close framing prevents spawning unprompted extra stage musicians.
+# Diverse shot-pair framing templates: identity `<Picture N>` stays strictly in `subject_definitions`, and
+# `<Picture 1..N>` + `<Subject 2>` + `<Audio 1>` own whether the target is solo or an ensemble band.
 SHOT_TEMPLATES: tuple[tuple[str, str], ...] = (
     (
-        "A steady chest-up solo medium shot inside <Subject 2> frames <Subject 1> centered alone "
+        "A steady chest-up medium shot inside <Subject 2> frames <Subject 1> centered "
         "with clear face lighting and unhurried performance posture.",
-        "The camera cuts smoothly to a closer shoulders-up portrait inside <Subject 2>, keeping solo performer "
+        "The camera cuts smoothly to a closer shoulders-up portrait inside <Subject 2>, keeping "
         "<Subject 1>'s face, expression, and phrasing tightly centered in frame.",
     ),
     (
-        "A slightly angled three-quarter chest-up solo shot inside <Subject 2> captures <Subject 1> alone "
+        "A slightly angled three-quarter chest-up shot inside <Subject 2> captures <Subject 1> "
         "with warm key light across the face and upper torso while holding steady rhythm.",
-        "The camera cuts smoothly to a centered chest-up front shot inside <Subject 2>, keeping solo performer "
+        "The camera cuts smoothly to a centered chest-up front shot inside <Subject 2>, keeping "
         "<Subject 1>'s face and vocal delivery cleanly framed together.",
     ),
     (
-        "A tight medium-close solo shot inside <Subject 2> frames <Subject 1> centered alone "
+        "A tight medium-close shot inside <Subject 2> frames <Subject 1> centered "
         "in warm performance lighting while setting a steady musical groove.",
-        "The camera cuts smoothly to an intimate shoulders-up close-up inside <Subject 2>, keeping solo performer "
+        "The camera cuts smoothly to an intimate shoulders-up close-up inside <Subject 2>, keeping "
         "<Subject 1>'s face, breath cadence, and expressive nuance crisp in shallow focus.",
     ),
 )
@@ -165,7 +165,13 @@ def compile_window_prompts(
 ) -> dict[str, Any]:
     """Compile canonical 6-section H3 prompts (`pass1`, `pass2`, `pass3`) adhering to `vendor_guides/ref_en.md`."""
     w_idx = int(window["window_idx"])
-    win_dur_s = float(window["end_s"]) - float(window["start_s"])
+    kf_raw = window.get("keep_frames") if isinstance(window, dict) else (
+        window["keep_frames"] if "keep_frames" in window.keys() else None
+    )
+    if kf_raw is not None:
+        win_dur_s = float(kf_raw) / 24.0
+    else:
+        win_dur_s = float(window["end_s"]) - float(window["start_s"])
     is_inst = bool(window["is_instrumental"])
     pic_refs = _format_pic_refs(max(1, int(n_pictures)))
     try:

@@ -211,15 +211,16 @@ def _import_existing_job_tx(
             wname = str(w["name"])
             mlid, _, _ = db.register_file(con, "share_output", f"{job_rel}/windows/{wname}/target_mix_32k.wav")
             vlid, _, _ = db.register_file(con, "share_output", f"{job_rel}/windows/{wname}/target_voc_32k.wav")
+            keep_f = int(w.get("keep_frames", int(w["end_frame"]) - int(w["start_frame"])))
             con.execute(
                 "INSERT INTO track_window ("
-                "track_id, window_idx, name, start_frame, end_frame, new_start_frame, "
+                "track_id, window_idx, name, start_frame, end_frame, keep_frames, new_start_frame, "
                 "start_s, end_s, new_start_s, voc_active_frac, is_instrumental, "
                 "mix_location_id, voc_location_id"
-                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     track_id, wi, wname,
-                    int(w["start_frame"]), int(w["end_frame"]), int(w["new_start_frame"]),
+                    int(w["start_frame"]), int(w["end_frame"]), keep_f, int(w["new_start_frame"]),
                     float(w["start_s"]), float(w["end_s"]), float(w["new_start_s"]),
                     float(w.get("voc_active_frac", 0.0)), 1 if w.get("is_instrumental") else 0,
                     mlid, vlid,

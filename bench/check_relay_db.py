@@ -797,6 +797,140 @@ def _test_edge_cases_and_guardrails() -> None:
         assert rc_dup == 2, f"expected exit 2 on duplicate project slug, got {rc_dup}"
 
 
+def _test_v1_migration_and_phrase_spans() -> None:
+    """Verify v1->v2 migration upgrades constraints/keep_frames cleanly and wires --window-spans 3k trims."""
+    with _temp_env() as (_, out_dir, in_dir, db_path):
+        # 1. Build an authentic pre-b3351688 v1 DB on disk (old CHECK constraints + no keep_frames column)
+        v1_sql = (db.MIGRATIONS / "0001_relay_dag.sql").read_text(encoding="utf-8")
+        v1_sql = v1_sql.replace("context_frames IN (0, 39, 90)", "context_frames IN (39, 90)")
+        v1_sql = v1_sql.replace("context_audio_steps >= 0", "context_audio_steps > 0")
+        v1_sql = v1_sql.replace("pass1_backend TEXT NOT NULL DEFAULT 'base28'", "pass1_backend TEXT NOT NULL DEFAULT 'pika6'")
+        src_v1 = in_dir / "v1_track.wav"
+        _write_sine_wav(src_v1, 5.0)
+        sha_v1 = db.sha256_bytes(src_v1.read_bytes())
+        con_v1 = sqlite3.connect(db_path)
+        con_v1.row_factory = sqlite3.Row
+        con_v1.executescript("BEGIN;\n" + v1_sql + "\nPRAGMA user_version = 1;\nCOMMIT;")
+        con_v1.execute("PRAGMA foreign_keys = ON")
+        for name, (what, _) in db.ROOTS.items():
+            con_v1.execute("INSERT OR IGNORE INTO root (name, what) VALUES (?, ?)", (name, what))
+        aid = int(con_v1.execute("INSERT INTO artifact (sha256, bytes) VALUES (?, ?)", (sha_v1, src_v1.stat().st_size)).lastrowid)
+        lid = int(con_v1.execute("INSERT INTO location (root, relpath, artifact_id) VALUES ('share_input', ?, ?)", (src_v1.name, aid)).lastrowid)
+        tid_v1 = int(con_v1.execute(
+            "INSERT INTO source_track (slug, source_location_id, source_artifact_id, prep_mode, window_frames, context_frames, stride_frames, context_audio_steps, output_relpath, created_at) "
+            "VALUES ('v1_trk', ?, ?, 'passthrough', 90, 39, 51, 65, 'Video/v1_trk', 't0')",
+            (lid, aid),
+        ).lastrowid)
+        con_v1.execute(
+            "INSERT INTO track_window (track_id, window_idx, name, start_frame, end_frame, new_start_frame, start_s, end_s, new_start_s, voc_active_frac, is_instrumental, mix_location_id, voc_location_id) "
+            "VALUES (?, 0, 'w00', 0, 90, 0, 0.0, 3.75, 0.0, 0.5, 0, ?, ?)",
+            (tid_v1, lid, lid),
+        )
+        con_v1.commit()
+        con_v1.close()
+
+        # 2. Reopen via db.connect -> triggers 0002_phrase_windows_and_passthrough.sql cleanly
+        con = db.connect(db_path)
+        try:
+            assert con.execute("PRAGMA user_version").fetchone()[0] == 2
+            v1_win = con.execute("SELECT keep_frames FROM track_window WHERE track_id = ? AND window_idx = 0", (tid_v1,)).fetchone()
+            assert int(v1_win["keep_frames"]) == 90, dict(v1_win)
+            proj_v1 = _seed_synthetic_project(con, out_dir, in_dir, n_windows=2)
+            plan_v2 = dag.plan_project(con, proj_v1)
+            assert all(n.status == "done" for n in plan_v2), [(n.node_id, n.status, n.reason) for n in plan_v2]
+            assert not any("alone" in s.lower() or "solo performer" in s.lower() for pair in prompts.SHOT_TEMPLATES for s in pair)
+
+            # 3. Register phrase-span track (default context_frames=0) and check keep_frames + independent pass3
+            src_wav = in_dir / "phrase_song.wav"
+            _write_sine_wav(src_wav, 12.0)
+            con.close()
+            assert cli.main([
+                "--db", str(db_path), "register-track",
+                "--slug", "phrase_trk", "--source-audio", str(src_wav),
+                "--prep-mode", "passthrough", "--window-spans", "0.0:5.5,5.5:11.5",
+            ]) == 0
+            assert cli.main([
+                "--db", str(db_path), "create-project",
+                "--slug", "phrase_proj", "--track", "phrase_trk", "--performer", "demo_perf",
+            ]) == 0
+            con = db.connect(db_path)
+            trk = con.execute("SELECT * FROM source_track WHERE slug = 'phrase_trk'").fetchone()
+            assert int(trk["context_frames"]) == 0 and int(trk["context_audio_steps"]) == 0
+            wrows = con.execute(
+                "SELECT * FROM track_window WHERE track_id = ? ORDER BY window_idx",
+                (int(trk["id"]),),
+            ).fetchall()
+            assert [(int(r["start_frame"]), int(r["end_frame"]), int(r["keep_frames"])) for r in wrows] == [
+                (0, 141, 132),
+                (132, 324, 144),
+            ], [dict(r) for r in wrows]
+            assert dag._keep_frames_param(con, int(trk["id"]), [0, 1]) == [132, 144]
+
+            pid_p = int(con.execute("SELECT id FROM project WHERE slug = 'phrase_proj'").fetchone()["id"])
+            prompts.upsert_prompts(con, pid_p, [
+                prompts.compile_window_prompts(
+                    {
+                        "subject_def": "is a vocalist at a mic.", "stage_def": "is a stage.",
+                        "style_preamble": "Clean camera.", "soundscape": "Studio room.", "audio1_desc": "warm vocal.",
+                    },
+                    dict(r),
+                    {"section": f"sec_{int(r['window_idx'])}", "full_window_lyrics": "First line sung. Second line continues."},
+                )
+                for r in wrows
+            ], note="phrase test")
+
+            # Seed w01 pass1+pass2 outputs only (no stitch_pass2!) and confirm --windows 1 --until pass3 runs cleanly
+            proj_row = con.execute("SELECT * FROM project WHERE id = ?", (pid_p,)).fetchone()
+            proj_rel = str(proj_row["output_relpath"])
+            for target_stage in ("pass1", "pass2"):
+                node = next(n for n in dag.plan_project(con, pid_p, until=target_stage, windows=[1]) if n.stage == target_stage)
+                assert node.input_hash is not None, node
+                rid = int(con.execute(
+                    "INSERT INTO run (project_id, stage, window_idx, input_hash, recipe_version, backend, seed, prompt_rev_id, status, is_standing, started_at, finished_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'done', 1, 't0', 't1')",
+                    (pid_p, node.stage, node.window_idx, node.input_hash, 1, node.backend, node.seed, node.prompt_rev_id),
+                ).lastrowid)
+                if node.stage == "pass1":
+                    p1v = f"{proj_rel}/runs/r{rid:04d}_p1.mp4"
+                    p1l = f"{proj_rel}/runs/r{rid:04d}_p1.latent"
+                    (out_dir / p1v).parent.mkdir(parents=True, exist_ok=True)
+                    (out_dir / p1v).write_bytes(b"p1v")
+                    (out_dir / p1l).write_bytes(b"p1l")
+                    for role, rel in (("video", p1v), ("video_latent", p1l)):
+                        lid, aid, _ = db.register_file(con, "share_output", rel)
+                        con.execute("INSERT INTO run_output (run_id, role, ord, location_id, artifact_id) VALUES (?, ?, 0, ?, ?)", (rid, role, lid, aid))
+                else:
+                    p2a = f"{proj_rel}/runs/r{rid:04d}_p2.wav"
+                    p2l = f"{proj_rel}/runs/r{rid:04d}_p2.latent"
+                    _write_sine_wav(out_dir / p2a, 192.0 / 24.0)
+                    (out_dir / p2l).write_bytes(b"p2l")
+                    for role, rel in (("audio", p2a), ("audio_latent", p2l)):
+                        lid, aid, _ = db.register_file(con, "share_output", rel)
+                        con.execute("INSERT INTO run_output (run_id, role, ord, location_id, artifact_id) VALUES (?, ?, 0, ?, ?)", (rid, role, lid, aid))
+                con.commit()
+
+            dry_w1 = runner.execute_project(con, pid_p, until="pass3", windows=[1], dry_run=True)
+            assert dry_w1["planned_to_run"] == ["w01:pass3"], dry_w1
+            g3 = json.loads((out_dir / proj_rel / "graphs/dryrun_w01_pass3.json").read_text(encoding="utf-8"))
+            assert int(g3["132"]["inputs"]["length"]) == 192, g3["132"]["inputs"]
+            assert float(g3["82_frz"]["inputs"]["start_seconds"]) == 0.0, g3["82_frz"]["inputs"]
+
+            # Verify stitch_pass2_audio trims 141f + 192f down to 132 + 144 = 276f (11.500s, rem800 == 0)
+            w0_wav = out_dir / proj_rel / "tmp_w0_141f.wav"
+            w1_wav = out_dir / proj_rel / "tmp_w1_192f.wav"
+            _write_sine_wav(w0_wav, 141.0 / 24.0)
+            _write_sine_wav(w1_wav, 192.0 / 24.0)
+            st_meta = kc.stitch_pass2_audio(
+                [w0_wav, w1_wav],
+                out_dir / proj_rel / "tmp_trimmed_master.flac",
+                context_frames=0,
+                keep_frames_list=[132, 144],
+            )
+            assert int(st_meta["samples_32k"]) == (276 * 4000) // 3 and int(st_meta["rem800"]) == 0, st_meta
+        finally:
+            con.close()
+
+
 if __name__ == "__main__":
     case("schema_rules", _test_schema_rules)
     case("reuse_tracks_and_performers", _test_reuse)
@@ -807,4 +941,5 @@ if __name__ == "__main__":
     case("preflight_annotated_output", _test_preflight_annotated_output)
     case("import_job_and_graph_export", _test_import_job_and_graph)
     case("edge_cases_and_guardrails", _test_edge_cases_and_guardrails)
+    case("v1_migration_and_phrase_spans", _test_v1_migration_and_phrase_spans)
     raise SystemExit(finish())

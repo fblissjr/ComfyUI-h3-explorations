@@ -753,6 +753,7 @@ Arm manifests and the like; a manifest's line is its own `what`.
 | [`db.py`](relay_db/db.py) | SQLite connection, schema migrations, named roots, and content-addressed file helpers. |
 | [`importer.py`](relay_db/importer.py) | Generic backfill importer for existing `bench/h3_kinematic_cover.py` job folders. |
 | [`migrations/0001_relay_dag.sql`](relay_db/migrations/0001_relay_dag.sql) | SQLite-backed content-addressed DAG for 3-pass cross-modal AV relay (`data/relay.sqlite`, never in git). |
+| [`migrations/0002_phrase_windows_and_passthrough.sql`](relay_db/migrations/0002_phrase_windows_and_passthrough.sql) | Upgrade v1 databases created before passthrough/unchained/base28 defaults and add per-window keep_frames trims. |
 | [`prompts.py`](relay_db/prompts.py) | Stage 0.5 deterministic prompt compiler, vocal-silence bridge detector, and append-only revision upsert. |
 | [`runner.py`](relay_db/runner.py) | Write-once DAG executor, Pass-2 seam guardrail, A/B seed reroll/keep/reject, and Stage 4 audit. |
 
