@@ -109,52 +109,62 @@ Runner: `data/head_atlas_2026-11-27/run_option_a_live_twostage.py` — calls liv
 
 ---
 
-## Track B — Fast Two-Boundary Generalization Check (`Streamlined`, ~2.5 min GPU total)
+## Track B — Fast Two-Boundary Generalization Check (`Completed 2026-11-30`, Sweep 1B)
 
-**Updated after Track A (`2026-11-30`):** Because `shipped_b35_b40` remains the safe default on
-`MiniMaxH3SelfMaskRouter` and `movers_b45_h43` + `contrast_phrase` is an explicit opt-in preset + canonical workflow
-for wide moving-subject shots, **we do not need a 10-minute 4-scene Track B GPU sweep**. Only **two** sharp
-boundaries remain worth checking, and one of them piggybacks for free on Track C1:
+Full dated measurements, tables, and visual contact sheets:
+[`2026-11-30_sweep1b_static_t1_and_ref2va_head_atlas.md`](../../../bench/results/2026-11-30_sweep1b_static_t1_and_ref2va_head_atlas.md)
+(runner `data/head_atlas_2026-11-27/run_sweep1b_static_and_ref_heads.py`).
 
-1. **Boundary 1 — Static single-frame `MiniMax-H3-Image` (`4 MP`, `t = 1`, `~15–20 s` GPU — 1 still!):**
-   - One two-object tabletop still (`"crusty sourdough bread loaf"` vs. `"cobalt ceramic pitcher"` on linen table),
-     probing Step-0 `B35..49 × 56` heads against `SAM 3.1` truth.
-   - Immediately answers whether `B45 H43` + `B46 H13` work on static `t = 1` stills or whether static stills stay on
-     `shipped_b35_b40` + `contrast_phrase`.
-2. **Boundary 2 — `ref2va` (`<Picture 1>`, `90f`, piggybacked onto Track C1 Sweep 1B — `0` extra GPU runs!):**
-   - Runs at `90f` (`~35 s` per clip instead of `90 s` at `141f`, since `Q_vid -> K_ref_img` copy-freeze and Step-0
-     self-mask both lock in Steps `0..2`).
-   - One combined `2.5–3 min` GPU sweep on 2–3 short `90f` `ref2va` clips answers **both** whether `<Picture N>`
-     tokens disturb `B45 H43` / `B46 H13` **and** which heads in `Q_vid -> K_ref_img` carry face identity vs.
-     pose/background copy-freeze (Track C1).
+1. **Boundary 1 — Static single-frame `MiniMax-H3-Image` (`4736×3520 -> 2368×1760`, `t = 1`, `23.6 s` GPU) — SETTLED:**
+   - **`B45 H43` (`movers_b45_h43`) dies on `t = 1` stills** (`0.5781` mean single-noun AUC across `bread / vegetables / cheese / grapes`, `#701/840`, visually blank on `sweep1b_static_h3_image_heads_sheet.jpg`) — proving it is strictly a temporal motion head. Keeping `head_preset="shipped_b35_b40"` as the default is confirmed right for stills.
+   - **`DEFAULT_CONTRAST_HEADS` (`B46 H13, B48 H3, B48 H29, B47 H17`) transfers cleanly across checkpoints onto `MiniMax-H3-Image`:** beats `shipped_b35_b40` on all 4 nouns (`0.8912` vs `0.8507`) and all 4 pairwise contrasts (**`0.9903`** vs `0.9615`; `bread - cheese = 0.9871`).
+2. **Boundary 2 — `ref2va` (`<Picture 1>`, `90f`, piggybacked onto Track C1 Sweep 1B) — SETTLED:**
+   - Across both `r1_old_man_courtyard` (`L→R`, `old_man.jpg`) and `r2_woman_blonde_gallery` (`R→L`, `woman_blonde.jpg`), Step-0 `B45 H43` (`+0.0263` / `-0.0242` per step) and `B46 H13` (`+0.0309` / `-0.0276` per step) cleanly track `<Subject 1>` on `ref2va`, decisively beating `B35` / `B40` all-head means (which flatten when `<Picture 1>` is packed).
 
 *(Close-up seated speakers and moving cameras remain optional later checks if a specific user workflow hits a
-failure mode; wide moving shots are already proven across 4 scenes.)*
+failure mode; wide moving shots, `ref2va` moving subjects, and static `MiniMax-H3-Image` `t = 1` stills are all settled.)*
 
 ---
 
-## Track C — Untouched Corners of the `5 × 5` Self-Attention Matrix (`Queued`, Priority 3)
+## Track C — Untouched Corners of the `5 × 5` Self-Attention Matrix (`C1 Phase 1 + Initial A/B Done; Stress Test Next`)
 
 **Goal:** Apply the exact methodology proven in Sweep 1A (read-only per-head Step-0/mid-step sweeps + held-out
-rotation + 1,000-draw random head-set controls + **one** targeted actuator only for the corner that beats random
+rotation + matched random head-set controls + **one** targeted actuator only for the corner that beats random
 sets) to H3's high-leverage non-masking self-attention corners.
 
-### C1. Sweep 1B — Reference-Image Identity vs. Pose / Background Copy-Freeze (`Q_vid -> K_ref_img`) — *First in Track C*
-- **Why first:** Directly solves H3's biggest practical `ref2va` limitation. Today `MiniMaxH3ReleaseReferences`
-  (`0.33`) drops **all 56 heads across all 50 blocks at once**, trading face/identity fidelity against pose/layout
-  copy-freeze.
-- **Read-only sweep (`~6–8 min` GPU, `3–4` `<Picture 1>` `ref2va` clips with distinct action prompts + DINOv3 /
-  InsightFace / `SAM 3.1` truth):**
-  - Record per-`(block, head)` attention mass from `Q_vid` onto `<Picture 1>` face tokens vs. `<Picture 1>`
-    background/pose tokens across Steps `0..5` (starting with `B15..49` or full 50-block stride).
-  - Test whether a sparse subset of heads carries **background/pose copy-freeze** while a disjoint subset carries
-    **face/identity fidelity** (validated across held-out references + random head sets).
-- **Actuator gate (only if disjoint head sets beat random `p99`):**
-  - Build a per-head pre-softmax attenuation hook (`w += log(m)` on copy-freeze heads only, leaving identity heads
-    at `1.0` through Step 5) — compare head-selective release vs. whole-model `MiniMaxH3ReleaseReferences(0.33)`
-    on face identity similarity + pose freedom (`M1` DINOv3 copy-freeze score + visual inspection).
-  - Secondary unlock if face vs. wardrobe/lighting heads split: `<Picture 1>` face + `<Picture 2>` wardrobe/lighting
-    head-level blending.
+### C1. Sweep 1B — Reference-Image Identity vs. Pose / Background Copy-Freeze (`Q_vid -> K_ref_img`) — *Phase 1 & Initial A/B Done (`2026-11-30`), Stress Showdown Next*
+- **Phase 1 Completed (`2026-11-30`, [`2026-11-30_sweep1b_static_t1_and_ref2va_head_atlas.md`](../../../bench/results/2026-11-30_sweep1b_static_t1_and_ref2va_head_atlas.md)):**
+  - Full-sequence softmax sweep across **all `50 × 56 = 2,800` heads** on Steps `0, 1, 2` over two opposite-aspect,
+    opposite-direction portrait refs (`r1` `old_man.jpg` `21:9` `L→R` vs. `r2` `woman_blonde.jpg` `3:4` `R→L`).
+  - **Strong architectural head invariance:** `diag_copy_cond` `r = 0.9561`, `ref_entropy_norm` `r = 0.9491`,
+    `diag_copy_w` `r = 0.9100`, `ref_mass_p95` `r = 0.8919`, `coord_corr_x_w` `r = 0.8816` across all `2,800` heads.
+  - **Clean, `0`-overlap Block-25 architectural boundary:**
+    - **`B00..B24` (`~78%` of background `ref_img` mass, `80` coordinate-copy heads, `0` identity heads, `fg/bg = 0.86–0.98×`):**
+      spatial coordinate-paste monsters (`B25 H35` `72.6%` Step-0 mass `cc=+0.87`, `B17 H29`, `B19 H37` `cc=+0.97`,
+      `B01 H19` `cc=+0.99`, `B07 H38` `diag=0.80`) + `t=0` first-frame freeze heads (`B07 H09` `2974×`, `B13 H16`
+      `1873×`, `B13 H12` `90–211×`, `B07 H54` `18×`).
+    - **`B25..B34` + `B45..B49` (`fg/bg = 1.14–1.37×`, `0` copy heads in `B30..B44`):** compact shift-invariant
+      subject-identity cluster (`B30 H43` `AUC = 0.780/0.833`, `6.3×–15×` fg/bg, `cen = 0.63/0.79`; `B30 H42`
+      `cen = 0.72/0.86`; `B28 H48`, `B25 H51`, `B29 H13`, `B26 H18`).
+- **Phase 2 Initial 5-Arm Causal A/B Completed (`2026-11-30`, `run_c1_ref_head_surgery_ab.py`, `r1_old_man_courtyard`, `90f`):**
+  - Prototype mask-free FlashAttention side-SDPA actuator (`attach_ref_head_surgery`, ~55 lines, no ComfyUI node yet)
+    runs at **`1.00×` speed** (`35.57 s` vs `35.82 s` baseline) on `a2_copy_heads_96`.
+  - Silencing top-96 `B00..B25` copy/freeze heads (`a2`) shifted background/layout **`1.88×` more than 96
+    matched-depth random heads** (`a3`, `26.50` vs `14.11` MAE) and **`4.8×` more than `ReleaseReferences(0.33)`**
+    (`a1`, `5.50` MAE), while preserving full old-man identity, cap, jacket, smooth stride, and audio.
+  - Even silencing **100% of `Q_vid -> K_ref_img` across all `1,400` heads in `B00..B24` on all 6 steps** (`a4`)
+    preserved full subject identity purely from `B25..B49` (+ Qwen3-VL) with zero flicker.
+- **Next (Tomorrow — Deciding Copy-Freeze Failure Stress Showdown, `~2.5 min` GPU, before exposing any ComfyUI node):**
+  1. Run the same 5-arm comparison (`baseline ep=1.0`, `ReleaseReferences(0.33)`, `copy_heads_96`, `random_ctrl_96`,
+     and `early_firewall_b00_24`) on **1–2 genuine copy-freeze failure prompts** where `baseline ep=1.0` actually
+     freezes `<Picture 1>`'s frontal pose / dark hallway / wardrobe (e.g., medium close-up of `old_man.jpg` in a bright
+     yellow raincoat or silver spacesuit turning in profile on a sunny beach, or a close-up pose/setting edit) and
+     `ReleaseReferences(0.33)` softens facial identity.
+  2. Optimize `a4_early_firewall_b00_24` from double-pass (`56.6 s`) to **single-pass `1.0×` speed** (skip `Sol` on
+     `B00..B24` video rows instead of running both) if `B00..B24` firewall beats or matches `copy_heads_96`.
+  3. **Promotion gate:** Only wrap as a ComfyUI option (e.g. a `mode` / `early_ref_firewall` parameter on
+     `MiniMaxH3ReleaseReferences` or a dedicated lightweight node, in an isolated worktree) if `a2` or `a4` visibly
+     breaks copy-freeze **while holding sharper face identity than `ReleaseReferences(0.33)`**.
 
 ### C2. Sweep 1C — Selective Audio ↔ Video Sync vs. Ambience-Bleed Heads (`Q_aud <-> K_vid`)
 - **Why second:** `MiniMaxH3QueryRouter`'s Sight-to-Sound Firewall (`steering/hooks.py::_build_aud_attn_bias`,

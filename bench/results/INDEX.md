@@ -17,6 +17,7 @@ replaces `docs/wiki/ops/evidence.md`, which says what the records established.
 | date | lane | record | verdict |
 |---|---|---|---|
 | 2026-11-30 | zero | [Zero-Preprocessing Cover A/B & Tin-Can Audio Isolation (`2026-11-30`)](2026-11-30_zero_prep_cover_ab_and_tincan_isolation.md) |  |
+| 2026-11-30 | sweep1b | [Sweep 1B: Static `MiniMax-H3-Image` (`t = 1`) Transfer, `ref2va` `50 × 56` Head Atlas, and C1 Causal Surgery A/B (`2026-11-30`)](2026-11-30_sweep1b_static_t1_and_ref2va_head_atlas.md) | verified |
 | 2026-11-28 | kinematic | [Pure-Base MiniMax H3 Bidirectional AV + Native Dual-`<Audio>` Cover Breakthrough (`2026-11-28`)](2026-11-28_kinematic_av_and_ref_audio_2_cover.md) |  |
 | 2026-11-28 | cover | [Cover Audio End-to-End Audit, Independent Metrics, Gate A Shootout, & `MiniMaxH3EchoEdit` (`2026-11-28`)](2026-11-28_cover_audio_audit_and_echoedit_prep.md) |  |
 | 2026-11-27 | self | [Self-Mask Sensor: Controls, Harvest Step, One Head, a Second Reading, and Two People (`2026-11-27`)](2026-11-27_self_mask_harvest_step_and_heads.md) |  |

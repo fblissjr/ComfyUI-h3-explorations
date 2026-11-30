@@ -127,7 +127,7 @@ two complementary head groups in the **same forward pass** (`< 3 ms` overhead, z
 | :--- | :--- | :--- |
 | **Edit 1 moving subject in a multi-subject wide shot, keeping bystanders & layout locked** | **This canonical workflow** (`head_preset="movers_b45_h43"` + `contrast_phrase` → `2× EditGuider`) | Zero SAM, zero boxes, `84–91%` exact-zero mask, locks both architecture and bystanders (`hem 0.0 px`, `height +3.0 px` on wardrobe swaps) |
 | **Edit a single moving subject (`< 9%` of frame) with no bystander** | Same workflow with `contrast_phrase=""` | Stage 1 `B45 H43` (`d1`) alone locks the building (`MAE 6.98` vs. `28.65` mask-off) |
-| **Edit a static object on `4 MP` `MiniMax-H3-Image` or spotlight an active speaker** | `MiniMaxH3SelfMaskRouter` with **`head_preset="shipped_b35_b40"` (default)** ([`self_steering.md`](self_steering.md)) | Calibrated for static `t = 1` stills and `Q_vid @ K_aud` speaker spotlights |
+| **Edit a static object on `4 MP` `MiniMax-H3-Image` or spotlight an active speaker** | `MiniMaxH3SelfMaskRouter` with **`head_preset="shipped_b35_b40"` (default)** + optional `contrast_phrase` ([`self_steering.md`](self_steering.md)) | **Important (`2026-11-30` Sweep 1B):** `B45 H43` is a multi-frame motion head and drops to `0.578` AUC on static `t = 1` stills (`#701/840`), whereas `shipped_b35_b40` + `DEFAULT_CONTRAST_HEADS` (`contrast_phrase`) hits **`0.9903`** pairwise AUC on `MiniMax-H3-Image` ([`2026-11-30_sweep1b_static_t1_and_ref2va_head_atlas.md`](../../bench/results/2026-11-30_sweep1b_static_t1_and_ref2va_head_atlas.md)) |
 | **Split the entire frame into two contrasting worlds (1× speed, bold rewrite)** | `MiniMaxH3SpatialQueryRouter` ([`spatial_query_routing.md`](spatial_query_routing.md)) | Hard KV isolation across `0..24` blocks for large regions (`> 15%` of frame) |
 | **Pixel-exact rotoscoping of an existing rendered/shot clip (`v2v`)** | `SAM 3.1` + `MiniMaxH3MaskedSource` / `EditGuider.mask` ([`edit_guidance.md`](edit_guidance.md)) | Required when editing an external input video rather than a fresh H3 generation |
 
@@ -135,10 +135,10 @@ two complementary head groups in the **same forward pass** (`< 3 ms` overhead, z
 
 ## 5. Honest Limits & Known Warts
 
-- **Verified regime:** Locked-off wide moving-subject shots (`1344×768`, `141f`, 6-step Pika, seed `730451892`, 4
-  scenes across courtyard, gallery, and plaza). **Static `t = 1` stills (`MiniMax-H3-Image`) and `ref2va`
-  (`<Picture N>`) are NOT yet verified on `movers_b45_h43`** — keep `shipped_b35_b40` for those until Track B runs
-  ([`research/2026-11-30_self_attention_head_surgery_plan.md`](research/2026-11-30_self_attention_head_surgery_plan.md)).
+- **Verified regime & preset boundaries ([`2026-11-30_sweep1b_static_t1_and_ref2va_head_atlas.md`](../../bench/results/2026-11-30_sweep1b_static_t1_and_ref2va_head_atlas.md)):**
+  - **Moving video (`t2va` / `fl2va` and `ref2va`):** Verified on `1344×768` wide moving-subject shots across 4 `t2va` scenes plus 2 `90f` `ref2va` clips (`old_man.jpg` `L→R`, `woman_blonde.jpg` `R→L`), where `B45 H43` and `B46 H13` cleanly track `<Subject 1>` (`+0.026..+0.031`/step on `r1`, `-0.024..-0.028`/step on `r2`) even when `B35+B40` flatten with `<Picture 1>` packed.
+  - **Static `t = 1` `MiniMax-H3-Image` stills:** **Never use `head_preset="movers_b45_h43"` on stills** — `B45 H43` drops to `0.5781` single-noun AUC (`#701/840`) with no temporal motion. Keep default **`head_preset="shipped_b35_b40"`**; `contrast_phrase` (`DEFAULT_CONTRAST_HEADS`) transfers cleanly across checkpoints at **`0.9903`** mean pairwise AUC (`bread - cheese = 0.9871`).
+  - Close-up seated actors and fast-moving cameras remain optional checks for later.
 - **Small fixture drift can still occur outside an `86%` exact-zero mask:** Because DiT self-attention is global
   across the canvas, changing a subject alters the global context seen on unmasked pixels — e.g. a small wrought-iron
   wall lamp appeared on `s3`'s right facade (`upper_mae = 9.38`), and horizontal bars appeared in a small back-wall

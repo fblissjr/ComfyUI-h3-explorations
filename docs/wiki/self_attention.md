@@ -330,12 +330,15 @@ criteria): [`research/2026-11-30_self_attention_head_surgery_plan.md`](research/
        held to `+3.0 px`** (resolving the sections 14/16 height question — taller body came from the chrome android
        prior), man coat area **`0.98`**, hem **`0.0 px`**, `< 0.9%` pixels `> 40` diff, `audio_env_corr = 0.745`,
        zero crossing ghosting, zero center-arch lantern shift at `f020`.
-4. **Next — Track B (Wider shot survey before changing any node default):**
-   - Test `B45 H43` and `B46 H13` on **still objects** (`MiniMax-H3-Image` `4 MP` bread on a table), **close-ups**,
-     **moving cameras**, and **`ref2va`** — using offline `SAM 3.1` truth for static/close-up scoring (since
-     background-median subtraction requires a moving subject on a locked camera).
-   - If promoted to the node, prefer exposing optional `contrast_phrase` / `harvest_heads` / `reharvest` rather than
-     baking checkpoint-specific head indices into a preset default.
+4. **Completed (`2026-11-30`, [`2026-11-30_sweep1b_static_t1_and_ref2va_head_atlas.md`](../../bench/results/2026-11-30_sweep1b_static_t1_and_ref2va_head_atlas.md)) — Track B: Static `MiniMax-H3-Image` (`t = 1`) & `ref2va` boundary check:**
+   - **Static `t = 1` stills (`MiniMax-H3-Image`, `4736×3520 -> 2368×1760` tabletop feast, `B35..49 × 56`):**
+     `B45 H43` drops to `0.5781` single-noun AUC (`#701/840`, visually blank), confirming it is strictly a
+     multi-frame motion head and validating keeping `head_preset="shipped_b35_b40"` as the default. Meanwhile
+     `DEFAULT_CONTRAST_HEADS` (`B46 H13, B48 H3, B48 H29, B47 H17`) transfers cleanly across checkpoints onto
+     static stills at **`0.9903`** mean pairwise AUC (`bread - cheese = 0.9871`) and `0.8912` single-noun AUC.
+   - **`ref2va` (`<Picture 1>`, `90f` `old_man.jpg` `L→R` + `woman_blonde.jpg` `R→L`):** `B45 H43` and `B46 H13`
+     cleanly track `<Subject 1>` (`+0.026..+0.031`/step `L→R`, `-0.024..-0.028`/step `R→L`), outperforming `B35+B40`
+     means which flatten when `<Picture 1>` is packed.
 5. **Non-direction region-prompt cues:**
    - Test a region prompt cue other than walking direction (color, wardrobe, size) to see how far "the region
      prompt picks who changes" extends when two subjects share a mask.
@@ -346,11 +349,21 @@ Because H3 runs `5`-way joint self-attention across all `50 × 56` heads, Sauers
 maps cleanly onto non-masking corners of H3's attention matrix (run one sweep at a time with held-out truth, and
 build **one** actuator in Phase 2 — whichever corner's heads beat random sets):
 
-1. **Reference-Image Identity vs. Pose / Copy-Freeze Head Surgery (`Q_vid -> K_ref_img`):**
-   - `MiniMaxH3ReleaseReferences` currently drops all heads across all blocks at once. Sweep `Q_vid -> K_ref_img`
-     head-by-head to separate **face/identity heads** from **pose/background copy-freeze heads**, then attenuate
-     only copy-freeze heads (or apply `-log(m)` on background ref tokens) while holding identity through the full
-     clip — or blend two references (`<Picture 1>` face + `<Picture 2>` lighting/wardrobe).
+1. **Reference-Image Identity vs. Pose / Copy-Freeze Head Surgery (`Q_vid -> K_ref_img`) — *Phase 1 + Initial 5-Arm A/B Done (`2026-11-30`), Copy-Freeze Stress Showdown Next*:**
+   - **Sweep 1B ([`2026-11-30_sweep1b_static_t1_and_ref2va_head_atlas.md`](../../bench/results/2026-11-30_sweep1b_static_t1_and_ref2va_head_atlas.md)):**
+     Full-sequence softmax scan across all `50 × 56 = 2,800` heads on Steps `0, 1, 2` (`r1` `21:9` `L→R` vs `r2`
+     `3:4` `R→L`) uncovered strong cross-clip head invariance (`diag_copy_cond` `r = 0.9561`, `ref_entropy_norm`
+     `r = 0.9491`) and a **0-overlap architectural split at Block 25**:
+     - **`B00..B24`:** `~78%` of background `ref_img` mass, `80` coordinate-copy heads (`B25 H35`, `B17 H29`,
+       `B19 H37`, `B01 H19` `cc=+0.99`, `B07 H38`) + `t=0` first-frame freeze heads (`B07 H09` `2974×`, `B13 H16`
+       `1873×`, `B13 H12`), and **`0` subject-identity heads**.
+     - **`B25..B34` + `B45..B49`:** compact shift-invariant subject-identity cluster (`B30 H43` `AUC = 0.780/0.833`
+       `6.3×–15×` fg/bg, `B30 H42` `cen = 0.72/0.86`, `B28 H48`, `B25 H51`, `B29 H13`).
+   - **Initial 5-arm `90f` causal A/B (`run_c1_ref_head_surgery_ab.py`):** Mask-free FlashAttention side-SDPA
+     silencing top-96 `B00..B25` copy/freeze heads runs at **`1.00×` speed** (`35.57 s` vs `35.82 s`), shifts
+     layout/background **`1.88×` more than 96 matched-depth random heads** (`26.50` vs `14.11` MAE), and even
+     firewalling **100% of `B00..B24`** preserves full old-man identity purely from `B25..B49`. Next: test on a
+     genuine close-up/medium-shot copy-freeze failure prompt before deciding whether to promote to a node.
 2. **Selective Audio ↔ Video Sync Heads & Realized-Gain Calibration (`Q_aud <-> K_vid`):**
    - Calibrate our existing `QueryRouter` firewall (`aud_to_vid_gain`) by **realized attention mass ratio** (as in
      `coderef/sauers/attention_introspection/attn_intro.py:213-215`), not only nominal gain.
@@ -385,12 +398,14 @@ Any node-code change is built in a worktree outside `custom_nodes` (root `AGENTS
 
 ## 6. What This Does Not Show Yet
 
-- **One kind of shot, one seed per clip, one render per arm.** No still subjects, no close-ups, no single-frame
-  `MiniMax-H3-Image`, no `ref2va`. The two-person finding rests on one prompt.
-- **The subject truth mask uses background subtraction** (difference from the per-pixel temporal median), which
-  requires a locked-off camera and a moving subject, and includes cast shadows.
-- **Raw pre-softmax scores, not full attention weights.** No full-sequence softmax over video + audio + text keys
-  was computed.
+- **Still untested regimes for self-masking:** Close-up seated talking heads and fast-moving cameras have not yet
+  been swept for `B45 H43` / `B46 H13` (wide moving `t2va`/`ref2va` shots across 6 scenes and static `t = 1`
+  `MiniMax-H3-Image` are now verified; see [`2026-11-30_sweep1b_static_t1_and_ref2va_head_atlas.md`](../../bench/results/2026-11-30_sweep1b_static_t1_and_ref2va_head_atlas.md)).
+- **The subject truth mask uses background subtraction** (difference from the per-pixel temporal median) on moving
+  clips, which requires a locked-off camera and includes cast shadows.
+- **Self-masking (`Q_vid -> K_txt`) uses raw pre-softmax scores** (contrastive `raw(A - B)` outperformed text-only
+  softmax `sm_A` on bystander leakage); by contrast, **Sweep 1B (`Q_vid -> K_ref_img`) DID compute exact
+  full-sequence softmax mass** across all `50 × 56` heads over `[text, ref_img, audio, video]`.
 - **Most edits were judged on stills; only `k1`/`k2` have had owner playback + audio review.** Owner playback
   accepted `k2` (section 14), whereas `compare_harvest_step_and_head_grid.mp4` and `two_people_grid.mp4` (under
   `$H3_OUTPUT_DIR/Video/self_mask_late_harvest_2026-11-27/`) and the two-person / mask-off clips
@@ -434,6 +449,12 @@ With the ComfyUI venv's python, from the repo root, after `set -a; . ./h3.env; s
 - `data/head_atlas_2026-11-27/run_option_a_live_twostage.py --clips <folder> --p3-base <p3>`:
   Track A end-to-end live `attach_self_mask_router(..., contrast_phrase=...)` → `EditGuider(mask=None)` validation on
   held-out `s2`, `s3`, and `p3` wardrobe-only coat swap (zero pre-saved masks).
+- `data/head_atlas_2026-11-27/run_sweep1b_static_and_ref_heads.py --clips <folder> --input-dir "$H3_INPUT_DIR" --frames 90`:
+  Sweep 1B combined static `MiniMax-H3-Image` (`t = 1`, `B35..49 × 56`) + `90f` `ref2va` full-softmax `50 × 56` head
+  atlas across `old_man.jpg` (`L→R`) and `woman_blonde.jpg` (`R→L`).
+- `data/head_atlas_2026-11-27/run_c1_ref_head_surgery_ab.py --clips <folder> --input-dir "$H3_INPUT_DIR" --frames 90`:
+  Track C1 Phase 2 initial 5-arm `90f` causal A/B (`baseline ep=1.0`, `ReleaseReferences(0.33)`, `copy_heads_96`,
+  `random_ctrl_96`, `early_firewall_b00_24`).
 
 Each frees the card through `:8188` first and refuses when its queue is busy. The `analyze_*.py` files beside
 them turn the arrays into the record's tables on the CPU.
