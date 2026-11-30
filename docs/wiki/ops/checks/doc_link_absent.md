@@ -333,4 +333,82 @@ WHY: decisions shard moved out of git to gitignored internal/decisions/ on 2026-
 PATH: docs/wiki/decisions/2026-10-22.md
 WHY: decisions shard moved out of git to gitignored internal/decisions/ on 2026-11-29
 
+PATH: bench/h3_stem_sep.py
+WHY: legacy RoFormer/HDemucs stem separation retired 2026-11-30 to archive/bench/cover_legacy_20261130/h3_stem_sep.py
+
+PATH: bench/check_h3_stem_sep.py
+WHY: check retired 2026-11-30 to archive/bench/cover_legacy_20261130/check_h3_stem_sep.py
+
+PATH: bench/h3_cover_workflow.py
+WHY: legacy cover workflow retired 2026-11-30 to archive/bench/cover_legacy_20261130/h3_cover_workflow.py
+
+PATH: bench/check_h3_cover_workflow.py
+WHY: check retired 2026-11-30 to archive/bench/cover_legacy_20261130/check_h3_cover_workflow.py
+
+PATH: bench/h3_kinematic_cover.py
+WHY: legacy 3-pass kinematic cover builder retired 2026-11-30 to archive/bench/cover_legacy_20261130/h3_kinematic_cover.py
+
+PATH: bench/check_h3_kinematic_cover.py
+WHY: check retired 2026-11-30 to archive/bench/cover_legacy_20261130/check_h3_kinematic_cover.py
+
+PATH: bench/pitch_lock_metrics.py
+WHY: legacy YIN pitch-lock scorer retired 2026-11-30 to archive/bench/cover_legacy_20261130/pitch_lock_metrics.py
+
+PATH: bench/check_pitch_lock_metrics.py
+WHY: check retired 2026-11-30 to archive/bench/cover_legacy_20261130/check_pitch_lock_metrics.py
+
+PATH: bench/pitch_lock_coverage.py
+WHY: legacy pitch-lock coverage tool retired 2026-11-30 to archive/bench/cover_legacy_20261130/pitch_lock_coverage.py
+
+PATH: bench/check_pitch_lock_coverage.py
+WHY: check retired 2026-11-30 to archive/bench/cover_legacy_20261130/check_pitch_lock_coverage.py
+
+PATH: bench/cover_audio_audit.py
+WHY: legacy cover audio audit helper retired 2026-11-30 to archive/bench/cover_legacy_20261130/cover_audio_audit.py
+
+PATH: bench/check_cover_audio_audit.py
+WHY: check retired 2026-11-30 to archive/bench/cover_legacy_20261130/check_cover_audio_audit.py
+
+PATH: bench/audio_audit_sheet.py
+WHY: legacy cover audio audit sheet generator retired 2026-11-30 to archive/bench/cover_legacy_20261130/audio_audit_sheet.py
+
+PATH: h3_stem_sep.py
+WHY: same file, linked by relative filename in historical 2026-11-27..28 cover docs
+
+PATH: check_h3_stem_sep.py
+WHY: same file, linked by relative filename in historical 2026-11-27..28 cover docs
+
+PATH: h3_cover_workflow.py
+WHY: same file, linked by relative filename in historical 2026-11-27..28 cover docs
+
+PATH: check_h3_cover_workflow.py
+WHY: same file, linked by relative filename in historical 2026-11-27..28 cover docs
+
+PATH: h3_kinematic_cover.py
+WHY: same file, linked by relative filename in historical 2026-11-28 cover docs
+
+PATH: check_h3_kinematic_cover.py
+WHY: same file, linked by relative filename in historical 2026-11-28 cover docs
+
+PATH: pitch_lock_metrics.py
+WHY: same file, linked by relative filename in historical 2026-11-27..28 cover docs
+
+PATH: check_pitch_lock_metrics.py
+WHY: same file, linked by relative filename in historical 2026-11-27..28 cover docs
+
+PATH: pitch_lock_coverage.py
+WHY: same file, linked by relative filename in historical 2026-11-27..28 cover docs
+
+PATH: check_pitch_lock_coverage.py
+WHY: same file, linked by relative filename in historical 2026-11-27..28 cover docs
+
+PATH: cover_audio_audit.py
+WHY: same file, linked by relative filename in historical 2026-11-28 cover docs
+
+PATH: check_cover_audio_audit.py
+WHY: same file, linked by relative filename in historical 2026-11-28 cover docs
+
+PATH: audio_audit_sheet.py
+WHY: same file, linked by relative filename in historical 2026-11-28 cover docs
+
 ```

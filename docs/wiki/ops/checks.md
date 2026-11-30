@@ -94,7 +94,7 @@ Full per-check history, 2026-08-23 amendments, and `"claims block"` notes are sh
 | [`docs/wiki/ops/checks/index_12.md`](checks/index_12.md) | `check_assemble_delivery.py` .. `check_sweep_loads.py` (8 rows) |
 | [`docs/wiki/ops/checks/index_13.md`](checks/index_13.md) | `check_plate_restore.py` .. `check_dit_prefix_attention.py` (26 rows) |
 | [`docs/wiki/ops/checks/index_14.md`](checks/index_14.md) | `measure_dit_prefix_attention.py` .. `build_prompt_bank.py` (23 rows) |
-| [`docs/wiki/ops/checks/index_15.md`](checks/index_15.md) | `masked_code_map.py` .. `check_h3_stem_sep.py` (33 rows) |
+| [`docs/wiki/ops/checks/index_15.md`](checks/index_15.md) | `masked_code_map.py` .. `check_h3_audio_vae.py` (33 rows) |
 
 | check | defends | needs | claims block |
 |---|---|---|---|
@@ -306,8 +306,6 @@ Full per-check history, 2026-08-23 amendments, and `"claims block"` notes are sh
 | `check_auto_edit_prompt.py` | `auto_edit_prompt.py`, `h3_prompt_expander.py`, `heylook_client.py` & SSE mock ([detail](checks/index_15.md)) | no CUDA, HTTP mock | yes |
 | `check_index_steering_renders.py` | `bench/index_steering_renders.py` PNG parsing & SQLite views ([detail](checks/index_15.md)) | `PIL`, `sqlite3` | no |
 | `check_m1_m2_probes.py` | `M1` DINOv3 & `M2` YIN F0 offline CPU triage math ([detail](checks/index_15.md)) | `torch`, no CUDA | no |
-| `check_pitch_lock_metrics.py` | `bench/pitch_lock_metrics.py` `lag_null`, `vocal_f0_r_one_shift` & coverage ([detail](checks/index_15.md)) | `torch`, no CUDA | no |
-| `check_pitch_lock_coverage.py` | `bench/pitch_lock_coverage.py` `frames` split, threshold sweep, `periodic` share & `highpass` ([detail](checks/index_15.md)) | `torch`, no CUDA | no |
 | `check_music_cover_routing.py` | `MiniMaxH3AudioRefRouter` & audio LSE subset balance ([detail](checks/index_15.md)) | `torch`, no CUDA | yes |
 | `check_sync_heylook_presets.py` | `bench/sync_heylook_presets.py` 21-preset sync & httpx mock ([detail](checks/index_15.md)) | `httpx`, no CUDA | no |
 | `check_heylook_prompts.py` | zero-lore restraint & 14-key `HeylookProvenance` ([detail](checks/index_15.md)) | no CUDA, HTTP mock | yes |
@@ -317,8 +315,10 @@ Full per-check history, 2026-08-23 amendments, and `"claims block"` notes are sh
 | `check_probe_h3_sensors.py` | read-only 4-sensor H3 calibration probe & J-Lens readout ([detail](checks/index_15.md)) | `torch`, `PIL`, no CUDA | yes |
 | `check_live_policy.py` | Beat 3B `H3LivePolicy` & `MiniMaxH3SelfMaskRouter` (`0..15`) ([detail](checks/index_15.md)) | `torch`, `numpy`, no CUDA | yes |
 | `check_depth_beat_mask.py` | `MiniMaxH3DepthBeatMask` bands, `17*m` beats & `$HOME` resolution ([detail](checks/index_15.md)) | `torch`, `numpy`, no CUDA | yes |
-| `check_h3_stem_sep.py` | `bench/h3_stem_sep.py` nulltests, cascade separation & cover scaffold ([detail](checks/index_15.md)) | `bench/_lib`, `torch`, `ffmpeg` | no |
-| `check_h3_cover_workflow.py` | [`bench/h3_cover_workflow.py`](../../../bench/h3_cover_workflow.py) ref selection, breath alignment & graph ([detail](checks/index_15.md)) | `bench/_lib`, `torch`, no CUDA | no |
+| `check_h3_cover.py` | clean zero-preprocessing `bench/h3_cover.py` 2-pass cover builder & prompts ([detail](checks/index_15.md)) | `bench/_lib`, `h3_rules`, `h3_prompt_contract`, `h3_config`; no CUDA | no |
+| `check_audio_refine.py` | `MiniMaxH3AudioRefineMask` uniform/chained `previous_audio` latent masks ([detail](checks/index_15.md)) | `bench/_lib`, `comfy`, `torch`; no CUDA | no |
+| `check_echo_edit.py` | `MiniMaxH3EchoEdit` `build_echo_sigmas` & correlated noise step math ([detail](checks/index_15.md)) | `comfy`, `torch`; no CUDA | no |
+| `check_h3_audio_vae.py` | `MiniMaxH3DecodeAudio` unity-gain DAC decode & chunking ([detail](checks/index_15.md)) | `comfy`, `torch`; no CUDA | no |
 
 ## What is deliberately not checked
 

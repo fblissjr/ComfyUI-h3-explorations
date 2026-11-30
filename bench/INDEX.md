@@ -8,14 +8,14 @@ this file is only a way to find a script by what it says it does.
 
 | group | scripts |
 |---|---|
-| [`check_*`](#check) | 197 |
+| [`check_*`](#check) | 190 |
 | [`measure_*`](#measure) | 33 |
 | [`analyze_*`](#analyze) | 13 |
 | [`grade_*`](#grade) | 10 |
 | [`compare_*`](#compare) | 10 |
 | [`build_*`](#build) | 12 |
 | [`probe_*`](#probe) | 16 |
-| [the rest](#the-rest) | 202 |
+| [the rest](#the-rest) | 195 |
 
 ## check
 
@@ -23,7 +23,6 @@ this file is only a way to find a script by what it says it does.
 |---|---|
 | [`check_assemble_delivery.py`](check_assemble_delivery.py) | The delivery assembler against a clip and pieces whose answers are known by construction. |
 | [`check_attention_defaults.py`](check_attention_defaults.py) | Check every shipped graph carries the attention configuration `h3_config` declares. |
-| [`check_audio_audit_sheet.py`](check_audio_audit_sheet.py) | Offline CPU unit tests for `bench/audio_audit_sheet.py`. |
 | [`check_audio_freeze.py`](check_audio_freeze.py) | The audio-freeze node's contract, and the two ways a graph can silently unfreeze. |
 | [`check_audio_refine.py`](check_audio_refine.py) | Offline unit tests for `MiniMaxH3AudioRefineMask` (including lossless audio tail chaining). |
 | [`check_auto_edit_prompt.py`](check_auto_edit_prompt.py) | Offline checks for heylook-driven auto-edit guidance (`auto_edit_prompt.py` + `heylook_client.py`). |
@@ -52,7 +51,6 @@ this file is only a way to find a script by what it says it does.
 | [`check_copy_sound.py`](check_copy_sound.py) | A copy's sound against its source's (`bench/copy_sound.py`) on made sound whose answer is known. |
 | [`check_core_sparse_capture.py`](check_core_sparse_capture.py) | `core_sparse_capture.py` records core's sparse path and changes nothing. |
 | [`check_correctness.py`](check_correctness.py) | Check the patched MiniMax H3 forward against the stock one. |
-| [`check_cover_audio_audit.py`](check_cover_audio_audit.py) | Offline self-tests for `bench/cover_audio_audit.py` on known synthetic signals. |
 | [`check_covered_items.py`](check_covered_items.py) | What a kept cut answers (`bench/covered_items.py`), on a made list, made verdicts and a made table. |
 | [`check_crop_reference_to_head.py`](check_crop_reference_to_head.py) | `bench/crop_reference_to_head.py` against a reference video whose every frame says where its face is, read from the VIDEO IT WROTE. |
 | [`check_data_results_lookup.py`](check_data_results_lookup.py) | That `bench/_lib/results.py` finds archived run data where the archive move put it, and nowhere else. |
@@ -81,13 +79,11 @@ this file is only a way to find a script by what it says it does.
 | [`check_graph_values.py`](check_graph_values.py) | A static reader must follow a linked widget, or it goes red on a good graph. |
 | [`check_guide_latent.py`](check_guide_latent.py) | Check `MiniMaxH3GuideLatent` (`guide_latent.py`) and the shipped guide-latent graphs. |
 | [`check_h3_audio_vae.py`](check_h3_audio_vae.py) | Offline unit tests for standalone `h3_audio_vae.py` (`MiniMaxH3DecodeAudio`). |
-| [`check_h3_cover_workflow.py`](check_h3_cover_workflow.py) | Offline CPU verification gate for `bench/h3_cover_workflow.py`. |
+| [`check_h3_cover.py`](check_h3_cover.py) | Offline CPU checks for `bench/h3_cover.py`. |
 | [`check_h3_encoder_loader.py`](check_h3_encoder_loader.py) | Prove the guarded H3 encoder loader guards what it claims to. |
 | [`check_h3_env.py`](check_h3_env.py) | That this machine's locations stay out of git: `h3.env`, `h3.env.example`, `workflows/h3_env.py` and `bench/write_h3_env.py`. |
 | [`check_h3_image.py`](check_h3_image.py) | MiniMax-H3-Image: the release-to-ComfyUI layout, the size rule and the shipped graphs' chain. |
 | [`check_h3_image_vae_convert.py`](check_h3_image_vae_convert.py) | That bench/convert_h3_image_vae_from_diffusers.py writes a diffusers MiniMax-H3-Image VAE in core's layout. |
-| [`check_h3_kinematic_cover.py`](check_h3_kinematic_cover.py) | Offline CPU checks for `bench/h3_kinematic_cover.py` (single & chained full-song Pure-Base H3 cover builder). |
-| [`check_h3_stem_sep.py`](check_h3_stem_sep.py) | Deterministic verification suite for `bench/h3_stem_sep.py`. |
 | [`check_head_reference.py`](check_head_reference.py) | `bench/head_reference.py` against a face whose every line is known by construction, read from the files it wrote. |
 | [`check_head_tube_parts.py`](check_head_tube_parts.py) | Check head_tube_parts: SAM 3.1 head tube gating, temporal seg smoothing, and 39-point face cross-check. |
 | [`check_heylook_prompts.py`](check_heylook_prompts.py) | Holistic zero-lore, exemplar-diversity, vendor-vocabulary, prefix, & HeylookProvenance check suite. |
@@ -135,8 +131,6 @@ this file is only a way to find a script by what it says it does.
 | [`check_picks_against_answers.py`](check_picks_against_answers.py) | `bench/picks_against_answers.py` keeps what a tracker picked and what a session read against what the owner clicked; each case is a way a line could say the wrong thing of one of the three. |
 | [`check_piece_gaps.py`](check_piece_gaps.py) | `bench/piece_gaps.py` on a made table: each case is a way a frame no piece covers could be missed, joined to the wrong shot's people, or hidden. |
 | [`check_pipeline_telemetry.py`](check_pipeline_telemetry.py) | Controls for `pipeline_telemetry.py` and `bench/telemetry_report.py`. |
-| [`check_pitch_lock_coverage.py`](check_pitch_lock_coverage.py) | Offline checks for `pitch_lock_coverage.py`: frame split, threshold sweep null, quartiles, lag overlap, periodic share, and high-pass. |
-| [`check_pitch_lock_metrics.py`](check_pitch_lock_metrics.py) | Offline checks for `pitch_lock_metrics.py`: the legacy columns, the time-shift null, the contour fix. |
 | [`check_plate_restore.py`](check_plate_restore.py) | A masked render split across two samplers ends on the clean plate, and resumes where it stopped. |
 | [`check_pose_along_shot.py`](check_pose_along_shot.py) | `bench/pose_along_shot.py` with the model replaced by a function whose answer is known: everything round the model. |
 | [`check_preview_gate.py`](check_preview_gate.py) | Offline unit check for `bench/run_with_preview_gate.py`. |
@@ -160,7 +154,6 @@ this file is only a way to find a script by what it says it does.
 | [`check_reference_order.py`](check_reference_order.py) | The ordered-reference resolver against the socket resolver it replaces. |
 | [`check_reference_runtime.py`](check_reference_runtime.py) | CPU acceptance checks for the typed MiniMax H3 reference runtime. |
 | [`check_region_against_plate.py`](check_region_against_plate.py) | `bench/region_against_plate.py` against a clip and pieces whose answers are known by construction. |
-| [`check_relay_db.py`](check_relay_db.py) | Offline CPU checks for `bench/relay_db/` and `bench/h3_relay.py` (synthetic fixtures only, zero GPU/share). |
 | [`check_release_qwen_grid.py`](check_release_qwen_grid.py) | The release Qwen video grid, pinned at the boundaries that were got wrong. |
 | [`check_render_history.py`](check_render_history.py) | The render history (`bench/render_history.py`) on a made share and records folder: what each row says, where it read it, what it names as unseen. |
 | [`check_render_ledger.py`](check_render_ledger.py) | The render ledger (`bench/render_ledger.py`) on a made share: what each state of a render's making takes. |
@@ -351,7 +344,6 @@ this file is only a way to find a script by what it says it does.
 | [`_paths.py`](_paths.py) | Where ComfyUI's media and this box's captures live, resolved rather than typed. |
 | [`_sol_attn_reference.py`](_sol_attn_reference.py) | Sol-Attn eager reference, vendored from upstream comfy-kitchen. |
 | [`assemble_delivery.py`](assemble_delivery.py) | One delivery file from masked renders and the untouched original: the source's own rate and audio packets, passes over the same frames merged by what each changed, and a check by decode that every frame is there once. |
-| [`audio_audit_sheet.py`](audio_audit_sheet.py) | Agent-native single-source-of-truth audio audit sheet generator. |
 | [`audit_audio_freeze_control.py`](audit_audio_freeze_control.py) | The control for the audio-freeze node: the sibling pack's song node, bit for bit. |
 | [`audit_h3_marker_tokenization.py`](audit_h3_marker_tokenization.py) | What ComfyUI's tokenizer does to the seven markers the release declares, scene by scene. |
 | [`audit_h3_token_embeddings.py`](audit_h3_token_embeddings.py) | Do the seven H3 marker rows carry trained values, or are they init noise? |
@@ -388,7 +380,6 @@ this file is only a way to find a script by what it says it does.
 | [`convert_sam3d_body_vith_checkpoint.py`](convert_sam3d_body_vith_checkpoint.py) | Repack Meta's ViT-H SAM 3D Body checkpoint and its MHR rig as the one safetensors file this pack's loader reads. |
 | [`copy_sound.py`](copy_sound.py) | A working copy's sound against its source's, at the time the copy's picture says it is: is the sound in step. |
 | [`count_packed_rows.py`](count_packed_rows.py) | Exact packed-sequence rows, per segment, from the real `PackedLayout`. |
-| [`cover_audio_audit.py`](cover_audio_audit.py) | Independent first-principles audio audit for cover-song renders (zero RoFormer/YIN dependency). |
 | [`covered_items.py`](covered_items.py) | The review items a cut the owner kept already answers, derived from the verdicts and the kept cut's own table. |
 | [`crop_reference_to_head.py`](crop_reference_to_head.py) | Cut a reference video to ONE box round a shot's head and scale it back up to the canvas. |
 | [`day_pieces.py`](day_pieces.py) | A folder for a day's end: every piece that stands in a delivery table, in frame order, each with the graph it was queued with, its text, what that graph names and whether each is there now, and the line that queues it again. |
@@ -411,11 +402,8 @@ this file is only a way to find a script by what it says it does.
 | [`gen_figures.py`](gen_figures.py) | Inline-SVG figure primitives, plus the figures for the 2026-08-20 postmortem. |
 | [`gen_phaseb_grid.py`](gen_phaseb_grid.py) | CLOSED RECORD since 2026-09-18. This grid pairs full-length bank prompts with fixed lengths of 243, 311 and 362 frames (all on the grid; 362 is the trained ceiling), which bench/run_graph_arms.py now refuses for a 345-frame prompt. Kept ... |
 | [`generate_capture_manifest.py`](generate_capture_manifest.py) | Generate an auditable, fully dynamic manifest.json for an activation capture directory. |
-| [`h3_cover_workflow.py`](h3_cover_workflow.py) | Generalized 2-step pure-H3 cover music-video CLI workflow (`prepare` -> `render` / `score`). |
-| [`h3_kinematic_cover.py`](h3_kinematic_cover.py) | 3-Pass Pure-Base MiniMax H3 Bidirectional AV + Dual-<Audio> Cover Pipeline. |
+| [`h3_cover.py`](h3_cover.py) | Minimal, zero-preprocessing 2-Pass Pure-H3 Audio-Video Cover Builder. |
 | [`h3_producer_provenance.py`](h3_producer_provenance.py) | Which version of a producer wrote a result. Pure stdlib, either virtualenv. |
-| [`h3_relay.py`](h3_relay.py) | CLI entrypoint for the SQLite-backed 3-Pass Cross-Modal AV Relay DAG (`bench/relay_db/`). |
-| [`h3_stem_sep.py`](h3_stem_sep.py) | Null-locked stem separation (MelBand-RoFormer + HDemucs) and cover-scaffold builder. |
 | [`head_reference.py`](head_reference.py) | The reference video of a head replacement, in one command: the body model cut to the head, with the face drawn on it. |
 | [`head_tube_parts.py`](head_tube_parts.py) | Head-tube conditioned Sapiens2-Seg part masks and Sapiens2-Pose 39-point face cross-check. |
 | [`hwinfo.py`](hwinfo.py) | The host this repo's numbers were measured on, printed rather than written down. |
@@ -452,8 +440,6 @@ this file is only a way to find a script by what it says it does.
 | [`pick_frames.py`](pick_frames.py) | The frames of a span to look at: where a capture's figures, flags, statements, the owner's boxes or the picture change. |
 | [`picks_against_answers.py`](picks_against_answers.py) | What the models thought against what the owner said, kept a batch at a time: one line a subject of a preview, with what each got right. |
 | [`piece_gaps.py`](piece_gaps.py) | The frames no generated piece covers, sorted and loud; then the frames a piece covers and leaves as the original; then a subject in a shot with no piece of their own. |
-| [`pitch_lock_coverage.py`](pitch_lock_coverage.py) | What the unscored part of a pitch-lock score is made of. |
-| [`pitch_lock_metrics.py`](pitch_lock_metrics.py) | Vocal pitch-lock scoring, with the level a misaligned pair reaches. |
 | [`pose_along_shot.py`](pose_along_shot.py) | Run the pose model on every frame of a shot and keep its points: what the eye marks and the reader are made from. |
 | [`preflight_graph.py`](preflight_graph.py) | Grade a graph's prompt and price its sequence, BEFORE you press Queue. |
 | [`prepare_hf_first_frame_encoder_arms.py`](prepare_hf_first_frame_encoder_arms.py) | Prepare controlled I2VA/FL2VA encoder arms from the shipped HF workflow. |
@@ -742,20 +728,6 @@ Arm manifests and the like; a manifest's line is its own `what`.
 | [`hf_first_frame_sushi_cat.txt`](prompts/hf_first_frame_sushi_cat.txt) | For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced. |
 | [`hf_fl2va_robecouch.txt`](prompts/hf_fl2va_robecouch.txt) | How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the 15.08-second mark of the target video. |
 | [`hf_reference_sushi_cat_gothic_hall.txt`](prompts/hf_reference_sushi_cat_gothic_hall.txt) | subject_definitions: |
-
-### relay_db
-
-| file | what it says |
-|---|---|
-| [`__init__.py`](relay_db/__init__.py) | SQLite-backed content-addressed DAG pipeline for 3-pass cross-modal AV relay. |
-| [`cli.py`](relay_db/cli.py) | Command-line interface for the SQLite-backed 3-Pass Cross-Modal AV Relay DAG. |
-| [`dag.py`](relay_db/dag.py) | Content-addressed DAG planner, blast-radius calculator, and Mermaid/DOT/JSON exporter. |
-| [`db.py`](relay_db/db.py) | SQLite connection, schema migrations, named roots, and content-addressed file helpers. |
-| [`importer.py`](relay_db/importer.py) | Generic backfill importer for existing `bench/h3_kinematic_cover.py` job folders. |
-| [`migrations/0001_relay_dag.sql`](relay_db/migrations/0001_relay_dag.sql) | SQLite-backed content-addressed DAG for 3-pass cross-modal AV relay (`data/relay.sqlite`, never in git). |
-| [`migrations/0002_phrase_windows_and_passthrough.sql`](relay_db/migrations/0002_phrase_windows_and_passthrough.sql) | Upgrade v1 databases created before passthrough/unchained/base28 defaults and add per-window keep_frames trims. |
-| [`prompts.py`](relay_db/prompts.py) | Stage 0.5 deterministic prompt compiler, vocal-silence bridge detector, and append-only revision upsert. |
-| [`runner.py`](relay_db/runner.py) | Write-once DAG executor, Pass-2 seam guardrail, A/B seed reroll/keep/reject, and Stage 4 audit. |
 
 ### results
 

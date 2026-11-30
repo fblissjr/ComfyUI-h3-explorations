@@ -1,6 +1,7 @@
 # Pure-Base MiniMax H3 Bidirectional AV + Native Dual-`<Audio>` Cover Breakthrough (`2026-11-28`)
 
-> **Builder:** [`bench/h3_kinematic_cover.py`](../h3_kinematic_cover.py) · **Offline check:** [`bench/check_h3_kinematic_cover.py`](../check_h3_kinematic_cover.py) · **Preprocessing commit:** `6fa5f427`
+> **Superseded (`2026-11-30`):** Legacy scripts referenced below (`bench/h3_kinematic_cover.py`, `bench/h3_stem_sep.py`, `bench/audio_audit_sheet.py`, `bench/pitch_lock_metrics.py`, `bench/relay_db/`) were archived to gitignored `archive/bench/cover_legacy_20261130/`. The active zero-preprocessing 2-pass cover pipeline is [`bench/h3_cover.py`](../h3_cover.py) ([`bench/check_h3_cover.py`](../check_h3_cover.py)), documented in [`docs/wiki/cross_modal_reinterpretation.md`](../../docs/wiki/cross_modal_reinterpretation.md).
+> **Historical Builder (`2026-11-28..29`):** [`bench/h3_kinematic_cover.py`](../h3_kinematic_cover.py) · **Offline check:** [`bench/check_h3_kinematic_cover.py`](../check_h3_kinematic_cover.py) · **Preprocessing commit:** `6fa5f427`
 > **Test pair (generic):** `Source Song A` (upbeat female pop vocal track, zero-memorization) → `Target Performer B` (live unplugged male acoustic singer-guitarist, raspy baritone + bronze acoustic guitar). Job-specific prompts, graphs, and media live alongside the renders under `$H3_OUTPUT_DIR/Video/<job>/`.
 
 ---
