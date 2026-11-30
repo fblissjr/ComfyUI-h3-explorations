@@ -525,3 +525,87 @@ beside it; `analyze_phase0_playback_claims.py`, figures in `mask_off_walk_playba
 - **What the twins compare is a mask against no mask.** They show a mask is needed. That this head's reading is the
   one to use, over the shipped reading, rests on sections 5 and 8, where the shipped reading loses her late in the
   clip, and on one kind of shot.
+
+## 18. Sweep 1A (`2026-11-30`): Held-Out `"Who Is Who"` Head Rotation + Zero-Man Two-Stage `EditGuider` on `p3`
+
+Runs `data/head_atlas_2026-11-27/run_sweep1a_who_is_who.py` (`1344×768`, `141f`, 6-step Pika, seed `730451892`,
+total GPU run ~`7.5 min`).
+
+- **Part 1 (read-only Step-0 probes across blocks `43..49` × `56` heads = `392` heads, zero routing)** on three
+  brand-new two-subject prompts (`data/head_atlas_2026-11-27/prompts/`):
+  - `s1_courtyard_swapped`: blue parka man (`L→R`, 1st named) vs. orange dress woman (`R→L`, 2nd named).
+  - `s2_gallery_child_elder`: emerald green jacket child (**`R→L`, 1st named**) vs. charcoal suit elderly man
+    (**`L→R`, 2nd named**) — flips entry side relative to prompt order to break the `first-named == left` confound.
+  - `s3_plaza_cyclist_dog`: crimson jersey cyclist (`L→R`, 1st named) vs. golden retriever dog (`R→L`, 2nd named).
+- **Part 2 (value of a her-only zero-man mask on `p3`, zero node changes):** intersects `B45 H43` with `p3`'s
+  top-4 word-splitting heads (`B46 H13`, `B48 H3`, `B48 H29`, `B47 H17`; `thr=1.35`, `dilation_passes=1`) strictly
+  limited to `k2`'s support `(k2_mask > 0)`, and passes the mask into `MiniMaxH3EditGuider(..., mask=...)` on both
+  the paired prompt (`p3_twostage_paired`, `88.8 s`) and the unpaired `WALK_PURE_CHROME_PROMPT` that omits the man
+  (`p3_twostage_single_chrome`, `88.1 s`).
+
+**Tracker audit catch on `s2`:** On `s2_gallery_child_elder`, `data/self_mask_probe_2026-11-27/two_people.py::track`
+failed on the polished gallery floor: at `k=9` (`f032`), the child entered alone from the right beside a floor
+reflection, so the tracker assigned the child to `woman` (leftmost of two right-side blobs) and swapped tracks again
+after crossing (`merged=0`), inverting `s2`'s initial raw print (`0.379`). Re-scoring `s2` with an explicit
+green-jacket / dark-suit truth tracker (`data/head_atlas_2026-11-27/analyze_sweep1a_verified.py`, `19` strictly
+monotonic clean steps `k=11..22, 30..37`, visually verified on
+`$H3_OUTPUT_DIR/Video/head_atlas_2026-11-27/s2_verified_tracker_overlay.png`, alongside zero-swap overlays for
+`s1` `34` clean steps and `s3` `31` clean steps) writes `data/head_atlas_2026-11-27/sweep1a_heldout_heads_verified.json`.
+
+### Part 1 — Held-Out Head Generalization (`392` Heads Across `B43..49`, `1,000`-Draw Random Controls)
+
+| Head (`p3` rank) | `p3` (orig) | `s1` (blue man L / orange woman R) | `s2` (**flipped**: child R / elder L) | `s3` (cyclist L / dog R) | Held-out mean (`raw A-B`) | Held-out `sm_A / sm_B` (no contrast phrase) |
+| :--- | :-: | :-: | :-: | :-: | :-: | :-: |
+| **`B45 H43` (Stage 1 movers)** | `#1` | `0.755` (`#1/56`) | `0.830` (`#1/56`) | `0.824` (`#1/56`) | `0.803` (`#1/392` movers) | n/a |
+| **`B46 H13` (`p3 #1`)** | `0.914` | **`0.894`** | **`0.924`** | **`0.900`** | **`0.906`** *(rand `p99=0.866`)* | **`0.752`** *(`#1/392`, `p99=0.726`)* |
+| **`B48 H3` (`p3 #2`)** | `0.897` | **`0.878`** | **`0.914`** | **`0.895`** | **`0.896`** | `0.694` |
+| **`B48 H29` (`p3 #3`)** | `0.885` | **`0.881`** | **`0.878`** | **`0.902`** | **`0.887`** | `0.713` |
+| **`B47 H17` (`p3 #4`)** | `0.873` | `0.826` | `0.888` | `0.830` | `0.848` *(top-4 `0.884` vs `p99=0.786`)* | `0.660` |
+
+- **Exact 1-2-3 head replication out of `392` heads:** The same three heads selected on `p3` (`B46 H13`, `B48 H3`,
+  `B48 H29`) ranked **#1, #2, #3 out of `392` heads** across `s1..s3`, including standalone on flipped **`s2`**
+  (`0.924 / 0.914 / 0.878`), ruling out a left-vs-right spatial shortcut. `B45 H43` ranked `#1` for generic movers on
+  all three clips (**7 for 7 clips** across sections 6 and 18).
+- **Zero-shot held-out two-stage mask coverage (`analyze_sweep1a_verified.py`, fixed `p3` top-4 heads, `thr=1.35`,
+  `d1`, `k2`-gated, zero tuning on `s1..s3`):**
+  - `B45 H43` alone (`k2`): covers both subjects (`A_cov / B_cov`: `s1 0.891/0.807`, `s2 0.936/0.841`, `s3 0.989/0.984`).
+  - Contrastive **`raw(A - B)`**: isolates Subject A cleanly (`s1 0.870/0.102`, **`s2 0.961/0.095`**, **`s3 0.889/0.002`**)
+    and **`raw(B - A)`** flips onto Subject B (`s1 0.228/0.905`, **`s2 0.019/0.932`**, `s3 0.356/0.997`).
+  - **Single-phrase text-only softmax (`sm_A` / `sm_B`, no contrast phrase):** even when z-scored strictly inside
+    `k2 > 0` (`B46 H13`), bystander leakage remains high (`A_cov / B_cov`: `s1 0.658/0.402`, `s2 0.694/0.457`,
+    `s3 0.773/0.527`). Explicit `contrast_phrase` (`A - B`) cuts bystander coverage by `5×–400×` without needing a
+    full-vocab softmax.
+
+### Part 2 — Real-Silicon Zero-Man Mask on `p3` (`2× EditGuider`)
+
+Scored with `data/self_mask_probe_2026-11-27/analyze_phase0b_second_reading.py`
+(`data/head_atlas_2026-11-27/sweep1a_part2_second_reading.json`, `sweep1a_part2_metrics.json`) and inspected on full
+MP4 playback plus `$H3_OUTPUT_DIR/Video/head_atlas_2026-11-27/sweep1a_second_reading/`
+(`phase0b_man_same_box_sheet.png`, `phase0b_crossing_sheet.png`, `phase0b_back_wall_zoom.png`) and
+`sweep1a_p3_twostage_closeup_sheet.png`.
+
+| Reading (Section 15/17 script) | `p3_k2_paired` (`B45 H43` both) | **`p3_twostage_paired` (her-only)** | `p3_k2_single_chrome` (`B45 H43` both) | **`p3_twostage_single_chrome` (her-only, omits man)** |
+| :--- | :-: | :-: | :-: | :-: |
+| Frames with his coat (of base `127`) | `129` | **`128`** | `6` *(erased)* | **`127`** *(100% saved)* |
+| His coat `cx` minus base median | `-0.0049` | **`-0.0003`** | n/a | **`+0.0018`** |
+| His coat area ratio vs. base (median) | `1.31` | **`1.11`** | n/a | **`1.12`** |
+| His coat hem below base (median px) | `+17.0` | **`0.0`** | n/a | **`+3.0`** |
+| Mean diff inside `man` patches | `30.92` | **`15.13`** | `28.98` | **`17.24`** |
+| Mean diff outside both walkers (`rest`) | `7.81` | **`6.98`** | `8.57` | **`8.01`** |
+| Whole-clip pixels differing `>10 / >20 / >40` | `0.192 / 0.070 / 0.023` | **`0.174 / 0.060 / 0.015`** | `0.236 / 0.092 / 0.024` | **`0.206 / 0.073 / 0.020`** |
+| `woman_still_red` (`two_people.py`) | `0.000` | **`0.000`** | `0.000` | **`0.000`** |
+| Audio `rms` / env corr (`0 / best` vs. base) | `0.0117` (`0.185 / 0.380`) | `0.0133` (`0.251 / 0.550`) | `0.0160` (`0.324 / 0.324`) | `0.0091` (`0.446 / 0.446`) |
+
+- **Meets the section 17 target on both arms:** In `phase0b_man_same_box_sheet.png`, both two-stage arms keep the
+  base man's own face, mustache, thigh-length yellow coat (`0.0 px` / `+3.0 px` hem offset vs. `+17.0 px`), and
+  stride phase across `f024..f132` — **including `p3_twostage_single_chrome`, whose edit prompt omits him
+  entirely** (`127/127` frames saved vs. erased under `k2`), with zero unchanged red patches on the woman.
+- **Observed visual limitations:**
+  - Right at crossing overlap (`f092` on `phase0b_crossing_sheet.png`), `p3_twostage_paired`'s chrome torso briefly
+    turns translucent over the man's yellow coat before separating cleanly by `f096`. `p3_twostage_single_chrome`
+    did not ghost at `f092`, though its chrome figure grew taller (`-72.5 px` vs. `-43.0 px`).
+  - At `f020` (`phase0b_back_wall_zoom.png`), both two-stage arms drew a hanging lantern in the center arch above
+    the door where `p3_two_people_base` had none; small fixtures outside an `85.9%` exact-zero mask can still shift
+    through global self-attention context.
+  - Still tested on moving subjects on locked-off wide shots only; static objects, close-ups, moving cameras, and
+    real-silicon renders on `s1..s3` remain untested.

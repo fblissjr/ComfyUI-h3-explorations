@@ -1,6 +1,6 @@
 # Self-Attention in H3: How the 5-Way Joint Attention Works, What Probing Showed, and What to Explore Next
 
-Last updated: 2026-11-28.
+Last updated: 2026-11-30.
 
 MiniMax H3 is not just a video model — it is a **5-way joint self-attention machine**. Inside every one of H3's
 **50 DiT blocks (`56` heads each)**, five kinds of tokens are packed into one sequence (`comfy/ldm/minimax/model.py::PackedLayout`)
@@ -282,28 +282,39 @@ Several of our probing habits and next-step experiments are directly adapted fro
        the untouched man is redrawn identically with or without the mask (coat area `1.31` vs. `1.25`, hem `+17` vs.
        `+16 px`, `man_mae = 30.92`), and omitting him in `edited` (`p3_k2_single_chrome`) erases him completely.
      - Footsteps do not depend on the mask (`walk_mask_off` has the same footstep count and timing as `k2`).
-2. **Next (Staged & CPU-verified, awaiting free GPU) — Sweep 1A: Held-out `"who is who"` rotation + text-only softmax + two-stage zero-man `EditGuider`:**
-   - Runner (`data/head_atlas_2026-11-27/run_sweep1a_who_is_who.py`) and 3 graded `t2va` held-out prompts
-     (`0 FAIL, 0 WARN`) are ready to run:
-     - `s1_courtyard_swapped` (blue parka man L→R vs. orange dress woman R→L),
-     - `s2_gallery_child_elder` (green jacket child **first-named, R→L** vs. charcoal suit elder L→R — breaks
-       prompt-order == left-entry confound; score standalone),
-     - `s3_plaza_cyclist_dog` (red jersey cyclist L→R vs. golden retriever dog R→L).
-   - **Part 1 (read-only probes, blocks `43..49`, all `56` heads):** compares **raw `A - B`** vs. **text-only
-     softmax (`sm_A` alone)** for `p3`'s candidate heads (`B46 H13`, `B48 H3`, `B48 H29`, `B47 H17`) against `200`
-     random head sets of the same size.
-   - **Part 2 (value of a her-only zero-man mask on `p3`, via `EditGuider.mask` — zero node code changes):**
-     intersects `B45 H43` with `p3`'s top-4 word-splitting heads (`thr=1.35`, `d1`) **strictly limited to `k2`'s
-     support `(k2_mask > 0)`** to prevent upper-building spill (CPU dry-verified: `above_band_mass` `0.315 -> 0.102`,
-     `exact_zero = 0.859`, `woman_cov = 0.872`, **`man_cov = 0.000`**). Concrete target from section 17: bring the
-     untouched man's coat area back near `1.0` and hem back to `0 px` on `p3_twostage_paired`, and test whether the
-     zero-man mask saves him from erasure on `p3_twostage_single_chrome`.
-3. **Wider shot survey before changing any node default:**
-   - Test `B45 H43` (and sweep all `56` heads) on **still objects** (`MiniMax-H3-Image` `4 MP` bread on a table),
-     **close-ups**, **moving cameras**, and **`ref2va`** — using offline `SAM 3.1` truth for static/close-up
-     scoring (since background-median subtraction requires a moving subject on a locked camera).
-   - If promoted to the node, prefer exposing raw optional `harvest_heads` / `reharvest` rather than baking a
-     checkpoint-specific head index into a preset default.
+2. **Completed (`2026-11-30`, record section 18) — Sweep 1A: Held-out `"who is who"` rotation + zero-man two-stage `EditGuider`:**
+   - Runner (`data/head_atlas_2026-11-27/run_sweep1a_who_is_who.py`) + verified CPU analysis
+     (`data/head_atlas_2026-11-27/analyze_sweep1a_verified.py`, `sweep1a_heldout_heads_verified.json`) across `3`
+     held-out two-subject scenes (`s1` blue man L / orange woman R; **`s2` flipped** green child **R→L** / charcoal
+     elder **L→R**; `s3` crimson cyclist L / golden retriever dog R; `s2` scored with a visually verified
+     green-jacket/dark-suit tracker after `two_people.py` swapped tracks on the polished floor):
+     - **Stage 1 (`B45 H43`):** ranked **`#1/392`** generic movers head on all 3 held-out scenes (`0.755 / 0.830 / 0.824`,
+       **7 for 7 clips**).
+     - **Stage 2 (`raw(A - B)` word-binding heads):** the exact same top-3 heads from `p3` replicated **#1, #2, #3
+       out of `392` heads** across `s1..s3` — including **`s2` standalone** (ruling out left/right side shortcuts):
+       **`B46 H13` (`0.906`; `s2 = 0.924`)**, **`B48 H3` (`0.896`; `s2 = 0.914`)**, **`B48 H29` (`0.887`; `s2 = 0.878`)**,
+       and `B47 H17` (`0.848`; top-4 mean `0.884` vs. 1,000-draw random `p99 = 0.786`).
+     - **Contrastive `raw(A - B)` beats single-phrase `sm_A` alone:** fixed `p3` top-4 `raw(A - B)` isolated Subject A
+       zero-shot (`A_cov / B_cov`: `s1 0.870/0.102`, `s2 0.961/0.095`, `s3 0.889/0.002`) and flipped cleanly on `B - A`.
+       Single-phrase `B46 H13` text-only softmax (`sm_A / sm_B`) ranked `#1/392` on AUC (`0.752` vs. `p99 = 0.726`)
+       but still leaked `0.40..0.53` onto Subject B even when z-scored inside `k2 > 0` — an explicit optional
+       `contrast_phrase` is the cleaner primitive.
+     - **Part 2 (real silicon on `p3`, `2× EditGuider` via `mask=`):** hit section 17's target on both arms —
+       `p3_twostage_paired` brought the man's coat hem from `+17.0 px -> 0.0 px`, area `1.31 -> 1.11`, and `man` MAE
+       `30.92 -> 15.13` (exact base face, coat, and stride); **`p3_twostage_single_chrome`** (whose prompt omits him)
+       **saved him on all `127/127` frames** (vs. erased under `k2`, hem `+3.0 px`, area `1.12`, `man` MAE `17.24`),
+       with `woman_still_red = 0.000`. Warts: brief chrome-torso translucency at the `f092` crossing frame on
+       `p3_twostage_paired`, and a center-arch lantern still shifted at `f020`.
+3. **Next (Candidate code work in a worktree, or wider shot survey first):**
+   - **Option A — Wire optional two-stage `contrast_phrase` into `attach_self_mask_router` (`steering/live_policy.py`):**
+     optional `contrast_phrase` + `word_heads` (`B46 H13`, `B48 H3`, `B48 H29`, `B47 H17`) intersected with `B45 H43`
+     and gated by `k2` support, then verify on held-out `s2` / `s3` real-silicon `EditGuider` renders.
+   - **Option B — Wider shot survey before changing any node default:**
+     test `B45 H43` and `B46 H13` on **still objects** (`MiniMax-H3-Image` `4 MP` bread on a table), **close-ups**,
+     **moving cameras**, and **`ref2va`** — using offline `SAM 3.1` truth for static/close-up scoring (since
+     background-median subtraction requires a moving subject on a locked camera).
+   - If promoted to the node, prefer exposing optional `contrast_phrase` / `harvest_heads` / `reharvest` rather than
+     baking checkpoint-specific head indices into a preset default.
 4. **Non-direction region-prompt cues:**
    - Test a region prompt cue other than walking direction (color, wardrobe, size) to see how far "the region
      prompt picks who changes" extends when two subjects share a mask.
@@ -397,7 +408,8 @@ With the ComfyUI venv's python, from the repo root, after `set -a; . ./h3.env; s
 - `data/head_atlas_2026-11-27/run_mask_off_twins.py --clips <folder> --walk-base <c0> --walk-k2 <k2> --p3-base <p3> --p3-k2 <p3_k2>`:
   Mask-off `2× EditGuider` control twins (`walk_mask_off`, `p3_paired_mask_off`) and masked-vs-unmasked comparison sheets.
 - `data/head_atlas_2026-11-27/run_sweep1a_who_is_who.py --clips <folder> --p3-base <p3> --p3-k2 <p3_k2> --p3-single <p3_single>`:
-  Staged Sweep 1A (held-out `s1..s3` rotation + text-only softmax + `k2`-limited two-stage zero-man `EditGuider` test on `p3`).
+  Sweep 1A (held-out `s1..s3` rotation + text-only softmax + `k2`-limited two-stage zero-man `EditGuider` test on `p3`);
+  re-score held-out AUCs, zero-shot masks, and Part 2 audio with `data/head_atlas_2026-11-27/analyze_sweep1a_verified.py`.
 
 Each frees the card through `:8188` first and refuses when its queue is busy. The `analyze_*.py` files beside
 them turn the arrays into the record's tables on the CPU.
