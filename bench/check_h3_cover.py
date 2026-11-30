@@ -38,10 +38,15 @@ def check_timing_and_budget() -> None:
         cov.validate_cover_timing,
         length=240, source_start_s=24.750, ref_audio_start_s=39.0, ref_audio_dur_s=4.75,
     )
-    # Non-24-fps start
+    # Non-0.250s source start (rejects 24.75 + 1/24 where Pass-1 FreezeAudio 40 Hz snap drifts +-8.33 ms)
     _assert_raises(
         cov.validate_cover_timing,
-        length=243, source_start_s=24.800, ref_audio_start_s=39.0, ref_audio_dur_s=4.75,
+        length=243, source_start_s=24.75 + 1.0 / 24.0, ref_audio_start_s=39.0, ref_audio_dur_s=4.75,
+    )
+    # Non-24-fps ref start
+    _assert_raises(
+        cov.validate_cover_timing,
+        length=243, source_start_s=24.750, ref_audio_start_s=39.1, ref_audio_dur_s=4.75,
     )
     # Non-0.250 s ref_audio duration (must stay integer across 24 fps, 40 Hz, 32k, 44.1k, 48k)
     _assert_raises(
@@ -53,10 +58,27 @@ def check_timing_and_budget() -> None:
         cov.validate_cover_timing,
         length=243, source_start_s=24.750, ref_audio_start_s=39.0, ref_audio_dur_s=5.00,
     )
+    # Pass 1 does not wire <Audio> refs, so length=294 is allowed when check_audio_budget=False
+    dur294 = cov.validate_cover_timing(
+        length=294, source_start_s=0.0, ref_audio_start_s=0.0, ref_audio_dur_s=4.75, check_audio_budget=False
+    )
+    assert abs(dur294 - 12.25) < 1e-9
 
 
 def check_fun_minimal_prompts() -> None:
-    for pk in ("pass1", "pass2"):
+    # Refusing lyrics_shot2 without shot2_visual prevents Pass-1 vs Pass-2 shot desync
+    _assert_raises(
+        cov.build_cover_prompt,
+        pass_kind="pass2",
+        n_pictures=2,
+        subject_desc="a female singer",
+        scene_desc="an amber-lit lounge",
+        shot1_visual="sings cleanly at the mic",
+        lyrics_shot1="Line one goes here,",
+        lyrics_shot2="line two closes out.",
+        length=243,
+    )
+    for pk in ("pass1", "pass2", "1pass"):
         p = cov.build_cover_prompt(
             pass_kind=pk,
             n_pictures=2,
@@ -65,11 +87,13 @@ def check_fun_minimal_prompts() -> None:
             shot1_visual="sings cleanly at the mic",
             shot2_visual="sways gently under the spotlight",
             lyrics_shot1="Line one goes here,",
-            lyrics_shot2="line two closes out.",
+            lyrics_shot2="line two closes out",
             length=243,
         )
-        assert "overall_soundscape:\nNatural ambient atmosphere continues throughout the shot." in p
+        assert "overall_soundscape:\nNatural ambient atmosphere continues throughout the video." in p
         assert "non_diegetic_music:\nN/A" in p
+        assert "The target video is in a cinematic live performance style.\n[Shot 1]" in p
+        assert "<|lyrics_end|>." not in p
         ret = p.split("retention_analysis:", 1)[1].split("detailed_description:", 1)[0]
         assert "(S1)" not in ret
         if pk == "pass1":
@@ -77,7 +101,23 @@ def check_fun_minimal_prompts() -> None:
             assert "<d>" not in p
         else:
             assert "<Audio 1>" in p and "<Audio 2>" in p
-            assert p.count("(S1)") >= 3  # subject_defs + Shot 1 + Shot 2
+            assert "Line one goes here." in p
+            assert "line two closes out." in p
+            assert p.count("(S1)") == 3  # subject_defs + Shot 1 + Shot 2
+
+    p_no_a2 = cov.build_cover_prompt(
+        pass_kind="pass2",
+        n_pictures=2,
+        subject_desc="a female singer",
+        scene_desc="an amber-lit lounge",
+        shot1_visual="sings cleanly at the mic",
+        shot2_visual="holds the final note",
+        lyrics_shot1="Line one goes here.",
+        lyrics_shot2="Line two closes out.",
+        include_audio2=False,
+        length=243,
+    )
+    assert "<Audio 1>" in p_no_a2 and "<Audio 2>" not in p_no_a2
 
 
 def check_graphs_and_preflight() -> None:
@@ -89,6 +129,15 @@ def check_graphs_and_preflight() -> None:
         shot1_visual="sings at the mic",
         shot2_visual="holds the final note",
     )
+    p1_294_txt = cov.build_cover_prompt(
+        pass_kind="pass1",
+        n_pictures=2,
+        subject_desc="a female singer",
+        scene_desc="an amber-lit lounge",
+        shot1_visual="sings at the mic",
+        shot2_visual="holds the final note",
+        length=294,
+    )
     p2_txt = cov.build_cover_prompt(
         pass_kind="pass2",
         n_pictures=2,
@@ -99,6 +148,28 @@ def check_graphs_and_preflight() -> None:
         lyrics_shot1="Whoa, let the river bend,",
         lyrics_shot2="call out my name.",
     )
+    p2_no_a2_txt = cov.build_cover_prompt(
+        pass_kind="pass2",
+        n_pictures=2,
+        subject_desc="a female singer",
+        scene_desc="an amber-lit lounge",
+        shot1_visual="sings at the mic",
+        shot2_visual="holds the final note",
+        lyrics_shot1="Whoa, let the river bend.",
+        lyrics_shot2="Call out my name.",
+        include_audio2=False,
+    )
+    p1p_txt = cov.build_cover_prompt(
+        pass_kind="1pass",
+        n_pictures=2,
+        subject_desc="a female singer",
+        scene_desc="an amber-lit lounge",
+        shot1_visual="sings at the mic",
+        shot2_visual="holds the final note",
+        lyrics_shot1="Whoa, let the river bend.",
+        lyrics_shot2="Call out my name.",
+    )
+
     g1 = cov.build_pass1_graph(
         ref_images=["a.jpg", "b.jpg"],
         source_audio="src.mp3",
@@ -106,7 +177,35 @@ def check_graphs_and_preflight() -> None:
         prompt=p1_txt,
         prefix="Video/test_cov",
     )
-    g2 = cov.build_pass2_graph(
+    g1_pika = cov.build_pass1_graph(
+        ref_images=["a.jpg", "b.jpg"],
+        source_audio="src.mp3",
+        source_start_s=24.750,
+        prompt=p1_txt,
+        prefix="Video/test_cov_pika",
+        use_pika=True,
+    )
+    g1_294 = cov.build_pass1_graph(
+        ref_images=["a.jpg", "b.jpg"],
+        source_audio="src.mp3",
+        source_start_s=0.0,
+        prompt=p1_294_txt,
+        prefix="Video/test_cov294",
+        length=294,
+    )
+    assert g1["82_frz"]["class_type"] == "MiniMaxH3FreezeAudio"
+    assert g1["82_frz"]["inputs"]["audio_mask"] == 0.0
+    assert "18" not in g1
+    assert g1["87_sig"]["class_type"] == "BasicScheduler"
+    assert g1["50_p1"]["inputs"]["size_policy"] == "max"
+    assert g1["121"]["inputs"]["verbose"] is True
+    assert g1_pika["18"]["class_type"] == "MiniMaxH3LoRABranch"
+    assert g1_pika["50_p1"]["inputs"]["size_policy"] == "tiered"
+    assert "size_policy.dit_short_edge" not in g1_pika["50_p1"]["inputs"]
+    assert g1_294["132"]["inputs"]["length"] == 294
+
+    # Default Pass 2: release-only (all gains == 1.0, end_percent == 0.40)
+    g2_rel = cov.build_pass2_graph(
         ref_images=["a.jpg", "b.jpg"],
         ref_audio="ref.mp3",
         ref_audio_start_s=39.000,
@@ -117,23 +216,151 @@ def check_graphs_and_preflight() -> None:
         prompt=p2_txt,
         prefix="Video/test_cov",
     )
-
-    assert g1["82_frz"]["class_type"] == "MiniMaxH3FreezeAudio"
-    assert g1["82_frz"]["inputs"]["audio_mask"] == 0.0
-    assert g1["18"]["class_type"] == "MiniMaxH3LoRABranch"
-    assert all(n["class_type"] != "MiniMaxH3QueryRouter" for n in g2.values())
-    assert "18" not in g2  # Pure Base-28 on Pass 2
-    assert g2["43_trim1"]["class_type"] == "TrimAudioDuration"
-    assert abs(g2["43_trim1"]["inputs"]["duration"] - 4.750) < 1e-6
-    assert abs(g2["43_trim2"]["inputs"]["duration"] - 10.175) < 1e-4
-    ar = g2["123_ar"]["inputs"]
+    assert all(n["class_type"] != "MiniMaxH3QueryRouter" for n in g2_rel.values())
+    assert "18" not in g2_rel
+    assert g2_rel["50_p1"]["inputs"]["size_policy"] == "max"
+    assert g2_rel["43_trim1"]["class_type"] == "TrimAudioDuration"
+    assert abs(g2_rel["43_trim1"]["inputs"]["duration"] - 4.750) < 1e-6
+    assert abs(g2_rel["43_trim2"]["inputs"]["duration"] - 10.175) < 1e-4
+    ar = g2_rel["123_ar"]["inputs"]
     assert ar["melody_source"] == "ref_audio_2"
+    assert ar["melody_gain_early"] == 1.0 and ar["melody_gain_late"] == 1.0
+    assert ar["timbre_gain_early"] == 1.0 and ar["timbre_gain_late"] == 1.0
+    assert ar["melody_end_percent"] == 0.40 and ar["end_percent"] == 0.40
     assert ar["melody_clean_level"] == 1.0
-    assert ar["timbre_gain_early"] == 0.25
-    assert ar["timbre_gain_late"] == 2.5
     assert ar["split_block"] == 38
 
-    for name, g in (("pass1", g1), ("pass2", g2)):
+    # Pass 2 --no-router
+    g2_nor = cov.build_pass2_graph(
+        ref_images=["a.jpg", "b.jpg"],
+        ref_audio="ref.mp3",
+        ref_audio_start_s=39.000,
+        ref_audio_dur_s=4.750,
+        source_audio="src.mp3",
+        source_start_s=24.750,
+        pass1_video_latent="Video/test_cov/pass1_video_00001_.latent [output]",
+        prompt=p2_txt,
+        prefix="Video/test_cov",
+        use_router=False,
+    )
+    assert "123_ar" not in g2_nor
+    assert g2_nor["87_sig"]["inputs"]["model"] == ["121", 0]
+    assert g2_nor["88_guid"]["inputs"]["model"] == ["121", 0]
+
+    # Pass 2 --no-router --no-sol --attention-backend "pytorch attention" (dense PyTorch control)
+    g2_dense = cov.build_pass2_graph(
+        ref_images=["a.jpg", "b.jpg"],
+        ref_audio="ref.mp3",
+        ref_audio_start_s=39.000,
+        ref_audio_dur_s=4.750,
+        source_audio="src.mp3",
+        source_start_s=24.750,
+        pass1_video_latent="Video/test_cov/pass1_video_00001_.latent [output]",
+        prompt=p2_txt,
+        prefix="Video/test_cov_dense",
+        use_router=False,
+        use_sol=False,
+        attention_backend="pytorch attention",
+    )
+    assert "121" not in g2_dense and "123_ar" not in g2_dense
+    assert g2_dense["158"]["inputs"]["attention"] == "pytorch attention"
+    assert g2_dense["87_sig"]["inputs"]["model"] == ["158", 0]
+    assert g2_dense["88_guid"]["inputs"]["model"] == ["158", 0]
+
+    # Pass 2 --no-audio2 (ceiling control)
+    g2_ceil = cov.build_pass2_graph(
+        ref_images=["a.jpg", "b.jpg"],
+        ref_audio="ref.mp3",
+        ref_audio_start_s=39.000,
+        ref_audio_dur_s=4.750,
+        source_audio="src.mp3",
+        source_start_s=24.750,
+        pass1_video_latent="Video/test_cov/pass1_video_00001_.latent [output]",
+        prompt=p2_no_a2_txt,
+        prefix="Video/test_cov",
+        include_audio2=False,
+    )
+    assert "33_ref2" not in g2_ceil and "123_ar" not in g2_ceil
+    assert g2_ceil["132"]["inputs"]["references"] == ["52_ref1", 0]
+
+    # 1pass joint AV graph (no LoadLatent, no AudioRefineMask)
+    g1p = cov.build_1pass_graph(
+        ref_images=["a.jpg", "b.jpg"],
+        ref_audio="ref.mp3",
+        ref_audio_start_s=39.000,
+        ref_audio_dur_s=4.750,
+        source_audio="src.mp3",
+        source_start_s=24.750,
+        prompt=p1p_txt,
+        prefix="Video/test_cov_1p",
+    )
+    assert all(n["class_type"] not in ("LoadLatent", "MiniMaxH3AudioRefineMask", "MiniMaxH3QueryRouter") for n in g1p.values())
+    assert g1p["89_run"]["inputs"]["latent_image"] == ["26_w1", 1]
+    assert g1p["97_vhs"]["class_type"] == "VHS_VideoCombine"
+
+    manifest = cov.build_audio_chain_manifest(
+        mode="2pass",
+        ref_audio="ref.mp3",
+        ref_audio_start_s=39.0,
+        ref_audio_dur_s=4.75,
+        source_audio="src.mp3",
+        source_start_s=24.75,
+        length=243,
+        steps=28,
+        include_audio2=True,
+        use_router=True,
+        split_block=38,
+        melody_gain_early=1.0,
+        melody_gain_late=1.0,
+        timbre_gain_early=1.0,
+        timbre_gain_late=1.0,
+        melody_end_percent=0.40,
+        end_percent=None,
+        melody_clean_level=1.0,
+    )
+    assert manifest["audio_ref_router"]["any_logit_bias_active"] is False
+    assert manifest["audio_ref_router"]["post_release_routing_active"] is False
+    assert manifest["pass1_freeze_audio"]["backbone"] == "Base-28"
+    assert manifest["attention_backend"] == "comfy kitchen attention"
+    assert manifest["sol_attention"]["node"] == "MiniMaxH3Sol"
+
+    manifest_dense = cov.build_audio_chain_manifest(
+        mode="2pass",
+        ref_audio="ref.mp3",
+        ref_audio_start_s=39.0,
+        ref_audio_dur_s=4.75,
+        source_audio="src.mp3",
+        source_start_s=24.75,
+        length=243,
+        steps=50,
+        include_audio2=True,
+        use_router=False,
+        split_block=38,
+        melody_gain_early=1.0,
+        melody_gain_late=1.0,
+        timbre_gain_early=1.0,
+        timbre_gain_late=1.0,
+        melody_end_percent=0.40,
+        end_percent=None,
+        melody_clean_level=1.0,
+        use_pika_pass1=True,
+        use_sol=False,
+        attention_backend="pytorch attention",
+    )
+    assert manifest_dense["pass1_freeze_audio"]["backbone"] == "Pika-6"
+    assert manifest_dense["attention_backend"] == "pytorch attention"
+    assert manifest_dense["sol_attention"] is None
+
+    for name, g in (
+        ("pass1_base", g1),
+        ("pass1_pika", g1_pika),
+        ("pass1_294", g1_294),
+        ("pass2_release_only", g2_rel),
+        ("pass2_no_router", g2_nor),
+        ("pass2_dense", g2_dense),
+        ("pass2_ceiling", g2_ceil),
+        ("1pass", g1p),
+    ):
         carriers = [n for n in g.values() if n["class_type"] == "MiniMaxH3PromptOnReferences"]
         assert len(carriers) == 1, f"{name}: expected 1 prompt carrier"
         results = pg.grade(carriers[0], g, name)

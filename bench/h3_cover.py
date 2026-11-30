@@ -10,16 +10,21 @@ nodes (`MiniMaxH3AppendRefAudio`, `MiniMaxH3EncodeReferences`,
 stem separation is ever run.
 
 Pipeline:
-  Pass 1 (`Pika-6` default or `Base-28`): freezes raw `source_audio` at
-  `source_start_s` (`audio_mask=0.0`) with `<Picture 1..N>` to generate
-  cadence-locked `pass1_video.latent` + `pass1_kinematic.mp4`.
+  Default (`--mode 2pass`):
+    Pass 1 (`Base-28` or `--pass1-pika` for Pika-6): freezes raw `source_audio` at
+    `source_start_s` (`audio_mask=0.0`) with `<Picture 1..N>` to generate
+    cadence-locked `pass1_video.latent` + `pass1_kinematic.mp4`.
+    Pass 2 (`Base-28`): freezes `pass1_video.latent` (`video_mask=0.0`),
+    reopens `audio_mask=1.0`, trims raw `<Audio 1>` and optional `<Audio 2>`
+    natively with `TrimAudioDuration`, routes via `MiniMaxH3AudioRefRouter`
+    (default release-only all-`1.0` gains, `end_percent=melody_end_percent=0.40`,
+    zero post-release distortion, zero `MiniMaxH3QueryRouter`), decodes lossless
+    `.flac`, and stream-copies (`-c:v copy`) Pass-1 video with Pass-2 audio
+    into `cover_muxed.mp4`.
 
-  Pass 2 (`Base-28` undistilled): freezes `pass1_video.latent` (`video_mask=0.0`),
-  reopens `audio_mask=1.0`, trims raw `<Audio 1>` (target performer/style) and
-  raw `<Audio 2>` (source melody) natively with `TrimAudioDuration`, routes via
-  `MiniMaxH3AudioRefRouter` (`melody_clean_level=1.0`, `timbre_gain_late=2.5`,
-  zero `MiniMaxH3QueryRouter`), decodes lossless `.flac`, and stream-copies
-  (`-c:v copy`) the Pass-1 video with Pass-2 audio into `cover_muxed.mp4`.
+  Alternative (`--mode 1pass`):
+    Single Pure Base-28 Joint AV pass (`video_mask=1.0`, `audio_mask=1.0`, zero
+    frozen Pass-1 video), writing `cover_audio_*.flac` and `cover_1pass_*.mp4`.
 """
 
 from __future__ import annotations
@@ -68,28 +73,46 @@ def _pictures_phrase(n: int) -> str:
     return ", ".join(labels[:-1]) + f", and {labels[-1]}"
 
 
+def _format_lyric_text(text: str) -> str:
+    """Normalize lyric text inside `<d>[Lang] ...`: strip trailing comma and ensure terminal punctuation."""
+    s = text.strip()
+    if not s:
+        return ""
+    s = s.rstrip(",;:")
+    if s[-1] not in ".!?":
+        s += "."
+    return s
+
+
 def validate_cover_timing(
     *,
     length: int,
     source_start_s: float,
     ref_audio_start_s: float,
     ref_audio_dur_s: float,
+    check_audio_budget: bool = True,
 ) -> float:
-    """Enforce H3 dual-clock length, 24 fps starts, 0.250 s 5-clock ref grid, and <=15 s cap."""
+    """Enforce H3 dual-clock length, 0.250 s source/ref grid, 24 fps ref start, and <=15 s cap."""
     valid_lengths = h3_rules.chain_lengths()
     if int(length) not in valid_lengths:
         raise ValueError(f"length must be in {valid_lengths}, got {length!r}")
-    for name, val in (
-        ("source_start_s", source_start_s),
-        ("ref_audio_start_s", ref_audio_start_s),
-    ):
-        if float(val) < 0.0:
-            raise ValueError(f"{name} must be >= 0, got {val!r}")
-        frames = float(val) * VIDEO_FPS
-        if abs(frames - round(frames)) > 1e-4:
-            raise ValueError(
-                f"{name}={val} must land on a 24 fps frame boundary (multiple of 1/24 s)"
-            )
+    src_s = float(source_start_s)
+    if src_s < 0.0:
+        raise ValueError(f"source_start_s must be >= 0, got {source_start_s!r}")
+    src_quarters = src_s * 4.0
+    if abs(src_quarters - round(src_quarters)) > 1e-6:
+        raise ValueError(
+            f"source_start_s={src_s} must be a multiple of 0.250 s "
+            "(exact across Pass-1 40 Hz FreezeAudio snap and Pass-2 sample slicing)"
+        )
+    ref_s = float(ref_audio_start_s)
+    if ref_s < 0.0:
+        raise ValueError(f"ref_audio_start_s must be >= 0, got {ref_audio_start_s!r}")
+    ref_frames = ref_s * VIDEO_FPS
+    if abs(ref_frames - round(ref_frames)) > 1e-4:
+        raise ValueError(
+            f"ref_audio_start_s={ref_s} must land on a 24 fps frame boundary (multiple of 1/24 s)"
+        )
     dur = float(ref_audio_dur_s)
     if dur <= 0.0:
         raise ValueError(f"ref_audio_dur_s must be > 0, got {ref_audio_dur_s!r}")
@@ -100,12 +123,13 @@ def validate_cover_timing(
             "(exact integer across 24 fps, 40 Hz DAC, 32 kHz, 44.1 kHz, and 48 kHz)"
         )
     target_dur = int(length) / VIDEO_FPS
-    total = dur + target_dur
-    if total > MAX_REF2VA_AUDIO_SECONDS + 1e-9:
-        raise ValueError(
-            f"ref_audio_dur_s ({dur:.3f} s) + target ({target_dur:.3f} s) = {total:.3f} s "
-            f"exceeds Ref2VA's {MAX_REF2VA_AUDIO_SECONDS:.1f} s audio budget"
-        )
+    if check_audio_budget:
+        total = dur + target_dur
+        if total > MAX_REF2VA_AUDIO_SECONDS + 1e-9:
+            raise ValueError(
+                f"ref_audio_dur_s ({dur:.3f} s) + target ({target_dur:.3f} s) = {total:.3f} s "
+                f"exceeds Ref2VA's {MAX_REF2VA_AUDIO_SECONDS:.1f} s audio budget"
+            )
     return target_dur
 
 
@@ -121,82 +145,107 @@ def build_cover_prompt(
     lyrics_shot2: str = "",
     language: str = "English",
     length: int = DEFAULT_LENGTH,
+    include_audio2: bool = True,
+    style_opening: str = "The target video is in a cinematic live performance style.",
+    non_diegetic_music: str = "N/A",
 ) -> str:
-    """Build a minimal `fun`-style `ref2va` prompt verified by `validate_h3_prompt_mechanics`."""
-    if pass_kind not in ("pass1", "pass2"):
-        raise ValueError(f"pass_kind must be 'pass1' or 'pass2', got {pass_kind!r}")
+    """Build a minimal `ref2va` prompt verified by `validate_h3_prompt_mechanics`."""
+    if pass_kind not in ("pass1", "pass2", "1pass"):
+        raise ValueError(f"pass_kind must be 'pass1', 'pass2', or '1pass', got {pass_kind!r}")
+    has_shot2_vis = bool(shot2_visual and shot2_visual.strip())
+    if pass_kind != "pass1" and lyrics_shot2.strip() and not has_shot2_vis:
+        raise ValueError("lyrics_shot2 requires shot2_visual so Pass 1 and Pass 2 share the same shot count")
+    use_audio_refs = pass_kind != "pass1"
+    use_a2 = bool(use_audio_refs and include_audio2)
     pics = _pictures_phrase(n_pictures)
-    multi_shot = bool(shot2_visual and shot2_visual.strip()) or (
-        pass_kind == "pass2" and bool(lyrics_shot2.strip())
-    )
+    multi_shot = has_shot2_vis
     appears = "[Shot 1], [Shot 2]" if multi_shot else "[Shot 1]"
 
     subj_lines = [f"<Subject 1> is {subject_desc.strip()} from {pics}."]
-    if pass_kind == "pass2":
+    if use_audio_refs:
         subj_lines.append(
             "<Audio 1> is the voice-timbre and musical accompaniment reference for <Subject 1> (S1)."
         )
-        subj_lines.append("<Audio 2> is the melody and vocal phrasing guide.")
+        if use_a2:
+            subj_lines.append("<Audio 2> is the melody and vocal phrasing guide.")
 
-    if pass_kind == "pass1":
+    if not use_audio_refs:
         summary = f"[reference generation] <Subject 1> performs in {scene_desc.strip()}."
-    else:
+    elif use_a2:
         summary = (
             f"[reference generation + audio reference] <Subject 1> sings in {scene_desc.strip()}, "
             "following <Audio 1>'s voice and musical style and <Audio 2>'s melody."
+        )
+    else:
+        summary = (
+            f"[reference generation + audio reference] <Subject 1> sings in {scene_desc.strip()}, "
+            "following <Audio 1>'s voice and musical style."
         )
 
     ret_lines = [
         f"<Subject 1> (appears in {appears}): fully_preserved - "
         f"<Subject 1>'s appearance from {pics} is retained."
     ]
-    if pass_kind == "pass2":
+    if use_audio_refs:
         ret_lines.append(
             "<Audio 1>: reference - <Subject 1> follows <Audio 1>'s voice timbre "
             "and musical accompaniment style without copying the original signal."
         )
-        ret_lines.append(
-            "<Audio 2>: reference - <Subject 1> follows <Audio 2>'s melody "
-            "and vocal timing without copying the original voice."
-        )
+        if use_a2:
+            ret_lines.append(
+                "<Audio 2>: reference - <Subject 1> follows <Audio 2>'s melody "
+                "and vocal timing without copying the original signal."
+            )
 
-    s1_vis = shot1_visual.strip().rstrip(".") + "."
-    if pass_kind == "pass1":
-        shots = [f"[Shot 1] <Subject 1> {s1_vis}"]
+    style_line = style_opening.strip().rstrip(".") + "."
+    s1_vis = shot1_visual.strip().rstrip(".")
+    if not use_audio_refs:
+        shots = [f"[Shot 1] <Subject 1> {s1_vis}."]
         if multi_shot:
-            s2_vis = (shot2_visual or shot1_visual).strip().rstrip(".") + "."
-            shots.append(f"[Shot 2] <Subject 1> {s2_vis}")
+            s2_vis = (shot2_visual or "").strip().rstrip(".")
+            shots.append(f"[Shot 2] The shot cuts as <Subject 1> {s2_vis}.")
     else:
-        l1 = lyrics_shot1.strip()
+        l1 = _format_lyric_text(lyrics_shot1)
         if not l1:
-            raise ValueError("lyrics_shot1 must be non-empty for pass2")
+            raise ValueError(f"lyrics_shot1 must be non-empty for {pass_kind}")
+        if use_a2:
+            cue1 = "Matching <Audio 1>'s voice and musical style and <Audio 2>'s melody"
+        else:
+            cue1 = "Matching <Audio 1>'s voice and musical style"
         shots = [
-            f"[Shot 1] <Subject 1> (S1) {s1_vis} <Subject 1> (S1) sings in the voice "
-            f"and style of <Audio 1> following <Audio 2>'s melody: "
-            f"<|lyrics_start|><d>[{language}] {l1}</d><|lyrics_end|>."
+            f"[Shot 1] <Subject 1> (S1) {s1_vis}. "
+            f"{cue1}: <|lyrics_start|><d>[{language}] {l1}</d><|lyrics_end|>"
         ]
         if multi_shot:
-            s2_vis = (shot2_visual or shot1_visual).strip().rstrip(".") + "."
-            l2 = lyrics_shot2.strip()
+            s2_vis = (shot2_visual or "").strip().rstrip(".")
+            l2 = _format_lyric_text(lyrics_shot2)
             if l2:
                 shots.append(
-                    f"[Shot 2] <Subject 1> (S1) {s2_vis} <Subject 1> (S1) continues singing: "
-                    f"<|lyrics_start|><d>[{language}] {l2}</d><|lyrics_end|>."
+                    f"[Shot 2] The shot cuts as <Subject 1> (S1) {s2_vis}. "
+                    f"Continuing seamlessly across the cut: "
+                    f"<|lyrics_start|><d>[{language}] {l2}</d><|lyrics_end|>"
                 )
             else:
-                shots.append(f"[Shot 2] <Subject 1> (S1) {s2_vis}")
+                shots.append(
+                    f"[Shot 2] The shot cuts as <Subject 1> (S1) {s2_vis} with lips gently closed as the last note rings out."
+                )
 
     prompt = "\n\n".join([
         "subject_definitions:\n" + "\n".join(subj_lines),
         "summary:\n" + summary,
         "retention_analysis:\n" + "\n".join(ret_lines),
-        "detailed_description:\n" + " ".join(shots),
-        "overall_soundscape:\nNatural ambient atmosphere continues throughout the shot.",
-        "non_diegetic_music:\nN/A",
+        f"detailed_description:\n{style_line}\n" + " ".join(shots),
+        "overall_soundscape:\nNatural ambient atmosphere continues throughout the video.",
+        f"non_diegetic_music:\n{non_diegetic_music.strip() or 'N/A'}",
     ])
 
     pic_labels = tuple(f"<Picture {i}>" for i in range(1, n_pictures + 1))
-    aud_labels = ("<Audio 1>", "<Audio 2>") if pass_kind == "pass2" else ()
+    if not use_audio_refs:
+        aud_labels: tuple[str, ...] = ()
+    elif use_a2:
+        aud_labels = ("<Audio 1>", "<Audio 2>")
+    else:
+        aud_labels = ("<Audio 1>",)
     manifest = MediaManifest(
         labels=pic_labels + aud_labels,
         pictures=pic_labels,
@@ -219,10 +268,14 @@ def _base_backbone_and_refs(
     height: int,
     length: int,
     use_pika: bool,
-) -> dict[str, Any]:
-    """Assemble `unet_ref2va` backbone, `MiniMaxH3Sol`, and typed `<Picture>` / `<Audio>` chain."""
+    use_sol: bool = True,
+    attention_backend: str = "comfy kitchen attention",
+) -> tuple[dict[str, Any], str]:
+    """Assemble `unet_ref2va` backbone, optional `MiniMaxH3Sol`, and typed `<Picture>` / `<Audio>` chain."""
     if not ref_images:
         raise ValueError("at least one reference image is required")
+    if attention_backend not in ("comfy kitchen attention", "pytorch attention"):
+        raise ValueError(f"Unsupported attention_backend: {attention_backend!r}")
     g: dict[str, Any] = {
         "1": {"class_type": "UNETLoader", "inputs": {"unet_name": h3_config.MODELS["unet_ref2va"], "weight_dtype": "default"}},
         "2": {"class_type": "MiniMaxH3EncoderLoader", "inputs": {"encoder_name": h3_config.MODELS["clip"], "device": "default"}},
@@ -245,40 +298,51 @@ def _base_backbone_and_refs(
         }
         shift_in = ["18", 0]
     g["119"] = {"class_type": "MiniMaxH3SigmaShift", "inputs": {"model": shift_in, "shift_video": 12.0, "shift_audio": 3.0}}
-    g["158"] = {"class_type": "ModelAttentionBackend", "inputs": {"model": ["119", 0], "attention": "comfy kitchen attention"}}
-    g["121"] = {
-        "class_type": "MiniMaxH3Sol",
-        "inputs": {
-            "model": ["158", 0],
-            "tau": 1.0,
-            "start_percent": 0.2,
-            "end_percent": 1.0,
-            "min_tokens": 12288,
-            "sink_conditioning": "exact_kv_and_all_rows",
-            "verbose": False,
-            "dense_blocks": "49",
-            "quantizer": "rotated",
-            "token_routing": "off",
-            "rows": "per segment",
-            "rows.text_rows": "exact",
-            "rows.reference_rows": "exact",
-            "rows.audio_rows": "exact",
-            "rows.video_reference_rows": "routed",
-        },
-    }
+    g["158"] = {"class_type": "ModelAttentionBackend", "inputs": {"model": ["119", 0], "attention": attention_backend}}
+    base_model_node = "158"
+    if use_sol:
+        g["121"] = {
+            "class_type": "MiniMaxH3Sol",
+            "inputs": {
+                "model": ["158", 0],
+                "tau": 1.0,
+                "start_percent": 0.2,
+                "end_percent": 1.0,
+                "min_tokens": 12288,
+                "sink_conditioning": "exact_kv_and_all_rows",
+                "verbose": True,
+                "dense_blocks": "49",
+                "quantizer": "rotated",
+                "token_routing": "off",
+                "rows": "per segment",
+                "rows.text_rows": "exact",
+                "rows.reference_rows": "exact",
+                "rows.audio_rows": "exact",
+                "rows.video_reference_rows": "routed",
+            },
+        }
+        base_model_node = "121"
 
     last_ref: list[Any] | None = None
     for i, img_rel in enumerate(ref_images, start=1):
         ld_id, ap_id = f"15_p{i}", f"50_p{i}"
         g[ld_id] = {"class_type": "LoadImage", "inputs": {"image": img_rel}}
-        ap_in: dict[str, Any] = {
-            "image": [ld_id, 0],
-            "size_policy": "max",
-            "size_policy.dit_short_edge": 2048,
-            "size_policy.allow_upscale": False,
-            "qwen_view": "separate",
-            "qwen_view.qwen_short_edge": 512,
-        }
+        if use_pika:
+            ap_in: dict[str, Any] = {
+                "image": [ld_id, 0],
+                "size_policy": h3_config.PIKA_REF_SIZE_POLICY,
+                "qwen_view": "separate",
+                "qwen_view.qwen_short_edge": 512,
+            }
+        else:
+            ap_in = {
+                "image": [ld_id, 0],
+                "size_policy": "max",
+                "size_policy.dit_short_edge": 2048,
+                "size_policy.allow_upscale": False,
+                "qwen_view": "separate",
+                "qwen_view.qwen_short_edge": 512,
+            }
         if last_ref is not None:
             ap_in["references"] = last_ref
         g[ap_id] = {"class_type": "MiniMaxH3AppendRefImage", "inputs": ap_in}
@@ -311,7 +375,43 @@ def _base_backbone_and_refs(
             "image_policy": "comfy",
         },
     }
-    return g
+    return g, base_model_node
+
+
+def _attach_optional_router(
+    g: dict[str, Any],
+    *,
+    base_model_node: str = "121",
+    use_router: bool,
+    split_block: int,
+    melody_gain_early: float,
+    melody_gain_late: float,
+    timbre_gain_early: float,
+    timbre_gain_late: float,
+    melody_end_percent: float,
+    end_percent: float | None,
+    melody_clean_level: float,
+) -> tuple[str, float]:
+    eff_end = float(melody_end_percent if end_percent is None else end_percent)
+    if not use_router:
+        return base_model_node, eff_end
+    g["123_ar"] = {
+        "class_type": "MiniMaxH3AudioRefRouter",
+        "inputs": {
+            "model": [base_model_node, 0],
+            "melody_source": "ref_audio_2",
+            "split_block": int(split_block),
+            "melody_gain_early": float(melody_gain_early),
+            "melody_gain_late": float(melody_gain_late),
+            "timbre_gain_early": float(timbre_gain_early),
+            "timbre_gain_late": float(timbre_gain_late),
+            "melody_end_percent": float(melody_end_percent),
+            "melody_clean_level": float(melody_clean_level),
+            "start_percent": 0.0,
+            "end_percent": eff_end,
+        },
+    }
+    return "123_ar", eff_end
 
 
 def build_pass1_graph(
@@ -325,8 +425,10 @@ def build_pass1_graph(
     height: int = DEFAULT_HEIGHT,
     length: int = DEFAULT_LENGTH,
     seed: int = DEFAULT_SEED,
-    use_pika: bool = True,
+    use_pika: bool = False,
     steps: int = 28,
+    use_sol: bool = True,
+    attention_backend: str = "comfy kitchen attention",
 ) -> dict[str, Any]:
     """Pass 1: Freeze raw `source_audio` via `MiniMaxH3FreezeAudio` to generate `pass1_video.latent`."""
     validate_cover_timing(
@@ -334,14 +436,17 @@ def build_pass1_graph(
         source_start_s=source_start_s,
         ref_audio_start_s=0.0,
         ref_audio_dur_s=DEFAULT_REF_DUR,
+        check_audio_budget=False,
     )
-    g = _base_backbone_and_refs(
+    g, base_model_node = _base_backbone_and_refs(
         ref_images=ref_images,
         ref_audios=None,
         width=width,
         height=height,
         length=length,
         use_pika=use_pika,
+        use_sol=use_sol,
+        attention_backend=attention_backend,
     )
     g["5_w1"] = {"class_type": "MiniMaxH3PromptOnReferences", "inputs": {"encoded_references": ["132", 0], "prompt": prompt}}
     g["26_w1"] = {"class_type": "MiniMaxH3Preflight", "inputs": {"conditioning": ["5_w1", 0], "samples": ["132", 1]}}
@@ -363,8 +468,8 @@ def build_pass1_graph(
         g["87_sig"] = {"class_type": "ManualSigmas", "inputs": {"sigmas": h3_config.PIKA_MANUAL_SIGMAS}}
     else:
         g["86_samp"] = {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "euler"}}
-        g["87_sig"] = {"class_type": "BasicScheduler", "inputs": {"model": ["121", 0], "scheduler": "simple", "steps": int(steps), "denoise": 1.0}}
-    g["88_guid"] = {"class_type": "BasicGuider", "inputs": {"model": ["121", 0], "conditioning": ["26_w1", 0]}}
+        g["87_sig"] = {"class_type": "BasicScheduler", "inputs": {"model": [base_model_node, 0], "scheduler": "simple", "steps": int(steps), "denoise": 1.0}}
+    g["88_guid"] = {"class_type": "BasicGuider", "inputs": {"model": [base_model_node, 0], "conditioning": ["26_w1", 0]}}
     g["89_run"] = {
         "class_type": "SamplerCustomAdvanced",
         "inputs": {
@@ -414,33 +519,43 @@ def build_pass2_graph(
     length: int = DEFAULT_LENGTH,
     steps: int = 28,
     seed: int = DEFAULT_SEED,
+    include_audio2: bool = True,
+    use_router: bool = True,
     split_block: int = 38,
-    melody_gain_early: float = 1.6,
-    melody_gain_late: float = 0.0,
-    timbre_gain_early: float = 0.25,
-    timbre_gain_late: float = 2.5,
+    melody_gain_early: float = 1.0,
+    melody_gain_late: float = 1.0,
+    timbre_gain_early: float = 1.0,
+    timbre_gain_late: float = 1.0,
     melody_end_percent: float = 0.40,
+    end_percent: float | None = None,
     melody_clean_level: float = 1.0,
+    use_sol: bool = True,
+    attention_backend: str = "comfy kitchen attention",
 ) -> dict[str, Any]:
-    """Pass 2: Pure Base-28 native dual-`<Audio>` cover audio refinement over frozen Pass-1 video."""
+    """Pass 2: Pure Base-28 native cover audio refinement over frozen Pass-1 video."""
     target_dur = validate_cover_timing(
         length=length,
         source_start_s=source_start_s,
         ref_audio_start_s=ref_audio_start_s,
         ref_audio_dur_s=ref_audio_dur_s,
+        check_audio_budget=include_audio2,
     )
     # Give torchaudio sinc resampling a 50 ms trailing margin; MiniMaxH3EncodeReferences caps at exact target_dur.
     src_trim_dur = round(target_dur + 0.05, 4)
-    g = _base_backbone_and_refs(
+    ref_audios: list[tuple[str, float, float]] = [(ref_audio, ref_audio_start_s, ref_audio_dur_s)]
+    if include_audio2:
+        ref_audios.append((source_audio, source_start_s, src_trim_dur))
+    eff_use_router = bool(use_router and include_audio2)
+
+    g, base_model_node = _base_backbone_and_refs(
         ref_images=ref_images,
-        ref_audios=[
-            (ref_audio, ref_audio_start_s, ref_audio_dur_s),
-            (source_audio, source_start_s, src_trim_dur),
-        ],
+        ref_audios=ref_audios,
         width=width,
         height=height,
         length=length,
         use_pika=False,
+        use_sol=use_sol,
+        attention_backend=attention_backend,
     )
     g["5_w1"] = {"class_type": "MiniMaxH3PromptOnReferences", "inputs": {"encoded_references": ["132", 0], "prompt": prompt}}
     g["26_w1"] = {"class_type": "MiniMaxH3Preflight", "inputs": {"conditioning": ["5_w1", 0], "samples": ["132", 1]}}
@@ -448,26 +563,23 @@ def build_pass2_graph(
     g["73_sep"] = {"class_type": "LTXVSeparateAVLatent", "inputs": {"av_latent": ["26_w1", 1]}}
     g["74_cat"] = {"class_type": "LTXVConcatAVLatent", "inputs": {"video_latent": ["72_vlat", 0], "audio_latent": ["73_sep", 1]}}
     g["75_refmask"] = {"class_type": "MiniMaxH3AudioRefineMask", "inputs": {"latent": ["74_cat", 0], "video_mask": 0.0, "audio_mask": 1.0}}
-    g["123_ar"] = {
-        "class_type": "MiniMaxH3AudioRefRouter",
-        "inputs": {
-            "model": ["121", 0],
-            "melody_source": "ref_audio_2",
-            "split_block": int(split_block),
-            "melody_gain_early": float(melody_gain_early),
-            "melody_gain_late": float(melody_gain_late),
-            "timbre_gain_early": float(timbre_gain_early),
-            "timbre_gain_late": float(timbre_gain_late),
-            "melody_end_percent": float(melody_end_percent),
-            "melody_clean_level": float(melody_clean_level),
-            "start_percent": 0.0,
-            "end_percent": 1.0,
-        },
-    }
+    model_node, _eff_end = _attach_optional_router(
+        g,
+        base_model_node=base_model_node,
+        use_router=eff_use_router,
+        split_block=split_block,
+        melody_gain_early=melody_gain_early,
+        melody_gain_late=melody_gain_late,
+        timbre_gain_early=timbre_gain_early,
+        timbre_gain_late=timbre_gain_late,
+        melody_end_percent=melody_end_percent,
+        end_percent=end_percent,
+        melody_clean_level=melody_clean_level,
+    )
     g["85_noise"] = {"class_type": "RandomNoise", "inputs": {"noise_seed": int(seed)}}
     g["86_samp"] = {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "euler"}}
-    g["87_sig"] = {"class_type": "BasicScheduler", "inputs": {"model": ["123_ar", 0], "scheduler": "simple", "steps": int(steps), "denoise": 1.0}}
-    g["88_guid"] = {"class_type": "BasicGuider", "inputs": {"model": ["123_ar", 0], "conditioning": ["26_w1", 0]}}
+    g["87_sig"] = {"class_type": "BasicScheduler", "inputs": {"model": [model_node, 0], "scheduler": "simple", "steps": int(steps), "denoise": 1.0}}
+    g["88_guid"] = {"class_type": "BasicGuider", "inputs": {"model": [model_node, 0], "conditioning": ["26_w1", 0]}}
     g["89_run"] = {
         "class_type": "SamplerCustomAdvanced",
         "inputs": {
@@ -481,6 +593,217 @@ def build_pass2_graph(
     g["95_dec"] = {"class_type": "MiniMaxH3DecodeAudio", "inputs": {"audio_vae": ["4", 0], "samples": ["89_run", 0], "level": "clip_guard"}}
     g["96_save"] = {"class_type": "SaveAudio", "inputs": {"audio": ["95_dec", 0], "filename_prefix": f"{prefix}/pass2_cover_audio"}}
     return g
+
+
+def build_1pass_graph(
+    *,
+    ref_images: list[str],
+    ref_audio: str,
+    ref_audio_start_s: float,
+    ref_audio_dur_s: float,
+    source_audio: str,
+    source_start_s: float,
+    prompt: str,
+    prefix: str,
+    width: int = DEFAULT_WIDTH,
+    height: int = DEFAULT_HEIGHT,
+    length: int = DEFAULT_LENGTH,
+    steps: int = 28,
+    seed: int = DEFAULT_SEED,
+    include_audio2: bool = True,
+    use_router: bool = True,
+    split_block: int = 38,
+    melody_gain_early: float = 1.0,
+    melody_gain_late: float = 1.0,
+    timbre_gain_early: float = 1.0,
+    timbre_gain_late: float = 1.0,
+    melody_end_percent: float = 0.40,
+    end_percent: float | None = None,
+    melody_clean_level: float = 1.0,
+    use_sol: bool = True,
+    attention_backend: str = "comfy kitchen attention",
+) -> dict[str, Any]:
+    """Single-pass Pure Base Joint AV cover (`video_mask=1.0`, `audio_mask=1.0`, zero frozen Pass-1 video)."""
+    target_dur = validate_cover_timing(
+        length=length,
+        source_start_s=source_start_s,
+        ref_audio_start_s=ref_audio_start_s,
+        ref_audio_dur_s=ref_audio_dur_s,
+        check_audio_budget=include_audio2,
+    )
+    src_trim_dur = round(target_dur + 0.05, 4)
+    ref_audios: list[tuple[str, float, float]] = [(ref_audio, ref_audio_start_s, ref_audio_dur_s)]
+    if include_audio2:
+        ref_audios.append((source_audio, source_start_s, src_trim_dur))
+    eff_use_router = bool(use_router and include_audio2)
+
+    g, base_model_node = _base_backbone_and_refs(
+        ref_images=ref_images,
+        ref_audios=ref_audios,
+        width=width,
+        height=height,
+        length=length,
+        use_pika=False,
+        use_sol=use_sol,
+        attention_backend=attention_backend,
+    )
+    g["5_w1"] = {"class_type": "MiniMaxH3PromptOnReferences", "inputs": {"encoded_references": ["132", 0], "prompt": prompt}}
+    g["26_w1"] = {"class_type": "MiniMaxH3Preflight", "inputs": {"conditioning": ["5_w1", 0], "samples": ["132", 1]}}
+    model_node, _eff_end = _attach_optional_router(
+        g,
+        base_model_node=base_model_node,
+        use_router=eff_use_router,
+        split_block=split_block,
+        melody_gain_early=melody_gain_early,
+        melody_gain_late=melody_gain_late,
+        timbre_gain_early=timbre_gain_early,
+        timbre_gain_late=timbre_gain_late,
+        melody_end_percent=melody_end_percent,
+        end_percent=end_percent,
+        melody_clean_level=melody_clean_level,
+    )
+    g["85_noise"] = {"class_type": "RandomNoise", "inputs": {"noise_seed": int(seed)}}
+    g["86_samp"] = {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "euler"}}
+    g["87_sig"] = {"class_type": "BasicScheduler", "inputs": {"model": [model_node, 0], "scheduler": "simple", "steps": int(steps), "denoise": 1.0}}
+    g["88_guid"] = {"class_type": "BasicGuider", "inputs": {"model": [model_node, 0], "conditioning": ["26_w1", 0]}}
+    g["89_run"] = {
+        "class_type": "SamplerCustomAdvanced",
+        "inputs": {
+            "noise": ["85_noise", 0],
+            "guider": ["88_guid", 0],
+            "sampler": ["86_samp", 0],
+            "sigmas": ["87_sig", 0],
+            "latent_image": ["26_w1", 1],
+        },
+    }
+    g["90_sep"] = {"class_type": "LTXVSeparateAVLatent", "inputs": {"av_latent": ["89_run", 0]}}
+    g["91_vdec"] = {"class_type": "VAEDecode", "inputs": {"samples": ["90_sep", 0], "vae": ["3", 0]}}
+    g["95_dec"] = {"class_type": "MiniMaxH3DecodeAudio", "inputs": {"audio_vae": ["4", 0], "samples": ["90_sep", 1], "level": "clip_guard"}}
+    g["96_save"] = {"class_type": "SaveAudio", "inputs": {"audio": ["95_dec", 0], "filename_prefix": f"{prefix}/cover_audio"}}
+    g["97_vhs"] = {
+        "class_type": "VHS_VideoCombine",
+        "inputs": {
+            "images": ["91_vdec", 0],
+            "audio": ["95_dec", 0],
+            "frame_rate": 24,
+            "loop_count": 0,
+            "filename_prefix": f"{prefix}/cover_1pass",
+            "format": "video/h264-mp4",
+            "pix_fmt": "yuv420p",
+            "crf": 19,
+            "save_metadata": True,
+            "trim_to_audio": False,
+            "pingpong": False,
+            "save_output": True,
+        },
+    }
+    return g
+
+
+def build_audio_chain_manifest(
+    *,
+    mode: str,
+    ref_audio: str,
+    ref_audio_start_s: float,
+    ref_audio_dur_s: float,
+    source_audio: str,
+    source_start_s: float,
+    length: int,
+    steps: int,
+    include_audio2: bool,
+    use_router: bool,
+    split_block: int,
+    melody_gain_early: float,
+    melody_gain_late: float,
+    timbre_gain_early: float,
+    timbre_gain_late: float,
+    melody_end_percent: float,
+    end_percent: float | None,
+    melody_clean_level: float,
+    use_pika_pass1: bool = False,
+    use_sol: bool = True,
+    attention_backend: str = "comfy kitchen attention",
+) -> dict[str, Any]:
+    """Explicit upfront manifest of every component touching audio and why."""
+    target_dur = int(length) / VIDEO_FPS
+    eff_router = bool(use_router and include_audio2)
+    eff_end = float(melody_end_percent if end_percent is None else end_percent)
+    gains = (melody_gain_early, melody_gain_late, timbre_gain_early, timbre_gain_late)
+    any_bias = eff_router and any(abs(float(g) - 1.0) > 1e-6 for g in gains)
+    inputs: list[dict[str, Any]] = [
+        {
+            "role": "<Audio 1> timbre & style ref",
+            "file": ref_audio,
+            "loader": "LoadAudio (float32 native sr)",
+            "trim": f"TrimAudioDuration(start={ref_audio_start_s}, dur={ref_audio_dur_s})",
+            "encode": "MiniMaxH3EncodeReferences: single sinc resample -> 32kHz, DC>0.01 check, clip>1.0->0.999, hop=800 pad",
+        }
+    ]
+    if include_audio2:
+        inputs.append({
+            "role": "<Audio 2> melody & timing ref",
+            "file": source_audio,
+            "loader": "LoadAudio (float32 native sr)",
+            "trim": f"TrimAudioDuration(start={source_start_s}, dur={round(target_dur + 0.05, 4)})",
+            "encode": f"MiniMaxH3EncodeReferences: single sinc resample -> 32kHz, post-resample cap {target_dur:.3f}s ({length}f), hop=800 pad",
+        })
+    return {
+        "mode": mode,
+        "external_preprocessing": "none (zero external ffmpeg audio, zero int16 staging, zero RMS norm, zero MelBand-RoFormer)",
+        "native_audio_inputs": inputs,
+        "pass1_freeze_audio": (
+            {
+                "node": "MiniMaxH3FreezeAudio",
+                "backbone": "Pika-6" if use_pika_pass1 else f"Base-{steps}",
+                "start_seconds": source_start_s,
+                "audio_mask": 0.0,
+                "level": "clip_guard",
+                "purpose": "generates cadence-locked pass1_video.latent",
+            }
+            if mode == "2pass"
+            else None
+        ),
+        "latent_mask": (
+            {"node": "MiniMaxH3AudioRefineMask", "video_mask": 0.0, "audio_mask": 1.0, "purpose": "freeze Pass-1 video, generate Pass-2 audio from scratch"}
+            if mode == "2pass"
+            else "none (joint 1-pass Base-28: video_mask=1.0, audio_mask=1.0)"
+        ),
+        "audio_ref_router": {
+            "wired": eff_router,
+            "active_window": f"0.0 -> {eff_end:.2f}" if eff_router else "N/A",
+            "melody_end_percent": melody_end_percent if eff_router else None,
+            "end_percent": eff_end if eff_router else None,
+            "post_release_routing_active": bool(eff_router and eff_end > melody_end_percent + 1e-6),
+            "split_block": split_block if eff_router else None,
+            "melody_gain_early": melody_gain_early if eff_router else None,
+            "melody_gain_late": melody_gain_late if eff_router else None,
+            "timbre_gain_early": timbre_gain_early if eff_router else None,
+            "timbre_gain_late": timbre_gain_late if eff_router else None,
+            "melody_clean_level": melody_clean_level if eff_router else None,
+            "any_logit_bias_active": any_bias,
+            "query_router_wired": False,
+        },
+        "attention_backend": attention_backend,
+        "sol_attention": (
+            {
+                "node": "MiniMaxH3Sol",
+                "start_percent": 0.2,
+                "end_percent": 1.0,
+                "dense_blocks": "49",
+                "rows_audio_rows": "exact",
+                "rows_reference_rows": "exact",
+                "steps": steps,
+            }
+            if use_sol
+            else None
+        ),
+        "audio_decode": {"node": "MiniMaxH3DecodeAudio", "level": "clip_guard", "format": "32kHz stereo float32 -> SaveAudio FLAC"},
+        "final_mux": (
+            "ffmpeg -c:v copy (Pass-1 MP4) + -c:a aac -b:a 256k (Pass-2 FLAC)"
+            if mode == "2pass"
+            else "VHS_VideoCombine 24fps H.264 crf=19 + AAC + SaveAudio FLAC"
+        ),
+    }
 
 
 def _http_json(url: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -542,14 +865,15 @@ def _annotated_output(item: dict[str, Any]) -> str:
 
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="Minimal zero-preprocessing 2-pass H3 cover generator.")
+    p = argparse.ArgumentParser(description="Minimal zero-preprocessing H3 cover generator.")
     p.add_argument("--job-subdir", required=True, help="Subdirectory under $H3_OUTPUT_DIR/Video/ for outputs & graphs.")
+    p.add_argument("--mode", choices=["2pass", "1pass"], default="2pass", help="2pass (frozen Pass-1 video) or 1pass (joint AV).")
     p.add_argument("--ref-images", nargs="+", required=True, help="Comfy input-relative reference images (<Picture 1..N>).")
     p.add_argument("--ref-audio", required=True, help="Comfy input-relative raw <Audio 1> reference audio.")
     p.add_argument("--ref-audio-start-s", type=float, required=True, help="24 fps frame-aligned start offset in ref_audio.")
     p.add_argument("--ref-audio-dur-s", type=float, default=DEFAULT_REF_DUR, help="Multiple of 0.250 s; + length/24 <= 15.0 s.")
     p.add_argument("--source-audio", required=True, help="Comfy input-relative raw <Audio 2> source song.")
-    p.add_argument("--source-start-s", type=float, required=True, help="24 fps frame-aligned start offset in source_audio.")
+    p.add_argument("--source-start-s", type=float, required=True, help="Multiple of 0.250 s start offset in source_audio.")
     p.add_argument("--subject-desc", required=True, help="Concise <Subject 1> visual description.")
     p.add_argument("--scene-desc", required=True, help="Concise performance setting description.")
     p.add_argument("--shot1-visual", required=True, help="Visual action for [Shot 1].")
@@ -557,20 +881,31 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--lyrics-shot1", required=True, help="Lyrics for [Shot 1].")
     p.add_argument("--lyrics-shot2", default="", help="Optional lyrics for [Shot 2].")
     p.add_argument("--language", default="English")
+    p.add_argument("--non-diegetic-music", default="N/A")
     p.add_argument("--length", type=int, default=DEFAULT_LENGTH)
     p.add_argument("--width", type=int, default=DEFAULT_WIDTH)
     p.add_argument("--height", type=int, default=DEFAULT_HEIGHT)
     p.add_argument("--seed", type=int, default=DEFAULT_SEED)
     p.add_argument("--steps", type=int, default=28)
-    p.add_argument("--pass1-base", action="store_true", help="Use Base-28 instead of Pika-6 for Pass 1.")
+    p.add_argument("--pass1-pika", action="store_true", help="Use Pika-6 instead of Pure Base for Pass 1.")
+    p.add_argument("--no-sol", action="store_true", help="Disable MiniMaxH3Sol sparse attention (run dense attention).")
+    p.add_argument(
+        "--attention-backend",
+        choices=["comfy kitchen attention", "pytorch attention"],
+        default="comfy kitchen attention",
+        help="ModelAttentionBackend implementation.",
+    )
     p.add_argument("--pass1-latent", default="", help="Optional annotated LoadLatent path to skip Pass 1.")
     p.add_argument("--pass1-video", default="", help="Optional existing pass1_kinematic.mp4 path for final muxing.")
+    p.add_argument("--no-router", action="store_true", help="Do not wire MiniMaxH3AudioRefRouter at all.")
+    p.add_argument("--no-audio2", action="store_true", help="Omit <Audio 2> source song (timbre-only ceiling control).")
     p.add_argument("--split-block", type=int, default=38)
-    p.add_argument("--melody-gain-early", type=float, default=1.6)
-    p.add_argument("--melody-gain-late", type=float, default=0.0)
-    p.add_argument("--timbre-gain-early", type=float, default=0.25)
-    p.add_argument("--timbre-gain-late", type=float, default=2.5)
+    p.add_argument("--melody-gain-early", type=float, default=1.0)
+    p.add_argument("--melody-gain-late", type=float, default=1.0)
+    p.add_argument("--timbre-gain-early", type=float, default=1.0)
+    p.add_argument("--timbre-gain-late", type=float, default=1.0)
     p.add_argument("--melody-end-percent", type=float, default=0.40)
+    p.add_argument("--end-percent", type=float, default=None, help="Router end_percent (defaults to melody_end_percent).")
     p.add_argument("--melody-clean-level", type=float, default=1.0)
     p.add_argument("--server", default=DEFAULT_SERVER)
     p.add_argument("--dry-run", action="store_true", help="Write graphs & prompts without calling ComfyUI.")
@@ -589,6 +924,98 @@ def main(argv: list[str] | None = None) -> int:
     job_dir = comfy_out / prefix
     job_dir.mkdir(parents=True, exist_ok=True)
 
+    include_audio2 = not bool(args.no_audio2)
+    use_router = not bool(args.no_router) and include_audio2
+    use_sol = not bool(args.no_sol)
+    use_pika_pass1 = bool(args.pass1_pika)
+
+    manifest = build_audio_chain_manifest(
+        mode=args.mode,
+        ref_audio=args.ref_audio,
+        ref_audio_start_s=args.ref_audio_start_s,
+        ref_audio_dur_s=args.ref_audio_dur_s,
+        source_audio=args.source_audio,
+        source_start_s=args.source_start_s,
+        length=args.length,
+        steps=args.steps,
+        include_audio2=include_audio2,
+        use_router=use_router,
+        split_block=args.split_block,
+        melody_gain_early=args.melody_gain_early,
+        melody_gain_late=args.melody_gain_late,
+        timbre_gain_early=args.timbre_gain_early,
+        timbre_gain_late=args.timbre_gain_late,
+        melody_end_percent=args.melody_end_percent,
+        end_percent=args.end_percent,
+        melody_clean_level=args.melody_clean_level,
+        use_pika_pass1=use_pika_pass1,
+        use_sol=use_sol,
+        attention_backend=args.attention_backend,
+    )
+    (job_dir / "audio_chain_manifest.json").write_text(
+        json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
+    )
+    print("AUDIO CHAIN MANIFEST:\n" + json.dumps(manifest, indent=2), flush=True)
+
+    if args.mode == "1pass":
+        p1p_prompt = build_cover_prompt(
+            pass_kind="1pass",
+            n_pictures=len(args.ref_images),
+            subject_desc=args.subject_desc,
+            scene_desc=args.scene_desc,
+            shot1_visual=args.shot1_visual,
+            shot2_visual=args.shot2_visual or None,
+            lyrics_shot1=args.lyrics_shot1,
+            lyrics_shot2=args.lyrics_shot2,
+            language=args.language,
+            length=args.length,
+            include_audio2=include_audio2,
+            non_diegetic_music=args.non_diegetic_music,
+        )
+        (job_dir / "prompts.json").write_text(
+            json.dumps({"1pass": p1p_prompt}, indent=2) + "\n", encoding="utf-8"
+        )
+        g1p = build_1pass_graph(
+            ref_images=args.ref_images,
+            ref_audio=args.ref_audio,
+            ref_audio_start_s=args.ref_audio_start_s,
+            ref_audio_dur_s=args.ref_audio_dur_s,
+            source_audio=args.source_audio,
+            source_start_s=args.source_start_s,
+            prompt=p1p_prompt,
+            prefix=prefix,
+            width=args.width,
+            height=args.height,
+            length=args.length,
+            steps=args.steps,
+            seed=args.seed,
+            include_audio2=include_audio2,
+            use_router=use_router,
+            split_block=args.split_block,
+            melody_gain_early=args.melody_gain_early,
+            melody_gain_late=args.melody_gain_late,
+            timbre_gain_early=args.timbre_gain_early,
+            timbre_gain_late=args.timbre_gain_late,
+            melody_end_percent=args.melody_end_percent,
+            end_percent=args.end_percent,
+            melody_clean_level=args.melody_clean_level,
+            use_sol=use_sol,
+            attention_backend=args.attention_backend,
+        )
+        (job_dir / "1pass_graph.json").write_text(json.dumps(g1p, indent=2) + "\n", encoding="utf-8")
+        if args.dry_run:
+            print(f"DRY RUN wrote {job_dir / '1pass_graph.json'}")
+            return 0
+        h1p, _ = _submit_and_wait(args.server, g1p, "1pass")
+        outs = h1p.get("outputs", {})
+        aud_item = outs["96_save"]["audio"][0]
+        cover_flac = _output_path(aud_item, comfy_out)
+        print(f"READY cover_audio: {cover_flac}")
+        gifs = outs.get("97_vhs", {}).get("gifs") or []
+        if gifs:
+            print(f"READY cover_1pass_mp4: {_output_path(gifs[0], comfy_out)}")
+        return 0
+
     p1_prompt = build_cover_prompt(
         pass_kind="pass1",
         n_pictures=len(args.ref_images),
@@ -598,6 +1025,7 @@ def main(argv: list[str] | None = None) -> int:
         shot2_visual=args.shot2_visual or None,
         language=args.language,
         length=args.length,
+        non_diegetic_music=args.non_diegetic_music,
     )
     p2_prompt = build_cover_prompt(
         pass_kind="pass2",
@@ -610,6 +1038,8 @@ def main(argv: list[str] | None = None) -> int:
         lyrics_shot2=args.lyrics_shot2,
         language=args.language,
         length=args.length,
+        include_audio2=include_audio2,
+        non_diegetic_music=args.non_diegetic_music,
     )
     (job_dir / "prompts.json").write_text(
         json.dumps({"pass1": p1_prompt, "pass2": p2_prompt}, indent=2) + "\n",
@@ -626,8 +1056,10 @@ def main(argv: list[str] | None = None) -> int:
         height=args.height,
         length=args.length,
         seed=args.seed,
-        use_pika=not args.pass1_base,
+        use_pika=use_pika_pass1,
         steps=args.steps,
+        use_sol=use_sol,
+        attention_backend=args.attention_backend,
     )
     (job_dir / "pass1_graph.json").write_text(json.dumps(p1_graph, indent=2) + "\n", encoding="utf-8")
 
@@ -647,13 +1079,18 @@ def main(argv: list[str] | None = None) -> int:
         length=args.length,
         steps=args.steps,
         seed=args.seed,
+        include_audio2=include_audio2,
+        use_router=use_router,
         split_block=args.split_block,
         melody_gain_early=args.melody_gain_early,
         melody_gain_late=args.melody_gain_late,
         timbre_gain_early=args.timbre_gain_early,
         timbre_gain_late=args.timbre_gain_late,
         melody_end_percent=args.melody_end_percent,
+        end_percent=args.end_percent,
         melody_clean_level=args.melody_clean_level,
+        use_sol=use_sol,
+        attention_backend=args.attention_backend,
     )
     (job_dir / "pass2_graph.json").write_text(json.dumps(p2_graph, indent=2) + "\n", encoding="utf-8")
     if args.dry_run:

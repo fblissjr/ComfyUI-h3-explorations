@@ -57,9 +57,9 @@ flowchart LR
     R1["Raw Audio 1 (.mp3/.wav/.flac, LoadAudio -> TrimAudioDuration 0.250s grid)"]:::src
     S0["Raw Source Audio 2 (.mp3/.wav/.flac, LoadAudio -> TrimAudioDuration)"]:::src
 
-    P1["Pass 1 (Pika-6 or Base-28): MiniMaxH3FreezeAudio(audio_mask=0.0, NO Audio 1)"]:::node
+    P1["Pass 1 (Base-28 default or Pika-6): MiniMaxH3FreezeAudio(audio_mask=0.0, NO Audio 1)"]:::node
     L1["pass1_video.latent + pass1_kinematic.mp4 (24 fps)"]:::lat
-    P2["Pass 2 (Pure Base-28): AudioRefineMask(v=0, a=1) + AudioRefRouter(clean=1.0, timbre_late=2.5)"]:::node
+    P2["Pass 2 (Pure Base): AudioRefineMask(v=0, a=1) + AudioRefRouter(gains=1.0, end=0.40, clean=1.0)"]:::node
     A2["MiniMaxH3DecodeAudio(clip_guard) -> pass2_cover_audio.flac (32 kHz float32)"]:::out
     MUX["ffmpeg -c:v copy -c:a aac 256k -> cover_muxed.mp4"]:::out
 
@@ -80,25 +80,25 @@ flowchart LR
    - [`reference_conditioning.py`](../../reference_conditioning.py) (`MiniMaxH3AppendRefAudio` → `MiniMaxH3EncodeReferences`) and [`audio_freeze.py`](../../audio_freeze.py) (`MiniMaxH3FreezeAudio`) resample **once** in `float32` via `torchaudio` bandlimited sinc to `32,000 Hz`, duplicate mono → stereo, remove DC (`> 0.01`), apply `clip_guard` (clamping `0.999` **only** if `peak > 1.0`), and right-pad zeros to `hop = 800` so core's `vae_encode_crop_pixels` drops zero samples.
    - [`h3_audio_vae.py`](../../h3_audio_vae.py) (`MiniMaxH3DecodeAudio`) decodes at unity gain (avoiding core `VAEDecodeAudio`'s `-6 dB` crush).
    - **5-Clock Exact Grid Rule for `<Audio 1>` (`bench/h3_cover.py::validate_cover_timing`):** Slicing `<Audio 1>` at a multiple of **`0.250 s`** (e.g. `4.750 s` for `243f = 10.125 s`, totaling `14.875 s <= 15.0 s`) hits an exact integer sample/frame count on all 5 clocks (`24 fps`, `40 Hz`, `32 kHz`, `44.1 kHz`, `48 kHz`), avoiding partial-hop zero-padding at the end of `<Audio 1>`.
-2. **Pass 1 (`Audio → Video`, Pika-6 default or Base-28):**
-   - `MiniMaxH3FreezeAudio(audio_mask=0.0, level="clip_guard")` on raw `source_audio` + `<Picture 1..N>` ONLY (**no `<Audio 1>`**, no `<d>` lyrics) → saves `pass1_video.latent` (`SaveLatent`) and `pass1_kinematic.mp4` (`24 fps`).
-3. **Pass 2 (`Video + Dual <Audio> → Cover Audio`, Pure Base-28):**
+2. **Pass 1 (`Audio → Video`, Base-28 default or opt-in `--pass1-pika`):**
+   - `MiniMaxH3FreezeAudio(audio_mask=0.0, level="clip_guard")` on `0.250 s`-aligned raw `source_audio` + `<Picture 1..N>` ONLY (**no `<Audio 1>`**, no `<d>` lyrics) → saves `pass1_video.latent` (`SaveLatent`) and `pass1_kinematic.mp4` (`24 fps`). (Use `--mode 1pass` to run single-pass Base Joint AV without freezing Pass-1 video.)
+3. **Pass 2 (`Video + Dual <Audio> → Cover Audio`, Pure Base):**
    - `LoadLatent(pass1_video.latent [output])` → `MiniMaxH3AudioRefineMask(video_mask=0.0, audio_mask=1.0)`.
    - `<Picture 1..N>` + trimmed `<Audio 1>` + trimmed `<Audio 2>` (with a `+0.05 s` trim tail before `EncodeReferences` caps `<Audio 2>` at exact `length / 24.0`).
-   - [`audio_ref_router.py::MiniMaxH3AudioRefRouter`](../../audio_ref_router.py) (`melody_source="ref_audio_2"`, `split_block=38`, `melody_gain_early=1.6`, `melody_gain_late=0.0`, `timbre_gain_early=0.25`, `timbre_gain_late=2.5`, `melody_end_percent=0.40`, **`melody_clean_level=1.0`**) with **no `MiniMaxH3QueryRouter`**.
+   - [`audio_ref_router.py::MiniMaxH3AudioRefRouter`](../../audio_ref_router.py) defaults to release-only (`melody_source="ref_audio_2"`, `split_block=38`, all gains `1.0`, `melody_end_percent=0.40`, `end_percent=0.40`, **`melody_clean_level=1.0`**) with **no `MiniMaxH3QueryRouter`**, plus `--no-sol` and `--attention-backend` toggles for dense PyTorch A/B tests.
 4. **Lossless Stream-Copy Mux (`cover_muxed.mp4`):**
    - `ffmpeg -c:v copy -c:a aac -b:a 256k` pairs `pass1_kinematic.mp4` directly with `pass2_cover_audio.flac` without re-encoding video or running a 3rd diffusion pass (optional manual Pass 3 / `MiniMaxH3FreezeAudio` can still be run later if refined video motion is desired).
 
 ---
 
-## 4. Four Root Causes Eliminated (`2026-11-30`)
+## 4. Pipeline Hygiene Fixes & Active Tin-Can Isolation (`2026-11-30`)
 
-An end-to-end audit on `pair1_jazz_male_folk` (`jazz_soul_ref.mp3` covering `male_folk_blues.mp3`, `243f`, `seed=420242`) isolated why earlier cover runs produced boxy mid-range compression and fixed all four causes cleanly (`bench/h3_cover.py` → `$H3_OUTPUT_DIR/Video/h3_cover_fresh_20261130/pair1_jazz_male_folk/pass2_cover_audio_00001.flac`, **`crest = 15.92 dB`** vs `ref 15.39 dB`, `-1.7 dB` lower `1–3 kHz` harshness, clean soulful Rhodes/upright-bass/female-jazz vocal delivery):
+An end-to-end code audit and 4-arm controlled Pair 1 A/B (`jazz_soul_ref.mp3` covering `male_folk_blues.mp3`, `243f`, `seed=420242`, [`bench/results/2026-11-30_zero_prep_cover_ab_and_tincan_isolation.md`](../../bench/results/2026-11-30_zero_prep_cover_ab_and_tincan_isolation.md), `data/h3_cover_ab_20261130/`) verified four hygiene fixes while isolating the remaining tin-can / mid-compressed artifact **below** the cover plumbing:
 
-1. **AdaLN timestep mismatch (`melody_clean_level < 1.0`):** `audio_ref_router.py` mixed `(1 - clean) * N(0,1)` into `<Audio 2>` across early steps while leaving `seg_t["ref_audio"]` at `1.0` ("100% clean"), inducing boxy AdaLN filtering. Keep **`melody_clean_level = 1.0`** and restore **`timbre_gain_late = 2.5`**.
+1. **AdaLN timestep mismatch (`melody_clean_level < 1.0`):** `audio_ref_router.py` mixed `(1 - clean) * N(0,1)` into `<Audio 2>` across early steps while leaving `seg_t["ref_audio"]` at `1.0` ("100% clean"), inducing boxy AdaLN filtering. Keep **`melody_clean_level = 1.0`** and neutral release-only gains (`all gains = 1.0`, `end_percent = 0.40`); non-`1.0` logit boosts (`1.6/0.0/0.5/1.0` and `2.5x`) further reduced `8-16 kHz` stereo coherence (`LRh +0.35 -> +0.22..+0.24`).
 2. **`MiniMaxH3QueryRouter(section_split="sections_by_modality")` on Pass 2:** `LOOK_SECTIONS = {"summary", "subject_definitions"}` in `h3_spans.py` caused `keep_aud = ~scene_only` to strip `<Audio 1>`/`<Audio 2>` definitions out of `Q_aud`. Never wire `sections_by_modality` on Pass 2 covers.
-3. **Over-written `overall_soundscape:` prompts:** Audio-deaf Qwen prose describing instruments fights `<Audio 1>`. Use `fun`'s minimal contract (`overall_soundscape: Natural ambient atmosphere continues throughout the shot.`, `non_diegetic_music: N/A`).
-4. **Muffled pre-cut / double-`int16` `<Audio 1>` slices:** Whispering intros and repeated `pcm_s16le` re-quantization starve `blocks.38..49`. Slice active, open singing (`e.g. 39.000..43.750 s` of `jazz_soul_ref.mp3`) directly from raw source media via `TrimAudioDuration`.
+3. **Over-written `overall_soundscape:` prompts & zero double-resampling:** Use `fun`'s minimal contract (`overall_soundscape: Natural ambient atmosphere continues throughout the shot.`, `non_diegetic_music: N/A`). Confirmed zero double-resampling in `reference_conditioning.py` and `audio_freeze.py`, and zero Pika 6-step hardcoding across core audio nodes.
+4. **Controlled A/B verdict (tin-can remains in Base ceiling & 1-pass Joint AV):** Both `arm0` (`--no-audio2 --no-router` ceiling) and `arm3` (`--mode 1pass` Pure Base-28 Joint AV, zero Pika) still reproduced the same `<120 Hz` rolloff (`-1.7..-3.1 dB`), `1-3 kHz` bump (`+2.3..+3.3 dB`), and `LRh` drop (`+0.87 -> +0.22..+0.42`) by ear and PSD, shifting the active next queue (`docs/wiki/next_steps.md`) to `AudioVAE` TF32/roundtrip, dense `--no-sol` PyTorch Base-50, and dry non-AI studio `<Audio 1>` controls.
 
 ---
 
