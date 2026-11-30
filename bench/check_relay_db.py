@@ -541,8 +541,27 @@ def _test_prompt_compiler() -> None:
         res_2shot = prompts.compile_window_prompts(
             perf, win_no_bridge, {"full_window_lyrics": "First line sung cleanly. Second line continues strong."},
         )
-        assert "<scenetrans>" in res_2shot["pass2"]
+        assert "<scenetrans>" not in res_2shot["pass2"]
+        assert "continues seamlessly across the cut" in res_2shot["pass2"]
+        assert "Carrying over from the previous shot" in res_2shot["pass2"]
         assert not prompts.validate_cover_prompt(res_2shot["pass2"], "pass2")
+
+        res_tail_bridge = prompts.compile_window_prompts(
+            perf, win_no_bridge,
+            {"full_window_lyrics": "First line sung cleanly. Second line continues strong.", "bridge_slot": "shot2_tail"},
+        )
+        assert "continues seamlessly across the cut" in res_tail_bridge["pass2"]
+        res_mid_bridge = prompts.compile_window_prompts(
+            perf, win_no_bridge,
+            {"full_window_lyrics": "First line sung cleanly. Second line continues strong.", "bridge_slot": "shot1_mid"},
+        )
+        assert "continues seamlessly across the cut" not in res_mid_bridge["pass2"]
+        res_inst_s1 = prompts.compile_window_prompts(
+            perf, win_no_bridge,
+            {"shot1_lyrics": "", "shot2_lyrics": "Chorus enters here.", "bridge_slot": "intro"},
+        )
+        s1_txt = res_inst_s1["pass1"].split("[Shot 1]")[-1].split("[Shot 2]")[0]
+        assert "keeps lips comfortably closed" in s1_txt and "Natural jaw articulation" not in s1_txt
         win_chained = {"window_idx": 1, "start_s": 8.5, "end_s": 18.625, "start_frame": 204, "new_start_frame": 243, "is_instrumental": 0}
         res_ch = prompts.compile_window_prompts(
             perf, win_chained, {"overlap_lyrics": "REPEAT OVERLAP.", "new_lyrics": "Only fresh words.", "full_window_lyrics": "REPEAT OVERLAP. Only fresh words."},

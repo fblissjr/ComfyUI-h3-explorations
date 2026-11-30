@@ -198,13 +198,22 @@ def compile_window_prompts(
         raw_lyrics = str(entry.get("full_window_lyrics") or entry.get("new_lyrics") or "").strip()
 
     spans: list[tuple[float, float]] = []
-    if not is_inst and voc_wav_path is not None and Path(voc_wav_path).is_file():
-        spans = detect_silence_bridges(Path(voc_wav_path), thresh_db=thresh_db, min_dur_s=min_dur_s)
-    bridge_slot = classify_bridge_slot(spans, win_dur_s)
-    if bridge_slot is None and not is_inst and entry.get("has_acoustic_bridge"):
-        bridge_slot = "shot2_tail"
+    raw_bs = str(entry.get("bridge_slot") or "").strip()
+    if raw_bs in ("intro", "shot1_mid", "shot2_tail") and not is_inst:
+        bridge_slot: str | None = raw_bs
+    else:
+        if not is_inst and voc_wav_path is not None and Path(voc_wav_path).is_file():
+            spans = detect_silence_bridges(Path(voc_wav_path), thresh_db=thresh_db, min_dur_s=min_dur_s)
+        bridge_slot = classify_bridge_slot(spans, win_dur_s)
+        if bridge_slot is None and not is_inst and entry.get("has_acoustic_bridge"):
+            bridge_slot = "shot2_tail"
 
-    if n_shots == 1:
+    if is_inst:
+        shot1_lyrics, shot2_lyrics = "", ""
+    elif "shot1_lyrics" in entry or "shot2_lyrics" in entry:
+        shot1_lyrics = str(entry.get("shot1_lyrics") or "").strip()
+        shot2_lyrics = "" if n_shots == 1 else str(entry.get("shot2_lyrics") or "").strip()
+    elif n_shots == 1:
         shot1_lyrics, shot2_lyrics = raw_lyrics, ""
     else:
         shot1_lyrics, shot2_lyrics = split_phrase_pair(raw_lyrics)
@@ -305,22 +314,27 @@ def compile_window_prompts(
                 s1_chunks.append(_BRIDGE_PROSE["shot1_mid"])
             if n_shots == 1 and bridge_slot == "shot2_tail":
                 s1_chunks.append(_BRIDGE_PROSE["shot2_tail"])
-            s1_chunks.append("Natural jaw articulation, breath cadence, and expression track every syllable cleanly.")
-            if n_shots == 2 and shot1_lyrics and shot2_lyrics and bridge_slot is None:
-                s1_chunks.append("<scenetrans>")
+            if shot1_lyrics:
+                s1_chunks.append("Natural jaw articulation, breath cadence, and expression track every syllable cleanly.")
+            continues_across_cut = (
+                n_shots == 2 and bool(shot1_lyrics) and bool(shot2_lyrics) and bridge_slot != "shot1_mid"
+            )
+            if continues_across_cut:
+                s1_chunks.append("The vocal phrasing continues seamlessly across the cut.")
             desc_parts.append(" ".join(s1_chunks))
 
             if n_shots == 2:
                 s2_chunks = [f"[Shot 2] {shot2_base}"]
+                s2_lead = "Carrying over from the previous shot in tempo" if continues_across_cut else "Continuing smoothly in tempo"
                 if shot2_lyrics:
                     if emit_lyrics:
                         s2_chunks.append(
-                            f"Continuing smoothly in tempo, <Subject 1> (S1) {voice_cue_2}: "
+                            f"{s2_lead}, <Subject 1> (S1) {voice_cue_2}: "
                             f"<|lyrics_start|><d>[English] {shot2_lyrics}</d><|lyrics_end|>"
                         )
                     else:
                         s2_chunks.append(
-                            f"Continuing smoothly in tempo with the audio, <Subject 1> (S1) {voice_cue_2} "
+                            f"{s2_lead} with the audio, <Subject 1> (S1) {voice_cue_2} "
                             "with natural lip movement and phrasing."
                         )
                 else:
@@ -475,6 +489,8 @@ def compile_project_prompts(
             (proj["performer_id"],),
         ).fetchone()[0]
     )
+    tr_row = con.execute("SELECT prep_mode FROM source_track WHERE id = ?", (proj["track_id"],)).fetchone()
+    use_roformer_bridges = tr_row is not None and str(tr_row["prep_mode"]) == "roformer_vocal"
     windows = con.execute(
         "SELECT * FROM track_window WHERE track_id = ? ORDER BY window_idx",
         (proj["track_id"],),
@@ -487,13 +503,13 @@ def compile_project_prompts(
     bridges: list[dict[str, Any]] = []
     for w in windows:
         wi = int(w["window_idx"])
-        voc_path = db.resolve_location(con, int(w["voc_location_id"]))
+        voc_path = db.resolve_location(con, int(w["voc_location_id"])) if use_roformer_bridges else None
         res = compile_window_prompts(
             perf,
             w,
             lyric_map.get(wi),
             n_pictures=n_pics,
-            voc_wav_path=voc_path if voc_path.is_file() else None,
+            voc_wav_path=(voc_path if (voc_path is not None and voc_path.is_file()) else None),
             thresh_db=thresh_db,
             min_dur_s=min_dur_s,
             include_video_lyrics=include_video_lyrics,

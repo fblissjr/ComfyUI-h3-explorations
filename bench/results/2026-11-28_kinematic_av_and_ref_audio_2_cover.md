@@ -111,7 +111,7 @@ Scaling to `243f` (`10.125 s`, trimming `<Audio 1>` to `4.875 s` = `156,000` sam
 
 ### 5.3 Corrected Pipeline Rules Going Forward
 - **Pure Base-28 baseline (`base28` across Pass 1, Pass 2 uncached, Pass 3):** Disable `FrozenVideoCache` and Pika-6 shortcuts by default until any speedup passes matched-seed waveform correlation and multi-window spectral/RMS/phase gates.
-- **Ref-first prompting (`ref_en.md`):** Let `<Audio 1>` own timbre and arrangement; use `[reference generation + audio reference]` (never `audio reuse`); cite `<Picture N>` only in `subject_definitions`; keep `overall_soundscape` strictly ambience/room tone; emit open-span `<Audio 2>` + `<d>` lyrics only (`<scenetrans>` across 2-shot sung spans).
+- **Ref-first prompting (`ref_en.md`):** Let `<Audio 1>` own timbre and arrangement; use `[reference generation + audio reference]` (never `audio reuse`); cite `<Picture N>` only in `subject_definitions`; keep `overall_soundscape` strictly ambience/room tone; emit open-span `<Audio 2>` + `<d>` lyrics only (explicit cross-cut continuity prose across 2-shot sung spans; `<scenetrans>` is undeclared).
 - **Phrase-aligned shot-per-window (`context_frames = 0` at section/breath breaks):** Reset to unchained windows at musical phrase cuts on `39 + 51m` (with optional `3k`-frame `rem800 = 0` trim). When a chained `39f` hop is used mid-phrase, slice Pass-2 `<Audio 2>` strictly to the open span (`target_voc_open_32k.wav`) and emit `new_lyrics` only.
 
 ### 5.4 Corrected Unchained Proof & `passthrough` Unseparated-Mix A/B (`2026-11-29`)
