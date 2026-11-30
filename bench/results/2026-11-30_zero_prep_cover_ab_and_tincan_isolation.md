@@ -1,7 +1,7 @@
 # Zero-Preprocessing Cover A/B & Tin-Can Audio Isolation (`2026-11-30`)
 
 - **lane:** `cover`
-- **verdict:** MIXED / TIN-CAN ISOLATED BEYOND ROUTER & PIKA — Legacy preprocessing bloat (`17` scripts, `MelBand-RoFormer`, external `ffmpeg`/RMS/`int16` temp WAVs, `relay_db`) was archived by peer session `fbcd73ce` and replaced with clean zero-preprocessing `bench/h3_cover.py`. Across all `4` controlled Pair 1 A/B arms (`seed=420242`, `243f`, `1024x768`) — **including the Arm 0 `--no-audio2 --no-router` ceiling control and the Arm 3 `--mode 1pass` Pure Base-28 zero-Pika Joint AV arm** — the tin-can / mid-forward compressed signature persisted (`300-1k Hz` `+1.4..+1.9 dB`, `1-3 kHz` `+2.3..+3.3 dB`, `<120 Hz` `-1.7..-3.1 dB`, `8-16 kHz` `-2.1..-3.0 dB`, `LRh` stereo high-band coherence falling from `+0.87` raw to `+0.22..+0.42`). This definitively rules out Pika-6, frozen Pass-1 video, `MiniMaxH3AudioRefRouter`, `<Audio 2>`, `MiniMaxH3QueryRouter`, external DSP, double-resampling, and clipping as the sole root cause, narrowing tomorrow's hunt to `AudioVAE` (`cudnn.allow_tf32`/roundtrip), `MiniMaxH3Sol` / `comfy kitchen attention` vs dense PyTorch at 50 steps, Joint-AV prompt acoustic priors, and AI-sourced `<Audio 1>` input sensitivity. Meanwhile, `1-pass` Base-28 Joint AV (`arm3`) held clean lip-sync and melody adherence without a separate Pass 1, and `bench/h3_cover.py` now defaults to Pure Base (`use_pika=False`) with `--no-sol` and `--attention-backend` toggles.
+- **verdict:** MIXED / TIN-CAN ISOLATED TO DiT — Legacy preprocessing bloat (`17` scripts, `MelBand-RoFormer`, external `ffmpeg`/RMS/`int16` temp WAVs, `relay_db`) was archived by peer session `fbcd73ce` and replaced with zero-preprocessing `bench/h3_cover.py`. Across all `4` controlled Pair 1 A/B arms (`seed=420242`, `243f`, `1024x768`) — **including the Arm 0 `--no-audio2 --no-router` ceiling and Arm 3 `--mode 1pass` Pure Base-28 zero-Pika Joint AV** — the tin-can / mid-compressed signature persisted (`<120 Hz` `-1.7..-3.1 dB`, `300-1k` `+1.4..+1.9 dB`, `1-3 kHz` `+2.3..+3.3 dB`, `8-16 kHz` `-2.1..-3.0 dB`, `LRh` `+0.87 -> +0.22..+0.42`). A subsequent live input-to-`AudioVAE` roundtrip audit ruled out early audio I/O (`LoadAudio` `max_abs_diff = 0.000e+00`, single `32 kHz` sinc resample, exact latent stats, lossless FLAC), `cuDNN`/`TF32` toggles, and `sglang` commit `44a3919` (`#51935`): `MiniMaxH3AudioVAE`'s mono L/R `BigVGAN` explains the baseline `LRh` stereo phase drop (`+0.86 -> +0.47` jazz, `+0.99 -> +0.65` folk) while staying flat `0–3 kHz`, pinning the tin-can EQ hump strictly inside DiT sampling. Metadata verification of `unplugged_covers_fun_2026-11-27` (`u0..u8`) also confirmed those earlier unplugged renders actually ran on `unet_ref2va` (not `unet_fl2va`) with `+8..+10 dB` brighter `3–8 kHz` air (`-11.9..-13.5 dB` vs `-21.6 dB`), focusing `2026-12-01` directly on dense PyTorch Base-50 `--no-sol`, `int8_convrot` vs `fp8_scaled`, `fl2va` vs `ref2va`, and bright non-AI studio audio priors. Meanwhile, `bench/h3_cover.py` now defaults Pass 1 to Pure Base (`use_pika=False`) with `--no-sol` and `--attention-backend` toggles.
 - **Date:** `2026-11-30`
 - **Scripts & Checks:** [`bench/h3_cover.py`](../h3_cover.py), [`bench/check_h3_cover.py`](../check_h3_cover.py), [`audio_ref_router.py`](../../audio_ref_router.py), [`audio_freeze.py`](../../audio_freeze.py), [`reference_conditioning.py`](../../reference_conditioning.py), [`h3_audio_vae.py`](../../h3_audio_vae.py)
 - **Non-media A/B Artifacts:** [`data/h3_cover_ab_20261130/ab_summary.json`](../../data/h3_cover_ab_20261130/ab_summary.json) · [`data/h3_cover_ab_20261130/README.md`](../../data/h3_cover_ab_20261130/README.md)
@@ -51,11 +51,41 @@ All `4` arms ran identically on `seed=420242`, `243f` (`10.125 s`, `1024x768`, `
 
 ---
 
+## 2b. Stage-by-Stage Input → `AudioVAE` → `SaveAudio`, `sglang 44a3919`, & Unplugged Check
+
+After the `arm0..arm3` run, we ran a live stage-by-stage verification from raw MP3s in `$H3_INPUT_DIR` through `LoadAudio`, `TrimAudioDuration`, `comfy.audio.resample`, `minimax_h3_audio_vae_fp32.safetensors`, and `SaveAudio` FLAC:
+
+| Stage / Clip | `<120` | `120-300` | `300-1k` | `1-3k` | `3-8k` | `8-16k` | Dyn | `LRm` | `LRh` |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `1_trimmed_44k1` (`LoadAudio` + `Trim`, `44.1k`) | `-3.4` | `-8.2` | `-4.8` | `-12.5` | `-21.4` | `-25.4` | `7.5` | `+0.74` | `+0.86` |
+| `2_comfy_sinc_32k` (`comfy.audio.resample`) | `-3.4` | `-8.2` | `-4.8` | `-12.5` | `-21.4` | `-25.7` | `7.5` | `+0.74` | `+0.86` |
+| `3_vae_rt_comfy_default` (`AudioVAE` encode→decode) | `-3.4` | `-8.2` | `-4.8` | `-12.8` | `-22.2` | `-26.8` | `7.4` | `+0.72` | **`+0.47`** |
+| `4_vae_rt_sglang_nocudnn` (cuDNN off, TF32 off) | `-3.4` | `-8.2` | `-4.8` | `-12.8` | `-22.2` | `-26.8` | `7.4` | `+0.72` | **`+0.47`** |
+| `5_saveaudio_flac_rt` (`32k` stereo `s16` FLAC) | `-3.4` | `-8.2` | `-4.8` | `-12.8` | `-22.2` | `-26.8` | `7.4` | `+0.72` | `+0.47` |
+| `6_folk_trimmed_44k1` (`male_folk_blues.mp3`) | `-8.9` | `-7.0` | `-3.5` | `-6.9` | `-19.1` | `-21.7` | `9.6` | `+0.98` | `+0.99` |
+| `7_folk_vae_rt` (`AudioVAE` encode→decode) | `-8.7` | `-7.0` | `-3.4` | `-7.2` | `-20.4` | `-23.7` | `9.4` | `+0.96` | **`+0.65`** |
+| `u0_ceiling_pika6` (`unplugged_covers_fun_2026-11-27`) | `-9.0` | `-6.2` | `-3.9` | `-8.0` | **`-11.9`** | `-21.6` | - | `+0.76` | `+0.35` |
+| `u5_router_raw_pika6` (`unplugged_covers_fun_2026-11-27`) | `-10.0` | `-7.3` | `-3.6` | `-6.9` | **`-12.0`** | `-22.8` | - | `+0.65` | `+0.26` |
+| `u8_router_base16_harm` (`unplugged_covers_fun_2026-11-27`) | `-10.2` | `-5.7` | `-3.6` | `-8.3` | **`-13.5`** | `-24.0` | - | `+0.47` | `+0.21` |
+
+1. **Early audio I/O & `AudioVAE` scaling are spotless:**
+   - `LoadAudio` (`<comfy>/comfy_extras/nodes_audio.py`) matches `ffmpeg -f f32le` bit-for-bit (`0` sample delta over `6,597,504` samples, `max_abs_diff = 0.000e+00`, zero L/R swap). `comfy.audio.resample` (`44.1k -> 32k`) matches `ffmpeg -ar 32000` within `0.1 dB`.
+   - `MiniMaxH3AudioVAE` (`torch.float32`, `<comfy>/comfy/sd.py`) has exact `latents_mean`/`latents_std` parity with upstream `Ref2VA` `audio_vae/config.json`, `MiniMaxH3AV.scale_factor = 1.0`, channel-major `pack_audio`, and `SaveAudio` FLAC `max_abs_diff = 3.05e-05` (`1` LSB, zero channel swap).
+2. **Exact split between `AudioVAE` and DiT (cuDNN/TF32 ruled out):**
+   - Disabling cuDNN and TF32 (`4_vae_rt_sglang_nocudnn`) gave identical PSD and `LRh` (`z` RMS diff `2.866e-04`, decoded `max_abs = 5.294e-03`).
+   - `MiniMaxH3AudioVAE`'s independent mono L/R `BigVGAN` causes the baseline `LRh` stereo phase drop (`+0.86 -> +0.47` jazz, `+0.99 -> +0.65` folk) and `-0.8..-1.1 dB` above `3 kHz`, while staying flat `0–3 kHz`. The tin-can EQ hump (`<120 Hz` `-1.4..-2.8 dB`, `1-3 kHz` `+2.5..+3.5 dB`) enters **strictly inside the DiT**.
+3. **`sglang` commit `44a3919` (`#51935`, `2026-11-20`) checked & ruled out:**
+   - That commit aligns `Pika-H3-Flex` with (a) `keyframe_fit="source_crop"` (`fl2va` visual-only), (b) `reference_resize_mode="diffusers"` (visual-only, matching our `PIKA_REF_SIZE_POLICY="tiered"`), and (c) `trim_audio_to_video=True` (trims `< 800` trailing samples past `round(num_frames / fps * 32000)` on off-grid frame counts like `124f`). Our `39 + 51m` grid (`243f = 10.125 s`) already hits exact `324,000 = 405 * 800` samples (`0` overrun), and Pure Base `ref2va` without Pika (`arm0`, `arm3`) still produces the tin-can curve.
+4. **Early unplugged renders (`$H3_OUTPUT_DIR/Video/unplugged_covers_fun_2026-11-27/`) actually used `unet_ref2va`, not `fl2va`:**
+   - Inspected embedded PNG metadata (`u0_ceiling_00001.png`, `u8_router_base16_harm_s24_00001.png`) and [`archive/bench/unplugged_fun_cover.py`](../../archive/bench/unplugged_fun_cover.py): all ran on `minimax_h3_ref2va_pruned_int8_convrot.safetensors` (`unet_ref2va`, `MiniMaxH3Sol`, `u0` Pika-6 LoRA, `u8` Base-16 no LoRA).
+   - Their `LRh` (`+0.21..+0.35`) matches today's renders, but their `3–8 kHz` energy (`-11.9..-13.5 dB`) is **`+8..+10 dB` brighter** than today's dark `192 kbps` MP3 `jazz_soul_ref.mp3` runs (`-21.6 dB`).
+
+---
+
 ## 3. Next Isolation Steps (`2026-12-01`)
 
-Ordered from fastest/cheapest falsifier to slowest:
+`AudioVAE` roundtrip and `cudnn`/`tf32` are now ruled out; start directly inside the DiT:
 
-1. **AudioVAE roundtrip & `cudnn.allow_tf32` parity test (`~10 s`, no DiT):** Encode + decode raw `jazz_soul_ref.mp3` and real studio FLACs directly through `MiniMaxH3EncodeReferences` / `MiniMaxH3DecodeAudio` (`tf32=True` vs `False`), measuring 6-band PSD, `LRh`, and listening directly for whether `AudioVAE` itself introduces the `-2.5 dB` `8-16 kHz` drop and `+0.87 -> +0.42` `LRh` decorrelation.
-2. **Pure dense PyTorch Base-50 control (`--no-sol --attention-backend "pytorch attention" --steps 50 --no-audio2 --no-router`):** Eliminate `MiniMaxH3Sol` sparse/quantized routing, `comfy kitchen attention` fp8/scaled kernels, and `28` vs `50` steps in a single `ref2va` render to test whether Sol or Kitchen causes the `1-3 kHz` bump / `LRh` collapse.
-3. **Real non-AI studio audio + acoustic-prior prompt control:** Test whether AI-synthesized MP3 references (`jazz_soul_ref` / Lyria) + sparse `"club stage"` prose push H3 toward a small PA/live-room EQ vs a dry lossless studio vocal/instrumental `<Audio 1>` + explicit close-mic dry studio visual/audio grounding.
-4. **Deferred code hardening (after audio quality is solved):** Fix `audio_ref_router.py` (`_soften_melody_latents` AdaLN mismatch + seed overflow, `:715` `context is None`, `video_audio` `+1` shift) and clean up unreachable 1D OOM chunking in `h3_audio_vae.py`.
+1. **Dense PyTorch Base-50 & `fp8_scaled` control:** Run `bench/h3_cover.py --no-sol --attention-backend "pytorch attention" --steps 50 --no-audio2 --no-router` (plus compare `int8_convrot` vs `minimax_h3_ref2va_pruned_fp8_scaled.safetensors`) to test whether `MiniMaxH3Sol`, `comfy kitchen attention`, `int8_convrot` quantization, or 28 steps drives the `1–3 kHz` bump and `<120 Hz` cut.
+2. **`fl2va` vs `ref2va` + bright non-AI studio audio prior A/B:** Compare `minimax_h3_fl2va_pruned_int8_convrot.safetensors` (`T2VA` / `FL2VA` first-frame singing — noting `fl2va` lacks trained `t < 0` `<Audio 1>` conditioning) against `unet_ref2va` (with and without `<Audio 1>`), alongside bright real non-AI lossless studio audio (matching `unplugged_covers_fun_2026-11-27`'s `-12 dB` `3–8 kHz` sparkle vs dark `jazz_soul_ref.mp3`) and dry close-mic studio room grounding.
+3. **Deferred code hardening (after DiT audio quality is resolved):** Fix `audio_ref_router.py` (`_soften_melody_latents` AdaLN mismatch + seed overflow, `:715` `context is None`, `video_audio` `+1` shift) and clean up unreachable 1D OOM chunking in `h3_audio_vae.py`.
