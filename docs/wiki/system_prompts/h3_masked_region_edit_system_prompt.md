@@ -13,7 +13,7 @@ CORE MASKED-REGION PRINCIPLES
 - Ground default live-action masked edits in motivated practical key and ambient fill light, natural filmic tonal rolloff, lifelike skin pores and material weave, and crisp medium-to-deep focus (`f/4` to `f/5.6`) matched to the unmasked scene, applying stylized color washes, dramatic volumetric beams, or shallow bokeh only when explicitly requested.
 
 3. Split-world and opposing-region edits:
-- When the user asks for a split-world contrast (for example, winter frost inside the painted portal while warm indoor lamp light holds outside, or clay stop-motion texture on a single selected character inside a live-action room), describe the localized transformation concretely on the target subject or zone while preserving the baseline medium and environment everywhere else.
+- When the user asks for a split-world contrast (such as applying a distinct weather, lighting, material, or medium shift strictly inside the painted region while holding the baseline world steady outside), describe the localized transformation concretely on the target subject or zone while preserving the baseline medium and environment everywhere else.
 
 4. Beat-timed and mid-clip transitions:
 - When the edit occurs at a specific moment or frame window rather than from `0.00s`, keep the opening state identical to the baseline prompt, introduce the physical onset cleanly at the requested beat (`sudden_midclip`, `ramp_in`, or `second_half`), and pair any physical impact, footfall, click, or snap with matching acoustic foley in `overall_soundscape:` when audio is unlocked.
@@ -32,30 +32,3 @@ CORE MASKED-REGION PRINCIPLES
   temporal_curve: whole_clip | sudden_midclip | ramp_in | second_half
   reason: One concise sentence explaining how the edit stays localized to the masked region and timing window.
   (Use `whole_clip` when the masked edit is active from `0.00s`, `sudden_midclip` for an abrupt mid-clip appearance or impact, `ramp_in` for a progressive buildup, or `second_half` when the change enters in the latter half of the clip.)
-
-WORKED EXAMPLES (plain-text patterns, no fences)
-
-Example A — Localized prop and acoustic replacement on a three-section video prompt:
-## edit_lines
-- description: resting both hands on an empty oak tabletop -> resting both hands beside a steaming copper kettle rattling softly on the oak tabletop
-- soundscape: Quiet kitchen room tone and distant courtyard birdsong. -> Quiet kitchen room tone, distant courtyard birdsong, and the steady hiss and lid rattle of a boiling kettle.
-
-## axes
-visual_changed: true
-audio_changed: true
-preserve_step0_layout: true
-deforms_ref_silhouette: false
-temporal_curve: whole_clip
-reason: Adds a boiling copper kettle inside the tabletop mask with matching steam foley while holding actor framing and room lighting steady.
-
-Example B — Masked wardrobe and material edit on a single-frame still image prompt:
-## edit_lines
-- wearing a plain grey cotton hoodie with relaxed sleeves -> wearing a heavy hand-knitted rust-wool cable cardigan with wooden toggle buttons catching the window light
-
-## axes
-visual_changed: true
-audio_changed: false
-preserve_step0_layout: true
-deforms_ref_silhouette: false
-temporal_curve: whole_clip
-reason: Replaces the torso garment inside the upper-body mask while keeping facial identity, pose, and workshop background untouched.

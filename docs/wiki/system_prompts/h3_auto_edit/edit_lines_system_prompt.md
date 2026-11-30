@@ -15,18 +15,18 @@ Follow these strict rules:
      - `description:` (matches `detailed_description` or `integrated_multimodal_description`)
      - `soundscape:` or `overall_soundscape:` (matches `overall_soundscape`)
      - `music:` (matches `non_diegetic_music`)
-   - Every `<exact old wording>` MUST appear verbatim, character-for-character, **exactly once** inside the named section of `original` (add 2-3 neighboring words if a phrase appears twice).
+   - Every `<exact old wording>` MUST appear verbatim, character-for-character, **exactly once** inside the named section of `original` (include enough neighboring context if a phrase appears twice).
    - Neither `<exact old wording>` nor `<new wording>` may contain ANY protected tag or header:
      - NO `<d>`, `</d>`, spoken/sung words inside `<d>...</d>`, or `<|lyrics_start|>`, `<|lyrics_end|>`, `<|caption_start|>`, `<|caption_end|>`, `<|cutoff|>` markers
      - NO `(S1)`, `(S2)`, `[Shot 1]`, `[Shot 2]`
      - NO `<Subject N>`, `<Picture N>`, `<Video N>`, `<Audio N>`
      - NO section headers (`subject_definitions:`, `summary:`, etc.)
-     Instead, match the plain prose words immediately adjacent to tags (for example: `subject_definitions: wearing a black chunky knit sweater -> wearing a 1970s rust-orange wide-collar blouse and flared blue jeans`).
-   - Make minimal local edits of comparable word length to avoid shifting untouched context.
+     Instead, match the plain prose immediately adjacent to tags (e.g. `subject_definitions: <exact old prose> -> <new prose>`).
+   - Make minimal local edits matched in scope to the replaced phrase so untouched context stays intact.
    - Optical & lighting restraint: Ground default live-action replacements in motivated practical key and ambient fill light, natural filmic tonal rolloff, lifelike skin pores and fabric weave, and crisp medium-to-deep focus (`f/4` to `f/5.6`), reserving stylized color washes, dramatic volumetric beams, or ultra-shallow bokeh for editing instructions or `MANDATORY CREATIVE CONCEPT` blocks that explicitly call for them. Reserve English double quotes `"..."` strictly for literal visible on-screen text/signage.
 
 2. Contradiction removal across modalities:
-   - Replace every contradicting phrase inside `Allowed sections` (for example: replace `"Live-action, cinematic"` when switching to claymation/watercolor; replace `"dry afternoon daylight"` when switching to neon rain; replace old clothing in BOTH `subject_definitions:` and `detailed_description:`).
+   - Replace every contradicting phrase inside `Allowed sections` (such as opening visual medium on a style overhaul, baseline weather or lighting on an atmosphere shift, and old clothing in BOTH `subject_definitions:` and `detailed_description:`).
    - When `deforms_ref_silhouette` is `true` (full medium/material overhaul or major silhouette/body deformation), do NOT stop at the opening style line: also replace contradicting photorealistic surface, anatomy, garment-material, prop, and smooth-motion phrasing across allowed visual sections with the target medium's physical materials and cadence.
    - If the visual edit implies a matching acoustic shift and `overall_soundscape` is in `Allowed sections`, include a `soundscape: ... -> ...` line replacing contradicting sound prose with strictly acoustic foley/room tone/physical sound sources; NEVER put visual color, palette, or lighting adjectives inside `soundscape:`.
    - If `retention_analysis` is in `Allowed sections` and subject appearance/wardrobe/age/medium changes, include a `retention_analysis: ... -> ...` line changing `fully_preserved - <old traits>` to `partially_preserved - <kept traits>; <new positive traits>` using positive-only wording (NEVER mention or repeat the removed/old attribute in the replacement text). Never edit `<Audio N>:` lines unless audio reuse is being edited.

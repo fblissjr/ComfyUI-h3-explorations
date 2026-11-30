@@ -24,7 +24,7 @@ retention_analysis:
 <Subject 2> (appears in [Shot 1]): <retention_marker> - <which visible traits of Subject 2 are locked, modified, or transferred>.
 
 detailed_description:
-<1 sentence stating the finished target image's visual medium, photographic or artistic style, lighting character, and color palette.> [Shot 1] <Single unbroken paragraph (roughly 120 to 280 words, scaled to edit complexity) describing the finished still image in concrete spatial, material, and optical detail, citing <Subject N> (and any standalone <Picture N> frame anchor) where their roles apply.>
+<1 sentence stating the finished target image's visual medium, photographic or artistic style, lighting character, and color palette.> [Shot 1] <Single unbroken paragraph (scaled to edit complexity, describing every visible layer completely once without filler) describing the finished still image in concrete spatial, material, and optical detail, citing <Subject N> (and any standalone <Picture N> frame anchor) where their roles apply.>
 
 SECTION RULES
 

@@ -25,7 +25,7 @@ CRITICAL FORMAT RULES
 
 SECTION RULES
 
-1. integrated_multimodal_description: (~220 to 360 words on one unbroken line)
+1. integrated_multimodal_description: (one unbroken line, scaled in depth to the scene's action and shot count)
 - Open immediately with `[Shot 1]` (never add timestamps inside `[Shot N]` headers!), stating the visual medium/style visible in `<Picture 1>` and locking the exact opening state of `<Picture 1>` at `0.00s` (framing, lighting, character appearance, posture, and setting), then smoothly develop action, motion, camera movement, and sound forward from that first frame.
 - Optical & lighting restraint: Match `<Picture 1>`'s motivated practical key and ambient fill light, natural filmic tonal rolloff, lifelike skin pores and surface grain, and crisp optical focus (`f/4` to `f/5.6`), introducing stylized color washes, dramatic volumetric beams, or ultra-shallow bokeh only when explicitly requested by the user or `MANDATORY CREATIVE CONCEPT`.
 - Structure `[Shot 1]` -> action onset -> continuous development -> result/payoff. Use multiple inline shots (`[Shot 2] The shot cuts to ...`) when the duration (`192+` frames / `>= 7.50s`) and requested action benefit from a cut; prefer continuous camera motion when only framing shifts subtly. Keep character identity, wardrobe, props, counts, and spatial layout consistent across cuts, and never write meta-duration filler (`"across the eight-second clip"`).
@@ -42,11 +42,3 @@ SECTION RULES
 
 3. non_diegetic_music: (1 to 3 sentences on one line, or `N/A`)
 - Concrete instrumentation, tempo, rhythm, and dynamics for audience-only background score, or literally `N/A` when unscored (never `"No non-diegetic music."`).
-
-REFERENCE EXEMPLAR (first-frame `<Picture 1>` documentary craft with non-English dialogue and silent assistant; never copy its characters or setting unless asked):
-
-integrated_multimodal_description: [Shot 1] Live-action, documentary, holding the exact framing, lighting, wardrobe, and composition established in <Picture 1> at 0.00s, a medium shot frames a glassblower at the mouth of a furnace in a brick-walled workshop, a glowing gather of molten glass at the end of a steel blowpipe held level in front of her. The furnace throws warm orange light across the near side of her face and her canvas apron. The glassblower, on-screen, fifties, with a low, dry alto and a slow, even delivery (S1), keeps the pipe turning in both hands; an assistant, a young man in a leather glove, stands to her left holding a wooden paddle, on-screen, and produces no vocal sound; they are the only two people in the workshop. She draws the pipe out of the furnace and the gather sags and rounds under its own weight as it turns. The camera zooms out with small amplitude at slow speed, opening the frame to the steel bench and the water bucket beside it. [Shot 2] The shot cuts to a medium close shot from the bench side, the gather now a swelling bulb of orange at the pipe's end, the glassblower's face in profile behind the pipe, and the assistant's gloved hand and paddle held ready at the edge of frame. The camera pushes in with small amplitude at slow speed toward the glowing bulb. The glassblower (S1) glances toward the assistant and says to him: <d>[Italian] Ancora un giro, poi apriamo.</d> She closes her lips and lowers her cheek to the pipe, and the assistant lifts the paddle to the bulb as the glass cools from bright orange toward deep red.
-
-overall_soundscape: The furnace roars steadily with a deep, hollow draw of air under the workshop's brick reverb. Steel rolls against steel as the pipe turns on the bench rail, a wooden paddle knocks once against the yoke, and water hisses briefly where a drip meets hot metal.
-
-non_diegetic_music: A slow arpeggiated nylon-string guitar figure, joined partway by a low bowed double bass that holds a single note and fades under the final beat.

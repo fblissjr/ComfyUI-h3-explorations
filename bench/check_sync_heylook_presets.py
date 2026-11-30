@@ -100,11 +100,14 @@ def check_exact_matching_and_param_preservation() -> str:
     specs = shp.filter_catalog(["h3-image-t2i", "h3-image-edit", "h3-image-t2i-ar"], repo=REPO)
     edit_spec = next(s for s in specs if s.name == "h3-image-edit")
 
+    assert shp.DEFAULT_PRESET_PARAMS == {"temperature": 1.0, "top_p": 0.95, "max_tokens": 16000}
+
     # Default (overwrite=False): insert missing presets only; skip existing without PUT!
     acts_default = shp.execute_sync("http://127.0.0.1:8080", specs, apply=False, client=client, repo=REPO)
     assert all(m == "GET" for m, _, _ in ops), ops
     by_def = {a.target_name: a for a in acts_default}
     assert by_def["h3-image-t2i"].action == "create"
+    assert by_def["h3-image-t2i"].new_params == shp.DEFAULT_PRESET_PARAMS
     assert by_def["h3-image-edit"].action == "skip_existing"
     assert by_def["h3-image-t2i-ar"].action == "skip_existing"
 
@@ -112,13 +115,15 @@ def check_exact_matching_and_param_preservation() -> str:
     acts_insert = shp.execute_sync("http://127.0.0.1:8080", specs, apply=True, client=client, repo=REPO)
     by_ins = {a.target_name: a for a in acts_insert}
     assert by_ins["h3-image-t2i"].action == "create"
+    assert by_ins["h3-image-t2i"].new_params == shp.DEFAULT_PRESET_PARAMS
     assert by_ins["h3-image-edit"].action == "skip_existing"
     assert by_ins["h3-image-t2i-ar"].action == "skip_existing"
     assert [m for m, _, _ in ops] == ["GET", "POST"], ops
+    assert ops[1][2]["params"] == shp.DEFAULT_PRESET_PARAMS
     assert "Outdated body text that must be replaced." in remote[1]["system_prompt"]
     assert "Old text." in remote[2]["system_prompt"]
 
-    # Re-plan with overwrite=True: strips sentinels, replaces body text, preserves remote params
+    # Re-plan with overwrite=True: strips sentinels, replaces body text, preserves remote overrides + backfills defaults
     ops.clear()
     acts = shp.execute_sync("http://127.0.0.1:8080", specs, apply=False, overwrite=True, client=client, repo=REPO)
     assert all(m == "GET" for m, _, _ in ops), ops
@@ -130,16 +135,16 @@ def check_exact_matching_and_param_preservation() -> str:
     assert "H3_LOCAL_PREAMBLE" not in by_name["h3-image-edit"].new_system_prompt
     assert "H3_LOCAL_ADDENDUM" not in by_name["h3-image-edit"].new_system_prompt
     assert "Outdated body text that must be replaced." not in by_name["h3-image-edit"].new_system_prompt
-    assert by_name["h3-image-edit"].new_params == {"temperature": 0.42}
+    assert by_name["h3-image-edit"].new_params == {"temperature": 0.42, "top_p": 0.95, "max_tokens": 16000}
     assert "Old text." not in by_name["h3-image-t2i-ar"].new_system_prompt
 
     acts_reset = shp.execute_sync(
         "http://127.0.0.1:8080", specs, apply=False, overwrite=True, reset_params=True, client=client, repo=REPO
     )
     by_name_reset = {a.target_name: a for a in acts_reset}
-    assert by_name_reset["h3-image-edit"].new_params == {}
+    assert by_name_reset["h3-image-edit"].new_params == shp.DEFAULT_PRESET_PARAMS
     assert shp.main(["--list", "--overwrite"]) == 0
-    return "insert-only default skips existing, --overwrite updates & preserves/resets params, & avoids h3_image_t2i collision"
+    return "insert-only default skips existing, new presets get default params, --overwrite backfills/preserves & --reset-params restores defaults"
 
 
 def check_prefix_and_idempotency() -> str:
@@ -166,10 +171,13 @@ def check_prefix_and_idempotency() -> str:
     )
     assert len(a1) == 23 and all(a.action == "create" for a in a1), [(a.target_name, a.action) for a in a1]
     assert all(a.target_name.startswith("h3app_") for a in a1)
+    assert all(a.new_params == shp.DEFAULT_PRESET_PARAMS for a in a1)
     remote_names = {r["name"] for r in remote}
     assert "h3app_local_overlay" not in remote_names
     assert remote[0]["system_prompt"] == "Untouched pre-existing user preset."
     assert all("<!-- H3_LOCAL_" not in r["system_prompt"] for r in remote)
+    created_rows = [r for r in remote if str(r.get("name", "")).startswith("h3app_")]
+    assert len(created_rows) == 23 and all(r["params"] == shp.DEFAULT_PRESET_PARAMS for r in created_rows)
 
     # Re-run must be 100% unchanged and perform 0 writes
     ops.clear()
@@ -515,12 +523,82 @@ def check_downstream_auto_preset_inheritance() -> str:
     return "synced presets + params inherit automatically with preset='' and stale H3_HEYLOOK_MODEL falls back to Auto"
 
 
+def check_insert_md_option() -> str:
+    with tempfile.TemporaryDirectory() as td:
+        td_p = Path(td)
+        missing_p = td_p / "does_not_exist.md"
+        try:
+            shp.read_insert_md(missing_p)
+            raise AssertionError("expected FileNotFoundError for missing --insert-md file")
+        except FileNotFoundError:
+            pass
+
+        empty_p = td_p / "empty.md"
+        empty_p.write_text("   \n\n  ", encoding="utf-8")
+        try:
+            shp.read_insert_md(empty_p)
+            raise AssertionError("expected ValueError for empty --insert-md file")
+        except ValueError:
+            pass
+
+        block_text = "Style directive:\nCommit to crisp tactile realism and honest material grain."
+        insert_p = td_p / "insert_block.md"
+        insert_p.write_text(f"\n  {block_text}  \r\n", encoding="utf-8")
+        loaded = shp.read_insert_md(insert_p)
+        assert loaded == block_text, loaded
+
+        remote: list[dict] = []
+        ops: list[tuple[str, str, dict | None]] = []
+        client = _mock_client(remote, ops)
+        specs = shp.filter_catalog(None, repo=REPO)
+
+        # Verify exact placement on h3-image-t2i right below the private thinking block paragraph
+        t2i_spec = next(s for s in specs if s.name == "h3-image-t2i")
+        t2i_injected = shp.inject_prompt_block(shp.read_spec_text(t2i_spec, repo=REPO), loaded)
+        expected_anchor = (
+            "If you have a private thinking block, plan silently there—never include planning notes, "
+            "bullet points, or commentary in your visible reply."
+            f"\n\n{block_text}\n\nFollow these principles:"
+        )
+        assert expected_anchor in t2i_injected, t2i_injected[:600]
+
+        # Verify clean insertion across all 23 catalog presets (thinking-block, Plan silently, and fallback presets)
+        acts = shp.execute_sync(
+            "http://127.0.0.1:8080",
+            specs,
+            apply=True,
+            insert_text=loaded,
+            client=client,
+            repo=REPO,
+        )
+        assert len(acts) == 23 and all(a.action == "create" for a in acts)
+        for act in acts:
+            assert f"\n\n{block_text}\n\n" in act.new_system_prompt, act.target_name
+            assert act.diff_text, act.target_name
+
+        # Idempotent re-run with identical insert_text must report 23 unchanged & 0 writes
+        ops.clear()
+        acts_2 = shp.execute_sync(
+            "http://127.0.0.1:8080",
+            specs,
+            apply=True,
+            insert_text=loaded,
+            client=client,
+            repo=REPO,
+        )
+        assert len(acts_2) == 23 and all(a.action == "unchanged" for a in acts_2)
+        assert ops == [("GET", "/v1/presets", None)], ops
+
+    return "--insert-md injects block with blank-line separation across all 23 presets, re-syncs idempotently, and rejects missing/empty files"
+
+
 def main() -> int:
     case("catalog_and_fenced_blocks", check_catalog_and_fenced_blocks)
     case("exact_matching_and_param_preservation", check_exact_matching_and_param_preservation)
     case("prefix_and_idempotency", check_prefix_and_idempotency)
     case("access_gate_auth_forwarding", check_access_gate_auth_forwarding)
     case("downstream_auto_preset_inheritance", check_downstream_auto_preset_inheritance)
+    case("insert_md_option", check_insert_md_option)
     return finish()
 
 

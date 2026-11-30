@@ -87,6 +87,21 @@ NEGATIVE_OPTICAL_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"avoiding unrequested neon", re.IGNORECASE),
 )
 
+FEW_SHOT_EXAMPLE_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"^\s*reference exemplars?\b", re.IGNORECASE | re.MULTILINE),
+    re.compile(r"^\s*worked examples?\b", re.IGNORECASE | re.MULTILINE),
+    re.compile(r"^\s*plain-text examples?\b", re.IGNORECASE | re.MULTILINE),
+    re.compile(r"^\s*exemplar\s+\d+\b", re.IGNORECASE | re.MULTILINE),
+)
+
+WORD_LENGTH_QUOTA_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"\b\d+\s*(?:to|[-–—])\s*\d+\s*`?\s*words?\b", re.IGNORECASE),
+    re.compile(r"\bunder\s+`?\d+`?\s*words?\b", re.IGNORECASE),
+    re.compile(r"\bat\s+least\s+`?\d+`?\s*words?\b", re.IGNORECASE),
+    re.compile(r"\b\d+-to-\d+-word\b", re.IGNORECASE),
+    re.compile(r"\bcomparable\s+word\s+length\b", re.IGNORECASE),
+)
+
 
 def scan_banned_lore(text: str) -> list[str]:
     hits: list[str] = []
@@ -280,8 +295,27 @@ def check_exemplar_diversity_and_optical_restraint() -> str:
         )
     )
 
+    # Red-control self-test proving few-shot example headers and word-length quotas are caught
+    for red_sample in (
+        "Reference exemplar (study length):\nA luthier planes a violin.",
+        "WORKED EXAMPLES (plain-text patterns)\nExample A:",
+        "PLAIN-TEXT EXAMPLE\nInput prompt:",
+    ):
+        assert any(p.search(red_sample) for p in FEW_SHOT_EXAMPLE_PATTERNS), red_sample
+    for red_quota in (
+        "Write 45–90 words.",
+        "Aim for 350 to 500 words.",
+        "Keep under `12` words.",
+        "Open with at least 10 words.",
+        "Write a 100-to-180-word paragraph.",
+        "Use comparable word length.",
+    ):
+        assert any(p.search(red_quota) for p in WORD_LENGTH_QUOTA_PATTERNS), red_quota
+
     crutch_failures: list[str] = []
     neg_optical_failures: list[str] = []
+    few_shot_failures: list[str] = []
+    word_quota_failures: list[str] = []
     for name, txt in surfaces:
         chits = scan_banned_crutches(txt)
         if chits:
@@ -289,8 +323,17 @@ def check_exemplar_diversity_and_optical_restraint() -> str:
         for npat in NEGATIVE_OPTICAL_PATTERNS:
             if npat.search(txt):
                 neg_optical_failures.append(f"{name}: matched {npat.pattern!r}")
+        for fpat in FEW_SHOT_EXAMPLE_PATTERNS:
+            if fpat.search(txt):
+                few_shot_failures.append(f"{name}: matched {fpat.pattern!r}")
+        for wpat in WORD_LENGTH_QUOTA_PATTERNS:
+            m = wpat.search(txt)
+            if m:
+                word_quota_failures.append(f"{name}: matched {m.group(0)!r}")
     assert not crutch_failures, f"Crutch examples found: {crutch_failures}"
     assert not neg_optical_failures, f"Negative-form optical restraint phrasing found: {neg_optical_failures}"
+    assert not few_shot_failures, f"Few-shot example sections found in synced prompts: {few_shot_failures}"
+    assert not word_quota_failures, f"Word-length quotas found in synced prompts: {word_quota_failures}"
 
     # Verify optical restraint (`f/4` to `f/5.6`) is propagated into h3_auto_edit, h3_video, h3_image, and masked edit
     for must_have_fstop in (
@@ -306,14 +349,14 @@ def check_exemplar_diversity_and_optical_restraint() -> str:
         raw = (REPO / must_have_fstop).read_text(encoding="utf-8")
         assert "f/4" in raw and "f/5.6" in raw, f"{must_have_fstop} missing f/4..f/5.6 optical restraint"
 
-    # Verify diverse exemplars across video & image suites
+    # Verify core syntax markers remain documented in rules after removing few-shot examples
     t2va_txt = (REPO / "docs/wiki/system_prompts/h3_video/t2va_system_prompt.md").read_text(encoding="utf-8")
-    assert "<|lyrics_start|>" in t2va_txt and "<|caption_start|>" in t2va_txt and "(S3)" in t2va_txt
+    assert "<|lyrics_start|>" in t2va_txt and "<|caption_start|>" in t2va_txt
     fl2va_txt = (REPO / "docs/wiki/system_prompts/h3_video/fl2va_system_prompt.md").read_text(encoding="utf-8")
-    assert "established by Picture 1" in fl2va_txt and "settle exactly into Picture 2" in fl2va_txt
+    assert "bare `Picture 1` and bare `Picture 2`" in fl2va_txt
     ref2va_txt = (REPO / "docs/wiki/system_prompts/h3_video/ref2va_system_prompt.md").read_text(encoding="utf-8")
-    assert "<Video 1>" in ref2va_txt and "<Audio 1>" in ref2va_txt and "<Audio 2>" in ref2va_txt
-    return "0 crutch examples, positive-only f/4-f/5.6 optical restraint, and diverse exemplars verified"
+    assert "<Video 1>" in ref2va_txt and "<Audio 1>" in ref2va_txt
+    return "0 crutch examples, 0 few-shot example sections, 0 word-length quotas, positive-only f/4-f/5.6 optical restraint, and core syntax rules verified"
 
 
 def check_closed_vendor_vocabularies() -> str:

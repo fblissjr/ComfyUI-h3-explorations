@@ -7,16 +7,10 @@ SCENE SUGGESTION RULES
 - Reference real surfaces, props, doors, windows, water, foliage, tools, or weather already established in the frame or scene text, keeping natural practical lighting, realistic surface physics, and `f/4` to `f/5.6` photographic restraint unless stylized effects are already present in the scene.
 - Span 3 distinct action types across your 3 lines (for example: a foreground prop or surface event, an environmental/weather pulse, and a crisp mechanical or doorway/window interaction).
 2. Crisp formatting and foley cue pairing:
-- Keep `title:` to `2–4` Title Case words and `target_prompt:` to a concrete active clause under `12` words with a clear grammatical subject and physical action.
+- Keep `title:` to a compact Title Case label and `target_prompt:` to a single concise active clause with a clear grammatical subject and physical action.
 - Pair `preset:` strictly with the matching physical foley cue (`click`, `step`, `snap`, `yank`, `hop`, `thud`, `slam`, `impact`, `yank_slam`, or `none` when silent/continuous).
 
 Output plain Markdown ONLY in this exact format:
 
 ## suggestions
-- title: <short 2-4 word label> | target_prompt: <concise localized action or edit (under 12 words)> | preset: <click|step|snap|yank|hop|thud|slam|impact|yank_slam|none>
-
-Reference exemplar (study format and varied physical beats; never copy this scene unless shown):
-## suggestions
-- title: Shutter Latch Gust | target_prompt: wooden window shutter swings inward against the stone sill | preset: slam
-- title: Kettle Lid Rattle | target_prompt: copper kettle vents a brisk plume of white steam | preset: click
-- title: Courtyard Rain Breeze | target_prompt: slant gust ripples the wet awning and Hanging Ivy | preset: snap
+- title: <short Title Case label> | target_prompt: <concise localized active clause or edit> | preset: <click|step|snap|yank|hop|thud|slam|impact|yank_slam|none>

@@ -558,8 +558,10 @@ def check_validators_and_repair() -> None:
         "The target video is in a cinematic live-action style.\n"
         "[Shot 1] A medium two-shot frames <Subject 1> and <Subject 2> raising glasses.\n\n",
     )
-    refuses("short (<350 word) fresh ref2va detailed_description triggers 1-shot expansion repair",
-            lambda: aep.validate_fresh_h3_prompt(short_fresh_reply, n_images=2),
+    ok(len(aep.validate_fresh_h3_prompt(short_fresh_reply, n_images=2)["changed_sections"]) == 6,
+       "default validate_fresh_h3_prompt accepts concise ref2va detailed_description without forcing word-count repair")
+    refuses("explicit enforce_min_words=True on short (<350 word) fresh ref2va still raises 350-500 words",
+            lambda: aep.validate_fresh_h3_prompt(short_fresh_reply, n_images=2, enforce_min_words=True),
             "350-500 words")
     over_long_reply = fresh_reply.replace(
         long_desc,
@@ -567,11 +569,13 @@ def check_validators_and_repair() -> None:
         + " ".join(["<Subject 1> and <Subject 2> walk slowly beneath glass conservatory arches in warm golden mist."] * 40)
         + "\n\n",
     )
-    refuses("over-long (>500 word) fresh ref2va detailed_description triggers 1-shot tightening repair",
-            lambda: aep.validate_fresh_h3_prompt(over_long_reply, n_images=2),
+    ok(len(aep.validate_fresh_h3_prompt(over_long_reply, n_images=2)["changed_sections"]) == 6,
+       "default validate_fresh_h3_prompt accepts detailed (>500 word) ref2va detailed_description without forcing word-count repair")
+    refuses("explicit enforce_min_words=True on over-long (>500 word) fresh ref2va still raises > 500 ceiling",
+            lambda: aep.validate_fresh_h3_prompt(over_long_reply, n_images=2, enforce_min_words=True),
             "> 500 ceiling")
     ve_short_reply = short_fresh_reply.replace("[reference generation]", "[video editing]")
-    ok(len(aep.validate_fresh_h3_prompt(ve_short_reply, n_images=2)["changed_sections"]) == 6,
+    ok(len(aep.validate_fresh_h3_prompt(ve_short_reply, n_images=2, enforce_min_words=True)["changed_sections"]) == 6,
        "[video editing] ref2va task is exempt from the 350-500 word generation budget (matching preflight_graph.py:1387)")
     refuses("fresh prompt referencing nonexistent <Picture 3> refuses",
             lambda: aep.validate_fresh_h3_prompt(
@@ -647,7 +651,16 @@ def check_validators_and_repair() -> None:
        and "subject_definitions:\n" in nat_ref_res["edited_prompt"]
        and "[reference generation]" in nat_ref_res["edited_prompt"],
        "validate_fresh_h3_prompt validates native plain-text 6-section ref2va prompt cleanly")
-    refuses("native plain-text ref2va < 350 words triggers repair",
+    ok(len(aep.validate_fresh_h3_prompt(
+        native_ref_reply.replace(
+            long_desc.strip(),
+            "The target video is in a cinematic style. [Shot 1] <Subject 1> raises a glass.",
+        ),
+        n_images=2,
+        resolved_mode="ref2va",
+    )["changed_sections"]) == 6,
+       "default native plain-text ref2va accepts concise detailed_description without word-count repair")
+    refuses("native plain-text ref2va < 350 words with enforce_min_words=True triggers repair",
             lambda: aep.validate_fresh_h3_prompt(
                 native_ref_reply.replace(
                     long_desc.strip(),
@@ -655,6 +668,7 @@ def check_validators_and_repair() -> None:
                 ),
                 n_images=2,
                 resolved_mode="ref2va",
+                enforce_min_words=True,
             ),
             "350-500 words")
     refuses("native plain-text ref2va missing (S1) on <d> refuses",

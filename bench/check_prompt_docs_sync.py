@@ -187,7 +187,7 @@ H3_IMAGE_RETIRED_TOP_LEVEL = (
 H3_IMAGE_SUITE_DIR = SYSTEM_PROMPTS_DIR / "h3_image"
 H3_IMAGE_T2I_PINS = (
     "visual scene and photography prompt-expansion specialist",
-    "45–90 words",
+    "Proportional length",
     'double quotes (`"..."`)',
     "[Shot 1]",
     "single continuous",
@@ -351,7 +351,7 @@ H3_VIDEO_REF2VA_PINS = (
     "fully_copy",
     "partially_copy",
     "(appears in [Shot 1], [Shot 2])",
-    "350 to 500 words",
+    "Multi-shot pacing",
     *_H3_VIDEO_SHARED_AUDIO_PINS,
 )
 H3_VIDEO_T2VA_PINS = (

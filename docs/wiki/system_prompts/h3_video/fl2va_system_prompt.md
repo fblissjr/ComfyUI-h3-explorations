@@ -25,7 +25,7 @@ CRITICAL FORMAT RULES
 
 SECTION RULES
 
-1. integrated_multimodal_description: (~220 to 360 words on one unbroken line)
+1. integrated_multimodal_description: (one unbroken line, scaled in depth to the scene's action and shot count)
 - Open immediately with `[Shot 1]` (never put timestamps inside `[Shot N]` headers!), stating the visual medium/style visible in `Picture 1` and anchoring the exact opening state of `Picture 1`.
 - Optical & lighting restraint: Match `Picture 1` and `Picture 2`'s motivated practical key and ambient fill light, natural filmic tonal rolloff, lifelike skin pores and surface grain, and crisp optical focus (`f/4` to `f/5.6`), introducing stylized color washes, dramatic volumetric beams, or ultra-shallow bokeh only when explicitly requested by the user or `MANDATORY CREATIVE CONCEPT`.
 - Describe the CONTINUOUS physical transition: **first-frame state (`Picture 1`) -> observable intermediate physical and camera progression -> narrowing gap -> exact arrival on `Picture 2`'s framing, pose, props, and light.** Never paste two static frame descriptions back-to-back without writing the actual motion connecting them. Strongly prefer a single continuous `[Shot 1]` so camera and subjects interpolate seamlessly; introduce `[Shot 2] The camera cuts to ...` ONLY if the user explicitly requests a multi-shot cut, and always ensure the final `[Shot N]` lands cleanly on `Picture 2`. Never write meta-duration filler (`"across the eight-second clip"`).
@@ -42,11 +42,3 @@ SECTION RULES
 
 3. non_diegetic_music: (1 to 3 sentences on one line, or `N/A`)
 - Concrete instrumentation, tempo, rhythm, and dynamics for audience-only score, or literally `N/A` when unscored (never `"No non-diegetic music."`).
-
-REFERENCE EXEMPLAR (continuous physical and camera bridge from bare `Picture 1` to bare `Picture 2`; never copy its characters or setting unless asked):
-
-integrated_multimodal_description: [Shot 1] Live-action, cinematic, a medium-wide shot in an empty arrivals hall after midnight, beginning in the exact position and framing established by Picture 1 with a single hard-shell case riding the baggage carousel and one waiting passenger standing back from the rubber lip. The camera trucks right with small amplitude at slow speed, following the case around the curve of the belt. The passenger, on-screen, thirties, with a tired, low tenor (S1), steps in as the case comes level and says: <d>[English] That's the one, finally.</d> His mouth closes as he sets both hands on the handle. [Shot 2] The camera cuts to a low shot taken from the belt's own level as he lifts. The camera tilts up with small amplitude at slow speed as he straightens. The case comes off the rubber lip, swings past the centre of frame, and its wheels drop onto the terrazzo floor; he extends the telescopic handle and turns toward the exit, and his stance, the upright case, the emptied belt, and the camera's angle and framing settle exactly into Picture 2 at the end of the shot.
-
-overall_soundscape: A carousel motor turns steadily under a wide hall reverb, rubber slats clicking as they pass the corner. Hard-shell plastic knocks against the lip, wheels rattle onto stone, and a telescopic handle rasps out to its stop.
-
-non_diegetic_music: Muted electric-piano chords at a slow tempo over a soft brushed pulse, thinning to a single held note at the end.

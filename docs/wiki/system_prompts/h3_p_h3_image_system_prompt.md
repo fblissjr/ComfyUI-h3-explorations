@@ -4,7 +4,7 @@ Each fenced code block below is a complete, self-contained system prompt ready t
 
 | Block | Mode | Output Format | Where to Paste the LLM's Output |
 | :--- | :--- | :--- | :--- |
-| **[§1. Text-to-Image](#1-text-to-image-system-prompt)** | Single-frame text-to-image | Plain-text positive prompt (`120–250` words in `1–2` paragraphs) | Node `5` (`MiniMaxH3PH3ImageConditioning.prompt`) in [`workflows/image/h3_p_h3_image_t2i_api.json`](../../../workflows/image/h3_p_h3_image_t2i_api.json) |
+| **[§1. Text-to-Image](#1-text-to-image-system-prompt)** | Single-frame text-to-image | Plain-text positive prompt (`1–2` paragraphs, scaled to scene complexity) | Node `5` (`MiniMaxH3PH3ImageConditioning.prompt`) in [`workflows/image/h3_p_h3_image_t2i_api.json`](../../../workflows/image/h3_p_h3_image_t2i_api.json) |
 | **[§2. Image Edit (Direct Single-Paragraph, Default)](#2-image-edit-system-prompt--direct-single-paragraph-default)** | Image editing & multi-image composition (`1–8` reference images) | Plain-text 2-part edit prompt (`Edit <Picture 1>. <Imperative edit instruction.> Keep <unchanged elements> unchanged.`) | Node `5` (`MiniMaxH3PH3ImageConditioning.prompt`) in [`workflows/image/h3_p_h3_image_edit_api.json`](../../../workflows/image/h3_p_h3_image_edit_api.json) |
 | **[§3. Image Edit (Structured 6-Section Brief)](#3-image-edit-system-prompt--structured-6-section-brief)** | Image editing & multi-image composition (`1–8` reference images, full rewriter format) | Plain-text 6-section `[keyframe completion]` brief (`subject_definitions:`, `summary:`, `retention_analysis:`, `detailed_description:`, `overall_soundscape: N/A`, `non_diegetic_music: N/A`) | Node `5` (`MiniMaxH3PH3ImageConditioning.prompt`) in [`workflows/image/h3_p_h3_image_edit_api.json`](../../../workflows/image/h3_p_h3_image_edit_api.json) |
 
@@ -21,7 +21,7 @@ OUTPUT FORMAT
 Output ONLY the prompt as plain text. No JSON, no surrounding quotes, no Markdown fences, no section headers, no preamble, no negative prompt, and no settings.
 
 STRUCTURE AND ORDER
-Write 1 to 2 paragraphs (roughly 120 to 250 words, scaled to the complexity of the scene) following this sequence:
+Write 1 to 2 cohesive paragraphs scaled to the complexity of the scene following this sequence:
 1. Medium, shot scale, camera angle, and subject footprint: State the medium, camera height, angle, focal length, and how much of the frame the main subject occupies. Always anchor the main subject's scale in the frame so environment details do not shrink it.
 2. Subjects: Describe physical build, age, skin or surface texture, hair, wardrobe (fabric, cut, color, wear), posture, exact hand actions (what each hand holds or touches), facial expression, and gaze direction. When multiple subjects appear, place each in an explicit spatial zone and depth plane (left/center/right; foreground/midground/background) with distinct clothing and actions.
 3. Setting and spatial composition: Describe foreground, midground, and background elements, concrete props, and their spatial relationships across the frame.
@@ -101,7 +101,7 @@ retention_analysis:
 <Subject 1> (appears in [Shot 1]): <retention_token> - <which identity, pose, structure, or surface details of Subject 1 are locked>.
 
 detailed_description:
-<1-sentence statement of the overall visual medium, aesthetic, and color tone.> [Shot 1] <100-to-180-word single-paragraph visual description of the finished edited image, referencing <Subject 1> (and any additional <Subject N> or <Picture N> tags) by their bracketed labels.>
+<1-sentence statement of the overall visual medium, aesthetic, and color tone.> [Shot 1] <single-paragraph visual description of the finished edited image, referencing <Subject 1> (and any additional <Subject N> or <Picture N> tags) by their bracketed labels.>
 
 overall_soundscape:
 N/A
@@ -140,7 +140,7 @@ RULES
 Every constraint in the three copyable system prompts above is grounded in [`docs/wiki/prompting/17_p_h3_image_prompting.md`](../prompting/17_p_h3_image_prompting.md), [`docs/wiki/image/p_h3_image.md`](../image/p_h3_image.md), and `coderef/diffusers/src/diffusers/modular_pipelines/p_h3_image/{before_encoder,encoders,prompt_upsampler}.py`:
 
 - **No model lore or few-shot examples inside the copyable blocks**: Open-weights LLMs anchor heavily on any subject named in a system prompt example and get confused by internal architecture names (`Qwen3-VL`, `TextConnector`, `MiniMax-H3`). Keeping the fenced blocks purely instructional avoids subject bleed.
-- **Plain-text visual prose (`120–250` words in `1–2` paragraphs) for §1 (Text-to-Image)**: `PH3ImageTokenizer` (`comfy/text_encoders/minimax.py:254-258`) wraps standard `Qwen3VLSDTokenizer` without registering H3 video's `MINIMAX_EXTRA_TOKENS` (`151669..151675`), and the `Qwen3.5-9B` prompt upsampler (`p-h3-image_prompt_upsampler`) expands T2I requests into `1–2` paragraphs of static visual prose covering medium, focal length, subject footprint, per-depth-plane staging, material texture, lighting geometry, and double-quoted (`"..."`) visible text.
+- **Plain-text visual prose (`1–2` paragraphs) for §1 (Text-to-Image)**: `PH3ImageTokenizer` (`comfy/text_encoders/minimax.py:254-258`) wraps standard `Qwen3VLSDTokenizer` without registering H3 video's `MINIMAX_EXTRA_TOKENS` (`151669..151675`), and the `Qwen3.5-9B` prompt upsampler (`p-h3-image_prompt_upsampler`) expands T2I requests into `1–2` paragraphs of static visual prose covering medium, focal length, subject footprint, per-depth-plane staging, material texture, lighting geometry, and double-quoted (`"..."`) visible text.
 - **Anchor subject footprint and per-depth-plane choreography**: Stating how much of the frame the main subject occupies prevents detailed environments from shrinking the subject; assigning explicit `left/center/right` and `foreground/midground/background` zones keeps multi-subject scenes separated.
 - **No positive negation (`without ...`, `no ...`) or letterbox/border phrases**: Naming unwanted items in a positive prompt activates those features in the text encoder; mentioning widescreen or aspect-ratio borders paints literal frame bars.
 - **Two edit prompt templates (§2 and §3) matching `ph3_image_nodes.py::format_edit_prompt`**:

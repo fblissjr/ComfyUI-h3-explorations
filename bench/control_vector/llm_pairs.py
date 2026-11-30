@@ -238,7 +238,7 @@ def build_control_vector_repair_prompt(
     return (
         f"{concept.strip()}\n\n"
         "Revise the draft Markdown pair pack below so every validation issue is resolved:\n"
-        "- All 10 pairs must use 10 unrelated scenes, each opening with at least 10 shared words before a single in-place 8–18 word replacement clause\n"
+        "- All 10 pairs must use 10 unrelated scenes, each opening with a full shared setting-and-subject clause before a single self-contained in-place replacement clause matched in scope across Prompt A and Prompt B\n"
         "- Use 10 distinct concrete real-world baseline descriptions across Prompt A rather than repeating generic wording\n"
         "- Make all 10 Prompt B replacement clauses distinct across scenes (anchoring 2–3 core target terms while varying verbs and scene-specific details; never copy-paste identical wording across pairs)\n"
         "- Omit onset or rate adverbs (`slowly`, `gradually`, `steadily`, `progressively`, `rapidly`, `increasingly`, `begins to`, `starts to`), avoid repeating target nouns inside Prompt A's replaced clause, include `[Language]` inside every `<d>[Language] ...</d>` tag, and omit `### Hold Pairs` unless explicitly requested\n\n"

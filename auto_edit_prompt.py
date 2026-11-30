@@ -1486,7 +1486,7 @@ def build_fresh_prompt_user_prompt(
 
     if eff_mode == "ref2va":
         lines = [
-            "Target format: Reference-conditioned video with audio (6 required sections; strictly 350-500 words in detailed_description).",
+            "Target format: Reference-conditioned video with audio (6 required sections).",
             pacing_note,
         ]
         if eff_manifest.summary_lines:
@@ -1599,7 +1599,7 @@ def validate_fresh_h3_prompt(
     resolved_mode: str | None = None,
     manifest: _pc.MediaManifest | None = None,
     length: int = 141,
-    enforce_min_words: bool = True,
+    enforce_min_words: bool = False,
 ) -> dict[str, Any]:
     """Parse and validate a fresh Markdown or native plain-text H3 prompt across all H3 modes."""
     eff_manifest = manifest if manifest is not None else _pc.describe_references(n_extra_images=n_images)
@@ -1776,12 +1776,6 @@ def build_repair_user_prompt(
 ) -> str:
     """Assemble the zero-lore 1-shot validation repair prompt sent to `heylook`."""
     clean_err = sanitize_repair_feedback(err_text)
-    band_hint = (
-        " Aim squarely for ~410-440 words inside detailed_description so it sits comfortably "
-        "inside the 350-500 word band (do not stop near the 350 edge)."
-        if ("350-500 words" in clean_err or "> 500 ceiling" in clean_err)
-        else ""
-    )
     valid_headers_note = (
         ", ".join(allowed_sections) if is_fresh_mode else ", ".join(orig_section_names)
     )
@@ -1796,8 +1790,7 @@ def build_repair_user_prompt(
         return (
             f"Your output failed validation: {clean_err}\n"
             f"Required plain-text section headers (exact order): {headers_csv}\n"
-            "Fix ONLY this validation error — do NOT drop or revert passing sections."
-            f"{band_hint} "
+            "Fix ONLY this validation error — do NOT drop or revert passing sections. "
             "Output ALL required plain-text sections cleanly with no Markdown headings, "
             "no code fences, and no commentary."
         )
@@ -1805,8 +1798,7 @@ def build_repair_user_prompt(
         f"Your output failed validation: {clean_err}\n"
         f"Required/valid section names: {valid_headers_note}\n"
         f"Allowed sections to edit: {', '.join(allowed_sections)}\n"
-        "Fix ONLY this validation error — do NOT drop or revert previously written sections."
-        f"{band_hint} "
+        "Fix ONLY this validation error — do NOT drop or revert previously written sections. "
         "Output ALL required Markdown sections and the `## axes` block."
     )
 

@@ -3,16 +3,19 @@
 
 Usage:
     <comfy-venv-python> bench/sync_heylook_presets.py --list
-    <comfy-venv-python> bench/sync_heylook_presets.py --dry-run [--diff] [--prefix h3app_]
-    <comfy-venv-python> bench/sync_heylook_presets.py --apply [--overwrite] [--prefix h3app_] [--only h3-video-ref2va,h3-image-edit] [--reset-params]
+    <comfy-venv-python> bench/sync_heylook_presets.py --dry-run [--diff] [--prefix h3app_] [--insert-md path.md]
+    <comfy-venv-python> bench/sync_heylook_presets.py --apply [--overwrite] [--prefix h3app_] [--only h3-video-ref2va,h3-image-edit] [--insert-md path.md] [--reset-params]
 
 Sync guarantees:
 1. By default (`overwrite=False`), `--apply` only creates missing remote presets (`POST`) and skips
    existing remote presets (`skip_existing`) even if their prompt or params differ remotely.
+   New presets receive `DEFAULT_PRESET_PARAMS` (`temperature=1.0`, `top_p=0.95`, `max_tokens=16000`).
 2. Updating existing remote presets (`PUT /v1/presets/{id}`) happens only when `--overwrite`
    (`overwrite=True`) is explicitly passed: each canonical prompt under `docs/wiki/system_prompts/`
-   is written verbatim, while remote sampler `params` are preserved verbatim (sanitized to
-   `VALID_PRESET_PARAM_KEYS` with `None` removed) unless `--reset-params` is also passed.
+   (plus any optional `--insert-md` block) is written verbatim, while remote sampler `params` are
+   preserved with `DEFAULT_PRESET_PARAMS` backfilled for unset keys (sanitized to
+   `VALID_PRESET_PARAM_KEYS` with `None` removed) unless `--reset-params` resets them to
+   `DEFAULT_PRESET_PARAMS`.
 """
 
 from __future__ import annotations
@@ -51,6 +54,12 @@ VALID_PRESET_PARAM_KEYS: frozenset[str] = frozenset(
         "thinking_budget_tokens",
     }
 )
+
+DEFAULT_PRESET_PARAMS: dict[str, Any] = {
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "max_tokens": 16000,
+}
 
 
 @dataclass(frozen=True)
@@ -109,6 +118,39 @@ class SyncAction:
 
 
 _FENCED_TEXT_RE = re.compile(r"```text\s*\n(.*?)```", re.DOTALL)
+_THINKING_LINE_RE = re.compile(r"(?im)^\s*If you have a private thinking block,")
+_PLAN_SILENTLY_RE = re.compile(r"(?im)^\s*Plan silently in your reasoning pass")
+
+
+def read_insert_md(path: str | Path) -> str:
+    """Read and normalize a Markdown/text snippet passed via `--insert-md`."""
+    fp = Path(path).expanduser()
+    if not fp.is_file():
+        raise FileNotFoundError(f"--insert-md file not found: {path}")
+    text = fp.read_text(encoding="utf-8").replace("\r\n", "\n").replace("\r", "\n").strip()
+    if not text:
+        raise ValueError(f"--insert-md file is empty: {path}")
+    return text
+
+
+def inject_prompt_block(system_prompt: str, insert_text: str) -> str:
+    """Insert `insert_text` below the private-thinking-block paragraph with a blank line before and after."""
+    base = system_prompt.replace("\r\n", "\n").replace("\r", "\n").strip()
+    block = insert_text.replace("\r\n", "\n").replace("\r", "\n").strip()
+    if not block:
+        return base
+    if not base:
+        return block
+
+    paragraphs = re.split(r"\n{2,}", base)
+    target_idx = next((i for i, p in enumerate(paragraphs) if _THINKING_LINE_RE.search(p)), None)
+    if target_idx is None:
+        target_idx = next((i for i, p in enumerate(paragraphs) if _PLAN_SILENTLY_RE.search(p)), None)
+    if target_idx is None:
+        target_idx = 0
+
+    paragraphs.insert(target_idx + 1, block)
+    return "\n\n".join(paragraphs)
 
 
 def sanitize_preset_params(raw: dict[str, Any] | None) -> dict[str, Any]:
@@ -189,6 +231,7 @@ def plan_sync(
     reset_params: bool = False,
     overwrite: bool = False,
     prefix: str | None = None,
+    insert_text: str = "",
     repo: Path = REPO,
 ) -> list[SyncAction]:
     """Compute idempotent create/update/skip_existing/unchanged sync actions without mutating the server."""
@@ -197,14 +240,17 @@ def plan_sync(
 
     for spec in specs:
         target_name = format_target_name(spec.name, eff_prefix)
-        canonical = read_spec_text(spec, repo=repo)
+        canonical = inject_prompt_block(read_spec_text(spec, repo=repo), insert_text)
         remote = _find_remote_preset(remote_presets, target_name)
 
         old_sys = str((remote or {}).get("system_prompt") or "")
         old_params_raw = (remote or {}).get("params") or {}
         old_params = sanitize_preset_params(old_params_raw)
         new_sys = canonical.replace("\r\n", "\n").replace("\r", "\n").strip()
-        new_params = {} if reset_params else dict(old_params)
+        if reset_params or remote is None:
+            new_params = dict(DEFAULT_PRESET_PARAMS)
+        else:
+            new_params = {**DEFAULT_PRESET_PARAMS, **old_params}
 
         if remote is None:
             action = "create"
@@ -261,6 +307,7 @@ def execute_sync(
     reset_params: bool = False,
     overwrite: bool = False,
     prefix: str | None = None,
+    insert_text: str = "",
     client: httpx.Client | None = None,
     api_key: str | None = None,
     repo: Path = REPO,
@@ -276,6 +323,7 @@ def execute_sync(
             reset_params=reset_params,
             overwrite=overwrite,
             prefix=prefix,
+            insert_text=insert_text,
             repo=repo,
         )
         if not apply:
@@ -327,7 +375,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--diff", action="store_true", help="print unified diffs for create/update/skip_existing actions")
     ap.add_argument("--only", action="append", default=[], help="filter by preset name or group (video|image|steering|auto_edit_2x|director|query_router)")
     ap.add_argument("--prefix", default=None, help="override target preset name prefix (defaults to H3_HEYLOOK_PRESET_PREFIX or none; e.g. h3app_)")
-    ap.add_argument("--reset-params", action="store_true", help="clear remote sampler params instead of preserving them")
+    ap.add_argument("--insert-md", default=None, help="path to a Markdown/text file to insert below the private thinking block paragraph (separated by a blank line before and after)")
+    ap.add_argument("--reset-params", action="store_true", help="reset remote sampler params to defaults (temperature=1.0, top_p=0.95, max_tokens=16000)")
     ap.add_argument("--list", action="store_true", help="list the tracked preset catalog offline and exit")
     args = ap.parse_args(argv)
 
@@ -339,6 +388,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{tname:<28} [{s.group:<12}] {s.rel_path} -- {s.description}")
         return 0
 
+    insert_text = read_insert_md(args.insert_md) if args.insert_md else ""
     base_url = _hc.resolve_heylook_base_url(args.base_url)
     actions = execute_sync(
         base_url,
@@ -347,6 +397,7 @@ def main(argv: list[str] | None = None) -> int:
         reset_params=bool(args.reset_params),
         overwrite=bool(args.overwrite),
         prefix=args.prefix,
+        insert_text=insert_text,
     )
 
     counts = {"create": 0, "update": 0, "skip_existing": 0, "unchanged": 0}
