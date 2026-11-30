@@ -341,12 +341,46 @@ def _test_reuse() -> None:
                 "--slug", f"proj_{slug}", "--track", "track_shared", "--performer", slug,
             ]) == 0
 
+        # Verify unchained default backends ('base28') on create-project + unchained (context_frames=0) track registration
+        assert cli.main([
+            "--db", str(db_path), "register-track",
+            "--slug", "track_unchained", "--source-audio", str(src_wav),
+            "--prep-mode", "passthrough", "--window-frames", "90", "--context-frames", "0",
+        ]) == 0
+        assert cli.main([
+            "--db", str(db_path), "create-project",
+            "--slug", "proj_unchained", "--track", "track_unchained", "--performer", "perf_a",
+        ]) == 0
+
         con = db.connect(db_path)
         try:
             n_tracks = con.execute("SELECT COUNT(*) FROM source_track").fetchone()[0]
             n_projs = con.execute("SELECT COUNT(*) FROM project").fetchone()[0]
             n_wins = con.execute("SELECT COUNT(*) FROM track_window").fetchone()[0]
-            assert n_tracks == 1 and n_projs == 2 and n_wins >= 2
+            assert n_tracks == 2 and n_projs == 3 and n_wins >= 4
+            row_def = con.execute(
+                "SELECT pass1_backend, pass2_backend, pass3_backend FROM project WHERE slug = 'proj_perf_a'"
+            ).fetchone()
+            assert tuple(row_def) == ("base28", "base28", "base28"), tuple(row_def)
+            prompts.upsert_prompts(con, int(con.execute("SELECT id FROM project WHERE slug='proj_unchained'").fetchone()[0]), [
+                {"window_idx": 0, "pass1": "p1 0", "pass2": "p2 0", "pass3": "p3 0"},
+                {"window_idx": 1, "pass1": "p1 1", "pass2": "p2 1", "pass3": "p3 1"},
+            ])
+            pid_u = int(con.execute("SELECT id FROM project WHERE slug='proj_unchained'").fetchone()[0])
+            plan_u = {n.node_id: n for n in dag.plan_project(con, pid_u)}
+            assert plan_u["w01:pass1"].deps == ("prepare",), plan_u["w01:pass1"].deps
+            assert plan_u["w01:pass2"].deps == ("w01:pass1",), plan_u["w01:pass2"].deps
+            assert plan_u["stitch_pass2"].backend == "phrase_concat"
+            u_roles = {r for r, *_ in plan_u["w01:pass1"].upstream_inputs}
+            assert "window_mix" in u_roles and "window_voc" not in u_roles, u_roles
+            pid_c = int(con.execute("SELECT id FROM project WHERE slug='proj_perf_a'").fetchone()[0])
+            prompts.upsert_prompts(con, pid_c, [
+                {"window_idx": 0, "pass1": "pc 0", "pass2": "pc 0", "pass3": "pc 0"},
+                {"window_idx": 1, "pass1": "pc 1", "pass2": "pc 1", "pass3": "pc 1"},
+            ])
+            plan_c = {n.node_id: n for n in dag.plan_project(con, pid_c)}
+            c_roles = {r for r, *_ in plan_c["w00:pass1"].upstream_inputs}
+            assert "full_mix" in c_roles and "full_voc" not in c_roles, c_roles
             # Verify no WAVs were copied into H3_INPUT_DIR under windows/
             assert not (in_dir / "windows").exists()
         finally:
@@ -482,14 +516,38 @@ def _test_prompt_compiler() -> None:
         assert res_voc["bridge_slot"] == "shot2_tail"
         assert "<Audio 1>" in res_voc["pass2"] and "<Audio 2>" in res_voc["pass2"]
         assert "<Audio 2>" not in res_voc["pass1"] and "<Audio 2>" not in res_voc["pass3"]
+        assert "<|lyrics_start|>" not in res_voc["pass1"] and "<|lyrics_start|>" not in res_voc["pass3"]
+        assert "<|lyrics_start|>" in res_voc["pass2"]
         assert "lips comfortably closed" in res_voc["pass1"]
         assert "[Shot 1]" in res_voc["pass1"] and "[Shot 2]" in res_voc["pass1"]
         assert "face" in res_voc["pass1"] and "microphone" in res_voc["pass1"]
+        assert "following the melody of <Audio 2>" in res_voc["pass2"].split("[Shot 2]")[-1]
+        assert not any("wider" in s.lower() for pair in prompts.SHOT_TEMPLATES for s in pair)
+        res_vid_lyr = prompts.compile_window_prompts(
+            perf, win_voc, {"section": "verse_1", "full_window_lyrics": "Line one here. Line two next."},
+            voc_wav_path=wav_p, include_video_lyrics=True,
+        )
+        assert "<|lyrics_start|>" in res_vid_lyr["pass1"] and "<|lyrics_start|>" in res_vid_lyr["pass3"]
 
         win_inst = {"window_idx": 1, "start_s": 6.0, "end_s": 12.0, "is_instrumental": 1}
         res_inst = prompts.compile_window_prompts(perf, win_inst, {"section": "bridge"})
         assert "<Audio 1>" in res_inst["pass2"] and "<Audio 2>" not in res_inst["pass2"]
         assert "<|lyrics_start|>" not in res_inst["pass2"]
+
+        # Ref_en.md contract + open-span chained lyrics vs unchained full-window lyrics
+        assert not prompts.validate_cover_prompt(res_voc["pass2"], "pass2", is_instrumental=False)
+        assert not prompts.validate_cover_prompt(res_inst["pass2"], "pass2", is_instrumental=True)
+        win_no_bridge = {"window_idx": 0, "start_s": 0.0, "end_s": 6.0, "start_frame": 0, "new_start_frame": 0, "is_instrumental": 0}
+        res_2shot = prompts.compile_window_prompts(
+            perf, win_no_bridge, {"full_window_lyrics": "First line sung cleanly. Second line continues strong."},
+        )
+        assert "<scenetrans>" in res_2shot["pass2"]
+        assert not prompts.validate_cover_prompt(res_2shot["pass2"], "pass2")
+        win_chained = {"window_idx": 1, "start_s": 8.5, "end_s": 18.625, "start_frame": 204, "new_start_frame": 243, "is_instrumental": 0}
+        res_ch = prompts.compile_window_prompts(
+            perf, win_chained, {"overlap_lyrics": "REPEAT OVERLAP.", "new_lyrics": "Only fresh words.", "full_window_lyrics": "REPEAT OVERLAP. Only fresh words."},
+        )
+        assert "REPEAT OVERLAP" not in res_ch["pass2"] and "Only fresh words" in res_ch["pass2"]
 
         # Idempotent upsert check
         con = db.connect(db_path, create=True)

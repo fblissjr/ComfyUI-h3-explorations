@@ -114,5 +114,21 @@ Scaling to `243f` (`10.125 s`, trimming `<Audio 1>` to `4.875 s` = `156,000` sam
 - **Ref-first prompting (`ref_en.md`):** Let `<Audio 1>` own timbre and arrangement; use `[reference generation + audio reference]` (never `audio reuse`); cite `<Picture N>` only in `subject_definitions`; keep `overall_soundscape` strictly ambience/room tone; emit open-span `<Audio 2>` + `<d>` lyrics only (`<scenetrans>` across 2-shot sung spans).
 - **Phrase-aligned shot-per-window (`context_frames = 0` at section/breath breaks):** Reset to unchained windows at musical phrase cuts on `39 + 51m` (with optional `3k`-frame `rem800 = 0` trim). When a chained `39f` hop is used mid-phrase, slice Pass-2 `<Audio 2>` strictly to the open span (`target_voc_open_32k.wav`) and emit `new_lyrics` only.
 
-### 5.4 Corrected 2-Window Phrase-Aligned Pure Base-28 Proof (`2026-11-29`)
-- Pending verification run (`w00` + `w01`, `486f = 20.250 s`, unchained `context_frames = 0`, Pure Base-28).
+### 5.4 Corrected Unchained Proof & `passthrough` Unseparated-Mix A/B (`2026-11-29`)
+
+1. **`proof2w` (`2` unchained windows, `486f = 20.250 s`, `context_frames = 0`, `MelBand-RoFormer` `<Audio 2>`, `seed = 910427311`):**
+   - Clean lyric ordering and zero double-singing across the `10.125 s` window boundary, **halted before Pass 3** by `evaluate_cover_audio_qa`:
+   - `MelBand-RoFormer` turned sparse `w00` into `71.4%` silence (`active_frac = 0.286`, `-24.22 dB` vs `-17.33 dB` mix), pausing Pass-1 guitar strumming (`00:01–00:05`) and pulling `w00` Pass 2 down to `-22.36 dB` vs `-16.77 dB` in `w01` (`rms_drift_db = 5.59 dB` > `4.5 dB` gate), plus sample clipping at `23.875 s` and wide `[Shot 1]` framing spawning a stage-right drum kit (`w01` `d1_3k = +9.28 dB` > `+8.5 dB` gate).
+2. **Single-window `243f` Chorus-1 `passthrough` A/B (`10.125 s`, Pure Base-28, `prep_mode = "passthrough"`, `include_video_lyrics = False`, `seed = 910427311`):**
+   - **Pass 1 (`459.1 s`, unseparated mix frozen, no `<d>` transcript in Pass 1 prompt):** Continuous acoustic guitar strumming and full `10.125 s` lip-sync held cleanly across both `[Shot 1]` and `[Shot 2]` (`00:00–00:09`); `<Picture 2>`'s wide background still introduced a secondary guitarist and static kit in `[Shot 1]` (`00:00–00:05`), while `[Shot 2]` held a clean close portrait.
+   - **Pass 2 routing gain/cutoff A/B on unseparated `<Audio 2>` vs prior vocal-stem baselines (`audio_audit_sheet.py`, offline Stage-4 RoFormer):**
+
+| Arm | `<Audio 2>` / Defaults | `RMS / Peak` (`dB`) | `L/R` (`full / voc`) | `cpp_db` med | `flat_1_4k` | `d1_3k` (`dB`) | `ch_lift` (`frac`) | `on_r0` | `t_mgn` | `hf_cliff` |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`pt_g16_e40` (new default)** | Unseparated mix (`1.6 / 0.40`, `447.2 s`) | `-17.81 / -0.01` (`0` clip) | `0.701 / 0.644` | `1.188` | `0.2076` | `+6.31` | `+0.0280` (`0.850`) | `-0.070` | `+0.0471` | `8549 Hz` |
+| **`pt_g30_e48`** | Unseparated mix (`3.0 / 0.48`, `435.1 s`) | `-18.00 / -0.01` (`0` clip) | `0.707 / 0.640` | `1.149` | `0.2414` | `+5.48` | `+0.0187` (`0.650`) | `-0.050` | `+0.0519` | `8549 Hz` |
+| **`ctrl_243f`** | RoFormer vocal stem (`3.0 / 0.48`) | `-18.36 / -0.53` | `0.696 / 0.669` | `1.164` | `0.2209` | `+6.85` | `+0.0242` (`0.912`) | `+0.224` | `+0.0496` | `7742 Hz` |
+| **`proof2w_w01`** | RoFormer vocal stem (`3.0 / 0.48`) | `-16.77 / -0.49` | `0.676 / 0.644` | `1.071` | `0.2049` | `+9.28` | `+0.0376` (`0.950`) | `+0.188` | `+0.0317` | `8549 Hz` |
+
+   - **Verdict & caveats:** Backing Pass-2 `<Audio 2>` down to **`melody_gain_early = 1.6`, `melody_end_percent = 0.40`** resolved the vocal phase shimmer/recession seen at `3.0 / 0.48`, improved harmonic prominence (`cpp_db_med = 1.188 dB`) and tonal clarity (`flatness = 0.2076`), raised melody lock (`ch_lift = +0.0280`, ahead of `ctrl_243f`), and held `d1_3k` lower than `ctrl_243f` and `proof2w_w01` with `0` clipped samples (`clip_guard`). Remaining trade-offs: unseparated `<Audio 2>` still passes kick/backbeat percussion into the acoustic arrangement (`on_r0 = -0.070` vs `+0.224` on vocal-stem `ctrl_243f`), and multi-window (`2+` windows) unchained passthrough runs remain unverified.
+3. **Codebase defaults updated:** `prep_mode = "passthrough"` (`MelBand-RoFormer` kept strictly in Stage-4 offline `audit`), Pass 1 always freezes `full_mix_32k.wav`/`target_mix_32k.wav`, `include_video_lyrics = False` (Pass-2-only `<d>` by default), `melody_gain_early = 1.6`, `melody_end_percent = 0.40`, `VHS_LoadVideoFFmpeg(force_rate=24, format="None")` + `ImageScale`, `clip_guard` decode, and positive solo `SHOT_TEMPLATES`.

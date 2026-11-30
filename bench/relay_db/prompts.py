@@ -13,32 +13,33 @@ from scipy.io import wavfile
 
 from . import db
 
-# Three alternating safe shot-pair framing templates: every shot keeps face, vocal mic, and instrument together.
+# Diverse solo performance shot-pair framing templates: identity `<Picture N>` stays strictly in `subject_definitions`.
+# Positive solo chest-up / shoulders-up / tight medium-close framing prevents spawning unprompted extra stage musicians.
 SHOT_TEMPLATES: tuple[tuple[str, str], ...] = (
     (
-        "A steady chest-up medium shot inside <Subject 2> frames <Subject 1> matching {pic_refs} "
-        "centered beside the stage vocal microphone with hands and instrument clearly visible in frame.",
-        "The camera cuts smoothly to a closer medium close-up inside <Subject 2> keeping <Subject 1>'s "
-        "face, vocal microphone, and playing posture together in frame.",
+        "A steady chest-up solo medium shot inside <Subject 2> frames <Subject 1> centered alone "
+        "with clear face lighting and unhurried performance posture.",
+        "The camera cuts smoothly to a closer shoulders-up portrait inside <Subject 2>, keeping solo performer "
+        "<Subject 1>'s face, expression, and phrasing tightly centered in frame.",
     ),
     (
-        "A slightly angled three-quarter medium shot inside <Subject 2> captures <Subject 1> matching {pic_refs} "
-        "at the stage microphone while playing smoothly with warm key light across the face and instrument.",
-        "The camera cuts smoothly to a centered chest-up broadcast shot inside <Subject 2> keeping <Subject 1>'s "
-        "face, microphone grille, and instrument body cleanly framed together.",
+        "A slightly angled three-quarter chest-up solo shot inside <Subject 2> captures <Subject 1> alone "
+        "with warm key light across the face and upper torso while holding steady rhythm.",
+        "The camera cuts smoothly to a centered chest-up front shot inside <Subject 2>, keeping solo performer "
+        "<Subject 1>'s face and vocal delivery cleanly framed together.",
     ),
     (
-        "A slightly wider concert medium shot inside <Subject 2> captures <Subject 1> matching {pic_refs} "
-        "centered on stage at the vocal microphone with stage lighting and atmosphere framing the performance.",
-        "The camera cuts smoothly to a steady chest-up medium close-up inside <Subject 2> keeping <Subject 1>'s "
-        "face, vocal microphone, and strumming/playing motion together in frame.",
+        "A tight medium-close solo shot inside <Subject 2> frames <Subject 1> centered alone "
+        "in warm performance lighting while setting a steady musical groove.",
+        "The camera cuts smoothly to an intimate shoulders-up close-up inside <Subject 2>, keeping solo performer "
+        "<Subject 1>'s face, breath cadence, and expressive nuance crisp in shallow focus.",
     ),
 )
 
 _BRIDGE_PROSE = {
     "intro": (
-        "During the opening instrumental pause, <Subject 1> keeps lips comfortably closed while playing "
-        "in steady tempo before leaning toward the microphone."
+        "During the opening instrumental pause, <Subject 1> keeps lips comfortably closed while holding "
+        "steady rhythm before entering the vocal line."
     ),
     "shot1_mid": (
         "During the mid-phrase instrumental pause, <Subject 1> keeps lips comfortably closed while holding "
@@ -46,7 +47,7 @@ _BRIDGE_PROSE = {
     ),
     "shot2_tail": (
         "As the vocal phrase resolves into the closing instrumental tail, <Subject 1> keeps lips comfortably "
-        "closed and lets the acoustic sustain carry cleanly through the end of the clip."
+        "closed and lets the musical sustain carry cleanly through the end of the clip."
     ),
 }
 
@@ -160,19 +161,35 @@ def compile_window_prompts(
     voc_wav_path: Path | None = None,
     thresh_db: float = -40.0,
     min_dur_s: float = 1.0,
+    include_video_lyrics: bool = False,
 ) -> dict[str, Any]:
-    """Compile canonical 6-section H3 prompts (`pass1`, `pass2`, `pass3`) for one window."""
+    """Compile canonical 6-section H3 prompts (`pass1`, `pass2`, `pass3`) adhering to `vendor_guides/ref_en.md`."""
     w_idx = int(window["window_idx"])
     win_dur_s = float(window["end_s"]) - float(window["start_s"])
     is_inst = bool(window["is_instrumental"])
     pic_refs = _format_pic_refs(max(1, int(n_pictures)))
+    try:
+        start_f = int(window["start_frame"])
+        new_start_f = int(window["new_start_frame"])
+    except (KeyError, TypeError, ValueError):
+        start_f, new_start_f = 0, 0
+    is_chained = w_idx > 0 and new_start_f > start_f
 
     entry = lyric_entry or {}
     section = str(entry.get("section") or f"window_{w_idx:02d}").strip()
     delivery = str(entry.get("delivery_notes") or "").strip()
-    raw_lyrics = str(entry.get("full_window_lyrics") or entry.get("new_lyrics") or "").strip()
+    n_shots = 1 if int(entry.get("n_shots", 2)) == 1 else 2
+
     if is_inst:
         raw_lyrics = ""
+    elif is_chained:
+        # Chained windows freeze the prefix audio latent; never repeat overlap words inside open-span <d>.
+        if "new_lyrics" in entry and entry["new_lyrics"] is not None:
+            raw_lyrics = str(entry["new_lyrics"]).strip()
+        else:
+            raw_lyrics = str(entry.get("full_window_lyrics") or "").strip()
+    else:
+        raw_lyrics = str(entry.get("full_window_lyrics") or entry.get("new_lyrics") or "").strip()
 
     spans: list[tuple[float, float]] = []
     if not is_inst and voc_wav_path is not None and Path(voc_wav_path).is_file():
@@ -181,10 +198,14 @@ def compile_window_prompts(
     if bridge_slot is None and not is_inst and entry.get("has_acoustic_bridge"):
         bridge_slot = "shot2_tail"
 
-    shot1_lyrics, shot2_lyrics = split_phrase_pair(raw_lyrics)
+    if n_shots == 1:
+        shot1_lyrics, shot2_lyrics = raw_lyrics, ""
+    else:
+        shot1_lyrics, shot2_lyrics = split_phrase_pair(raw_lyrics)
+
     tmpl1, tmpl2 = SHOT_TEMPLATES[w_idx % len(SHOT_TEMPLATES)]
-    shot1_base = tmpl1.format(pic_refs=pic_refs)
-    shot2_base = tmpl2.format(pic_refs=pic_refs)
+    shot1_base = str(entry.get("shot1_framing") or tmpl1).strip()
+    shot2_base = str(entry.get("shot2_framing") or tmpl2).strip()
 
     subject_def = str(performer["subject_def"]).strip()
     stage_def = str(performer["stage_def"]).strip()
@@ -192,16 +213,33 @@ def compile_window_prompts(
     soundscape = str(performer["soundscape"]).strip()
     audio1_desc = str(performer["audio1_desc"]).strip()
 
+    s1_def = subject_def if subject_def.startswith("<Subject 1>") else f"<Subject 1> {subject_def}"
+    if "<Picture " not in s1_def and "<Picture " not in stage_def:
+        s1_def = f"{s1_def.rstrip('.')} depicted in {pic_refs}."
+    s2_def = stage_def if stage_def.startswith("<Subject 2>") else f"<Subject 2> {stage_def}"
+
+    shot_list = "[Shot 1]" if n_shots == 1 else "[Shot 1], [Shot 2]"
+    shot_phrase = "one continuous shot" if n_shots == 1 else "two shots"
+
     def _build_for_stage(stage: str) -> str:
         is_p2 = stage == "pass2"
+        emit_lyrics = is_p2 or bool(include_video_lyrics)
+        subj_lines = [s1_def, s2_def]
         ret_lines = [
-            "<Subject 1> (appears in [Shot 1], [Shot 2]): fully_preserved - face, hair, wardrobe, instrument, and stage microphone.",
-            "<Subject 2> (appears in [Shot 1], [Shot 2]): fully_preserved - stage lighting, backdrop, and ambient room depth.",
+            f"<Subject 1> (appears in {shot_list}): fully_preserved - face, hair, wardrobe, and natural posture.",
+            f"<Subject 2> (appears in {shot_list}): fully_preserved - stage lighting, backdrop, and ambient room depth.",
         ]
         if is_p2:
+            subj_lines.append(
+                f"<Audio 1> is the target vocal and musical style reference ({audio1_desc.rstrip('.')})."
+            )
             ret_lines.append(f"<Audio 1>: reference - {audio1_desc}")
             if not is_inst:
+                subj_lines.append("<Audio 2> is the melodic contour and rhythmic phrasing guide for this window.")
                 ret_lines.append("<Audio 2>: reference - melodic contour and rhythmic phrasing guide.")
+            task_tag = "[reference generation + audio reference]"
+        else:
+            task_tag = "[reference generation]"
 
         desc_parts = [style_preamble]
         if delivery:
@@ -210,32 +248,43 @@ def compile_window_prompts(
         if is_inst:
             s1_text = (
                 f"[Shot 1] {shot1_base} Keeping lips comfortably closed throughout the instrumental passage, "
-                "<Subject 1> focuses on steady rhythm, hand motion, and resonant accompaniment."
+                "<Subject 1> focuses on steady rhythm and natural musical movement."
             )
-            s2_text = (
-                f"[Shot 2] {shot2_base} With lips remaining closed, <Subject 1> sustains the instrumental "
-                "groove cleanly through the end of the clip."
-            )
+            desc_parts.append(s1_text)
+            if n_shots == 2:
+                s2_text = (
+                    f"[Shot 2] {shot2_base} With lips remaining closed, <Subject 1> sustains the instrumental "
+                    "groove cleanly through the end of the clip."
+                )
+                desc_parts.append(s2_text)
         else:
             if is_p2:
                 voice_cue_1 = (
-                    "delivers cleanly in the vocal timbre referenced from <Audio 1> "
+                    "sings cleanly in the vocal timbre referenced from <Audio 1> "
                     "following the melody of <Audio 2>"
                 )
-                voice_cue_2 = "delivers cleanly in the vocal timbre referenced from <Audio 1>"
+                voice_cue_2 = (
+                    "sings cleanly in the vocal timbre referenced from <Audio 1> "
+                    "following the melody of <Audio 2>"
+                )
             else:
-                voice_cue_1 = "sings cleanly into the vocal microphone"
-                voice_cue_2 = "sings cleanly beside the microphone grille"
+                voice_cue_1 = "sings cleanly on pitch"
+                voice_cue_2 = "continues singing smoothly"
 
             s1_chunks = [f"[Shot 1] {shot1_base}"]
             if bridge_slot == "intro":
                 s1_chunks.append(_BRIDGE_PROSE["intro"])
             if shot1_lyrics:
-                s1_chunks.append(
-                    f"Leaning naturally toward the vocal microphone while playing in tight rhythm, "
-                    f"<Subject 1> (S1) {voice_cue_1}: "
-                    f"<|lyrics_start|><d>[English] {shot1_lyrics}</d><|lyrics_end|>"
-                )
+                if emit_lyrics:
+                    s1_chunks.append(
+                        f"Holding steady rhythm in tight sync, <Subject 1> (S1) {voice_cue_1}: "
+                        f"<|lyrics_start|><d>[English] {shot1_lyrics}</d><|lyrics_end|>"
+                    )
+                else:
+                    s1_chunks.append(
+                        f"Holding steady rhythm in tight sync with the audio, <Subject 1> (S1) {voice_cue_1} "
+                        "with natural lip movement and phrasing."
+                    )
             else:
                 if is_p2:
                     s1_chunks.append(
@@ -244,37 +293,46 @@ def compile_window_prompts(
                     )
                 else:
                     s1_chunks.append(
-                        "<Subject 1> keeps lips comfortably closed while holding steady accompaniment."
+                        "<Subject 1> keeps lips comfortably closed while holding steady rhythm."
                     )
             if bridge_slot == "shot1_mid":
                 s1_chunks.append(_BRIDGE_PROSE["shot1_mid"])
+            if n_shots == 1 and bridge_slot == "shot2_tail":
+                s1_chunks.append(_BRIDGE_PROSE["shot2_tail"])
             s1_chunks.append("Natural jaw articulation, breath cadence, and expression track every syllable cleanly.")
-            s1_text = " ".join(s1_chunks)
+            if n_shots == 2 and shot1_lyrics and shot2_lyrics and bridge_slot is None:
+                s1_chunks.append("<scenetrans>")
+            desc_parts.append(" ".join(s1_chunks))
 
-            s2_chunks = [f"[Shot 2] {shot2_base}"]
-            if shot2_lyrics:
-                s2_chunks.append(
-                    f"Continuing smoothly in tempo, <Subject 1> (S1) {voice_cue_2}: "
-                    f"<|lyrics_start|><d>[English] {shot2_lyrics}</d><|lyrics_end|>"
-                )
-            else:
-                s2_chunks.append(
-                    "Holding steady focus beside the microphone with lips closed, <Subject 1> carries the accompaniment smoothly."
-                )
-            if bridge_slot == "shot2_tail":
-                s2_chunks.append(_BRIDGE_PROSE["shot2_tail"])
-            else:
-                s2_chunks.append("Natural breathing and clean acoustic sustain carry through the end of the clip.")
-            s2_text = " ".join(s2_chunks)
+            if n_shots == 2:
+                s2_chunks = [f"[Shot 2] {shot2_base}"]
+                if shot2_lyrics:
+                    if emit_lyrics:
+                        s2_chunks.append(
+                            f"Continuing smoothly in tempo, <Subject 1> (S1) {voice_cue_2}: "
+                            f"<|lyrics_start|><d>[English] {shot2_lyrics}</d><|lyrics_end|>"
+                        )
+                    else:
+                        s2_chunks.append(
+                            f"Continuing smoothly in tempo with the audio, <Subject 1> (S1) {voice_cue_2} "
+                            "with natural lip movement and phrasing."
+                        )
+                else:
+                    s2_chunks.append(
+                        "Holding steady focus with lips closed, <Subject 1> carries the accompaniment smoothly."
+                    )
+                if bridge_slot == "shot2_tail":
+                    s2_chunks.append(_BRIDGE_PROSE["shot2_tail"])
+                else:
+                    s2_chunks.append("Natural breathing and clean musical sustain carry through the end of the clip.")
+                desc_parts.append(" ".join(s2_chunks))
 
-        desc_parts.extend([s1_text, s2_text])
         return "\n".join([
             "subject_definitions:",
-            f"<Subject 1> {subject_def}" if not subject_def.startswith("<Subject 1>") else subject_def,
-            f"<Subject 2> {stage_def}" if not stage_def.startswith("<Subject 2>") else stage_def,
+            *subj_lines,
             "",
             "summary:",
-            f"[reference generation] Live performance inside <Subject 2>: <Subject 1> performs {section} across two shots.",
+            f"{task_tag} Live performance inside <Subject 2>: <Subject 1> performs {section} across {shot_phrase}.",
             "",
             "retention_analysis:",
             *ret_lines,
@@ -297,6 +355,45 @@ def compile_window_prompts(
         "pass2": _build_for_stage("pass2"),
         "pass3": _build_for_stage("pass3"),
     }
+
+
+def validate_cover_prompt(body: str, stage: str, *, is_instrumental: bool = False) -> list[str]:
+    """Return `vendor_guides/ref_en.md` contract violations found in a compiled cover prompt."""
+    issues: list[str] = []
+    sec_map: dict[str, str] = {}
+    cur_key: str | None = None
+    buf: list[str] = []
+    for line in body.splitlines():
+        m = re.match(r"^(subject_definitions|summary|retention_analysis|detailed_description|overall_soundscape|non_diegetic_music):$", line.strip())
+        if m:
+            if cur_key is not None:
+                sec_map[cur_key] = "\n".join(buf)
+            cur_key = m.group(1)
+            buf = []
+        else:
+            buf.append(line)
+    if cur_key is not None:
+        sec_map[cur_key] = "\n".join(buf)
+
+    summary = sec_map.get("summary", "")
+    retention = sec_map.get("retention_analysis", "")
+    subj = sec_map.get("subject_definitions", "")
+    desc = sec_map.get("detailed_description", "")
+
+    if "audio reuse" in summary.lower() and not any(
+        tok in retention.lower() for tok in ("fully_copy", "partially_copy")
+    ):
+        issues.append("summary claims `audio reuse` without fully_copy/partially_copy audio in retention_analysis")
+    if "<Picture " in desc:
+        issues.append("detailed_description cites <Picture N> inside shots (belongs strictly in subject_definitions)")
+    if stage == "pass2":
+        if "<Audio 1>" not in subj:
+            issues.append("pass2 subject_definitions omits <Audio 1>")
+        if not is_instrumental and "<Audio 2>" not in subj:
+            issues.append("pass2 subject_definitions omits <Audio 2> on non-instrumental window")
+        if "audio reference" not in summary.lower():
+            issues.append("pass2 summary omits `+ audio reference`")
+    return issues
 
 
 def upsert_prompts(
@@ -359,6 +456,7 @@ def compile_project_prompts(
     *,
     thresh_db: float = -40.0,
     min_dur_s: float = 1.0,
+    include_video_lyrics: bool = False,
     note: str = "compiled",
 ) -> dict[str, Any]:
     proj = con.execute("SELECT * FROM project WHERE id = ?", (int(project_id),)).fetchone()
@@ -392,6 +490,7 @@ def compile_project_prompts(
             voc_wav_path=voc_path if voc_path.is_file() else None,
             thresh_db=thresh_db,
             min_dur_s=min_dur_s,
+            include_video_lyrics=include_video_lyrics,
         )
         compiled.append(res)
         if res["bridge_slot"] is not None:

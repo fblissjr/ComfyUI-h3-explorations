@@ -143,15 +143,22 @@ def build_node_params_and_inputs(
 ) -> tuple[dict[str, Any], list[tuple[str, int, int, int, str]]]:
     """Assemble semantic params dict and ordered `(role, ord, loc_id, art_id, sha)` inputs for one node."""
     inputs: list[tuple[str, int, int, int, str]] = []
+    is_chained = int(track["context_frames"]) > 0
     if stage == "pass1":
         assert window_row is not None and prompt_row is not None
         for ord_, (lid, aid, sha) in enumerate(perf_pics):
             inputs.append(("picture", ord_, lid, aid, sha))
-        fvoc = _loc_info(con, int(track["full_voc_location_id"]))
-        inputs.append(("full_voc", 0, *fvoc))
-        if int(window_idx or 0) > 0:
-            prev_out = upstream_outputs[f"w{int(window_idx) - 1:02d}:pass1"]["video_latent"]
-            inputs.append(("prev_video_latent", 0, *prev_out))
+        if is_chained:
+            fmix = _loc_info(con, int(track["full_mix_location_id"]))
+            inputs.append(("full_mix", 0, *fmix))
+            if int(window_idx or 0) > 0:
+                prev_out = upstream_outputs[f"w{int(window_idx) - 1:02d}:pass1"]["video_latent"]
+                inputs.append(("prev_video_latent", 0, *prev_out))
+            p1_start_s = float(window_row["start_s"])
+        else:
+            wmix = _loc_info(con, int(window_row["mix_location_id"]))
+            inputs.append(("window_mix", 0, *wmix))
+            p1_start_s = 0.0
         params = {
             "width": int(project["width"]),
             "height": int(project["height"]),
@@ -160,7 +167,7 @@ def build_node_params_and_inputs(
             "backend": backend,
             "steps": _effective_steps(backend, int(project["steps"])),
             "seed": int(seed),
-            "start_s": float(window_row["start_s"]),
+            "start_s": p1_start_s,
             "prompt_sha256": str(prompt_row["sha256"]),
         }
         return params, inputs
@@ -179,7 +186,7 @@ def build_node_params_and_inputs(
             inputs.append(("ref_audio_2", 0, *wvoc))
         vlat = upstream_outputs[f"w{int(window_idx):02d}:pass1"]["video_latent"]
         inputs.append(("frozen_video_latent", 0, *vlat))
-        if int(window_idx or 0) > 0:
+        if is_chained and int(window_idx or 0) > 0:
             prev_a = upstream_outputs[f"w{int(window_idx) - 1:02d}:pass2"]["audio_latent"]
             inputs.append(("prev_audio_latent", 0, *prev_a))
         params = {
@@ -219,11 +226,17 @@ def build_node_params_and_inputs(
         assert window_row is not None and prompt_row is not None
         for ord_, (lid, aid, sha) in enumerate(perf_pics):
             inputs.append(("picture", ord_, lid, aid, sha))
-        master_a = upstream_outputs["stitch_pass2"]["master_audio"]
-        inputs.append(("master_audio", 0, *master_a))
-        if int(window_idx or 0) > 0:
-            prev_v = upstream_outputs[f"w{int(window_idx) - 1:02d}:pass3"]["video_latent"]
-            inputs.append(("prev_video_latent", 0, *prev_v))
+        if is_chained:
+            master_a = upstream_outputs["stitch_pass2"]["master_audio"]
+            inputs.append(("master_audio", 0, *master_a))
+            if int(window_idx or 0) > 0:
+                prev_v = upstream_outputs[f"w{int(window_idx) - 1:02d}:pass3"]["video_latent"]
+                inputs.append(("prev_video_latent", 0, *prev_v))
+            p3_start_s = float(window_row["start_s"])
+        else:
+            waud = upstream_outputs[f"w{int(window_idx):02d}:pass2"]["audio"]
+            inputs.append(("window_audio", 0, *waud))
+            p3_start_s = 0.0
         params = {
             "width": int(project["width"]),
             "height": int(project["height"]),
@@ -232,7 +245,7 @@ def build_node_params_and_inputs(
             "backend": backend,
             "steps": _effective_steps(backend, int(project["steps"])),
             "seed": int(seed),
-            "start_s": float(window_row["start_s"]),
+            "start_s": p3_start_s,
             "prompt_sha256": str(prompt_row["sha256"]),
         }
         return params, inputs
@@ -339,7 +352,12 @@ def plan_project(
     upstream_outputs: dict[str, dict[str, tuple[int, int, str]]] = {}
 
     # Stage 0: prepare
-    prep_ready = track["n_windows"] is not None and n_win > 0 and track["full_voc_location_id"] is not None
+    prep_ready = (
+        track["n_windows"] is not None
+        and n_win > 0
+        and track["full_mix_location_id"] is not None
+        and track["full_voc_location_id"] is not None
+    )
     prep_status = "done" if prep_ready else "pending"
     nodes.append(
         NodeSpec(
@@ -474,10 +492,12 @@ def plan_project(
         node_status[node_id] = st
         return spec
 
-    # Pass 1 (evaluate full prefix so w{wi-1} standing outputs resolve for non-0-based --windows)
+    is_chained = int(track["context_frames"]) > 0
+    # Pass 1 (evaluate full prefix when chained so w{wi-1} standing outputs resolve)
     if max_stage_idx >= 1:
-        for wi in eval_windows:
-            deps = ("prepare",) if wi == 0 else ("prepare", f"w{wi - 1:02d}:pass1")
+        p1_eval = eval_windows if is_chained else selected
+        for wi in p1_eval:
+            deps = ("prepare",) if (wi == 0 or not is_chained) else ("prepare", f"w{wi - 1:02d}:pass1")
             spec = _eval_node(
                 f"w{wi:02d}:pass1",
                 "pass1",
@@ -493,8 +513,9 @@ def plan_project(
 
     # Pass 2
     if max_stage_idx >= 2:
-        for wi in eval_windows:
-            deps = (f"w{wi:02d}:pass1",) if wi == 0 else (f"w{wi:02d}:pass1", f"w{wi - 1:02d}:pass2")
+        p2_eval = eval_windows if is_chained else selected
+        for wi in p2_eval:
+            deps = (f"w{wi:02d}:pass1",) if (wi == 0 or not is_chained) else (f"w{wi:02d}:pass1", f"w{wi - 1:02d}:pass2")
             spec = _eval_node(
                 f"w{wi:02d}:pass2",
                 "pass2",
@@ -512,7 +533,16 @@ def plan_project(
     if max_stage_idx >= 3 and is_contiguous_prefix:
         deps = tuple(f"w{wi:02d}:pass2" for wi in selected)
         nodes.append(
-            _eval_node("stitch_pass2", "stitch_pass2", None, deps, "hann_200ms", None, None, needs_prompt=False)
+            _eval_node(
+                "stitch_pass2",
+                "stitch_pass2",
+                None,
+                deps,
+                "hann_200ms" if is_chained else "phrase_concat",
+                None,
+                None,
+                needs_prompt=False,
+            )
         )
     elif max_stage_idx >= 4 and selected and not is_contiguous_prefix:
         st2 = _standing_run(con, int(project["id"]), "stitch_pass2", None)
@@ -522,8 +552,14 @@ def plan_project(
 
     # Pass 3
     if max_stage_idx >= 4:
-        for wi in eval_windows:
-            deps = ("stitch_pass2",) if wi == 0 else ("stitch_pass2", f"w{wi - 1:02d}:pass3")
+        p3_eval = eval_windows if is_chained else selected
+        for wi in p3_eval:
+            if not is_chained:
+                deps = ("stitch_pass2", f"w{wi:02d}:pass2")
+            elif wi == 0:
+                deps = ("stitch_pass2",)
+            else:
+                deps = ("stitch_pass2", f"w{wi - 1:02d}:pass3")
             spec = _eval_node(
                 f"w{wi:02d}:pass3",
                 "pass3",

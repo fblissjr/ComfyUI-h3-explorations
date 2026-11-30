@@ -249,7 +249,9 @@ def cmd_compile_prompts(args: argparse.Namespace) -> int:
         pid = _project_id_by_slug(con, args.project)
         res = prompts.compile_project_prompts(
             con, pid, Path(args.lyrics_json),
-            thresh_db=args.thresh_db, min_dur_s=args.min_bridge_s, note=args.note,
+            thresh_db=args.thresh_db, min_dur_s=args.min_bridge_s,
+            include_video_lyrics=bool(args.include_video_lyrics),
+            note=args.note,
         )
         print(json.dumps(res, indent=2))
         return 0
@@ -520,7 +522,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("register-track", help="Prepare and register a reusable source track (Stage 0)")
     p.add_argument("--slug", required=True)
     p.add_argument("--source-audio", required=True)
-    p.add_argument("--prep-mode", choices=["roformer_vocal", "passthrough"], default="roformer_vocal")
+    p.add_argument("--prep-mode", choices=["roformer_vocal", "passthrough"], default="passthrough")
     p.add_argument("--segments", default=None)
     p.add_argument("--mute-voc", nargs="*", default=None, help="Output-timeline mute spans as START:END")
     p.add_argument("--window-frames", type=int, default=243)
@@ -553,16 +555,16 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--height", type=int, default=768)
     p.add_argument("--seed", type=int, default=910427311)
     p.add_argument("--steps", type=int, default=28)
-    p.add_argument("--pass1-backend", choices=["pika6", "base28"], default="pika6")
-    p.add_argument("--pass2-backend", choices=["base28", "base28_fvc_fp8", "base28_fvc_int4", "base28_fvc_bf16"], default="base28_fvc_fp8")
+    p.add_argument("--pass1-backend", choices=["pika6", "base28"], default="base28")
+    p.add_argument("--pass2-backend", choices=["base28", "base28_fvc_fp8", "base28_fvc_int4", "base28_fvc_bf16"], default="base28")
     p.add_argument("--pass2-cache-refresh-every", type=int, default=0)
-    p.add_argument("--pass3-backend", choices=["pika6", "base28"], default="pika6")
+    p.add_argument("--pass3-backend", choices=["pika6", "base28"], default="base28")
     p.add_argument("--split-block", type=int, default=38)
-    p.add_argument("--melody-gain-early", type=float, default=3.0)
+    p.add_argument("--melody-gain-early", type=float, default=1.6)
     p.add_argument("--melody-gain-late", type=float, default=0.0)
     p.add_argument("--timbre-gain-early", type=float, default=0.25)
     p.add_argument("--timbre-gain-late", type=float, default=2.5)
-    p.add_argument("--melody-end-percent", type=float, default=0.48)
+    p.add_argument("--melody-end-percent", type=float, default=0.40)
     p.add_argument("--melody-clean-level", type=float, default=1.0)
     p.add_argument("--out-relpath", default=None)
     p.set_defaults(func=cmd_create_project)
@@ -572,6 +574,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--lyrics-json", required=True)
     p.add_argument("--thresh-db", type=float, default=-40.0)
     p.add_argument("--min-bridge-s", type=float, default=1.0)
+    p.add_argument(
+        "--include-video-lyrics",
+        action="store_true",
+        help="Also emit <|lyrics_start|><d>...</d><|lyrics_end|> on Pass 1/Pass 3 video passes (default: Pass 2 only)",
+    )
     p.add_argument("--note", default="compiled")
     p.set_defaults(func=cmd_compile_prompts)
 
@@ -651,10 +658,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--source-audio", required=True)
     p.add_argument("--ref-audio", required=True)
     p.add_argument("--ref-images", nargs="+", required=True)
-    p.add_argument("--prep-mode", choices=["roformer_vocal", "passthrough"], default="roformer_vocal")
-    p.add_argument("--pass1-backend", choices=["pika6", "base28"], default="pika6")
-    p.add_argument("--pass2-backend", choices=["base28", "base28_fvc_fp8", "base28_fvc_int4", "base28_fvc_bf16"], default="base28_fvc_fp8")
-    p.add_argument("--pass3-backend", choices=["pika6", "base28"], default="pika6")
+    p.add_argument("--prep-mode", choices=["roformer_vocal", "passthrough"], default="passthrough")
+    p.add_argument("--pass1-backend", choices=["pika6", "base28"], default="base28")
+    p.add_argument("--pass2-backend", choices=["base28", "base28_fvc_fp8", "base28_fvc_int4", "base28_fvc_bf16"], default="base28")
+    p.add_argument("--pass3-backend", choices=["pika6", "base28"], default="base28")
     p.add_argument("--base-seed", type=int, default=910427311)
     p.add_argument("--width", type=int, default=1024)
     p.add_argument("--height", type=int, default=768)

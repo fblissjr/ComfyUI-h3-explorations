@@ -59,16 +59,19 @@ Because all `50` DiT blocks in MiniMax H3 share full audio-video self-attention,
 
 ---
 
-## 4. Multi-Window Chaining Across `39 + 51m` Timelines (`--mode song`)
+## 4. Multi-Window Strategy: Phrase-Aligned Shots (`39 + 51m`) & Chained Limits
 
-Longer tracks chain seamlessly on H3's dual-clock `39 + 51m` grid (`window = 243f = 10.125 s`, `context = 39f = 1.625 s`, `stride = 204f = 8.500 s`) via `bench/h3_kinematic_cover.py --mode song` (`9/9` checks PASS in [`bench/check_h3_kinematic_cover.py`](../../bench/check_h3_kinematic_cover.py), with optional `--pass1-pika`, `--pass3-pika`, and `--pass2-frozen-cache` speed flags landed in `6d3993c3`):
+Pure Base-28 (`base28` across Pass 1, Pass 2 uncached, and Pass 3) is the required baseline. **Do not** use `FrozenVideoCache(fp8)` (`6d3993c3`, matched-seed single-window `waveform_r = 0.2856` vs uncached stock Base-28) or Pika-6 shortcuts (`--pass1-pika`, `--pass3-pika`) in production until a shortcut passes matched-seed waveform correlation (`r >= 0.90`) and multi-window spectral/RMS/phase stability gates.
 
-- **Whole-track stem prep (zero bleed boost on quiet bars):** Separate the full source track **once** at `44.1 kHz` float32 (`0.0 st`), resample **once** via `soxr` to `32 kHz`, apply **one** global active-vocal scalar RMS gain clamped at `max_gain_db = 12.0` (so silent/instrumental windows never amplify `-50 dBFS` residual bleed), and automatically bypass `<Audio 2>` routing (`use_router = False`) on instrumental-only windows (`voc_active_frac < 0.08`).
-- **Lossless latent-tail chaining in both modalities:**
-  - **Pass 1 & Pass 3 (Video):** `SaveLatent` / `LoadLatent` + `MiniMaxH3EncodeTrack` + `audio_freeze.py::MiniMaxH3FreezeAudioWindow(context_frames=39)`.
-  - **Pass 2 (Audio):** `audio_refine.py::MiniMaxH3AudioRefineMask(previous_audio=..., context_audio_steps=65)` (`audio_refine.py:51-73, 96-135`, `4/4` checks PASS in [`bench/check_audio_refine.py`](../../bench/check_audio_refine.py)) copies the prior window's trailing `65` `40 Hz` latent steps (`39f = 1.625 s`) directly in latent space (`scale_factor = 1.0`, zero AudioVAE round-trip) and freezes all `65` steps flat at mask `0.0`.
-- **Stitching:** Pass 2 `.flac` windows crossfade with a `200 ms` equal-amplitude Hann window centered at `0.8125 s` inside the bit-identical `1.625 s` overlap (`712.5 ms` clear of BigVGAN decode edges); Pass 3 trims `context_frames` overlaps and muxes with `pass2_cover_full.flac` (`256k` AAC, `bt709`).
-- **Verified `W0 → W1` (`18.625 s`) seam proof:** `overlap_corr = 1.0000` (`-19.61` vs `-19.60 dB` overlap RMS, `rem800 = 0`), `rms = -19.26 dB`, `peak = -0.01 dBFS`, `crest = 19.15 dB`, `hf_cliff = 8,549 Hz`, `L/R = 0.667` full / `0.595` vocal, bands `-9.27 / -4.50 / -3.97 / -11.06 dB`, with an invisible audio + video seam across `0:08.5–0:10.5` and zero source-singer bleed on the isolated vocal stem.
+- **Primary pattern — Unchained Shot-Per-Window (`context_frames = 0` on phrase/breath cuts):**
+  - Cut songs on natural musical phrase/breath boundaries aligned to H3's `39 + 51m` grid (`141, 192, 243, 294, 345f`), or cut exact `3k`-frame spans (`N % 3 == 0`, `125 ms`, `rem800 = 0`) rendered inside `W = window_for_frames(N)` and trimmed post-decode to `N` frames (`5 * (N // 3)` audio tokens).
+  - Running `context_frames = 0` at section cuts gives each window a distinct visual shot and prevents `16–20`-hop autoregressive latent/spectral snowball decay (`+7.9 dB` `1–3 kHz` resonance or `-7.0 dB` RMS collapse measured on chained full-song runs).
+- **When a single mid-phrase `39f` carry is used (`MiniMaxH3AudioRefineMask`, [`audio_refine.py`](../../audio_refine.py)):**
+  - `65` audio latent steps (`1.625 s`) are frozen flat (`a_mask[:65] = 0.0`), leaving `W - 39` frames open. Because `<Audio 2>` attends non-causally from `t < 0`, **slice Pass-2 `<Audio 2>` strictly to the open span** (`target_voc_open_32k.wav`) and include **only open-span `new_lyrics`** inside `<d>` — feeding the full `W`-frame `<Audio 2>` and `full_window_lyrics` causes double-singing across the `1.625 s` seam while verbatim `overlap_corr = 1.0000` hides the bug.
+- **Ref-First Prompt Split (`vendor_guides/ref_en.md`):**
+  - Qwen3-VL encodes zero audio tokens, so invented sonic/drum adjectives in prose override `<Audio 1>`. Let `<Audio 1>` own timbre and arrangement; use `[reference generation + audio reference]` on Pass 2 (**never** `[audio reuse]` when audio entries are `reference`); cite `<Picture N>` strictly in `subject_definitions` (never in `[Shot N]`); keep `overall_soundscape` strictly room ambience; and emit `<scenetrans>` between two sung shots.
+- **Whole-track stem prep (`prepare_song_track`):** Separate the full source track **once** at `44.1 kHz` float32 (`0.0 st`), resample **once** via `soxr` to `32 kHz`, apply **one** global active-vocal scalar RMS gain clamped at `max_gain_db = 12.0` (so quiet bars never amplify bleed), and auto-bypass `<Audio 2>` routing (`use_router = False`) on instrumental windows (`voc_active_frac < 0.08`).
+- **Two-window verified chaining boundary:** Unchained `243f` single windows and a single `W0 -> W1` `18.625 s` Pure Base-28 transition (`hf_cliff = 8,549 Hz`) are verified on disk; `16–20`-window chained runs failed ear/spectral checks (`2026-11-29` retraction in [`bench/results/2026-11-28_kinematic_av_and_ref_audio_2_cover.md`](../../bench/results/2026-11-28_kinematic_av_and_ref_audio_2_cover.md) §5).
 
 ---
 
@@ -129,13 +132,13 @@ flowchart LR
     PCOMP --> PJSON
 
     P0 --> G1
-    PLAN -->|"full_voc_32k.wav"| G1
+    PLAN -->|"full_mix_32k.wav"| G1
     PJSON --> G1
     G1 --> L1
 
     P0 --> G2
     R1 -->|"Audio 1 (timbre)"| G2
-    PLAN -->|"wXX target_voc (Audio 2)"| G2
+    PLAN -->|"wXX target_mix / target_voc (Audio 2)"| G2
     L1 -->|"lossless video carry"| G2
     PJSON --> G2
     G2 --> L2
@@ -194,12 +197,12 @@ flowchart LR
 | Stage | Primary Transform / Nodes | Artifacts (`$H3_OUTPUT_DIR/Video/h3_kinematic_covers/<job>/`) | Format / Contract | Measured Time (RTX 4090) | Automation Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Sources** | User-supplied inputs (`0.0 st` source track, Target B stills, `<= 4.875 s` timbre clip) | `ref_audio_1_4875ms_32k.wav`, `<Picture 1..N>`, source track | WAV / PNG | Static | Manual once per source/performer |
-| **Stage 0: Prep** | `prepare_song_track`: `MelBand-RoFormer` (1× full track) → `soxr` 32 kHz → global active-RMS gain → `243f/39f` slice | `song_plan.json`, `full_{mix,voc}_32k.wav`, `windows/wXX/target_{mix,voc}_32k.wav` (mirrored to `$H3_INPUT_DIR`) | `32 kHz` PCM16 WAV (`~1.3 MB/win`), `rem800 == 0` | `~20–30 s` total | **CLI** (`--stage prepare`); `--segments` / chop mutes manual |
-| **Stage 0.5: Prompts** | Lyric-to-window alignment, `[Shot 1]`/`[Shot 2]` phrase splits, closed-mouth bridge cues | `lyric_map.json`, `prompts_song.json` | JSON (`{pass1, pass2, pass3}` per window) | `~5–10 min` | **Manual / Agent** *(primary automation gap)* |
-| **Pass 1 (`A → V`)** | `build_pass1_kinematic_video_graph`: `MiniMaxH3EncodeTrack` → `MiniMaxH3FreezeAudioWindow(39f, audio_mask=0)` + `MiniMaxH3QueryRouter` | `windows/wXX/pass1_video.latent` (`21 MB`), `pass1_kinematic.mp4` (`~3.7 MB`) | Lossless `.latent` + H.264 preview | **`126.1 s/win`** warm (`147.1 s` cold) with `--pass1-pika` (`2026-11-29`, `w06..w15`) vs `~485 s/win` Base-28 | **CLI** (`--stage pass1 --skip-existing --pass1-pika`) |
-| **Pass 2 (`V + 2A → A`)** | `build_pass2_ref_audio_2_cover_graph` + `stitch_pass2_audio`: `MiniMaxH3AudioRefineMask(v=0, a=1, ctx=65)` → Base-28 + `MiniMaxH3AudioRefRouter(ref_audio_2, split=38, drop@0.48)` + `MiniMaxH3FrozenVideoCache(fp8)` (`6d3993c3`) | `windows/wXX/pass2_audio.latent` (`111 KB`), `pass2_cover_audio.flac`, **`pass2_cover_full.flac`**, `pass2_stitch_report.json` | `32 kHz` 24-bit FLAC, `rem800 == 0`, `200 ms` Hann xfade | **`189.1 s/win`** with `--pass2-frozen-cache --pass2-cache-precision fp8` (`2,311 / 61,057` live rows, `15.30 GiB` RAM, matched-seed A/B verified `2026-11-29`: `L/R = 0.701/0.602`, `cpp_db_med = 1.036`, `flatness = 0.216` vs stock `445 s/win`, `L/R = 0.688/0.604`, `cpp_db_med = 0.967`, `flatness = 0.266`) | **CLI** (`--stage pass2 --skip-existing --pass2-frozen-cache`) |
-| **Pass 3 (`A → V`)** | `build_pass3_final_video_graph` + `stitch_pass3_video`: `MiniMaxH3EncodeTrack` → `MiniMaxH3FreezeAudioWindow(39f, audio_mask=0)` + `MiniMaxH3QueryRouter` → trim `39f` & BT.709 concat/mux | `windows/wXX/pass3_video.latent`, `pass3_final_video.mp4`, **`pass3_final_full.mp4`** | `1024x768`, `24 fps` BT.709 H.264 + `256k` AAC | `~452–486 s/win` Pure Base-28 (`w00..w01` verified); `--pass3-pika` (`6`-step `lcm`) wired in `6d3993c3` (visual parity pending Gate C A/B) | **CLI** (`--stage pass3 --skip-existing`) |
-| **Stage 4: QA / Audit** | `POST /free` → `MelBand-RoFormer` on `pass2_cover_full.flac` → [`bench/audio_audit_sheet.py`](../../bench/audio_audit_sheet.py) | `checks/audit_full.json`, `checks/audit_full.png` | JSON + 4-panel PNG | `~30 s` + direct ear/eye review | Metrics automated; final sign-off human/agent |
+| **Stage 0: Prep** | `prepare_song_track`: `prep_mode="passthrough"` default → `soxr` 32 kHz → global active-RMS gain → `39+51m` phrase slices (`roformer_vocal` opt-in only) | `song_plan.json`, `full_{mix,voc}_32k.wav`, `windows/wXX/target_{mix,voc}_32k.wav` (mirrored to `$H3_INPUT_DIR`) | `32 kHz` PCM16 WAV, `rem800 == 0` | `~5 s` (`passthrough`) | **CLI** (`--stage prepare --prep-mode passthrough`) |
+| **Stage 0.5: Prompts** | `bench/relay_db/prompts.py`: silence-bridge scan, `[Shot 1]`/`[Shot 2]` solo splits, Pass-2-only `<d>` lyrics (`include_video_lyrics=False` default) | `prompts_song.json` (`validate_cover_prompt` checked) | JSON (`{pass1, pass2, pass3}` per window) | `< 1 s` | **CLI** (`h3_relay.py compile-prompts`) |
+| **Pass 1 (`A → V`)** | `build_pass1_kinematic_video_graph` (Pure Base-28): `full_mix` / `target_mix` → `MiniMaxH3FreezeAudio` / `FreezeAudioWindow` | `windows/wXX/pass1_video.latent` (`21 MB`), `pass1_kinematic.mp4` (`~3.7 MB`) | Lossless `.latent` + H.264 preview | `~459 s` (`243f` single window, unchained Base-28) | **CLI** (`--stage pass1 --context-frames 0`) |
+| **Pass 2 (`V + 2A → A`)** | `build_pass2_ref_audio_2_cover_graph` (Pure Base-28 uncached) + `stitch_pass2_audio` + `evaluate_cover_audio_qa`: `split=38`, `melody_gain_early=1.6`, `melody_end_percent=0.40`, `clip_guard` | `windows/wXX/pass2_audio.latent`, `pass2_cover_audio.flac`, **`pass2_cover_full.flac`**, `pass2_stitch_report.json` | `32 kHz` 24-bit FLAC, `rem800 == 0` | `~435–447 s` (`243f` Base-28 uncached; multi-window passthrough pending) | **CLI** (`--stage pass2`) |
+| **Pass 3 (`A → V`)** | `build_pass3_final_video_graph` (Pure Base-28) + `stitch_pass3_video`: `MiniMaxH3FreezeAudio` + `VHS_VideoCombine` (`bt709`) | `windows/wXX/pass3_video.latent`, `pass3_final_video.mp4`, **`pass3_final_full.mp4`** | `1024x768`, `24 fps` BT.709 H.264 + `256k` AAC | `~452–486 s` Pure Base-28 (single-window verified) | **CLI** (`--stage pass3`) |
+| **Stage 4: QA / Audit** | `POST /free` → `MelBand-RoFormer` on cover master + source mix (audit-only) → [`bench/audio_audit_sheet.py`](../../bench/audio_audit_sheet.py) | `checks/audit_*.json`, `checks/audit_*.png` | JSON + 4-panel PNG | `~15 s` + direct ear/eye review | Metrics automated; final sign-off human/agent |
 
 ### SQLite-Backed DAG CLI (`bench/h3_relay.py` + `bench/relay_db/`)
 
@@ -221,8 +224,8 @@ Nothing inside [`audio_ref_router.py`](../../audio_ref_router.py) or [`bench/h3_
 
 | Status | Domain / Use Case | Mechanism & Evidence |
 | :--- | :--- | :--- |
-| **Proven in Renders** | **Musical covers (single-window `192f` / `243f`)** | Pure Base-28 3-pass relay + `ref_audio_2` (`split_block=38, melody_end_percent=0.48`): `r3_arm1` (`192f`, `voc - mix = -2.08 dB`, `hf_cliff = 9.3 kHz`) & `243f` (`10.125 s`, `voc - mix = -2.81 dB`, `hf_cliff = 7.7 kHz`, `L/R = 0.696 / 0.669`, owner + peer ear/eye verified on full mix, isolated vocal stem, and Pass-3 video). |
-| **Proven in Renders** | **Multi-window chained audio-video (`W0 → W1`, `18.625 s`)** | `MiniMaxH3AudioRefineMask(previous_audio, context_audio_steps=65)` + `--mode song`: `overlap_corr = 1.0000`, `hf_cliff = 8.5 kHz`, zero audible/visual seam jump across `0:08.5–0:10.5`. |
+| **Proven in Renders** | **Musical covers (single-window `192f` / `243f`)** | Pure Base-28 3-pass relay + `ref_audio_2` (`split_block=38`): `r3_arm1` (`192f`, `voc - mix = -2.08 dB`, `hf_cliff = 9.3 kHz`), `243f` vocal-stem control (`d1_3k = +6.85 dB`, `hf_cliff = 7.7 kHz`), and `243f` `passthrough` (`melody_gain_early=1.6, melody_end_percent=0.40`: `d1_3k = +6.31 dB`, `ch_lift = +0.028`, `cpp_db_med = 1.188 dB`, `0` clipped samples, Pass-1 lip-sync without `<d>`, unseparated `<Audio 2>` retains some kick/backbeat bleed). |
+| **Retracted / Pending** | **Multi-window full-song audio-video covers** | Earlier `16`/`20`-window `FrozenVideoCache(fp8)` + Pika-6 chained claims are retracted ([`2026-11-28_kinematic_av_and_ref_audio_2_cover.md`](../../bench/results/2026-11-28_kinematic_av_and_ref_audio_2_cover.md#L94-L118)). Unchained `passthrough` (`context_frames=0`, Pure Base-28) single-window Pass 1 + Pass 2 verified; `2+` window passthrough stitching + Pass 3 remain pending. |
 | **Proven in Renders** | **Non-human visual trajectory reinterpretation (`124f`)** | `2026-11-12` 6-step Pika `MiniMaxH3AppendSpriteTrajectory` + `MiniMaxH3ReleaseReferences(video_end_percent=0.33)` (`b = 0.5000`): turned a rigid 2D tortoise cutout into natural 3D backward leg strides (`-378..-434 px`) and timed jump apex (`f51`). |
 | **Untested (Zero-Code)** | **Physical / material foley & impact world transfer** | Dry tap/impact rhythm track (`<Audio 2>`) driving Pass-1 physical collisions and Pass-2 material acoustics (`<Audio 1>` + `<Picture 1..N>`), locked in Pass 3. |
 | **Untested (Zero-Code)** | **Rough acoustic sketch / humming → full arrangement** | Unshifted `0.0 st` phone hum or sparse scratch demo (`<Audio 2>`) reinterpreted into a full live band or orchestral scene (`<Audio 1>` + `<Picture 1..N>`). |

@@ -139,6 +139,35 @@ def check_seam_guardrail(
             problems.append(
                 f"seam w{r['from_window']:02d}->w{r['to_window']:02d} rem800={r['rem800']} != 0"
             )
+
+    # Real-waveform QA when rendered FLAC/WAV outputs exist on disk (catching RMS decay, phase collapse, 1-3k spikes).
+    out_row = con.execute(
+        "SELECT location_id FROM run_output WHERE run_id = ? AND role = 'master_audio'",
+        (int(st["id"]),),
+    ).fetchone()
+    if out_row is not None:
+        master_p = db.resolve_location(con, int(out_row["location_id"]))
+        if master_p.is_file() and master_p.stat().st_size >= 4:
+            with master_p.open("rb") as f:
+                hdr = f.read(4)
+            if hdr in (b"fLaC", b"RIFF"):
+                win_rows = con.execute(
+                    "SELECT location_id FROM run_input WHERE run_id = ? AND role = 'window_audio' ORDER BY ord",
+                    (int(st["id"]),),
+                ).fetchall()
+                win_flacs = [db.resolve_location(con, int(wr["location_id"])) for wr in win_rows]
+                perf_a1 = con.execute(
+                    "SELECT pr.location_id FROM project p JOIN performer_ref pr ON pr.performer_id = p.performer_id "
+                    "WHERE p.id = ? AND pr.role = 'ref_audio_1' ORDER BY pr.ord LIMIT 1",
+                    (int(project_id),),
+                ).fetchone()
+                ref1_p = db.resolve_location(con, int(perf_a1["location_id"])) if perf_a1 is not None else None
+                if win_flacs and all(p.is_file() for p in win_flacs):
+                    _, _, qa_probs = kc.evaluate_cover_audio_qa(
+                        win_flacs, master_p, ref_audio_1_wav=ref1_p
+                    )
+                    problems.extend(qa_probs)
+
     return len(problems) == 0, problems
 
 
@@ -290,12 +319,16 @@ def _build_stage_graph(
     proj_rel = str(project["output_relpath"])
     ref_images = [db.comfy_ref(con, lid) for lid in inputs_by_role["picture"]]
     wi = int(window_row["window_idx"])
+    track_ctx = int(track["context_frames"])
+    is_chained = track_ctx > 0
 
     if stage == "pass1":
-        prev_ids = inputs_by_role.get("prev_video_latent", [])
+        prev_ids = inputs_by_role.get("prev_video_latent", []) if is_chained else []
+        p1_audio_id = inputs_by_role["full_mix"][0] if is_chained else inputs_by_role["window_mix"][0]
+        p1_start_s = float(window_row["start_s"]) if is_chained else 0.0
         return kc.build_pass1_kinematic_video_graph(
             ref_images=ref_images,
-            freeze_audio_rel=db.comfy_ref(con, inputs_by_role["full_voc"][0]),
+            freeze_audio_rel=db.comfy_ref(con, p1_audio_id),
             prompt=prompt_body,
             filename_prefix=f"{proj_rel}/raw/{run_tag}_w{wi:02d}_pass1",
             width=int(project["width"]),
@@ -303,23 +336,31 @@ def _build_stage_graph(
             length=int(track["window_frames"]),
             steps=int(project["steps"]),
             seed=int(seed),
-            start_seconds=float(window_row["start_s"]),
-            context_frames=int(track["context_frames"]),
+            start_seconds=p1_start_s,
+            context_frames=track_ctx,
             previous_video_latent_rel=db.comfy_ref(con, prev_ids[0]) if prev_ids else None,
             save_video_latent_prefix=f"{proj_rel}/raw/{run_tag}_w{wi:02d}_pass1_video",
-            encode_full_track=True,
+            encode_full_track=is_chained,
             use_pika=(backend == "pika6"),
         )
 
     if stage == "pass2":
         use_fvc, prec = _pass2_backend_flags(backend)
         ref2_ids = inputs_by_role.get("ref_audio_2", [])
-        prev_ids = inputs_by_role.get("prev_audio_latent", [])
+        prev_ids = inputs_by_role.get("prev_audio_latent", []) if is_chained else []
         use_router = len(ref2_ids) > 0
+        ref2_rel: str | None = None
+        if use_router:
+            ref2_rel = db.comfy_ref(con, ref2_ids[0])
+            if is_chained and int(window_row["new_start_frame"]) > int(window_row["start_frame"]):
+                open_cand = db.resolve_location(con, ref2_ids[0]).parent / "target_voc_open_32k.wav"
+                if open_cand.is_file():
+                    rname, rrel = db.normalize_to_root(open_cand, ("share_output", "share_input"))
+                    ref2_rel = f"{rrel} [output]" if rname == "share_output" else rrel
         return kc.build_pass2_ref_audio_2_cover_graph(
             ref_images=ref_images,
             ref_audio_1=db.comfy_ref(con, inputs_by_role["ref_audio_1"][0]),
-            ref_audio_2=db.comfy_ref(con, ref2_ids[0]) if use_router else None,
+            ref_audio_2=ref2_rel,
             frozen_video_rel=None,
             frozen_video_latent_rel=db.comfy_ref(con, inputs_by_role["frozen_video_latent"][0]),
             prompt=prompt_body,
@@ -338,7 +379,7 @@ def _build_stage_graph(
             melody_end_percent=float(project["melody_end_percent"]),
             melody_clean_level=float(project["melody_clean_level"]),
             previous_audio_latent_rel=db.comfy_ref(con, prev_ids[0]) if prev_ids else None,
-            context_audio_steps=int(track["context_audio_steps"]),
+            context_audio_steps=int(track["context_audio_steps"]) if (is_chained and wi > 0) else 0,
             save_audio_latent_prefix=f"{proj_rel}/raw/{run_tag}_w{wi:02d}_pass2_audio",
             use_frozen_video_cache=use_fvc,
             cache_precision=prec,
@@ -346,10 +387,22 @@ def _build_stage_graph(
         )
 
     if stage == "pass3":
-        prev_ids = inputs_by_role.get("prev_video_latent", [])
+        prev_ids = inputs_by_role.get("prev_video_latent", []) if is_chained else []
+        if is_chained:
+            win0_sf = int(
+                con.execute(
+                    "SELECT COALESCE(MIN(start_frame), 0) FROM track_window WHERE track_id = ?",
+                    (int(track["id"]),),
+                ).fetchone()[0]
+            )
+            p3_audio_id = inputs_by_role["master_audio"][0]
+            p3_start_s = round((int(window_row["start_frame"]) - win0_sf) / kc.VIDEO_FPS, 4)
+        else:
+            p3_audio_id = inputs_by_role["window_audio"][0]
+            p3_start_s = 0.0
         return kc.build_pass3_final_video_graph(
             ref_images=ref_images,
-            pass2_audio_rel=db.comfy_ref(con, inputs_by_role["master_audio"][0]),
+            pass2_audio_rel=db.comfy_ref(con, p3_audio_id),
             prompt=prompt_body,
             filename_prefix=f"{proj_rel}/raw/{run_tag}_w{wi:02d}_pass3",
             width=int(project["width"]),
@@ -357,11 +410,11 @@ def _build_stage_graph(
             length=int(track["window_frames"]),
             steps=int(project["steps"]),
             seed=int(seed),
-            start_seconds=float(window_row["start_s"]),
-            context_frames=int(track["context_frames"]),
+            start_seconds=p3_start_s,
+            context_frames=track_ctx,
             previous_video_latent_rel=db.comfy_ref(con, prev_ids[0]) if prev_ids else None,
             save_video_latent_prefix=f"{proj_rel}/raw/{run_tag}_w{wi:02d}_pass3_video",
-            encode_full_track=True,
+            encode_full_track=is_chained,
             use_pika=(backend == "pika6"),
         )
 
@@ -598,27 +651,38 @@ def execute_project(
                     cmd += ["--target-b-ref", str(ref_b)]
                 outputs = [("audit_json", 0, rel_json), ("audit_png", 0, rel_png)]
 
-                if str(track["prep_mode"]) == "roformer_vocal":
-                    import torch
-                    from scipy.io import wavfile
-                    import h3_stem_sep as stem_sep
+                import torch
+                from scipy.io import wavfile
+                import h3_stem_sep as stem_sep
 
-                    rel_voc = f"{proj_rel}/runs/{run_tag}_audit_voc_44k.wav"
-                    tmp_44 = runs_dir / f"{run_tag}_tmp_44k.wav"
+                rel_voc = f"{proj_rel}/runs/{run_tag}_audit_voc_44k.wav"
+                roformer_dev = "cuda" if torch.cuda.is_available() else "cpu"
+
+                def _sep_to_wav(src_audio: Path, dst_wav: Path, tag: str) -> None:
+                    tmp_44 = runs_dir / f"{run_tag}_{tag}_tmp_44k.wav"
                     try:
                         subprocess.check_call([
-                            "ffmpeg", "-y", "-v", "error", "-i", str(master_a),
+                            "ffmpeg", "-y", "-v", "error", "-i", str(src_audio),
                             "-ac", "2", "-ar", "44100", "-c:a", "pcm_f32le", str(tmp_44),
                         ])
                         _, w44 = wavfile.read(str(tmp_44))
-                        roformer_dev = "cuda" if torch.cuda.is_available() else "cpu"
-                        voc_44, _ = stem_sep.separate_vocals_roformer(torch.from_numpy(w44.astype("float32").T), device=roformer_dev)
-                        wavfile.write(str(out_root / rel_voc), 44100, voc_44.cpu().numpy().T.astype("float32"))
+                        voc_44, _ = stem_sep.separate_vocals_roformer(
+                            torch.from_numpy(w44.astype("float32").T), device=roformer_dev,
+                        )
+                        wavfile.write(str(dst_wav), 44100, voc_44.cpu().numpy().T.astype("float32"))
                     finally:
                         if tmp_44.exists():
                             tmp_44.unlink()
-                    cmd += ["--arm-vocals", f"cover={out_root / rel_voc}"]
-                    outputs.append(("audit_vocal", 0, rel_voc))
+
+                _sep_to_wav(master_a, out_root / rel_voc, "cover")
+                cmd += ["--arm-vocals", f"cover={out_root / rel_voc}"]
+                outputs.append(("audit_vocal", 0, rel_voc))
+                if str(track["prep_mode"]) != "roformer_vocal":
+                    rel_tgt_voc = f"{proj_rel}/runs/{run_tag}_audit_target_voc_44k.wav"
+                    _sep_to_wav(full_mix, out_root / rel_tgt_voc, "target")
+                    idx_tv = cmd.index("--target-vocal-ref")
+                    cmd[idx_tv + 1] = str(out_root / rel_tgt_voc)
+                    outputs.append(("audit_target_vocal", 0, rel_tgt_voc))
 
                 subprocess.check_call(cmd)
                 elapsed = time.time() - t0
