@@ -7916,6 +7916,86 @@ def _check_nov15_steer_prose_and_ph3_family() -> list[str]:
             if "preserved" not in str(sc_res.get("erasure_note", "")):
                 errs.append(f"sculpt unexpected erasure_note: {sc_res.get('erasure_note')!r}")
 
+            # Cross-family `sculpt(..., family='h3_image')` transports `fl2va` step `post_refiner` + `erasure.vr`
+            # into `h3_image` space via `J_ref_h3_image @ J_wiener` + QR (never stamping raw `fl2va` `erasure.vr`),
+            # and strips foreign `erasure.vr` cleanly when `j_lens` bundle is unavailable.
+            if cv_nodes._j_lens.bundle_available():
+                sc_img_res = _sculpt_mod._compose_and_save_sculpted_vector(
+                    [{"vector": str(er_path), "mode": "add_norm_matched_erasure", "strength": 1.0}],
+                    name="sculpted_xf_h3img",
+                    family="h3_image",
+                    out_dir=sculpt_dir,
+                )
+                sc_img_t, sc_img_m = cv.load_vector(sc_img_res["path"])
+                if sc_img_m.get("family") != "h3_image":
+                    errs.append(f"sculpt(family='h3_image') saved wrong family: {sc_img_m.get('family')!r}")
+                if "erasure.vr" not in sc_img_t or "erasure.mu_d" not in sc_img_t:
+                    errs.append(f"sculpt(family='h3_image') dropped transported erasure.* despite live j_lens: {sorted(sc_img_t.keys())}")
+                else:
+                    vr_sc64 = sc_img_t["erasure.vr"].to(dtype=torch.float64)
+                    g_sc_err = float(
+                        torch.linalg.matrix_norm(
+                            vr_sc64 @ vr_sc64.T - torch.eye(vr_sc64.shape[0], dtype=torch.float64), ord="fro"
+                        ).item()
+                    )
+                    if g_sc_err >= 1e-4:
+                        errs.append(f"sculpt(family='h3_image') erasure.vr not orthonormal: {g_sc_err:.3e}")
+                    if torch.allclose(sc_img_t["erasure.vr"], er_vr, atol=1e-3):
+                        errs.append("sculpt(family='h3_image') saved raw untransported fl2va erasure.vr instead of QR-transported basis")
+                    if torch.allclose(
+                        torch.nn.functional.normalize(sc_img_t["vector.post_refiner"], dim=0),
+                        torch.nn.functional.normalize(er_v1d, dim=0),
+                        atol=1e-3,
+                    ):
+                        errs.append("sculpt(family='h3_image') saved raw untransported fl2va vector.post_refiner")
+            orig_ba_sc = _sculpt_mod.j_lens.bundle_available
+            _sculpt_mod.j_lens.bundle_available = lambda *a, **kw: False  # type: ignore[assignment]
+            try:
+                sc_fb_res = _sculpt_mod._compose_and_save_sculpted_vector(
+                    [{"vector": str(er_path), "mode": "add_norm_matched_erasure", "strength": 1.0}],
+                    name="sculpted_xf_h3img_nobundle",
+                    family="h3_image",
+                    out_dir=sculpt_dir,
+                )
+                sc_fb_t, _ = cv.load_vector(sc_fb_res["path"])
+                if "erasure.vr" in sc_fb_t:
+                    errs.append("sculpt(family='h3_image') fallback without j_lens leaked foreign fl2va erasure.vr")
+            finally:
+                _sculpt_mod.j_lens.bundle_available = orig_ba_sc  # type: ignore[assignment]
+
+            # `bench/control_vectors.py talisman --dry-run` (0 GB VRAM CPU self-test + target resolution)
+            from bench.control_vector import cli as _cv_cli_mod
+            tal_json_vec = st_tmp / "talisman_dry_vec.json"
+            rc_tal_vec = _cv_cli_mod.main(
+                ["talisman", str(er_path), "--dry-run", "--size", "512", "--json-out", str(tal_json_vec)]
+            )
+            if rc_tal_vec != 0 or not tal_json_vec.is_file():
+                errs.append(f"talisman --dry-run on vector file failed: rc={rc_tal_vec}")
+            else:
+                import json as _tal_j
+                tal_rep = _tal_j.loads(tal_json_vec.read_text(encoding="utf-8"))
+                if not tal_rep.get("cpu_self_test", {}).get("fourier_grad_ok") or not tal_rep.get("targets"):
+                    errs.append(f"talisman --dry-run unexpected report: {tal_rep!r}")
+            if cv_nodes._j_lens.bundle_available():
+                tal_json_w = st_tmp / "talisman_dry_words.json"
+                rc_tal_w = _cv_cli_mod.main(
+                    [
+                        "talisman",
+                        "--words",
+                        "noir, monochrome",
+                        "--against-words",
+                        "@replace_digital",
+                        "--dry-run",
+                        "--json-out",
+                        str(tal_json_w),
+                    ]
+                )
+                if rc_tal_w != 0 or not tal_json_w.is_file():
+                    errs.append(f"talisman --dry-run --words failed: rc={rc_tal_w}")
+            rc_tal_bad = _cv_cli_mod.main(["talisman", str(er_path), "--dry-run", "--size", "100"])
+            if rc_tal_bad != 2:
+                errs.append(f"talisman non-32-grid --size=100 expected exit code 2, got {rc_tal_bad}")
+
             # STACK_SHIFT_WARN_NORM warning fires on stacked add_norm_matched_erasure
             import logging
             warn_recs: list[str] = []

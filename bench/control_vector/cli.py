@@ -89,6 +89,7 @@ from .j_lens_builder import cmd_build_j_lens
 from .llm_pairs import DEFAULT_LLM_MAX_TOKENS, SUPPORTED_LLM_PROVIDERS, cmd_generate_pairs
 from .make_cmds import cmd_from_md, cmd_make, cmd_make_media
 from .sculpt import cmd_sculpt
+from .talisman import cmd_talisman
 
 CLI_DESCRIPTION = """Build, inspect, meter, and grade MiniMax H3 control vectors."""
 
@@ -846,6 +847,36 @@ def build_parser() -> argparse.ArgumentParser:
         help="Required families to check (default: fl2va); during --rebuild-stale, omitting --families preserves all existing on-disk siblings",
     )
 
+    ptal = sub.add_parser(
+        "talisman",
+        help="Synthesize 512x512 Qwen3-VL-32B vision-tower feature-map ('talisman') PNGs from control vectors or --words (~2.4 GB VRAM, or 0 GB --dry-run)",
+    )
+    ptal.add_argument(
+        "vectors",
+        nargs="*",
+        help="Control vector stem(s) or .safetensors path(s) to invert through sdclip.visual",
+    )
+    ptal.add_argument("--words", default="", help="Synthesize directly from J-Lens positive words instead of a saved vector")
+    ptal.add_argument("--against-words", dest="against_words", default="", help="Optional negative/baseline words or @preset when using --words")
+    ptal.add_argument("--hold-words", dest="hold_words", default="", help="Optional hold words when using --words")
+    ptal.add_argument("--hold-alpha", dest="hold_alpha", type=float, default=1.0, help="Hold projection weight in [0.0, 2.0] (default: 1.0)")
+    ptal.add_argument("--name", default="", help="Optional output slug override when synthesizing a single target")
+    ptal.add_argument("--family", default="fl2va", choices=("fl2va", "ref2va", "h3_image"), help="Target family for J-Lens / vector lookup (default: fl2va)")
+    ptal.add_argument("--target-mode", dest="target_mode", default="blend", choices=("blend", "wiener", "encoder"), help="5120-D target blend: 'blend' (0.5*encoder + 0.5*J_wiener@mu_d), 'wiener', or 'encoder'")
+    ptal.add_argument("--mode", default="smooth", choices=("smooth", "rawpx", "both"), help="Parameterization: 'smooth' (Row-2 1/f^alpha Fourier + Lucid RGB + jitter), 'rawpx' (Row-1 pixels), or 'both'")
+    ptal.add_argument("--size", type=int, default=512, help="Square output resolution (multiple of 32 >= 64; default: 512)")
+    ptal.add_argument("--steps", type=int, default=120, help="Adam optimization steps (default: 120)")
+    ptal.add_argument("--lr", type=float, default=0.05, help="Adam learning rate (default: 0.05)")
+    ptal.add_argument("--alpha", type=float, default=1.1, help="2D Fourier power-law decay exponent (default: 1.1)")
+    ptal.add_argument("--deepstack-weight", dest="deepstack_weight", type=float, default=0.5, help="Weight on summed DeepStack [8,16,24] cosine term (default: 0.5)")
+    ptal.add_argument("--save-scrambled", dest="save_scrambled", action="store_true", help="Also write a 2D-FFT phase-scrambled, histogram-matched control PNG")
+    ptal.add_argument("--out-dir", dest="out_dir", default=None, help="Output directory for PNGs (default: $H3_OUTPUT_DIR/talismans)")
+    ptal.add_argument("--json-out", dest="json_out", default=None, help="Optional path to write synthesis or --dry-run JSON report")
+    ptal.add_argument("--encoder", default=None, help="Optional Qwen3-VL-32B text encoder checkpoint filename override")
+    ptal.add_argument("--seed", type=int, default=20261201, help="Random seed (default: 20261201)")
+    ptal.add_argument("--dry-run", dest="dry_run", action="store_true", help="Run 0 GB VRAM CPU target resolution and Fourier/RoPE self-test without touching CUDA")
+    ptal.add_argument("--allow-shared-gpu", dest="allow_shared_gpu", action="store_true", help="Skip non-ComfyUI peer GPU process guard")
+
     return p
 
 
@@ -875,6 +906,8 @@ def dispatch(args: argparse.Namespace) -> int:
         return cmd_inspect(args)
     if args.cmd == "grade":
         return cmd_grade(args)
+    if args.cmd == "talisman":
+        return cmd_talisman(args)
     raise ValueError(f"no handler for subcommand {args.cmd!r}")
 
 

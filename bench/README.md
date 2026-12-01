@@ -678,6 +678,7 @@ Arm manifests and the like; a manifest's line is its own `what`.
 | [`run_phase3_steering_experiments.py`](control_vector/run_phase3_steering_experiments.py) | Phase 3 Steering & Elicitation Experiments (GPU Window 1). |
 | [`run_phase4_stacked_and_stream_probes.py`](control_vector/run_phase4_stacked_and_stream_probes.py) | Phase 4 Clamped Stacking, Inverted Block-Band, 1x Q_aud Split, & H3-Image Parity Probes. |
 | [`sculpt.py`](control_vector/sculpt.py) | CPU vector sculpting (`sculpt` / `--invert`) and contextual prompt receptor metering. |
+| [`talisman.py`](control_vector/talisman.py) | Synthesize `Qwen3-VL-32B` vision-tower feature-map ("talisman") PNGs from H3 control vectors or J-Lens words. |
 | [`verify_stage2_unified_steer_hooks.py`](control_vector/verify_stage2_unified_steer_hooks.py) | Stage 2 GPU Verification Suite: Compiler-Safe Unified Attention Hooks & Stage 1 Production Check. |
 
 ### fixtures

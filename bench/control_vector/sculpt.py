@@ -138,7 +138,16 @@ def _compose_and_save_sculpted_vector(
         ]
     ] = []
     for st in resolved_steps:
-        st_tensors, _ = cv.load_vector(st["vector"])
+        st_tensors, st_meta = cv.load_vector(st["vector"])
+        st_fam = str(st_meta.get("family", "")).strip()
+        allow_direct_erasure = not (
+            j_lens._canonical_synth_family(family) == "h3_image"
+            and st_fam not in ("", "h3_image")
+            and "erasure.mu_a" not in st_tensors
+        ) and "erasure.mu_a" not in st_tensors
+        er_mu_fb = st_tensors.get("erasure.mu_d") if allow_direct_erasure else None
+        er_vr_fb = st_tensors.get("erasure.vr") if allow_direct_erasure else None
+        er_dg_fb = st_tensors.get("erasure.diag") if allow_direct_erasure else None
         v_pr = st_tensors["vector.post_refiner"].detach().to(device="cpu", dtype=torch.float32).flatten()
         m_st = st["mode"]
         s_st = float(st["strength"])
@@ -146,15 +155,11 @@ def _compose_and_save_sculpted_vector(
         vn = float(torch.linalg.vector_norm(v64).item())
         if m_st == "add":
             add_vecs.append((s_st * v64).to(dtype=torch.float32))
-            erasure_entries.append(
-                (v_pr, s_st, m_st, st_tensors.get("erasure.mu_d"), st_tensors.get("erasure.vr"), st_tensors.get("erasure.diag"))
-            )
+            erasure_entries.append((v_pr, s_st, m_st, er_mu_fb, er_vr_fb, er_dg_fb))
         elif cv.is_norm_matched_mode(m_st):
             scale_f = (j_lens.NORM_MATCHED_TARGET / vn) if vn > 1e-12 else 0.0
             add_vecs.append((s_st * scale_f * v64).to(dtype=torch.float32))
-            erasure_entries.append(
-                (v_pr, s_st, m_st, st_tensors.get("erasure.mu_d"), st_tensors.get("erasure.vr"), st_tensors.get("erasure.diag"))
-            )
+            erasure_entries.append((v_pr, s_st, m_st, er_mu_fb, er_vr_fb, er_dg_fb))
         elif m_st == "hold":
             hold_vecs.append((v_pr, s_st))
         else:

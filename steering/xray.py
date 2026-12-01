@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 import hashlib
 import json
 import logging
+import math
 import os
 import re
 import sys
@@ -416,6 +417,129 @@ def _select_j_wiener(bundle: Mapping[str, Any], family: str) -> torch.Tensor:
     if canon == "ref2va":
         return bundle["J_wiener_ref2va"]
     return bundle["J_wiener_fl2va"]
+
+
+def select_source_j_wiener_key(
+    bundle: Mapping[str, Any],
+    vec_family: str,
+    metadata: Mapping[str, Any] | None = None,
+) -> str | None:
+    """Return the exact `J_wiener_*` key for a `fl2va` or `ref2va` vector, or `None` (`fasth3` / missing)."""
+    if vec_family not in ("fl2va", "ref2va"):
+        return None
+    recipe = metadata.get("recipe") if isinstance(metadata, Mapping) else None
+    vec_loras = recipe.get("loras") if isinstance(recipe, Mapping) else None
+    if vec_family == "ref2va":
+        jw_key = "J_wiener_ref2va"
+    elif isinstance(vec_loras, list) and len(vec_loras) == 0 and "J_wiener_fl2va_base" in bundle:
+        jw_key = "J_wiener_fl2va_base"
+    else:
+        jw_key = "J_wiener_fl2va"
+    return jw_key if jw_key in bundle else None
+
+
+def project_step_vector_to_h3_image(
+    vec_pr: torch.Tensor,
+    *,
+    v_enc: torch.Tensor | None,
+    metadata: Mapping[str, Any] | None,
+    vec_family: str,
+    bundle: Mapping[str, Any],
+) -> torch.Tensor:
+    """Project a cross-family `fl2va`/`ref2va`/`fasth3` 1D step vector into `h3_image` `5376`-D space."""
+    if vec_family not in ("fl2va", "ref2va", "fasth3") or "J_ref_h3_image" not in bundle:
+        return vec_pr
+    j_ref64 = bundle["J_ref_h3_image"].detach().to(device="cpu", dtype=torch.float64)
+    if v_enc is not None:
+        ve64 = v_enc.detach().to(device="cpu", dtype=torch.float64).flatten()
+        ve_nrm = float(torch.linalg.vector_norm(ve64).item())
+        if ve_nrm > 1e-12 and ve64.numel() == j_ref64.shape[1]:
+            pts = metadata.get("points") if isinstance(metadata, Mapping) else None
+            pts_enc = pts.get("encoder") if isinstance(pts, Mapping) else None
+            enc_raw_norm = (
+                float(pts_enc["raw_norm"])
+                if isinstance(pts_enc, Mapping) and float(pts_enc.get("raw_norm", 0.0) or 0.0) > 1e-9
+                else float(NORM_MATCHED_TARGET)
+            )
+            return (j_ref64 @ ((ve64 / ve_nrm) * enc_raw_norm)).to(dtype=torch.float32).contiguous()
+    jw_key = select_source_j_wiener_key(bundle, vec_family, metadata)
+    if jw_key is not None:
+        v_src64 = vec_pr.detach().to(device="cpu", dtype=torch.float64).flatten()
+        src_nrm = float(torch.linalg.vector_norm(v_src64).item())
+        j_win64 = bundle[jw_key].detach().to(device="cpu", dtype=torch.float64)
+        if src_nrm > 1e-12 and v_src64.numel() == j_win64.shape[1]:
+            mapped64 = j_ref64 @ (j_win64 @ v_src64)
+            map_nrm = float(torch.linalg.vector_norm(mapped64).item())
+            if math.isfinite(map_nrm) and map_nrm > 1e-12:
+                return (mapped64 * (src_nrm / map_nrm)).to(dtype=torch.float32).contiguous()
+    return vec_pr
+
+
+def transport_erasure_to_h3_image(
+    tensors: Mapping[str, torch.Tensor],
+    metadata: Mapping[str, Any] | None,
+    *,
+    vec_family: str,
+    target_norm: float = NORM_MATCHED_TARGET,
+    bundle: Mapping[str, Any] | None = None,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor | None, str] | None:
+    """Transport prompt-centered `fl2va`/`ref2va` post-refiner `(erasure.vr, erasure.diag[, erasure.mu_d])`
+    into `h3_image` `5376`-D space via `J_ref_h3_image @ J_wiener_<src>` + sign-preserving reduced QR.
+
+    Returns `(vr_img, diag_img, mu_d_img, jw_key)` or `None` when the vector is `fasth3` (partial-refiner
+    LoRA with no `J_wiener_fasth3`), carries affine `vision_tokens` `erasure.mu_a`, or lacks `j_lens_h3`.
+    """
+    if "erasure.mu_a" in tensors:
+        return None
+    if "erasure.vr" not in tensors or "erasure.diag" not in tensors:
+        return None
+    if bundle is None:
+        if not bundle_available():
+            return None
+        b = load_j_lens_bundle()
+    else:
+        b = bundle
+    if "J_ref_h3_image" not in b:
+        return None
+    jw_key = select_source_j_wiener_key(b, vec_family, metadata)
+    if jw_key is None:
+        return None
+
+    vr_src64 = tensors["erasure.vr"].detach().to(device="cpu", dtype=torch.float64)
+    diag_src64 = tensors["erasure.diag"].detach().to(device="cpu", dtype=torch.float64).flatten().clamp(0.0, 1.0)
+    if vr_src64.ndim != 2 or vr_src64.shape[1] != POST_REFINER_DIM:
+        return None
+    r_use = min(int(vr_src64.shape[0]), int(diag_src64.numel()))
+    if r_use < 1:
+        return None
+
+    j_ref64 = b["J_ref_h3_image"].detach().to(device="cpu", dtype=torch.float64)
+    j_win64 = b[jw_key].detach().to(device="cpu", dtype=torch.float64)
+    # Associative two-step projection `(V_r @ J_wiener^T) @ J_ref^T` avoids a 5376x5376 matrix build.
+    vr_mapped64 = (vr_src64[:r_use] @ j_win64.T) @ j_ref64.T
+    q_mat, r_mat = torch.linalg.qr(vr_mapped64.T, mode="reduced")
+    r_diag = torch.diagonal(r_mat)
+    keep = torch.abs(r_diag) > 1e-7
+    if not bool(keep.any()):
+        return None
+    signs = torch.where(r_diag[keep] < 0.0, -1.0, 1.0)
+    vr_img32 = (q_mat[:, keep] * signs.unsqueeze(0)).T.to(dtype=torch.float32).contiguous()
+    diag_img32 = diag_src64[:r_use][keep].to(dtype=torch.float32).contiguous()
+
+    mu_img32: torch.Tensor | None = None
+    if "erasure.mu_d" in tensors:
+        mu_src64 = tensors["erasure.mu_d"].detach().to(device="cpu", dtype=torch.float64).flatten()
+        if mu_src64.numel() == j_win64.shape[1]:
+            mu_mapped64 = j_ref64 @ (j_win64 @ mu_src64)
+            mu_nrm = float(torch.linalg.vector_norm(mu_mapped64).item())
+            if math.isfinite(mu_nrm) and mu_nrm > 1e-12:
+                eff_target = (
+                    float(target_norm)
+                    if (math.isfinite(float(target_norm)) and float(target_norm) > 1e-9)
+                    else float(NORM_MATCHED_TARGET)
+                )
+                mu_img32 = (mu_mapped64 * (eff_target / mu_nrm)).to(dtype=torch.float32).contiguous()
+    return vr_img32, diag_img32, mu_img32, jw_key
 
 
 def orthogonal_hold_basis(holds: torch.Tensor | Sequence[torch.Tensor], dim: int) -> torch.Tensor:
@@ -934,10 +1058,15 @@ def _resolve_vector_path(source: str | os.PathLike, family: str = "fl2va") -> Pa
     raise FileNotFoundError(f"Control vector file not found: {source}")
 
 
-def _load_vector_from_source(source: str | os.PathLike | torch.Tensor, space: str = "post_refiner") -> tuple[torch.Tensor, str, dict[str, Any]]:
+def _load_vector_from_source(
+    source: str | os.PathLike | torch.Tensor,
+    space: str = "post_refiner",
+    *,
+    preferred_family: str = "fl2va",
+) -> tuple[torch.Tensor, str, dict[str, Any]]:
     if isinstance(source, torch.Tensor):
         return source.detach().to(device="cpu", dtype=torch.float32).flatten(), "tensor", {}
-    path = _resolve_vector_path(source)
+    path = _resolve_vector_path(source, family=preferred_family)
     with safe_open(str(path), framework="pt", device="cpu") as f:
         raw_meta = f.metadata() or {}
         meta: dict[str, Any] = {}
@@ -1394,24 +1523,36 @@ def decode_recipe(
         src = item["vector"]
         mode = str(item.get("mode", "add")).strip()
         strength = float(item.get("strength", 1.0))
-        vec, name, meta = _load_vector_from_source(src, space="post_refiner")
-        if explicit_family is None and meta.get("family"):
-            resolved_family = str(meta["family"])
+        vec, name, meta = _load_vector_from_source(src, space="post_refiner", preferred_family=resolved_family)
+        step_family = str(meta.get("family", "")).strip()
+        if explicit_family is None and step_family:
+            resolved_family = step_family
             explicit_family = resolved_family
         family = resolved_family
-        v64 = vec.to(dtype=torch.float64)
-        v_norm = float(torch.linalg.vector_norm(v64).item())
 
         v_enc_step: torch.Tensor | None = None
         if not isinstance(src, torch.Tensor):
             try:
-                v_enc_step, _, _ = _load_vector_from_source(src, space="encoder")
+                v_enc_step, _, _ = _load_vector_from_source(src, space="encoder", preferred_family=resolved_family)
             except Exception:
                 v_enc_step = None
         if v_enc_step is None:
-            w_rec = _select_j_wiener(b, family) @ vec.to(dtype=torch.float32)
+            src_jw = select_source_j_wiener_key(b, step_family, meta) if step_family in ("fl2va", "ref2va") else None
+            j_w_step = b[src_jw] if src_jw is not None else _select_j_wiener(b, step_family or family)
+            w_rec = j_w_step.to(dtype=torch.float32) @ vec.to(dtype=torch.float32)
             if float(torch.linalg.vector_norm(w_rec).item()) > 1e-12:
                 v_enc_step = F.normalize(w_rec, dim=0)
+
+        if _canonical_synth_family(family) == "h3_image" and step_family in ("fl2va", "ref2va", "fasth3"):
+            vec = project_step_vector_to_h3_image(
+                vec,
+                v_enc=v_enc_step,
+                metadata=meta,
+                vec_family=step_family,
+                bundle=b,
+            )
+        v64 = vec.to(dtype=torch.float64)
+        v_norm = float(torch.linalg.vector_norm(v64).item())
 
         step_records.append({"name": name, "mode": mode, "strength": strength})
         if mode == "add":
@@ -1842,24 +1983,53 @@ def save_composed_recipe_vector(
     }
     erasure_entries: list[tuple[torch.Tensor, float, str, torch.Tensor | None, torch.Tensor | None, torch.Tensor | None]] = []
     erasure_holds: list[tuple[torch.Tensor, float]] = []
+    target_is_h3_img = _canonical_synth_family(eff_family) == "h3_image"
     for item in steps:
         src = item["vector"]
         st_mode, st_strength = str(item.get("mode", "add")).strip(), float(item.get("strength", 1.0))
-        v_step, _, _ = _load_vector_from_source(src, space="post_refiner")
+        v_step, _, step_meta = _load_vector_from_source(src, space="post_refiner", preferred_family=eff_family)
+        step_fam = str(step_meta.get("family", "")).strip()
+        f_tensors: dict[str, torch.Tensor] = {}
+        resolved_step_path: Path | None = None
+        if not isinstance(src, torch.Tensor):
+            try:
+                resolved_step_path = _resolve_vector_path(src, family=eff_family)
+            except FileNotFoundError:
+                resolved_step_path = Path(src) if isinstance(src, (str, os.PathLike)) and Path(src).is_file() else None
+        if resolved_step_path is not None and resolved_step_path.is_file():
+            with safe_open(str(resolved_step_path), framework="pt", device="cpu") as f_er:
+                for tk in ("vector.encoder", "erasure.vr", "erasure.diag", "erasure.mu_d", "erasure.mu_a"):
+                    if tk in f_er.keys():
+                        f_tensors[tk] = f_er.get_tensor(tk).to(dtype=torch.float32)
+        if target_is_h3_img and step_fam in ("fl2va", "ref2va", "fasth3"):
+            v_step = project_step_vector_to_h3_image(
+                v_step,
+                v_enc=f_tensors.get("vector.encoder"),
+                metadata=step_meta,
+                vec_family=step_fam,
+                bundle=b,
+            )
         if st_mode == "hold":
             erasure_holds.append((v_step, st_strength))
             continue
         mu_d_t: torch.Tensor | None = None
         vr_t: torch.Tensor | None = None
         diag_t: torch.Tensor | None = None
-        if isinstance(src, (str, os.PathLike)) and Path(src).is_file():
-            with safe_open(str(src), framework="pt", device="cpu") as f_er:
-                f_keys = set(f_er.keys())
-                if "erasure.vr" in f_keys and "erasure.diag" in f_keys:
-                    vr_t = f_er.get_tensor("erasure.vr").to(dtype=torch.float32)
-                    diag_t = f_er.get_tensor("erasure.diag").to(dtype=torch.float32)
-                    if "erasure.mu_d" in f_keys:
-                        mu_d_t = f_er.get_tensor("erasure.mu_d").to(dtype=torch.float32)
+        if target_is_h3_img and step_fam in ("fl2va", "ref2va", "fasth3"):
+            step_nrm = float(torch.linalg.vector_norm(v_step.to(dtype=torch.float64)).item())
+            tr_er = transport_erasure_to_h3_image(
+                f_tensors,
+                step_meta,
+                vec_family=step_fam,
+                target_norm=step_nrm,
+                bundle=b,
+            )
+            if tr_er is not None:
+                vr_t, diag_t, mu_d_t, _ = tr_er
+        elif "erasure.vr" in f_tensors and "erasure.diag" in f_tensors:
+            vr_t = f_tensors["erasure.vr"]
+            diag_t = f_tensors["erasure.diag"]
+            mu_d_t = f_tensors.get("erasure.mu_d")
         erasure_entries.append((v_step, st_strength, st_mode, mu_d_t, vr_t, diag_t))
     if hw_list and float(alpha) > 0.0:
         hw_synth = synthesize_from_words(hw_list, family=_canonical_synth_family(eff_family), bundle=b)
