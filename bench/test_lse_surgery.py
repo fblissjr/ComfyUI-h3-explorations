@@ -1,0 +1,457 @@
+#!/usr/bin/env python3
+"""CPU-only mathematical parity & contract tests for `steering/lse_surgery.py`.
+
+Verifies exact equivalence between our positive-convex LSE engine (`ARTIC_9` and `±log(m)`
+clause volume / temporal ramp / `fl2va` vision-prefix right-alignment) and explicit
+additive-bias SDPA without touching any GPU.
+"""
+
+from __future__ import annotations
+
+import math
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import torch
+
+REPO = Path(__file__).resolve().parent.parent
+COMFY = REPO.parent.parent
+if str(COMFY) not in sys.path:
+    sys.path.insert(0, str(COMFY))
+if str(REPO) not in sys.path:
+    sys.path.insert(1, str(REPO))
+
+import comfy.cli_args
+
+comfy.cli_args.args.cpu = True
+
+from steering.lse_surgery import (
+    DEFAULT_ARTIC_9_HEADS,
+    MiniMaxH3ArticulationRouter,
+    MiniMaxH3ClauseVolume,
+    _build_log_m_curve,
+    apply_clause_volume_block_bhnd,
+    apply_subset_gain_bhnd,
+    apply_vid_to_aud_artic_block_bhnd,
+    attach_clause_volume_knob,
+    attach_vid_to_aud_artic_surgery,
+    heads_to_block_map,
+    locate_clause_token_span,
+)
+
+
+def _ref_biased_sdpa(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, bias: torch.Tensor) -> torch.Tensor:
+    """Explicit additive-bias reference SDPA in q.dtype (float64/float32)."""
+    s = float(q.shape[-1]) ** -0.5
+    scores = torch.matmul(q, k.transpose(-2, -1)) * s + bias
+    probs = torch.softmax(scores, dim=-1)
+    return torch.matmul(probs, v)
+
+
+def test_subset_gain_exact_parity_fp64_and_fp32() -> None:
+    g = torch.Generator().manual_seed(42)
+    b, h, seq, d = 1, 6, 48, 16
+    sub = [3, 7, 8, 19, 41]
+
+    for dtype, tol in [(torch.float64, 1e-12), (torch.float32, 1e-5)]:
+        q = torch.randn((b, h, seq, d), generator=g, dtype=dtype)
+        k = torch.randn((b, h, seq, d), generator=g, dtype=dtype)
+        v = torch.randn((b, h, seq, d), generator=g, dtype=dtype)
+
+        # Scalar m sweep
+        for m in [0.0, 0.25, 1.0, 4.0, 16.0]:
+            lm = float("-inf") if m == 0.0 else math.log(m)
+            got = apply_subset_gain_bhnd(q, k, v, sub, lm, backend="exact")
+            bias = torch.zeros((b, h, seq, seq), dtype=dtype)
+            bias[:, :, :, sub] = lm
+            want = _ref_biased_sdpa(q, k, v, bias)
+            err = float((got - want).abs().max())
+            assert err < tol, f"dtype={dtype} m={m}: err={err} >= {tol}"
+
+        # Per-query + per-head tensor log_m
+        lm_tensor = torch.empty((b, h, seq), dtype=dtype).uniform_(-2.0, 2.8)
+        lm_tensor[:, 0, :10] = float("-inf")
+        got = apply_subset_gain_bhnd(q, k, v, sub, lm_tensor, backend="exact")
+        bias = torch.zeros((b, h, seq, seq), dtype=dtype)
+        bias[:, :, :, sub] = lm_tensor.unsqueeze(-1)
+        want = _ref_biased_sdpa(q, k, v, bias)
+        err = float((got - want).abs().max())
+        assert err < tol, f"dtype={dtype} heterogeneous tensor log_m: err={err} >= {tol}"
+
+
+def test_extreme_saturation_no_cancellation() -> None:
+    """When K_sub holds p_sub > 0.9999999999, m=0 must return exact O_other with zero NaN/cancellation."""
+    g = torch.Generator().manual_seed(7)
+    b, h, seq, d = 1, 4, 32, 16
+    sub = [2, 3]
+    q = torch.randn((b, h, seq, d), generator=g, dtype=torch.float32)
+    k = torch.randn((b, h, seq, d), generator=g, dtype=torch.float32)
+    v = torch.randn((b, h, seq, d), generator=g, dtype=torch.float32)
+
+    # Align K_sub strongly with Q so softmax mass on sub approaches 1.0 (e^25 dominance)
+    q_unit = q / q.norm(dim=-1, keepdim=True).clamp_min(1e-6)
+    k[:, :, sub, :] = q_unit[:, :, :1, :] * 100.0
+    v[:, :, sub, :] = 1e4
+
+    got = apply_subset_gain_bhnd(q, k, v, sub, float("-inf"), backend="exact")
+    assert torch.isfinite(got).all(), "m=0 produced non-finite values under extreme saturation"
+
+    keep = [i for i in range(seq) if i not in sub]
+    want = _ref_biased_sdpa(q, k[:, :, keep, :], v[:, :, keep, :], torch.zeros((b, h, seq, len(keep))))
+    err = float((got - want).abs().max())
+    assert err < 1e-5, f"expected exact O_other parity on m=0 under extreme saturation, got {err}"
+
+    # Verify naive subtraction `(O_all - p_sub * O_sub) / (1 - p_sub)` fails catastrophically on this input!
+    s_scale = float(d) ** -0.5
+    scores_all = torch.matmul(q, k.transpose(-2, -1)) * s_scale
+    probs_all = torch.softmax(scores_all, dim=-1)
+    p_sub = probs_all[:, :, :, sub].sum(dim=-1, keepdim=True)
+    assert float(p_sub.max()) > 0.999999, "test setup must saturate p_sub > 0.999999"
+    o_all = torch.matmul(probs_all, v)
+    o_sub = torch.matmul(torch.softmax(scores_all[:, :, :, sub], dim=-1), v[:, :, sub, :])
+    naive_o_other = (o_all - p_sub * o_sub) / (1.0 - p_sub)
+    assert (not torch.isfinite(naive_o_other).all()) or float((naive_o_other - want).abs().max()) > 1.0, (
+        "naive subtraction should exhibit catastrophic cancellation / NaN at extreme saturation"
+    )
+
+    # Near-zero finite gain m = 1e-6 should also stay finite and match reference (relative error < 1e-5 since v_sub = 1e4)
+    got_tiny = apply_subset_gain_bhnd(q, k, v, sub, math.log(1e-6), backend="exact")
+    bias = torch.zeros((b, h, seq, seq), dtype=torch.float32)
+    bias[:, :, :, sub] = math.log(1e-6)
+    want_tiny = _ref_biased_sdpa(q, k, v, bias)
+    assert torch.isfinite(got_tiny).all()
+    rel_err = float(((got_tiny - want_tiny).abs() / want_tiny.abs().clamp_min(1.0)).max())
+    assert rel_err < 1e-5, f"expected relative err < 1e-5 at m=1e-6 with v=1e4, got {rel_err}"
+
+
+def test_clause_volume_temporal_ramp_and_cross_modal() -> None:
+    g = torch.Generator().manual_seed(101)
+    # Segments: text [0, 12), cond [12, 16), audio [16, 36) (stereo 2x10), video [36, 56) (5x2x2)
+    tx_seg = (0, 12)
+    au_seg = (16, 36)
+    vi_seg = (36, 56)
+    seq = 56
+    video_thw = (5, 2, 2)
+    clause = [2, 3, 4]
+
+    q = torch.randn((1, 4, seq, 16), generator=g, dtype=torch.float64)
+    k = torch.randn((1, 4, seq, 16), generator=g, dtype=torch.float64)
+    v = torch.randn((1, 4, seq, 16), generator=g, dtype=torch.float64)
+
+    # 1. Cross-modal video-only deletion (c6): vid=0.0, aud=1.0 (text remains open for audio)
+    got_c6 = apply_clause_volume_block_bhnd(
+        q, k, v,
+        tx_seg=tx_seg, au_seg=au_seg, vi_seg=vi_seg, video_thw=video_thw,
+        clause_rel_indices=clause, vid_gain=0.0, aud_gain=1.0, backend="exact",
+    )
+    bias_c6 = torch.zeros((1, 4, seq, seq), dtype=torch.float64)
+    bias_c6[:, :, vi_seg[0]:vi_seg[1], clause] = float("-inf")
+    want_c6 = _ref_biased_sdpa(q, k, v, bias_c6)
+    assert float((got_c6 - want_c6).abs().max()) < 1e-12
+
+    # 2. Full AV mute (c1): vid=0.0, aud=0.0, seal_txt_on_mute=True
+    got_c1 = apply_clause_volume_block_bhnd(
+        q, k, v,
+        tx_seg=tx_seg, au_seg=au_seg, vi_seg=vi_seg, video_thw=video_thw,
+        clause_rel_indices=clause, vid_gain=0.0, aud_gain=0.0, seal_txt_on_mute=True, backend="exact",
+    )
+    bias_c1 = torch.zeros((1, 4, seq, seq), dtype=torch.float64)
+    bias_c1[:, :, vi_seg[0]:vi_seg[1], clause] = float("-inf")
+    bias_c1[:, :, au_seg[0]:au_seg[1], clause] = float("-inf")
+    bias_c1[:, :, tx_seg[0]:tx_seg[1], clause] = float("-inf")
+    want_c1 = _ref_biased_sdpa(q, k, v, bias_c1)
+    assert float((got_c1 - want_c1).abs().max()) < 1e-12
+
+    # 3. Single-pass temporal ramp (c5): 0.0 -> 16.0 across video (5x2x2) & stereo audio (2x10)
+    got_c5 = apply_clause_volume_block_bhnd(
+        q, k, v,
+        tx_seg=tx_seg, au_seg=au_seg, vi_seg=vi_seg, video_thw=video_thw,
+        clause_rel_indices=clause, vid_gain=0.0, aud_gain=0.0,
+        ramp_end_gain=16.0, ramp_start_frac=0.22, ramp_end_frac=0.82, backend="exact",
+    )
+    t_vi = (torch.arange(5, dtype=torch.float64) / 4.0).repeat_interleave(4)
+    t_au_1 = torch.arange(10, dtype=torch.float64) / 9.0
+    t_au = torch.cat([t_au_1, t_au_1], dim=0)
+    lm_vi = _build_log_m_curve(t_vi, 0.0, 16.0, 0.22, 0.82, dtype=torch.float64)
+    lm_au = _build_log_m_curve(t_au, 0.0, 16.0, 0.22, 0.82, dtype=torch.float64)
+    # Check ramp monotonicity and exact endpoints
+    assert math.isinf(float(lm_vi[0])) and float(lm_vi[0]) < 0.0
+    assert abs(float(lm_vi[-1]) - math.log(16.0)) < 1e-5
+    assert float(lm_au[0]) == float(lm_au[10])  # stereo left & right match in time
+    assert float(lm_au[4]) < float(lm_au[7]) < float(lm_au[9])
+
+    bias_c5 = torch.zeros((1, 4, seq, seq), dtype=torch.float64)
+    bias_c5[:, :, vi_seg[0]:vi_seg[1], clause] = lm_vi.to(torch.float64).view(1, 1, -1, 1)
+    bias_c5[:, :, au_seg[0]:au_seg[1], clause] = lm_au.to(torch.float64).view(1, 1, -1, 1)
+    want_c5 = _ref_biased_sdpa(q, k, v, bias_c5)
+    assert float((got_c5 - want_c5).abs().max()) < 1e-12
+
+
+def test_fl2va_vision_prefix_right_alignment() -> None:
+    """In fl2va/ref2va, vision tokens precede prompt text; right-alignment targets only prompt keys."""
+    g = torch.Generator().manual_seed(303)
+    # 48 vision prefix tokens + 16 prompt tokens => tx_seg = (0, 64)
+    tx_seg = (0, 64)
+    au_seg = (64, 72)
+    vi_seg = (72, 88)
+    seq = 88
+    prompt_len = 16
+    clause_rel = [3, 4, 5]
+    expected_abs = [48 + 3, 48 + 4, 48 + 5]
+
+    q = torch.randn((1, 4, seq, 16), generator=g, dtype=torch.float64)
+    k = torch.randn((1, 4, seq, 16), generator=g, dtype=torch.float64)
+    v = torch.randn((1, 4, seq, 16), generator=g, dtype=torch.float64)
+
+    got = apply_clause_volume_block_bhnd(
+        q, k, v,
+        tx_seg=tx_seg, au_seg=au_seg, vi_seg=vi_seg, video_thw=(4, 2, 2),
+        clause_rel_indices=clause_rel, prompt_token_len=prompt_len,
+        vid_gain=4.0, aud_gain=4.0, backend="exact",
+    )
+    bias = torch.zeros((1, 4, seq, seq), dtype=torch.float64)
+    bias[:, :, au_seg[0]:au_seg[1], expected_abs] = math.log(4.0)
+    bias[:, :, vi_seg[0]:vi_seg[1], expected_abs] = math.log(4.0)
+    want = _ref_biased_sdpa(q, k, v, bias)
+    assert float((got - want).abs().max()) < 1e-12
+
+    # Ensure unshifted keys [3, 4, 5] were NOT modified
+    wrong_bias = torch.zeros((1, 4, seq, seq), dtype=torch.float64)
+    wrong_bias[:, :, au_seg[0]:au_seg[1], clause_rel] = math.log(4.0)
+    wrong_bias[:, :, vi_seg[0]:vi_seg[1], clause_rel] = math.log(4.0)
+    wrong = _ref_biased_sdpa(q, k, v, wrong_bias)
+    assert float((got - wrong).abs().max()) > 1e-3
+
+
+def test_artic9_modes_and_1hop_seal() -> None:
+    g = torch.Generator().manual_seed(909)
+    # Include a cond gap [10, 14) between text and audio to verify gap preservation!
+    tx_seg = (0, 10)
+    au_seg = (14, 26)
+    vi_seg = (26, 42)
+    seq = 42
+    n_heads = 6
+    artic_heads = [(31, 1), (31, 4)]
+    hmap = heads_to_block_map(artic_heads)
+
+    q = torch.randn((1, n_heads, seq, 16), generator=g, dtype=torch.float64)
+    k = torch.randn((1, n_heads, seq, 16), generator=g, dtype=torch.float64)
+    v = torch.randn((1, n_heads, seq, 16), generator=g, dtype=torch.float64)
+
+    # 1. preserve_articulation on block 31 (has 2 ARTIC heads) at gain=1.0 and gain=3.0
+    for gain in [1.0, 3.0]:
+        for seal in [True, False]:
+            got = apply_vid_to_aud_artic_block_bhnd(
+                q, k, v,
+                tx_seg=tx_seg, au_seg=au_seg, vi_seg=vi_seg,
+                block_idx=31, mode="preserve_articulation", head_map=hmap,
+                artic_gain=gain, seal_txt_to_aud=seal, backend="exact",
+            )
+            bias = torch.zeros((1, n_heads, seq, seq), dtype=torch.float64)
+            if seal:
+                bias[:, :, tx_seg[0]:tx_seg[1], au_seg[0]:au_seg[1]] = float("-inf")
+            for h in range(n_heads):
+                if h in (1, 4):
+                    bias[:, h, vi_seg[0]:vi_seg[1], au_seg[0]:au_seg[1]] = math.log(gain)
+                else:
+                    bias[:, h, vi_seg[0]:vi_seg[1], au_seg[0]:au_seg[1]] = float("-inf")
+            want = _ref_biased_sdpa(q, k, v, bias)
+            err = float((got - want).abs().max())
+            assert err < 1e-12, f"preserve gain={gain} seal={seal}: err={err}"
+
+    # 2. boost_articulation on block 31 (ONLY heads 1, 4 get +log(gain); all other heads & Q_txt stay 1.0x!)
+    for gain in [0.25, 1.0, 2.5, 4.0]:
+        got_boost = apply_vid_to_aud_artic_block_bhnd(
+            q, k, v,
+            tx_seg=tx_seg, au_seg=au_seg, vi_seg=vi_seg,
+            block_idx=31, mode="boost_articulation", head_map=hmap,
+            artic_gain=gain, seal_txt_to_aud=True, backend="exact",
+        )
+        bias_boost = torch.zeros((1, n_heads, seq, seq), dtype=torch.float64)
+        for h in (1, 4):
+            bias_boost[:, h, vi_seg[0]:vi_seg[1], au_seg[0]:au_seg[1]] = math.log(gain)
+        want_boost = _ref_biased_sdpa(q, k, v, bias_boost)
+        assert float((got_boost - want_boost).abs().max()) < 1e-12, f"boost gain={gain}"
+
+    # 3. mute_articulation on block 31 (cuts ONLY heads 1, 4; Q_txt -> K_aud stays open!)
+    got_mute = apply_vid_to_aud_artic_block_bhnd(
+        q, k, v,
+        tx_seg=tx_seg, au_seg=au_seg, vi_seg=vi_seg,
+        block_idx=31, mode="mute_articulation", head_map=hmap,
+        seal_txt_to_aud=True, backend="exact",
+    )
+    bias_mute = torch.zeros((1, n_heads, seq, seq), dtype=torch.float64)
+    for h in (1, 4):
+        bias_mute[:, h, vi_seg[0]:vi_seg[1], au_seg[0]:au_seg[1]] = float("-inf")
+    want_mute = _ref_biased_sdpa(q, k, v, bias_mute)
+    assert float((got_mute - want_mute).abs().max()) < 1e-12
+
+    # 4. zero_all on non-ARTIC block 10
+    got_zero = apply_vid_to_aud_artic_block_bhnd(
+        q, k, v,
+        tx_seg=tx_seg, au_seg=au_seg, vi_seg=vi_seg,
+        block_idx=10, mode="zero_all", head_map=hmap,
+        seal_txt_to_aud=True, backend="exact",
+    )
+    bias_zero = torch.zeros((1, n_heads, seq, seq), dtype=torch.float64)
+    bias_zero[:, :, tx_seg[0]:tx_seg[1], au_seg[0]:au_seg[1]] = float("-inf")
+    bias_zero[:, :, vi_seg[0]:vi_seg[1], au_seg[0]:au_seg[1]] = float("-inf")
+    want_zero = _ref_biased_sdpa(q, k, v, bias_zero)
+    assert float((got_zero - want_zero).abs().max()) < 1e-12
+
+
+def test_locate_clause_token_span_and_node_contracts() -> None:
+    # Exact Sweep 1D 9-head roster integrity
+    assert len(DEFAULT_ARTIC_9_HEADS) == 9
+    assert len(set(DEFAULT_ARTIC_9_HEADS)) == 9
+    assert (23, 50) in DEFAULT_ARTIC_9_HEADS  # sole shared bidirectional lip-sync head
+
+    # Mock Qwen3-VL tokenizer
+    vocab = ["A ", "quiet ", "Kyoto ", "alley ", "in ", "heavy ", "pouring ", "rain", " at ", "night."]
+
+    class _FakeTok:
+        def decode(self, ids, skip_special_tokens=False):
+            return vocab[ids[0]]
+
+    class _FakeClip:
+        tokenizer = SimpleNamespace(qwen3vl_32b=SimpleNamespace(tokenizer=_FakeTok()))
+
+        def tokenize(self, text):
+            return {"qwen3vl_32b": [[(i, 1.0) for i in range(len(vocab))]]}
+
+    idx, pieces, total_len = locate_clause_token_span(_FakeClip(), "".join(vocab), ["heavy pouring rain"])
+    assert idx == [5, 6, 7], f"got {idx}"
+    assert pieces == ["heavy ", "pouring ", "rain"], f"got {pieces}"
+    assert total_len == len(vocab)
+
+    try:
+        locate_clause_token_span(_FakeClip(), "".join(vocab), ["thunderstorm"])
+        raise AssertionError("missing phrase should have raised ValueError")
+    except ValueError:
+        pass
+
+    # Verify schemas & wrapper propagation (`_h3_force_optimized_attention=True` + prev_override pass-through)
+    s_art = MiniMaxH3ArticulationRouter.define_schema()
+    assert s_art.node_id == "MiniMaxH3ArticulationRouter"
+    assert [i.id for i in s_art.inputs] == ["model", "mode", "articulation_gain", "seal_txt_to_aud", "backend"]
+
+    s_cl = MiniMaxH3ClauseVolume.define_schema()
+    assert s_cl.node_id == "MiniMaxH3ClauseVolume"
+    assert [i.id for i in s_cl.inputs] == [
+        "model", "clip", "prompt", "target_phrases", "video_gain",
+        "audio_gain", "enable_temporal_ramp", "ramp_end_gain", "backend",
+    ]
+
+    class _FakeModel:
+        def __init__(self):
+            self.wrappers = {}
+
+        def clone(self):
+            m = _FakeModel()
+            m.wrappers = dict(self.wrappers)
+            return m
+
+        def add_wrapper_with_key(self, kind, key, fn):
+            self.wrappers[(kind, key)] = fn
+
+    fm = _FakeModel()
+    m1 = attach_vid_to_aud_artic_surgery(fm, mode="preserve_articulation", backend="exact")
+    w1 = next(iter(m1.wrappers.values()))
+    seen = {}
+
+    def _exec(x, ts, ctx, to, **kw):
+        seen["force"] = to.get("_h3_force_optimized_attention")
+        seen["override"] = to.get("optimized_attention_override")
+        return "ok"
+
+    assert w1(_exec, None, None, None, {"optimized_attention_override": lambda *a, **k: "prev_called"}) == "ok"
+    assert seen["force"] is True
+    # When layout is absent (e.g. TokenRefiner block), must delegate cleanly to prev_override!
+    dummy = torch.zeros((1, 4, 8, 16))
+    assert seen["override"](lambda *a, **k: "next_called", dummy, dummy, dummy, 4, skip_reshape=True) == "prev_called"
+
+    m2 = attach_clause_volume_knob(fm, clause_indices=[1, 2], prompt_token_len=10, vid_gain=0.0, aud_gain=0.0, backend="exact")
+    w2 = next(iter(m2.wrappers.values()))
+    seen2 = {}
+    assert w2(
+        lambda x, ts, ctx, to, **kw: (seen2.update(to), "ok")[1],
+        None, None, None, {},
+    ) == "ok"
+    assert seen2.get("_h3_force_optimized_attention") is True
+
+    # Verify Sol / prev_override passthrough for boost_articulation & mute_articulation:
+    # 1. Only the 7 ARTIC_9 blocks are listed in `_h3_force_optimized_attention` (not all 50!)
+    # 2. Non-ARTIC_9 blocks return `prev_override` output untouched with zero unpack
+    # 3. Active ARTIC_9 blocks call `prev_override` once and preserve non-ARTIC_9 heads bit-for-bit!
+    m_noop = attach_vid_to_aud_artic_surgery(fm, mode="boost_articulation", artic_gain=1.0, backend="exact")
+    assert len(m_noop.wrappers) == 0, "boost_articulation at gain=1.0 should be a zero-overhead pass-through"
+
+    custom_heads = [(31, 1), (31, 3)]
+    for sp_mode, sp_gain in [("boost_articulation", 2.5), ("mute_articulation", 1.0)]:
+        m_sp = attach_vid_to_aud_artic_surgery(
+            fm, mode=sp_mode, artic_gain=sp_gain, heads=custom_heads, backend="exact"
+        )
+        w_sp = next(iter(m_sp.wrappers.values()))
+        cap = {}
+        sol_calls = []
+
+        def _fake_sol_override(next_fn, q, k, v, n_heads, **kw):
+            sol_calls.append(kw.get("transformer_options", {}).get("block_index"))
+            # Distinct sentinel tensor simulating sparse Sol output
+            return torch.full_like(q, 77.0)
+
+        w_sp(
+            lambda x, ts, ctx, to, **kw: (cap.update(to), "ok")[1],
+            None, None, None, {"optimized_attention_override": _fake_sol_override},
+        )
+        assert cap["_h3_force_optimized_attention"] == frozenset({31})
+        ov = cap["optimized_attention_override"]
+        g_sp = torch.Generator().manual_seed(55)
+        seq_sp, h_sp, d_sp = 24, 4, 8
+        q_sp = torch.randn((1, h_sp, seq_sp, d_sp), generator=g_sp, dtype=torch.float64)
+        k_sp = torch.randn((1, h_sp, seq_sp, d_sp), generator=g_sp, dtype=torch.float64)
+        v_sp = torch.randn((1, h_sp, seq_sp, d_sp), generator=g_sp, dtype=torch.float64)
+        layout = SimpleNamespace(seq_len=seq_sp, segments=[(0, 6, "text"), (6, 14, "audio"), (14, 24, "video")])
+
+        # Non-ARTIC block 10: 100% untouched Sol output!
+        out_b10 = ov(
+            None, q_sp, k_sp, v_sp, h_sp, skip_reshape=True, skip_output_reshape=True,
+            transformer_options={"block_index": 10, "minimax_h3_layout": layout},
+        )
+        assert torch.equal(out_b10, torch.full_like(q_sp, 77.0))
+
+        # Active ARTIC block 31: Sol called once, heads 0 & 2 + text/audio keep sentinel 77.0 bit-for-bit,
+        # while heads 1 & 3 on video [14:24] get exact post-spliced Flash/LSE output!
+        out_b31 = ov(
+            None, q_sp, k_sp, v_sp, h_sp, skip_reshape=True, skip_output_reshape=True,
+            transformer_options={"block_index": 31, "minimax_h3_layout": layout},
+        )
+        assert sol_calls == [10, 31]
+        assert torch.equal(out_b31[:, [0, 2], :, :], torch.full((1, 2, seq_sp, d_sp), 77.0, dtype=torch.float64))
+        assert torch.equal(out_b31[:, :, :14, :], torch.full((1, h_sp, 14, d_sp), 77.0, dtype=torch.float64))
+        # Compare spliced heads [1, 3] on video [14:24] directly against exact biased SDPA
+        bias_sp = torch.zeros((1, h_sp, seq_sp, seq_sp), dtype=torch.float64)
+        bias_sp[:, [1, 3], 14:24, 6:14] = float("-inf") if sp_mode == "mute_articulation" else math.log(sp_gain)
+        want_sp = _ref_biased_sdpa(q_sp, k_sp, v_sp, bias_sp)
+        assert float((out_b31[:, [1, 3], 14:24, :] - want_sp[:, [1, 3], 14:24, :]).abs().max()) < 1e-12
+
+
+def main() -> int:
+    tests = [
+        test_subset_gain_exact_parity_fp64_and_fp32,
+        test_extreme_saturation_no_cancellation,
+        test_clause_volume_temporal_ramp_and_cross_modal,
+        test_fl2va_vision_prefix_right_alignment,
+        test_artic9_modes_and_1hop_seal,
+        test_locate_clause_token_span_and_node_contracts,
+    ]
+    for fn in tests:
+        fn()
+        print(f"  PASS  {fn.__name__}")
+    print(f"All {len(tests)} CPU LSE surgery tests passed.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

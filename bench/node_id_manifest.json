@@ -79,6 +79,20 @@
       "model"
     ]
   },
+  "MiniMaxH3ArticulationRouter": {
+    "inputs": [
+      "model",
+      "mode",
+      "articulation_gain",
+      "seal_txt_to_aud",
+      "backend"
+    ],
+    "node_id": "MiniMaxH3ArticulationRouter",
+    "outputs": [
+      "model",
+      "report"
+    ]
+  },
   "MiniMaxH3AudioAttentionGain": {
     "inputs": [
       "model",
@@ -258,6 +272,24 @@
     "node_id": "MiniMaxH3ChannelBalance",
     "outputs": [
       "Output"
+    ]
+  },
+  "MiniMaxH3ClauseVolume": {
+    "inputs": [
+      "model",
+      "clip",
+      "prompt",
+      "target_phrases",
+      "video_gain",
+      "audio_gain",
+      "enable_temporal_ramp",
+      "ramp_end_gain",
+      "backend"
+    ],
+    "node_id": "MiniMaxH3ClauseVolume",
+    "outputs": [
+      "model",
+      "report"
     ]
   },
   "MiniMaxH3Conditioning": {

@@ -15,7 +15,7 @@ Modules:
 
 from __future__ import annotations
 
-from . import constants, data, extract, hooks, mixer, query_router, runtime, xray
+from . import constants, data, extract, hooks, lse_surgery, mixer, query_router, runtime, xray
 from .constants import (
     CANONICAL_PROVENANCE_KEYS,
     COMPILER_EXCLUDE_SHOTS,
@@ -49,16 +49,27 @@ from .mixer import (
     resolve_vector_routing,
     validate_fader_strength,
 )
+from .lse_surgery import (
+    ARTIC_MODES,
+    DEFAULT_ARTIC_9_HEADS,
+    LSE_BACKENDS,
+    MiniMaxH3ArticulationRouter,
+    MiniMaxH3ClauseVolume,
+    attach_clause_volume_knob,
+    attach_vid_to_aud_artic_surgery,
+)
 from .query_router import SECTION_SPLIT_MODES, MiniMaxH3QueryRouter, attach_query_router
 from .runtime import apply_post_refiner, soft_cap_stacked_rms
 
 __all__ = [
+    "ARTIC_MODES",
     "BUILT_IN_MACRO_PRESETS",
     "CANONICAL_PROVENANCE_KEYS",
     "COMPILER_EXCLUDE_SHOTS",
     "ChannelStrip",
     "CompiledMixerPlan",
     "CompiledSteerNode",
+    "DEFAULT_ARTIC_9_HEADS",
     "ENCODER_DIM",
     "ERASURE_MATCH_TAU",
     "ERASURE_MAX_RANK",
@@ -67,8 +78,11 @@ __all__ = [
     "FADER_MIN",
     "FORMAT_VERSION",
     "HoldItem",
+    "LSE_BACKENDS",
     "MIN_ERASURE_PAIRS",
     "MacroChannelPreset",
+    "MiniMaxH3ArticulationRouter",
+    "MiniMaxH3ClauseVolume",
     "MiniMaxH3QueryRouter",
     "MixerCompiler",
     "NON_H3_IMAGE_STEMS",
@@ -84,7 +98,9 @@ __all__ = [
     "STEER_BUSES",
     "STEER_REGIMES",
     "apply_post_refiner",
+    "attach_clause_volume_knob",
     "attach_query_router",
+    "attach_vid_to_aud_artic_surgery",
     "constants",
     "data",
     "extract",
@@ -93,6 +109,7 @@ __all__ = [
     "infer_routing_from_pairs",
     "load_pairs",
     "load_vector",
+    "lse_surgery",
     "mixer",
     "pool_pair_set",
     "query_router",

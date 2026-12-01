@@ -1211,12 +1211,26 @@ def make_minimax_attn_forward(kernel_fn, kernel_kwargs, head_chunks=1,
         # the kitchen chain, with no sage node, be captured at all. Capturing
         # here too would count each delegate call twice and shift every step
         # index after it, so this forward captures only what it runs.
-        if _capture.enabled and not via_optimized_attention:
+        _force_opt = (
+            transformer_options.get("_h3_force_optimized_attention")
+            if isinstance(transformer_options, dict)
+            else None
+        )
+        _b_idx = (
+            transformer_options.get("block_index")
+            if isinstance(transformer_options, dict)
+            else None
+        )
+        delegate_via_opt_attn = via_optimized_attention or (
+            _force_opt is True
+            or (isinstance(_force_opt, (set, frozenset)) and _b_idx in _force_opt)
+        )
+        if _capture.enabled and not delegate_via_opt_attn:
             _capture.maybe_capture(
                 self, q, k, v, length_hint=s, kernel="sage",
                 transformer_options=transformer_options)
 
-        if via_optimized_attention:
+        if delegate_via_opt_attn:
             # Hand off with the layout core itself uses: BHND and
             # `skip_reshape=True`. Head chunking is not applied -- the
             # override owns the whole call, and chunking here would hand it
