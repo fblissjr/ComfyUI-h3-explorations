@@ -24,7 +24,7 @@ disjoint reverse `Q_vid -> K_aud` mouth/drumstick articulation heads) — shippi
 levers at `1.00×` speed while explicitly falsifying a third (`Q_vid -> K_ref_img` copy-freeze head surgery,
 where `MiniMaxH3ReleaseReferences(0.33)` won decisively).
 
-Every measurement on this page comes directly from four dated silicon records (no prose-only claims):
+Every measurement on this page comes directly from five dated silicon records (no prose-only claims):
 - **Sweep 1A & Self-Mask Campaign (`2026-11-27`..`11-30`):**
   [`2026-11-27_self_mask_harvest_step_and_heads.md`](../bench/results/2026-11-27_self_mask_harvest_step_and_heads.md)
 - **Sweep 1B Static `t = 1` Transfer & `ref2va` `50 × 56` Atlas (`2026-11-30`):**
@@ -33,6 +33,8 @@ Every measurement on this page comes directly from four dated silicon records (n
   [`2026-12-01_c1_copy_freeze_falsification_and_c2_lipsync_firewall.md`](../bench/results/2026-12-01_c1_copy_freeze_falsification_and_c2_lipsync_firewall.md)
 - **Sauers Qwen-27B Joy Transfer, Zero-Training `AV-Lens` & Sweep 1D Reverse `Q_vid -> K_aud` Atlas (`2026-12-01`):**
   [`2026-12-01_sauers_joy_avlens_and_sweep1d_vid_to_aud.md`](../bench/results/2026-12-01_sauers_joy_avlens_and_sweep1d_vid_to_aud.md)
+- **Causal Reverse `ARTIC_9` (`Q_vid -> K_aud`) Double Dissociation & Additive `±log(m)` Clause Volume Knobs (`2026-12-01`):**
+  [`2026-12-01_causal_v2a_artic9_and_clause_volume_knob.md`](../bench/results/2026-12-01_causal_v2a_artic9_and_clause_volume_knob.md)
 
 **Quick links:** **[Contrastive Self-Mask Guide (`contrastive_self_mask.md`)](contrastive_self_mask.md)** ·
 **[Query Routing (`query_routing.md`)](query_routing.md)** ·
@@ -74,7 +76,7 @@ same computation graph:
 
 | Axis / Tool | LLM / VLM Half (`SauersML` on `Qwen3` / `Qwen3-VL`) | DiT Half (`ComfyUI-h3-explorations` on `50`-Block AV DiT) | Bridge / Any-to-Any Potential *(Verified vs. Staged)* |
 | :--- | :--- | :--- | :--- |
-| **Sparse head circuits & pre-softmax bias** | [`attention_introspection`](https://github.com/SauersML/attention_introspection): 6 copier + reading heads (`L20–36`), `w += log(m)`, random-head & Q/K-swap controls | **Verified & shipped:** `B45 H43` (`1/2,800`), `DEFAULT_CONTRAST_HEADS` (`4/2,800`), `DEFAULT_LIP_SYNC_HEADS` (`10/2,800`), `w += log(g)` / `-1e4` in `steering/hooks.py` | **Verified:** same sparsity & control discipline works across both halves; **staged:** causal Q/K swaps & `±log(m)` clause knobs on `Q_vid -> K_txt` |
+| **Sparse head circuits & pre-softmax bias** | [`attention_introspection`](https://github.com/SauersML/attention_introspection): 6 copier + reading heads (`L20–36`), `w += log(m)`, random-head & Q/K-swap controls | **Verified & shipped:** `B45 H43` (`1/2,800`), `DEFAULT_CONTRAST_HEADS` (`4/2,800`), forward `DEFAULT_LIP_SYNC_HEADS` (`10/2,800`), causal reverse `ARTIC_9` (`9/2,800`), & DiT `±log(m)` clause knobs (`0×->16×`) | **Verified (`2026-12-01`):** bidirectional `~0.3%` sparse circuits (`10h` forward / `9h` reverse, only `B23 H50` shared) + monotonic DiT `±log(m)` clause knob (while `Qwen3-VL` `L21–49` bias fails because DiT reads clause tokens directly); **staged:** causal Q/K swaps |
 | **Intermediate-layer readout (Diffusion Lens)** | [`vlens`](https://github.com/SauersML/vlens): draws unmapped `Qwen3-VL-8B` states peaking at `L28/36` (`77.8%` depth) | **Verified architecture:** H3 reads `Qwen3-VL-32B` at `L50/64` (`78.1%` depth) into `TokenRefiner` + AV DiT; `J-Lens` unembeds text steering | **Verified (`AV-Lens`, `2026-12-01`):** unmapped `L36 -> L44 -> L50` resolves an unspoken Hendrix riddle (`13` neutral tokens, zero training) into Stratocasters, Marshall amp & sung guitar (`-15.4 dBFS`); diffuse atmosphere shifts audio only (Section 3.4) |
 | **Residual-stream axes & concept directions** | [`body`](https://github.com/SauersML/body): plain-PyTorch residual probes separating shared body place-code from `"mine"` ownership in `Qwen3`; gradient-elicited concept images (e.g., Qwen 27B joy direction) | **Verified:** `MiniMaxH3Steer` Pole-A subspace erasure (`5376-D` post-refiner residual, `50` orthogonal stems) | **Verified (`2026-12-01`):** Qwen-27B joy image through pure `Qwen3-VL-32B` (`use_vae=False`, zero text) decodes into smiling creatures, daisy & music-box audio vs. plain painted circle on 2D-FFT control; `j3` `QueryRouter` lifts neutral room audio `+38.4 dB` (Section 3.4) |
 | **Adapter weight inspection** | [`weight-lens`](https://github.com/SauersML/weight-lens): reads LoRA residual directions from `ΔW = BA` on CPU (`~18 s`, zero inference) | **Verified:** Pika LoRA branch (`MiniMaxH3LoRABranch`) + `J-Lens` spectral inverse | **Staged:** pair `ΔW = BA` SVD with `J-Lens` to audit H3 text/projector LoRAs before running GPU renders |
@@ -340,8 +342,53 @@ bridge and completed the reverse side of the bidirectional AV attention matrix:
    - **Shared hubs & artifact hygiene:** **`B23 H50`** is a true active bidirectional frame-diagonal sync hub
      (`td = 0.829` forward, `0.857` reverse; `tc = +0.988 / +0.969`), and `B21 H39` / `B23 H42` carry bidirectional
      L/R stereo bias (`lr = +0.51..+0.60`). Visual inspection eliminated border-column sinks (`B19 H55/40`,
-     `B24 H19`) and vertical stripe `B03 H38` that naive unmasked `top5` ranked high. Causal head actuation on
-     `Q_vid -> K_aud` remains unrun (Section 4).
+     `B24 H19`) and vertical stripe `B03 H38` that naive unmasked `top5` ranked high.
+
+---
+
+### 3.5 Causal Reverse Articulation (`ARTIC_9`, `Q_vid -> K_aud`) & Additive `±log(m)` Clause Volume Knobs (`2026-12-01`)
+
+Full record: [`2026-12-01_causal_v2a_artic9_and_clause_volume_knob.md`](../bench/results/2026-12-01_causal_v2a_artic9_and_clause_volume_knob.md).
+
+Using exact positive-convex FlashAttention LSE composition (`alpha = sigmoid(lse_sub + log(m) - lse_other)`,
+zero `O(N²)` attention mask, zero cancellation error at `m = 0`, `1.00–1.03×` FlashAttention wall time), two
+matched-seed causal A/B experiments (`19` clips total, `seed = 730451892`, `90f @ 24 fps`, `1344×768`) closed
+both top items from the mechanistic frontier:
+
+![Causal Reverse Articulation ARTIC_9 and Additive log(m) Clause Volume Knob Proof Board](assets/h3_causal_v2a_artic9_and_clause_knob_proof.jpg)
+
+1. **Causal Double Dissociation on Reverse `Sound -> Sight` (`ARTIC_9 = 9 / 2,800` heads = `0.32%`):**
+   Locking audio with `MiniMaxH3FreezeAudio(audio_mask = 0.0)` on two unseen scenes (library close-up speaker +
+   loft drummer), selecting the `9` cross-scene Sweep 1D interior articulation heads
+   `ARTIC_9 = ((22, 22), (23, 50), (31, 12), (31, 48), (32, 16), (32, 51), (34, 53), (40, 21), (41, 44))`:
+   - **Sufficiency (`keep_only ARTIC_9` — seal `99.68%` of `Q_vid -> K_aud` + `100%` of `1`-hop `Q_txt -> K_aud`):**
+     Preserved exact phoneme-for-phoneme lip-sync on the unseen speaker (`f52` open vowel with visible teeth,
+     rounded `"w"` pout on `"word"`, `"beat"` smile; mouth `roi_MAE = 19.24` vs. `36.38` on `9` matched-depth
+     random heads / `35.53` `zero_all`; `best_corr = +0.370`, rising to **`+0.400`** at `+log(3)` boost) AND
+     reproduced the drummer's exact crash-cymbal & snare stick strikes (`roi_motion = 5.81` vs. stock `6.08`,
+     `best_corr = +0.423`, vs. `3.95` random-9 / `3.66` `zero_all`).
+   - **Necessity (`mute_only ARTIC_9` — cut ONLY `0.32%`, leave `99.68%` / `2,791` heads open):**
+     Broke phoneme lip-sync immediately (`roi_aud_corr_lag0: +0.165 -> -0.051`, wrong pursed lip shape at `f52`,
+     lost `"w"` pout), shifting the mouth ROI **`1.60×` more** than the rest of the frame (`roi_MAE = 27.95` vs.
+     `frame_MAE = 17.46`) — an exact spatial double dissociation against `keep_only` (`19.24` vs. `27.96`).
+   - **Bidirectional nervous system:** Forward `DEFAULT_LIP_SYNC_HEADS` (`10 / 2,800`, shipped) and reverse
+     `ARTIC_9` (`9 / 2,800`, prototype verified) share **only `1` head (`B23 H50`)**.
+2. **Additive `±log(m)` Clause Volume Knob (`Q_vid / Q_aud -> K_txt`) vs. `Qwen3-VL` `L21..49` Falsification:**
+   On one fixed Kyoto alley prompt (`17` automatically localized rain tokens, zero prompt rewrites):
+   - **Strictly monotonic `5`-stop knob (`0.00× -> 0.25× -> 1.00× -> 4.00× -> 16.0×`):** Visual rain shimmer `d2`
+     scaled **`1.043 -> 1.221 -> 1.412 -> 1.735 -> 1.985`** (bone-dry stone alley → drizzle → steady rain → heavy
+     sheets → torrential monsoon) and rain audio scaled **`-59.91 -> -42.71 -> -40.23 -> -39.89 -> -35.98 dBFS`**
+     (`23.9 dB` range; **`84×`** reduction in `>2 kHz` rain hiss at `m = 0`), while keeping the woman, lanterns,
+     and red neon sign intact.
+   - **Cross-modal video-only deletion (`c6_vid_only_m000`):** Setting `m = 0` on `Q_vid -> K_rain` alone produced
+     a bone-dry alley (`d2 = 1.014`) while steady rain audio kept playing (`-44.74 dBFS`, `hf2k = 0.594`).
+   - **Single-pass temporal ramp (`c5_ramp_0_to_16`):** Ramped visual rain shimmer **`+25.0%`** mid-clip
+     (`1.392 -> 1.740`), bounded at `t = 0` by unmasked bidirectional `Q_vid(t) <-> K_vid(t')` cross-talk.
+   - **`Qwen3-VL-32B` internal `L21..49` bias (`c7`, `c8`) falsified as a clause knob:** Applying `+log(4)` or
+     `-1e4` across `29` layers inside `Qwen3-VL` shifted Layer-50 hidden states (`rms 0.288 / 0.730`) but failed
+     to scale rain (`d2 = 1.296` wrong sign; `1.412` unchanged) because H3's DiT reads the `17` clause tokens
+     directly in parallel. The true causal counterpart to Sauers' LLM `w += log(m)` lives on the **DiT side
+     (`Q_vid / Q_aud -> K_txt`)**.
 
 ---
 
@@ -350,25 +397,18 @@ bridge and completed the reverse side of the bidirectional AV attention matrix:
 Everything below is **untested on H3 silicon** until run with held-out ground truth and matched-depth random
 controls:
 
-1. **Causal `Sound -> Sight` Head Actuation (`Q_vid -> K_aud`, next A/B off Sweep 1D):**
-   Sweep 1D mapped the reverse articulation (`B41 H44`, `B40 H21`, `B22 H22`, `B32 H16/51`) vs. full-frame
-   broadcaster (`B27 H01`, `B28 H33`) split observationally. Next: matched-seed causal A/B with random-head
-   controls on frozen-audio (`MiniMaxH3FreezeAudio`) renders — testing whether sealing broadcasters reduces
-   music-driven background flicker while boosting pinpoint articulation heads sharpens lip/beat lock.
-2. **Internal `Qwen3-VL` Attention Boosts (`L21..49`):**
-   With `AV-Lens` (`L36..50`) and cross-model joy transfer now verified, test whether Sauers-style `w += log(m)`
-   attention boosts on target clauses or `<Picture 1>` vision tokens inside `Qwen3-VL` (`<= L50`) survive
-   `TokenRefiner` cleanly.
-3. **Calibrated `±log(m)` Clause Volume Knobs & Temporal Ramps (`Q_vid -> K_txt`):**
-   Apply additive pre-softmax logit bias (`steering/hooks.py` pattern) to specific prompt clauses (`"rain"`,
-   `"16mm grain"`, `"slow motion"`) on matched seeds to dial strength continuously without rewriting the prompt
-   (or ramp `m(t)` mid-shot). Distinct from retired push-side multivector routing; confirm owner green-light
-   before building, and note bidirectional `Q_vid <-> K_vid` cross-talk means soft bias will not replace hard KV
-   isolation (`SpatialQueryRouter`) for bold World A / World B swaps.
-4. **Temporal Memory vs. Local Motion Heads (`Q_vid(t) -> K_vid(t')`):**
+1. **Temporal Memory vs. Local Motion Heads (`Q_vid(t) -> K_vid(t')`):**
    Requires a fresh hooked pass (saved arrays store cross-modal maps only). Separate short-range `t ± 1` optical
-   flow heads from long-range `t = 0` identity anchors to stabilize `192f–345f` drift or multi-shot cuts.
-5. **Query-vs-Key Causal Swaps & Load-Bearing Classification:**
+   flow heads from long-range `t = 0` identity anchors to stabilize `192f–345f` drift, sharpen single-pass
+   temporal ramps (`c5`), or control multi-shot cuts.
+2. **Productizing Verified Causal Levers (Pending Owner Green-Light & Polyphonic Music-Video Stress Test):**
+   - Test `ARTIC_9` (`keep_only` / `+log(3)` boost vs. `mute_only` voiceover anti-lip-flap) on dense polyphonic
+     singing + full-band `MiniMaxH3FreezeAudio` / `AudioFreezeSong` cover windows (and benchmark `sageattn(...,
+     return_lse=True)` fast-path parity from [`attention.py`](../attention.py)).
+   - Decide whether to expose DiT-side `±log(m)` clause volume knobs (`Q_vid / Q_aud -> K_txt`) as a lightweight
+     `1.0×` node (note: confirm owner green-light before adding any node; soft clause bias complements rather
+     than replaces hard KV isolation in `SpatialQueryRouter` for bold World A / World B swaps).
+3. **Query-vs-Key Causal Swaps & Load-Bearing Classification:**
    Adapt Sauers' Q/K-swap ablation (`coderef/sauers/attention_introspection/mechinterp/qk_all.py`) to distinguish
    load-bearing routing heads from passive readout gauges across the `50`-block DiT.
 
@@ -384,16 +424,18 @@ rule 3).
   `MiniMax-H3-Image` are verified).
 - **Locked-camera truth mask:** Background-subtraction ground truth for Sweep 1A requires a locked camera and
   includes cast shadows.
-- **Pre-softmax vs. full-softmax & observational vs. causal:** Live `Q_vid -> K_txt` self-masking uses raw
+- **Pre-softmax vs. full-softmax & prototype vs. shipped:** Live `Q_vid -> K_txt` self-masking uses raw
   pre-softmax logits by design (contrastive `raw(A - B)` beat text-only softmax on bystander leakage), whereas
   **Sweep 1B (`Q_vid -> K_ref_img`)**, **Sweep 1C (`Q_aud -> K_vid`)**, and **Sweep 1D (`Q_vid -> K_aud`)**
-  computed **exact full-sequence softmax mass** over all packed streams across all `50 × 56` heads. Sweep 1D is
-  currently observational only; causal `Q_vid -> K_aud` head biasing awaits matched-seed A/B + random-head controls.
+  computed **exact full-sequence softmax mass** over all packed streams across all `50 × 56` heads. `ARTIC_9` and
+  DiT `±log(m)` clause knobs are verified in standalone FlashAttention LSE prototypes (solo speech/drums & Kyoto
+  rain); polyphonic music-video cover tracks and `sageattn` LSE fast-path integration remain unrun.
 - **Non-direction `1×` region-prompt cues:** Still untested whether non-motion cues (color, wardrobe, size) show
   the same "region prompt picks who changes" behavior under shared `1×` masks.
-- **Legacy `11-27` playback backlog:** Owner playback accepted `k2` and Track C2 / `2026-12-01` bridge MP4s were
-  watched/listened; legacy `compare_harvest_step_and_head_grid.mp4`, `two_people_grid.mp4`, and `p3_k2_*` /
-  `mask_off` grids under `$H3_OUTPUT_DIR/Video/head_atlas_2026-11-27/` still await full human playback review.
+- **Legacy `11-27` playback backlog:** Owner playback accepted `k2` and Track C2 / `2026-12-01` bridge & causal
+  MP4s were watched/listened; legacy `compare_harvest_step_and_head_grid.mp4`, `two_people_grid.mp4`, and
+  `p3_k2_*` / `mask_off` grids under `$H3_OUTPUT_DIR/Video/head_atlas_2026-11-27/` still await full human playback
+  review.
 - **Overlay convention:** In self-mask proof strips, green overlays show the thresholded mask (not raw logits);
   in Sweep 1C/1D spotlight sheets, yellow overlays show normalized full-softmax cross-modal attention mass.
 
@@ -421,6 +463,9 @@ With the ComfyUI venv's Python, from the repo root, after `set -a; . ./h3.env; s
 - **VLM ↔ DiT bridge (`Sauers` joy transfer, `AV-Lens`) & Sweep 1D reverse `Q_vid -> K_aud` atlas (`2026-12-01`):**
   `data/head_atlas_2026-11-27/run_sauers_joy_encoder_probe.py`, `run_av_lens_32b.py`,
   `data/head_atlas_2026-11-27/run_sweep1d_vid_to_aud_atlas.py`, `build_sauers_avlens_v2a_proof_board.py`.
+- **Causal Reverse `ARTIC_9` (`Q_vid -> K_aud`) A/B & Additive `±log(m)` Clause Volume Knobs (`2026-12-01`):**
+  `data/head_atlas_2026-11-27/run_sweep1d_causal_v2a_ab.py`, `run_clause_volume_knob_ab.py`,
+  `data/head_atlas_2026-11-27/build_causal_v2a_and_clause_knob_board.py`.
 
 Each GPU runner frees VRAM through `:8188` first and refuses when the queue is busy. The sibling `analyze_*.py`
 scripts recompute every table on CPU.

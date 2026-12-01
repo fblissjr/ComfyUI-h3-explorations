@@ -17,6 +17,7 @@ replaces `docs/ops/evidence.md`, which says what the records established.
 | date | lane | record | verdict |
 |---|---|---|---|
 | 2026-12-01 | sauers | [Sauers Qwen-27B Joy Image Transfer, Zero-Training `AV-Lens`, and Sweep 1D Reverse `Q_vid -> K_aud` Atlas (`2026-12-01`)](2026-12-01_sauers_joy_avlens_and_sweep1d_vid_to_aud.md) | verified |
+| 2026-12-01 | causal | [Causal Reverse Articulation (`ARTIC_9`, `Q_vid -> K_aud`) & Additive `±log(m)` Clause Volume Knobs (`2026-12-01`)](2026-12-01_causal_v2a_artic9_and_clause_volume_knob.md) | verified |
 | 2026-12-01 | c1 | [Track C1 Copy-Freeze Stress Falsification & Track C2 `10`-Head Lip-Sync-Preserving Sight-to-Sound Firewall (`2026-12-01`)](2026-12-01_c1_copy_freeze_falsification_and_c2_lipsync_firewall.md) | verified |
 | 2026-12-01 | audio | [Audio Rules SSOT, Unified Any-to-Any Preflight, & Raw Kurt Cover Proofs (`2026-12-01`)](2026-12-01_audio_rules_preflight_and_kurt_cover_proofs.md) |  |
 

@@ -123,7 +123,7 @@
   <text x="104" y="435" text-anchor="end" class="mono" fill="#115e59">Q_vid</text>
   <rect x="116" y="413" width="64" height="36" rx="5" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.6"/>
   <text x="148" y="429" text-anchor="middle" class="badge" fill="#0f766e">SelfMask</text>
-  <text x="148" y="441" text-anchor="middle" class="muted">B45/46-48</text>
+  <text x="148" y="441" text-anchor="middle" class="muted">±log(m)</text>
 
   <rect x="186" y="413" width="64" height="36" rx="5" fill="#f8fafc" stroke="#e2e8f0"/>
   <text x="218" y="435" text-anchor="middle" class="muted">kframes</text>
@@ -136,9 +136,9 @@
   <text x="358" y="429" text-anchor="middle" class="badge" fill="#92400e">Memory</text>
   <text x="358" y="441" text-anchor="middle" class="muted">t ↔ t'</text>
 
-  <rect x="396" y="413" width="64" height="36" rx="5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
-  <text x="428" y="429" text-anchor="middle" class="badge" fill="#075985">Sweep 1D</text>
-  <text x="428" y="441" text-anchor="middle" class="muted">B41,B22</text>
+  <rect x="396" y="413" width="64" height="36" rx="5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.6"/>
+  <text x="428" y="429" text-anchor="middle" class="badge" fill="#075985">ARTIC_9</text>
+  <text x="428" y="441" text-anchor="middle" class="muted">9h causal</text>
 
   <!-- Row 5: Q_aud -->
   <text x="104" y="477" text-anchor="end" class="mono" fill="#9d174d">Q_aud</text>
@@ -166,15 +166,15 @@
   <rect x="40" y="510" width="12" height="12" rx="3" fill="#99f6e4" stroke="#0f766e" stroke-width="1.4"/>
   <text x="58" y="520" class="muted">Shipped lever</text>
   <rect x="148" y="510" width="12" height="12" rx="3" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.3"/>
-  <text x="166" y="520" class="muted">Mapped atlas (A/B next)</text>
-  <rect x="308" y="510" width="12" height="12" rx="3" fill="#fef3c7" stroke="#d97706" stroke-width="1.3"/>
-  <text x="326" y="520" class="muted">Unmapped frontier</text>
+  <text x="166" y="520" class="muted">Causal A/B verified</text>
+  <rect x="292" y="510" width="12" height="12" rx="3" fill="#fef3c7" stroke="#d97706" stroke-width="1.3"/>
+  <text x="310" y="520" class="muted">Unmapped frontier</text>
 
   <rect x="40" y="530" width="12" height="12" rx="3" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="2,2"/>
   <text x="58" y="540" class="muted">*Mapped &amp; falsified (use ReleaseRefs 0.33)</text>
   <rect x="292" y="530" width="12" height="12" rx="3" fill="#f3e8ff" stroke="#a855f7" stroke-width="1.2"/>
   <text x="310" y="540" class="muted">Qwen3-VL bridge</text>
-  <text x="40" y="560" class="muted">Sweep 1D (Q_vid → K_aud): 73.6% mid-stack B15–34; B41 H44/B40 H21 lips/sticks; A/B next.</text>
+  <text x="40" y="560" class="muted">Causal 12-01: ARTIC_9 (9/2,800) lip/beat double dissociation · ±log(m) 0×→16× knob on DiT K_txt.</text>
 
   <!-- MIDDLE RIGHT CARD: Verified 50-Block DiT Head Atlas -->
   <rect x="504" y="214" width="452" height="360" rx="12" class="card"/>
