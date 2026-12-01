@@ -404,6 +404,27 @@ Base-28 + `MiniMaxH3Sol`) verified and promoted both levers to live ComfyUI node
 
 ---
 
+### 3.6 Full `2,800`-Head Cross-Modal Functional Connectome (`Sweeps 1B–1D` Synthesis)
+
+Joining the saved exact full-softmax `50 × 56` atlases from Sweeps 1B (`V->RefImg`), 1C (`A->Vid`, `A->Txt`, `A->Aud`, `Stereo L<->R`), and 1D (`V->Aud`, `V->Txt`, `V->Vid`) into one unified `2,800`-head matrix (`data/head_atlas_2026-11-27/analyze_4way_connectome.py`, `100%` CPU) maps H3's depth architecture and explains the mechanistic fingerprints of every shipped circuit:
+
+![MiniMax H3 2,800-Head 4-Way Functional Connectome Across Sweeps 1B-1D](assets/h3_4way_head_atlas_specialization.jpg)
+
+- **Four depth waves across `B00–B49`:**
+  1. **`B00–B04` Intra-stream extraction:** `V->Vid` peaks at `B03` (`0.9974`, global mean `0.9152`); `A->Aud` peaks at `B04` (`0.9507`, global mean `0.5886`).
+  2. **`B05–B15` Reference & Sight→Sound band:** `V->RefImg` peaks at `B07` (`0.0429`, mean `0.0236`); `A->Vid` peaks at `B08` (`0.6113`, mean `0.1661`).
+  3. **`B16–B34` Mid-stack Sound→Sight wave:** `V->Aud` peaks at `B19` (`0.0187`, mean `0.0065`).
+  4. **`B35–B49` Late text cortex:** `A->Txt` peaks at `B44` (`0.5709`, mean `0.2453`) and `V->Txt` peaks at `B47` (`0.2849`, mean `0.0783`) — audio directs **`3.1×` more attention mass onto text** than video globally (`915` audio-text dominant heads vs. `231` video-text dominant heads across the `2,800`-head grid).
+- **L-shaped orthogonal text split (`V->Txt` vs. `A->Txt`, `r = +0.268`, only `11 / 140` top-5% overlap):** Dedicated video-text heads (`B44 H38` `0.9713` `V->Txt` / `V-A = 0.9570`; `B47 H14` `0.8205`; `B47 H18` `0.8332`) sit cleanly apart from dedicated audio-text heads (`B05 H07` `0.9993` `A->Txt` / `A-V = 0.9985`; `B47 H07` `0.9993`; `B17 H00` `0.9977`). That hardware split explains why `MiniMaxH3ClauseVolume`'s video-only deletion (`c6`) produces bone-dry pixels while steady rain audio continues uninterrupted.
+- **Why `DEFAULT_LIP_SYNC_HEADS` and `ARTIC_9` behave differently (and what `B23 H50` is):**
+  - **`B23 H50` (sole shared head):** **`V->Txt = 0.0004` (`0.00×`)** and **`A->Txt = 0.0017` (`0.01×`)**, while `A->Vid = 0.5047` (`3.04×`), `V->Aud = 0.0188` (`2.88×`), and `Stereo L<->R = 0.2347` (`0.56×`) — a **99.8% text-blind, ear-directional physical AV synchronization bridge**.
+  - **`DEFAULT_LIP_SYNC_HEADS` (`10` forward heads):** Text-blind (`A->Txt = 0.0234 = 0.10×`) and `1.90×` enriched for `V->RefImg` (`0.0449`), locking onto raw mouth kinematics directly.
+  - **`ARTIC_9` (`9` reverse heads):** **`10.02×` enriched for `V->Aud`** (`0.0656`) **and** enriched for both text streams (`V->Txt = 0.1420 = 1.81×`, `A->Txt = 0.4548 = 1.85×`) — acting as **tri-modal phoneme binders** linking audio acoustics, lyric/prompt text, and mouth/drumstick pixels.
+- **Confirmed fingerprints of `DEFAULT_CONTRAST_HEADS` and `B45 H43`:** `DEFAULT_CONTRAST_HEADS` (`4` heads) are pure late text-to-pixel binders (`V->Txt = 0.3469 = 4.43×`, `A->Vid = 0.08×`, `V->Aud = 0.17×`). `MOVER_B45_H43` (`1` head) carries `92.3%` `V->Vid` with near-zero cross-modal pull (`V->RefImg = 0.0011 = 0.05×`, `V->Aud = 0.25×`, `A->Vid = 0.29×`), confirming why Sweep 1B found it strictly video-only.
+- **Sole 4-way cross-modal super-hub & Stereo `L↔R` spectrum:** Out of `2,800` heads, **`B26 H37`** is the **only** head in the top `5%` (`140 / 2,800`) of **4 cross-modal pathways simultaneously** (`V->Txt`, `V->RefImg`, `V->Aud`, `A->Txt`; only `B07 H17` reaches 3: `V->Txt`, `V->RefImg`, `A->Vid`). Intra-audio `Stereo L<->R` cross-ear attention (`mean = 0.4179`, peak `B39 = 0.4741`) spans a full hardware gradient from `1.000` mono-merge heads (`B01 H04 = 1.000`, `B18 H07 = 0.9989`, `B24 H15 = 0.9986`) to `0.000` pure binaural isolated heads (`B03 H48`, `B03 H08`, `B05 H15`).
+
+---
+
 ## 4. Active Mechanistic Frontier *(Staged / Unrun Hypotheses)*
 
 Everything below is **untested on H3 silicon** until run with held-out ground truth and matched-depth random
@@ -434,9 +455,11 @@ rule 3).
 - **Pre-softmax vs. full-softmax & prototype vs. shipped:** Live `Q_vid -> K_txt` self-masking uses raw
   pre-softmax logits by design (contrastive `raw(A - B)` beat text-only softmax on bystander leakage), whereas
   **Sweep 1B (`Q_vid -> K_ref_img`)**, **Sweep 1C (`Q_aud -> K_vid`)**, and **Sweep 1D (`Q_vid -> K_aud`)**
-  computed **exact full-sequence softmax mass** over all packed streams across all `50 × 56` heads. `ARTIC_9` and
-  DiT `±log(m)` clause knobs are verified in standalone FlashAttention LSE prototypes (solo speech/drums & Kyoto
-  rain); polyphonic music-video cover tracks and `sageattn` LSE fast-path integration remain unrun.
+  computed **exact full-sequence softmax mass** over all packed streams across all `50 × 56` heads. `ARTIC_9`
+  (`MiniMaxH3ArticulationRouter`) and DiT `±log(m)` clause knobs (`MiniMaxH3ClauseVolume`) are shipped and verified
+  across both FlashAttention and rotated FP8++ `SageAttention-ada` LSE (`088d2385`), solo speech/drums, Kyoto rain,
+  and polyphonic `espresso.webm` on Pika-6 + Base-28 `MiniMaxH3Sol`; Pass-1 `243f` `ref2va` cover closed-lip inertia
+  (`bench/h3_cover.py`) and Sweep 2 temporal memory heads (`Q_vid(t) -> K_vid(t')`) remain open GPU runs.
 - **Non-direction `1×` region-prompt cues:** Still untested whether non-motion cues (color, wardrobe, size) show
   the same "region prompt picks who changes" behavior under shared `1×` masks.
 - **Legacy `11-27` playback backlog:** Owner playback accepted `k2` and Track C2 / `2026-12-01` bridge & causal
@@ -470,9 +493,10 @@ With the ComfyUI venv's Python, from the repo root, after `set -a; . ./h3.env; s
 - **VLM ↔ DiT bridge (`Sauers` joy transfer, `AV-Lens`) & Sweep 1D reverse `Q_vid -> K_aud` atlas (`2026-12-01`):**
   `data/head_atlas_2026-11-27/run_sauers_joy_encoder_probe.py`, `run_av_lens_32b.py`,
   `data/head_atlas_2026-11-27/run_sweep1d_vid_to_aud_atlas.py`, `build_sauers_avlens_v2a_proof_board.py`.
-- **Causal Reverse `ARTIC_9` (`Q_vid -> K_aud`) A/B & Additive `±log(m)` Clause Volume Knobs (`2026-12-01`):**
+- **Causal Reverse `ARTIC_9` (`Q_vid -> K_aud`) A/B, Additive `±log(m)` Clause Volume Knobs & `2,800`-Head Connectome (`2026-12-01`):**
   `data/head_atlas_2026-11-27/run_sweep1d_causal_v2a_ab.py`, `run_clause_volume_knob_ab.py`,
-  `data/head_atlas_2026-11-27/build_causal_v2a_and_clause_knob_board.py`.
+  `data/head_atlas_2026-11-27/build_causal_v2a_and_clause_knob_board.py`,
+  `data/head_atlas_2026-11-27/analyze_4way_connectome.py`.
 
 Each GPU runner frees VRAM through `:8188` first and refuses when the queue is busy. The sibling `analyze_*.py`
 scripts recompute every table on CPU.

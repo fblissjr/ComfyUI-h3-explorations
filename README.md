@@ -210,7 +210,7 @@ with none is a helper the others import.
 | `contact_sheets/` | 1 | [below](#contact_sheets) |
 | `data/` | 1 | [below](#data) |
 | `director/` | 23 | [below](#director) |
-| `docs/` | 387 | [`docs/README.md`](docs/README.md), the hand-written LLM wiki router |
+| `docs/` | 388 | [`docs/README.md`](docs/README.md), the hand-written LLM wiki router |
 | `prompt_bank/` | 253 | [`docs/prompting/prompt_bank.md`](docs/prompting/prompt_bank.md), the prompt catalogue |
 | `sparse_tables/` | 1 | [below](#sparse_tables) |
 | `standalone/` | 4 | [below](#standalone) |
