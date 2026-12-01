@@ -1,0 +1,301 @@
+#!/usr/bin/env python3
+"""Offline checks & deterministic wiki generator for `h3_audio_rules.py` and `bench/preflight_audio.py`.
+
+Usage:
+  CUDA_VISIBLE_DEVICES= <comfy venv python> bench/check_audio_rules.py          # verify (--check)
+  CUDA_VISIBLE_DEVICES= <comfy venv python> bench/check_audio_rules.py --write  # regenerate docs/core/h3_audio_rules.md
+"""
+
+from __future__ import annotations
+
+import argparse
+import ast
+import json
+import math
+import subprocess
+import sys
+import tempfile
+import wave
+from pathlib import Path
+
+import numpy as np
+
+BENCH_DIR = Path(__file__).resolve().parent
+REPO = BENCH_DIR.parent
+for p in (str(REPO), str(BENCH_DIR)):
+    if p not in sys.path:
+        sys.path.insert(0, p)
+
+from _lib import case, finish  # noqa: E402
+import h3_audio_rules as ar  # noqa: E402
+import h3_rules  # noqa: E402
+
+DOC_PATH = REPO / "docs" / "core" / "h3_audio_rules.md"
+PREFLIGHT_SCRIPT = BENCH_DIR / "preflight_audio.py"
+
+
+def _write_wav(path: Path, stereo: np.ndarray, sr: int = 32000, *, channels: int = 2) -> None:
+    arr = np.asarray(stereo, dtype=np.float32)
+    if channels == 1:
+        data = arr[0:1].T
+    elif channels == 2:
+        data = arr[:2].T
+    else:
+        reps = [arr[i % arr.shape[0]] for i in range(channels)]
+        data = np.stack(reps, axis=1)
+    pcm = np.clip(np.round(data * 32767.0), -32768, 32767).astype("<i2")
+    with wave.open(str(path), "wb") as wf:
+        wf.setnchannels(channels)
+        wf.setsampwidth(2)
+        wf.setframerate(sr)
+        wf.writeframes(pcm.tobytes())
+
+
+def _noise_signal(dur_s: float = 2.0, sr: int = 32000, *, rms_db: float = -17.5, seed: int = 7) -> np.ndarray:
+    rng = np.random.default_rng(seed)
+    n = int(round(dur_s * sr))
+    t = np.arange(n, dtype=np.float64) / float(sr)
+    # Pink/bright musical surrogate with broadband transients for crest >= 14 dB and healthy flatness/air
+    env = 0.25 + 0.75 * np.power(np.maximum(0.0, np.sin(2.0 * math.pi * 2.0 * t)), 8)
+    base_l = rng.standard_normal(n) * env
+    base_r = 0.75 * base_l + 0.25 * rng.standard_normal(n) * env
+    stereo = np.stack([base_l, base_r], axis=0)
+    # Soft-cap rare Gaussian >0.92 outliers so synthetic healthy fixture has peak ~ -1.0 dBFS and crest ~ 16.5 dB
+    stereo = np.clip(stereo * (10.0 ** (rms_db / 20.0) / math.sqrt(float(np.mean(stereo ** 2)) + 1e-12)), -0.89, 0.89)
+    cur_rms = math.sqrt(float(np.mean(stereo ** 2)) + 1e-12)
+    want_rms = 10.0 ** (rms_db / 20.0)
+    out = stereo * (want_rms / cur_rms)
+    pk = float(np.max(np.abs(out)))
+    if pk > 0.90:
+        out = out * (0.89 / pk)
+    return out.astype(np.float32)
+
+
+def check_constants_and_bindings() -> None:
+    assert ar.VIDEO_FPS == h3_rules.FPS == 24
+    assert ar.AUDIO_LATENT_FPS == h3_rules.AUDIO_LATENT_RATE == 40
+    assert ar.REF2VA_MAX_AUDIO_SECONDS == h3_rules.REFERENCE_MAX_DURATION == 15.0
+    assert ar.DUAL_CLOCK_FRAMES == (39, 90, 141, 192, 243, 294, 345)
+    assert ar.CHAIN_FRAMES == (141, 192, 243, 294, 345)
+    for n in ar.DUAL_CLOCK_FRAMES:
+        assert ar.is_dual_clock(n)
+    # Negative controls: 17n+5 off-dual-clock counts must fail on_both_clocks
+    for n in (5, 22, 56, 73, 107, 124, 328, 362):
+        assert not ar.is_dual_clock(n), f"{n} unexpectedly passed is_dual_clock"
+
+    for rate in ar.FIVE_CLOCK_RATES_HZ:
+        val = ar.FIVE_CLOCK_STEP_SECONDS * rate
+        assert abs(val - round(val)) < 1e-9, f"0.250s * {rate} not integer: {val}"
+    assert ar.is_five_clock_aligned(0.250) and ar.is_five_clock_aligned(4.750) and ar.is_five_clock_aligned(24.000)
+    assert not ar.is_five_clock_aligned(0.100)
+    assert not ar.is_five_clock_aligned(-0.250)
+
+    # Verify single-source bindings across pack modules
+    bound_files = (
+        REPO / "reference_conditioning.py",
+        REPO / "audio_freeze.py",
+        REPO / "guide_latent.py",
+        REPO / "h3_audio_vae.py",
+        REPO / "sound_cues.py",
+        BENCH_DIR / "h3_cover.py",
+        BENCH_DIR / "preflight_graph.py",
+    )
+    for fp in bound_files:
+        tree = ast.parse(fp.read_text(), filename=str(fp.relative_to(REPO)))
+        mods = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                mods.update(alias.name for alias in node.names)
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                mods.add(node.module)
+                if node.module in ("", "."):
+                    mods.update(alias.name for alias in node.names)
+        assert any("h3_audio_rules" in m for m in mods), f"{fp.relative_to(REPO)} does not import h3_audio_rules: {mods}"
+
+
+def check_doc_in_sync() -> None:
+    expected = ar.render_rules_markdown()
+    assert DOC_PATH.is_file(), f"missing {DOC_PATH.relative_to(REPO)} (run --write)"
+    actual = DOC_PATH.read_text()
+    assert actual == expected, f"{DOC_PATH.relative_to(REPO)} drifted from h3_audio_rules.py (run --write)"
+    # Negative control: mutated markdown fails equality
+    mutated = expected.replace("32,000 Hz", "44,100 Hz", 1)
+    assert mutated != expected
+
+
+def check_health_bands_on_synthetic() -> None:
+    # 1. Healthy bright stereo signal
+    healthy = _noise_signal(dur_s=2.0, rms_db=-17.5, seed=11)
+    m_ok = ar.analyze_pcm_32k(healthy, role="ref_audio_1")
+    codes_ok = {f.code for f in ar.evaluate_health(m_ok)}
+    assert "health_ok" in codes_ok, f"expected health_ok, got {codes_ok}"
+
+    # 2. Hot brickwalled master (soft-clipped tanh wave, > -13.5 dBFS and crest < 13 dB)
+    t = np.arange(32000 * 2, dtype=np.float64) / 32000.0
+    sq_l = np.tanh(3.5 * np.sin(2.0 * math.pi * 220.0 * t)) * 0.65
+    sq_r = np.tanh(3.5 * np.sin(2.0 * math.pi * 220.0 * t + 0.2)) * 0.65
+    m_hot = ar.analyze_pcm_32k(np.stack([sq_l, sq_r]), role="ref_audio_2")
+    codes_hot = {f.code for f in ar.evaluate_health(m_hot)}
+    assert "hot_master" in codes_hot and "brickwall_crest" in codes_hot, codes_hot
+    assert ar.recommended_volume_trim_db(m_hot.rms_dbfs, m_hot.peak_dbfs) < 0
+
+    # 3. Dark muffled audio (pure <1 kHz signal -> 3-8 kHz < -19 dB)
+    dark_l = 0.16 * np.sin(2.0 * math.pi * 240.0 * t) + 0.08 * np.sin(2.0 * math.pi * 520.0 * t)
+    dark_r = 0.16 * np.sin(2.0 * math.pi * 240.0 * t + 0.3) + 0.08 * np.sin(2.0 * math.pi * 520.0 * t + 0.4)
+    # Add short transient pulse for crest >= 13 dB so only dark/boxy fires cleanly
+    dark_l[1000] = 0.70
+    dark_r[1000] = 0.70
+    m_dark = ar.analyze_pcm_32k(np.stack([dark_l, dark_r]), role="ref_audio_1")
+    codes_dark = {f.code for f in ar.evaluate_health(m_dark)}
+    assert "dark_air" in codes_dark, codes_dark
+
+    # 4. DC-shifted signal
+    dc_sig = healthy + 0.05
+    m_dc = ar.analyze_pcm_32k(dc_sig, role="freeze_audio")
+    assert any(f.code == "dc_offset" for f in ar.evaluate_health(m_dc))
+
+    # 5. Hard-clipped flat-top signal (peak <= 1.0, >= 100 samples >= 0.9999)
+    clipped = healthy.copy()
+    clipped[0, :200] = 1.0
+    m_clp = ar.analyze_pcm_32k(clipped, role="ref_audio_2")
+    assert any(f.code == "clipped_samples" and f.level == "FAIL" for f in ar.evaluate_health(m_clp))
+
+    # 6. Anti-phase L/R
+    anti = np.stack([healthy[0], -healthy[0]], axis=0)
+    m_anti = ar.analyze_pcm_32k(anti, role="output")
+    assert any(f.code == "phase_inverted" for f in ar.evaluate_health(m_anti))
+
+    # 7. Near-silent signal
+    quiet = healthy * 1e-3
+    m_sil = ar.analyze_pcm_32k(quiet, role="ref_audio_1")
+    assert any(f.code == "silent_audio" and f.level == "FAIL" for f in ar.evaluate_health(m_sil))
+
+
+def check_preflight_cli_raw_and_graph() -> None:
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        wav_ok = tmp / "clean_stereo.wav"
+        wav_4ch = tmp / "four_chan.wav"
+        _write_wav(wav_ok, _noise_signal(dur_s=12.0, rms_db=-17.5, seed=19), sr=32000, channels=2)
+        _write_wav(wav_4ch, _noise_signal(dur_s=6.0, rms_db=-17.5, seed=23), sr=32000, channels=4)
+
+        # Clean raw slice
+        r_raw = subprocess.run(
+            [
+                sys.executable,
+                str(PREFLIGHT_SCRIPT),
+                str(wav_ok),
+                "--role",
+                "ref_audio_1",
+                "--start",
+                "0.0",
+                "--duration",
+                "4.750",
+                "--length",
+                "243",
+                "--other-ref-dur",
+                "10.125",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        assert r_raw.returncode == 0, r_raw.stdout + "\n" + r_raw.stderr
+        assert "39+51m OK" in r_raw.stdout and "budget_ok" in r_raw.stdout
+
+        # Clean graph with typed ref chain, AudioRefRouter, FreezeAudio, MiniMaxH3DecodeAudio
+        graph_ok = tmp / "clean_cover.json"
+        graph_ok.write_text(
+            json.dumps(
+                {
+                    "1": {"class_type": "UNETLoader", "inputs": {"unet_name": "x", "weight_dtype": "default"}},
+                    "2": {"class_type": "MiniMaxH3EncoderLoader", "inputs": {"encoder_name": "q", "device": "default"}},
+                    "3": {"class_type": "VAELoader", "inputs": {"vae_name": "v"}},
+                    "4": {"class_type": "VAELoader", "inputs": {"vae_name": "a"}},
+                    "10": {"class_type": "LoadImage", "inputs": {"image": "p.png"}},
+                    "11": {"class_type": "MiniMaxH3AppendRefImage", "inputs": {"image": ["10", 0]}},
+                    "20": {"class_type": "LoadAudio", "inputs": {"audio": str(wav_ok)}},
+                    "21": {"class_type": "TrimAudioDuration", "inputs": {"audio": ["20", 0], "start_index": 0.0, "duration": 4.75}},
+                    "22": {"class_type": "MiniMaxH3AppendRefAudio", "inputs": {"audio": ["21", 0], "references": ["11", 0]}},
+                    "23": {"class_type": "TrimAudioDuration", "inputs": {"audio": ["20", 0], "start_index": 1.0, "duration": 10.125}},
+                    "24": {"class_type": "MiniMaxH3AppendRefAudio", "inputs": {"audio": ["23", 0], "references": ["22", 0]}},
+                    "30": {
+                        "class_type": "MiniMaxH3EncodeReferences",
+                        "inputs": {"clip": ["2", 0], "vae": ["3", 0], "audio_vae": ["4", 0], "references": ["24", 0], "length": 243},
+                    },
+                    "31": {"class_type": "MiniMaxH3PromptOnReferences", "inputs": {"encoded_references": ["30", 0], "prompt": "hi"}},
+                    "40": {
+                        "class_type": "MiniMaxH3FreezeAudio",
+                        "inputs": {"latent": ["30", 1], "audio_vae": ["4", 0], "audio": ["20", 0], "start_seconds": 1.0, "audio_mask": 0.0},
+                    },
+                    "50": {"class_type": "MiniMaxH3AudioRefRouter", "inputs": {"model": ["1", 0], "melody_source": "ref_audio_2", "melody_clean_level": 1.0}},
+                    "60": {"class_type": "MiniMaxH3DecodeAudio", "inputs": {"audio_vae": ["4", 0], "samples": ["40", 0], "level": "clip_guard"}},
+                }
+            )
+        )
+        rep_json = tmp / "report.json"
+        r_g = subprocess.run(
+            [sys.executable, str(PREFLIGHT_SCRIPT), "--graph", str(graph_ok), "--json", str(rep_json)],
+            capture_output=True,
+            text=True,
+        )
+        assert r_g.returncode == 0, r_g.stdout + "\n" + r_g.stderr
+        assert rep_json.is_file() and json.loads(rep_json.read_text())["reports"][0]["length"] == 243
+
+        # Negative control 1: Over-budget Ref2VA (> 15.0 s) & 4ch typed audio & off-39+51m freeze -> FAIL (exit 1)
+        bad_graph = json.loads(graph_ok.read_text())
+        bad_graph["20_4ch"] = {"class_type": "LoadAudio", "inputs": {"audio": str(wav_4ch)}}
+        bad_graph["21"]["inputs"]["audio"] = ["20_4ch", 0]
+        bad_graph["21"]["inputs"]["duration"] = 6.0  # 6.0 + 10.125 > 15.0 and past 6s? Wait 6.0 <= 6.0
+        bad_graph["30"]["inputs"]["length"] = 124  # off 39+51m dual clock!
+        graph_bad = tmp / "bad_cover.json"
+        graph_bad.write_text(json.dumps(bad_graph))
+        r_bad = subprocess.run(
+            [sys.executable, str(PREFLIGHT_SCRIPT), "--graph", str(graph_bad)],
+            capture_output=True,
+            text=True,
+        )
+        assert r_bad.returncode == 1, r_bad.stdout + "\n" + r_bad.stderr
+        assert "unsupported_channels" in r_bad.stdout
+        assert "off_dual_clock" in r_bad.stdout
+
+        # Negative control 2: EOF overrun -> exit 1
+        r_eof = subprocess.run(
+            [sys.executable, str(PREFLIGHT_SCRIPT), str(wav_ok), "--start", "10.0", "--duration", "4.0"],
+            capture_output=True,
+            text=True,
+        )
+        assert r_eof.returncode == 1 and "slice_past_eof" in r_eof.stdout
+
+        # Negative control 3: Missing file -> exit 2
+        r_miss = subprocess.run(
+            [sys.executable, str(PREFLIGHT_SCRIPT), str(tmp / "does_not_exist.wav")],
+            capture_output=True,
+            text=True,
+        )
+        assert r_miss.returncode == 2
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--write", action="store_true", help="Regenerate docs/core/h3_audio_rules.md from h3_audio_rules.py.")
+    ap.add_argument("--check", action="store_true", help="Verify docs & audio rules (default).")
+    args = ap.parse_args(argv)
+
+    if args.write:
+        DOC_PATH.parent.mkdir(parents=True, exist_ok=True)
+        DOC_PATH.write_text(ar.render_rules_markdown())
+        print(f"wrote {DOC_PATH.relative_to(REPO)}")
+        return 0
+
+    for fn in (
+        check_constants_and_bindings,
+        check_doc_in_sync,
+        check_health_bands_on_synthetic,
+        check_preflight_cli_raw_and_graph,
+    ):
+        case(fn.__name__, fn)
+    return finish()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

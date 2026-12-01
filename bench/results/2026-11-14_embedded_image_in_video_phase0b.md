@@ -6,7 +6,7 @@
 2. **Arm 1 (`arm1_t2i_edit_bookends_fl2va`):** Cached `first_frame` + in-graph `P-H3-Image LoRA` `8 -> 4 MP` 2D Edit (`image_1=image_a`, `seed=4202`, transforming sunlit afternoon workshop into rainy deep-indigo blue-hour night with the right-hand green-glass banker's lamp lit) -> `MiniMaxH3Conditioning(first_frame=image_a, last_frame=image_b)` -> 6-step Pika `fl2va` (`seed=4301`).
 3. **Arm 2 (`arm2_t2i_edit_media_cv_steer`):** Cached `image_a` + cached `image_b` -> [`MiniMaxH3MakeMediaControlVector`](../../control_vector_nodes.py) (`model=<Pika LoRABranch>`, `pooling="scene_text"`, `short_edge=512`, `scene_prompt=I2VA_PROMPT`, `overwrite=True`) -> [`MiniMaxH3Steer`](../../control_vector_nodes.py) (`strength=1.25`, `mode="add_norm_matched"`, `target="scene_only"`, `start_percent=0.0`, `end_percent=1.0`) -> IDENTICAL `MiniMaxH3Conditioning(first_frame=image_a, prompt=I2VA_PROMPT)` and `seed=4301` as Arm 0.
 
-See [`docs/wiki/research/image/2026-11-14_embedded_image_in_video_plan.md`](../../docs/wiki/research/image/2026-11-14_embedded_image_in_video_plan.md) and runner [`data/embedded_image_video_2026-11-14/run_phase0b_bench.py`](../../data/embedded_image_video_2026-11-14/run_phase0b_bench.py) (with metrics in `analysis_metrics.json` under the same gitignored directory).
+See [`docs/research/image/2026-11-14_embedded_image_in_video_plan.md`](../../docs/research/image/2026-11-14_embedded_image_in_video_plan.md) and runner [`data/embedded_image_video_2026-11-14/run_phase0b_bench.py`](../../data/embedded_image_video_2026-11-14/run_phase0b_bench.py) (with metrics in `analysis_metrics.json` under the same gitignored directory).
 
 ---
 

@@ -73,7 +73,7 @@ A thing worn on the head (Eyeglass, Apparel `@head`) is placed by the assembler 
 2026-10-23; `bench/assemble_delivery.py`, `WORN_ON_THE_HEAD`); a span with `"placed": "as filmed"` and `placed_by`
 (whose word and why) keeps the film's place there, written `:filmed` on the token and said in the header. Any other
 `placed`, or one with no `placed_by`, is refused.
-A span with `"loads": ["<load_name>", ...]` (2026-10-27; `docs/wiki/masked_v2v/delivery_table_and_restore_architecture.md`)
+A span with `"loads": ["<load_name>", ...]` (2026-10-27; `docs/masked_v2v/delivery_table_and_restore_architecture.md`)
 pins the exception to those explicit load names ONLY so a later remake on the same frames (where H3 renders the
 accessory itself, such as `lead_fp_3967c`) never inherits a legacy source-paste that would double-draw the accessory.
 
@@ -314,7 +314,7 @@ def decide(ledger: dict, shots: dict, plan: dict, prefers: list[dict] | None = N
         """The plan's `restore` spans for a subject, as (first, last, the row's `restore=` token): those classes of the
         subject's own class map given back to the source on the pieces of theirs on those source frames only, at assembly;
         generated here, never typed. ONLY AS A MARKED EXCEPTION (the owner, 2026-10-16, "The simplification wins. Make sure
-        this never happens again", docs/wiki/decisions.md): H3's picture is kept whole inside a person's region, so a span
+        this never happens again", docs/decisions.md): H3's picture is kept whole inside a person's region, so a span
         that gives back her own classes is refused unless it carries `exception` with its reason in words. When a span carries
         `loads` (a non-empty list of load names), it applies ONLY to those named loads so a remake or neighboring load on the
         same source frames never silently inherits a legacy accessory give-back (2026-10-27, lead_fp_3967c). A trial
@@ -329,7 +329,7 @@ def decide(ledger: dict, shots: dict, plan: dict, prefers: list[dict] | None = N
         if bare:
             x = bare[0]
             raise SystemExit(f"the plan's `restore` for {label!r} gives back {label!r}'s own {'+'.join(x['classes'])} on {x['first']}-{x['last']} with no "
-                             "`exception`: nothing puts the original back inside a person's region (the owner, 2026-10-16, docs/wiki/decisions.md), "
+                             "`exception`: nothing puts the original back inside a person's region (the owner, 2026-10-16, docs/decisions.md), "
                              "so a span of her own classes stands only as an exception, with its reason in words (`exception`) and gone when its "
                              "shot is made again. Mark it, or take it out of the plan")
         bad_loads = [x for x in spans if "loads" in x and (not isinstance(x["loads"], list) or not x["loads"] or not all(isinstance(n, str) and n.strip() for n in x["loads"]))]
@@ -853,7 +853,7 @@ def reading_text(out: dict, made: str, table: str, built: dict | None = None) ->
 
 def main() -> int:
     epilog = (
-        "WHEN TO USE / NOT USE `restore` IN PLAN.JSON (docs/wiki/masked_v2v/delivery_table_and_restore_architecture.md):\n"
+        "WHEN TO USE / NOT USE `restore` IN PLAN.JSON (docs/masked_v2v/delivery_table_and_restore_architecture.md):\n"
         "  - `subjects.<label>.restore` in plan.json is ONLY for clip-specific exceptions where H3 OMITTED an\n"
         "    accessory inside the regenerated mask (e.g., lead_fp_3909b's sunglasses or lead_fp_0168c's hat).\n"
         "  - Always pin each entry with `\"loads\": [\"<load_name>\"]` so a later remake on those frames does not\n"

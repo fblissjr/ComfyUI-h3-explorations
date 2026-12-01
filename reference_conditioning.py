@@ -13,7 +13,7 @@ the release canvas and uses the release processor settings. The two release
 stages are one policy because enabling the upscale alone overshoots Qwen's
 long-clip budget. A third policy, ``encoder``, read a contract stamped by the
 AWQ adapter; that lane closed and the policy went with it on 2026-09-13
-(`docs/wiki/decisions.md`).
+(`docs/decisions.md`).
 
 **Every still is read twice.** The video VAE encodes one copy into reference
 latent rows the DiT attends on every sampling step; Qwen3-VL reads a copy as
@@ -48,6 +48,12 @@ from comfy_extras.nodes_minimax_h3 import (
     adapt_canvas,
 )
 
+from .h3_audio_rules import (
+    AUDIO_SAMPLE_RATE,
+    DC_OFFSET_WARN,
+    PEAK_CLIP_CEILING,
+    RESAMPLE_MARGIN_SECONDS,
+)
 from .h3_rules import (REF_QWEN_SHORT_EDGE, aspect_in_range,
                        describe_aspect_range,
                        normalize_prompt)
@@ -92,7 +98,7 @@ class RuntimeImageReference:
     # is what every serving implementation does and the node default since
     # 2026-09-13. N scales the SOURCE so its shorter side reaches N, for the
     # conditioner alone; the VAE view is unchanged.
-    # `docs/wiki/core/h3_conditioning_end_to_end.md` section 1b is why the two branches
+    # `docs/core/h3_conditioning_end_to_end.md` section 1b is why the two branches
     # need not share a geometry.
     qwen_short_edge: int = 0
     # False: this still reaches the model through the text encoder only. No
@@ -264,7 +270,7 @@ def _encode_ref_audio_aligned(audio_vae, audio, *, max_duration: float | None = 
     crop (`comfy/sd.py::vae_encode_crop_pixels`) narrows the SAMPLE axis to a
     multiple of `spacial_compression_encode()` and takes the remainder off both
     ends, so the leading samples go and a soundtrack drifts early against its
-    own frames: gap 16 in `docs/wiki/archive/comfyui_vendor_gaps.md`, measured by
+    own frames: gap 16 in `docs/archive/comfyui_vendor_gaps.md`, measured by
     `bench/audit_ref_audio_crop.py`.
 
     The release pads the end instead. Its audio VAE's `preprocess`
@@ -287,7 +293,7 @@ def _encode_ref_audio_aligned(audio_vae, audio, *, max_duration: float | None = 
     """
     waveform = audio["waveform"][:1].to(torch.float32)
     sample_rate = audio["sample_rate"]
-    vae_rate = getattr(audio_vae, "audio_sample_rate", 32000)  # core's fallback
+    vae_rate = getattr(audio_vae, "audio_sample_rate", AUDIO_SAMPLE_RATE)  # core's fallback
     if sample_rate != vae_rate:
         from .audio_resample import resample
         waveform = resample(waveform, sample_rate, vae_rate)
@@ -297,11 +303,11 @@ def _encode_ref_audio_aligned(audio_vae, audio, *, max_duration: float | None = 
             waveform = waveform[..., :cap]
     if waveform.numel():
         dc = float(waveform.mean().item())
-        if abs(dc) > 0.01:
+        if abs(dc) > DC_OFFSET_WARN:
             waveform = waveform - dc
         peak = float(waveform.abs().max().item())
         if peak > 1.0:
-            waveform = waveform * (0.999 / peak)
+            waveform = waveform * (PEAK_CLIP_CEILING / peak)
     hop = int(audio_vae.spacial_compression_encode())
     right = -int(waveform.shape[-1]) % hop
     if right:
@@ -563,7 +569,7 @@ def _reference_views(image, source_w, source_h, role_w, role_h, record,
     stage-one tensor unclamped, and the encoder is shown a second view of the
     source at an N short edge, with the stage-two bounds pre-applied to that
     view alone under `release`. Section 1b of
-    `docs/wiki/core/h3_conditioning_end_to_end.md` is why nothing indexes a Qwen token
+    `docs/core/h3_conditioning_end_to_end.md` is why nothing indexes a Qwen token
     against a latent patch, so this breaks no contract; what it changes is a
     quality question the blind comparison owns.
     """
@@ -718,10 +724,10 @@ def _compile_reference_records(
             soundtrack_max_dur = None
             if record.soundtrack is not None:
                 st_rate = int(record.soundtrack["sample_rate"]) if isinstance(record.soundtrack, Mapping) and "sample_rate" in record.soundtrack else None
-                vae_rate = getattr(audio_vae, "audio_sample_rate", 32000) if audio_vae is not None else None
+                vae_rate = getattr(audio_vae, "audio_sample_rate", AUDIO_SAMPLE_RATE) if audio_vae is not None else None
                 prep_dur = duration
                 if audio_vae is not None and st_rate is not None and st_rate != vae_rate:
-                    prep_dur = duration + 0.05
+                    prep_dur = duration + RESAMPLE_MARGIN_SECONDS
                     soundtrack_max_dur = duration
                 soundtrack = _prepare_audio(
                     record.soundtrack, prep_dur, f"reference video {index + 1} soundtrack"
@@ -789,11 +795,11 @@ def _compile_reference_records(
 
         if isinstance(record, RuntimeAudioReference):
             aud_rate = int(record.audio["sample_rate"]) if isinstance(record.audio, Mapping) and "sample_rate" in record.audio else None
-            vae_rate = getattr(audio_vae, "audio_sample_rate", 32000) if audio_vae is not None else None
+            vae_rate = getattr(audio_vae, "audio_sample_rate", AUDIO_SAMPLE_RATE) if audio_vae is not None else None
             prep_dur = duration
             aud_max_dur = None
             if audio_vae is not None and aud_rate is not None and aud_rate != vae_rate:
-                prep_dur = duration + 0.05
+                prep_dur = duration + RESAMPLE_MARGIN_SECONDS
                 aud_max_dur = duration
             audio = _prepare_audio(
                 record.audio, prep_dur, f"standalone reference audio {index + 1}"
@@ -824,7 +830,7 @@ def _compile_reference_records(
 # A tooltip tells the person wiring the node what the input does, when to
 # change it and what it costs. Why a default is what it is (who chose it, on
 # which clips, which upstream it follows) is a comment beside the input and a
-# dated entry in `docs/wiki/decisions.md`, never tooltip text (owner,
+# dated entry in `docs/decisions.md`, never tooltip text (owner,
 # 2026-10-04). Texts more than one node shows live here, one copy each.
 REFERENCES_CHAIN_TOOLTIP = (
     "The reference chain so far, from another Append node. Leave it "
@@ -937,7 +943,7 @@ class MiniMaxH3AppendRefImage(io.ComfyNode):
                                 # #2 vllm-omni, and ComfyUI core all leave
                                 # small stills at native size rounded to 32;
                                 # diffusers, DiffSynth, LightX2V, and FastH3
-                                # Omni still enlarge (`docs/wiki/upstream/topics/reference_sizing.md`).
+                                # Omni still enlarge (`docs/upstream/topics/reference_sizing.md`).
                                 "allow_upscale", default=False,
                                 tooltip=(
                                     "Off (default): stills are only ever shrunk. A small "
@@ -975,7 +981,7 @@ class MiniMaxH3AppendRefImage(io.ComfyNode):
                 # omitted DynamicCombo and `execute` then fails (driven through
                 # core's input building, 2026-10-04).
                 # `separate` first since 2026-10-03, the owner's decision on a
-                # few clips at one seed (docs/wiki/decisions.md;
+                # few clips at one seed (docs/decisions.md;
                 # h3_rules.REF_QWEN_SHORT_EDGE has the history). `shared` was
                 # first from 2026-09-13 and is what every serving
                 # implementation does. Known of `separate`: on the one

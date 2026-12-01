@@ -17,7 +17,7 @@
 2. `MiniMaxH3ImagePromptExpander`:
    Expands a short text-to-image request or `1..16`-picture edit instruction
    against a local or LAN `heylookitsanllm` server (`POST /v1/messages` SSE)
-   using the standalone prompts in `docs/wiki/system_prompts/h3_image/`:
+   using the standalone prompts in `docs/system_prompts/h3_image/`:
    - Resolves model ids at runtime from `GET /v1/models` (gated on `capabilities`
      `chat` and, when pictures are wired, `vision`, preferring a resident model
      from `GET /v1/system/metrics`; never a hardcoded model id).
@@ -229,7 +229,7 @@ def parse_expander_reply(text: str) -> tuple[str, str | None]:
     Accepts:
     - Plain-text captions (returns `(prompt, None)`).
     - Plain-text captions followed by a trailing `aspect_ratio: <W:H | same as the picture>`
-      (or `target_aspect_ratio: ...`) line (`docs/wiki/system_prompts/h3_image/`).
+      (or `target_aspect_ratio: ...`) line (`docs/system_prompts/h3_image/`).
     - Vendor JSON objects (`{"expanded_caption": "...", "aspect_ratio" | "target_aspect_ratio": "..."}`).
     - Replies prefixed with `<think>...</think>` blocks (or prefilled `...</think>`) or wrapped
       in a single outer markdown code fence.
@@ -373,7 +373,7 @@ class MiniMaxH3ImageSize(io.ComfyNode):
 
 
 MAX_H3_IMAGE_REFS = 16
-_SYSTEM_PROMPTS_DIR = _HERE / "docs" / "wiki" / "system_prompts" / "h3_image"
+_SYSTEM_PROMPTS_DIR = _HERE / "docs" / "system_prompts" / "h3_image"
 
 EXPANDER_PROMPT_FILES: dict[str, str] = {
     "t2i + aspect_ratio": "t2i_aspect_ratio_system_prompt.md",
@@ -857,7 +857,7 @@ class MiniMaxH3ImagePromptExpander(io.ComfyNode):
                         "'edit + aspect_ratio' (with pictures); 'heylook preset' and "
                         "'heylook preset + aspect_ratio' pull the preset's system_prompt from "
                         "GET /v1/presets on the heylook server; the named t2i*/edit* modes use "
-                        "docs/wiki/system_prompts/h3_image/*.md. Selecting a mode or preset in the UI "
+                        "docs/system_prompts/h3_image/*.md. Selecting a mode or preset in the UI "
                         "populates the editable system_prompt box below."
                     ),
                 ),
@@ -920,7 +920,7 @@ class MiniMaxH3ImagePromptExpander(io.ComfyNode):
                         "wire the full-size LoadImage outputs into MiniMax H3 Image Conditioning as usual."
                     ),
                 ),
-                # Appended after 'images' to preserve existing positional widget/socket slots (docs/wiki/ops/comfy_notes.md).
+                # Appended after 'images' to preserve existing positional widget/socket slots (docs/ops/comfy_notes.md).
                 io.Combo.Input(
                     "sampler_mode",
                     options=list(SAMPLER_MODES),

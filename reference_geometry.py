@@ -23,7 +23,7 @@ with its own defaults. `release` pre-applies the bounds the release declares
 in `vendor_config/preprocessor_config.json`. A third policy, `encoder`, read a
 processor contract stamped by the AWQ adapter and resolved to `comfy` on any
 core-loaded CLIP; the AWQ lane closed on 2026-08-27 and the policy was removed
-with it (`docs/wiki/decisions.md`).
+with it (`docs/decisions.md`).
 """
 
 from __future__ import annotations
@@ -94,7 +94,7 @@ def fit_reference_image(
     sglang's default `diffusers` mode, which scale the short edge to its
     target up or down. vllm-omni keeps a still at its own size (since its
     #8253) unless a caller passes a canvas area to shrink it to.
-    `docs/wiki/core/h3_references.md` owns what that costs. Under
+    `docs/core/h3_references.md` owns what that costs. Under
     `match` the flag is ignored -- see the branch below for why.
     """
     if size_policy not in SIZE_POLICIES:

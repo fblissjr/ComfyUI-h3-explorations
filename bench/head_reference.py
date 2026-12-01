@@ -6,7 +6,7 @@
         [--width 1.5] [--room 1.2] [--head-track HEAD_TRACK.mkv] [--head-track-first N] [--no-head-track] \\
         [--crop face|cranium --crop-why WHY] [--leave-out mouth] [--dots] [--mesh-first N] [--points-first N] [--names NAMES.json]
 
-**The form** (the owner, 2026-10-12, 20:12Z; `docs/wiki/decisions.md`): every head or head-and-hair replacement
+**The form** (the owner, 2026-10-12, 20:12Z; `docs/decisions.md`): every head or head-and-hair replacement
 takes as its motion video the body model cut to the head with the face points drawn on it, and its text says
 what that video is. Made by hand it was three commands, each with the others' outputs for arguments. This runs
 the three and writes one record:
@@ -149,7 +149,7 @@ MOUTH_FORMS = ("auto", "drawn", "left out")
 #: track not read (as `--no-head-track`), the sizing before ba061ef3 and the one 0278f was drawn at. The crown may be cut. Why it is
 #: there: on the head box the face is drawn smaller (278-293: enlarged 1.654 times on shot_c_0278e's head track, 1.882 on the face's
 #: box), and 0278j/k, drawn on it, looked the wrong way. Measured 2026-10-22 on that span: the iris inside the lids stays under one of
-#: Qwen3-VL's 16 px patches tall on either box (`docs/wiki/decisions.md`, 2026-10-22); whether the face's box decides the gaze is a render's.
+#: Qwen3-VL's 16 px patches tall on either box (`docs/decisions.md`, 2026-10-22); whether the face's box decides the gaze is a render's.
 #: `cranium` (the Gemini reviewer's design of 2026-10-22, accepted by the lead): <Video 1> holds only the bald grey body model with the
 #: face drawn, so the box frames the GREY head, not the real hair the head track holds: each frame's face with the body model's pixels
 #: above mid-face (halfway from the glabella to the chin; below it the neck and shoulders join the arms) joined to it,
@@ -166,7 +166,7 @@ CROP_FORMS = ("head", "face", "cranium")
 NO_HEAD_FORMS = ("hold", "blank")
 #: A frame of the reference holds a figure when its plain cut body model has a pixel over this grey (`figure_frames`): the body
 #: model's picture, as the mouth gate reads it (`CLASS_MOUTH_GATE["body_grey"]`, inherited). MEASURED 2026-10-22 on the plain cuts of
-#: the 205 head references then under the share's `Video/fun/references/` (the survey: `docs/wiki/decisions.md`, that day): a frame
+#: the 205 head references then under the share's `Video/fun/references/` (the survey: `docs/decisions.md`, that day): a frame
 #: there has no pixel over it or thousands (the least lit of 15,064 lit frames has 5,821), and the codec's noise on an empty frame is
 #: at most 2 grey levels. So "no figure" is no pixel at all, with no count to tune.
 FIGURE_GREY = CLASS_MOUTH_GATE["body_grey"]

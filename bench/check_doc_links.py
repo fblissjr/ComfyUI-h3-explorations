@@ -4,7 +4,7 @@
 Two kinds of pointer rot, both of which happened here:
 
 **Markdown links between docs.** On 2026-08-16 `docs/sol_engine_reference.md`
-was renamed to `docs/wiki/attention/sol_upstream.md`. `CLAUDE.md:41` went stale instantly, and
+was renamed to `docs/attention/sol_upstream.md`. `CLAUDE.md:41` went stale instantly, and
 it went stale inside an hour of a wholesale CLAUDE.md rewrite whose entire
 purpose was removing stale references. Nothing said so. A peer session noticed
 by eye.
@@ -12,7 +12,7 @@ by eye.
 **Code citations of the form `path:line`.** There were 19 of these across
 `docs/` when this check was written. All 19 were accurate that day, which is the
 only reason this check is preventive rather than a cleanup: `vendor/` had not
-changed since the commit `docs/wiki/archive/morton.md` pins its line numbers at. The next
+changed since the commit `docs/archive/morton.md` pins its line numbers at. The next
 edit to any cited file silently invalidates them, and the failure is invisible
 -- a reader follows `sol_attn_route.cu:18` to whatever line 18 says today and
 believes it.
@@ -27,7 +27,7 @@ repo whose named trap is "`import nodes` resolves to ours", by someone who had
 just read that trap.
 
 **The sixth was nobody's mistake that day, and it is the better advertisement.**
-`docs/wiki/core/h3_geometry_and_nodes.md` cited a diffusers path with no root prefix,
+`docs/core/h3_geometry_and_nodes.md` cited a diffusers path with no root prefix,
 resolving nowhere. It was introduced in `6375763` on **2026-08-06** and had been
 dead for ten days, in a doc that had been read and edited repeatedly since. So
 one pass caught new work and a stale committed defect together -- and only the
@@ -38,7 +38,7 @@ this in ten days.
 **The gap was invisible from a green run, which is the lesson.** The grammar
 was `path:line`; a `::symbol` reference has no line number, so it was not a
 citation as far as this file was concerned, and the whole-repo run said 34
-citations and green. `docs/wiki/image/h3_image_editing.md` contributed zero while
+citations and green. `docs/image/h3_image_editing.md` contributed zero while
 containing two ambiguous references. **"Not covered" and "correctly absent"
 look identical from the outside** unless the check reports what it examined,
 which is why `parses_the_corpus` prints its counts rather than just passing.
@@ -79,10 +79,10 @@ Claims, i.e. what breaks if a case is deleted:
 
 ## Where the data lives
 
-`docs/wiki/ops/checks/doc_link_absent.md`, in a fenced ```doc-link-absent block (split from
-`docs/wiki/ops/checks.md` on 2026-11-25 so the router stays under the 45 KB cap) -- with the index of
+`docs/ops/checks/doc_link_absent.md`, in a fenced ```doc-link-absent block (split from
+`docs/ops/checks.md` on 2026-11-25 so the router stays under the 45 KB cap) -- with the index of
 checks it belongs to, so the enumeration cannot drift from the check that reads
-it. Same pattern as the `retraction-consumers` block in `docs/wiki/ops/evidence.md`, and
+it. Same pattern as the `retraction-consumers` block in `docs/ops/evidence.md`, and
 the same reason: nothing gets a second copy.
 
 Entries are paths that are cited on purpose and cannot resolve, the deleted
@@ -93,7 +93,7 @@ Triton pack being the whole of it today.
 **It cannot tell whether a cited line still says what the citation claims.**
 `morton_perm` moving from line 150 to line 90 while something else lands on 150
 passes every case here. Only a human reading both settles that, which is why
-`docs/wiki/archive/morton.md` pins a commit as well.
+`docs/archive/morton.md` pins a commit as well.
 
 **It sweeps only backticked `path:line` and `path::symbol`, not every path
 mentioned in prose.** A bare `nodes.py` in a sentence is legitimate English and
@@ -145,7 +145,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 COMFY = REPO.parents[1]
-LEDGER = REPO / "docs" / "wiki" / "ops" / "checks" / "doc_link_absent.md"
+LEDGER = REPO / "docs" / "ops" / "checks" / "doc_link_absent.md"
 
 SKIP_DIRS = {".git", ".venv", ".agents", ".claude", "app", "contact_sheets", "internal", "__pycache__", "coderef", "vendor", "archive"}  # .claude: harness worktrees live there
 
@@ -160,10 +160,14 @@ CHANGELOG_FRAGMENTS = "changelog.d"
 # sibling name is a correct pointer, so the quote trips `no_bare_basenames` on
 # text nobody wrote here (2026-10-05, the first build). The indexes' own links
 # are built from `git ls-files`, and `build_index.py --check` is what says
-# they are current and link nothing untracked. Recognised by the line every
-# generated index opens with, so a new index needs no entry here.
+# they are current and link nothing untracked. Pure-generated files open with
+# `GENERATED_MARKER` in their first lines; hybrid files (e.g. root `README.md`)
+# fence their generated section between `EMBEDDED_INDEX_BEGIN` and
+# `EMBEDDED_INDEX_END` so the hand-written prose is still checked.
 GENERATED_MARKER = "Generated by `bench/build_index.py`"
 GENERATED_HEAD_LINES = 5
+EMBEDDED_INDEX_BEGIN = "<!-- BEGIN:generated-index -->"
+EMBEDDED_INDEX_END = "<!-- END:generated-index -->"
 
 # `path.ext:12` or `path.ext:12-34`, inside backticks. The extension must
 # carry at least one ASCII letter so IPv4 literals (`127.0.0.1:8188`) never match.
@@ -305,7 +309,16 @@ def main():
         except (UnicodeDecodeError, OSError):
             continue
         rel = path.relative_to(REPO) if REPO in path.parents else path
+        in_generated_index = False
         for n, line in enumerate(text.splitlines(), 1):
+            if EMBEDDED_INDEX_BEGIN in line:
+                in_generated_index = True
+                continue
+            if EMBEDDED_INDEX_END in line:
+                in_generated_index = False
+                continue
+            if in_generated_index:
+                continue
             for m in CITATION.finditer(line):
                 citations.append((str(rel), n, m.group(1), int(m.group(2)),
                                   int(m.group(3) or m.group(2))))
@@ -462,7 +475,7 @@ def main():
     for src, n, cited in absent_returned:
         warns.append(
             f"  warn  declared_absent_still_absent  {cited} is declared absent "
-            f"in docs/wiki/ops/checks/doc_link_absent.md but resolves now ({src}:{n}) -- drop the entry")
+            f"in docs/ops/checks/doc_link_absent.md but resolves now ({src}:{n}) -- drop the entry")
     if not absent_returned:
         print(f"  ok    declared_absent_still_absent  {len(absent)} declared, "
               "still absent")

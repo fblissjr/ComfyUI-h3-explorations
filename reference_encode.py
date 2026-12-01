@@ -38,7 +38,7 @@ on a later run when the hash matched (and `keep_references` on the one-node
 path reached that store without rewiring). The owner's rule of that day
 removed it: nothing an earlier run made is reused by a key; a result is made
 again, or handed in explicitly as a named file or a wired input
-(`AGENTS.md`, "Operative rules"; `docs/wiki/decisions.md`). What is left is
+(`AGENTS.md`, "Operative rules"; `docs/decisions.md`). What is left is
 the explicit form. `MiniMaxH3EncodeReferences` hands its result out on an
 output and `MiniMaxH3PromptOnReferences` takes it on an input, so a prompt
 edit that leaves the references' node untouched pays for the prompt alone,
@@ -590,7 +590,7 @@ H3_IMAGE_VAE_MIN_SHORT_EDGE = 1024
 H3_IMAGE_VAE_MAX_SHORT_EDGE = 2048
 H3_IMAGE_ALIGN_CHOICES = ("resize_32", "crop_32")
 #: How a reference's latent is drawn from the VAE's posterior. "core" is `vae.encode`: a fixed seed,
-#: not rounded. "release" is what sglang and vllm-omni do (`docs/wiki/image/h3_image.md`, "Edit
+#: not rounded. "release" is what sglang and vllm-omni do (`docs/image/h3_image.md`, "Edit
 #: references, point by point"): drawn from the render's seed after the target and anchor draws, and
 #: rounded to fp16 before it is normalized.
 H3_IMAGE_REFERENCE_LATENT_CHOICES = ("core", "release")

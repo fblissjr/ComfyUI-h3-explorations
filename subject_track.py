@@ -143,7 +143,7 @@ is an input or is stated in the report.
 `MiniMaxH3MaskedSource` kept a finished mask on disk under a key
 (`mask_store.py`) and on a hit never asked for its `mask` input, so core did
 not run this node at all; that store was removed under the owner's rule that
-nothing an earlier run made is reused by a key (`docs/wiki/decisions.md`), and
+nothing an earlier run made is reused by a key (`docs/decisions.md`), and
 the hand-bumped `MASK_VERSION` on the node went on 2026-10-24: the code stamp
 (`bench/_lib/code_stamp.py`) on every derived file and `ran_code` in the shot
 table (the file and the `sha256` of its bytes as imported in the server) are the
@@ -276,7 +276,7 @@ shot table record what was cut.
 computes, per frame, a score that its object is there, and its node returns
 one number for the whole object. The score was seen falling before a loss
 and was neither read nor saved
-(`docs/wiki/research/postmortems/2026-10-04_feature_lotsofpeopledance-end-to-end.md`,
+(`docs/research/postmortems/2026-10-04_feature_lotsofpeopledance-end-to-end.md`,
 item 4). Here the tracker object's step is wrapped for the length of one
 track call, and each frame's score goes into the shot table under its shot.
 Nothing reads it yet: whether it warns of a loss is a test still to run. A
@@ -394,7 +394,7 @@ HEAD_PHRASE = "head"
 #: The default of `track_head`: whether `MiniMaxH3SubjectTrack` also propagates
 #: the subject's head with SAM 3.1 across each shot (`head_mask` output).
 #: Measured on the kitchen lead 751-785 mask test (2026-10-19) and decided by the
-#: owner (C198, C199, `docs/wiki/decisions.md`, 2026-10-19): replaces `False`;
+#: owner (C198, C199, `docs/decisions.md`, 2026-10-19): replaces `False`;
 #: tested on one shot so far.
 TRACK_HEAD = True
 #: The default of `max_people`: the most detections of the phrase taken from a
@@ -2772,7 +2772,7 @@ class MiniMaxH3SubjectTrack(io.ComfyNode):
                                 tooltip="What SAM 3 is asked to find in each shot. `person` finds everyone."),
                 # the default is `most central` since 2026-10-07 (the owner): on the three windows tested
                 # `largest` and `most central` were different detections, and `most central` the person
-                # meant (docs/wiki/decisions.md, 2026-10-07, which says where the evidence is)
+                # meant (docs/decisions.md, 2026-10-07, which says where the evidence is)
                 io.Combo.Input("pick", options=list(PICKS), default=PICK_CENTRAL,
                                tooltip=("Which of the people found is the subject: the one covering the most of "
                                         "the frame, the one nearest its centre, or SAM 3's highest score.")),

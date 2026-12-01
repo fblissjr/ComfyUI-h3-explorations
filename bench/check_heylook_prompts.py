@@ -136,15 +136,15 @@ def check_zero_lore_prompts_and_envelopes() -> str:
     specs = list(shp.PRESET_CATALOG)
     assert len(specs) == 23, f"expected 23 presets in PRESET_CATALOG, got {len(specs)}"
     rel_paths = {s.rel_path for s in specs}
-    assert "docs/wiki/system_prompts/h3_masked_edit_and_steering_system_prompt.md" not in rel_paths, (
+    assert "docs/system_prompts/h3_masked_edit_and_steering_system_prompt.md" not in rel_paths, (
         "developer manual h3_masked_edit_and_steering_system_prompt.md must not sit in PRESET_CATALOG"
     )
-    assert "docs/wiki/system_prompts/h3_masked_region_edit_system_prompt.md" in rel_paths
+    assert "docs/system_prompts/h3_masked_region_edit_system_prompt.md" in rel_paths
 
     prompt_surfaces: list[tuple[str, str]] = [
         (f"preset:{s.name}", shp.read_spec_text(s, repo=REPO)) for s in specs
     ]
-    fresh_md = (REPO / "docs/wiki/system_prompts/h3_auto_edit/fresh_prompt_system_prompt.md").read_text(encoding="utf-8")
+    fresh_md = (REPO / "docs/system_prompts/h3_auto_edit/fresh_prompt_system_prompt.md").read_text(encoding="utf-8")
     prompt_surfaces.append(("fresh_prompt_system_prompt.md", fresh_md))
 
     # 2. Rendered Python user-turn and repair-turn envelopes across all 5 callers
@@ -291,7 +291,7 @@ def check_exemplar_diversity_and_optical_restraint() -> str:
     surfaces.append(
         (
             "fresh_prompt_system_prompt.md",
-            (REPO / "docs/wiki/system_prompts/h3_auto_edit/fresh_prompt_system_prompt.md").read_text(encoding="utf-8"),
+            (REPO / "docs/system_prompts/h3_auto_edit/fresh_prompt_system_prompt.md").read_text(encoding="utf-8"),
         )
     )
 
@@ -337,24 +337,24 @@ def check_exemplar_diversity_and_optical_restraint() -> str:
 
     # Verify optical restraint (`f/4` to `f/5.6`) is propagated into h3_auto_edit, h3_video, h3_image, and masked edit
     for must_have_fstop in (
-        "docs/wiki/system_prompts/h3_auto_edit/fresh_prompt_system_prompt.md",
-        "docs/wiki/system_prompts/h3_auto_edit/section_edits_system_prompt.md",
-        "docs/wiki/system_prompts/h3_auto_edit/edit_lines_system_prompt.md",
-        "docs/wiki/system_prompts/h3_masked_region_edit_system_prompt.md",
-        "docs/wiki/system_prompts/h3_video/t2va_system_prompt.md",
-        "docs/wiki/system_prompts/h3_video/ref2va_system_prompt.md",
-        "docs/wiki/system_prompts/h3_image/t2i_system_prompt.md",
-        "docs/wiki/system_prompts/h3_image/edit_system_prompt.md",
+        "docs/system_prompts/h3_auto_edit/fresh_prompt_system_prompt.md",
+        "docs/system_prompts/h3_auto_edit/section_edits_system_prompt.md",
+        "docs/system_prompts/h3_auto_edit/edit_lines_system_prompt.md",
+        "docs/system_prompts/h3_masked_region_edit_system_prompt.md",
+        "docs/system_prompts/h3_video/t2va_system_prompt.md",
+        "docs/system_prompts/h3_video/ref2va_system_prompt.md",
+        "docs/system_prompts/h3_image/t2i_system_prompt.md",
+        "docs/system_prompts/h3_image/edit_system_prompt.md",
     ):
         raw = (REPO / must_have_fstop).read_text(encoding="utf-8")
         assert "f/4" in raw and "f/5.6" in raw, f"{must_have_fstop} missing f/4..f/5.6 optical restraint"
 
     # Verify core syntax markers remain documented in rules after removing few-shot examples
-    t2va_txt = (REPO / "docs/wiki/system_prompts/h3_video/t2va_system_prompt.md").read_text(encoding="utf-8")
+    t2va_txt = (REPO / "docs/system_prompts/h3_video/t2va_system_prompt.md").read_text(encoding="utf-8")
     assert "<|lyrics_start|>" in t2va_txt and "<|caption_start|>" in t2va_txt
-    fl2va_txt = (REPO / "docs/wiki/system_prompts/h3_video/fl2va_system_prompt.md").read_text(encoding="utf-8")
+    fl2va_txt = (REPO / "docs/system_prompts/h3_video/fl2va_system_prompt.md").read_text(encoding="utf-8")
     assert "bare `Picture 1` and bare `Picture 2`" in fl2va_txt
-    ref2va_txt = (REPO / "docs/wiki/system_prompts/h3_video/ref2va_system_prompt.md").read_text(encoding="utf-8")
+    ref2va_txt = (REPO / "docs/system_prompts/h3_video/ref2va_system_prompt.md").read_text(encoding="utf-8")
     assert "<Video 1>" in ref2va_txt and "<Audio 1>" in ref2va_txt
     return "0 crutch examples, 0 few-shot example sections, 0 word-length quotas, positive-only f/4-f/5.6 optical restraint, and core syntax rules verified"
 
@@ -366,14 +366,14 @@ def check_closed_vendor_vocabularies() -> str:
     assert len(motion_types) == 12, f"expected 12 camera motion rows in base_en.md, got {len(motion_types)}"
 
     video_docs = (
-        "docs/wiki/system_prompts/h3_video/t2va_system_prompt.md",
-        "docs/wiki/system_prompts/h3_video/i2va_system_prompt.md",
-        "docs/wiki/system_prompts/h3_video/fl2va_system_prompt.md",
-        "docs/wiki/system_prompts/h3_video/l2va_system_prompt.md",
-        "docs/wiki/system_prompts/h3_video/ref2va_system_prompt.md",
-        "docs/wiki/system_prompts/h3_control_vector_standalone_system_prompt.md",
-        "docs/wiki/system_prompts/h3_director/shot_continuation_system_prompt.md",
-        "docs/wiki/system_prompts/h3_auto_edit/fresh_prompt_system_prompt.md",
+        "docs/system_prompts/h3_video/t2va_system_prompt.md",
+        "docs/system_prompts/h3_video/i2va_system_prompt.md",
+        "docs/system_prompts/h3_video/fl2va_system_prompt.md",
+        "docs/system_prompts/h3_video/l2va_system_prompt.md",
+        "docs/system_prompts/h3_video/ref2va_system_prompt.md",
+        "docs/system_prompts/h3_control_vector_standalone_system_prompt.md",
+        "docs/system_prompts/h3_director/shot_continuation_system_prompt.md",
+        "docs/system_prompts/h3_auto_edit/fresh_prompt_system_prompt.md",
     )
     for rel in video_docs:
         txt = (REPO / rel).read_text(encoding="utf-8")
@@ -390,8 +390,8 @@ def check_closed_vendor_vocabularies() -> str:
     for tok in (*pc.LEGAL_TASK_TAGS, *pc.VISUAL_RETENTION_MARKERS, *pc.AUDIO_RETENTION_MARKERS):
         assert tok in ref_guide, f"{tok!r} missing from vendor_guides/ref_en.md"
         for rel in (
-            "docs/wiki/system_prompts/h3_video/ref2va_system_prompt.md",
-            "docs/wiki/system_prompts/h3_auto_edit/fresh_prompt_system_prompt.md",
+            "docs/system_prompts/h3_video/ref2va_system_prompt.md",
+            "docs/system_prompts/h3_auto_edit/fresh_prompt_system_prompt.md",
         ):
             txt = (REPO / rel).read_text(encoding="utf-8")
             assert tok in txt, f"{rel} missing vendor ref_en.md token {tok!r}"

@@ -325,7 +325,7 @@ def apply_audio_gain(k, v, transformer_options, seq_axis):
 # Clean-room mass-conserving within-slice subset attention balance (`return_lse`)
 # ---------------------------------------------------------------------------
 # Clean-room MIT re-derivation of the exact subset re-splitting identity credited
-# in `docs/wiki/upstream/periphery.md` (`roycho87/geiru_context_suite`, GPL-3.0,
+# in `docs/upstream/periphery.md` (`roycho87/geiru_context_suite`, GPL-3.0,
 # no GPL code copied): using native PyTorch `aten._scaled_dot_product_flash_attention`
 # (and optionally our `sage-fork`'s `return_lse=True`) at `head_dim = 128` without
 # mutating `V` channels or forcing PyTorch `EFFICIENT_ATTENTION` fallback.

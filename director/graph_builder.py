@@ -124,7 +124,7 @@ def wire_audio_refine_pass(
     steps: int,
     denoise: float,
 ) -> None:
-    """Attach or strip optional 2nd-pass ``MiniMaxH3FrozenVideoCache`` + ``MiniMaxH3AudioRefineMask``."""
+    """Attach or strip optional 2nd-pass uncached ``MiniMaxH3AudioRefineMask``."""
     b = GraphBuilder(graph) if not isinstance(graph, GraphBuilder) else graph
     # Caller may pass raw dict; keep mutation in place so existing dict references stay valid.
     raw = graph
@@ -148,18 +148,6 @@ def wire_audio_refine_pass(
         sol_inputs["model"] = rsrc
         raw["82"] = {"class_type": "MiniMaxH3Sol", "inputs": sol_inputs}
         rsrc = ["82", 0]
-    raw["88"] = {
-        "class_type": "MiniMaxH3FrozenVideoCache",
-        "inputs": {
-            "model": rsrc,
-            "precision": "int4",
-            "refresh": False,
-            "refresh_every": 2,
-            "verify": False,
-            "halo": 0,
-        },
-    }
-    rsrc = ["88", 0]
     raw["83"] = {
         "class_type": "MiniMaxH3AudioRefineMask",
         "inputs": {"latent": ["10", 0], "video_mask": 0.0, "audio_mask": 1.0},

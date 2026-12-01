@@ -1,7 +1,7 @@
 # The 32B text encoder, int8 ConvRot against bf16 pruned: speed at x16 (2026-11-18)
 
 **Question (from the dotfiles session, with the owner's approval).** Every graph has loaded the bf16 pruned encoder
-since 2026-11-14 (`docs/wiki/decisions.md`, owner). It is 48.0 GiB, so it cannot sit on the card next to the DiT
+since 2026-11-14 (`docs/decisions.md`, owner). It is 48.0 GiB, so it cannot sit on the card next to the DiT
 and crosses the link on every pass. The int8 ConvRot file is 25.3 GiB. How much time does it save, and what is
 already known about its quality?
 
@@ -81,16 +81,16 @@ the log, and is approximate.
 ## 3. Quality: already recorded, not re-derived
 
 - **Conditioning, int8 against bf16 pruned, on shipped graphs and the violin-maker scene in three modes**, dated
-  2026-09-27 (`docs/wiki/decisions/2026-09-25_to_2026-09-29.md`):
+  2026-09-27 (`docs/decisions/2026-09-25_to_2026-09-29.md`):
   - the vision tower and embedding table are bf16 in both files and add no error;
   - text tokens stay close;
   - image tokens carry a heavy tail that the int8 decoder layers add, and one violin ref2va patch is inflated well
     past its bf16 norm.
 
   The data is `data/results/2026-08-18_to_2026-10-03/2026-09-27_encoder_int8_vs_bf16_conditioning.json`. The
-  path cited in `workflows/h3_config.py`, `docs/wiki/stages.md` and `bench/measure_encoder_quant_dit.py` lacks
+  path cited in `workflows/h3_config.py`, `docs/stages.md` and `bench/measure_encoder_quant_dit.py` lacks
   the dated folder. Most `data/results` citations in tracked files have the same problem since the archive move.
-- **Whether that reaches the DiT** is open experiment #47 (`docs/wiki/ops/open_experiments.md`), closed unbuilt on
+- **Whether that reaches the DiT** is open experiment #47 (`docs/ops/open_experiments.md`), closed unbuilt on
   2026-09-27. Noise far below int8's error moves the int8 DiT's prediction as much as int8 does, so no per-step
   test on these DiTs can resolve encoder precision.
 - **Still true on today's kitchen.** The 2026-11-11 kitchen rebuild left the int8 encoder's conditioning bit for

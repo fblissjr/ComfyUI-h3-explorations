@@ -1,17 +1,17 @@
 #!/usr/bin/env python
 """Fail when a prompt DOCUMENT drifts from the source that owns what it quotes.
 
-## Renamed 2026-09-01, and updated 2026-11-06 (`docs/wiki/system_prompts/`)
+## Renamed 2026-09-01, and updated 2026-11-06 (`docs/system_prompts/`)
 
 This was `check_portable_standard.py` and guarded only the published extract.
-That was **backwards**: the extract was checked and `docs/wiki/prompting/prompting.md` -- the
+That was **backwards**: the extract was checked and `docs/prompting/prompting.md` -- the
 document the extract is derived FROM, and the one this repo calls its single
 source of truth -- was guarded by nothing. Deliberately corrupting the manual's
 FL2VA Part One template and its camera vocabulary was caught by no check in the
 repo. Same class of quotation, same sources, so one check owns both.
 
 On 2026-11-06 `docs/portable/` was retired and the canonical system prompts
-moved into `docs/wiki/system_prompts/` (`h3_system_prompt.md` and
+moved into `docs/system_prompts/` (`h3_system_prompt.md` and
 `h3_control_vector_system_prompt.md`).
 
 ## What is checkable, and what is deliberately not
@@ -22,19 +22,19 @@ diffed against anything. This checks the parts that are quotations:
 
 1. **The two vendor guides**, and the MiniMax-H3-Image prompt files under
    `vendor_guides/h3_image/`, against `vendor_guides/sha256.json`; and the six
-   standalone MiniMax-H3-Image prompts in `docs/wiki/system_prompts/h3_image/`
+   standalone MiniMax-H3-Image prompts in `docs/system_prompts/h3_image/`
    against their structural pins, `H3_IMAGE_ASPECTS`, and zero-lore rules.
 2. **The three Part One templates** against `BASE_ALIGNMENT`, which
    `preflight_graph` parses out of the vendor guide rather than retyping, and
    against `INDEPENDENT_ALIGNMENT` (transcribed by hand from `base_en.md`).
 3. **The camera motion vocabulary** in the manual and `h3_system_prompt.md`
    against the guide's own 4.3 table.
-4. **Every worked example** in `docs/wiki/prompting/prompting.md` section 10 re-graded through
+4. **Every worked example** in `docs/prompting/prompting.md` section 10 re-graded through
    `preflight_graph.grade` at the duration its heading names.
-5. **System prompts in `docs/wiki/system_prompts/`** against `BASE_ALIGNMENT`
+5. **System prompts in `docs/system_prompts/`** against `BASE_ALIGNMENT`
    and `RULE_PINS`.
-6. **Every scene in `docs/wiki/prompting/prompt_catalogue.md`** resolving to a verdict in
-   `docs/wiki/prompting/prompt_audit.md`.
+6. **Every scene in `docs/prompting/prompt_catalogue.md`** resolving to a verdict in
+   `docs/prompting/prompt_audit.md`.
 7. **Quoted guide sentences** against the guide text.
 """
 
@@ -46,18 +46,18 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-SYSTEM_PROMPTS_DIR = REPO / "docs" / "wiki" / "system_prompts"
+SYSTEM_PROMPTS_DIR = REPO / "docs" / "system_prompts"
 SYSTEM_PROMPT = SYSTEM_PROMPTS_DIR / "h3_system_prompt.md"
 PH3_IMAGE_SYSTEM_PROMPT = SYSTEM_PROMPTS_DIR / "h3_p_h3_image_system_prompt.md"
 GENERAL_IMAGE_EDIT_SYSTEM_PROMPT = SYSTEM_PROMPTS_DIR / "general_image_edit_system_prompt.md"
 CV_SYSTEM_PROMPT = SYSTEM_PROMPTS_DIR / "h3_control_vector_system_prompt.md"
-MANUAL = REPO / "docs" / "wiki" / "prompting" / "prompting.md"
-MANUAL_SHARDS = REPO / "docs" / "wiki" / "prompting"
+MANUAL = REPO / "docs" / "prompting" / "prompting.md"
+MANUAL_SHARDS = REPO / "docs" / "prompting"
 GUIDE = REPO / "vendor_guides" / "base_en.md"
 
 
 def read_manual() -> str:
-    """Read docs/wiki/prompting/prompting.md and its modular section shards in section order."""
+    """Read docs/prompting/prompting.md and its modular section shards in section order."""
     parts = [MANUAL.read_text(encoding="utf-8")]
     if MANUAL_SHARDS.is_dir():
         for shard in sorted(MANUAL_SHARDS.glob("[0-9][0-9]_*.md")):
@@ -178,7 +178,7 @@ def guides_unchanged() -> int:
     return bad
 
 
-#: Retired top-level vendor prompt copies (replaced by `docs/wiki/system_prompts/h3_image/`).
+#: Retired top-level vendor prompt copies (replaced by `docs/system_prompts/h3_image/`).
 H3_IMAGE_RETIRED_TOP_LEVEL = (
     "h3_image_t2i_system_prompt.md",
     "h3_image_edit_system_prompt.md",
@@ -244,7 +244,7 @@ H3_IMAGE_FORBIDDEN_SUBSTRINGS = (
 
 
 def h3_image_system_prompts() -> int:
-    """Verify the standalone `docs/wiki/system_prompts/h3_image/` suite and retirement of the top-level vendor duplicates."""
+    """Verify the standalone `docs/system_prompts/h3_image/` suite and retirement of the top-level vendor duplicates."""
     sys.path.insert(0, str(REPO / "workflows"))
     import h3_config
 
@@ -252,14 +252,14 @@ def h3_image_system_prompts() -> int:
     for retired in H3_IMAGE_RETIRED_TOP_LEVEL:
         if (SYSTEM_PROMPTS_DIR / retired).exists():
             bad += 1
-            print(f"  FAIL  {retired} still exists in docs/wiki/system_prompts/; "
+            print(f"  FAIL  {retired} still exists in docs/system_prompts/; "
                   f"vendor files live in vendor_guides/h3_image/prompt/ and standalone prompts live in h3_image/")
     if not bad:
-        print("  ok    retired duplicate vendor prompt copies in docs/wiki/system_prompts/ remain absent")
+        print("  ok    retired duplicate vendor prompt copies in docs/system_prompts/ remain absent")
 
     readme = H3_IMAGE_SUITE_DIR / "README.md"
     if not readme.exists():
-        print("  FAIL  docs/wiki/system_prompts/h3_image/README.md is missing")
+        print("  FAIL  docs/system_prompts/h3_image/README.md is missing")
         return bad + 1
 
     expected_names = {"README.md", *(name for name, _, _ in H3_IMAGE_SUITE_SPECS)}
@@ -267,7 +267,7 @@ def h3_image_system_prompts() -> int:
     unexpected = sorted(actual_names - expected_names)
     if unexpected:
         bad += 1
-        print(f"  FAIL  unexpected .md file(s) in docs/wiki/system_prompts/h3_image/ without check coverage: "
+        print(f"  FAIL  unexpected .md file(s) in docs/system_prompts/h3_image/ without check coverage: "
               f"{', '.join(unexpected)}")
 
     cjk_re = re.compile(r"[\u3400-\u9fff\uf900-\ufaff]")
@@ -275,7 +275,7 @@ def h3_image_system_prompts() -> int:
         path = H3_IMAGE_SUITE_DIR / name
         if not path.exists():
             bad += 1
-            print(f"  FAIL  missing docs/wiki/system_prompts/h3_image/{name}")
+            print(f"  FAIL  missing docs/system_prompts/h3_image/{name}")
             continue
         raw = path.read_text(encoding="utf-8")
         norm = flat(raw)
@@ -387,10 +387,10 @@ H3_VIDEO_SUITE_SPECS = (
 
 
 def h3_video_system_prompts() -> int:
-    """Verify the standalone zero-lore `docs/wiki/system_prompts/h3_video/` suite."""
+    """Verify the standalone zero-lore `docs/system_prompts/h3_video/` suite."""
     bad = 0
     if not (H3_VIDEO_SUITE_DIR / "README.md").exists():
-        print("  FAIL  docs/wiki/system_prompts/h3_video/README.md is missing")
+        print("  FAIL  docs/system_prompts/h3_video/README.md is missing")
         return 1
 
     expected_names = {"README.md", *(name for name, _, _ in H3_VIDEO_SUITE_SPECS)}
@@ -399,7 +399,7 @@ def h3_video_system_prompts() -> int:
     if unexpected:
         bad += 1
         print(
-            "  FAIL  unexpected .md file(s) in docs/wiki/system_prompts/h3_video/ without check coverage: "
+            "  FAIL  unexpected .md file(s) in docs/system_prompts/h3_video/ without check coverage: "
             + ", ".join(unexpected)
         )
 
@@ -408,7 +408,7 @@ def h3_video_system_prompts() -> int:
         path = H3_VIDEO_SUITE_DIR / name
         if not path.exists():
             bad += 1
-            print(f"  FAIL  missing docs/wiki/system_prompts/h3_video/{name}")
+            print(f"  FAIL  missing docs/system_prompts/h3_video/{name}")
             continue
         raw = path.read_text(encoding="utf-8")
         low = flat(raw).lower()
@@ -474,10 +474,10 @@ H3_QUERY_ROUTER_SUITE_SPECS = (
 
 
 def h3_director_system_prompts() -> int:
-    """Verify the standalone zero-lore `docs/wiki/system_prompts/h3_director/` suite."""
+    """Verify the standalone zero-lore `docs/system_prompts/h3_director/` suite."""
     bad = 0
     if not (H3_DIRECTOR_SUITE_DIR / "README.md").exists():
-        print("  FAIL  docs/wiki/system_prompts/h3_director/README.md is missing")
+        print("  FAIL  docs/system_prompts/h3_director/README.md is missing")
         return 1
 
     expected_names = {"README.md", *(name for name, _ in H3_DIRECTOR_SUITE_SPECS)}
@@ -486,7 +486,7 @@ def h3_director_system_prompts() -> int:
     if unexpected:
         bad += 1
         print(
-            "  FAIL  unexpected .md file(s) in docs/wiki/system_prompts/h3_director/ without check coverage: "
+            "  FAIL  unexpected .md file(s) in docs/system_prompts/h3_director/ without check coverage: "
             + ", ".join(unexpected)
         )
 
@@ -495,7 +495,7 @@ def h3_director_system_prompts() -> int:
         path = H3_DIRECTOR_SUITE_DIR / name
         if not path.exists():
             bad += 1
-            print(f"  FAIL  missing docs/wiki/system_prompts/h3_director/{name}")
+            print(f"  FAIL  missing docs/system_prompts/h3_director/{name}")
             continue
         raw = path.read_text(encoding="utf-8")
         low = flat(raw).lower()
@@ -523,10 +523,10 @@ def h3_director_system_prompts() -> int:
 
 
 def h3_query_router_system_prompts() -> int:
-    """Verify the standalone zero-lore `docs/wiki/system_prompts/h3_query_router/` suite."""
+    """Verify the standalone zero-lore `docs/system_prompts/h3_query_router/` suite."""
     bad = 0
     if not (H3_QUERY_ROUTER_SUITE_DIR / "README.md").exists():
-        print("  FAIL  docs/wiki/system_prompts/h3_query_router/README.md is missing")
+        print("  FAIL  docs/system_prompts/h3_query_router/README.md is missing")
         return 1
 
     expected_names = {"README.md", *(name for name, _ in H3_QUERY_ROUTER_SUITE_SPECS)}
@@ -535,7 +535,7 @@ def h3_query_router_system_prompts() -> int:
     if unexpected:
         bad += 1
         print(
-            "  FAIL  unexpected .md file(s) in docs/wiki/system_prompts/h3_query_router/ without check coverage: "
+            "  FAIL  unexpected .md file(s) in docs/system_prompts/h3_query_router/ without check coverage: "
             + ", ".join(unexpected)
         )
 
@@ -544,7 +544,7 @@ def h3_query_router_system_prompts() -> int:
         path = H3_QUERY_ROUTER_SUITE_DIR / name
         if not path.exists():
             bad += 1
-            print(f"  FAIL  missing docs/wiki/system_prompts/h3_query_router/{name}")
+            print(f"  FAIL  missing docs/system_prompts/h3_query_router/{name}")
             continue
         raw = path.read_text(encoding="utf-8")
         low = flat(raw).lower()
@@ -623,7 +623,7 @@ def heylook_runtime_suite_prompts(guide: str) -> int:
 
     # 1. Masked region runtime preset prompt
     if not H3_MASKED_REGION_EDIT_PROMPT.exists():
-        print("  FAIL  missing docs/wiki/system_prompts/h3_masked_region_edit_system_prompt.md")
+        print("  FAIL  missing docs/system_prompts/h3_masked_region_edit_system_prompt.md")
         bad += 1
     else:
         m_raw = H3_MASKED_REGION_EDIT_PROMPT.read_text(encoding="utf-8")
@@ -659,7 +659,7 @@ def heylook_runtime_suite_prompts(guide: str) -> int:
         fpath = H3_AUTO_EDIT_SUITE_DIR / fname
         if not fpath.exists():
             bad += 1
-            print(f"  FAIL  missing docs/wiki/system_prompts/h3_auto_edit/{fname}")
+            print(f"  FAIL  missing docs/system_prompts/h3_auto_edit/{fname}")
             continue
         araw = fpath.read_text(encoding="utf-8")
         alow = flat(araw).lower()
@@ -679,7 +679,7 @@ def heylook_runtime_suite_prompts(guide: str) -> int:
     # 3. Standalone control-vector prompt
     if not H3_CV_STANDALONE_PROMPT.exists():
         bad += 1
-        print("  FAIL  missing docs/wiki/system_prompts/h3_control_vector_standalone_system_prompt.md")
+        print("  FAIL  missing docs/system_prompts/h3_control_vector_standalone_system_prompt.md")
     else:
         cv_raw = H3_CV_STANDALONE_PROMPT.read_text(encoding="utf-8")
         cv_flat = flat(cv_raw)
@@ -706,7 +706,7 @@ def heylook_runtime_suite_prompts(guide: str) -> int:
 
 
 def general_image_edit_system_prompt(text: str) -> int:
-    """Verify `docs/wiki/system_prompts/general_image_edit_system_prompt.md` carries the
+    """Verify `docs/system_prompts/general_image_edit_system_prompt.md` carries the
     4-section visual `ref2va` schema pins and zero audio/video schema tokens, outer fences,
     repo paths, or internal model lore."""
     low = flat(text).lower()
@@ -784,7 +784,7 @@ def examples_still_grade(manual: str) -> int:
     section = section_10_slice(manual)
     if section is None:
         print("  FAIL  section 10 ('## 10. Worked examples' .. '## 11.') missing "
-              "from manual / docs/wiki/prompting/ shards")
+              "from manual / docs/prompting/ shards")
         return 1
     mode = cur = None
     rows = []
@@ -888,9 +888,9 @@ def cv_system_prompt_and_portable_absent(cv_text: str, ph3_image_text: str) -> i
     if portable_dir.exists():
         bad += 1
         print("  FAIL  docs/portable/ exists on disk; it was retired on 2026-11-06 "
-              "in favor of docs/wiki/system_prompts/")
+              "in favor of docs/system_prompts/")
     else:
-        print("  ok    docs/portable/ is absent (retired in favor of docs/wiki/system_prompts/)")
+        print("  ok    docs/portable/ is absent (retired in favor of docs/system_prompts/)")
 
     missing = [pin for pin in CV_RULE_PINS if flat(pin).lower() not in flat(cv_text).lower()]
     if missing:
@@ -928,7 +928,7 @@ def cv_system_prompt_and_portable_absent(cv_text: str, ph3_image_text: str) -> i
 
 
 def derived_system_prompts(guide: str) -> int:
-    """Every system prompt in `docs/wiki/system_prompts/` that quotes the Part One
+    """Every system prompt in `docs/system_prompts/` that quotes the Part One
     templates must quote all three verbatim from the guide."""
     from preflight_graph import BASE_ALIGNMENT
     found = sorted(
@@ -936,7 +936,7 @@ def derived_system_prompts(guide: str) -> int:
         if p.name != "README.md"
     )
     if not found:
-        print("  FAIL  no system prompts found in docs/wiki/system_prompts/")
+        print("  FAIL  no system prompts found in docs/system_prompts/")
         return 1
     bad = 0
     for path in found:
@@ -959,8 +959,8 @@ def derived_system_prompts(guide: str) -> int:
 
 def audit_covers_catalogue() -> int:
     """Every generated scene name must resolve to a hand-written verdict."""
-    cat = REPO / "docs" / "wiki" / "prompting" / "prompt_catalogue.md"
-    aud = REPO / "docs" / "wiki" / "prompting" / "prompt_audit.md"
+    cat = REPO / "docs" / "prompting" / "prompt_catalogue.md"
+    aud = REPO / "docs" / "prompting" / "prompt_audit.md"
     if not (cat.exists() and aud.exists()):
         print("  FAIL  catalogue or audit missing; coverage cannot be checked")
         return 1
@@ -1058,7 +1058,7 @@ def main() -> int:
             return 2
     if not MANUAL_SHARDS.is_dir() or not list(MANUAL_SHARDS.glob("[0-9][0-9]_*.md")):
         print(f"FAIL  missing or empty {MANUAL_SHARDS.relative_to(REPO)}/; "
-              f"sections 5.8-16 live in modular shards under docs/wiki/prompting/")
+              f"sections 5.8-16 live in modular shards under docs/prompting/")
         return 2
     manual = read_manual()
     guide = GUIDE.read_text(encoding="utf-8")

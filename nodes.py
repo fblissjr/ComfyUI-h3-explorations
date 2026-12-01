@@ -35,10 +35,8 @@ from .control_vector_nodes import (
     MiniMaxH3WordVector,
 )
 from .core_sparse_capture import MiniMaxH3CoreSparseCapture
-from .echo_edit import MiniMaxH3EchoEdit
 from .edit_guidance import MiniMaxH3EditGuider, MiniMaxH3PromptEdit
 from .exact_blocks import MiniMaxH3ExactBlocks
-from .frozen_video_cache import MiniMaxH3FrozenVideoCache
 from .guide_latent import MiniMaxH3GuideLatent
 from .h3_audio_vae import MiniMaxH3DecodeAudio
 from .h3_encoder_loader import MiniMaxH3EncoderLoader
@@ -179,7 +177,7 @@ class H3ExplorationsExtension(ComfyExtension):
             MiniMaxH3AudioRefRouter,  # Single-pass 1x Q_aud block-depth melody/timbre router
             MiniMaxH3AudioFreezeSong,  # Timeline-driven chained song-loop AV driver
             MiniMaxH3AudioRefineMask,  # Reopen audio latents for pass-2 refinement
-            MiniMaxH3FrozenVideoCache,  # Cached frozen-video K/V projections across refine
+            # MiniMaxH3FrozenVideoCache retired 2026-12-01 to archive/frozen_video_cache.py.
 
             # --- Masked Video-to-Video & Perception (`SAM 3.1`, `Sapiens2`, `SAM 3D Body`) ---
             MiniMaxH3SAM31Corrections,  # Non-destructive SAM 3.1 trunk/GELU/multiplex fixes
@@ -201,7 +199,7 @@ class H3ExplorationsExtension(ComfyExtension):
             # MiniMaxH3DenoiseMaskProbe retired 2026-11-25 to archive/denoise_mask_probe.py.
             MiniMaxH3StepX0Observer,  # Save per-step x0 latent predictions
             MiniMaxH3CoreSparseCapture,  # Capture core BlockSparseAttention Q/K/V tensors
-            MiniMaxH3EchoEdit,  # Inversion-free EchoEdit+ + AV-FlowEdit sampler
+            # MiniMaxH3EchoEdit retired 2026-12-01 to archive/echo_edit.py.
             MiniMaxH3DecodeAudio,  # Unity-gain H3 audio VAE decode without core std*5 crush
         ]
 

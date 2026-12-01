@@ -104,9 +104,6 @@ LITERAL_ZERO = {
         "steps). The `== 0` check in `MiniMaxH3EditGuider._resolve_effective_settings` "
         "detects when step 0 starts directly on `[edited]` so lazy `original` can skip "
         "encoding a redundant 32B prompt on unmasked 1x runs."),
-    ("echo_edit.py", "edit_scale"): (
-        "zero edit_scale is zero velocity-difference step (`y_a - 0 * ... = y_a`). "
-        "The `== 0.0` guard in `echo_edit_step` short-circuits a no-op step on the same code path."),
 }
 
 #: Zero selects a different MODE. This is the defect the check exists for, and

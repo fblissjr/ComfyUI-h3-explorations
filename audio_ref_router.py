@@ -389,12 +389,8 @@ class H3AudioRefRouterRuntime:
         if int(v.shape[seq_axis]) != kv_len:
             return False
 
-        live_idx_cpu: torch.Tensor | None = None
         if q_len != kv_len:
-            cand = options.get("_h3_frozen_cache_live_idx_cpu")
-            if not torch.is_tensor(cand) or cand.ndim != 1 or int(cand.numel()) != q_len:
-                return False
-            live_idx_cpu = cand
+            return False
 
         seq_len = kv_len
         blk = _h3layout.block_index(options, seq_len)
@@ -415,19 +411,7 @@ class H3AudioRefRouterRuntime:
         au_spans = tuple((a, b) for a, b, kind in segs if kind == "audio" and b > a)
         if not au_spans:
             return False
-
-        if live_idx_cpu is not None:
-            mapped: list[tuple[int, int]] = []
-            for a, b in au_spans:
-                lo = int(torch.searchsorted(live_idx_cpu, a, side="left"))
-                hi = int(torch.searchsorted(live_idx_cpu, b, side="left"))
-                if hi > lo:
-                    mapped.append((lo, hi))
-            q_au_spans = tuple(mapped)
-            if not q_au_spans:
-                return False
-        else:
-            q_au_spans = au_spans
+        q_au_spans = au_spans
 
         ref_aud_spans = [(a, b) for a, b, kind in segs if kind == "ref_audio" and b > a]
         if self.melody_source == "cond_audio":

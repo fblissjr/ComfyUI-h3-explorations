@@ -6,7 +6,7 @@ verdict: verified
 
 # Track C1 Copy-Freeze Stress Falsification & Track C2 `10`-Head Lip-Sync-Preserving Sight-to-Sound Firewall (`2026-12-01`)
 
-Companion dated record to [`2026-11-30_sweep1b_static_t1_and_ref2va_head_atlas.md`](2026-11-30_sweep1b_static_t1_and_ref2va_head_atlas.md), [`2026-11-27_self_mask_harvest_step_and_heads.md`](2026-11-27_self_mask_harvest_step_and_heads.md), and [`docs/wiki/research/2026-11-30_self_attention_head_surgery_plan.md`](../../docs/wiki/research/2026-11-30_self_attention_head_surgery_plan.md).
+Companion dated record to [`2026-11-30_sweep1b_static_t1_and_ref2va_head_atlas.md`](2026-11-30_sweep1b_static_t1_and_ref2va_head_atlas.md), [`2026-11-27_self_mask_harvest_step_and_heads.md`](2026-11-27_self_mask_harvest_step_and_heads.md), and [`docs/research/2026-11-30_self_attention_head_surgery_plan.md`](../../docs/research/2026-11-30_self_attention_head_surgery_plan.md).
 
 Every figure below was measured directly on silicon (`2026-12-01`, RTX 4090, `int8_convrot` weights, `comfy kitchen attention` + `MiniMaxH3Sol`) and verified by inspecting every rendered MP4, contact sheet, DINOv3 JSON, and YIN F0 readout under `$H3_OUTPUT_DIR/Video/head_atlas_2026-11-27/` and `data/head_atlas_2026-11-27/`.
 
@@ -14,7 +14,7 @@ Every figure below was measured directly on silicon (`2026-12-01`, RTX 4090, `in
 1. **Track C1 (`Q_vid -> K_ref_img` head/early-block surgery) — FALSIFIED on the copy-freeze gate.** Even cutting **100% of all `1,400` heads in `B00..B24` across all `6` steps** left the proven copy-freeze benchmark (`k3_kitchen`) **100% frozen at `f0`** (`DINOv3 ref_cos_f0 = 0.9800` vs. `0.9807` baseline). Shipped `MiniMaxH3ReleaseReferences(0.33)` was the **only** arm that broke `f0` copy-freeze (`0.9101`, `2.3×` freer `f0` MAE) while keeping sharp faces and running `20%` faster (`26.80 s`). **Do not ship a `ref_img` head-surgery ComfyUI node.**
 2. **Track C2 (`Q_aud -> K_vid` Sweep 1C + Selective Sight-to-Sound Firewall) — VERIFIED & SHIPPED (`e36315aa`).** Keeping only **`10 / 2,800` cross-scene invariant kinematic lip-sync/foley heads (`0.36%` of heads, `0.88%` of `Q_aud -> K_vid` mass)** open while sealing the other `99.64%` of heads and `100%` of `1`-hop shadow text completely eliminates visual ambience bleed (**`-59.83 dBFS` dead silence over blazing flames, `-45.2 dB` quieter than stock, `+42.87 dB` SNR**) while preserving exact lip-sync across **3 independent frozen-video domains** (`warehouse_speech`, held-out `biker_grandma` wrong-voice redub at **`0 ms` lag**, and held-out `rain_dry` at **`34×` less rain hiss**) at **`1.00×` speed**. Shipped as `MiniMaxH3QueryRouter(..., aud_to_vid_mode="preserve_lip_sync")` (`DEFAULT_LIP_SYNC_HEADS` in [`steering/hooks.py`](../../steering/hooks.py) and [`steering/query_router.py`](../../steering/query_router.py)) with bit-for-bit live GPU parity (`proto_audio_corr = 0.999989`).
 
-![Sweep 1C Q_aud -> K_vid Spatial Spotlights, Realized Gain Curve, and 3-Domain Lip-Sync Firewall Proof](../../docs/wiki/assets/h3_c2_lipsync_firewall_proof.jpg)
+![Sweep 1C Q_aud -> K_vid Spatial Spotlights, Realized Gain Curve, and 3-Domain Lip-Sync Firewall Proof](../../docs/assets/h3_c2_lipsync_firewall_proof.jpg)
 
 ---
 

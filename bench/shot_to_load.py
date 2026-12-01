@@ -252,7 +252,7 @@ PARTS_AT = "Video/{video}/parts/{preview}"
 PART_LETTER = {"hair": "h", "face_and_neck": "f", "upper_clothing": "u", "lower_clothing": "l", "hands": "n", "mouth": "m"}
 #: Where a subject's keep-outs go: by the video, the preview they were cut from and the subject, never by a load's name.
 KEEP_OUTS_AT = "Video/{video}/keep_outs/{preview}"
-#: DEPTH IS THE CHAIN'S DEFAULT (made the code's on 2026-11-10; docs/wiki/masked_v2v/2026-11-10_simplification_plan.md, step 2). The owner's
+#: DEPTH IS THE CHAIN'S DEFAULT (made the code's on 2026-11-10; docs/masked_v2v/2026-11-10_simplification_plan.md, step 2). The owner's
 #: word of 2026-10-28: MoGe-2 depth is measured on every load's overlap frames, never by a per-load opt-in. Until 2026-11-10 it was on only
 #: where a plan's `depth` said so or a session typed `--depth`, and it was forgotten for days after 2026-10-20. It is off only on a person's
 #: words: `--no-depth WHY`, or the plan's `depth: {"on": false, "why": ...}`.
@@ -633,7 +633,7 @@ def seam_window(frames: int, context: int) -> dict[tuple[int, ...], tuple[int, l
     window holds the load. Every later window shares `context` frames with the one before it, so the first seam is the first window's
     length and each later seam is the one before it plus the length of the window between them less the context. Since 2026-10-15 (the owner, about
     20:15Z: "you can do shorter windows too just make sure the frame multiples we documented ... are right to avoid seams"; the lead's
-    reading in docs/wiki/decisions.md) a plan of three windows or more is one of them: every window is a chained length, so the step grid
+    reading in docs/decisions.md) a plan of three windows or more is one of them: every window is a chained length, so the step grid
     holds from the load's first frame."""
     import capture_masked_run as cap
     lp = cap._pack("loop_plan")
@@ -712,7 +712,7 @@ def context_noise_of(n: int, noise: float | None, why: str | None, by: str, now:
     """THE NOISE A LOAD'S LATER WINDOWS ARE SHOWN THEIR KEPT FRAMES AT (the lead's ruling of 2026-10-15, per load): `--context-noise X
     --context-noise-why WHY`, for a load longer than one window. By default its later windows see the frames they keep from the window
     before clean (the song node's `audio_freeze.CONTEXT_NOISE`), and on one stretch of the kitchen a continuation shown them clean did not
-    follow its motion video through a turn where one at 0.8 did (`docs/wiki/masked_v2v/window_context.md`, "Results, dated", 2026-10-10, the records
+    follow its motion video through a turn where one at 0.8 did (`docs/masked_v2v/window_context.md`, "Results, dated", 2026-10-10, the records
     `data/2026-10-10_fun_pose/kitchen_cn_*`). Per load, not a default,
     until a render of a load of several windows says more: its cost is a seam that may show. (the defaults row, or None when not given)."""
     import h3_config
@@ -1391,11 +1391,11 @@ def stay_of(p: dict, subject: str, kept: dict | None, load: dict, preview: dict,
     items = [x for x in ((p.get("look") or {}).get("stay") or []) if x.get("as") == "one keep-out"]
     if not items:
         return kept, ""
-    # RETIRED (the owner chose to redraw her clothing with her: docs/wiki/decisions.md, 26f208c0): a stay keep-out is drawn from her
+    # RETIRED (the owner chose to redraw her clothing with her: docs/decisions.md, 26f208c0): a stay keep-out is drawn from her
     # own track's classes, so it puts the original back inside her region, which nothing may (the owner, 2026-10-16)
     raise Refused(f"the plan's look for {subject!r} has a stay item made as one keep-out ({', '.join(items[0].get('classes_on_her_track') or [])} on her own "
                   "track): it is drawn on the subject's own track, and nothing puts the original back inside her region. The owner chose to redraw her "
-                  "clothing with her and the stay is retired (docs/wiki/decisions.md, 26f208c0): take `look.stay` out of the plan")
+                  "clothing with her and the stay is retired (docs/decisions.md, 26f208c0): take `look.stay` out of the plan")
     import h3_config
     import capture_masked_run as cap
     if len(items) > 1:
@@ -3106,7 +3106,7 @@ def load_job(shots: dict, plan: dict, shot: dict, subject: str, preview: dict, p
         if {c for k in held for c in table[k]} & {c for k in h3_config.NO_PIECES_ON for c in table[k]}:
             raise Refused(f"the plan's `pieces={p['pieces']}` for {subject!r} on a load whose part holds {' + '.join(held)}: a face or hair is rightly "
                           "in more than one piece (split by hair, a hand or an arm), and the largest-piece rule drops the others, which leaves the original "
-                          "showing inside the new face (the owner, 2026-10-16, docs/wiki/decisions.md, commit e6993b5e). Take `pieces` and `pieces_by` off "
+                          "showing inside the new face (the owner, 2026-10-16, docs/decisions.md, commit e6993b5e). Take `pieces` and `pieces_by` off "
                           f"the plan's {subject!r}: no load of a face or of hair is made with it")
         mine = next(s for s in subjects if s["label"] == subject)
         mine["pieces"], mine["pieces_by"] = p["pieces"], f"the plan ({p['pieces_by']})"
@@ -3759,7 +3759,7 @@ def context_of(p: dict, subject: str) -> dict:
     scenario), from the plan's `subjects.<s>.context` with `context_by`: `as filmed` (the default, and the key left out) or
     `face covered` (`masked_job_graph.CONTEXT_SHOWS`; the node's `video_mask.CONTEXT_SHOWS` has the rule). The real frames a
     short load is padded with show the original subject unmasked under the first, and the subject's region held open under
-    the second, for a subject whose original feature must not be in the window (the beard rule, docs/wiki/masked_v2v/AGENTS.md
+    the second, for a subject whose original feature must not be in the window (the beard rule, docs/masked_v2v/AGENTS.md
     §2). Returns {"value", "said_by", "why"}; refused: a value that is neither, or one with no `context_by`."""
     import masked_job_graph
     if "context" not in p:
@@ -3777,7 +3777,7 @@ def context_of(p: dict, subject: str) -> dict:
 def source_facial_hair_of(p: dict, subject: str, held: list[str]) -> dict:
     """THE SOURCE'S FACIAL HAIR (2026-10-23), from the plan's `subjects.<s>.source_facial_hair` with `source_facial_hair_by`: the
     source actor shows facial hair the replacement does not have, so the capture's head tube gives back the piece of the part joined
-    to the face that it cuts at the jaw (`head_tube_parts.face_piece_kept_whole`; the beard rule, docs/wiki/masked_v2v/AGENTS.md §2: on
+    to the face that it cuts at the jaw (`head_tube_parts.face_piece_kept_whole`; the beard rule, docs/masked_v2v/AGENTS.md §2: on
     third_fp_5011b the tube cut 986-1607 px a frame of the goatee the preview's part held). `held` is the load's parts. Returns the
     subject's job keys (`facial_hair: keep`, `facial_hair_by`) or {}; refused: a value that is not true or false, a value with no
     `_by` or a `_by` with no value, and `true` on a load whose parts are not face_and_neck without hair (built and measured on a
@@ -5047,7 +5047,7 @@ def step_text(a, world) -> None:
 #: subject whose region is larger"). Reasoned from the builder's rule. A whole person is not here: the delivery table lays no whole-person
 #: render, so a pair of one is refused.
 PAIR_RANK = ("face and hair", "face")
-#: Why a pair is rendered on the whole frame (docs/wiki/masked_v2v.md: a two-subject load is not rendered zoomed in).
+#: Why a pair is rendered on the whole frame (docs/masked_v2v.md: a two-subject load is not rendered zoomed in).
 PAIR_WHOLE_FRAME_WHY = "a load of two subjects is rendered on the whole frame: the zoom is to one subject's part, and a pair has two"
 #: What the two jobs' file defaults may differ in: the margin, where the pair takes the larger (one margin a load: the node grows its
 #: region by one number), with the `margin_by` of the subject whose margin it took (the words behind a `--margin`; none where that

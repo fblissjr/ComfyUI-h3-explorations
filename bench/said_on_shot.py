@@ -4,7 +4,7 @@
     <python> bench/said_on_shot.py --answers data/<stem>/owner_answers.jsonl --shot FIRST-LAST [--verdicts FILE] [--inbox FILE ...] [--for-question]
 
 **What it buys.** Before a session builds a load on a shot or writes a question on the review page or Open List, it must
-read every answer and note the owner has already given on those frames (`docs/wiki/working_with_the_owner.md`: never
+read every answer and note the owner has already given on those frames (`docs/working_with_the_owner.md`: never
 re-ask what was already answered). `owner_answers.jsonl` holds who-is-who clicks, gap answers, clip verdicts, frame notes,
 timeline notes, and relayed inbox answers under varying `row` names (`who`, `segments`, `gap_<first>_<sub...>`, `<load>`,
 `shot_<first>`, `timeline`, `fun_0000_6394_joined_*`), alongside unpinned whole-cut remarks on `[0, 6394]` that drown a

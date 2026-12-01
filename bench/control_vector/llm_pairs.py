@@ -205,7 +205,7 @@ def _repair_multichange_markdown_pairs(md_text: str) -> str:
 
 def _extract_system_prompt_text() -> str:
     standalone_path = (
-        REPO_ROOT / "docs" / "wiki" / "system_prompts" / "h3_control_vector_standalone_system_prompt.md"
+        REPO_ROOT / "docs" / "system_prompts" / "h3_control_vector_standalone_system_prompt.md"
     )
     if standalone_path.is_file():
         txt = standalone_path.read_text(encoding="utf-8").strip()

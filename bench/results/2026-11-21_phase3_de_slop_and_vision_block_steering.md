@@ -2,7 +2,7 @@
 
 - **Date:** 2026-11-21
 - **Runner:** [`run_phase3_steering_experiments.py`](../control_vector/run_phase3_steering_experiments.py)
-- **Prior benchmark:** [`2026-11-21_multivector_erasure_benchmark.md`](2026-11-21_multivector_erasure_benchmark.md) · [`how_pole_a_erasure_works.md`](../../docs/wiki/steering/how_pole_a_erasure_works.md)
+- **Prior benchmark:** [`2026-11-21_multivector_erasure_benchmark.md`](2026-11-21_multivector_erasure_benchmark.md) · [`how_pole_a_erasure_works.md`](../../docs/steering/how_pole_a_erasure_works.md)
 - **Raw JSON logs:** [`stage_a_de_llm_slop.json`](../../data/exp_unpooled_sliders/phase3_2026_11_21/stage_a_de_llm_slop.json) · [`stage_b_surgical_erasure_v2.json`](../../data/exp_unpooled_sliders/phase3_2026_11_21/stage_b_surgical_erasure_v2.json) · [`stage_c_vision_erasure.json`](../../data/exp_unpooled_sliders/phase3_2026_11_21/stage_c_vision_erasure.json) · [`stage_d_shadow_text_kv.json`](../../data/exp_unpooled_sliders/phase3_2026_11_21/stage_d_shadow_text_kv.json)
 - **Media directories (machine-local):** `$H3_OUTPUT_DIR/Image/phase3_2026-11-21/` and `$H3_OUTPUT_DIR/Video/phase3_2026-11-21/` (zero media committed to git; every `.mp4` has a verified `.1fps.*.mp4` companion inspected natively).
 

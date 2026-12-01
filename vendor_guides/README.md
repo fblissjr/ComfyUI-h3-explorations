@@ -2,8 +2,8 @@
 
 `base_en.md` and `ref_en.md` are MiniMax's own published H3 prompt-writing
 guides, byte for byte. **They are the only authority on how to write an H3
-prompt**; [`docs/wiki/prompting/prompting.md`](../docs/wiki/prompting/prompting.md) is our reading of them and
-says so, and `docs/wiki/prompting/prompting.md` §14 ranks every other source that claims to
+prompt**; [`docs/prompting/prompting.md`](../docs/prompting/prompting.md) is our reading of them and
+says so, and `docs/prompting/prompting.md` §14 ranks every other source that claims to
 govern a prompt.
 
 ## Why they are here rather than in `internal/`
@@ -40,7 +40,7 @@ is here. **Revising a guide is a deliberate, visible event**: replace the file,
 update `sha256.json`, and expect the downstream checks to report what moved.
 
 **A third-party fork exists and is easy to mistake for the original** — see
-`docs/wiki/prompting/prompting.md` §14.2. One of its two guides is byte-identical to the
+`docs/prompting/prompting.md` §14.2. One of its two guides is byte-identical to the
 vendor's and the other is not, so hashing one and generalising gets the wrong
 answer.
 
@@ -71,6 +71,6 @@ byte for byte, with the release's `LICENSE` whole beside them.
 `sha256.json` pins every file, and `bench/check_prompt_docs_sync.py` verifies
 them. The same rule as above holds: never edit them. Standalone English-only
 system prompts derived from them for local LLMs/VLMs live in
-[`docs/wiki/system_prompts/h3_image/`](../docs/wiki/system_prompts/h3_image/README.md).
+[`docs/system_prompts/h3_image/`](../docs/system_prompts/h3_image/README.md).
 Whether the two video guides above also describe how to prompt this model is
 not established; these files are the vendor's own statement for it.

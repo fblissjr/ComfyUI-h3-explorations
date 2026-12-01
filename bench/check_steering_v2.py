@@ -594,7 +594,7 @@ def check_provenance_and_stratified_compiler() -> str:
         "requested_model": "Qwen3.5-27B",
         "resolved_model": "Qwen3.5-27B-exl3-4bpw",
         "preset": "control_vector_pairs",
-        "system_source": "docs/wiki/system_prompts/h3_video",
+        "system_source": "docs/system_prompts/h3_video",
         "system_prompt_sha256": "a" * 64,
         "thinking": True,
         "reasoning_effort": "medium",

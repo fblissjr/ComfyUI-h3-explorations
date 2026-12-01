@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""M1 (`docs/wiki/next_steps.md`): CPU-safe DINOv3 `<Picture 1>` copy & temporal pose-freeze triage probe.
+"""M1 (`docs/next_steps.md`): CPU-safe DINOv3 `<Picture 1>` copy & temporal pose-freeze triage probe.
 
 Runs offline on already-rendered videos (`0` ComfyUI renders) using the local
 `dino_v3_L_naf_fp32.safetensors` weights from `$H3_MODEL_STORE` via ComfyUI's

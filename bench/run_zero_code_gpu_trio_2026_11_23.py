@@ -7,8 +7,8 @@ shared `client_id` for zero-swap/zero-reload execution caching within families):
   Trio 1 (`fl2va` 6-step Pika, 1152x768 @ 141f, seed=4409, fresh street bucket drummer):
     - `trio1a_freeze_mask000`: `MiniMaxH3FreezeAudio(audio_mask=0.0)`
     - `trio1b_freeze_mask025`: `MiniMaxH3FreezeAudio(audio_mask=0.25)` (+ companion decoded latent audio)
-    - `trio1c_joint_audiorefine_cache`: Joint Pass-1 Pika (`trio1c_pass1_pika6`) feeding
-      Pass-2 undistilled `MiniMaxH3FrozenVideoCache(int4)` + `MiniMaxH3AudioRefineMask`
+    - `trio1c_joint_audiorefine`: Joint Pass-1 Pika (`trio1c_pass1_pika6`) feeding
+      Pass-2 undistilled `MiniMaxH3AudioRefineMask`
       (`trio1c_pass2_audiorefine`)
 
   Trio 2 (Zero-swap `P-H3-Image LoRA` Tier 2 + `MiniMaxH3GuideLatent` @ f068, 1152x768 @ 141f, seed=5817):
@@ -430,26 +430,22 @@ def _build_trio1_arm(arm: str, *, mode: str) -> dict[str, Any]:
             audio_ref=["112", 0],
             prefix=f"{OUT_PREFIX_DIR}/trio1c_pass1_pika6",
         )
-        # Pass-2 undistilled audio-refine + FrozenVideoCache (matches director/graph_builder.py)
+        # Pass-2 undistilled audio-refine (uncached; matches director/graph_builder.py)
         g["80"] = {"class_type": "MiniMaxH3SigmaShift", "inputs": {"model": ["1", 0], "shift_video": 12.0, "shift_audio": 3.0}}
         g["81"] = {"class_type": "ModelAttentionBackend", "inputs": {"model": ["80", 0], "attention": "comfy kitchen attention"}}
         g["82"] = copy.deepcopy(g["21"])
         g["82"]["inputs"]["model"] = ["81", 0]
-        g["88"] = {
-            "class_type": "MiniMaxH3FrozenVideoCache",
-            "inputs": {"model": ["82", 0], "precision": "int4", "refresh": False, "refresh_every": 2, "verify": False, "halo": 0},
-        }
         g["83"] = {"class_type": "MiniMaxH3AudioRefineMask", "inputs": {"latent": ["10", 0], "video_mask": 0.0, "audio_mask": 1.0}}
-        g["84"] = {"class_type": "BasicScheduler", "inputs": {"model": ["88", 0], "scheduler": "simple", "steps": 6, "denoise": 0.5}}
+        g["84"] = {"class_type": "BasicScheduler", "inputs": {"model": ["82", 0], "scheduler": "simple", "steps": 6, "denoise": 0.5}}
         g["85"] = {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "euler"}}
-        g["86"] = {"class_type": "BasicGuider", "inputs": {"model": ["88", 0], "conditioning": ["26", 0]}}
+        g["86"] = {"class_type": "BasicGuider", "inputs": {"model": ["82", 0], "conditioning": ["26", 0]}}
         g["87"] = {
             "class_type": "SamplerCustomAdvanced",
             "inputs": {"noise": ["6", 0], "guider": ["86", 0], "sampler": ["85", 0], "sigmas": ["84", 0], "latent_image": ["83", 0]},
         }
         g["30"] = {
             "class_type": "MiniMaxH3ProvenanceStamp",
-            "inputs": {"latent": ["87", 0], "model": ["88", 0], "sigmas": ["84", 0], "clip": ["2", 0], "note": arm},
+            "inputs": {"latent": ["87", 0], "model": ["82", 0], "sigmas": ["84", 0], "clip": ["2", 0], "note": arm},
         }
         g["11"] = {"class_type": "VAEDecode", "inputs": {"samples": ["30", 0], "vae": ["3", 0]}}
         g["12"] = {"class_type": "VAEDecodeAudio", "inputs": {"samples": ["30", 0], "vae": ["4", 0]}}

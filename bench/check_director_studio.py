@@ -123,7 +123,6 @@ MOCK_OBJECT_INFO_WITH_KJ: dict[str, Any] = {
         }
     },
     "MiniMaxH3AudioRefineMask": {"input": {"required": {}, "optional": {}}},
-    "MiniMaxH3FrozenVideoCache": {"input": {"required": {}, "optional": {}}},
 }
 
 MOCK_OBJECT_INFO_WITHOUT_KJ: dict[str, Any] = {
@@ -643,9 +642,11 @@ def check_compiler_contracts() -> str:
         object_info=MOCK_OBJECT_INFO_WITH_KJ,
     )
     g_ar = res_ar["graph"]
-    for nid in ("80", "81", "82", "83", "84", "85", "86", "87", "88"):
+    for nid in ("80", "81", "82", "83", "84", "85", "86", "87"):
         assert nid in g_ar, f"audio_refine=True missing node #{nid}"
-    assert g_ar["88"]["class_type"] == "MiniMaxH3FrozenVideoCache"
+    assert "88" not in g_ar, "audio_refine=True must not wire retired MiniMaxH3FrozenVideoCache"
+    assert g_ar["84"]["inputs"]["model"] == ["82", 0]
+    assert g_ar["86"]["inputs"]["model"] == ["82", 0]
     assert g_ar["83"]["class_type"] == "MiniMaxH3AudioRefineMask"
     assert g_ar["87"]["class_type"] == "SamplerCustomAdvanced"
     assert g_ar["11"]["inputs"]["samples"] == ["87", 0]
@@ -668,7 +669,8 @@ def check_compiler_contracts() -> str:
     assert g_rd1["94"]["class_type"] == "LTXVSeparateAVLatent"
     assert g_rd1["95"]["class_type"] == "LTXVConcatAVLatent"
     assert g_rd1["70"]["class_type"] == "MiniMaxH3SoundCues" and "15: slam" in g_rd1["70"]["inputs"]["cues"]
-    assert g_rd1["88"]["class_type"] == "MiniMaxH3FrozenVideoCache"
+    assert "88" not in g_rd1
+    assert g_rd1["86"]["inputs"]["model"] == ["82", 0]
     assert g_rd1["83"]["class_type"] == "MiniMaxH3AudioRefineMask"
     assert g_rd1["60"]["class_type"] == "ManualSigmas" and "84" not in g_rd1
     assert g_rd1["87"]["inputs"]["sigmas"] == ["60", 0]
@@ -1398,7 +1400,8 @@ def check_server_routes_and_escalate() -> str:
                     assert r_rd_dry.status == 200, await r_rd_dry.text()
                     rd_dry = await r_rd_dry.json()
                     assert rd_dry["ok"] is True and rd_dry["dry_run"] is True and rd_dry["redub_mode"] == "polish"
-                    assert rd_dry["graph"]["88"]["class_type"] == "MiniMaxH3FrozenVideoCache"
+                    assert "88" not in rd_dry["graph"]
+                    assert rd_dry["graph"]["84"]["inputs"]["model"] == ["82", 0]
                     assert rd_dry["graph"]["84"]["class_type"] == "BasicScheduler"
 
                     r_rd_live = await client.post(
@@ -1596,15 +1599,15 @@ def check_server_routes_and_escalate() -> str:
                     r_docs_cat = await client.get("/api/docs")
                     assert r_docs_cat.status == 200, await r_docs_cat.text()
                     docs_cat = await r_docs_cat.json()
-                    assert docs_cat["ok"] is True and docs_cat["default_doc"] == "docs/wiki/spatial_director_guide.md"
+                    assert docs_cat["ok"] is True and docs_cat["default_doc"] == "docs/spatial_director_guide.md"
                     assert docs_cat["groups"] and docs_cat["items"], docs_cat
 
                     r_docs_q = await client.get("/api/docs", params={"q": "Preview in Circle"})
                     assert r_docs_q.status == 200
                     docs_q = await r_docs_q.json()
-                    assert any(r.get("path") == "docs/wiki/spatial_director_guide.md" for r in docs_q.get("results", [])), docs_q
+                    assert any(r.get("path") == "docs/spatial_director_guide.md" for r in docs_q.get("results", [])), docs_q
 
-                    r_doc_md = await client.get("/api/docs/file", params={"path": "docs/wiki/spatial_director_guide.md"})
+                    r_doc_md = await client.get("/api/docs/file", params={"path": "docs/spatial_director_guide.md"})
                     assert r_doc_md.status == 200, await r_doc_md.text()
                     doc_md = await r_doc_md.json()
                     assert doc_md["ok"] is True and "Progressive 6-Level Tutorial" in doc_md["markdown"]
@@ -2900,7 +2903,7 @@ async def _run_cdp_browser(director_url: str, anchor_png: Path) -> str:
                     assert lightbox_check["closedAfter"], f"Lightbox dialog failed to close: {lightbox_check}"
 
                     # Navigate to Edit Guidance via sidebar or internal link
-                    await js("document.querySelector(\"#doc-tree button[data-doc-path='docs/wiki/edit_guidance.md']\")?.click()")
+                    await js("document.querySelector(\"#doc-tree button[data-doc-path='docs/edit_guidance.md']\")?.click()")
                     switched = False
                     for _ in range(30):
                         h1_next = await js("document.querySelector('#doc-article h1')?.textContent.trim() || ''")
@@ -2908,7 +2911,7 @@ async def _run_cdp_browser(director_url: str, anchor_png: Path) -> str:
                             switched = True
                             break
                         await asyncio.sleep(0.12)
-                    assert switched, "Clicking Edit Guidance in /docs sidebar did not load docs/wiki/edit_guidance.md"
+                    assert switched, "Clicking Edit Guidance in /docs sidebar did not load docs/edit_guidance.md"
 
                     csp_violations_docs = await js("window.__cspViolations")
                     assert csp_violations_docs == [], f"CSP violations recorded on /docs: {csp_violations_docs}"

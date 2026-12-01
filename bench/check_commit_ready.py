@@ -6,7 +6,7 @@ Given `<paths...>`, verifies before `git commit -F <msg> -- <paths...>`:
 2. Every path exists on disk or is tracked in git (catches typos in pathspecs).
 3. Whether any new or deleted path (or docstring/heading change) needs `bench/build_index.py`:
    refuses if a new indexed file has not been staged with `git add -- <file>`, if any generated
-   index (`INDEX.md`, `bench/INDEX.md`, `bench/results/INDEX.md`, `workflows/INDEX.md`) is stale,
+   index (`INDEX.md`, `bench/README.md`, `bench/results/README.md`, `workflows/README.md`) is stale,
    or if an index modified for a new/deleted path is omitted from `<paths...>`.
 
 No git pre-commit hook is installed (hooks are shared across worktrees and owned by path-privacy).
@@ -29,11 +29,11 @@ from _lib import REPO, case, finish, refused  # noqa: E402
 
 UNINDEXED_TOP_DIRS: frozenset[str] = frozenset({"changelog.d", "docs", "prompt_bank"})
 INDEX_FILES: tuple[str, ...] = (
-    "INDEX.md",
-    "bench/INDEX.md",
-    "bench/results/INDEX.md",
-    "workflows/INDEX.md",
-    "docs/wiki/image/workflows_matrix.md",
+    "README.md",
+    "bench/README.md",
+    "bench/results/README.md",
+    "workflows/README.md",
+    "docs/image/workflows_matrix.md",
 )
 
 
@@ -68,20 +68,20 @@ def indexes_needed_for(rel: str) -> list[str]:
     if top in UNINDEXED_TOP_DIRS:
         return []
     if len(parts) == 1:
-        return ["INDEX.md"]
+        return ["README.md"]
     if top == "bench":
         if len(parts) >= 2 and parts[1] == "results":
             if rel.endswith(".md"):
-                return ["bench/results/INDEX.md"]
-            return ["bench/results/INDEX.md"]
-        return ["INDEX.md", "bench/INDEX.md"]
+                return ["bench/results/README.md"]
+            return ["bench/results/README.md"]
+        return ["README.md", "bench/README.md"]
     if top == "workflows":
         if rel.endswith(".json"):
             if len(parts) >= 2 and parts[1] == "image":
-                return ["INDEX.md", "workflows/INDEX.md", "docs/wiki/image/workflows_matrix.md"]
-            return ["INDEX.md", "workflows/INDEX.md"]
-        return ["INDEX.md"]
-    return ["INDEX.md"]
+                return ["README.md", "workflows/README.md", "docs/image/workflows_matrix.md"]
+            return ["README.md", "workflows/README.md"]
+        return ["README.md"]
+    return ["README.md"]
 
 
 def check_commit_ready(paths: list[str], repo: Path = REPO) -> list[str]:
@@ -174,8 +174,8 @@ def commit_ready_self_check() -> str:
         (fake / "docs").mkdir(parents=True, exist_ok=True)
         (fake / "internal").mkdir(parents=True, exist_ok=True)
         (fake / ".gitignore").write_text("internal/\ndata/\n*.pyc\n")
-        (fake / "INDEX.md").write_text("# Index\n")
-        (fake / "bench" / "INDEX.md").write_text("# Bench Index\n")
+        (fake / "README.md").write_text("# Repo\n")
+        (fake / "bench" / "README.md").write_text("# Bench Index\n")
         (fake / "bench" / "existing.py").write_text("X = 1\n")
         (fake / "docs" / "note.md").write_text("# Note\n")
 
@@ -183,7 +183,7 @@ def commit_ready_self_check() -> str:
         subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=str(fake), check=True)
         subprocess.run(["git", "config", "user.name", "tester"], cwd=str(fake), check=True)
         subprocess.run(
-            ["git", "add", ".gitignore", "INDEX.md", "bench/INDEX.md", "bench/existing.py", "docs/note.md"],
+            ["git", "add", ".gitignore", "README.md", "bench/README.md", "bench/existing.py", "docs/note.md"],
             cwd=str(fake),
             check=True,
         )
@@ -195,7 +195,7 @@ def commit_ready_self_check() -> str:
             f"expected existing tracked edit to pass, got {check_commit_ready(['bench/existing.py'], repo=fake)}"
         )
 
-        # 2. A new doc under docs/ (indexed by hand-written router, not build_index) passes without INDEX.md
+        # 2. A new doc under docs/ (indexed by hand-written router, not build_index) passes without README.md
         (fake / "docs" / "new_doc.md").write_text("# New\n")
         subprocess.run(["git", "add", "--", "docs/new_doc.md"], cwd=str(fake), check=True)
         assert check_commit_ready(["docs/new_doc.md"], repo=fake) == [], (
@@ -215,29 +215,29 @@ def commit_ready_self_check() -> str:
             f"expected nonexistent path refusal, got {errs_missing}"
         )
 
-        # 5. New bench/*.py file not yet git-added or missing INDEX.md / bench/INDEX.md in commit paths is refused
+        # 5. New bench/*.py file not yet git-added or missing README.md / bench/README.md in commit paths is refused
         (fake / "bench" / "brand_new.py").write_text("Y = 1\n")
         errs_new_unadded = check_commit_ready(["bench/brand_new.py"], repo=fake)
-        assert any("git add -- bench/brand_new.py" in e for e in errs_new_unadded) and any("bench/INDEX.md" in e for e in errs_new_unadded), (
+        assert any("git add -- bench/brand_new.py" in e for e in errs_new_unadded) and any("bench/README.md" in e for e in errs_new_unadded), (
             f"expected refusal requiring git add and build_index for new bench script, got {errs_new_unadded}"
         )
 
         subprocess.run(["git", "add", "--", "bench/brand_new.py"], cwd=str(fake), check=True)
         errs_new_no_idx = check_commit_ready(["bench/brand_new.py"], repo=fake)
-        assert any("include INDEX.md, bench/INDEX.md" in e for e in errs_new_no_idx), (
-            f"expected refusal when INDEX.md and bench/INDEX.md are omitted from paths, got {errs_new_no_idx}"
+        assert any("include README.md, bench/README.md" in e for e in errs_new_no_idx), (
+            f"expected refusal when README.md and bench/README.md are omitted from paths, got {errs_new_no_idx}"
         )
-        assert check_commit_ready(["bench/brand_new.py", "INDEX.md", "bench/INDEX.md"], repo=fake) == [], (
+        assert check_commit_ready(["bench/brand_new.py", "README.md", "bench/README.md"], repo=fake) == [], (
             "expected staged new bench file + both index paths to pass"
         )
 
-        # 6. Deleted tracked bench/*.py file without INDEX.md / bench/INDEX.md in commit paths is refused
+        # 6. Deleted tracked bench/*.py file without README.md / bench/README.md in commit paths is refused
         (fake / "bench" / "existing.py").unlink()
         errs_del = check_commit_ready(["bench/existing.py"], repo=fake)
-        assert any("bench/existing.py (deleted) affects INDEX.md, bench/INDEX.md" in e for e in errs_del), (
+        assert any("bench/existing.py (deleted) affects README.md, bench/README.md" in e for e in errs_del), (
             f"expected deleted bench file without index paths to be refused, got {errs_del}"
         )
-        assert check_commit_ready(["bench/existing.py", "INDEX.md", "bench/INDEX.md"], repo=fake) == [], (
+        assert check_commit_ready(["bench/existing.py", "README.md", "bench/README.md"], repo=fake) == [], (
             "expected deleted bench file + both index paths to pass"
         )
 
@@ -245,13 +245,13 @@ def commit_ready_self_check() -> str:
         out = refused([sys.executable, str(Path(__file__).resolve()), "--repo", str(fake), "internal/secret.md"], "REFUSED:", "is gitignored")
         assert "internal/secret.md" in out
 
-        # 8. workflows/image/*.json requires docs/wiki/image/workflows_matrix.md alongside INDEX.md and workflows/INDEX.md
+        # 8. workflows/image/*.json requires docs/image/workflows_matrix.md alongside README.md and workflows/README.md
         assert indexes_needed_for("workflows/image/example_api.json") == [
-            "INDEX.md",
-            "workflows/INDEX.md",
-            "docs/wiki/image/workflows_matrix.md",
+            "README.md",
+            "workflows/README.md",
+            "docs/image/workflows_matrix.md",
         ]
-        assert indexes_needed_for("docs/wiki/image/workflows_matrix.md") == []
+        assert indexes_needed_for("docs/image/workflows_matrix.md") == []
 
     return "gitignored paths, nonexistent paths, and new/deleted indexed paths without git add or build_index are refused; clean commits pass"
 

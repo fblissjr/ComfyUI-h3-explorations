@@ -2,7 +2,7 @@
 
 Six read-only probe passes and thirteen routed renders asking why the `text_phrase` self-mask lags a moving
 subject, and what fixes it. Plain-English summary and what to build next:
-[`docs/wiki/self_attention.md`](../../docs/wiki/self_attention.md).
+[`docs/self_attention.md`](../../docs/self_attention.md).
 
 **Short version.** On a small figure crossing a locked-off wide shot, the shipped reading (all heads, blocks
 `35 + 40`, first sampler step) does not follow the figure. Subtracting a control map and judging frames against
@@ -258,7 +258,7 @@ right to left" (his). `still red` / `still yellow` are means over the clean step
   not tested.
 - **One seed per clip**, and one routed render per arm.
 - **Every routed arm used `1×` routing on a subject below the size that route is meant for.** The subject is about
-  `4%` of the frame, and [`self_steering.md`](../../docs/wiki/self_steering.md) section 3 sends a target that small
+  `4%` of the frame, and [`self_steering.md`](../../docs/self_steering.md) section 3 sends a target that small
   through `MiniMaxH3EditGuider` with the harvested mask and no region prompt (`edit_guidance.py::_effective_raw_mask`).
   That route was not tried with block `45` head `43`. The Gemini lead pointed this out on reading this record; the
   new take in section 11 and the late-harvest arms that changed nothing in section 5 may both follow from it.
@@ -645,4 +645,4 @@ contrast_phrase=...)` → `MiniMaxH3EditGuider(..., scale=1.95, first_step=1, la
   shared token kept Stage-2 `bystander_cov = 0.001`.
 - **What remains open (Track B):** Still locked-off wide shots with moving subjects; static `MiniMax-H3-Image`
   (`t = 1`), close-ups, moving cameras, and `ref2va` are queued in
-  [`docs/wiki/research/2026-11-30_self_attention_head_surgery_plan.md`](../../docs/wiki/research/2026-11-30_self_attention_head_surgery_plan.md).
+  [`docs/research/2026-11-30_self_attention_head_surgery_plan.md`](../../docs/research/2026-11-30_self_attention_head_surgery_plan.md).

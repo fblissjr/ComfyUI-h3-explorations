@@ -13,7 +13,7 @@ const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 const SVG_NS = ["http:", "", "www.w3.org", "2000", "svg"].join("/");
 
 const viewerState = {
-  defaultDoc: "docs/wiki/spatial_director_guide.md",
+  defaultDoc: "docs/spatial_director_guide.md",
   groups: [],
   items: [],
   knownPaths: new Set(),

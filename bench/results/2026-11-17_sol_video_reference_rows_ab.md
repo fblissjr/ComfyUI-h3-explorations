@@ -1,6 +1,6 @@
 # Sol `video_reference_rows`: shipped against routed, on one `<Video 1>` render (2026-11-17)
 
-**Question.** Step 1 of "Landing `video_reference_rows`" in [`SOLATTN.md`](../../docs/wiki/attention/SOLATTN.md):
+**Question.** Step 1 of "Landing `video_reference_rows`" in [`SOLATTN.md`](../../docs/attention/SOLATTN.md):
 on a ref2va graph with a `<Video N>` reference, does routing only the video-reference query rows through Sol's sparse
 path (`h3_config.SOL_ROWS_VIDEO_REFERENCES_ROUTED`) hold up against the shipped Sol settings? Picture and voice are the
 owner's call on playback. This record holds the sampler times and where the renders are.

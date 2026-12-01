@@ -53,7 +53,7 @@ not. Video and image-reference rows are arithmetic on the graph, so they are
 exact. The text segment is measured with ComfyUI's own tokenizer when it can be
 imported, and the conditioner's vision blocks are estimated from the measured
 rule that text lands 75-160 rows above the reference segment
-(`docs/wiki/core/h3_references.md`), because computing them properly needs the vision
+(`docs/core/h3_references.md`), because computing them properly needs the vision
 encoder.
 
 **Peak VRAM is deliberately NOT predicted.** Peak is not a function of token
@@ -81,10 +81,14 @@ sys.path.insert(0, str(_REPO))
 sys.path.insert(0, str(_REPO / "bench"))
 sys.path.insert(0, str(_REPO / "workflows"))
 
+import h3_audio_rules  # noqa: E402
 import h3_config  # noqa: E402
+import h3_env  # noqa: E402
 import h3_rules  # noqa: E402
 import prompts  # noqa: E402  -- workflows/prompts.py: which nodes carry prompt text
 import vendor_config  # noqa: E402
+
+h3_env.load()
 
 # The ordinal rule lives in the label check and must not have a second copy
 # here -- a soundtrack's <Audio j> is emitted before its own <Video k>, and a
@@ -97,7 +101,7 @@ from check_ref_prompt_labels import wired_labels  # noqa: E402
 # second copy of either would drift, and the first run of this file without
 # them reported FAIL on 7 of 8 image graphs for sections that structurally
 # cannot apply -- a checker going red while the state is correct, which is the
-# one thing docs/wiki/ops/checks.md says is worse than no checker.
+# one thing docs/ops/checks.md says is worse than no checker.
 from check_prompt_guide_conformance import (  # noqa: E402
     BASE_GUIDE, _STRUCTURE_PROBES, _audio_sections_optional)
 
@@ -192,7 +196,7 @@ BASE_ALIGNMENT = _base_alignment_templates()
 # refuses to assert anything the guide does not state, and it is right to.
 #
 # The escaped instance, which is what earns a new check at all
-# (`docs/wiki/ops/checks.md`: a new check needs one). On 2026-08-22 a prompt written
+# (`docs/ops/checks.md`: a new check needs one). On 2026-08-22 a prompt written
 # elsewhere came through with three caption pairs on their own lines, one
 # padded with spaces, one spoken line split across two adjacent pairs, and a
 # trailing space inside a `<d>`. Run through this file as it stood, it scored
@@ -202,8 +206,8 @@ BASE_ALIGNMENT = _base_alignment_templates()
 # The nesting and balance cases below did NOT escape -- no instance of either
 # has been seen. They are here because the same day
 # `internal/PROMPTING.md` (retired 2026-09-01, migrated into
-# `docs/wiki/prompting/prompting.md`) gained a "must" stating the nesting rule, and
-# the rule in `docs/wiki/archive/rules_history.md` is that a "must" with no assertion behind
+# `docs/prompting/prompting.md`) gained a "must" stating the nesting rule, and
+# the rule in `docs/archive/rules_history.md` is that a "must" with no assertion behind
 # it is an uncontrolled requirement. This is that assertion.
 #
 # What these deliberately do NOT decide: whether a caption is on the RIGHT
@@ -1018,33 +1022,9 @@ def reference_video_report(
 
 def audio_reference_notes(ins: dict, graph: dict, length,
                           typed_boundary: bool = False) -> list[str]:
-    """Grade every wired reference-audio socket: trimmed, matched, stereo.
-
-    **Three separate failures, and only one of them is ours.**
-
-    1. *Untrimmed.* The reference pipeline caps every reference soundtrack at
-       the generated duration -- sglang computes `frame_count / fps` into
-       `ffmpeg -t`, diffusers does the same, for a video's soundtrack and a
-       standalone audio reference alike. `_encode_ref_audio`
-       (`comfy_extras/nodes_minimax_h3.py:71`) truncates neither, at 80 rows
-       per second of excess attended on every sampling step. Shipped graphs
-       wire `TrimAudioDuration`; a hand-built one is who this case is for.
-    2. *Trim disagrees with the render.* The duration is a baked widget and
-       `length` can be patched at submit time without it -- which
-       `bench/run_graph_arms.py --set` does routinely. **This case is the
-       control named in `ref_audio_seconds`'s docstring**, and without it
-       that "must" would be enforced by nothing.
-    3. *Mono.* `_encode_ref_audio` does not upmix, so a mono waveform
-       produces half the rows the packed layout allocated and the assignment
-       raises (`comfy/ldm/minimax/model.py:659`, gap 7). diffusers and
-       DiffSynth-Studio expand to stereo first. **Reported, not fixed**: the
-       upmix belongs in core's encoder, and wiring one here would alter every
-       stereo source to prevent a crash none of them hit.
-
-    Reports, never refuses -- the same contract as the rest of this file.
-    """
+    """Grade every wired reference-audio socket: trimmed, matched, stereo."""
     out = []
-    fps = 24.0
+    fps = float(h3_audio_rules.VIDEO_FPS)
     want = (length / fps) if isinstance(length, (int, float)) else None
     for key, val in sorted(ins.items()):
         if not (key.startswith("ref_video_audios.")
@@ -1085,19 +1065,16 @@ def audio_reference_notes(ins: dict, graph: dict, length,
         if ch is None:
             out.append(f"  {label}: {name} -- channel count unreadable "
                        f"(no ffprobe, or no audio stream). NOT a pass.")
-        elif ch == 1 and typed_boundary:
-            out.append(f"  {label}: {name} is mono; the typed boundary will "
-                       f"duplicate it to stereo")
-        elif ch == 1:
-            out.append(f"  {label}: WARN {name} is MONO. "
-                       f"`_encode_ref_audio` does not upmix, so the packed "
-                       f"assignment raises rather than degrading (gap 7). "
-                       f"Convert to stereo before queueing.")
-        elif ch > 2 and typed_boundary:
-            out.append(f"  {label}: FAIL {name} has {ch} channels; the typed "
-                       f"boundary refuses to guess which stereo pair to use")
         else:
-            out.append(f"  {label}: {name} is {ch}-channel")
+            ch_finding = h3_audio_rules.validate_role_channels(
+                ch, label, mode=("typed" if typed_boundary else "native")
+            )
+            if ch_finding.level == "FAIL":
+                out.append(f"  {label}: FAIL {name} -- {ch_finding.message}")
+            elif ch_finding.level == "WARN":
+                out.append(f"  {label}: WARN {name} -- {ch_finding.message}")
+            else:
+                out.append(f"  {label}: {name} is {ch}-channel ({ch_finding.message})")
     return out
 
 
@@ -1335,7 +1312,7 @@ def grade(node: dict, graph: dict, stem: str = "") -> list[tuple[str, str]]:
     # L2VA both bracket, so a rule that demands `<Picture N>` is correct for
     # every keyframe graph EXCEPT the two-frame one.
     #
-    # This is the one-implementation trap (`docs/wiki/archive/rules_history.md`), caught by a second
+    # This is the one-implementation trap (`docs/archive/rules_history.md`), caught by a second
     # implementation rather than by reasoning: the rule was written when i2v was
     # the only keyframe graph in the repo, it was right about that graph, and it
     # would have failed the first correct fl2va prompt anybody wrote -- pushing
@@ -1448,7 +1425,7 @@ def grade(node: dict, graph: dict, stem: str = "") -> list[tuple[str, str]]:
                                     "timing, camera-over-time or chronology "
                                     "to describe) -- deliberate, not an "
                                     "oversight. That path is PARKED and ships "
-                                    "no graphs; see docs/wiki/image/h3_image_editing.md"))
+                                    "no graphs; see docs/image/h3_image_editing.md"))
 
     # base-en's Part One. The exact instruction is parsed from the guide, then
     # its N and S.SS placeholders are resolved from this graph. Presence alone
@@ -1883,7 +1860,7 @@ _OUTPUT_TYPES = {"VHS_VideoCombine", "SaveImage", "PreviewImage", "SaveAudio",
 def _reachable_from_outputs(graph):
     """Node ids that feed an output node, for either graph format.
 
-    Reachability, not presence. `docs/wiki/ops/evidence.md` records a capture whose
+    Reachability, not presence. `docs/ops/evidence.md` records a capture whose
     provenance field reported Sol-free by asking whether the node existed; the
     node existed and was orphaned, so the field read the situation backwards.
     """
@@ -1979,7 +1956,7 @@ def report_attention_chain(graph):
 # ComfyUI's smart-resize bounds, read from source rather than restated, so this
 # goes stale loudly if the shared helper's defaults ever move. They are the
 # signature defaults of `process_qwen2vl_images` and of `process_video_block`;
-# nothing in the H3 path overrides them. `docs/wiki/core/h3_references.md` owns the
+# nothing in the H3 path overrides them. `docs/core/h3_references.md` owns the
 # comparison against what the release declares.
 _COMFY_BOUND_RE = re.compile(
     r"min_pixels\s*[:=]\s*int\s*=\s*(\d+)|min_pixels\s*=\s*(\d+)")

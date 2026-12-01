@@ -5,7 +5,7 @@ non-overlapping island through the Audio VAE (`_encode_ref_audio`), and attaches
 them to `minimax_keyframes` (`cond_audio`) on `positive` conditioning without
 writing `.wav` files to disk or chaining `LoadAudio` + `MiniMaxH3GuideLatent`.
 
-Physics enforced automatically (`docs/wiki/steering/research/2026-11-12_sound_cues_dpad_and_033_release_law.md`):
+Physics enforced automatically (`docs/steering/research/2026-11-12_sound_cues_dpad_and_033_release_law.md`):
 
 1. **Exact integer 40 Hz Audio VAE RoPE positions (`snap_to_3f=True`):**
    `PackedLayout` places each audio island at `cond_t = cursor + (5/3) * frame_idx`.
@@ -47,17 +47,19 @@ from comfy_api.latest import io, ui
 from comfy_extras.nodes_minimax_h3 import _encode_ref_audio
 
 try:
+    from . import h3_audio_rules as _audio_rules
     from . import h3_rules as _rules
     from .guide_latent import _validate_av_latent, validate_audio_keyframe_spans
 except ImportError:  # run from the repo root by a check
+    import h3_audio_rules as _audio_rules
     import h3_rules as _rules
     from guide_latent import _validate_av_latent, validate_audio_keyframe_spans
 
 
-SAMPLE_RATE = 32000
-VIDEO_FPS = 24.0
-AUDIO_TOKEN_HZ = 40.0
-SAMPLES_PER_AUDIO_TOKEN = SAMPLE_RATE // int(AUDIO_TOKEN_HZ)  # 800 samples = 25 ms
+SAMPLE_RATE = _audio_rules.AUDIO_SAMPLE_RATE
+VIDEO_FPS = float(_audio_rules.VIDEO_FPS)
+AUDIO_TOKEN_HZ = float(_audio_rules.AUDIO_LATENT_FPS)
+SAMPLES_PER_AUDIO_TOKEN = _audio_rules.AUDIO_HOP_LENGTH  # 800 samples = 25 ms
 
 SOUND_CUE_PRESETS: dict[str, float] = {
     "hop": 0.200,        # 8 tokens (200 ms): body thud + gravel/asphalt footfall

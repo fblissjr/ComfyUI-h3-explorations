@@ -2,7 +2,7 @@
 
 Every derived `.json` or `.npz` artifact in the masked video-to-video lane
 records the script path, short git HEAD commit, dirty state, file SHA-256,
-and UTC timestamp of the code that wrote it (`docs/wiki/handover.md` item 2c).
+and UTC timestamp of the code that wrote it (`docs/handover.md` item 2c).
 When a downstream tool inspects or refuses to overwrite an existing derived
 artifact, `check_upstream_mtime` reports whether any upstream input on disk is
 newer than that downstream artifact.

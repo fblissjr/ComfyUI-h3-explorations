@@ -67,7 +67,7 @@ def _load_h3_env(env_module: Path) -> None:
 
 _load_h3_env(_REPO / "workflows" / "h3_env.py")
 
-# inherited: start.sh passes `--port 8188` and docs/wiki/ops/comfy_notes.md finds the
+# inherited: start.sh passes `--port 8188` and docs/ops/comfy_notes.md finds the
 # server by that port's owner. Not measured, not reasoned.
 COMFY_PORT = 8188
 
@@ -109,7 +109,7 @@ def _read_cmdline(pid: int | str) -> bytes | None:
 
 def port_owner_pid(port: int = COMFY_PORT) -> int | None:
     """The pid listening on `port`, from `ss -ltnp`; None when nothing is,
-    or `ss` is unavailable. The same observable docs/wiki/ops/comfy_notes.md uses."""
+    or `ss` is unavailable. The same observable docs/ops/comfy_notes.md uses."""
     try:
         out = subprocess.run(["ss", "-ltnp"], capture_output=True, text=True, timeout=10).stdout
     except (OSError, subprocess.SubprocessError):

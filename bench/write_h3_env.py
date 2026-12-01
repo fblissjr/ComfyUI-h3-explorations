@@ -39,7 +39,7 @@ DISCOVERED = ("H3_OUTPUT_DIR", "H3_INPUT_DIR", "H3_COMFY_OUTPUT", "H3_COMFY_INPU
 
 def flag(start_sh: str, name: str) -> str | None:
     """The value of `--name` in a launcher script, from the first line that STARTS with the flag
-    (`--name path` or `--name=path`, after indentation), as `docs/wiki/ops/comfy_notes.md`'s awk recipe
+    (`--name path` or `--name=path`, after indentation), as `docs/ops/comfy_notes.md`'s awk recipe
     reads it. A flag named inside a comment or mid-line is not the launcher's argument."""
     m = re.search(rf"^[ \t]*--{re.escape(name)}(?:[ \t]+|=)(['\"]?)([^\s'\"\\]+)\1", start_sh, re.MULTILINE)
     return m.group(2) if m else None

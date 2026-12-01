@@ -1,6 +1,6 @@
 """Freeze a known audio track into an H3 AV latent so the video follows it.
 
-`docs/wiki/core/h3_audio_freeze.md` owns the lane; this file is the node.
+`docs/core/h3_audio_freeze.md` owns the lane; this file is the node.
 
 **What it does.** Takes the joint video+audio latent the conditioner emits,
 slices one window of a song onto H3's audio latent grid, encodes it with the
@@ -69,6 +69,7 @@ from comfy_api.latest import io
 
 from .attention import install_lse_balance_override
 from .audio_resample import RESAMPLER, resample
+from .h3_audio_rules import AUDIO_SAMPLE_RATE, DC_OFFSET_WARN, PEAK_CLIP_CEILING
 from .h3_rules import chain_lengths
 
 #: The chained window lengths as words, for the messages and tooltips below: worked out from the rule
@@ -175,11 +176,11 @@ def condition_level(piece: torch.Tensor, level: str) -> tuple[torch.Tensor, list
     if level == "none":
         return piece, notes
     dc = float(piece.mean())
-    if abs(dc) > 0.01:
+    if abs(dc) > DC_OFFSET_WARN:
         piece = piece - dc
         notes.append(f"DC offset {dc:+.4f} removed")
     peak = float(piece.abs().max()) if piece.numel() else 0.0
-    target = 0.999
+    target = PEAK_CLIP_CEILING
     if level == "peak" and peak > 1e-6:
         piece = piece * (target / peak)
         notes.append(f"peak {peak:.3f} scaled to {target}")
@@ -191,7 +192,7 @@ def condition_level(piece: torch.Tensor, level: str) -> tuple[torch.Tensor, list
 
 def audio_grid(audio_vae) -> tuple[int, int]:
     """(sample rate, samples per latent step) as the loaded audio VAE declares them."""
-    rate = int(getattr(audio_vae, "audio_sample_rate", 32000))  # core's own fallback
+    rate = int(getattr(audio_vae, "audio_sample_rate", AUDIO_SAMPLE_RATE))  # core's own fallback
     hop = int(audio_vae.spacial_compression_encode())
     nominal = rate / AUDIO_LATENT_FPS
     if abs(hop - nominal) > 1e-6:
@@ -317,7 +318,7 @@ class MiniMaxH3FreezeAudio(io.ComfyNode):
         fixes += level_fixes
         # What the VAE is about to see, stated so a wrong input cannot pass
         # quietly: the vendor's path takes float PCM in [-1, 1] at 32 kHz,
-        # stereo, with no gain or normalisation (docs/wiki/core/h3_audio_freeze.md
+        # stereo, with no gain or normalisation (docs/core/h3_audio_freeze.md
         # section 9). Anything outside that is reported, not corrected.
         peak = float(piece.abs().max()) if piece.numel() else 0.0
         rms = float(piece.pow(2).mean().sqrt()) if piece.numel() else 0.0
@@ -370,7 +371,7 @@ def window_geometry(latent_t: int, context_frames: int) -> dict:
     """Frames, context steps and stride for one window, or raise naming the rule broken.
 
     Three rules, all derived from core's grid and stated in
-    docs/wiki/core/h3_audio_freeze.md section 4 step 6:
+    docs/core/h3_audio_freeze.md section 4 step 6:
     - the context is a valid video run (17k + 5 frames) so it maps to whole
       latent steps;
     - it lands on the audio grid (frames * 5/3 whole), so the seam is at an
@@ -485,7 +486,7 @@ class MiniMaxH3FreezeAudioWindow(io.ComfyNode):
                 "feeding its own sampler, next_start_seconds into the next window's start; drop "
                 "trim_frames from each decoded window after the first and concatenate. "
                 "span_audio is the track from 0 to the end of this window, for the muxer. "
-                "docs/wiki/core/h3_audio_freeze.md section 4 step 6."
+                "docs/core/h3_audio_freeze.md section 4 step 6."
             ),
             inputs=[
                 io.Latent.Input("latent", tooltip="A fresh joint video+audio latent for this window, from the H3 conditioner."),
@@ -766,7 +767,7 @@ class MiniMaxH3AudioAttentionGain(io.ComfyNode):
             display_name="MiniMax H3 Audio Attention Gain",
             category="model/patches/minimax",
             description=(
-                "A knob on how much the audio rows weigh in attention (docs/wiki/core/h3_audio_freeze.md, "
+                "A knob on how much the audio rows weigh in attention (docs/core/h3_audio_freeze.md, "
                 "the lane's 'more audio influence' ask). In 'kv_scale' mode, key_gain scales the audio "
                 "rows' keys and value_gain scales what they contribute; in 'lse_balance' mode, key_gain "
                 "acts as a mass-conserving within-slice LSE factor (`A` = audio rows vs complement "

@@ -3,7 +3,7 @@
 
 ## What it walks
 
-Every markdown link in `CLAUDE.md` and in each page under `docs/wiki/` is a
+Every markdown link in `CLAUDE.md` and in each page under `docs/` is a
 starting point; from there it follows links between documents and prints each
 `.md` under `docs/` that nothing reaches. Reachability, not membership: a deep
 dive reached only through its parent (`morton.md` through `SOLATTN.md`) is not
@@ -11,10 +11,10 @@ a finding, and a document no file links at all is.
 
 ## Why it no longer generates the index
 
-Until 2026-09-11 this script built `docs/wiki/index.md` from CLAUDE.md's
+Until 2026-09-11 this script built `docs/README.md` from CLAUDE.md's
 routing tables, and `--check` refused a stale copy. The owner moved those
 tables into the wiki, so CLAUDE.md routes there instead of carrying them.
-`docs/wiki/index.md` is now written by hand and is the only copy of the
+`docs/README.md` is now written by hand and is the only copy of the
 routes, so there is nothing left to go stale and nothing to generate.
 
 ## A report, not a gate
@@ -34,48 +34,51 @@ from collections import defaultdict
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-WIKI = REPO / "docs" / "wiki"
+WIKI = REPO / "docs"
 LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 
 # Active onboarding routers and leaf specs should fit in a single agy read_file
 # call (46,080 bytes) with margin so older history gets rolled into shards.
 ROUTER_MAX_BYTES = 45_000
 ACTIVE_ROUTERS = (
+    "README.md",
     "AGENTS.md",
     "data/AGENTS.md",
     "docs/AGENTS.md",
-    "docs/wiki/index.md",
-    "docs/wiki/next_steps.md",
-    "docs/wiki/query_routing.md",
-    "docs/wiki/steering.md",
-    "docs/wiki/masked_v2v.md",
-    "docs/wiki/ops/checks.md",
-    "docs/wiki/ops/evidence.md",
-    "docs/wiki/ops/roadmap.md",
-    "docs/wiki/prompting/prompting.md",
-    "docs/wiki/masked_v2v/AGENTS.md",
-    "docs/wiki/masked_v2v/PROTOCOL.md",
-    "docs/wiki/masked_v2v/reference_and_prompt_rules.md",
-    "docs/wiki/masked_v2v/chain_trace_and_remakes.md",
-    "docs/wiki/research/INDEX.md",
-    "docs/wiki/projects/AGENTS.md",
-    "docs/wiki/projects/index.md",
-    "docs/wiki/archive/INDEX.md",
+    "docs/README.md",
+    "docs/what_works.md",
+    "docs/next_steps.md",
+    "docs/query_routing.md",
+    "docs/steering.md",
+    "docs/masked_v2v.md",
+    "docs/ops/checks.md",
+    "docs/ops/evidence.md",
+    "docs/ops/roadmap.md",
+    "docs/prompting/prompting.md",
+    "docs/masked_v2v/AGENTS.md",
+    "docs/masked_v2v/PROTOCOL.md",
+    "docs/masked_v2v/reference_and_prompt_rules.md",
+    "docs/masked_v2v/chain_trace_and_remakes.md",
+    "docs/research/README.md",
+    "docs/projects/AGENTS.md",
+    "docs/projects/README.md",
+    "docs/archive/README.md",
+    "docs/upstream/README.md",
 )
 
 
 def starting_files() -> list[Path]:
-    return [REPO / "AGENTS.md", REPO / "CLAUDE.md", REPO / "docs" / "AGENTS.md", *sorted(WIKI.glob("*.md"))]
+    return [REPO / "README.md", REPO / "AGENTS.md", REPO / "CLAUDE.md", *sorted(WIKI.glob("*.md"))]
 
 
 def docs_on_disk() -> list[str]:
     found = []
-    for p in sorted((REPO / "docs").rglob("*.md")):
+    for p in sorted(WIKI.rglob("*.md")):
         rel = p.relative_to(REPO).as_posix()
-        if p.name == "CLAUDE.md" or rel in ("docs/AGENTS.md", "docs/README.md", "docs/wiki/index.md"):
+        if p.name == "CLAUDE.md" or rel in ("docs/AGENTS.md", "docs/README.md"):
             continue
-        if rel.startswith("docs/wiki/archive/") and rel != "docs/wiki/archive/INDEX.md":
-            continue  # frozen historical docs; archive/INDEX.md routes to them
+        if rel.startswith("docs/archive/") and rel != "docs/archive/README.md":
+            continue  # frozen historical docs; archive/README.md routes to them
         found.append(rel)
     return found
 
@@ -138,19 +141,19 @@ def collapse(paths: list[str], threshold: int = 3) -> list[str]:
 
 def main() -> int:
     argparse.ArgumentParser(description=__doc__).parse_args()
-    for required in (REPO / "CLAUDE.md", WIKI / "index.md"):
+    for required in (REPO / "CLAUDE.md", WIKI / "README.md"):
         if not required.exists():
             print(f"FAIL  {required.relative_to(REPO)} not found")
             return 2
     unrouted = unreachable(docs_on_disk())
-    print(f"ok    walked links from AGENTS.md/CLAUDE.md/docs/AGENTS.md and {len(starting_files()) - 3} wiki root page(s)")
+    print(f"ok    walked links from README.md/AGENTS.md/CLAUDE.md and {len(starting_files()) - 3} wiki root page(s)")
     print(f"      unreachable       {len(unrouted)} doc(s) no link reaches")
     for entry in collapse(unrouted):
         print(f"        {entry}")
     oversized = []
     missing_routers = []
     checked_paths = list(ACTIVE_ROUTERS)
-    for shard_dir in ("docs/wiki/ops/checks", "docs/wiki/prompting"):
+    for shard_dir in ("docs/ops/checks", "docs/prompting"):
         d = REPO / shard_dir
         if d.is_dir():
             for sp in sorted(d.glob("*.md")):

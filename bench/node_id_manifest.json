@@ -162,9 +162,7 @@
     "inputs": [
       "latent",
       "video_mask",
-      "audio_mask",
-      "previous_audio",
-      "context_audio_steps"
+      "audio_mask"
     ],
     "node_id": "MiniMaxH3AudioRefineMask",
     "outputs": [
@@ -339,27 +337,6 @@
       "images"
     ]
   },
-  "MiniMaxH3EchoEdit": {
-    "inputs": [
-      "model",
-      "src_conditioning",
-      "tgt_conditioning",
-      "latent",
-      "steps",
-      "t_max",
-      "t_min",
-      "edit_scale",
-      "noise_corr",
-      "seed",
-      "freeze_video",
-      "prev_latent",
-      "context_frames"
-    ],
-    "node_id": "MiniMaxH3EchoEdit",
-    "outputs": [
-      "Output"
-    ]
-  },
   "MiniMaxH3EditGuider": {
     "inputs": [
       "model",
@@ -502,20 +479,6 @@
       "next_start_seconds",
       "report",
       "new_audio"
-    ]
-  },
-  "MiniMaxH3FrozenVideoCache": {
-    "inputs": [
-      "model",
-      "precision",
-      "refresh",
-      "refresh_every",
-      "verify",
-      "halo"
-    ],
-    "node_id": "MiniMaxH3FrozenVideoCache",
-    "outputs": [
-      "model"
     ]
   },
   "MiniMaxH3GuideLatent": {

@@ -4,7 +4,7 @@ lane: image
 
 Date: 2026-11-14
 
-The measured half of [`docs/wiki/research/image/2026-11-14_h3_image_vae_inspection.md`](../../docs/wiki/research/image/2026-11-14_h3_image_vae_inspection.md),
+The measured half of [`docs/research/image/2026-11-14_h3_image_vae_inspection.md`](../../docs/research/image/2026-11-14_h3_image_vae_inspection.md),
 which carries the question, the static inspection and what this means. No DiT ran: every number below is an
 encoded picture decoded again.
 
@@ -183,7 +183,7 @@ Both live beside their outputs in the untracked `data/h3_image_vae_2026-11-14/`,
 ## 5. What this cannot see
 
 - Latents from the DiT. An encoded picture's latent is on the encoder's manifold; a sampled one may not be, and a
-  decoder can behave differently there. The repo's DiT-latent observations are `docs/wiki/image/h3_image.md` item 4.
+  decoder can behave differently there. The repo's DiT-latent observations are `docs/image/h3_image.md` item 4.
 - The eye. PSNR and the two energy ratios are proxies; the stacked crops are for looking, not verdicts.
 - Four pictures, three of them JPEG montage crops whose own compression artifacts sit in the reference.
 - Decode precision. Everything ran float32; the shipped graphs and both servers decode at lower precision

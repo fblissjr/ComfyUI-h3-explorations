@@ -47,13 +47,14 @@ if str(REPO) not in sys.path:
 if str(REPO / "workflows") not in sys.path:
     sys.path.insert(0, str(REPO / "workflows"))
 
+import h3_audio_rules  # noqa: E402
 import h3_config  # noqa: E402
 import h3_env  # noqa: E402
 from h3_prompt_contract import MediaManifest, validate_h3_prompt_mechanics  # noqa: E402
 import h3_rules  # noqa: E402
 
-VIDEO_FPS = 24.0
-MAX_REF2VA_AUDIO_SECONDS = 15.0
+VIDEO_FPS = float(h3_audio_rules.VIDEO_FPS)
+MAX_REF2VA_AUDIO_SECONDS = float(h3_audio_rules.REF2VA_MAX_AUDIO_SECONDS)
 DEFAULT_WIDTH = 1024
 DEFAULT_HEIGHT = 768
 DEFAULT_LENGTH = 243  # 10.125 s on 39 + 51m grid
@@ -99,27 +100,24 @@ def validate_cover_timing(
     src_s = float(source_start_s)
     if src_s < 0.0:
         raise ValueError(f"source_start_s must be >= 0, got {source_start_s!r}")
-    src_quarters = src_s * 4.0
-    if abs(src_quarters - round(src_quarters)) > 1e-6:
+    if not h3_audio_rules.is_five_clock_aligned(src_s):
         raise ValueError(
-            f"source_start_s={src_s} must be a multiple of 0.250 s "
+            f"source_start_s={src_s} must be a multiple of {h3_audio_rules.FIVE_CLOCK_STEP_SECONDS:.3f} s "
             "(exact across Pass-1 40 Hz FreezeAudio snap and Pass-2 sample slicing)"
         )
     ref_s = float(ref_audio_start_s)
     if ref_s < 0.0:
         raise ValueError(f"ref_audio_start_s must be >= 0, got {ref_audio_start_s!r}")
-    ref_frames = ref_s * VIDEO_FPS
-    if abs(ref_frames - round(ref_frames)) > 1e-4:
+    if not h3_audio_rules.is_frame_aligned(ref_s):
         raise ValueError(
             f"ref_audio_start_s={ref_s} must land on a 24 fps frame boundary (multiple of 1/24 s)"
         )
     dur = float(ref_audio_dur_s)
     if dur <= 0.0:
         raise ValueError(f"ref_audio_dur_s must be > 0, got {ref_audio_dur_s!r}")
-    quarters = dur * 4.0
-    if abs(quarters - round(quarters)) > 1e-6:
+    if not h3_audio_rules.is_five_clock_aligned(dur):
         raise ValueError(
-            f"ref_audio_dur_s={dur} must be a multiple of 0.250 s "
+            f"ref_audio_dur_s={dur} must be a multiple of {h3_audio_rules.FIVE_CLOCK_STEP_SECONDS:.3f} s "
             "(exact integer across 24 fps, 40 Hz DAC, 32 kHz, 44.1 kHz, and 48 kHz)"
         )
     target_dur = int(length) / VIDEO_FPS
@@ -263,7 +261,7 @@ def build_cover_prompt(
 def _base_backbone_and_refs(
     *,
     ref_images: list[str],
-    ref_audios: list[tuple[str, float, float]] | None,
+    ref_audios: list[tuple[str, float, float] | tuple[str, float, float, int]] | None,
     width: int,
     height: int,
     length: int,
@@ -348,16 +346,26 @@ def _base_backbone_and_refs(
         g[ap_id] = {"class_type": "MiniMaxH3AppendRefImage", "inputs": ap_in}
         last_ref = [ap_id, 0]
 
-    for j, (aud_rel, start_s, dur_s) in enumerate(ref_audios or (), start=1):
+    for j, item in enumerate(ref_audios or (), start=1):
+        aud_rel, start_s, dur_s = item[0], item[1], item[2]
+        vol_db = int(item[3]) if len(item) >= 4 else 0
         la_id, tr_id, ap_id = f"33_ref{j}", f"43_trim{j}", f"52_ref{j}"
         g[la_id] = {"class_type": "LoadAudio", "inputs": {"audio": aud_rel}}
         g[tr_id] = {
             "class_type": "TrimAudioDuration",
             "inputs": {"audio": [la_id, 0], "start_index": float(start_s), "duration": float(dur_s)},
         }
+        aud_src: list[Any] = [tr_id, 0]
+        if vol_db != 0:
+            vol_id = f"44_vol{j}"
+            g[vol_id] = {
+                "class_type": "AudioAdjustVolume",
+                "inputs": {"audio": aud_src, "volume": int(vol_db)},
+            }
+            aud_src = [vol_id, 0]
         g[ap_id] = {
             "class_type": "MiniMaxH3AppendRefAudio",
-            "inputs": {"audio": [tr_id, 0], "references": last_ref},
+            "inputs": {"audio": aud_src, "references": last_ref},
         }
         last_ref = [ap_id, 0]
 
@@ -429,6 +437,7 @@ def build_pass1_graph(
     steps: int = 28,
     use_sol: bool = True,
     attention_backend: str = "comfy kitchen attention",
+    source_volume_db: int = 0,
 ) -> dict[str, Any]:
     """Pass 1: Freeze raw `source_audio` via `MiniMaxH3FreezeAudio` to generate `pass1_video.latent`."""
     validate_cover_timing(
@@ -451,12 +460,19 @@ def build_pass1_graph(
     g["5_w1"] = {"class_type": "MiniMaxH3PromptOnReferences", "inputs": {"encoded_references": ["132", 0], "prompt": prompt}}
     g["26_w1"] = {"class_type": "MiniMaxH3Preflight", "inputs": {"conditioning": ["5_w1", 0], "samples": ["132", 1]}}
     g["80_aud"] = {"class_type": "LoadAudio", "inputs": {"audio": source_audio}}
+    frz_audio_ref: list[Any] = ["80_aud", 0]
+    if int(source_volume_db) != 0:
+        g["81_vol"] = {
+            "class_type": "AudioAdjustVolume",
+            "inputs": {"audio": frz_audio_ref, "volume": int(source_volume_db)},
+        }
+        frz_audio_ref = ["81_vol", 0]
     g["82_frz"] = {
         "class_type": "MiniMaxH3FreezeAudio",
         "inputs": {
             "latent": ["26_w1", 1],
             "audio_vae": ["4", 0],
-            "audio": ["80_aud", 0],
+            "audio": frz_audio_ref,
             "start_seconds": float(source_start_s),
             "audio_mask": 0.0,
             "level": "clip_guard",
@@ -531,6 +547,8 @@ def build_pass2_graph(
     melody_clean_level: float = 1.0,
     use_sol: bool = True,
     attention_backend: str = "comfy kitchen attention",
+    ref1_volume_db: int = 0,
+    ref2_volume_db: int = 0,
 ) -> dict[str, Any]:
     """Pass 2: Pure Base-28 native cover audio refinement over frozen Pass-1 video."""
     target_dur = validate_cover_timing(
@@ -541,10 +559,12 @@ def build_pass2_graph(
         check_audio_budget=include_audio2,
     )
     # Give torchaudio sinc resampling a 50 ms trailing margin; MiniMaxH3EncodeReferences caps at exact target_dur.
-    src_trim_dur = round(target_dur + 0.05, 4)
-    ref_audios: list[tuple[str, float, float]] = [(ref_audio, ref_audio_start_s, ref_audio_dur_s)]
+    src_trim_dur = round(target_dur + h3_audio_rules.RESAMPLE_MARGIN_SECONDS, 4)
+    ref_audios: list[tuple[str, float, float] | tuple[str, float, float, int]] = [
+        (ref_audio, ref_audio_start_s, ref_audio_dur_s, int(ref1_volume_db))
+    ]
     if include_audio2:
-        ref_audios.append((source_audio, source_start_s, src_trim_dur))
+        ref_audios.append((source_audio, source_start_s, src_trim_dur, int(ref2_volume_db)))
     eff_use_router = bool(use_router and include_audio2)
 
     g, base_model_node = _base_backbone_and_refs(
@@ -622,6 +642,8 @@ def build_1pass_graph(
     melody_clean_level: float = 1.0,
     use_sol: bool = True,
     attention_backend: str = "comfy kitchen attention",
+    ref1_volume_db: int = 0,
+    ref2_volume_db: int = 0,
 ) -> dict[str, Any]:
     """Single-pass Pure Base Joint AV cover (`video_mask=1.0`, `audio_mask=1.0`, zero frozen Pass-1 video)."""
     target_dur = validate_cover_timing(
@@ -631,10 +653,12 @@ def build_1pass_graph(
         ref_audio_dur_s=ref_audio_dur_s,
         check_audio_budget=include_audio2,
     )
-    src_trim_dur = round(target_dur + 0.05, 4)
-    ref_audios: list[tuple[str, float, float]] = [(ref_audio, ref_audio_start_s, ref_audio_dur_s)]
+    src_trim_dur = round(target_dur + h3_audio_rules.RESAMPLE_MARGIN_SECONDS, 4)
+    ref_audios: list[tuple[str, float, float] | tuple[str, float, float, int]] = [
+        (ref_audio, ref_audio_start_s, ref_audio_dur_s, int(ref1_volume_db))
+    ]
     if include_audio2:
-        ref_audios.append((source_audio, source_start_s, src_trim_dur))
+        ref_audios.append((source_audio, source_start_s, src_trim_dur, int(ref2_volume_db)))
     eff_use_router = bool(use_router and include_audio2)
 
     g, base_model_node = _base_backbone_and_refs(
@@ -907,9 +931,43 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--melody-end-percent", type=float, default=0.40)
     p.add_argument("--end-percent", type=float, default=None, help="Router end_percent (defaults to melody_end_percent).")
     p.add_argument("--melody-clean-level", type=float, default=1.0)
+    p.add_argument("--source-volume-db", type=int, default=0, help="Optional float32 AudioAdjustVolume gain (dB) on Pass-1 FreezeAudio.")
+    p.add_argument("--ref1-volume-db", type=int, default=0, help="Optional float32 AudioAdjustVolume gain (dB) on <Audio 1>.")
+    p.add_argument("--ref2-volume-db", type=int, default=0, help="Optional float32 AudioAdjustVolume gain (dB) on <Audio 2>.")
+    p.add_argument("--skip-audio-preflight", action="store_true", help="Skip automatic bench/preflight_audio.py check.")
     p.add_argument("--server", default=DEFAULT_SERVER)
     p.add_argument("--dry-run", action="store_true", help="Write graphs & prompts without calling ComfyUI.")
     return p.parse_args(argv)
+
+
+def _run_preflight_graphs(paths: list[Path], out_json: Path | None = None) -> None:
+    bench_dir = Path(__file__).resolve().parent
+    if str(bench_dir) not in sys.path:
+        sys.path.insert(0, str(bench_dir))
+    import preflight_audio  # noqa: E402
+
+    argv = ["--graph"] if False else []
+    for p in paths:
+        argv.extend(["--graph", str(p)])
+    if out_json is not None:
+        argv.extend(["--json", str(out_json)])
+    rc, _reps, text = preflight_audio.run_preflight(argv)
+    print(text, flush=True)
+    if rc != 0:
+        raise RuntimeError(f"audio preflight failed (exit {rc}); fix FAIL items or pass --skip-audio-preflight")
+
+
+def _run_preflight_output(audio_path: Path, *, length: int, out_json: Path | None = None) -> None:
+    bench_dir = Path(__file__).resolve().parent
+    if str(bench_dir) not in sys.path:
+        sys.path.insert(0, str(bench_dir))
+    import preflight_audio  # noqa: E402
+
+    argv = [str(audio_path), "--role", "output", "--length", str(int(length)), "--report-only"]
+    if out_json is not None:
+        argv.extend(["--json", str(out_json)])
+    _rc, _reps, text = preflight_audio.run_preflight(argv)
+    print(text, flush=True)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1001,16 +1059,23 @@ def main(argv: list[str] | None = None) -> int:
             melody_clean_level=args.melody_clean_level,
             use_sol=use_sol,
             attention_backend=args.attention_backend,
+            ref1_volume_db=args.ref1_volume_db,
+            ref2_volume_db=args.ref2_volume_db,
         )
-        (job_dir / "1pass_graph.json").write_text(json.dumps(g1p, indent=2) + "\n", encoding="utf-8")
+        g1p_path = job_dir / "1pass_graph.json"
+        g1p_path.write_text(json.dumps(g1p, indent=2) + "\n", encoding="utf-8")
+        if not args.skip_audio_preflight:
+            _run_preflight_graphs([g1p_path], out_json=job_dir / "audio_preflight_in.json")
         if args.dry_run:
-            print(f"DRY RUN wrote {job_dir / '1pass_graph.json'}")
+            print(f"DRY RUN wrote {g1p_path}")
             return 0
         h1p, _ = _submit_and_wait(args.server, g1p, "1pass")
         outs = h1p.get("outputs", {})
         aud_item = outs["96_save"]["audio"][0]
         cover_flac = _output_path(aud_item, comfy_out)
         print(f"READY cover_audio: {cover_flac}")
+        if not args.skip_audio_preflight:
+            _run_preflight_output(cover_flac, length=args.length, out_json=job_dir / "audio_preflight_out.json")
         gifs = outs.get("97_vhs", {}).get("gifs") or []
         if gifs:
             print(f"READY cover_1pass_mp4: {_output_path(gifs[0], comfy_out)}")
@@ -1060,8 +1125,10 @@ def main(argv: list[str] | None = None) -> int:
         steps=args.steps,
         use_sol=use_sol,
         attention_backend=args.attention_backend,
+        source_volume_db=args.source_volume_db,
     )
-    (job_dir / "pass1_graph.json").write_text(json.dumps(p1_graph, indent=2) + "\n", encoding="utf-8")
+    p1_path = job_dir / "pass1_graph.json"
+    p1_path.write_text(json.dumps(p1_graph, indent=2) + "\n", encoding="utf-8")
 
     p1_latent_arg = args.pass1_latent or f"{prefix}/pass1_video_00001_.latent [output]"
     p2_graph = build_pass2_graph(
@@ -1091,10 +1158,15 @@ def main(argv: list[str] | None = None) -> int:
         melody_clean_level=args.melody_clean_level,
         use_sol=use_sol,
         attention_backend=args.attention_backend,
+        ref1_volume_db=args.ref1_volume_db,
+        ref2_volume_db=args.ref2_volume_db,
     )
-    (job_dir / "pass2_graph.json").write_text(json.dumps(p2_graph, indent=2) + "\n", encoding="utf-8")
+    p2_path = job_dir / "pass2_graph.json"
+    p2_path.write_text(json.dumps(p2_graph, indent=2) + "\n", encoding="utf-8")
+    if not args.skip_audio_preflight:
+        _run_preflight_graphs([p1_path, p2_path], out_json=job_dir / "audio_preflight_in.json")
     if args.dry_run:
-        print(f"DRY RUN wrote {job_dir / 'pass1_graph.json'} and {job_dir / 'pass2_graph.json'}")
+        print(f"DRY RUN wrote {p1_path} and {p2_path}")
         return 0
 
     pass1_video_mp4 = Path(args.pass1_video) if args.pass1_video else None
@@ -1103,7 +1175,7 @@ def main(argv: list[str] | None = None) -> int:
         outs1 = h1.get("outputs", {})
         p1_latent_arg = _annotated_output(outs1["93_savev"]["latents"][0])
         p2_graph["72_vlat"]["inputs"]["latent"] = p1_latent_arg
-        (job_dir / "pass2_graph.json").write_text(json.dumps(p2_graph, indent=2) + "\n", encoding="utf-8")
+        p2_path.write_text(json.dumps(p2_graph, indent=2) + "\n", encoding="utf-8")
         gifs = outs1.get("92_vhs", {}).get("gifs") or []
         if gifs:
             pass1_video_mp4 = _output_path(gifs[0], comfy_out)
@@ -1112,6 +1184,8 @@ def main(argv: list[str] | None = None) -> int:
     aud_item = h2["outputs"]["96_save"]["audio"][0]
     pass2_flac = _output_path(aud_item, comfy_out)
     print(f"READY pass2_cover_audio: {pass2_flac}")
+    if not args.skip_audio_preflight:
+        _run_preflight_output(pass2_flac, length=args.length, out_json=job_dir / "audio_preflight_out.json")
     if pass1_video_mp4 is not None and pass1_video_mp4.is_file():
         mux_out = job_dir / "cover_muxed.mp4"
         mux_cover_mp4(pass1_video_mp4, pass2_flac, mux_out)

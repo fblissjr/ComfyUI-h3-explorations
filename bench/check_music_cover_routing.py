@@ -429,118 +429,6 @@ def test_wrapper_end_to_end_step_gating() -> None:
     assert [k for _a, _b, k in seen[-1]["payload"]["layout"].segments] == ["text", "ref_audio", "audio", "video"]
 
 
-def test_rectangular_frozen_cache_q_live_routing() -> None:
-    """Rectangular Q_live (text + partial live audio) from MiniMaxH3FrozenVideoCache routes exact biased SDPA."""
-    from comfy.ldm.modules.attention import AttentionTensorContainer
-
-    torch.manual_seed(99)
-    segs = [
-        (0, 4, "text"),
-        (4, 8, "ref_img"),
-        (8, 12, "ref_audio"),   # <Audio 1>
-        (12, 16, "ref_audio"),  # <Audio 2>
-        (16, 22, "audio"),      # 6 audio rows: first 2 frozen context (16..18), last 4 live (18..22)
-        (22, 34, "video"),      # frozen video
-    ]
-    layout = _FakeLayout(segs)
-    S = layout.seq_len
-    H, D = 4, 8
-    live_idx_cpu = torch.tensor([0, 1, 2, 3, 18, 19, 20, 21], dtype=torch.long)
-    Q_len = int(live_idx_cpu.numel())
-
-    q_live = torch.randn(1, H, Q_len, D)
-    k_full = torch.randn(1, H, S, D)
-    v_full = torch.randn(1, H, S, D)
-    k_orig = k_full.clone()
-    v_orig = v_full.clone()
-
-    def dense_rect(q, k, v, heads, mask=None, attn_precision=None, skip_reshape=False, skip_output_reshape=False, **kw):
-        out = F.scaled_dot_product_attention(q, k, v)
-        return out.transpose(1, 2).reshape(1, int(q.shape[2]), heads * int(q.shape[3]))
-
-    override = arr.make_audio_ref_router_override(previous=None)
-
-    for blk, mel_g, tim_g in ((10, 3.0, 0.25), (42, 0.0, 2.5)):
-        rt = arr.H3AudioRefRouterRuntime(
-            melody_source="ref_audio_2",
-            split_block=38,
-            melody_gain_early=3.0,
-            melody_gain_late=0.0,
-            timbre_gain_early=0.25,
-            timbre_gain_late=2.5,
-        )
-        opts = {
-            "minimax_h3_layout": layout,
-            "block_index": blk,
-            "_h3_audio_ref_router_rt": rt,
-            "_h3_frozen_cache_live_idx_cpu": live_idx_cpu,
-        }
-        out = override(
-            dense_rect,
-            AttentionTensorContainer(q_live.clone()),
-            AttentionTensorContainer(k_full.clone()),
-            AttentionTensorContainer(v_full.clone()),
-            H,
-            skip_reshape=True,
-            skip_output_reshape=False,
-            transformer_options=opts,
-        )
-        assert rt.stats["blocks_routed"] == 1
-        assert torch.equal(k_full, k_orig) and torch.equal(v_full, v_orig)
-
-        base_out = dense_rect(q_live, k_full, v_full, H, skip_reshape=True)
-        # Text rows (live indices 0..4) stay bit-identical to fallback
-        assert float((out[:, :4, :] - base_out[:, :4, :]).abs().max()) == 0.0
-
-        # Live audio rows (live indices 4..8 -> packed rows 18..22) match exact analytical biased SDPA
-        bias = torch.zeros(1, 1, 1, S)
-        bias[:, :, :, 8:12] = math.log(tim_g)
-        bias[:, :, :, 12:16] = -1e4 if mel_g == 0.0 else math.log(mel_g)
-        exp_aud = F.scaled_dot_product_attention(q_live[:, :, 4:8, :], k_full, v_full, attn_mask=bias)
-        exp_aud_2d = exp_aud.transpose(1, 2).reshape(1, 4, H * D)
-        assert float((out[:, 4:8, :] - exp_aud_2d).abs().max()) < 1e-5
-
-        if blk >= 38:
-            # Verify <Audio 2> values are firewalled on late blocks
-            v_zero_a2 = v_full.clone()
-            v_zero_a2[:, :, 12:16, :] = 100.0
-            out2 = override(
-                dense_rect,
-                AttentionTensorContainer(q_live.clone()),
-                AttentionTensorContainer(k_full.clone()),
-                AttentionTensorContainer(v_zero_a2),
-                H,
-                skip_reshape=True,
-                skip_output_reshape=False,
-                transformer_options=opts,
-            )
-            assert float((out2[:, 4:8, :] - out[:, 4:8, :]).abs().max()) < 1e-6
-
-    # Without _h3_frozen_cache_live_idx_cpu, rectangular q/k cleanly skips routing
-    rt_skip = arr.H3AudioRefRouterRuntime(
-        melody_source="ref_audio_2",
-        split_block=38,
-        melody_gain_early=3.0,
-        melody_gain_late=0.0,
-        timbre_gain_early=0.25,
-        timbre_gain_late=2.5,
-    )
-    opts_skip = {"minimax_h3_layout": layout, "block_index": 10, "_h3_audio_ref_router_rt": rt_skip}
-    out_skip = override(
-        dense_rect,
-        AttentionTensorContainer(q_live.clone()),
-        AttentionTensorContainer(k_full.clone()),
-        AttentionTensorContainer(v_full.clone()),
-        H,
-        skip_reshape=True,
-        skip_output_reshape=False,
-        transformer_options=opts_skip,
-    )
-    base_out = dense_rect(q_live, k_full, v_full, H, skip_reshape=True)
-    assert rt_skip.stats["blocks_routed"] == 0
-    assert float((out_skip - base_out).abs().max()) == 0.0
-
-
 def main() -> int:
     tests = [
         test_identity_and_kv_immutability,
@@ -549,7 +437,6 @@ def main() -> int:
         test_independent_softening_and_selective_drop,
         test_lse_balance_audio_ref_spans,
         test_wrapper_end_to_end_step_gating,
-        test_rectangular_frozen_cache_q_live_routing,
     ]
     for fn in tests:
         fn()

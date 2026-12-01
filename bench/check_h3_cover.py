@@ -298,6 +298,37 @@ def check_graphs_and_preflight() -> None:
     assert g1p["89_run"]["inputs"]["latent_image"] == ["26_w1", 1]
     assert g1p["97_vhs"]["class_type"] == "VHS_VideoCombine"
 
+    # Optional in-graph AudioAdjustVolume wiring (Pass 1 & Pass 2)
+    g1_vol = cov.build_pass1_graph(
+        ref_images=["a.jpg"],
+        source_audio="src.mp3",
+        source_start_s=24.0,
+        prompt=p1_txt,
+        prefix="Video/test_cov_vol",
+        source_volume_db=-8,
+    )
+    assert g1_vol["81_vol"]["class_type"] == "AudioAdjustVolume"
+    assert g1_vol["81_vol"]["inputs"]["volume"] == -8
+    assert g1_vol["82_frz"]["inputs"]["audio"] == ["81_vol", 0]
+
+    g2_vol = cov.build_pass2_graph(
+        ref_images=["a.jpg"],
+        ref_audio="ref.mp3",
+        ref_audio_start_s=39.0,
+        ref_audio_dur_s=4.75,
+        source_audio="src.mp3",
+        source_start_s=24.0,
+        pass1_video_latent="Video/test_cov/pass1_video_00001_.latent [output]",
+        prompt=p2_txt,
+        prefix="Video/test_cov_vol",
+        ref1_volume_db=-3,
+        ref2_volume_db=-9,
+    )
+    assert g2_vol["44_vol1"]["class_type"] == "AudioAdjustVolume" and g2_vol["44_vol1"]["inputs"]["volume"] == -3
+    assert g2_vol["52_ref1"]["inputs"]["audio"] == ["44_vol1", 0]
+    assert g2_vol["44_vol2"]["class_type"] == "AudioAdjustVolume" and g2_vol["44_vol2"]["inputs"]["volume"] == -9
+    assert g2_vol["52_ref2"]["inputs"]["audio"] == ["44_vol2", 0]
+
     manifest = cov.build_audio_chain_manifest(
         mode="2pass",
         ref_audio="ref.mp3",

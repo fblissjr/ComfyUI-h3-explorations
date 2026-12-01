@@ -3,7 +3,7 @@
     from _lib import bootstrap, needs, case, refused, finish
 
 A check runs as `python bench/check_x.py`, so `bench/` is `sys.path[0]` and
-`_lib` imports with no setup. `docs/wiki/ops/checks.md` "Running them" says what each
+`_lib` imports with no setup. `docs/ops/checks.md` "Running them" says what each
 exit code means; this file is where two of them are produced.
 
 `bootstrap()`
@@ -132,7 +132,7 @@ def bootstrap(*, cpu: bool | None = None, front: bool = True) -> Path:
 #: `os.path.join(base_path, ...)` lines). Only `main.py` moves them, from its flags, so a script that
 #: imports core and saves anything writes into `<comfy>/temp` or `<comfy>/output`. The owner's word,
 #: 2026-11-18: no media inside the checkout. On this machine those folders are also locked
-#: (`docs/wiki/ops/comfy_notes.md`, "Core's stock media folders are locked").
+#: (`docs/ops/comfy_notes.md`, "Core's stock media folders are locked").
 _MEDIA_FOLDERS = ("temp", "output", "previews")
 _media_scratch: Path | None = None
 

@@ -4,7 +4,7 @@ lane: image
 
 Date: 2026-11-14
 
-The measured half of [`docs/wiki/research/image/2026-11-14_h3_image_generate_big_deliver_small.md`](../../docs/wiki/research/image/2026-11-14_h3_image_generate_big_deliver_small.md).
+The measured half of [`docs/research/image/2026-11-14_h3_image_generate_big_deliver_small.md`](../../docs/research/image/2026-11-14_h3_image_generate_big_deliver_small.md).
 The owner asked whether delivering smaller files costs anything, and whether generating big and shrinking is better
 than generating at the size wanted. It settled `workflows/h3_config.py::H3_IMAGE_DELIVER_MEGAPIXELS`.
 

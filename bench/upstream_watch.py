@@ -1,8 +1,8 @@
 #!/usr/bin/env python
 """List what each watched upstream landed since its last read, and its open PRs and issues.
 
-The mechanical half of an upstream sweep (`docs/wiki/upstream/index.md`,
-"Running a sweep"). For every entry in `docs/wiki/upstream/watchlist.json` it
+The mechanical half of an upstream sweep (`docs/upstream/README.md`,
+"Running a sweep"). For every entry in `docs/upstream/watchlist.json` it
 prints:
 
 - where the local clone stands against its remote branch (it never moves the
@@ -13,7 +13,7 @@ prints:
   since `last_read.date`, and the PRs merged since then, through `gh`.
 
 It prints data, never a verdict: which of these matter is the sweep's reading,
-recorded in `docs/wiki/upstream/sweeps/<date>.md`. A keyword match is a lead,
+recorded in `docs/upstream/sweeps/<date>.md`. A keyword match is a lead,
 not a finding (`H3` also matches HTTP/3 work in some repos).
 
 After a sweep's record is written, `--mark NAME --record PATH` moves that
@@ -23,7 +23,7 @@ there.
     python bench/upstream_watch.py                  # every entry, git only
     python bench/upstream_watch.py --only sglang --gh
     python bench/upstream_watch.py --gh --json > /tmp/x.json
-    python bench/upstream_watch.py --mark sglang --record docs/wiki/upstream/sweeps/2026-11-15.md
+    python bench/upstream_watch.py --mark sglang --record docs/upstream/sweeps/2026-11-15.md
 
 Standard library only; run from the repo root with ComfyUI's venv Python.
 """
@@ -39,7 +39,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-WATCHLIST = ROOT / "docs" / "wiki" / "upstream" / "watchlist.json"
+WATCHLIST = ROOT / "docs" / "upstream" / "watchlist.json"
 
 
 def _git(clone: Path, *args: str) -> str:

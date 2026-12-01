@@ -6,7 +6,7 @@ verdict: verified
 
 # Sweep 1B: Static `MiniMax-H3-Image` (`t = 1`) Transfer, `ref2va` `50 × 56` Head Atlas, and C1 Causal Surgery A/B (`2026-11-30`)
 
-Companion dated record to [`2026-11-27_self_mask_harvest_step_and_heads.md`](2026-11-27_self_mask_harvest_step_and_heads.md) (Sections 1–19) and [`docs/wiki/research/2026-11-30_self_attention_head_surgery_plan.md`](../../docs/wiki/research/2026-11-30_self_attention_head_surgery_plan.md).
+Companion dated record to [`2026-11-27_self_mask_harvest_step_and_heads.md`](2026-11-27_self_mask_harvest_step_and_heads.md) (Sections 1–19) and [`docs/research/2026-11-30_self_attention_head_surgery_plan.md`](../../docs/research/2026-11-30_self_attention_head_surgery_plan.md).
 
 Every number below was measured directly on silicon (`2026-11-30`, RTX 4090, `int8_convrot` weights, `comfy kitchen attention` + `MiniMaxH3Sol`) and visually inspected from decoded PNGs, MP4s, and zoomed crop sheets under `$H3_OUTPUT_DIR/Video/head_atlas_2026-11-27/`. Raw arrays and JSONs live locally under `data/head_atlas_2026-11-27/`.
 

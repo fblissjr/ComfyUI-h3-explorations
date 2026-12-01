@@ -178,7 +178,7 @@ class MiniMaxH3SageAttention(io.ComfyNode):
         # upstream guarantee it cannot enforce. `check_clone_v_wiring.py`
         # pins it against a deliberately shallow-cloning fake, since against
         # the real ModelPatcher the assertion cannot fail.
-        # The final-layer tap for `docs/wiki/ops/open_experiments.md` #22. Installed
+        # The final-layer tap for `docs/ops/open_experiments.md` #22. Installed
         # here rather than in its own node so that BYPASSING THIS NODE TURNS IT
         # OFF, which is only true if the tap rides on a patch. Inert unless
         # `H3_CAPTURE` carries `final=1`, which is every normal render.

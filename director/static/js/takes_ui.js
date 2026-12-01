@@ -2,7 +2,7 @@
  * Interactive Spatial Director — Takes Ledger, Lineage Chaining & Audio Re-Dub (`takes_ui.js`).
  *
  * Encapsulates takes list rendering, stage clip loading, Tail -> Shot chaining,
- * Pin -> Last frame bridging, FrozenVideoCache audio re-dubbing, and in-flight
+ * Pin -> Last frame bridging, AudioRefineMask audio re-dubbing, and in-flight
  * render rehydration.
  */
 
@@ -470,7 +470,7 @@ export function createTakesController({
         redubBtn.type = "button";
         redubBtn.className = "btn-outline-sm";
         redubBtn.textContent = "Re-Dub Audio";
-        redubBtn.title = "Queue 2nd-pass FrozenVideoCache audio re-dub keeping video locked";
+        redubBtn.title = "Queue 2nd-pass AudioRefineMask audio re-dub keeping video locked";
         redubBtn.addEventListener("click", () => redubTakeAudio(take, redubBtn));
         actions.appendChild(redubBtn);
       }

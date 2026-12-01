@@ -8,7 +8,7 @@ Zero-new-code `:8188` GPU batch (`10` clips, `1344×768`, 6-step Pika H3 Flex `M
 4. **Hazy-Memory `<Picture 1>` Sweep (`141f`, `ref2va`):** `MiniMaxH3ReleaseReferences(end_percent=1.0, clean_level={0.999, 0.50, 0.35})` on `$H3_INPUT_DIR/old_man.jpg` in bright alpine daylight.
 
 - **Rendered clips:** `$H3_OUTPUT_DIR/Video/mad_science_wave1_2026-11-25/` (all `10` raw clips; hyped `SAM 3.1` mini-reel intentionally withheld until `last_step = 3` / `scale = 1.6` re-test).
-- **Independent verification:** All `10/10` renders were independently watched and listened to by two sessions, then re-audited against `docs/wiki/edit_guidance.md` (`last_step = 3` on 6-step Pika) to strip initial over-praise on `w1_mv_sam3_*`.
+- **Independent verification:** All `10/10` renders were independently watched and listened to by two sessions, then re-audited against `docs/edit_guidance.md` (`last_step = 3` on 6-step Pika) to strip initial over-praise on `w1_mv_sam3_*`.
 
 ---
 
@@ -35,7 +35,7 @@ Zero-new-code `:8188` GPU batch (`10` clips, `1344×768`, 6-step Pika H3 Flex `M
    - Visual steel-sword physics overrode plain H3's explicit *"zero metallic ring, strictly rubber-duck squeaks"* instruction (`0.3944` HF scrape). Stripping knight/sword/metal words from `audio_conditioning` and setting `aud_to_vid_gain = 0.0` cleanly eliminated every trace of metallic sound while preserving grim armored visuals and timing two crisp rubber-duck squeaks + a fairy harp glissando directly to the sword draw and swing.
 2. **`SAM 3.1` + `MiniMaxH3FreezeAudio` + `MiniMaxH3EditGuider` (`w1_mv_*` — Plumbing Verified, Visual Recipe Needs 2 Fixes):**
    - **What actually worked:** `MiniMaxH3FreezeAudio` -> cached `VAEDecode` -> `MiniMaxH3SubjectTrack` (`sam3.1_multiplex_fp32.safetensors`, `[141, 768, 1344]`) -> `MiniMaxH3EditGuider(streams="video_only")` -> mux `[freeze_node, 1]` ran end-to-end with zero ghosting and bit-identical lossless audio (`-24.62 dBFS`).
-   - **Two mistakes that hurt visual quality in Wave 1:** (a) running `scale = 2.0, last_step = 1000` violated `docs/wiki/edit_guidance.md`'s **`last_step = 3`** rule on 6-step Pika and overcooked steps `4..5` into burnt-orange specular patches on `subj_chrome` (while dark trousers stayed cloth); (b) running `first_step = 1` locked Step 0's sunlit white brick walls so `bg_neon` could only paint neon scribbles over bright white brick instead of shifting to dark midnight neon.
+   - **Two mistakes that hurt visual quality in Wave 1:** (a) running `scale = 2.0, last_step = 1000` violated `docs/edit_guidance.md`'s **`last_step = 3`** rule on 6-step Pika and overcooked steps `4..5` into burnt-orange specular patches on `subj_chrome` (while dark trousers stayed cloth); (b) running `first_step = 1` locked Step 0's sunlit white brick walls so `bg_neon` could only paint neon scribbles over bright white brick instead of shifting to dark midnight neon.
    - **Next re-test recipe:** Set `last_step = 3`, `scale = 1.5–1.6`, and either `first_step = 0` or lighting-compatible background edits.
 3. **Why `clean_level < 0.999` Was Cut From Studio 2.0 (`hazy_ref`):**
    - Lowering `MiniMaxH3ReleaseReferences.clean_level` (`visual_cond_noise_aug`) from `0.999` to `0.50`/`0.35` brings `<Picture 1>`'s AdaLN timestep closer to noisy early video target rows (`max(t_v, vis_aug)`), causing Frame `0` to briefly flash `<Picture 1>`'s original dark room/wardrobe before snapping to the target scene. Keep `clean_level = 0.999` as default (use `end_percent = 0.35..0.50` when releasing reference layout mid-denoise).

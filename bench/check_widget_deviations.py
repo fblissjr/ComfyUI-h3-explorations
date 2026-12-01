@@ -105,8 +105,8 @@ IDENTITY = {
 #:
 #: **Both rows that were UNRECORDED at first turned out to be recorded, in
 #: files the author had not searched** -- `head_chunks` in
-#: `docs/wiki/core/h3_geometry_and_nodes.md` and a timing table in `h3_config.py`,
-#: `video_policy` in `docs/wiki/core/h3_references.md`. So treat an UNRECORDED row as a
+#: `docs/core/h3_geometry_and_nodes.md` and a timing table in `h3_config.py`,
+#: `video_policy` in `docs/core/h3_references.md`. So treat an UNRECORDED row as a
 #: prompt to look harder before treating it as a gap in the repo; twice out of
 #: twice it was a gap in the search.
 #: **Why HOUSE rows pin a value and the others do not.** Grading "is this
@@ -200,7 +200,7 @@ DECLARED: dict[tuple[str, str], tuple] = {
                 "decode drops its frozen context frames (the generator's "
                 "`freeze_context`, wired to MiniMaxH3FreezeAudioWindow."
                 "context_frames on the same graph) so the join carries new "
-                "frames only. docs/wiki/core/h3_audio_freeze.md section 4 step 6."),
+                "frames only. docs/core/h3_audio_freeze.md section 4 step 6."),
     ("ImageFromBatch", "length"):
         ("ARM", "the window's frames minus its frozen context, the companion "
                 "of batch_index above; both derive from the same two generator "
@@ -217,13 +217,13 @@ DECLARED: dict[tuple[str, str], tuple] = {
     ("MiniMaxH3Resolution", "shape"):
         ("ARM", "the arm's aspect: 'wide' on 41, 'standard' on 27, and one "
                 "each of tall/ultrawide/square/custom. The node's first option "
-                "is 'ultrawide'. docs/wiki/core/h3_resolutions.md owns the list."),
+                "is 'ultrawide'. docs/core/h3_resolutions.md owns the list."),
     ("MiniMaxH3Resolution", "shape.wide_resolution"):
         ("ARM", "1344x768 in 39 graphs -- a trained canvas, and what anything "
                 "informing a shipped decision is measured at -- against "
                 "1152x768 on two cheaper probe arms. Classified HOUSE first; "
                 "the pinned-value rule caught that it takes two values. "
-                "docs/wiki/core/h3_resolutions.md owns the list. NOTE: this is why a "
+                "docs/core/h3_resolutions.md owns the list. NOTE: this is why a "
                 "graph moved off 1344x768 does NOT go red here and is what anything informing "
                   "a shipped decision is measured at; the node's first option "
                 "."),
@@ -329,7 +329,7 @@ DECLARED: dict[tuple[str, str], tuple] = {
                 "h3_probe_t2v_rotate (the Tier 2 witness) and "
                 "h3_probe_t2v_sage_rotate (the sage chain with every lever), Sol's "
                 "Hadamard rotation of q/k before INT8 (2026-09-15, "
-                "docs/wiki/attention/h3_quant_policy.md). The node default 'rotated' "
+                "docs/attention/h3_quant_policy.md). The node default 'rotated' "
                 "(sol_attn_h3.SOL_QUANTIZER_DEFAULT) everywhere else. Replaced the "
                 "qk_balance and rotate rows with the 2026-09-27 node redesign; "
                 "the per-graph value is graded by "
@@ -360,7 +360,7 @@ DECLARED: dict[tuple[str, str], tuple] = {
     ("MiniMaxH3ChannelBalance", "balance"):
         ("ARM", "'loud blocks (from weights)' on h3_probe_t2v_levers and "
                 "h3_probe_t2v_policy, the weights fold on the lopsided blocks "
-                "(2026-09-15, docs/wiki/attention/h3_block49_quant_error.md)"),
+                "(2026-09-15, docs/attention/h3_block49_quant_error.md)"),
     ("MiniMaxH3ExactBlocks", "blocks"):
         ("ARM", "'45,48,49' on h3_probe_t2v_exact_tail and h3_probe_t2v_policy, "
                 "the bf16 ceiling at the three lopsided blocks (2026-09-15)"),
@@ -385,7 +385,7 @@ DECLARED: dict[tuple[str, str], tuple] = {
                 "h3_pika_image_t2i_control_vector, "
                 "h3_pika_image_edit_control_vector, and "
                 "h3_probe_pika_image_guide_edit_control_vector, against the node default 'none' "
-                "(2026-11-11, docs/wiki/steering.md)"),
+                "(2026-11-11, docs/steering.md)"),
     ("MiniMaxH3Steer", "strength"):
         ("ARM", "the arm's post-refiner control-vector multiplier in add_norm_matched_erasure / "
                 "add_norm_matched units (+1.15 on film_16mm_1974 across the t2va, dual t2va, ref2va, "
@@ -395,7 +395,7 @@ DECLARED: dict[tuple[str, str], tuple] = {
                 "h3_text_to_video_pika_stacked_erasure, +1.55 on noir in "
                 "h3_first_last_frame_pika_control_vector, and +1.6 on noir in "
                 "h3_spatial_portal_pika_erasure), "
-                "against the node default 1.0 (2026-11-11, docs/wiki/steering.md)"),
+                "against the node default 1.0 (2026-11-11, docs/steering.md)"),
     ("MiniMaxH3Steer", "target"):
         ("ARM", "task-specific prompt-row targets against the node default 'scene_only': "
                 "'description_only' on h3_image_ref_plus_text_to_video_pika_control_vector and "
@@ -404,12 +404,12 @@ DECLARED: dict[tuple[str, str], tuple] = {
                 "'soundscape_only' on node 125 of h3_text_to_video_pika_dual_control_vectors and "
                 "node 126 of h3_text_to_video_pika_stacked_erasure so "
                 "reverb_cathedral steers overall_soundscape independently of the visual prose "
-                "(2026-11-11, docs/wiki/steering.md)"),
+                "(2026-11-11, docs/steering.md)"),
     ("MiniMaxH3Steer", "edit_pass"):
         ("ARM", "'edited_only' on h3_spatial_portal_pika_erasure against the node default 'both': "
                 "applies Pole-A erasure noir steering exclusively inside the MiniMaxH3EditGuider "
                 "edited branch while leaving the original branch unsteered under same_prompt=True "
-                "(2026-11-21, docs/wiki/steering/how_pole_a_erasure_works.md)"),
+                "(2026-11-21, docs/steering/how_pole_a_erasure_works.md)"),
     ("MiniMaxH3PromptEdit", "edits"):
         ("ARM", "the graph's edit lines, data from prompt_bank/edit_guidance/, on "
                 "h3_text_to_video_pika_edit_guidance and "
@@ -446,17 +446,17 @@ DECLARED: dict[tuple[str, str], tuple] = {
         ("ARM", "'match' on h3_pika_image_edit, against the node default 'max' "
                 "(2026-11-10): the picture is sized to the output it is edited into. "
                 "That is the size the render that showed the edit landing used; 'max' "
-                "was not rendered on this graph (docs/wiki/image/h3_image_editing.md). The "
+                "was not rendered on this graph (docs/image/h3_image_editing.md). The "
                 "generator passes ref_size_policy='match' for it. "
                 "'tiered' on the Pika H3 Flex ref2va video graphs (h3_config."
                 "PIKA_REF_SIZE_POLICY, 2026-11-22): Pika's release sizes a still by "
                 "the canvas tier and enlarges small ones, and sglang's Pika does the "
-                "same since #51935 (docs/wiki/upstream/topics/reference_sizing.md)."),
+                "same since #51935 (docs/upstream/topics/reference_sizing.md)."),
     ("MiniMaxH3GuideLatent", "frame_idx"):
         ("ARM", "24, 54, and 96 across the three chained audio-guide islands on "
                 "h3_text_to_video_pika_sound_guide (h3_config.SOUND_GUIDE_ISLANDS), "
                 "against the node default 0 on the frame-0 visual guide graphs "
-                "(2026-11-12, docs/wiki/research/2026-11-12_guide_sound_islands_and_kinematic_dpad.md)."),
+                "(2026-11-12, docs/research/2026-11-12_guide_sound_islands_and_kinematic_dpad.md)."),
     ("MiniMaxH3ReleaseReferences", "end_percent"):
         ("ARM", "0.33 on h3_first_last_frame_pika_control_vector and 0.50 on "
                 "h3_image_edit_control_vector and h3_r2v_dual_ref_spatial_split_pika, "
@@ -470,7 +470,7 @@ DECLARED: dict[tuple[str, str], tuple] = {
                 "0.33 on 1x BasicGuider h3_text_to_video_pika_sound_cues_1x, "
                 "against the node default 1.0: releases the timeline cond_audio islands "
                 "mid-denoise so foley timing locks without muting inter-event ambience (2026-11-12, "
-                "docs/wiki/steering/research/2026-11-12_sound_cues_dpad_and_033_release_law.md)."),
+                "docs/steering/research/2026-11-12_sound_cues_dpad_and_033_release_law.md)."),
     ("MiniMaxH3ReleaseReferences", "video_end_percent"):
         ("ARM", "0.33 (h3_config.DPAD_VIDEO_RELEASE_END) on h3_image_ref_dpad_sound_pika, "
                 "against the node default 1.0: releases the synthetic 2D cutout <Video 1> "
@@ -519,7 +519,7 @@ DECLARED: dict[tuple[str, str], tuple] = {
                 "against the node default 'both': 'video_only' extrapolates the timing/portal delta "
                 "into x_video while pinning x_audio strictly to [original] (preserving frozen "
                 "audio or native foley without synthetic .wav bleed) (2026-11-12, 2026-11-26, "
-                "docs/wiki/edit_guidance.md); 'independent' pairs with audio_scale=1.0 "
+                "docs/edit_guidance.md); 'independent' pairs with audio_scale=1.0 "
                 "to keep edited audio clean without CFG > 0 dBFS clipping when "
                 "visual scale=1.5..2.0."),
     ("MiniMaxH3SpatialDirector", "mode"):
@@ -536,31 +536,31 @@ DECLARED: dict[tuple[str, str], tuple] = {
         ("ARM", "'add_norm_matched' on the baseline 1D branch (node 170) of "
                 "h3_text_to_video_pika_1d_vs_erasure_ab so one click compares legacy 1D "
                 "against the right-hand 'add_norm_matched_erasure' default on identical "
-                "seed and sigmas (2026-11-21, docs/wiki/steering/tutorials_progressive_guide.md)"),
+                "seed and sigmas (2026-11-21, docs/steering/tutorials_progressive_guide.md)"),
     ("MiniMaxH3Steer", "hold_words"):
         ("ARM", "'coat, parka' on h3_text_to_video_pika_word_vector_erasure against the empty "
                 "default: scrubs winter-parka garment drift per token row while steering the "
-                "hardware aisle into a snowstorm (2026-11-21, docs/wiki/steering/j_lens_diagnostics_and_word_lab.md)"),
+                "hardware aisle into a snowstorm (2026-11-21, docs/steering/j_lens_diagnostics_and_word_lab.md)"),
     ("MiniMaxH3Steer", "hold_alpha"):
         ("ARM", "0.5 soft per-row hold scrubbing on h3_text_to_video_pika_word_vector_erasure "
-                "against the node default 1.0 (2026-11-21, docs/wiki/steering/j_lens_diagnostics_and_word_lab.md)"),
+                "against the node default 1.0 (2026-11-21, docs/steering/j_lens_diagnostics_and_word_lab.md)"),
     ("MiniMaxH3WordVector", "words"):
         ("ARM", "positive target words ('blizzard, snowstorm, frost, freezing, gale') on "
                 "h3_text_to_video_pika_word_vector_erasure against the empty default "
-                "(2026-11-21, docs/wiki/steering/tutorials_progressive_guide.md)"),
+                "(2026-11-21, docs/steering/tutorials_progressive_guide.md)"),
     ("MiniMaxH3WordVector", "against_words"):
         ("ARM", "'@replace_digital, sunny, warm, indoor, afternoon' on "
                 "h3_text_to_video_pika_word_vector_erasure against the empty default: "
                 "builds an on-CPU rank-r against-SVD erasure subspace in < 2 ms "
-                "(2026-11-21, docs/wiki/steering/tutorials_progressive_guide.md)"),
+                "(2026-11-21, docs/steering/tutorials_progressive_guide.md)"),
     ("MiniMaxH3MakeMediaControlVector", "scene_prompt"):
         ("ARM", "the graph's ref2va scene prompt on h3_image_ref_make_media_erasure_pika "
                 "against the empty default: required text context when encoding <Picture 1> "
-                "image_a vs image_b pairs (2026-11-21, docs/wiki/steering/building_pairs_and_vectors.md)"),
+                "image_a vs image_b pairs (2026-11-21, docs/steering/building_pairs_and_vectors.md)"),
     ("MiniMaxH3MakeMediaControlVector", "overwrite"):
         ("ARM", "True on h3_image_ref_make_media_erasure_pika against the node default False "
                 "so re-queuing the playground overwrites media_contrast__ref2va cleanly "
-                "(2026-11-21, docs/wiki/steering/tutorials_progressive_guide.md)"),
+                "(2026-11-21, docs/steering/tutorials_progressive_guide.md)"),
     ("MiniMaxH3DirectorHUD", "hud_layout"):
         ("ARM", "'split_ab_card' on h3_text_to_video_pika_1d_vs_erasure_ab against the node "
                 "default 'director_card': renders baseline_images (1D) and images (Pole-A Erasure) "

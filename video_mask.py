@@ -153,7 +153,7 @@ edge (`motion_short_edge_2`), and the song node shows it to the model as the
 next video reference after the first: `<Video 2>` when the reference chain
 holds no video of its own. It is for a load whose text gives each reference
 a subject of its own, the way the vendor guide writes several references
-(`docs/wiki/prompting/prompting.md`, section 9): a body for the movement and a closer view
+(`docs/prompting/prompting.md`, section 9): a body for the movement and a closer view
 of a face, say. It is cut window by window as the first is (`wired_motion`),
 and `motion_vae` is one switch for both. A second video with no first is
 refused. No render had been made with it when this was written.
@@ -189,7 +189,7 @@ and `part_warning`.
 job that reads it, and nothing hands a mask from one run to another by a key
 (the owner's rule, 2026-10-10: nothing an earlier run made is reused by a
 key; a result is made again, or handed in explicitly as a named file or a
-wired input; `AGENTS.md`, "Operative rules", and `docs/wiki/decisions.md`).
+wired input; `AGENTS.md`, "Operative rules", and `docs/decisions.md`).
 From 2026-10-04 this node kept its finished mask on disk (`reuse_mask`,
 `mask_store.py`) under a key made from the upstream graph, a sample of the
 frames and hand-bumped version numbers. The key could not see a change to
@@ -365,7 +365,7 @@ MOTION_ZOOM = "subject only, zoomed in"
 #: way drew an action the same text did not draw from the subject-on-grey reference. Appended, so the choices
 #: before it keep their place.
 MOTION_WIRED = "a video I wire"
-#: Removed on 2026-10-10 with their code (`docs/wiki/decisions.md`): a sixth choice, `a video I wire, zoomed in`
+#: Removed on 2026-10-10 with their code (`docs/decisions.md`): a sixth choice, `a video I wire, zoomed in`
 #: (one render, no difference), and three inputs for the reference's look, a blur by a share of the box, a blur
 #: in pixels and grey (reasoned, never rendered). A saved graph that names the sixth choice is refused by name.
 MOTIONS = (MOTION_NONE, MOTION_SUBJECT, MOTION_ZOOM, MOTION_FRAME, MOTION_WIRED)
@@ -373,17 +373,17 @@ MOTIONS = (MOTION_NONE, MOTION_SUBJECT, MOTION_ZOOM, MOTION_FRAME, MOTION_WIRED)
 #: the region stays open and the model draws the new subject standing still there. Until 2026-10-10 the held
 #: frames had an empty mask (a plate: the source's last frame with the ORIGINAL subject in it, shown clean
 #: for the rest of the window), and for a day an input `held_tail` chose between the two. Measured that day
-#: on three loads of one clip, one seed each (`docs/wiki/masked_v2v/window_context.md`): under the plate a short load
+#: on three loads of one clip, one seed each (`docs/masked_v2v/window_context.md`): under the plate a short load
 #: drew the still's person on its first frames and the original on its last; with the region held open the
 #: fall at the end was gone on every one, and the owner read the result as swapped on playback. The plate
-#: and the input were removed the same day (`docs/wiki/decisions.md`). A held frame past the TRACK's end is
+#: and the input were removed the same day (`docs/decisions.md`). A held frame past the TRACK's end is
 #: not written; one inside the track (a track longer than the source, usually audio that was not cut to the
 #: load) is written, and the song node's report says how many.
 #: Where the region is rendered (`render_region`, 2026-10-10). `the whole frame` is the render as it has been:
 #: the source fitted to the canvas. The zoomed choice crops the load to ONE box round what is replaced, scales
 #: that box to the canvas, runs the whole render on it as if it were the clip, and lays the region back into
 #: the whole frame (`zoomed_source`, `lay_back`). Cut down on 2026-10-10 to what its one render used, until
-#: the owner rules on that render (`docs/wiki/decisions.md`): a second choice round the tracked subject, an
+#: the owner rules on that render (`docs/decisions.md`): a second choice round the tracked subject, an
 #: input for the largest zoom, the rules that let a zoomed run continue another, and the cut of a wired motion
 #: video to the box are removed. From then until 2026-10-13 a zoomed run with a wired motion video was refused;
 #: since then it takes the video AS IT IS WIRED, not cut to the box (`zoomed_source` has what that does and does
@@ -406,7 +406,7 @@ RENDER_REGIONS = (RENDER_WHOLE, RENDER_ZOOM_REPLACED)
 #: beside the shot; the owner's verdicts of 2026-10-22). `face covered`: the subject's region is held open on them,
 #: the shot's first frame's mask over the frames before and its last frame's over the frames after (`pad_context`),
 #: grown by the margin as on every frame, so the original's face is not in the frozen context. Reasoned from the beard
-#: rule (`docs/wiki/masked_v2v/AGENTS.md` §2: 3-4 frames of unmasked beard in a window pull the beard onto the new face)
+#: rule (`docs/masked_v2v/AGENTS.md` §2: 3-4 frames of unmasked beard in a window pull the beard onto the new face)
 #: and from the held tail above (a region held open on frames past the shot is the node's measured choice there);
 #: not yet rendered when written. The keep-outs (`keep`, `others`) stay empty on those frames in both forms: `keep`
 #: holds the source's own pixels inside the region and would show the face there, and an `others` held from the edge
@@ -429,7 +429,7 @@ RENDER_REGIONS = (RENDER_WHOLE, RENDER_ZOOM_REPLACED)
 #: says which side and which shot frame was held (`held_fell_back`). Why: held copies of an edge frame with no region
 #: repeat the original subject untouched over every held frame; on second_hfp_4912e the region was 0 px on 4946 beside
 #: 9147 px median, and stepping back to shot frame 30 (4942, 2958 px) holds a masked frame across the cut while keeping
-#: 4946 itself as filmed (`docs/wiki/decisions.md`, 2026-10-21, 2026-10-24). REASONED, a starting value from that one
+#: 4946 itself as filmed (`docs/decisions.md`, 2026-10-21, 2026-10-24). REASONED, a starting value from that one
 #: load: a quarter catches an empty or nearly empty edge and a subject mostly hidden there, and leaves one who has only
 #: turned or moved back.
 HELD_EDGE_LEAST = 0.25
@@ -443,7 +443,7 @@ CONTEXT_SHOWS = (CONTEXT_AS_FILMED, CONTEXT_FACE_COVERED)
 #: the target never holds a load under `ZOOM_LARGEST` where its box allows that. At the default `zoom_up_to`, which is
 #: `ZOOM_LARGEST`, the target changes nothing: every load is zoomed as from 2026-10-10 (the box, or a cap of 2), which a
 #: replay of every zoomed render graph under `data/` on 2026-10-22 gave to the pixel (80 zoomed, 31 on the whole frame;
-#: `docs/wiki/decisions.md`). Asked up to `ZOOM_MOST_ASKED`, a load whose box held it under 2 is as it was
+#: `docs/decisions.md`). Asked up to `ZOOM_MOST_ASKED`, a load whose box held it under 2 is as it was
 #: (second_hfp_0415n: 1.83, set by the box), one whose region reaches the target at 2 or less stays at 2
 #: (second_hfp_1039e), and a region too small to reach it at 2 zooms on (second_hfp_4602d: 2.0, 3.28 asked up to 4,
 #: set by the target). The region is what the load replaces: on a head-and-hair load the head (its median height
@@ -499,7 +499,7 @@ MOTION_BOX_ROOM = 32
 #: Shorter side of that reference, in pixels. Reasoned, 2026-10-05: core never
 #: enlarges a reference video, so this sets its pixel area; with the VAE copy
 #: on, a 384 short edge costs a quarter of the 768 canvas's rows
-#: (`docs/wiki/core/h3_references.md`, "Budget by pixel area"). Encoder-only, it sets
+#: (`docs/core/h3_references.md`, "Budget by pixel area"). Encoder-only, it sets
 #: how much the text encoder sees of the subject at two frames per second.
 MOTION_SHORT_EDGE = 384
 #: The lazy inputs core is asked for through `check_lazy_status`: the mask always, the segmenter and its text

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sync tracked `docs/wiki/system_prompts/` presets to `heylook` (insert-only by default; `--overwrite` updates existing).
+"""Sync tracked `docs/system_prompts/` presets to `heylook` (insert-only by default; `--overwrite` updates existing).
 
 Usage:
     <comfy-venv-python> bench/sync_heylook_presets.py --list
@@ -11,7 +11,7 @@ Sync guarantees:
    existing remote presets (`skip_existing`) even if their prompt or params differ remotely.
    New presets receive `DEFAULT_PRESET_PARAMS` (`temperature=1.0`, `top_p=0.95`, `max_tokens=16000`).
 2. Updating existing remote presets (`PUT /v1/presets/{id}`) happens only when `--overwrite`
-   (`overwrite=True`) is explicitly passed: each canonical prompt under `docs/wiki/system_prompts/`
+   (`overwrite=True`) is explicitly passed: each canonical prompt under `docs/system_prompts/`
    (plus any optional `--insert-md` block) is written verbatim, while remote sampler `params` are
    preserved with `DEFAULT_PRESET_PARAMS` backfilled for unset keys (sanitized to
    `VALID_PRESET_PARAM_KEYS` with `None` removed) unless `--reset-params` resets them to
@@ -73,34 +73,34 @@ class PresetSpec:
 
 PRESET_CATALOG: tuple[PresetSpec, ...] = (
     # Standalone H3 Video prompts (pure plain-text section output)
-    PresetSpec("h3-video-t2va", "video", "docs/wiki/system_prompts/h3_video/t2va_system_prompt.md", "T2VA 3-section video+audio prompt"),
-    PresetSpec("h3-video-i2va", "video", "docs/wiki/system_prompts/h3_video/i2va_system_prompt.md", "I2VA first-frame video+audio prompt"),
-    PresetSpec("h3-video-fl2va", "video", "docs/wiki/system_prompts/h3_video/fl2va_system_prompt.md", "FL2VA first+last frame video+audio prompt"),
-    PresetSpec("h3-video-l2va", "video", "docs/wiki/system_prompts/h3_video/l2va_system_prompt.md", "L2VA last-frame video+audio prompt"),
-    PresetSpec("h3-video-ref2va", "video", "docs/wiki/system_prompts/h3_video/ref2va_system_prompt.md", "Ref2VA 6-section multimodal video+audio prompt"),
+    PresetSpec("h3-video-t2va", "video", "docs/system_prompts/h3_video/t2va_system_prompt.md", "T2VA 3-section video+audio prompt"),
+    PresetSpec("h3-video-i2va", "video", "docs/system_prompts/h3_video/i2va_system_prompt.md", "I2VA first-frame video+audio prompt"),
+    PresetSpec("h3-video-fl2va", "video", "docs/system_prompts/h3_video/fl2va_system_prompt.md", "FL2VA first+last frame video+audio prompt"),
+    PresetSpec("h3-video-l2va", "video", "docs/system_prompts/h3_video/l2va_system_prompt.md", "L2VA last-frame video+audio prompt"),
+    PresetSpec("h3-video-ref2va", "video", "docs/system_prompts/h3_video/ref2va_system_prompt.md", "Ref2VA 6-section multimodal video+audio prompt"),
     # Standalone MiniMax-H3-Image, P-H3-Image, + general ref-image prompts
-    PresetSpec("h3-image-t2i", "image", "docs/wiki/system_prompts/h3_image/t2i_system_prompt.md", "MiniMax-H3-Image general T2I prompt"),
-    PresetSpec("h3-image-t2i-ar", "image", "docs/wiki/system_prompts/h3_image/t2i_aspect_ratio_system_prompt.md", "MiniMax-H3-Image general T2I + aspect_ratio"),
-    PresetSpec("h3-image-t2i-design", "image", "docs/wiki/system_prompts/h3_image/t2i_design_system_prompt.md", "MiniMax-H3-Image design/typography T2I"),
-    PresetSpec("h3-image-t2i-design-ar", "image", "docs/wiki/system_prompts/h3_image/t2i_design_aspect_ratio_system_prompt.md", "MiniMax-H3-Image design T2I + aspect_ratio"),
-    PresetSpec("h3-image-edit", "image", "docs/wiki/system_prompts/h3_image/edit_system_prompt.md", "MiniMax-H3-Image 1..16 ref edit prompt"),
-    PresetSpec("h3-image-edit-ar", "image", "docs/wiki/system_prompts/h3_image/edit_aspect_ratio_system_prompt.md", "MiniMax-H3-Image 1..16 ref edit + aspect_ratio"),
-    PresetSpec("h3-ph3-t2i", "image", "docs/wiki/system_prompts/h3_p_h3_image_system_prompt.md", "P-H3-Image T2I prompt (§1)", fenced_block_index=0),
-    PresetSpec("h3-ph3-edit", "image", "docs/wiki/system_prompts/h3_p_h3_image_system_prompt.md", "P-H3-Image direct single-paragraph edit prompt (§2)", fenced_block_index=1),
-    PresetSpec("h3-general-image-edit", "image", "docs/wiki/system_prompts/general_image_edit_system_prompt.md", "Pika ref2va / P-H3-Image 4-section visual edit prompt"),
+    PresetSpec("h3-image-t2i", "image", "docs/system_prompts/h3_image/t2i_system_prompt.md", "MiniMax-H3-Image general T2I prompt"),
+    PresetSpec("h3-image-t2i-ar", "image", "docs/system_prompts/h3_image/t2i_aspect_ratio_system_prompt.md", "MiniMax-H3-Image general T2I + aspect_ratio"),
+    PresetSpec("h3-image-t2i-design", "image", "docs/system_prompts/h3_image/t2i_design_system_prompt.md", "MiniMax-H3-Image design/typography T2I"),
+    PresetSpec("h3-image-t2i-design-ar", "image", "docs/system_prompts/h3_image/t2i_design_aspect_ratio_system_prompt.md", "MiniMax-H3-Image design T2I + aspect_ratio"),
+    PresetSpec("h3-image-edit", "image", "docs/system_prompts/h3_image/edit_system_prompt.md", "MiniMax-H3-Image 1..16 ref edit prompt"),
+    PresetSpec("h3-image-edit-ar", "image", "docs/system_prompts/h3_image/edit_aspect_ratio_system_prompt.md", "MiniMax-H3-Image 1..16 ref edit + aspect_ratio"),
+    PresetSpec("h3-ph3-t2i", "image", "docs/system_prompts/h3_p_h3_image_system_prompt.md", "P-H3-Image T2I prompt (§1)", fenced_block_index=0),
+    PresetSpec("h3-ph3-edit", "image", "docs/system_prompts/h3_p_h3_image_system_prompt.md", "P-H3-Image direct single-paragraph edit prompt (§2)", fenced_block_index=1),
+    PresetSpec("h3-general-image-edit", "image", "docs/system_prompts/general_image_edit_system_prompt.md", "Pika ref2va / P-H3-Image 4-section visual edit prompt"),
     # Steering & masked guidance prompts
-    PresetSpec("h3-control-vector", "steering", "docs/wiki/system_prompts/h3_control_vector_standalone_system_prompt.md", "Contrastive control-vector pair & edit-list prompt"),
-    PresetSpec("h3-masked-edit-steering", "steering", "docs/wiki/system_prompts/h3_masked_region_edit_system_prompt.md", "Masked spatial/temporal region & beat-timed edit prompt"),
+    PresetSpec("h3-control-vector", "steering", "docs/system_prompts/h3_control_vector_standalone_system_prompt.md", "Contrastive control-vector pair & edit-list prompt"),
+    PresetSpec("h3-masked-edit-steering", "steering", "docs/system_prompts/h3_masked_region_edit_system_prompt.md", "Masked spatial/temporal region & beat-timed edit prompt"),
     # 2x Surgical Auto-Edit rewrite prompts
-    PresetSpec("h3-auto-edit-sections", "auto_edit_2x", "docs/wiki/system_prompts/h3_auto_edit/section_edits_system_prompt.md", "2x AutoEditPrompt section-rewrite prompt"),
-    PresetSpec("h3-auto-edit-lines", "auto_edit_2x", "docs/wiki/system_prompts/h3_auto_edit/edit_lines_system_prompt.md", "2x AutoEditPrompt edit-lines prompt"),
+    PresetSpec("h3-auto-edit-sections", "auto_edit_2x", "docs/system_prompts/h3_auto_edit/section_edits_system_prompt.md", "2x AutoEditPrompt section-rewrite prompt"),
+    PresetSpec("h3-auto-edit-lines", "auto_edit_2x", "docs/system_prompts/h3_auto_edit/edit_lines_system_prompt.md", "2x AutoEditPrompt edit-lines prompt"),
     # Interactive Director spatial & multi-shot continuity prompts
-    PresetSpec("h3-director-reticle-suggest", "director", "docs/wiki/system_prompts/h3_director/reticle_suggest_system_prompt.md", "Director reticle+ROI grounded action suggestion prompt"),
-    PresetSpec("h3-director-scene-suggest", "director", "docs/wiki/system_prompts/h3_director/scene_suggest_system_prompt.md", "Director scene-grounded action suggestion prompt"),
-    PresetSpec("h3-director-shot-continue", "director", "docs/wiki/system_prompts/h3_director/shot_continuation_system_prompt.md", "Director closed-loop tail-frame shot continuation prompt"),
+    PresetSpec("h3-director-reticle-suggest", "director", "docs/system_prompts/h3_director/reticle_suggest_system_prompt.md", "Director reticle+ROI grounded action suggestion prompt"),
+    PresetSpec("h3-director-scene-suggest", "director", "docs/system_prompts/h3_director/scene_suggest_system_prompt.md", "Director scene-grounded action suggestion prompt"),
+    PresetSpec("h3-director-shot-continue", "director", "docs/system_prompts/h3_director/shot_continuation_system_prompt.md", "Director closed-loop tail-frame shot continuation prompt"),
     # Cross-modal Query Router zero-visual-edit diff prompts
-    PresetSpec("h3-query-router-dub", "query_router", "docs/wiki/system_prompts/h3_query_router/dub_dialogue_system_prompt.md", "Query Router strict dialogue-only dub/code-switch rewrite"),
-    PresetSpec("h3-query-router-soundscape", "query_router", "docs/wiki/system_prompts/h3_query_router/swap_soundscape_system_prompt.md", "Query Router strict soundscape/music-only rewrite"),
+    PresetSpec("h3-query-router-dub", "query_router", "docs/system_prompts/h3_query_router/dub_dialogue_system_prompt.md", "Query Router strict dialogue-only dub/code-switch rewrite"),
+    PresetSpec("h3-query-router-soundscape", "query_router", "docs/system_prompts/h3_query_router/swap_soundscape_system_prompt.md", "Query Router strict soundscape/music-only rewrite"),
 )
 
 

@@ -98,9 +98,9 @@ except ImportError:  # run from the repo root by a check or script
 
 
 _HERE = Path(__file__).resolve().parent
-_SYSTEM_PROMPTS_DIR = _HERE / "docs" / "wiki" / "system_prompts" / "h3_auto_edit"
-_VIDEO_SYSTEM_PROMPTS_DIR = _HERE / "docs" / "wiki" / "system_prompts" / "h3_video"
-_IMAGE_SYSTEM_PROMPTS_DIR = _HERE / "docs" / "wiki" / "system_prompts" / "h3_image"
+_SYSTEM_PROMPTS_DIR = _HERE / "docs" / "system_prompts" / "h3_auto_edit"
+_VIDEO_SYSTEM_PROMPTS_DIR = _HERE / "docs" / "system_prompts" / "h3_video"
+_IMAGE_SYSTEM_PROMPTS_DIR = _HERE / "docs" / "system_prompts" / "h3_image"
 PROMPT_BANK_CV_DIR = _HERE / "prompt_bank" / "control_vectors"
 DATA_CV_DIR = _HERE / "data" / "control_vectors"
 DATA_CONCEPTS_DIR = _HERE / "data" / "edit_concepts"

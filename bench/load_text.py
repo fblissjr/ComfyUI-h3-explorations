@@ -165,7 +165,7 @@ FOLLOWS_DRAWN = ("{she} follows the movements of the head and the facial express
 #: the mouth on no frame (`mouth_drawn_open`), and draws no closed one under the plan's `closed_mouth` (`mouth_drawn_closed`, 2026-10-23),
 #: names no mouth here. On 0278l the drawing had no open mouth and the text said her mouth opens
 #: and closes; she spoke, lifted her head and looked at the camera, where 0278f, with the same no-mouth drawing and no mouth words, kept her
-#: lips closed on all 16 frames (docs/wiki/masked_v2v/PROTOCOL.md, case study 3); the gate's text_names_a_voice_where_there_is_none flagged it.
+#: lips closed on all 16 frames (docs/masked_v2v/PROTOCOL.md, case study 3); the gate's text_names_a_voice_where_there_is_none flagged it.
 TRANSFERRED_DRAWN_NO_MOUTH = "the movements of the head, the facial expressions and where the eyes look"
 FOLLOWS_DRAWN_NO_MOUTH = ("{she} follows the movements of the head and the facial expressions of the figure, {her} eyes looking where its eyes "
                           "look.")
@@ -345,7 +345,7 @@ def subject_2(drawn: dict | None, moves: str = MOVES["face"], frames: int | None
 #: "just dont mention anything about the mom talking or singing"): the plan holds who sings as data, and the text says only that.
 VOICES = {"sings": "", "talks, not heard": "", "silent": ""}
 #: A text says who is generated in each hole and from which reference, never the frozen picture and never as an edit (AGENTS.md,
-#: "Settled about H3", made core 2026-10-15; docs/wiki/masked_v2v.md, "The frame every masked text is written in"): so no
+#: "Settled about H3", made core 2026-10-15; docs/masked_v2v.md, "The frame every masked text is written in"): so no
 #: place-and-action sentence (where she stands or sits, what she does, the room) is written into a generated text.
 NO_SCENE = ("a generated text takes no place-and-action sentence: to H3 a masked load is not an edit, and a text says who is generated "
             "in the hole and from which reference, never the frozen picture (where a person stands or sits, what she wears, the room); "

@@ -105,7 +105,7 @@ UPLOADS_SUBFOLDER = "h3_spatial_director"
 COOKIE_NAME = "h3_director_sid"
 MAX_UPLOAD_BYTES = 256 * 1024 * 1024
 
-DEFAULT_DOC_PATH = "docs/wiki/spatial_director_guide.md"
+DEFAULT_DOC_PATH = "docs/spatial_director_guide.md"
 _DOC_SKIP_DIRS: frozenset[str] = frozenset(
     {
         ".git",
@@ -124,16 +124,16 @@ _DOC_SKIP_DIRS: frozenset[str] = frozenset(
     }
 )
 _PINNED_STARTER_DOCS: tuple[str, ...] = (
-    "docs/wiki/spatial_director_guide.md",
+    "docs/spatial_director_guide.md",
     "director/VISION.md",
     "director/ROADMAP.md",
-    "docs/wiki/edit_guidance.md",
-    "docs/wiki/steering.md",
+    "docs/edit_guidance.md",
+    "docs/steering.md",
     "director/AGENTS.md",
-    "docs/wiki/steering/how_pole_a_erasure_works.md",
-    "docs/wiki/steering/which_tool_and_what_to_call_it.md",
-    "docs/wiki/steering/sound_cues_and_timed_masks.md",
-    "docs/wiki/steering/studio_ui_guide.md",
+    "docs/steering/how_pole_a_erasure_works.md",
+    "docs/steering/which_tool_and_what_to_call_it.md",
+    "docs/steering/sound_cues_and_timed_masks.md",
+    "docs/steering/studio_ui_guide.md",
 )
 _DOC_GROUP_ORDER: tuple[str, ...] = (
     "1. Spatial Director & Steering",
@@ -486,24 +486,24 @@ def _extract_md_title(path: Path) -> str:
 def _categorize_doc_rel(rel: str) -> str:
     if rel in _PINNED_STARTER_DOCS:
         return "1. Spatial Director & Steering"
-    top_routers = {"AGENTS.md", "VISION.md", "README.md", "INDEX.md", "docs/README.md", "docs/AGENTS.md"}
-    if rel in top_routers or (rel.startswith("docs/wiki/") and "/" not in rel[len("docs/wiki/"):]):
+    top_routers = {"AGENTS.md", "VISION.md", "README.md", "docs/README.md", "docs/AGENTS.md"}
+    if rel in top_routers or (rel.startswith("docs/") and "/" not in rel[len("docs/"):]):
         return "2. Overview & Wiki Routers"
-    if rel.startswith("docs/wiki/core/"):
+    if rel.startswith("docs/core/"):
         return "3. Core Video, Clocks & Audio"
-    if rel.startswith("docs/wiki/image/"):
+    if rel.startswith("docs/image/"):
         return "4. Single-Frame Image"
-    if rel.startswith("docs/wiki/steering/"):
+    if rel.startswith("docs/steering/"):
         return "5. Steering & J-Lens"
-    if rel.startswith("docs/wiki/attention/"):
+    if rel.startswith("docs/attention/"):
         return "6. Attention, Sol & Quant"
-    if rel.startswith("docs/wiki/prompting/") or rel.startswith("docs/wiki/system_prompts/"):
+    if rel.startswith("docs/prompting/") or rel.startswith("docs/system_prompts/"):
         return "7. Prompting & System Prompts"
-    if rel.startswith("docs/wiki/masked_v2v/"):
+    if rel.startswith("docs/masked_v2v/"):
         return "8. Masked V2V Pipeline"
-    if rel.startswith("docs/wiki/upstream/"):
+    if rel.startswith("docs/upstream/"):
         return "9. Upstream Engines & Sweeps"
-    if rel.startswith("docs/wiki/ops/"):
+    if rel.startswith("docs/ops/"):
         return "10. Operations & Checks"
     return "11. Projects, Research & Bench"
 
@@ -891,7 +891,6 @@ _SCHEMA_OBJECT_INFO_CLASSES: tuple[str, ...] = (
     "MiniMaxH3SpatialDirector",
     "MiniMaxH3GuideLatent",
     "MiniMaxH3AudioRefineMask",
-    "MiniMaxH3FrozenVideoCache",
     "SAM3_Detect",
     "MiniMaxH3SAM31Corrections",
     "CheckpointLoaderSimple",
@@ -2086,7 +2085,7 @@ def _parse_context_suggest_reply(raw_content: str) -> tuple[str, str, list[dict[
     return scene_caption, subject_label, suggestions[:4]
 
 
-_DIRECTOR_PROMPTS_DIR = _REPO_ROOT / "docs" / "wiki" / "system_prompts" / "h3_director"
+_DIRECTOR_PROMPTS_DIR = _REPO_ROOT / "docs" / "system_prompts" / "h3_director"
 _RETICLE_SUGGEST_FALLBACK = (
     "You ground interactive spatial video edits strictly in Image 1 (reticle) and Image 2 (zoomed crop). "
     "Name only visible subjects/objects inside the blue reticle and suggest up to 3 vivid localized edits "

@@ -15,10 +15,15 @@ from collections.abc import Mapping
 import torch
 from comfy_api.latest import io
 
+try:
+    from .h3_audio_rules import AUDIO_HOP_LENGTH, AUDIO_SAMPLE_RATE, PEAK_CLIP_CEILING
+except ImportError:
+    from h3_audio_rules import AUDIO_HOP_LENGTH, AUDIO_SAMPLE_RATE, PEAK_CLIP_CEILING
+
 logger = logging.getLogger(__name__)
 
 
-def _clip_guard(audio: torch.Tensor, ceiling: float = 0.999) -> tuple[torch.Tensor, list[str]]:
+def _clip_guard(audio: torch.Tensor, ceiling: float = PEAK_CLIP_CEILING) -> tuple[torch.Tensor, list[str]]:
     peak = float(audio.abs().max().item()) if audio.numel() else 0.0
     if peak <= ceiling:
         return audio, []
@@ -95,9 +100,9 @@ class MiniMaxH3DecodeAudio(io.ComfyNode):
         vae_rate = int(
             samples.get("sample_rate")
             if isinstance(samples, Mapping) and samples.get("sample_rate") is not None
-            else getattr(audio_vae, "audio_sample_rate_output", getattr(audio_vae, "audio_sample_rate", 32000))
+            else getattr(audio_vae, "audio_sample_rate_output", getattr(audio_vae, "audio_sample_rate", AUDIO_SAMPLE_RATE))
         )
-        hop = int(getattr(audio_vae, "downscale_ratio", 800) or 800)
+        hop = int(getattr(audio_vae, "downscale_ratio", AUDIO_HOP_LENGTH) or AUDIO_HOP_LENGTH)
         try:
             audio = audio_vae.decode(latent).movedim(-1, 1).to(torch.float32)
         except (torch.cuda.OutOfMemoryError, RuntimeError) as exc:

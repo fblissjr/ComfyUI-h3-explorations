@@ -631,7 +631,7 @@ def _run_heylook_continuity_probe(anchor_png: Path) -> dict[str, Any]:
     to inspect the rendered T2I anchor and record canonical 14-key `HeylookProvenance`."""
     base = _hc.resolve_heylook_base_url()
     b64, media_type = _hc.prepare_heylook_image(anchor_png)
-    local_sys_path = REPO / "docs" / "wiki" / "system_prompts" / "h3_director" / "shot_continuation_system_prompt.md"
+    local_sys_path = REPO / "docs" / "system_prompts" / "h3_director" / "shot_continuation_system_prompt.md"
     local_sys = local_sys_path.read_text(encoding="utf-8")
     canon_slug = _hc.CANONICAL_PRESET_SLUGS["director_shot_continue"]
 

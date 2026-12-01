@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""M2 (`docs/wiki/next_steps.md`): Pure-PyTorch `YIN` F0 pitch-drift triage helper (0 renders, zero external ASR/WavLM).
+"""M2 (`docs/next_steps.md`): Pure-PyTorch `YIN` F0 pitch-drift triage helper (0 renders, zero external ASR/WavLM).
 
 Computes clean-room vectorized `YIN` fundamental frequency (`F0`, `65..600 Hz`) on
 `-audio.mp4` or `.wav` tracks via `torch.fft.rfft`/`irfft`, accepts optional

@@ -2247,7 +2247,7 @@ def _compile_single_spatial(
         release_overrides=params.get("release_references"),
     )
 
-    # Optional in-graph 2nd-pass Audio Refine (`MiniMaxH3FrozenVideoCache` + `MiniMaxH3AudioRefineMask`).
+    # Optional in-graph 2nd-pass Audio Refine (uncached `MiniMaxH3AudioRefineMask`).
     audio_refine = bool(params.get("audio_refine", False))
     if audio_refine:
         _gb.wire_audio_refine_pass(
@@ -2579,15 +2579,11 @@ def escalate_plan(params: dict[str, Any]) -> dict[str, Any]:
 
 
 def has_audio_refine_support(object_info: dict[str, Any] | None) -> bool:
-    """Return True when ``MiniMaxH3AudioRefineMask`` + ``MiniMaxH3FrozenVideoCache`` are available."""
+    """Return True when ``MiniMaxH3AudioRefineMask`` is available."""
     if not isinstance(object_info, dict):
         return True
-    has_mask = isinstance(object_info.get("MiniMaxH3AudioRefineMask"), dict)
-    has_cache = isinstance(object_info.get("MiniMaxH3FrozenVideoCache"), dict)
-    if has_mask and has_cache:
+    if isinstance(object_info.get("MiniMaxH3AudioRefineMask"), dict):
         return True
-    if has_mask or has_cache:
-        return False
     sd = object_info.get("MiniMaxH3SpatialDirector")
     if isinstance(sd, dict):
         inp = sd.get("input") or {}
@@ -2600,7 +2596,7 @@ def compile_audio_redub(
     params: dict[str, Any] | None = None,
     object_info: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Compile a 2nd-pass video-frozen audio re-dub workflow (``FrozenVideoCache`` + ``AudioRefineMask``)."""
+    """Compile a 2nd-pass video-frozen audio re-dub workflow (uncached ``AudioRefineMask``)."""
     cfg = dict(params or {})
     video_ref = str(cfg.get("video_ref") or cfg.get("source_video") or "").strip()
     if not video_ref:
@@ -2816,8 +2812,8 @@ def compile_audio_redub(
     sol_inputs["model"] = ["81", 0]
     graph["82"] = {"class_type": "MiniMaxH3Sol", "inputs": sol_inputs}
     if isolate_visuals:
-        # Uncached AudioRefineMask + QueryRouter(a2v=0.0): skips FrozenVideoCache (incompatible with QueryRouter)
-        # and wires audio_conditioning=['26', 0] explicitly so shadow_a enters mode_id=2 (blocks 1-hop K_vid leak).
+        # Uncached AudioRefineMask + QueryRouter(a2v=0.0)
+        # wires audio_conditioning=['26', 0] explicitly so shadow_a enters mode_id=2 (blocks 1-hop K_vid leak).
         graph.pop("88", None)
         graph["89"] = {
             "class_type": "MiniMaxH3QueryRouter",
@@ -2837,12 +2833,9 @@ def compile_audio_redub(
         }
         redub_model_ref: list[Any] = ["89", 0]
     else:
+        graph.pop("88", None)
         graph.pop("89", None)
-        graph["88"] = {
-            "class_type": "MiniMaxH3FrozenVideoCache",
-            "inputs": {"model": ["82", 0], "precision": "int4", "refresh": False, "refresh_every": 2, "verify": False, "halo": 0},
-        }
-        redub_model_ref = ["88", 0]
+        redub_model_ref = ["82", 0]
     steps = max(1, min(30, int(cfg.get("steps", 6))))
     custom_sigmas = str(cfg.get("sigmas") or "").strip()
     if use_distill and denoise >= 0.999 and (steps == 6 or custom_sigmas):

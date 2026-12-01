@@ -1966,7 +1966,7 @@ def attach_self_mask_router(
       on 50-block H3) reads `Q_vid @ (K_txt[target] - K_txt[contrast])^T`, fuses via
       `min(z_stage1, mean(z_contrast))` at `contrast_threshold_z` (default `min(threshold_z, 1.35)`),
       and gates strictly by Stage-1 support to eliminate background spill.
-      Defaults keep the shipped behavior unchanged. See `docs/wiki/self_attention.md`.
+      Defaults keep the shipped behavior unchanged. See `docs/self_attention.md`.
 
     - When `region_conditioning` is wired and not inside an `EditGuider` pass (`h3_edit_pass`
       not in `("original", "edited")`), Phase 1 harvests a 4D mask on Step 0 (`B35 + B40`, or

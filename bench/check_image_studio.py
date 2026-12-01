@@ -20,7 +20,7 @@ Claims, i.e. what breaks if a case is deleted (delegated to `app/test_app.py`):
   emit distinct `PreviewImage` nodes with zero `SaveImage` nodes.
 - Privacy, isolation, & asset safety -- EXIF/metadata stripping on download,
   upload/temp path scoping, listed-Host checks, queue-aware session cleanup,
-  stop-request scoping, and `docs/wiki/system_prompts/` loading stay green.
+  stop-request scoping, and `docs/system_prompts/` loading stay green.
 
 What it does not run: Tier 2 headless Chrome CDP (`app/test_app.py --browser <url>`),
 which requires a live Studio HTTP process and ComfyUI `:8188` server.

@@ -33,10 +33,10 @@ DEFAULT_CELL_PX = 16
 #: Inherited from video_mask.py (matte threshold > 0.01 marks active soft-matte pixels).
 MATTE_ACTIVE_THRESHOLD = 0.01
 
-#: Inherited from docs/wiki/handover.md item 1c (12-frame rolling median window, 0.5 s at 24 fps).
+#: Inherited from docs/handover.md item 1c (12-frame rolling median window, 0.5 s at 24 fps).
 ROLLING_MEDIAN_WINDOW = 12
 
-#: Inherited from docs/wiki/handover.md item 1c (parts_held drop < 0.5 * rolling 12f median).
+#: Inherited from docs/handover.md item 1c (parts_held drop < 0.5 * rolling 12f median).
 PARTS_HELD_DROP_RATIO = 0.5
 
 #: Reasoned description of what facts_pass.py cannot see from geometry and mask arrays alone.
