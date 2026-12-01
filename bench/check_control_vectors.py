@@ -6580,6 +6580,185 @@ def check_runtime_nodes_arm_and_cli() -> list[str]:
                         f"_project_encoder_vector_to_h3_image TokenRefiner fallback failed: ndims={strict_dm.seen_ndims}, shape={tuple(proj_fb.shape)}"
                     )
 
+                # Cross-family `fl2va` / `ref2va` -> `h3_image` rank-r `erasure.vr` transport via
+                # `J_ref_h3_image @ J_wiener_<src>` + sign-preserving reduced QR, plus clean 1D fallbacks
+                # on `fasth3`, affine `vision_tokens` `erasure.mu_a`, and absent `j_lens` bundle:
+                g_xf = torch.Generator().manual_seed(20261201)
+                r_xf = 4
+                vr_raw_xf = torch.randn((r_xf, cv.POST_REFINER_DIM), generator=g_xf, dtype=torch.float64)
+                q_src_xf, _ = torch.linalg.qr(vr_raw_xf.T, mode="reduced")
+                vr_src_xf = q_src_xf.T.to(dtype=torch.float32).contiguous()
+                diag_src_xf = torch.tensor([0.92, 0.80, 0.65, 0.50], dtype=torch.float32)
+                mu_src_xf = torch.randn((cv.POST_REFINER_DIM,), generator=g_xf, dtype=torch.float32) * 12.0
+                enc_src_xf = torch.randn((cv.ENCODER_DIM,), generator=g_xf, dtype=torch.float32) * 8.0
+
+                # Build strongly non-orthogonal synthetic `J_ref_h3_image` [5376, 5120] & `J_wiener_*` [5120, 5376]
+                # so un-reorthogonalized `(vr_src @ J_wiener^T) @ J_ref^T` has high defect (> 0.5).
+                j_ref_syn = torch.zeros((cv.POST_REFINER_DIM, cv.ENCODER_DIM), dtype=torch.float32)
+                j_ref_syn[: cv.ENCODER_DIM, : cv.ENCODER_DIM] = torch.diag(
+                    torch.linspace(1.8, 0.4, cv.ENCODER_DIM, dtype=torch.float32)
+                )
+                j_win_lora = torch.zeros((cv.ENCODER_DIM, cv.POST_REFINER_DIM), dtype=torch.float32)
+                j_win_lora[:, : cv.ENCODER_DIM] = torch.diag(
+                    torch.linspace(0.9, 0.2, cv.ENCODER_DIM, dtype=torch.float32)
+                )
+                j_win_lora[0, 1] = 0.75
+                j_win_base = j_win_lora * 1.1
+                j_win_ref = j_win_lora * 0.9
+                syn_bundle = {
+                    "J_ref_h3_image": j_ref_syn,
+                    "J_wiener_fl2va": j_win_lora,
+                    "J_wiener_fl2va_base": j_win_base,
+                    "J_wiener_ref2va": j_win_ref,
+                }
+
+                xf_lora_meta = {
+                    **meta1,
+                    "name": "xf_erasure_lora",
+                    "family": "fl2va",
+                    "recipe": {
+                        **meta1["recipe"],
+                        "loras": [{"file": "pika_test.safetensors", "strength_model": 1.0, "sha256_12": "b" * 12}],
+                    },
+                }
+                xf_lora_path = cv.save_vector(
+                    reb_dir / "xf_erasure_lora.safetensors",
+                    {
+                        "vector.post_refiner": mu_src_xf,
+                        "vector.encoder": enc_src_xf,
+                        "erasure.vr": vr_src_xf,
+                        "erasure.diag": diag_src_xf,
+                        "erasure.mu_d": mu_src_xf.clone(),
+                    },
+                    xf_lora_meta,
+                )
+
+                orig_ba_xf = cv_nodes._j_lens.bundle_available
+                orig_lb_xf = cv_nodes._j_lens.load_j_lens_bundle
+                orig_df_xf = cv.detect_family
+                try:
+                    cv_nodes._j_lens.bundle_available = lambda *a, **kw: True
+                    cv_nodes._j_lens.load_j_lens_bundle = lambda *a, **kw: syn_bundle
+                    cv.detect_family = lambda _m: "h3_image"
+
+                    # Case 1: LoRA `fl2va -> h3_image` transports orthonormal `erasure.vr` + `mu_d` and erases rows
+                    p_xf_er = cv_nodes.attach_control_vector(
+                        img_patcher,
+                        xf_lora_path,
+                        strength=1.0,
+                        mode="add_norm_matched_erasure",
+                        mask="scene_only",
+                        video_scale=1.0,
+                        audio_scale=0.0,
+                        allow_recipe_mismatch=False,
+                    )
+                    p_xf_1d = cv_nodes.attach_control_vector(
+                        img_patcher,
+                        xf_lora_path,
+                        strength=1.0,
+                        mode="add_norm_matched",
+                        mask="scene_only",
+                        video_scale=1.0,
+                        audio_scale=0.0,
+                        allow_recipe_mismatch=False,
+                    )
+                    sp_xf = p_xf_er.model_options["transformer_options"][cv_nodes.WRAPPER_KEY][-1]
+                    if sp_xf.erasure_vr is None or sp_xf.erasure_diag is None or sp_xf.erasure_mu_d is None:
+                        errs.append(f"cross-family fl2va->h3_image dropped erasure tensors despite j_lens bundle: {sp_xf.advisories}")
+                    else:
+                        vr_got64 = sp_xf.erasure_vr.to(dtype=torch.float64)
+                        gram_err = float(
+                            torch.linalg.matrix_norm(
+                                vr_got64 @ vr_got64.T - torch.eye(r_xf, dtype=torch.float64), ord="fro"
+                            ).item()
+                        )
+                        if sp_xf.erasure_vr.shape != (r_xf, cv.POST_REFINER_DIM) or gram_err >= 1e-5:
+                            errs.append(
+                                f"cross-family h3_image erasure.vr lost orthonormality: shape={tuple(sp_xf.erasure_vr.shape)}, gram_err={gram_err:.3e}"
+                            )
+                        if not any("J_wiener_fl2va + QR" in adv for adv in sp_xf.advisories):
+                            errs.append(f"expected J_wiener_fl2va + QR advisory, got {sp_xf.advisories}")
+                        # Verify active subspace erasure changes caption rows differently from 1D `add_norm_matched`
+                        ctx_xf = torch.zeros((1, 6, cv.POST_REFINER_DIM), dtype=torch.float32)
+                        ctx_xf[0, 4, :] = sp_xf.erasure_vr[0] * 40.0
+                        ctx_xf[0, 5, :] = -sp_xf.erasure_vr[0] * 40.0
+                        img_dm.last_context = None
+                        p_xf_er.invoke_diffusion_model(
+                            x_5d,
+                            torch.tensor([200.0]),
+                            ctx_xf,
+                            minimax_payload={"text_token_tags": tags_h3img},
+                        )
+                        out_xf_er = img_dm.last_context.clone()
+                        img_dm.last_context = None
+                        p_xf_1d.invoke_diffusion_model(
+                            x_5d,
+                            torch.tensor([200.0]),
+                            ctx_xf,
+                            minimax_payload={"text_token_tags": tags_h3img},
+                        )
+                        out_xf_1d = img_dm.last_context.clone()
+                        if torch.allclose(out_xf_er[:, 4:, :], out_xf_1d[:, 4:, :], atol=1e-3):
+                            errs.append("cross-family h3_image transported erasure.vr produced identical output to 1D add_norm_matched")
+
+                    # Case 2: Base `fl2va` (`loras=[]`) selects `J_wiener_fl2va_base` and `ref2va` selects `J_wiener_ref2va`
+                    t_xf_disk, m_xf_disk = cv.load_vector(xf_lora_path)
+                    tr_base = cv_nodes._transport_erasure_to_h3_image(
+                        t_xf_disk,
+                        {**m_xf_disk, "recipe": {**m_xf_disk["recipe"], "loras": []}},
+                        vec_family="fl2va",
+                        target_norm=67.5,
+                    )
+                    tr_ref = cv_nodes._transport_erasure_to_h3_image(
+                        t_xf_disk,
+                        {**m_xf_disk, "family": "ref2va"},
+                        vec_family="ref2va",
+                        target_norm=67.5,
+                    )
+                    if tr_base is None or tr_base[3] != "J_wiener_fl2va_base":
+                        errs.append(f"expected J_wiener_fl2va_base on LoRA-free fl2va, got {None if tr_base is None else tr_base[3]!r}")
+                    if tr_ref is None or tr_ref[3] != "J_wiener_ref2va":
+                        errs.append(f"expected J_wiener_ref2va on ref2va, got {None if tr_ref is None else tr_ref[3]!r}")
+
+                    # Case 3 & 4: `fasth3` (no `J_wiener_fasth3`) and `vision_tokens` (`erasure.mu_a` present) return None
+                    if (
+                        cv_nodes._transport_erasure_to_h3_image(
+                            t_xf_disk, m_xf_disk, vec_family="fasth3", target_norm=67.5
+                        )
+                        is not None
+                    ):
+                        errs.append("_transport_erasure_to_h3_image did not decline partial-refiner 'fasth3' vector")
+                    if (
+                        cv_nodes._transport_erasure_to_h3_image(
+                            {**t_xf_disk, "erasure.mu_a": mu_src_xf},
+                            m_xf_disk,
+                            vec_family="fl2va",
+                            target_norm=67.5,
+                        )
+                        is not None
+                    ):
+                        errs.append("_transport_erasure_to_h3_image did not decline affine vision_tokens 'erasure.mu_a' vector")
+
+                    # Case 5: Absent `j_lens` bundle falls back cleanly to 1D projection + skip advisory
+                    cv_nodes._j_lens.bundle_available = lambda *a, **kw: False
+                    p_xf_nobundle = cv_nodes.attach_control_vector(
+                        img_patcher,
+                        xf_lora_path,
+                        strength=1.0,
+                        mode="add_norm_matched_erasure",
+                        mask="scene_only",
+                        video_scale=1.0,
+                        audio_scale=0.0,
+                        allow_recipe_mismatch=False,
+                    )
+                    sp_xf_nb = p_xf_nobundle.model_options["transformer_options"][cv_nodes.WRAPPER_KEY][-1]
+                    if sp_xf_nb.erasure_vr is not None or not any("skipping 'fl2va' post-refiner erasure.vr" in a for a in sp_xf_nb.advisories):
+                        errs.append(f"absent j_lens bundle did not fall back to 1D skip advisory: {sp_xf_nb.advisories}")
+                finally:
+                    cv_nodes._j_lens.bundle_available = orig_ba_xf
+                    cv_nodes._j_lens.load_j_lens_bundle = orig_lb_xf
+                    cv.detect_family = orig_df_xf
+
                 # Selective `<Video N>` release (`video_end_percent=0.50` while `end_percent=1.0`):
                 # Keeps `<Picture N>` (`kind="image"`), visual `cond` keyframes, `<Audio N>`, and
                 # `<Video+Audio N>`'s `ref_audio` active while dropping only `<Video N>` / `<Video+Audio N>`
@@ -7331,7 +7510,8 @@ def _check_nov15_steer_prose_and_ph3_family() -> list[str]:
             if max_hold_leak > 1e-3:
                 errs.append(f"add_norm_matched_erasure + hold leaked {max_hold_leak:.6f} along held direction")
 
-            # Node-level checks: chained hold passes without refusal, streams="video_only" leaves audio untouched, h3_image skips erasure.vr
+            # Node-level checks: chained hold passes without refusal, streams="video_only" leaves audio untouched,
+            # and cross-family h3_image transports erasure.vr via J_wiener + QR (or skips cleanly when j_lens is absent)
             er_patcher = _MiniPatcher()
             orig_det_fam_er = cv.detect_family
             cv.detect_family = lambda _m: "fl2va"  # type: ignore[assignment]
@@ -7364,11 +7544,13 @@ def _check_nov15_steer_prose_and_ph3_family() -> list[str]:
                         errs.append("add_norm_matched_erasure with audio_scale=0.0 mutated audio stream context")
             finally:
                 cv.detect_family = orig_det_fam_er  # type: ignore[assignment]
-            # Cross-family h3_image auto-projection must skip fl2va erasure.vr
+            # Cross-family h3_image auto-projection transports fl2va erasure.vr via J_ref_h3_image @ J_wiener + QR
+            # when j_lens_h3 is available on disk, and falls back to None (1D) when j_lens_h3 is absent.
             h3img_dm = _MiniDM()
             h3img_dm.is_h3_image = True  # type: ignore[attr-defined]
             orig_is_h3img = cv_nodes._is_minimax_h3_image
             orig_det_fam = cv.detect_family
+            orig_ba_er = cv_nodes._j_lens.bundle_available
             cv_nodes._is_minimax_h3_image = lambda d: getattr(d, "is_h3_image", False)  # type: ignore[assignment]
             cv.detect_family = lambda _m: "h3_image"  # type: ignore[assignment]
             try:
@@ -7377,11 +7559,31 @@ def _check_nov15_steer_prose_and_ph3_family() -> list[str]:
                     h3img_patcher, er_path, strength=1.5, mode="add_norm_matched_erasure"
                 )
                 h3img_specs = h3img_attached.model_options["transformer_options"][cv_nodes.WRAPPER_KEY]
-                if h3img_specs[0].erasure_vr is not None:
-                    errs.append("cross-family h3_image auto-projection must skip fl2va erasure.vr")
+                if orig_ba_er():
+                    if h3img_specs[0].erasure_vr is None:
+                        errs.append("cross-family h3_image auto-projection dropped fl2va erasure.vr despite live j_lens_h3")
+                    else:
+                        vr_live64 = h3img_specs[0].erasure_vr.to(dtype=torch.float64)
+                        gram_live_err = float(
+                            torch.linalg.matrix_norm(
+                                vr_live64 @ vr_live64.T - torch.eye(vr_live64.shape[0], dtype=torch.float64), ord="fro"
+                            ).item()
+                        )
+                        if gram_live_err >= 1e-5:
+                            errs.append(f"live j_lens_h3 transported erasure.vr lost orthonormality: gram_err={gram_live_err:.3e}")
+                else:
+                    if h3img_specs[0].erasure_vr is not None:
+                        errs.append("cross-family h3_image auto-projection must skip fl2va erasure.vr when j_lens_h3 is absent")
+                cv_nodes._j_lens.bundle_available = lambda *a, **kw: False  # type: ignore[assignment]
+                h3img_fb = cv_nodes.attach_control_vector(
+                    h3img_patcher, er_path, strength=1.5, mode="add_norm_matched_erasure"
+                )
+                if h3img_fb.model_options["transformer_options"][cv_nodes.WRAPPER_KEY][0].erasure_vr is not None:
+                    errs.append("cross-family h3_image auto-projection must skip fl2va erasure.vr when j_lens_h3 is absent")
             finally:
                 cv_nodes._is_minimax_h3_image = orig_is_h3img  # type: ignore[assignment]
                 cv.detect_family = orig_det_fam  # type: ignore[assignment]
+                cv_nodes._j_lens.bundle_available = orig_ba_er  # type: ignore[assignment]
 
             # orthogonalize_erasure_against_holds preserves orthonormality & removes held direction from Vr
             orth_res = cv.orthogonalize_erasure_against_holds(er_vr, er_diag, [hold_dir])

@@ -2111,6 +2111,75 @@ def _project_encoder_vector_to_h3_image(v_enc_scaled: torch.Tensor, dm: Any) -> 
     )
 
 
+def _transport_erasure_to_h3_image(
+    tensors: Mapping[str, torch.Tensor],
+    metadata: Mapping[str, Any],
+    *,
+    vec_family: str,
+    target_norm: float,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor | None, str] | None:
+    """Transport prompt-centered `fl2va`/`ref2va` post-refiner `(erasure.vr, erasure.diag[, erasure.mu_d])`
+    into `h3_image` `5376`-D space via `J_ref_h3_image @ J_wiener_<src>` + sign-preserving reduced QR.
+
+    Returns `(vr_img, diag_img, mu_d_img, jw_key)` or `None` when the vector is `fasth3` (partial-refiner
+    LoRA with no `J_wiener_fasth3`), carries affine `vision_tokens` `erasure.mu_a`, or lacks `j_lens_h3`.
+    """
+    if vec_family not in ("fl2va", "ref2va"):
+        return None
+    if "erasure.mu_a" in tensors:
+        return None
+    if "erasure.vr" not in tensors or "erasure.diag" not in tensors:
+        return None
+    jl_mod = _self_mod()._j_lens
+    if not jl_mod.bundle_available():
+        return None
+    b = jl_mod.load_j_lens_bundle()
+    if "J_ref_h3_image" not in b:
+        return None
+    recipe = metadata.get("recipe")
+    vec_loras = recipe.get("loras") if isinstance(recipe, Mapping) else None
+    if vec_family == "ref2va":
+        jw_key = "J_wiener_ref2va"
+    elif isinstance(vec_loras, list) and len(vec_loras) == 0 and "J_wiener_fl2va_base" in b:
+        jw_key = "J_wiener_fl2va_base"
+    else:
+        jw_key = "J_wiener_fl2va"
+    if jw_key not in b:
+        return None
+
+    vr_src64 = tensors["erasure.vr"].detach().to(device="cpu", dtype=torch.float64)
+    diag_src64 = tensors["erasure.diag"].detach().to(device="cpu", dtype=torch.float64).flatten().clamp(0.0, 1.0)
+    if vr_src64.ndim != 2 or vr_src64.shape[1] != _self_mod()._cv.POST_REFINER_DIM:
+        return None
+    r_use = min(int(vr_src64.shape[0]), int(diag_src64.numel()))
+    if r_use < 1:
+        return None
+
+    j_ref64 = b["J_ref_h3_image"].detach().to(device="cpu", dtype=torch.float64)
+    j_win64 = b[jw_key].detach().to(device="cpu", dtype=torch.float64)
+    # Associative two-step projection `(V_r @ J_wiener^T) @ J_ref^T` avoids a 5376x5376 matrix build.
+    vr_mapped64 = (vr_src64[:r_use] @ j_win64.T) @ j_ref64.T
+    q_mat, r_mat = torch.linalg.qr(vr_mapped64.T, mode="reduced")
+    r_diag = torch.diagonal(r_mat)
+    keep = torch.abs(r_diag) > 1e-7
+    if not bool(keep.any()):
+        return None
+    signs = torch.where(r_diag[keep] < 0.0, -1.0, 1.0)
+    vr_img32 = (q_mat[:, keep] * signs.unsqueeze(0)).T.to(dtype=torch.float32).contiguous()
+    diag_img32 = diag_src64[:r_use][keep].to(dtype=torch.float32).contiguous()
+
+    mu_img32: torch.Tensor | None = None
+    if "erasure.mu_d" in tensors:
+        mu_src64 = tensors["erasure.mu_d"].detach().to(device="cpu", dtype=torch.float64).flatten()
+        if mu_src64.numel() == j_win64.shape[1]:
+            mu_mapped64 = j_ref64 @ (j_win64 @ mu_src64)
+            mu_nrm = float(torch.linalg.vector_norm(mu_mapped64).item())
+            if math.isfinite(mu_nrm) and mu_nrm > 1e-12:
+                eff_target = float(target_norm) if (math.isfinite(float(target_norm)) and float(target_norm) > 1e-9) else float(_self_mod()._cv.NORM_MATCHED_TARGET)
+                mu_img32 = (mu_mapped64 * (eff_target / mu_nrm)).to(dtype=torch.float32).contiguous()
+    return vr_img32, diag_img32, mu_img32, jw_key
+
+
 def attach_control_vector(
     model: Any,
     vector_name: str | Path = "none",
@@ -2319,20 +2388,36 @@ def attach_control_vector(
                 else float(cv_mod.NORM_MATCHED_TARGET)
             )
             vec_pr = _project_encoder_vector_to_h3_image(u_enc * enc_raw_norm, dm)
+            vec_pr_nrm = float(torch.linalg.vector_norm(vec_pr.to(dtype=torch.float64)).item())
             proj_msg = (
                 f"projected {vec_path.name} (family={vec_family!r}) from 5120-d vector.encoder "
                 f"(raw_norm={enc_raw_norm:.2f}) into 5376-d 'h3_image' post-refiner space "
-                f"(||v_pr||={float(torch.linalg.vector_norm(vec_pr.to(dtype=torch.float64)).item()):.2f})"
+                f"(||v_pr||={vec_pr_nrm:.2f})"
             )
             advisories = [proj_msg]
             logger.info("[h3] %s", proj_msg)
-            if mode == "add_norm_matched_erasure" and "erasure.vr" in tensors:
-                skip_msg = (
-                    f"skipping {vec_family!r} post-refiner erasure.vr on cross-family 'h3_image' "
-                    f"vector.encoder projection for {vec_path.name}; applying projected 1D direction"
+            if "erasure.vr" in tensors and "erasure.diag" in tensors:
+                tr_er = _transport_erasure_to_h3_image(
+                    tensors,
+                    metadata,
+                    vec_family=vec_family,
+                    target_norm=vec_pr_nrm,
                 )
-                advisories.append(skip_msg)
-                logger.info("[h3] %s", skip_msg)
+                if tr_er is not None:
+                    erasure_vr, erasure_diag, erasure_mu_d, jw_key = tr_er
+                    tr_msg = (
+                        f"transported rank-{int(erasure_vr.shape[0])} {vec_family!r} post-refiner erasure.vr "
+                        f"into 'h3_image' space via J_ref_h3_image @ {jw_key} + QR for {vec_path.name}"
+                    )
+                    advisories.append(tr_msg)
+                    logger.info("[h3] %s", tr_msg)
+                elif mode == "add_norm_matched_erasure":
+                    skip_msg = (
+                        f"skipping {vec_family!r} post-refiner erasure.vr on cross-family 'h3_image' "
+                        f"vector.encoder projection for {vec_path.name}; applying projected 1D direction"
+                    )
+                    advisories.append(skip_msg)
+                    logger.info("[h3] %s", skip_msg)
         else:
             recipe_to_check = {
                 "checkpoint": loaded_recipe["checkpoint"],
@@ -3369,8 +3454,9 @@ class MiniMaxH3Steer(io.ComfyNode):
                     tooltip=(
                         "'add_norm_matched_erasure' (default) applies clamped prompt-centered Pole-A "
                         "subspace erasure (erasure.vr/diag/mu_d, RMS-matched to |s|*67.5, disabling "
-                        "erasure for s<=0) and falls back cleanly to 1D 'add_norm_matched' when "
-                        "erasure tensors are absent or projected cross-family onto 'h3_image'; "
+                        "erasure for s<=0, and transporting cross-family fl2va/ref2va erasure.vr onto "
+                        "'h3_image' via J_ref_h3_image @ J_wiener + QR when j_lens_h3 is available) and "
+                        "falls back cleanly to 1D 'add_norm_matched' when erasure tensors are absent; "
                         "'add_norm_matched' applies pure 1D shift normalized to 67.5 at s=1.0; "
                         "'add' uses raw mean-pair-difference units; 'project_out' removes "
                         "strength * ((r . v) / ||v||^2) * v from the base prompt rows."
