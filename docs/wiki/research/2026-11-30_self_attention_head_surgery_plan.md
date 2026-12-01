@@ -126,58 +126,48 @@ failure mode; wide moving shots, `ref2va` moving subjects, and static `MiniMax-H
 
 ---
 
-## Track C — Untouched Corners of the `5 × 5` Self-Attention Matrix (`C1 Phase 1 + Initial A/B Done; Stress Test Next`)
+## Track C — Untouched Corners of the `5 × 5` Self-Attention Matrix (`C1 Falsified & Closed; C2 Completed & Shipped 2026-12-01`)
 
 **Goal:** Apply the exact methodology proven in Sweep 1A (read-only per-head Step-0/mid-step sweeps + held-out
 rotation + matched random head-set controls + **one** targeted actuator only for the corner that beats random
 sets) to H3's high-leverage non-masking self-attention corners.
 
-### C1. Sweep 1B — Reference-Image Identity vs. Pose / Background Copy-Freeze (`Q_vid -> K_ref_img`) — *Phase 1 & Initial A/B Done (`2026-11-30`), Stress Showdown Next*
-- **Phase 1 Completed (`2026-11-30`, [`2026-11-30_sweep1b_static_t1_and_ref2va_head_atlas.md`](../../../bench/results/2026-11-30_sweep1b_static_t1_and_ref2va_head_atlas.md)):**
-  - Full-sequence softmax sweep across **all `50 × 56 = 2,800` heads** on Steps `0, 1, 2` over two opposite-aspect,
-    opposite-direction portrait refs (`r1` `old_man.jpg` `21:9` `L→R` vs. `r2` `woman_blonde.jpg` `3:4` `R→L`).
-  - **Strong architectural head invariance:** `diag_copy_cond` `r = 0.9561`, `ref_entropy_norm` `r = 0.9491`,
-    `diag_copy_w` `r = 0.9100`, `ref_mass_p95` `r = 0.8919`, `coord_corr_x_w` `r = 0.8816` across all `2,800` heads.
-  - **Clean, `0`-overlap Block-25 architectural boundary:**
-    - **`B00..B24` (`~78%` of background `ref_img` mass, `80` coordinate-copy heads, `0` identity heads, `fg/bg = 0.86–0.98×`):**
-      spatial coordinate-paste monsters (`B25 H35` `72.6%` Step-0 mass `cc=+0.87`, `B17 H29`, `B19 H37` `cc=+0.97`,
-      `B01 H19` `cc=+0.99`, `B07 H38` `diag=0.80`) + `t=0` first-frame freeze heads (`B07 H09` `2974×`, `B13 H16`
-      `1873×`, `B13 H12` `90–211×`, `B07 H54` `18×`).
-    - **`B25..B34` + `B45..B49` (`fg/bg = 1.14–1.37×`, `0` copy heads in `B30..B44`):** compact shift-invariant
-      subject-identity cluster (`B30 H43` `AUC = 0.780/0.833`, `6.3×–15×` fg/bg, `cen = 0.63/0.79`; `B30 H42`
-      `cen = 0.72/0.86`; `B28 H48`, `B25 H51`, `B29 H13`, `B26 H18`).
-- **Phase 2 Initial 5-Arm Causal A/B Completed (`2026-11-30`, `run_c1_ref_head_surgery_ab.py`, `r1_old_man_courtyard`, `90f`):**
-  - Prototype mask-free FlashAttention side-SDPA actuator (`attach_ref_head_surgery`, ~55 lines, no ComfyUI node yet)
-    runs at **`1.00×` speed** (`35.57 s` vs `35.82 s` baseline) on `a2_copy_heads_96`.
-  - Silencing top-96 `B00..B25` copy/freeze heads (`a2`) shifted background/layout **`1.88×` more than 96
-    matched-depth random heads** (`a3`, `26.50` vs `14.11` MAE) and **`4.8×` more than `ReleaseReferences(0.33)`**
-    (`a1`, `5.50` MAE), while preserving full old-man identity, cap, jacket, smooth stride, and audio.
-  - Even silencing **100% of `Q_vid -> K_ref_img` across all `1,400` heads in `B00..B24` on all 6 steps** (`a4`)
-    preserved full subject identity purely from `B25..B49` (+ Qwen3-VL) with zero flicker.
-- **Next (Tomorrow — Deciding Copy-Freeze Failure Stress Showdown, `~2.5 min` GPU, before exposing any ComfyUI node):**
-  1. Run the same 5-arm comparison (`baseline ep=1.0`, `ReleaseReferences(0.33)`, `copy_heads_96`, `random_ctrl_96`,
-     and `early_firewall_b00_24`) on **1–2 genuine copy-freeze failure prompts** where `baseline ep=1.0` actually
-     freezes `<Picture 1>`'s frontal pose / dark hallway / wardrobe (e.g., medium close-up of `old_man.jpg` in a bright
-     yellow raincoat or silver spacesuit turning in profile on a sunny beach, or a close-up pose/setting edit) and
-     `ReleaseReferences(0.33)` softens facial identity.
-  2. Optimize `a4_early_firewall_b00_24` from double-pass (`56.6 s`) to **single-pass `1.0×` speed** (skip `Sol` on
-     `B00..B24` video rows instead of running both) if `B00..B24` firewall beats or matches `copy_heads_96`.
-  3. **Promotion gate:** Only wrap as a ComfyUI option (e.g. a `mode` / `early_ref_firewall` parameter on
-     `MiniMaxH3ReleaseReferences` or a dedicated lightweight node, in an isolated worktree) if `a2` or `a4` visibly
-     breaks copy-freeze **while holding sharper face identity than `ReleaseReferences(0.33)`**.
+### C1. Sweep 1B — Reference-Image Identity vs. Pose / Background Copy-Freeze (`Q_vid -> K_ref_img`) — *Closed / Falsified (`2026-12-01`)*
+- **Phase 1 & Initial A/B (`2026-11-30`, [`2026-11-30_sweep1b_static_t1_and_ref2va_head_atlas.md`](../../../bench/results/2026-11-30_sweep1b_static_t1_and_ref2va_head_atlas.md)):**
+  Full-sequence softmax scan (`50 × 56` heads) revealed a 0-overlap Block-25 split (`B00..B24`: `~78%` bg ref mass,
+  `80` copy/freeze heads, `0` identity heads; `B25..B34` + `B45..B49`: shift-invariant identity cluster), and `1.00×`
+  mask-free FlashAttention surgery moved background `1.88×` more than random heads on `r1_old_man_courtyard`.
+- **Deciding 10-Clip Stress Showdown (`2026-12-01`, [`2026-12-01_c1_copy_freeze_falsification_and_c2_lipsync_firewall.md`](../../../bench/results/2026-12-01_c1_copy_freeze_falsification_and_c2_lipsync_firewall.md)) — FALSIFIED:**
+  - On proven `f0` copy-freeze benchmark `k3_kitchen`, even single-pass FlashAttention cutting **100% of all `1,400`
+    `B00..B24` heads across all `6` steps** (`a4`) remained **100% frozen at `f0`** (`DINOv3 ref_cos_f0 = 0.9800`,
+    `f0_mae = 9.26`, `a2_copy_heads_96 = 0.9825` vs. `a0 = 0.9807`).
+  - Shipped **`MiniMaxH3ReleaseReferences(0.33)`** (`a1`) was the **only** arm that broke `f0` copy-freeze
+    (`ref_cos_f0 = 0.9101`, `f0_mae = 23.61`), kept sharp faces on both `k3_kitchen` and `m2_oldman_pier`, and ran
+    `20%` faster (`26.80 s`).
+  - **Outcome:** Promotion gate failed honestly. Do **not** build a `ref_img` head-surgery ComfyUI node; keep
+    `MiniMaxH3ReleaseReferences(0.33)`.
 
-### C2. Sweep 1C — Selective Audio ↔ Video Sync vs. Ambience-Bleed Heads (`Q_aud <-> K_vid`)
-- **Why second:** `MiniMaxH3QueryRouter`'s Sight-to-Sound Firewall (`steering/hooks.py::_build_aud_attn_bias`,
-  `aud_to_vid_gain = 0.0`) currently blanks **all** `Q_aud -> K_vid` heads uniformly — blocking music/genre bleed
-  at the cost of also cutting visual foley/lip-sync cues.
-- **Read-only sweep:**
-  1. Measure **realized attention mass ratio** vs. nominal `aud_to_vid_gain` (adapting
-     `coderef/sauers/attention_introspection/attn_intro.py:213-215`) so firewall gain is calibrated.
-  2. Sweep `Q_aud -> K_vid` across `50 × 56` heads on `3` held-out clips (talking speaker + percussive action +
-     strong-atmosphere visual scene) to test whether **lip-sync / impact-foley heads** separate from
-     **ambient/genre-bleed heads**.
-- **Actuator gate:** If separable, add selective-head firewalling (keep lip-sync/foley heads open while zeroing
-  ambience-bleed heads) and test `+log(m)` boosts on lip-sync/beat-reaction heads.
+### C2. Sweep 1C — Selective Audio ↔ Video Sync vs. Ambience-Bleed Heads (`Q_aud -> K_vid`) — *Completed & Shipped (`2026-12-01`, `e36315aa`)*
+Full dated record & visual proof: [`2026-12-01_c1_copy_freeze_falsification_and_c2_lipsync_firewall.md`](../../../bench/results/2026-12-01_c1_copy_freeze_falsification_and_c2_lipsync_firewall.md).
+- **Phase 1 (Sweep 1C full-softmax `50 × 56 × 6` atlas across `3` `t2va` scenes):**
+  - Cross-scene architectural invariance `r = 0.951–0.983` across all `2,800` heads; `B00–B14` holds `51.95%` of
+    `Q_aud -> K_vid` mass as a temporally diffuse visual-ambience sponge; `B20–B24` holds stereo L/R panning
+    (`B21 H47` `lr = +0.877`); `B25–B39` concentrates into pinpoint spatial spotlights (`B28 H27` & `B36 H54`
+    mouth lock; `B18 H02` physical impacts/boots).
+  - Realized-gain calibration proved softmax saturation leaves **`63.9%`** of unmasked visual mass open at
+    `aud_to_vid_gain = 0.15` across the `455` heavy ambience-sponge heads (`vm > 0.30`).
+  - Strict cross-scene filter yielded **`10 / 2,800` Class-I lip-sync/foley heads** (`0.36%` of heads, `0.88%` of
+    mass): `((5, 13), (5, 29), (10, 7), (15, 29), (18, 2), (21, 53), (23, 50), (23, 54), (28, 27), (36, 54))`.
+- **Phase 2 & 3 (6-Arm Warehouse Causal A/B + 2-Scene Held-Out Verification):**
+  - Opening only `DEFAULT_LIP_SYNC_HEADS` on `Q_aud -> K_vid` while keeping `99.64%` of heads and `100%` of 1-hop
+    shadow text sealed at `-1e4` silenced blazing flames to **`-59.83 dBFS` (`+42.87 dB` SNR)** with exact
+    `1.075 s` mouth-open lip-sync (**`corr0 = +0.6417`**, `-25 ms` lag; `1.00×` speed) — decisively beating
+    uniform `a2v = 0.0` (`+0.0519`, `-275 ms`) and matched-depth `52` random heads (`+0.0581`, `-275 ms`).
+  - Held-out `biker_grandma` wrong-voice redub (`94.7 Hz` biker → `201.9 Hz` dry elderly grandmother) killed bar
+    slam (`-52.54 dBFS`, `+21.96 dB` SNR) at **`0 ms` lip-sync lag (`corr0 = +0.8106`)** vs. `+175 ms` desync under
+    uniform `0.0`; held-out `rain_dry` cut rain hiss **`22×–34×`** and cut timing lag `-800 ms -> -50 ms`.
+- **Shipped (`e36315aa`):** `MiniMaxH3QueryRouter(..., aud_to_vid_mode="preserve_lip_sync")` (`steering/hooks.py` +
+  `steering/query_router.py`, `14/14` CPU tests, live `/object_info` verified, `0.999989` GPU parity correlation).
 
 ### C3. Sweep 1D — Calibrated `±log(m)` Word/Clause Volume Knobs (`Q_vid -> K_txt`) & Longer-Horizon Corners
 - **Clause volume knobs (reading-side pre-softmax `w += log(m)`):** Test on `Q_vid -> K_txt` (using the `B46 H13`
@@ -194,9 +184,10 @@ sets) to H3's high-leverage non-masking self-attention corners.
 
 ## Execution Order & Status Tracker
 
-| Track | Scope | GPU Budget | Status (`2026-11-30`) |
+| Track | Scope | GPU Budget | Status (`2026-12-01`) |
 | :--- | :--- | :---: | :--- |
-| **Track A** | Live `contrast_phrase` + `head_preset` on `MiniMaxH3SelfMaskRouter`, canonical workflow (`h3_text_to_video_pika_self_mask_contrastive_edit_guider_api.json`), & `s2`/`s3`/`p3` GPU validation | ~5.5 min | **Completed (`78b0b0a5`, `71188ae4`, Section 19)** |
-| **Track B (slim) + C1** | 1 static `MiniMax-H3-Image` `t=1` probe (`~15–20 s`) + `90f` `ref2va` Sweep 1B (`Q_vid -> K_ref_img` identity vs. copy-freeze + `ref2va` self-mask check) | **~2.5–3 min** | **Next** (fast combined GPU pass) |
-| **Track C2** | Sweep 1C (`Q_aud <-> K_vid` realized firewall calibration + lip-sync vs. ambience-bleed heads) | ~3–4 min (`90f`) | Queued |
-| **Track C3** | Sweep 1D (`±log(m)` word volume knobs) + temporal memory + Qwen layer-50 bridge | TBD | Parked behind C1–C2 |
+| **Track A** | Live `contrast_phrase` + `head_preset` on `MiniMaxH3SelfMaskRouter`, canonical workflow (`h3_text_to_video_pika_self_mask_contrastive_edit_guider_api.json`), & `s2`/`s3`/`p3` GPU validation | ~5.5 min | **Completed & Shipped (`78b0b0a5`, `71188ae4`, Section 19)** |
+| **Track B** | Static `MiniMax-H3-Image` `t=1` probe + `90f` `ref2va` self-mask transfer check (Sweep 1B) | ~2.5 min | **Settled (`98b952b8`, `2026-11-30_sweep1b...md`)** |
+| **Track C1** | `Q_vid -> K_ref_img` `50 × 56` atlas + 5-arm A/B + 10-clip copy-freeze stress showdown (`k3_kitchen`, `m2_oldman_pier`) | ~8 min | **Closed / Falsified (`2026-12-01`; `ReleaseReferences(0.33)` wins — no node)** |
+| **Track C2** | Sweep 1C (`Q_aud -> K_vid` atlas + realized-gain curve + `10`-head `preserve_lip_sync` firewall across `3` frozen-video domains) | ~9 min | **Completed & Shipped (`e36315aa`, `aud_to_vid_mode="preserve_lip_sync"`)** |
+| **Track C3** | Sweep 1D (`±log(m)` word volume knobs) + temporal memory + Qwen layer-50 bridge | TBD | Next optional research track |

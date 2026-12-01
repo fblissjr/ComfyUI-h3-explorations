@@ -1,6 +1,6 @@
 # Self-Attention in H3: How the 5-Way Joint Attention Works, What Probing Showed, and What to Explore Next
 
-Last updated: 2026-11-30.
+Last updated: 2026-12-01.
 
 MiniMax H3 is not just a video model — it is a **5-way joint self-attention machine**. Inside every one of H3's
 **50 DiT blocks (`56` heads each)**, five kinds of tokens are packed into one sequence (`comfy/ldm/minimax/model.py::PackedLayout`)
@@ -94,7 +94,7 @@ The attention we read belongs to **H3's DiT**, never Qwen3-VL:
 | Mechanism | File | Corner of the `5 × 5` Matrix | What It Does |
 | :--- | :--- | :--- | :--- |
 | **Read-only sensor** (`MiniMaxH3SelfMaskRouter`) | [`steering/live_policy.py`](../../steering/live_policy.py) | `Q_vid -> K_txt`, `Q_vid -> K_aud` | Peeks at raw logits (`B35+40` or `B45 H43`) to synthesize a zero-SAM 4D mask |
-| **Camera vs. Mic + Firewall** (`MiniMaxH3QueryRouter`) | [`steering/query_router.py`](../../steering/query_router.py), [`steering/hooks.py`](../../steering/hooks.py) | `Q_vid` vs `Q_aud -> K_txt`, `Q_aud -> K_vid` | Routes video and stereo audio to separate prompts/ears/time slices; attenuates `Q_aud -> K_vid` via pre-softmax bias (`_build_aud_attn_bias`) |
+| **Camera vs. Mic + Selective Firewall** (`MiniMaxH3QueryRouter`) | [`steering/query_router.py`](../../steering/query_router.py), [`steering/hooks.py`](../../steering/hooks.py) | `Q_vid` vs `Q_aud -> K_txt`, `Q_aud -> K_vid` | Routes video and stereo audio to separate prompts/ears/time slices; attenuates `Q_aud -> K_vid` uniformly OR via **`aud_to_vid_mode="preserve_lip_sync"`** (keeps `10 / 2,800` kinematic mouth/impact sync heads open while sealing `99.64%` ambience + `100%` 1-hop text) |
 | **Split-World / Portal / Cuts** (`MiniMaxH3SpatialQueryRouter`) | [`steering/spatial_query_router.py`](../../steering/spatial_query_router.py) | `Q_vid_base` vs `Q_vid_region`, `Q_aud` (`binaural_split`, `follow_mask`) | Splits Base vs. Region video queries onto separate prompts on isolated blocks, merges on late blocks; supports 1-frame multi-shot cuts and visual-firewalled binaural ears |
 | **Melody vs. Timbre Ref Router** (`MiniMaxH3AudioRefRouter`) | [`audio_ref_router.py`](../../audio_ref_router.py) | `Q_aud -> K_cond_audio`, `Q_aud -> K_ref_audio` | Early blocks follow melody scaffold; late blocks firewall melody (`-1e4`) and **boost** `<Audio 1>` vocal timbre via `+log(2)` pre-softmax side-SDPA |
 
@@ -349,27 +349,45 @@ Because H3 runs `5`-way joint self-attention across all `50 × 56` heads, Sauers
 maps cleanly onto non-masking corners of H3's attention matrix (run one sweep at a time with held-out truth, and
 build **one** actuator in Phase 2 — whichever corner's heads beat random sets):
 
-1. **Reference-Image Identity vs. Pose / Copy-Freeze Head Surgery (`Q_vid -> K_ref_img`) — *Phase 1 + Initial 5-Arm A/B Done (`2026-11-30`), Copy-Freeze Stress Showdown Next*:**
+1. **Reference-Image Identity vs. Pose / Copy-Freeze Head Surgery (`Q_vid -> K_ref_img`) — *Closed / Falsified on Copy-Freeze Gate (`2026-12-01`, [`2026-12-01_c1_copy_freeze_falsification_and_c2_lipsync_firewall.md`](../../bench/results/2026-12-01_c1_copy_freeze_falsification_and_c2_lipsync_firewall.md))*:**
    - **Sweep 1B ([`2026-11-30_sweep1b_static_t1_and_ref2va_head_atlas.md`](../../bench/results/2026-11-30_sweep1b_static_t1_and_ref2va_head_atlas.md)):**
      Full-sequence softmax scan across all `50 × 56 = 2,800` heads on Steps `0, 1, 2` (`r1` `21:9` `L→R` vs `r2`
      `3:4` `R→L`) uncovered strong cross-clip head invariance (`diag_copy_cond` `r = 0.9561`, `ref_entropy_norm`
-     `r = 0.9491`) and a **0-overlap architectural split at Block 25**:
-     - **`B00..B24`:** `~78%` of background `ref_img` mass, `80` coordinate-copy heads (`B25 H35`, `B17 H29`,
-       `B19 H37`, `B01 H19` `cc=+0.99`, `B07 H38`) + `t=0` first-frame freeze heads (`B07 H09` `2974×`, `B13 H16`
-       `1873×`, `B13 H12`), and **`0` subject-identity heads**.
-     - **`B25..B34` + `B45..B49`:** compact shift-invariant subject-identity cluster (`B30 H43` `AUC = 0.780/0.833`
-       `6.3×–15×` fg/bg, `B30 H42` `cen = 0.72/0.86`, `B28 H48`, `B25 H51`, `B29 H13`).
-   - **Initial 5-arm `90f` causal A/B (`run_c1_ref_head_surgery_ab.py`):** Mask-free FlashAttention side-SDPA
-     silencing top-96 `B00..B25` copy/freeze heads runs at **`1.00×` speed** (`35.57 s` vs `35.82 s`), shifts
-     layout/background **`1.88×` more than 96 matched-depth random heads** (`26.50` vs `14.11` MAE), and even
-     firewalling **100% of `B00..B24`** preserves full old-man identity purely from `B25..B49`. Next: test on a
-     genuine close-up/medium-shot copy-freeze failure prompt before deciding whether to promote to a node.
-2. **Selective Audio ↔ Video Sync Heads & Realized-Gain Calibration (`Q_aud <-> K_vid`):**
-   - Calibrate our existing `QueryRouter` firewall (`aud_to_vid_gain`) by **realized attention mass ratio** (as in
-     `coderef/sauers/attention_introspection/attn_intro.py:213-215`), not only nominal gain.
-   - Sweep `Q_aud <-> K_vid` head-by-head to separate **lip-sync / foley-timing heads** from **visual-ambience /
-     genre-bleed heads** — unlocking a selective firewall (swap music/atmosphere without breaking lip-sync),
-     positive boosts (`+log(m)`) to tighten soft lip-sync or beat reactions, and L/R attention-driven stereo.
+     `r = 0.9491`) and a **0-overlap architectural split at Block 25** (`B00..B24`: `~78%` bg ref mass, `80`
+     coordinate-copy + `t=0` freeze heads, `0` identity heads; `B25..B34` + `B45..B49`: shift-invariant
+     subject-identity cluster `B30 H43/42`, `B28 H48`, `B25 H51`, `B29 H13`).
+   - **Deciding 10-clip Copy-Freeze Stress Showdown (`run_c1_copy_freeze_stress_showdown.py`, `2026-12-01`):**
+     Tested `a0..a4` on proven `f0` copy-freeze benchmark `k3_kitchen` (`t2i_30_photoreal_kitchen_three_cooks_seed11.png`)
+     and `m2_oldman_pier` (`old_man.jpg` → yellow slicker + white beanie). Even cutting **100% of all `1,400`
+     `B00..B24` heads on Steps `0..5`** (`a4`) left `k3_kitchen` **100% frozen at `f0`** (`DINOv3 ref_cos_f0 =
+     0.9800` vs. `0.9807` baseline; `a2_copy_heads_96 = 0.9825`). **Shipped `MiniMaxH3ReleaseReferences(0.33)`
+     (`a1`) was the ONLY arm that broke `f0` copy-freeze** (`0.9101`, `2.3×` freer `f0` MAE `23.61` vs `10.42`),
+     kept faces sharp on both scenes, and ran `20%` faster (`26.80 s`). **Verdict:** Late-step `B25..B49` re-imposes
+     `f0` freeze if `<Picture 1>` stays packed past Step 1; keep `MiniMaxH3ReleaseReferences(0.33)` and do **not**
+     ship a `ref_img` head-surgery ComfyUI node.
+2. **Selective Audio ↔ Video Sync Heads & Realized-Gain Calibration (`Q_aud -> K_vid`) — *Completed & Shipped (`2026-12-01`, `e36315aa`, [`2026-12-01_c1_copy_freeze_falsification_and_c2_lipsync_firewall.md`](../../bench/results/2026-12-01_c1_copy_freeze_falsification_and_c2_lipsync_firewall.md))*:**
+   ![Selective 10-Head Lip-Sync-Preserving Sight-to-Sound Firewall Proof](assets/h3_c2_lipsync_firewall_proof.jpg)
+   - **Sweep 1C full-softmax `50 × 56 × 6` atlas (`3` scenes, `r = 0.951–0.983` cross-scene invariance):**
+     - `B00–B14` acts as a massive visual-ambience sponge (`51.95%` of total `Q_aud -> K_vid` mass, `B05–B09`
+       mean `45.2%`, temporally diffuse); `B20–B24` holds stereo L/R panning (`B21 H47` `lr = +0.877`);
+       `B25–B39` concentrates into tight spatial spotlights (`sp_ent: 0.889 -> 0.488`, `top5: 0.304 -> 0.830`).
+     - **Realized-gain calibration:** Softmax saturation leaves **`63.9%`** of unmasked visual mass open at
+       `aud_to_vid_gain = 0.15` across the `455` heavy ambience-sponge heads (`vm > 0.30`, `25.0%` even at `g=0.01`),
+       explaining why hard `g=0.0` is required to mute strong visual priors.
+     - **Class-I lip-sync/foley heads (`DEFAULT_LIP_SYNC_HEADS`, exactly `10 / 2,800` heads = `0.36%` of heads,
+       `0.88%` of total mass):** `(5, 13), (5, 29), (10, 7), (15, 29), (18, 2), (21, 53), (23, 50), (23, 54),
+       (28, 27), (36, 54)` — with `B28 H27` / `B36 H54` locking strictly onto the speaker's moving lips and
+       `B18 H02` locking onto physical impacts/boots across all 3 scenes.
+   - **Causal 6-arm A/B + 2-scene held-out frozen-video verification + shipped-node parity (`1.00×` speed):**
+     - `warehouse_speech` dry redub: sealing `99.64%` of heads + `100%` of `1`-hop shadow text while opening only
+       `DEFAULT_LIP_SYNC_HEADS` dropped blazing pre-speech fire to **`-59.83 dBFS`** (`-45.2 dB` vs. stock `r0`,
+       **`+42.87 dB` SNR**) while preserving exact `1.075 s` mouth-open lip-sync (**`corr0 = +0.6417`**, `-25 ms`
+       lag) — vs. uniform `a2v = 0.0` (`+0.0519`, `-275 ms`) and matched-depth `52` random heads (`+0.0581`, `-275 ms`).
+     - Held-out `biker_grandma` (`94.7 Hz` biker → dry elderly grandmother `201.9 Hz`): killed bar-counter slam
+       (`-52.54 dBFS`, `+21.96 dB` SNR) at **`0 ms` lag (`corr0 = +0.8106`)** vs. `+175 ms` desync under uniform `0.0`.
+     - Held-out `rain_dry`: cut rain hiss **`22×–34×`** (`pre_hf2k = 0.0216`) and restored timing from `-800 ms` to `-50 ms`.
+     - Shipped as **`MiniMaxH3QueryRouter(..., aud_to_vid_mode="preserve_lip_sync")`** (`e36315aa`, `14/14` CPU
+       checks + `0.999989` live GPU parity correlation).
 3. **Calibrated `±log(m)` Word & Clause Volume Knobs + Temporal Ramps (`Q_vid -> K_txt`):**
    - Extend the additive pre-softmax bias pattern (`steering/hooks.py::_build_aud_attn_bias`) to specific prompt
      words/clauses — turning `"rain"`, `"16mm grain"`, or `"slow motion"` smoothly up or down on the **exact same
@@ -455,6 +473,13 @@ With the ComfyUI venv's python, from the repo root, after `set -a; . ./h3.env; s
 - `data/head_atlas_2026-11-27/run_c1_ref_head_surgery_ab.py --clips <folder> --input-dir "$H3_INPUT_DIR" --frames 90`:
   Track C1 Phase 2 initial 5-arm `90f` causal A/B (`baseline ep=1.0`, `ReleaseReferences(0.33)`, `copy_heads_96`,
   `random_ctrl_96`, `early_firewall_b00_24`).
+- `data/head_atlas_2026-11-27/run_c1_copy_freeze_stress_showdown.py`:
+  Track C1 deciding `10`-clip copy-freeze stress showdown (`k3_kitchen` + `m2_oldman_pier`, falsified head surgery
+  against `MiniMaxH3ReleaseReferences(0.33)`).
+- `data/head_atlas_2026-11-27/run_sweep1c_aud_to_vid_atlas.py`, `run_c2_selective_firewall_ab.py`,
+  `run_c2_heldout_sync10.py`, and `run_c2_shipped_node_parity.py`:
+  Track C2 Sweep 1C `50 × 56 × 6` full-softmax `Q_aud -> K_vid` atlas, `6`-arm frozen-video dry redub causal A/B,
+  `2`-domain held-out verification (`biker_grandma`, `rain_dry`), and shipped `MiniMaxH3QueryRouter` live parity.
 
 Each frees the card through `:8188` first and refuses when its queue is busy. The `analyze_*.py` files beside
 them turn the arrays into the record's tables on the CPU.

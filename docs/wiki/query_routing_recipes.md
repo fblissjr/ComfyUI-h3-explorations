@@ -15,7 +15,7 @@ For why it works and how the internals behave, see [**Cross-Modal Query Routing*
 | **Wrong-voice casting** (e.g., giant biker + squeaky voice) | `T2V` / Studio `Smart Twists` | **`gain = 0.0`**, `band = all` | Keep matching `<d>` lines in Prompt B; strip gruff/visual body cues |
 | **World-mute** loud visuals (e.g., quiet breath over fire) | `T2V` / Studio `Shell-Shock Mute` | **`gain = 0.0`**, `band = all` | Remove every fire/explosion/water word from Prompt B! |
 | **Dry speech underwater** (new generation) | `T2V` | **`gain = 0.0`**, `band = all` | Camera gets underwater prompt; Prompt B gets clean dry speech prompt |
-| **Dry audio re-dub on locked video pixels** | `AudioRefineMask` / Studio `Re-Dub` | **`gain = 0.0`**, wire `audio_conditioning` | Omit `FrozenVideoCache`; wire clean dry Prompt B to **both** Sampler & Router |
+| **Dry audio or wrong-voice re-dub on locked video pixels (preserve lip-sync!)** | `AudioRefineMask` / Studio `Re-Dub` | **`gain = 0.0`**, **`aud_to_vid_mode = preserve_lip_sync`**, wire `audio_conditioning` | Omit `FrozenVideoCache`; wire clean dry Prompt B into `audio_conditioning` (keeps `10` kinematic sync heads open while sealing `99.64%` ambience + 1-hop text) |
 | **Binaural L/R reality split** (headphones) | `T2V` | `channel = right`, **`band = late_30_49`** | Never use `band = all` on one ear alone (prevents double-voice echo) |
 | **Single-prompt soundscape leak guard** | `T2V` / `fl2va` | `section_split = soundscape_to_audio` | Keep all visible props inside `integrated_multimodal_description:` |
 
@@ -116,15 +116,15 @@ Lower **`aud_to_vid_gain = 0.0`** whenever what the camera sees would overpower 
 - **Prompt B (Mic):** Clean, dry close-mic dialogue prompt with **zero** underwater/water/bubble/submerged words anywhere.
 - **Measured payoff:** Restores crisp `-22.9 dBFS` close-mic speech (`+9.4 dB` clearer than `gain = 1.0`).
 
-### Recipe 7: Pixel-Locked Dry Audio Re-Dub (`MiniMaxH3AudioRefineMask` + Firewall)
-*Swap loud underwater noise or bad room tone for crisp dry speech while holding your exact source video pixels 100% locked.*
+### Recipe 7: Pixel-Locked Dry or Wrong-Voice Audio Re-Dub (`MiniMaxH3AudioRefineMask` + `preserve_lip_sync`)
+*Swap roaring fire, rainstorms, bar clatter, underwater hiss, or even speaker voice identity while holding your exact source video pixels 100% locked AND keeping razor-tight mouth/action lip-sync.*
 
 - **In H3 Studio 2.0:** Open any video take → **Re-Dub Audio** drawer → edit the prompt cleanly → check **`Isolate Visuals (a2v=0.0)`** → hit **Run Re-Dub**.
 - **In ComfyUI (see Setup B in diagram above):**
   1. Load your source clip (`24.0 fps`) into `MiniMaxH3AudioRefineMask(video_mask=0.0, audio_mask=1.0)` — **do not** use `MiniMaxH3FrozenVideoCache`.
-  2. Build **one clean dry prompt** (strip every visual noise trigger like water/fire) and wire it to **BOTH** the main Sampler conditioning **AND** `MiniMaxH3QueryRouter.audio_conditioning` (explicitly wiring `audio_conditioning` is required so the shadow text path closes the 1-hop text relay).
-  3. Set **`aud_to_vid_gain = 0.0`**.
-- **Measured payoff:** Holds exact source frames (`2.34` MAE), cuts frozen-video water hiss **`5.8×`**, increases voiced speech **`+39%`**, and runs `26 s` faster than un-isolated `AudioRefineMask`.
+  2. Build a clean dry Prompt B (strip every visual noise trigger like fire/rain/water/bar) and wire it into `MiniMaxH3QueryRouter.audio_conditioning` (explicitly wiring `audio_conditioning` closes the 1-hop text relay).
+  3. Set **`aud_to_vid_gain = 0.0`** and **`aud_to_vid_mode = "preserve_lip_sync"`** (`"uniform"` works for non-speech or silent-mouth ambient clips, but starts dialogue early on frozen-video talking shots).
+- **Measured payoff ([`2026-12-01` ledger](../../bench/results/2026-12-01_c1_copy_freeze_falsification_and_c2_lipsync_firewall.md)):** Holds exact source frames (`2.34–2.52` MAE) at **`1.00×` speed** while silencing blazing pre-speech flames to **`-59.83 dBFS` (`+42.87 dB` SNR, `corr0 = +0.642`, `-25 ms` lag)** vs. `-275 ms` desync under `uniform`, locking **`0 ms` lip-sync (`corr0 = +0.811`)** on a frozen biker-to-grandmother wrong-voice swap (`201.9 Hz`, `-52.54 dBFS` pre-speech), and cutting torrential rain hiss **`22×–34×`** while restoring timing from `-800 ms` to `-50 ms`.
 
 ---
 
@@ -149,6 +149,7 @@ If you only want to write **one** prompt and prevent `overall_soundscape:` from 
 | Symptom | Likely Cause | Fix |
 | :--- | :--- | :--- |
 | **`aud_to_vid_gain = 0.0` still sounds fiery or underwater** | Conflicting visual words left inside Prompt B, or `audio_conditioning` wasn't wired | Strip all fire/water/action words from Prompt B, and ensure Prompt B is explicitly connected to `MiniMaxH3QueryRouter.audio_conditioning` |
+| **Frozen-video re-dub with `a2v = 0.0` starts speaking too early / loses lip-sync** | `aud_to_vid_mode` was left on `"uniform"` (blocking all `56` heads when lips are frozen) | Switch **`aud_to_vid_mode = "preserve_lip_sync"`** to keep the `10` kinematic mouth/impact timing heads open while sealing `99.64%` of ambience heads and `100%` of 1-hop text |
 | **Frozen-video re-dub ignores `a2v = 0.0`** | `MiniMaxH3FrozenVideoCache` bypassed `MiniMaxH3QueryRouter` | Omit `MiniMaxH3FrozenVideoCache` and use uncached `MiniMaxH3AudioRefineMask` (or use Studio's `Isolate Visuals` toggle) |
 | **Binaural `Left`/`Right` sounds echoed or double-spoken** | `audio_block_band` was left on `"all"` | Switch `audio_block_band` to **`"late_30_49"`** so `blocks 0..29` stay phase-locked |
 | **Sub-clip `audio_time_start` repeats a spoken phrase** | Cut timestamp landed mid-sentence | Set `audio_time_start` only on silence gaps or instrumental beats, or keep `0.0 -> 1.0` |

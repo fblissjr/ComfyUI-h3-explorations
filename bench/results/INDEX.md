@@ -12,6 +12,12 @@ line, not that it reached none. The `.json` and `.jsonl` files beside
 the records are their data and are counted, not listed. Nothing here
 replaces `docs/wiki/ops/evidence.md`, which says what the records established.
 
+## 2026-12
+
+| date | lane | record | verdict |
+|---|---|---|---|
+| 2026-12-01 | c1 | [Track C1 Copy-Freeze Stress Falsification & Track C2 `10`-Head Lip-Sync-Preserving Sight-to-Sound Firewall (`2026-12-01`)](2026-12-01_c1_copy_freeze_falsification_and_c2_lipsync_firewall.md) | verified |
+
 ## 2026-11
 
 | date | lane | record | verdict |
