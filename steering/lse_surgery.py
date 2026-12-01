@@ -788,6 +788,24 @@ def attach_vid_to_aud_artic_surgery(
     return m
 
 
+def _infer_video_thw(layout: Any, vi_seg: tuple[int, int]) -> tuple[int, int, int] | None:
+    """Resolve `(vt, vh_grid, vw_grid)` from `layout.video_thw` or core's `PackedLayout.signature`."""
+    explicit = getattr(layout, "video_thw", None)
+    if explicit is not None and len(explicit) == 3:
+        return (int(explicit[0]), int(explicit[1]), int(explicit[2]))
+    n_vi = int(vi_seg[1]) - int(vi_seg[0])
+    sig = getattr(layout, "signature", None)
+    if sig is not None and len(sig) >= 4:
+        vt = int(sig[1])
+        if vt > 0 and n_vi % vt == 0:
+            lh, lw = int(sig[2]), int(sig[3])
+            vh_g, vw_g = lh // 2, lw // 2
+            if vh_g * vw_g * vt == n_vi:
+                return (vt, vh_g, vw_g)
+            return (vt, 1, n_vi // vt)
+    return None
+
+
 def attach_clause_volume_knob(
     model: Any,
     *,
@@ -852,7 +870,7 @@ def attach_clause_volume_knob(
                 tx_seg=tx_seg,
                 au_seg=au_seg,
                 vi_seg=vi_seg,
-                video_thw=getattr(layout, "video_thw", None),
+                video_thw=_infer_video_thw(layout, vi_seg),
                 clause_rel_indices=rel_idx,
                 prompt_token_len=prompt_token_len,
                 vid_gain=float(vid_gain),

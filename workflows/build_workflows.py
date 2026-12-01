@@ -1846,6 +1846,8 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
               query_router: dict | None = None,
               spatial_query_router: dict | None = None,
               self_mask_router: dict | None = None,
+              clause_volume: dict | None = None,
+              articulation_router: dict | None = None,
               # Steer with an edited copy of the prompt (`edit_guidance.py`): a dict of
               # `edits` (the lines `MiniMaxH3PromptEdit` takes), `scale` and `first_step`.
               # Adds the edit node (130), a second prompt on the same encoder, references
@@ -2596,6 +2598,36 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
 
     if self_mask_router is not None:
         model_src = _wire_self_mask_router(g, model_src, prompt, self_mask_router)
+
+    if clause_volume is not None:
+        g["151"] = {
+            "class_type": "MiniMaxH3ClauseVolume",
+            "inputs": {
+                "model": model_src,
+                "clip": ["2", 0],
+                "prompt": g["5"]["inputs"]["prompt"],
+                "target_phrases": str(clause_volume.get("target_phrases", "")),
+                "video_gain": float(clause_volume.get("video_gain", 1.0)),
+                "audio_gain": float(clause_volume.get("audio_gain", 1.0)),
+                "enable_temporal_ramp": bool(clause_volume.get("enable_temporal_ramp", False)),
+                "ramp_end_gain": float(clause_volume.get("ramp_end_gain", 16.0)),
+                "backend": str(clause_volume.get("backend", "auto")),
+            },
+        }
+        model_src = ["151", 0]
+
+    if articulation_router is not None:
+        g["152"] = {
+            "class_type": "MiniMaxH3ArticulationRouter",
+            "inputs": {
+                "model": model_src,
+                "mode": str(articulation_router.get("mode", "boost_articulation")),
+                "articulation_gain": float(articulation_router.get("articulation_gain", 2.5)),
+                "seal_txt_to_aud": bool(articulation_router.get("seal_txt_to_aud", True)),
+                "backend": str(articulation_router.get("backend", "auto")),
+            },
+        }
+        model_src = ["152", 0]
 
     if cache is not None:
         # Step caching, after the attention nodes: the cache is a
@@ -6755,6 +6787,48 @@ def main():
               ),
               out_prefix="Video/h3_t2v_pika_audio_freeze_spatial_portal"),
          "smooth circular L->R Reality Portal over a frozen audio track (`MiniMaxH3FreezeAudio` + lossless mux + `MiniMaxH3SpatialDirector(portal_path)`) via `MiniMaxH3EditGuider(streams='video_only', first_step=1, last_step=3, scale=1.65)` on Pika H3 Flex 6-step LCM"),
+        ("h3_text_to_video_pika_clause_volume.json", "t2v-pika-clause-volume", "t2v",
+         (
+             "integrated_multimodal_description: [Shot 1] Static wide-medium shot at dusk down a narrow historic "
+             "Kyoto alley lined with wooden lanterns, warm paper shoji windows, and a glowing red neon sign on the "
+             "left wall. A woman in a tan trench coat stands calmly near the center looking down the alley while "
+             "heavy pouring rain falls hard and splashes across the cobblestones.\n\n"
+             "overall_soundscape: Quiet evening city ambiance with heavy pouring rain splashing steadily on stone.\n\n"
+             "non_diegetic_music: N/A"
+         ),
+         dict(width=1344, height=768, length=141,
+              lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
+              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              manual_sigmas=PIKA_MANUAL_SIGMAS,
+              clause_volume=dict(
+                  target_phrases=(
+                      "heavy pouring rain falls hard and splashes\n"
+                      "with heavy pouring rain splashing steadily on stone"
+                  ),
+                  video_gain=4.0,
+                  audio_gain=4.0,
+                  enable_temporal_ramp=False,
+                  ramp_end_gain=16.0,
+                  backend="auto",
+              ),
+              out_prefix="Video/h3_t2v_pika_clause_volume"),
+         "1x zero-rewrite continuous clause volume knob (`MiniMaxH3ClauseVolume`, 0x exact deletion -> 16x monsoon boost, independent video_gain/audio_gain, optional single-pass temporal ramp via positive-convex rotated SageAttention LSE) on Pika H3 Flex 6-step LCM"),
+        ("h3_text_to_video_pika_audio_freeze_articulation.json", "t2v-pika-audio-freeze-articulation", "t2v",
+         MV_VIOLIN_FREEZE_BASE_PROMPT,
+         dict(width=1344, height=768, length=141,
+              lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
+              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              manual_sigmas=PIKA_MANUAL_SIGMAS,
+              freeze_audio=True,
+              freeze_track="h3_trio_groove_20261123.wav",
+              articulation_router=dict(
+                  mode="boost_articulation",
+                  articulation_gain=2.5,
+                  seal_txt_to_aud=True,
+                  backend="auto",
+              ),
+              out_prefix="Video/h3_t2v_pika_audio_freeze_articulation"),
+         "1x frozen-audio articulation router (`MiniMaxH3FreezeAudio` + lossless mux + `MiniMaxH3ArticulationRouter(ARTIC_9, 9/2,800 heads)`: Sol-native `boost_articulation` / `mute_articulation` or `preserve_articulation` background-bleed seal) on Pika H3 Flex 6-step LCM"),
         ("h3_text_to_video_pika_self_mask_speaker_edit_guider.json", "t2v-pika-self-mask-speaker-edit-guider", "t2v",
          SPATIAL_BINAURAL_STAIRWELL_PROMPT,
          dict(width=1344, height=768, length=141,

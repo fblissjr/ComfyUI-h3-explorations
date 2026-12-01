@@ -517,6 +517,12 @@ def test_locate_clause_token_span_and_node_contracts() -> None:
     )
     assert q_ref.taken and torch.equal(o_ref, torch.full_like(q_sp, 55.0))
 
+    # Verify `_infer_video_thw` resolves core `PackedLayout.signature = (text, vt, lh, lw, aud_t)`
+    from steering.lse_surgery import _infer_video_thw
+
+    assert _infer_video_thw(SimpleNamespace(signature=(111, 27, 48, 84, 150)), (411, 411 + 27 * 24 * 42)) == (27, 24, 42)
+    assert _infer_video_thw(SimpleNamespace(video_thw=(5, 2, 2)), (0, 20)) == (5, 2, 2)
+
 
 def main() -> int:
     tests = [
