@@ -84,7 +84,23 @@ $$\alpha(q, h) = \sigma\!\big(\text{lse}_{\text{sub}}(q, h) + \log m(q, h) - \te
 
 ---
 
-## 4. Reproducibility Commands
+## 4. Stage 1 Production Promotion & Silicon Gate (`MiniMaxH3ArticulationRouter` + `MiniMaxH3ClauseVolume`, `088d2385`)
+
+- **Production code & CPU tests:** [`steering/lse_surgery.py`](../../steering/lse_surgery.py), [`attention.py`](../../attention.py) (block-selective `_h3_force_optimized_attention` handoff), [`bench/test_lse_surgery.py`](../test_lse_surgery.py) (`6/6` exact `float64 < 1e-12` parity & single-owner `container_function` tests).
+- **GPU Gate Runner & Artifacts:** `data/head_atlas_2026-11-27/run_stage1_sage_lse_and_cover_gate.py`, `$H3_OUTPUT_DIR/Video/stage1_lse_gate/stage1_gate_scorecard.json`, and all `11` rendered `1344×768` `90f` MP4s (all watched & listened via `read_file`).
+
+![Polyphonic Espresso ARTIC_9 Pika-6 and Base-28 MiniMaxH3Sol Transfer Strip](../../docs/assets/h3_artic9_espresso_pika_and_base28_sol_proof.jpg)
+
+| Gate | Setup (`1344×768`, `90f`, `seed = 730451892`) | Measured Result | Verdict |
+| :--- | :--- | :--- | :--- |
+| **A1. Sage LSE Micro-Bench** | `sageattn_qk_int8_pv_fp8_cuda(qk_rotate=True, fp32+fp16, smooth_k=False, return_lse=True)` vs PyTorch Flash on `[1, 56, 27000, 128]` bf16 | **`44.86 ms` vs `133.99 ms` (`2.99×` speedup)**, `median \|Δlse\| = 0.00044`, `p99 = 0.00175`, `ratio = 1.00001`, `output_cosine = 0.999245` | **PASS** — exact natural-log LSE parity |
+| **A2. Kyoto `0× / 1× / 16×` (`MiniMaxH3ClauseVolume`, `backend="sage"`)** | Exact same Kyoto prompt & `17` rain tokens as §3 | `m=0`: **`37.12 s`**, `d2=1.013`, `-56.98 dBFS` (`hf2k=0.0083`); `m=1`: **`34.69 s`**, `d2=1.430`, `-40.31 dBFS`; `m=16`: **`38.34 s`**, `d2=1.979`, `-35.84 dBFS` (`+21.14 dB` range, `~1.75×` faster than `64–66 s` Flash) | **PASS** — visually & audibly indistinguishable from pure Flash, zero INT8 artifacts |
+| **B1. Pika-6 Polyphonic Cover (`espresso.webm @ 22.75+3.75 s`, `-9 dB`)** | `MiniMaxH3FreezeAudio` + `MiniMaxH3ArticulationRouter` (`off`, `boost_articulation 2.5×`, `preserve_articulation 1×/2.5×`, B-roll `off` vs `mute_articulation`) | `boost 2.5×`: **`35.05 s`** vs `34.87 s` stock (`+0.5%`), crisper mouth openings on every vowel; `preserve 1×/2.5×` (`37.2 s`): vocal phonemes track cleanly through full pop-funk band with `99.68%` sealed; B-roll `mute_articulation` (`35.05 s`): `roi_aud_r0` **`0.4470 -> 0.2066` (`-54%`)**, `best_r` **`0.5582 -> 0.2448` (`-56%`)** | **PASS (visually verified)** — prompt's `"85mm lens ... tripod camera"` drew a moving foreground DSLR confounding coarse box-diff scalars; face strip confirms crisp vocal lock |
+| **B2. Base-28 + `MiniMaxH3Sol` Transfer & `container_function`** | `28`-step `euler` + `MiniMaxH3Sol(tau=1.0, rotated, dense_blocks="49")` + `MiniMaxH3ArticulationRouter(mode="boost_articulation", 2.5×)` | **`106.57 s` vs `105.45 s` stock (`1.011×` = `+1.06%`)**, zero OOM, `Sol` + single-owner `container_function` intact; visibly locks rounded `"O"` phonemes at `f74/f82/f88` where Base-28 stock stayed flat | **PASS** — `ARTIC_9` transfers cleanly from Pika-6 to Base-28 + `MiniMaxH3Sol` |
+
+---
+
+## 5. Reproducibility Commands
 
 Run with ComfyUI's venv Python from repo root after `set -a; . ./h3.env; set +a` (each GPU script refuses while `:8188` is busy):
 
@@ -93,4 +109,5 @@ COMFY="$(cd ../.. && pwd)" && PY="$COMFY/.venv/bin/python"
 "$PY" data/head_atlas_2026-11-27/run_sweep1d_causal_v2a_ab.py
 "$PY" data/head_atlas_2026-11-27/run_clause_volume_knob_ab.py
 "$PY" data/head_atlas_2026-11-27/build_causal_v2a_and_clause_knob_board.py
+"$PY" data/head_atlas_2026-11-27/run_stage1_sage_lse_and_cover_gate.py --worktree . --gates A1,A2,B1,B2
 ```

@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 560" width="1160" height="560" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+    </marker>
+    <marker id="arr-violet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#6d28d9"/>
+    </marker>
+    <marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+    </marker>
+    <filter id="shadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1160" height="560" rx="14" fill="#f8fafc"/>
+  <rect x="1" y="1" width="1158" height="558" rx="13" fill="none" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="36" y="42" font-size="22" font-weight="700" fill="#0f172a">MiniMax H3 Bidirectional Audio–Video Attention Circuits</text>
+  <text x="36" y="66" font-size="13.5" fill="#475569">Asymmetric sparse head sets across 50 DiT blocks × 56 heads (2,800 heads total) — only 1 head (B23 H50) is shared (r = +0.031)</text>
+
+  <!-- Left Card: Sight -> Sound -->
+  <g filter="url(#shadow)">
+    <rect x="36" y="92" width="444" height="316" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+  </g>
+  <rect x="36" y="92" width="444" height="44" rx="12" fill="#f0fdfa"/>
+  <rect x="36" y="124" width="444" height="12" fill="#f0fdfa"/>
+  <line x1="36" y1="136" x2="480" y2="136" stroke="#ccfbf1" stroke-width="1.5"/>
+  <text x="56" y="119" font-size="15.5" font-weight="700" fill="#0f766e">Sight → Sound  (Q_aud → K_vid)</text>
+  <rect x="352" y="102" width="112" height="24" rx="12" fill="#0f766e"/>
+  <text x="408" y="118" font-size="11.5" font-weight="700" fill="#ffffff" text-anchor="middle">10 / 2,800 (0.36%)</text>
+
+  <text x="56" y="162" font-size="13" font-weight="700" fill="#1e293b">DEFAULT_LIP_SYNC_HEADS — Front-Loaded (B00–B14)</text>
+  <text x="56" y="182" font-size="12" fill="#475569">Audio queries inspect visual lip motion early to lock speech timing.</text>
+
+  <!-- Depth bar Sight -> Sound -->
+  <text x="56" y="208" font-size="11" font-weight="600" fill="#64748b">DEPTH PROFILE (B00 → B49)</text>
+  <rect x="56" y="216" width="404" height="18" rx="5" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+  <rect x="56" y="216" width="128" height="18" rx="5" fill="#0d9488" opacity="0.88"/>
+  <rect x="236" y="216" width="16" height="18" rx="3" fill="#d97706"/>
+  <text x="120" y="229" font-size="10.5" font-weight="700" fill="#ffffff" text-anchor="middle">B00–B14 Peak</text>
+  <text x="244" y="248" font-size="10" font-weight="700" fill="#b45309" text-anchor="middle">B23</text>
+  <text x="64" y="248" font-size="10" fill="#64748b">B00</text>
+  <text x="452" y="248" font-size="10" fill="#64748b" text-anchor="end">B49</text>
+
+  <!-- Causal result box Left -->
+  <rect x="56" y="262" width="404" height="72" rx="8" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="70" y="282" font-size="12" font-weight="700" fill="#0f172a">Causal Sight-to-Sound Firewall (Frozen-Video Redub)</text>
+  <text x="70" y="301" font-size="11.8" fill="#334155">• Seals 99.64% of Q_aud → K_vid + 100% 1-hop text relay</text>
+  <text x="70" y="320" font-size="11.8" fill="#334155">• Cuts visual fire/ambience bleed -45.2 dB; lip-sync -25 ms</text>
+
+  <!-- Shipped Node Pill Left -->
+  <rect x="56" y="348" width="404" height="44" rx="8" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.2"/>
+  <text x="70" y="366" font-size="11.5" font-weight="700" fill="#065f46">SHIPPED NODE (1.0× NFE)</text>
+  <text x="70" y="383" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#0f172a">MiniMaxH3QueryRouter (preserve_lip_sync)</text>
+
+  <!-- Center Bridge: B23 H50 -->
+  <line x1="480" y1="226" x2="520" y2="226" stroke="#0f766e" stroke-width="2.5" marker-end="url(#arr-teal)"/>
+  <line x1="680" y1="226" x2="640" y2="226" stroke="#6d28d9" stroke-width="2.5" marker-end="url(#arr-violet)"/>
+  <g filter="url(#shadow)">
+    <rect x="524" y="168" width="112" height="118" rx="14" fill="#fffbeb" stroke="#d97706" stroke-width="2.2"/>
+  </g>
+  <text x="580" y="196" font-size="11" font-weight="700" fill="#b45309" text-anchor="middle">SOLE SHARED</text>
+  <text x="580" y="212" font-size="11" font-weight="700" fill="#b45309" text-anchor="middle">BRIDGE HEAD</text>
+  <text x="580" y="242" font-size="20" font-weight="800" fill="#92400e" text-anchor="middle">B23 H50</text>
+  <text x="580" y="263" font-size="11" fill="#78350f" text-anchor="middle">1 / 2,800 heads</text>
+  <text x="580" y="278" font-size="10.5" fill="#92400e" text-anchor="middle">r = +0.031 overall</text>
+
+  <!-- Right Card: Sound -> Sight -->
+  <g filter="url(#shadow)">
+    <rect x="680" y="92" width="444" height="316" rx="12" fill="#ffffff" stroke="#6d28d9" stroke-width="2"/>
+  </g>
+  <rect x="680" y="92" width="444" height="44" rx="12" fill="#f5f3ff"/>
+  <rect x="680" y="124" width="444" height="12" fill="#f5f3ff"/>
+  <line x1="680" y1="136" x2="1124" y2="136" stroke="#ddd6fe" stroke-width="1.5"/>
+  <text x="700" y="119" font-size="15.5" font-weight="700" fill="#6d28d9">Sound → Sight  (Q_vid → K_aud)</text>
+  <rect x="996" y="102" width="112" height="24" rx="12" fill="#6d28d9"/>
+  <text x="1052" y="118" font-size="11.5" font-weight="700" fill="#ffffff" text-anchor="middle">9 / 2,800 (0.32%)</text>
+
+  <text x="700" y="162" font-size="13" font-weight="700" fill="#1e293b">ARTIC_9 — Mid-Stack Interior (B22, B23, B31–32, B34, B40–41)</text>
+  <text x="700" y="182" font-size="12" fill="#475569">Video queries track phoneme lips &amp; drum strikes; separate from broadcasters.</text>
+
+  <!-- Depth bar Sound -> Sight -->
+  <text x="700" y="208" font-size="11" font-weight="600" fill="#64748b">DEPTH PROFILE (B00 → B49) — ARTIC_9 vs. Global Broadcasters</text>
+  <rect x="700" y="216" width="404" height="18" rx="5" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+  <rect x="875" y="216" width="14" height="18" rx="2" fill="#d97706"/>
+  <rect x="910" y="216" width="38" height="18" rx="3" fill="#94a3b8" opacity="0.55"/>
+  <rect x="950" y="216" width="96" height="18" rx="4" fill="#7c3aed" opacity="0.88"/>
+  <text x="882" y="248" font-size="10" font-weight="700" fill="#b45309" text-anchor="middle">B22–23</text>
+  <text x="929" y="248" font-size="9.5" fill="#64748b" text-anchor="middle">B27–28*</text>
+  <text x="998" y="229" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">B31–B41</text>
+  <text x="708" y="248" font-size="10" fill="#64748b">B00</text>
+  <text x="1096" y="248" font-size="10" fill="#64748b" text-anchor="end">B49</text>
+
+  <!-- Causal result box Right -->
+  <rect x="700" y="262" width="404" height="72" rx="8" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="714" y="282" font-size="12" font-weight="700" fill="#0f172a">Double Dissociation + Polyphonic Cover Transfer</text>
+  <text x="714" y="301" font-size="11.8" fill="#334155">• Boost/keep locks vocal phonemes &amp; drums; mute stops B-roll lip-flap</text>
+  <text x="714" y="320" font-size="11.8" fill="#334155">• Base-28 + MiniMaxH3Sol boost_articulation: +1.06% wall time</text>
+
+  <!-- Shipped Node Pill Right -->
+  <rect x="700" y="348" width="404" height="44" rx="8" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.2"/>
+  <text x="714" y="366" font-size="11.5" font-weight="700" fill="#5b21b6">SHIPPED NODE (Sol-native boost/mute · Sage LSE preserve)</text>
+  <text x="714" y="383" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#0f172a">MiniMaxH3ArticulationRouter (ARTIC_9)</text>
+
+  <!-- Bottom Shared Engine Bar -->
+  <g filter="url(#shadow)">
+    <rect x="36" y="428" width="1088" height="106" rx="12" fill="#ffffff" stroke="#334155" stroke-width="1.6"/>
+  </g>
+  <rect x="36" y="428" width="1088" height="34" rx="12" fill="#f1f5f9"/>
+  <rect x="36" y="450" width="1088" height="12" fill="#f1f5f9"/>
+  <line x1="36" y1="462" x2="1124" y2="462" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="56" y="450" font-size="13.5" font-weight="700" fill="#0f172a">Shared Positive-Convex LSE Engine  —  steering/lse_surgery.py  (Zero O(N²) Mask · Zero m=0 Cancellation)</text>
+
+  <!-- Formula & Companion Node -->
+  <text x="56" y="486" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#0f172a">α = sigmoid(lse_sub + log(m) - lse_other)   →   O = (1 - α)·O_other + α·O_sub</text>
+  <text x="56" y="507" font-size="11.8" fill="#475569">• Fast path: SageAttention-ada rotated FP8++ return_lse=True (2.99× vs Flash, 0.00044 median LSE err) + exact BF16 Flash on tiny K_sub</text>
+  <text x="56" y="525" font-size="11.8" fill="#475569">• Also powers shipped MiniMaxH3ClauseVolume (0×→16× zero-rewrite clause knob, video-only delete, temporal ramp; 34.7–38.3 s Kyoto)</text>
+
+  <!-- Footnote -->
+  <text x="1124" y="551" font-size="10.5" fill="#64748b" text-anchor="end">*B27 H01 &amp; B28 H33 are global audio-to-video broadcasters (whole-frame ambience/flicker), excluded from ARTIC_9.</text>
+</svg>

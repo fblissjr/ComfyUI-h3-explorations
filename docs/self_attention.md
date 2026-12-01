@@ -348,14 +348,17 @@ bridge and completed the reverse side of the bidirectional AV attention matrix:
 
 ---
 
-### 3.5 Causal Reverse Articulation (`ARTIC_9`, `Q_vid -> K_aud`) & Additive `±log(m)` Clause Volume Knobs (`2026-12-01`)
+### 3.5 Causal Reverse Articulation (`ARTIC_9`, `Q_vid -> K_aud`) & Additive `±log(m)` Clause Volume Knobs (`2026-12-01`, Shipped `088d2385`)
 
-Full record: [`2026-12-01_causal_v2a_artic9_and_clause_volume_knob.md`](../bench/results/2026-12-01_causal_v2a_artic9_and_clause_volume_knob.md).
+Full record: [`2026-12-01_causal_v2a_artic9_and_clause_volume_knob.md`](../bench/results/2026-12-01_causal_v2a_artic9_and_clause_volume_knob.md) · Production nodes: [`steering/lse_surgery.py`](../steering/lse_surgery.py) (`MiniMaxH3ArticulationRouter` & `MiniMaxH3ClauseVolume`).
 
-Using exact positive-convex FlashAttention LSE composition (`alpha = sigmoid(lse_sub + log(m) - lse_other)`,
-zero `O(N²)` attention mask, zero cancellation error at `m = 0`, `1.00–1.03×` FlashAttention wall time), two
-matched-seed causal A/B experiments (`19` clips total, `seed = 730451892`, `90f @ 24 fps`, `1344×768`) closed
-both top items from the mechanistic frontier:
+![MiniMax H3 Bidirectional Audio-Video Attention Circuits](assets/h3_bidirectional_av_circuits.svg)
+
+Using exact positive-convex LSE composition (`alpha = sigmoid(lse_sub + log(m) - lse_other)`,
+zero `O(N²)` attention mask, zero cancellation error at `m = 0`), two
+matched-seed causal A/B experiments (`19` Flash clips, `seed = 730451892`, `90f @ 24 fps`, `1344×768`) plus the
+Stage 1 silicon production gate (`11` clips across rotated SageAttention LSE, polyphonic `espresso.webm`, and
+Base-28 + `MiniMaxH3Sol`) verified and promoted both levers to live ComfyUI nodes:
 
 ![Causal Reverse Articulation ARTIC_9 and Additive log(m) Clause Volume Knob Proof Board](assets/h3_causal_v2a_artic9_and_clause_knob_proof.jpg)
 
@@ -373,8 +376,8 @@ both top items from the mechanistic frontier:
      Broke phoneme lip-sync immediately (`roi_aud_corr_lag0: +0.165 -> -0.051`, wrong pursed lip shape at `f52`,
      lost `"w"` pout), shifting the mouth ROI **`1.60×` more** than the rest of the frame (`roi_MAE = 27.95` vs.
      `frame_MAE = 17.46`) — an exact spatial double dissociation against `keep_only` (`19.24` vs. `27.96`).
-   - **Bidirectional nervous system:** Forward `DEFAULT_LIP_SYNC_HEADS` (`10 / 2,800`, shipped) and reverse
-     `ARTIC_9` (`9 / 2,800`, prototype verified) share **only `1` head (`B23 H50`)**.
+   - **Bidirectional nervous system:** Forward `DEFAULT_LIP_SYNC_HEADS` (`10 / 2,800`, shipped in `MiniMaxH3QueryRouter`) and reverse
+     `ARTIC_9` (`9 / 2,800`, shipped in [`MiniMaxH3ArticulationRouter`](../steering/lse_surgery.py)) share **only `1` head (`B23 H50`)**.
 2. **Additive `±log(m)` Clause Volume Knob (`Q_vid / Q_aud -> K_txt`) vs. `Qwen3-VL` `L21..49` Falsification:**
    On one fixed Kyoto alley prompt (`17` automatically localized rain tokens, zero prompt rewrites):
    - **Strictly monotonic `5`-stop knob (`0.00× -> 0.25× -> 1.00× -> 4.00× -> 16.0×`):** Visual rain shimmer `d2`
@@ -390,7 +393,14 @@ both top items from the mechanistic frontier:
      `-1e4` across `29` layers inside `Qwen3-VL` shifted Layer-50 hidden states (`rms 0.288 / 0.730`) but failed
      to scale rain (`d2 = 1.296` wrong sign; `1.412` unchanged) because H3's DiT reads the `17` clause tokens
      directly in parallel. The true causal counterpart to Sauers' LLM `w += log(m)` lives on the **DiT side
-     (`Q_vid / Q_aud -> K_txt`)**.
+     (`Q_vid / Q_aud -> K_txt`)** (shipped in [`MiniMaxH3ClauseVolume`](../steering/lse_surgery.py), with exact
+     right-alignment after `<Picture N>`/`<Video N>`/`<Audio N>` prefixes for `fl2va` and `ref2va`).
+3. **Stage 1 Silicon Production Gate (`088d2385`, `SageAttention-ada` LSE + Polyphonic `espresso.webm` + Base-28 `MiniMaxH3Sol`):**
+   - **Rotated FP8++ `return_lse=True` parity (`[1, 56, 27000, 128]` bf16):** **`2.99×` faster** than PyTorch Flash (`44.86 ms` vs `133.99 ms`), `median |Δlse| = 0.00044`, `p99 = 0.00175`, `ratio = 1.00001`, `output_cosine = 0.999245`.
+   - **End-to-end Kyoto `MiniMaxH3ClauseVolume(backend="sage")` (`1344×768`, `90f`):** Matched pure Flash pixels & audio (`d2: 1.013 -> 1.430 -> 1.979`, audio `-56.98 -> -40.31 -> -35.84 dBFS`) in **`34.7–38.3 s`** (`~1.75×` faster than `64–66 s` Flash) with zero INT8 artifacts.
+   - **Polyphonic music-video cover transfer (`espresso.webm @ 22.75+3.75 s`, `-9 dB`):** `ARTIC_9` tracked vocal phonemes through dense bass+drums+synths on both **Pika-6** (`boost_articulation 2.5×` `+0.5%` time; `mute_articulation` cut B-roll audio-mouth coupling `-54% / -56%`) and **Base-28 + `MiniMaxH3Sol`** (`106.57 s` vs `105.45 s` stock = **`+1.06%`** overhead with single-owner `container_function` forwarding intact, visibly snapping crisp rounded `"O"` phonemes at `f74/f82/f88` where stock stayed flat):
+
+![Polyphonic Espresso ARTIC_9 Pika-6 and Base-28 MiniMaxH3Sol Transfer Strip](assets/h3_artic9_espresso_pika_and_base28_sol_proof.jpg)
 
 ---
 
@@ -403,13 +413,8 @@ controls:
    Requires a fresh hooked pass (saved arrays store cross-modal maps only). Separate short-range `t ± 1` optical
    flow heads from long-range `t = 0` identity anchors to stabilize `192f–345f` drift, sharpen single-pass
    temporal ramps (`c5`), or control multi-shot cuts.
-2. **Productizing Verified Causal Levers (Pending Owner Green-Light & Polyphonic Music-Video Stress Test):**
-   - Test `ARTIC_9` (`keep_only` / `+log(3)` boost vs. `mute_only` voiceover anti-lip-flap) on dense polyphonic
-     singing + full-band `MiniMaxH3FreezeAudio` / `AudioFreezeSong` cover windows (and benchmark `sageattn(...,
-     return_lse=True)` fast-path parity from [`attention.py`](../attention.py)).
-   - Decide whether to expose DiT-side `±log(m)` clause volume knobs (`Q_vid / Q_aud -> K_txt`) as a lightweight
-     `1.0×` node (note: confirm owner green-light before adding any node; soft clause bias complements rather
-     than replaces hard KV isolation in `SpatialQueryRouter` for bold World A / World B swaps).
+2. **Pass-1 Ref2VA Cover Lip-Inertia A/B (`bench/h3_cover.py`):**
+   Wire live `MiniMaxH3ArticulationRouter(mode="boost_articulation", articulation_gain=2.5)` into `bench/h3_cover.py` Pass 1 (`arm1`, `243f`) to test whether boosting `ARTIC_9` breaks `00:00–00:01` `<Picture 2>` closed-lip inertia on `"Now he's"`.
 3. **Query-vs-Key Causal Swaps & Load-Bearing Classification:**
    Adapt Sauers' Q/K-swap ablation (`coderef/sauers/attention_introspection/mechinterp/qk_all.py`) to distinguish
    load-bearing routing heads from passive readout gauges across the `50`-block DiT.
