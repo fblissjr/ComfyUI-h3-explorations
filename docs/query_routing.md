@@ -43,6 +43,8 @@ Normally, audio queries peek at video keys (`Q_aud -> K_vid`) across all 50 bloc
 
 ![What Closing the Sight-to-Sound Firewall Actually Changes](assets/h3_query_routing_firewall_chart.svg)
 
+![Q_aud to K_vid Circuit Architecture, 1-Hop Shadow-Text Invariant, and Softmax Saturation](assets/h3_aud_to_vid_circuit.svg)
+
 ![Selective 10-Head Lip-Sync-Preserving Sight-to-Sound Firewall Proof](assets/h3_c2_lipsync_firewall_proof.jpg)
 
 - **Selective Frozen-Video Dry Redub (`warehouse_speech`, `aud_to_vid_mode = "preserve_lip_sync"`):** Over blazing flames filling `70%` of a frozen frame (`pic_mae = 2.36`), stock `a2v = 1.0` leaked roaring fire (`-14.61 dBFS`, `-3.32 dB` SNR) while uniform `a2v = 0.0` muted fire **but started shouting `0.5 s` early while the firefighter's back was turned** (`corr0 = +0.052`, `-275 ms` lag; matched `52` random heads failed identically at `+0.058`, `-275 ms`). **`preserve_lip_sync` (`10` heads)** dropped pre-speech fire to **`-59.83 dBFS` (`-45.2 dB` quieter than stock, `+42.87 dB` SNR)** AND locked exact mouth-open lip-sync (`1.075 s` onset, `corr0 = +0.642`, `-25 ms` lag, `1.00×` speed).

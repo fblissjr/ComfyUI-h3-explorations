@@ -123,7 +123,7 @@
 
   <!-- BOTTOM STRIP: Honest Boundaries -->
   <rect x="24" y="478" width="932" height="72" rx="10" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
-  <text x="40" y="499" class="title" fill="#0f172a">When to Use Which Preset (Verified Scope Boundaries):</text>
-  <text x="40" y="517" class="body"><tspan font-weight="700" fill="#0f766e">movers_b45_h43 + contrast_phrase:</tspan> Moving subjects in wide shots (1+ bystanders). Holds layout, height (wardrobe swaps), and bystanders with zero SAM.</text>
-  <text x="40" y="534" class="body"><tspan font-weight="700" fill="#4f46e5">shipped_b35_b40 (default):</tspan> Static MiniMax-H3-Image stills &amp; speaker-spotlight audio masks until Track B checks static t=1 &amp; ref2va head rankings.</text>
+  <text x="40" y="499" class="title" fill="#0f172a">When to Use Which Preset (Verified Scope Boundaries, Sweep 1B 2026-11-30):</text>
+  <text x="40" y="517" class="body"><tspan font-weight="700" fill="#0f766e">movers_b45_h43 + contrast_phrase:</tspan> Moving subjects in t2va &amp; ref2va wide shots (1+ bystanders); holds layout, height (+3 px), and bystanders.</text>
+  <text x="40" y="534" class="body"><tspan font-weight="700" fill="#4f46e5">shipped_b35_b40 (default):</tspan> Static MiniMax-H3-Image (t=1) stills &amp; speaker masks (B45 H43 is video-only, 0.578 AUC; contrast heads transfer at 0.9903).</text>
 </svg>
