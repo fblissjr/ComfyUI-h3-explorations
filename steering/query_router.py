@@ -26,6 +26,8 @@ SECTION_SPLIT_MODES: tuple[str, ...] = (
     "sections_by_modality",
 )
 AUDIO_CHANNEL_MODES: tuple[str, ...] = _steer_hooks.AUDIO_CHANNEL_MODES
+AUD_TO_VID_MODES: tuple[str, ...] = _steer_hooks.AUD_TO_VID_MODES
+DEFAULT_LIP_SYNC_HEADS: tuple[tuple[int, int], ...] = _steer_hooks.DEFAULT_LIP_SYNC_HEADS
 REF_AUDIO_STREAM_MODES: tuple[str, ...] = ("both", "audio_only")
 _FULL_GAIN_EPS = 1e-6
 _REF_CACHE_MAX = 4
@@ -225,6 +227,7 @@ def _make_query_router_wrapper(
     dm: Any,
     ref_cache: dict[str, Any],
     aud_to_vid_gain: float = 1.0,
+    aud_to_vid_keep_heads: dict[int, tuple[int, ...]] | None = None,
     audio_channel: str = "both",
     audio_time_start: float = 0.0,
     audio_time_end: float = 1.0,
@@ -415,6 +418,7 @@ def _make_query_router_wrapper(
                     aud_uses_shadow_b=aud_uses_shadow_b,
                     aud_unswapped_blocks=aud_unswapped_blocks,
                     aud_to_vid_gain=eff_a2v_gain,
+                    aud_to_vid_keep_heads=aud_to_vid_keep_heads,
                     audio_channel=audio_channel,
                     audio_time_start=float(audio_time_start),
                     audio_time_end=float(audio_time_end),
@@ -668,6 +672,8 @@ def attach_query_router(
     ref_img_gain: float = 1.0,
     ref_img_block_band: str = "mid_late_20_49",
     ref_audio_stream: str = "both",
+    aud_to_vid_mode: str = "uniform",
+    aud_to_vid_keep_heads: Any = None,
 ) -> Any:
     """Clone `model` and attach a `1x` Cross-Modal Query Router wrapper + `double_block` hooks."""
     sec_mode = str(section_split or "off").strip()
@@ -698,6 +704,15 @@ def attach_query_router(
     r_aud_mode = str(ref_audio_stream or "both").strip()
     if r_aud_mode not in REF_AUDIO_STREAM_MODES:
         raise ValueError(f"ref_audio_stream must be one of {REF_AUDIO_STREAM_MODES}, got {ref_audio_stream!r}")
+    a2v_mode = str(aud_to_vid_mode or "uniform").strip()
+    if a2v_mode not in AUD_TO_VID_MODES:
+        raise ValueError(f"aud_to_vid_mode must be one of {AUD_TO_VID_MODES}, got {aud_to_vid_mode!r}")
+    if aud_to_vid_keep_heads is not None:
+        keep_heads_map: dict[int, tuple[int, ...]] | None = _steer_hooks.normalize_head_map(aud_to_vid_keep_heads)
+    elif a2v_mode == "preserve_lip_sync":
+        keep_heads_map = _steer_hooks.normalize_head_map(DEFAULT_LIP_SYNC_HEADS)
+    else:
+        keep_heads_map = None
 
     if r_img_gain < (1.0 - _FULL_GAIN_EPS):
         logger.warning(
@@ -773,6 +788,7 @@ def attach_query_router(
             dm=dm,
             ref_cache=ref_cache,
             aud_to_vid_gain=a2v_gain,
+            aud_to_vid_keep_heads=keep_heads_map,
             audio_channel=ch_mode,
             audio_time_start=t0_aud,
             audio_time_end=t1_aud,
@@ -923,6 +939,19 @@ class MiniMaxH3QueryRouter(io.ComfyNode):
                     optional=True,
                     tooltip="(Deprecated no-op; retained for workflow compatibility; in-place V[ref_audio] muting disarmed.)",
                 ),
+                io.Combo.Input(
+                    "aud_to_vid_mode",
+                    options=list(AUD_TO_VID_MODES),
+                    default="uniform",
+                    optional=True,
+                    tooltip=(
+                        "How aud_to_vid_gain < 1.0 masks Q_aud->K_vid attention: "
+                        "'uniform' masks all 56 heads equally (hard sight-to-sound firewall); "
+                        "'preserve_lip_sync' seals 99.64% of heads (and 100% of 1-hop shadow text) while keeping "
+                        "the 10 verified kinematic lip-sync/foley-timing heads open so dry redubs and wrong-voice "
+                        "swaps mute visual ambience without losing mouth/action timing."
+                    ),
+                ),
             ],
             outputs=[io.Model.Output(display_name="model")],
         )
@@ -945,6 +974,7 @@ class MiniMaxH3QueryRouter(io.ComfyNode):
         ref_img_gain: float = 1.0,
         ref_img_block_band: str = "mid_late_20_49",
         ref_audio_stream: str = "both",
+        aud_to_vid_mode: str = "uniform",
     ) -> io.NodeOutput:
         return io.NodeOutput(
             attach_query_router(
@@ -963,5 +993,6 @@ class MiniMaxH3QueryRouter(io.ComfyNode):
                 ref_img_gain=ref_img_gain,
                 ref_img_block_band=ref_img_block_band,
                 ref_audio_stream=ref_audio_stream,
+                aud_to_vid_mode=aud_to_vid_mode,
             )
         )

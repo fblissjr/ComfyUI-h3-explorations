@@ -833,6 +833,14 @@ def _test_refusals_and_schema() -> None:
         lambda: qr.attach_query_router(p.clone(), ref_audio_stream="video_only"),
         "invalid ref_audio_stream",
     )
+    _expect_fail(
+        lambda: qr.attach_query_router(p.clone(), aud_to_vid_mode="invalid_mode"),
+        "invalid aud_to_vid_mode",
+    )
+    _expect_fail(
+        lambda: qr.attach_query_router(p.clone(), aud_to_vid_gain=0.0, aud_to_vid_keep_heads=[(-1, 0)]),
+        "negative block in aud_to_vid_keep_heads",
+    )
 
     manifest = json.loads((REPO / "bench" / "node_id_manifest.json").read_text(encoding="utf-8"))
     assert "MiniMaxH3QueryRouter" in manifest, "MiniMaxH3QueryRouter missing from bench/node_id_manifest.json"
@@ -1425,6 +1433,175 @@ def _test_steer_runtime_collision_guard() -> None:
     print("[ok] Test 13: 1x _h3_steer_runtime collision guard (both orders + plain Steer allowed) passed")
 
 
+def _test_preserve_lip_sync_head_selective_firewall() -> None:
+    """Test 14: Selective `aud_to_vid_mode='preserve_lip_sync'` opens ONLY lip-sync heads on Q_aud
+    while sealing all other heads, intra-audio isolation spans, and 100% of 1-hop shadow text."""
+    import math
+    import torch.nn.functional as F
+
+    # 1. Exact DEFAULT_LIP_SYNC_HEADS contract (10 heads across 8 distinct blocks in 0..49 x 0..55)
+    assert len(qr.DEFAULT_LIP_SYNC_HEADS) == 10
+    assert qr.DEFAULT_LIP_SYNC_HEADS == sh.DEFAULT_LIP_SYNC_HEADS
+    keep_map = sh.normalize_head_map(qr.DEFAULT_LIP_SYNC_HEADS)
+    assert sorted(keep_map.keys()) == [5, 10, 15, 18, 21, 23, 28, 36]
+    assert all(0 <= h < 56 for hs in keep_map.values() for h in hs)
+
+    # 2. Direct _build_aud_attn_bias mask shape & values (vid_spans carved only on open_heads; blocked_aud sealed on ALL heads)
+    bias_uni = sh._build_aud_attn_bias(
+        k_len=30,
+        vid_spans=[(20, 30)],
+        blocked_aud_spans=[(12, 16)],
+        txt_delta=0,
+        tx_b=10,
+        gain=0.0,
+        device=torch.device("cpu"),
+        dtype=torch.float32,
+        heads=56,
+        open_heads=None,
+    )
+    assert bias_uni is not None and tuple(bias_uni.shape) == (1, 1, 1, 30)
+
+    bias_sel = sh._build_aud_attn_bias(
+        k_len=30,
+        vid_spans=[(20, 30)],
+        blocked_aud_spans=[(12, 16)],
+        txt_delta=0,
+        tx_b=10,
+        gain=0.0,
+        device=torch.device("cpu"),
+        dtype=torch.float32,
+        heads=56,
+        open_heads=[7, 27],
+    )
+    assert bias_sel is not None and tuple(bias_sel.shape) == (1, 56, 1, 30)
+    # Open heads get 0.0 on vid_spans; other 54 heads get -1e4
+    assert float(bias_sel[:, [7, 27], :, 20:30].abs().max().item()) == 0.0
+    closed_heads = [h for h in range(56) if h not in (7, 27)]
+    assert float((bias_sel[:, closed_heads, :, 20:30] + 1e4).abs().max().item()) == 0.0
+    # Blocked intra-audio spans stay -1e4 on EVERY head (including open heads 7 and 27!)
+    assert float((bias_sel[:, :, :, 12:16] + 1e4).abs().max().item()) == 0.0
+    # Text and active audio spans stay 0.0 everywhere
+    assert float(bias_sel[:, :, :, :12].abs().max().item()) == 0.0
+    assert float(bias_sel[:, :, :, 16:20].abs().max().item()) == 0.0
+
+    # Partial gain=0.25 uses log(0.25) on closed heads and 0.0 on open heads
+    bias_soft = sh._build_aud_attn_bias(
+        k_len=30,
+        vid_spans=[(20, 30)],
+        blocked_aud_spans=[],
+        txt_delta=0,
+        tx_b=10,
+        gain=0.25,
+        device=torch.device("cpu"),
+        dtype=torch.float32,
+        heads=56,
+        open_heads=[13],
+    )
+    assert bias_soft is not None and tuple(bias_soft.shape) == (1, 56, 1, 30)
+    assert float(bias_soft[:, [13], :, 20:30].abs().max().item()) == 0.0
+    other55 = [h for h in range(56) if h != 13]
+    assert abs(float(bias_soft[:, other55, :, 20:30].mean().item()) - math.log(0.25)) < 1e-5
+
+    # 3. End-to-end H3SteerRuntime check: Q_aud senses video via open heads while 1-hop shadow text stays 100% sealed!
+    gen = torch.Generator(device="cpu").manual_seed(901)
+    ctx_base = torch.randn(1, 10, sc.POST_REFINER_DIM, generator=gen) * 0.25
+    ctx_aud_short = torch.randn(1, 5, sc.POST_REFINER_DIM, generator=gen) * 0.25
+
+    dm_a = _TinyH3Model(n_blocks=3, n_aud=4, n_vid=8, seed=151)
+    dm_b = _TinyH3Model(n_blocks=3, n_aud=4, n_vid=8, seed=151)
+    dm_b._vid_seed.data.add_(10.0)
+
+    # Uniform firewall: audio completely invariant to video perturbation (< 1e-5)
+    _, a_uni_a = qr.attach_query_router(
+        _ToyPatcher(dm_a),
+        audio_conditioning=_make_cond(ctx_aud_short),
+        aud_to_vid_gain=0.0,
+        aud_to_vid_mode="uniform",
+    ).run(ctx_base)
+    _, a_uni_b = qr.attach_query_router(
+        _ToyPatcher(dm_b),
+        audio_conditioning=_make_cond(ctx_aud_short),
+        aud_to_vid_gain=0.0,
+        aud_to_vid_mode="uniform",
+    ).run(ctx_base)
+    assert float((a_uni_a - a_uni_b).abs().max().item()) < 1e-5
+
+    # Selective firewall with open heads at blocks 0 and 1: Q_aud senses video perturbation,
+    # AND shadow_a text (q_len == 5) MUST receive uniform (1, 1, 1, k_len) sealed mask (zero open heads!).
+    seen_txt_mask_shapes: list[tuple[int, ...]] = []
+    seen_aud_mask_shapes: list[tuple[int, ...]] = []
+    orig_sdpa = F.scaled_dot_product_attention
+
+    def _spy_sdpa(q, k, v, attn_mask=None, **kw):
+        if attn_mask is not None:
+            q_len = int(q.shape[2])
+            if q_len == 5:
+                seen_txt_mask_shapes.append(tuple(attn_mask.shape))
+                assert float(attn_mask[:, :, :, -8:].max().item()) <= -1e3, (
+                    "1-hop shadow text must stay 100% uniformly sealed on K_vid"
+                )
+            elif q_len == 4:
+                seen_aud_mask_shapes.append(tuple(attn_mask.shape))
+        return orig_sdpa(q, k, v, attn_mask=attn_mask, **kw)
+
+    F.scaled_dot_product_attention = _spy_sdpa
+    try:
+        st_sel: list[dict[str, Any]] = []
+        _, a_sel_a = qr.attach_query_router(
+            _ToyPatcher(dm_a),
+            audio_conditioning=_make_cond(ctx_aud_short),
+            aud_to_vid_gain=0.0,
+            aud_to_vid_mode="preserve_lip_sync",
+            aud_to_vid_keep_heads=[(0, 3), (1, 11)],
+        ).run(ctx_base, stats_sink=st_sel)
+        _, a_sel_b = qr.attach_query_router(
+            _ToyPatcher(dm_b),
+            audio_conditioning=_make_cond(ctx_aud_short),
+            aud_to_vid_gain=0.0,
+            aud_to_vid_mode="preserve_lip_sync",
+            aud_to_vid_keep_heads=[(0, 3), (1, 11)],
+        ).run(ctx_base)
+    finally:
+        F.scaled_dot_product_attention = orig_sdpa
+
+    sel_delta = float((a_sel_a - a_sel_b).abs().max().item())
+    assert sel_delta > 1e-2, f"selective open heads should let Q_aud sense K_vid, got {sel_delta}"
+    assert st_sel and st_sel[0]["aud_vid_keep_blocks"] == 2, f"expected 2 keep blocks, got {st_sel}"
+    # Blocks 0 & 1 had need_finish_a=True (block 2 is last), so 2 shadow text SDPA calls, both uniform (1, 1, 1, k_len)
+    assert len(seen_txt_mask_shapes) == 4  # 2 runs * 2 non-last blocks
+    assert all(s[1] == 1 for s in seen_txt_mask_shapes), f"shadow text mask must stay uniform: {seen_txt_mask_shapes}"
+    # Blocks 0 & 1 got per-head (1, 42, 1, k_len) audio mask; block 2 stayed uniform (1, 1, 1, k_len)
+    assert seen_aud_mask_shapes[:3][0][1] == 42 and seen_aud_mask_shapes[:3][1][1] == 42
+    assert seen_aud_mask_shapes[:3][2][1] == 1
+
+    # 4. Node execute() with aud_to_vid_mode='preserve_lip_sync' & gain=1.0 is bit-identical to unmasked baseline
+    _, a_raw = _ToyPatcher(dm_a).run(ctx_base)
+    m_g1_lip = qr.MiniMaxH3QueryRouter.execute(
+        _ToyPatcher(dm_a),
+        aud_to_vid_gain=1.0,
+        aud_to_vid_mode="preserve_lip_sync",
+    )[0]
+    _, a_g1_lip = m_g1_lip.run(ctx_base)
+    assert float((a_g1_lip - a_raw).abs().max().item()) < 1e-6
+
+    # 5. Live-policy dynamic gain drop activates preserve_lip_sync automatically when mode='preserve_lip_sync'
+    p_pol = _ToyPatcher(dm_a)
+    p_pol.model_options["transformer_options"]["_h3_live_policy"] = type(
+        "_Pol", (), {"recommended_aud_to_vid_gain": 0.0}
+    )()
+    st_pol: list[dict[str, Any]] = []
+    m_pol = qr.attach_query_router(
+        p_pol,
+        aud_to_vid_gain=1.0,
+        aud_to_vid_mode="preserve_lip_sync",
+        aud_to_vid_keep_heads=[(0, 5)],
+    )
+    _, a_pol = m_pol.run(ctx_base, stats_sink=st_pol)
+    assert torch.isfinite(a_pol).all()
+    assert st_pol and st_pol[0]["aud_vid_keep_blocks"] == 1
+    print("[ok] Test 14: Selective preserve_lip_sync firewall (mask shape, 1-hop text sealed, live policy) passed")
+
+
 def main() -> int:
     _test_parity_against_audio_only_steer()
     _test_arbitrary_length_dual_prompt()
@@ -1439,6 +1616,7 @@ def main() -> int:
     _test_shadow_multi_run_tag_runs()
     _test_section_split_partial_aud_and_ref_cache()
     _test_steer_runtime_collision_guard()
+    _test_preserve_lip_sync_head_selective_firewall()
     print("check_query_router: ALL TESTS PASSED")
     return 0
 

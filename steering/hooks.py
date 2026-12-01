@@ -8,7 +8,7 @@ import logging
 import math
 import re
 from collections import OrderedDict
-from typing import Any, Callable, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 import torch
 import torch.nn.functional as F
@@ -20,6 +20,49 @@ logger = logging.getLogger("ComfyUI-h3-explorations.steer_hooks")
 _BAND_RANGE_RE = re.compile(r"^(\d+)\s*-\s*(\d+)$")
 _WORKSPACE_CACHE_MAX = 2
 AUDIO_CHANNEL_MODES: tuple[str, ...] = ("both", "left", "right")
+AUD_TO_VID_MODES: tuple[str, ...] = ("uniform", "preserve_lip_sync")
+# 10 cross-scene invariant kinematic lip-sync / foley-timing heads from Sweep 1C
+# (0.36% of 50x56 = 2,800 heads; 0.88% of Q_aud->K_vid softmax mass).
+DEFAULT_LIP_SYNC_HEADS: tuple[tuple[int, int], ...] = (
+    (5, 13),
+    (5, 29),
+    (10, 7),
+    (15, 29),
+    (18, 2),
+    (21, 53),
+    (23, 50),
+    (23, 54),
+    (28, 27),
+    (36, 54),
+)
+
+
+def normalize_head_map(
+    spec: Sequence[tuple[int, int]] | Mapping[int, Sequence[int]] | None,
+) -> dict[int, tuple[int, ...]]:
+    """Normalize `(block, head)` pairs or `{block: [heads...]}` into `{block: sorted unique heads}`."""
+    if spec is None:
+        return {}
+    by_block: dict[int, set[int]] = {}
+    if isinstance(spec, Mapping):
+        for b_raw, h_seq in spec.items():
+            b = int(b_raw)
+            if b < 0:
+                raise ValueError(f"block index must be >= 0, got {b_raw!r}")
+            for h_raw in h_seq:
+                h = int(h_raw)
+                if h < 0:
+                    raise ValueError(f"head index must be >= 0, got {h_raw!r}")
+                by_block.setdefault(b, set()).add(h)
+    else:
+        for pair in spec:
+            if not isinstance(pair, (tuple, list)) or len(pair) != 2:
+                raise ValueError(f"head spec entry must be a (block, head) pair, got {pair!r}")
+            b, h = int(pair[0]), int(pair[1])
+            if b < 0 or h < 0:
+                raise ValueError(f"(block, head) indices must be >= 0, got {(b, h)!r}")
+            by_block.setdefault(b, set()).add(h)
+    return {b: tuple(sorted(hs)) for b, hs in by_block.items() if hs}
 
 
 def pause_malloc_graph_ctx():
@@ -341,14 +384,29 @@ def _build_aud_attn_bias(
     gain: float,
     device: torch.device,
     dtype: torch.dtype,
+    *,
+    heads: int = 1,
+    open_heads: Sequence[int] | None = None,
 ) -> torch.Tensor | None:
-    """Build additive `[1, 1, 1, k_len]` logit bias for `Q_aud -> K_vid` and blocked intra-audio spans."""
+    """Build additive `[1, 1|H, 1, k_len]` logit bias for `Q_aud -> K_vid` and blocked intra-audio spans.
+
+    When `open_heads` is provided with `heads > 1` and `gain < 1.0`, those head indices keep
+    `0.0` bias on `vid_spans` while all other heads receive `log(gain)` (or `-1e4` at `0.0`).
+    `blocked_aud_spans` (intra-audio binaural/temporal isolation) stay `-1e4` on every head.
+    """
     g = float(gain)
     has_vid = (g < 1.0 - 1e-6) and bool(vid_spans)
     has_aud = bool(blocked_aud_spans)
     if not has_vid and not has_aud:
         return None
-    mask = torch.zeros((1, 1, 1, int(k_len)), device=device, dtype=dtype)
+    n_heads = int(heads)
+    valid_open = (
+        [int(h) for h in open_heads if 0 <= int(h) < n_heads]
+        if (has_vid and open_heads and n_heads > 1)
+        else []
+    )
+    mask_h = n_heads if valid_open else 1
+    mask = torch.zeros((1, mask_h, 1, int(k_len)), device=device, dtype=dtype)
     if has_vid:
         bias_val = -1e4 if g <= 1e-6 else float(math.log(g))
         for va, vb in vid_spans:
@@ -358,6 +416,8 @@ def _build_aud_attn_bias(
             sb_c = max(sa_c, min(int(k_len), sb))
             if sb_c > sa_c:
                 mask[:, :, :, sa_c:sb_c] = bias_val
+                if valid_open:
+                    mask[:, valid_open, :, sa_c:sb_c] = 0.0
     if has_aud:
         for aa, ab in blocked_aud_spans:
             sa = int(aa) + (txt_delta if int(aa) >= tx_b else 0)
@@ -578,6 +638,7 @@ class H3SteerRuntime:
         shadow_a_tags: torch.Tensor | None = None,
         shadow_b_tags: torch.Tensor | None = None,
         aud_outside_uses_shadow_a: bool = False,
+        aud_to_vid_keep_heads: Sequence[tuple[int, int]] | Mapping[int, Sequence[int]] | None = None,
     ) -> None:
         self.dm = dm
         self.workspace = workspace
@@ -596,6 +657,7 @@ class H3SteerRuntime:
         self.aud_uses_shadow_b = bool(aud_uses_shadow_b)
         self.save_aud_k_on_block_exit = bool(save_aud_k_on_block_exit)
         self.aud_to_vid_gain = float(aud_to_vid_gain)
+        self._aud_to_vid_keep_map = normalize_head_map(aud_to_vid_keep_heads)
         self.audio_channel = str(audio_channel or "both").strip()
         self.audio_time_start = float(audio_time_start)
         self.audio_time_end = float(audio_time_end)
@@ -622,6 +684,7 @@ class H3SteerRuntime:
             "shadow_blocks": 0,
             "ref_img_damps": 0,
             "ref_audio_isolations": 0,
+            "aud_vid_keep_blocks": 0,
             "blocks_touched": [],
         }
 
@@ -913,12 +976,27 @@ class H3SteerRuntime:
             cur["has_aud_comp_splice"] = True
             del comp_bias, attn_comp
 
+        keep_heads_b = self._aud_to_vid_keep_map.get(block_index)
+        used_keep_heads = False
+
         if in_aud_unswapped and not self.aud_outside_uses_shadow_a:
             q_aud_u = _extract_q_spans(au_spans)
             gain_u = 1.0 if self.aud_split_blocks else self.aud_to_vid_gain
+            open_u = keep_heads_b if (gain_u < 1.0 - 1e-6) else None
             aud_bias_u = _build_aud_attn_bias(
-                k_len_main, vid_spans, au_comp_spans, 0, tx_b, gain_u, k_bh.device, k_dtype
+                k_len_main,
+                vid_spans,
+                au_comp_spans,
+                0,
+                tx_b,
+                gain_u,
+                k_bh.device,
+                k_dtype,
+                heads=heads,
+                open_heads=open_u,
             )
+            if open_u and aud_bias_u is not None and int(aud_bias_u.shape[1]) == heads:
+                used_keep_heads = True
             attn_aud_u = F.scaled_dot_product_attention(
                 q_aud_u, k_bh, v_bh, attn_mask=aud_bias_u, dropout_p=0.0, is_causal=False
             )
@@ -963,10 +1041,14 @@ class H3SteerRuntime:
                     self.aud_to_vid_gain,
                     k_bh.device,
                     k_dtype,
+                    heads=heads,
+                    open_heads=keep_heads_b,
                 )
                 if take_aud_b
                 else None
             )
+            if keep_heads_b and aud_bias_b is not None and int(aud_bias_b.shape[1]) == heads:
+                used_keep_heads = True
             if l_txt_b == l_txt:
                 if not in_swap:
                     _save_main()
@@ -1067,10 +1149,14 @@ class H3SteerRuntime:
                     aud_gain_a,
                     k_bh.device,
                     k_dtype,
+                    heads=heads,
+                    open_heads=keep_heads_b if in_aud else None,
                 )
                 if take_aud_a
                 else None
             )
+            if in_aud and keep_heads_b and aud_bias_a is not None and int(aud_bias_a.shape[1]) == heads:
+                used_keep_heads = True
             if cur["need_finish_a"] or take_aud_a:
                 run_shadow_a_sdpa = True
                 if l_txt_a == l_txt:
@@ -1166,6 +1252,8 @@ class H3SteerRuntime:
 
         # Multimodal ref_img / ref_audio in-place V mutations disarmed (safe no-op).
 
+        if used_keep_heads:
+            self.stats["aud_vid_keep_blocks"] += 1
         if in_swap:
             self.stats["kv_swaps"] += 1
         if run_shadow_a_sdpa or (self.dual_shadow and cur["need_b_kv"]) or in_aud_unswapped:

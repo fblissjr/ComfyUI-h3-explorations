@@ -883,7 +883,8 @@
       "audio_time_end",
       "ref_img_gain",
       "ref_img_block_band",
-      "ref_audio_stream"
+      "ref_audio_stream",
+      "aud_to_vid_mode"
     ],
     "node_id": "MiniMaxH3QueryRouter",
     "outputs": [
