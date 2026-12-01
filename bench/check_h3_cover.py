@@ -98,11 +98,12 @@ def check_fun_minimal_prompts() -> None:
         assert "(S1)" not in ret
         assert "Line one goes here." in p and "line two closes out." in p
         assert "<d>[English]" in p
-        assert p.count("(S1)") == (2 if pk == "pass1" else 3)
+        assert p.count("(S1)") == (2 if pk == "pass1" else 4)
         if pk == "pass1":
             assert "<Audio " not in p
         else:
             assert "<Audio 1>" in p and "<Audio 2>" in p
+            assert "sung by <Subject 1> (S1)" in p
 
     for pk in ("pass1", "pass2", "1pass"):
         p_nl = cov.build_cover_prompt(
@@ -116,6 +117,8 @@ def check_fun_minimal_prompts() -> None:
             length=243,
         )
         assert "<d>" not in p_nl and "(S1)" in p_nl and "Her lips close softly." in p_nl
+        if pk != "pass1":
+            assert "sung by <Subject 1> (S1)" in p_nl
         st = {"class_type": "MiniMaxH3PromptOnReferences", "inputs": {"prompt": p_nl, "length": 243}}
         # grade via full synthetic graph check below; verify no <d> markers here
         assert "<|lyrics_start|>" not in p_nl

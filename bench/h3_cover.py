@@ -165,17 +165,19 @@ def build_cover_prompt(
     subj_lines = [f"<Subject 1> is {subject_desc.strip()} from {pics}."]
     if use_audio_refs:
         subj_lines.append(
-            "<Audio 1> is the voice-timbre and musical accompaniment reference for <Subject 1> (S1)."
+            "<Audio 1> is the voice-timbre and acoustic accompaniment reference for <Subject 1> (S1)."
         )
         if use_a2:
-            subj_lines.append("<Audio 2> is the melody and vocal phrasing guide.")
+            subj_lines.append(
+                "<Audio 2> is the vocal melody, lyric phrasing, and rhythm reference sung by <Subject 1> (S1)."
+            )
 
     if not use_audio_refs:
         summary = f"[reference generation] <Subject 1> performs in {scene_desc.strip()}."
     elif use_a2:
         summary = (
             f"[reference generation + audio reference] <Subject 1> sings in {scene_desc.strip()}, "
-            "following <Audio 1>'s voice and musical style and <Audio 2>'s melody."
+            "using <Audio 1>'s voice timbre and acoustic style to perform <Audio 2>'s vocal melody and lyric phrasing."
         )
     else:
         summary = (
@@ -190,12 +192,12 @@ def build_cover_prompt(
     if use_audio_refs:
         ret_lines.append(
             "<Audio 1>: reference - <Subject 1> follows <Audio 1>'s voice timbre "
-            "and musical accompaniment style without copying the original signal."
+            "and acoustic accompaniment style without copying the original signal."
         )
         if use_a2:
             ret_lines.append(
-                "<Audio 2>: reference - <Subject 1> follows <Audio 2>'s melody "
-                "and vocal timing without copying the original signal."
+                "<Audio 2>: reference - <Subject 1> follows <Audio 2>'s vocal melody, "
+                "lyric phrasing, and rhythmic delivery without copying the original signal."
             )
 
     style_line = style_opening.strip().rstrip(".") + "."
@@ -234,7 +236,7 @@ def build_cover_prompt(
             shots[-1] = shots[-1] + " " + closing
     else:
         if use_a2:
-            cue1 = "Matching <Audio 1>'s voice and musical style and <Audio 2>'s melody"
+            cue1 = "Using the voice timbre and acoustic style referenced from <Audio 1> while singing the vocal melody and lyric phrasing from <Audio 2>"
         else:
             cue1 = "Matching <Audio 1>'s voice and musical style"
         if no_lyrics:
