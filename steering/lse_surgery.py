@@ -27,6 +27,7 @@ Two ComfyUI nodes built on this single engine:
 
 from __future__ import annotations
 
+import functools
 import logging
 import math
 from typing import Any, Sequence
@@ -572,6 +573,69 @@ def locate_clause_token_indices(clip: Any, prompt: str, phrases: Sequence[str]) 
     return selected, selected_pieces
 
 
+def _pass_through_prev(
+    prev_override: Any,
+    next_fn: Any,
+    q: Any,
+    k: Any,
+    v: Any,
+    n_heads: int,
+    mask: Any,
+    attn_precision: Any,
+    skip_reshape: bool,
+    skip_output_reshape: bool,
+    kw: dict[str, Any],
+):
+    """Delegate cleanly to `prev_override`, preserving ComfyUI single-owner `container_function`."""
+    if not torch.is_tensor(q):
+        if prev_override is not None and getattr(prev_override, "container_function", None) is not None:
+            return prev_override.container_function(
+                q,
+                k,
+                v,
+                n_heads,
+                mask=mask,
+                attn_precision=attn_precision,
+                skip_reshape=skip_reshape,
+                skip_output_reshape=skip_output_reshape,
+                **kw,
+            )
+        q, k, v = q.take(), k.take(), v.take()
+    if callable(prev_override):
+        return prev_override(
+            next_fn,
+            q,
+            k,
+            v,
+            n_heads,
+            mask=mask,
+            attn_precision=attn_precision,
+            skip_reshape=skip_reshape,
+            skip_output_reshape=skip_output_reshape,
+            **kw,
+        )
+    return next_fn(
+        q,
+        k,
+        v,
+        n_heads,
+        mask=mask,
+        attn_precision=attn_precision,
+        skip_reshape=skip_reshape,
+        skip_output_reshape=skip_output_reshape,
+        **kw,
+    )
+
+
+def _slice_heads_bhnd(t: torch.Tensor, head_idx: torch.Tensor, n_heads: int, skip_reshape: bool) -> torch.Tensor:
+    """Extract only `head_idx` heads in `[B, len(head_idx), S, D]` without copying all `n_heads`."""
+    if skip_reshape and t.ndim == 4:
+        return t.index_select(1, head_idx)
+    b = int(t.shape[0])
+    hd = int(t.shape[-1]) // int(n_heads)
+    return t.view(b, -1, int(n_heads), hd).index_select(2, head_idx).transpose(1, 2)
+
+
 def attach_vid_to_aud_artic_surgery(
     model: Any,
     *,
@@ -584,9 +648,10 @@ def attach_vid_to_aud_artic_surgery(
     """Attach positive-convex LSE `Q_vid -> K_aud` (`ARTIC_9`) surgery to a cloned H3 model.
 
     In `boost_articulation` and `mute_articulation`, all 50 blocks delegate the full 56-head pass
-    untouched to `prev_override` (`MiniMaxH3Sol`, `comfy kitchen`, or `MiniMaxH3SageAttention`),
-    and only the 1-2 `ARTIC_9` heads on the 7 active blocks (`B22, B23, B31, B32, B34, B40, B41`)
-    are post-spliced via exact Flash/SDPA LSE (~0.32% extra FLOPs, preserving `Sol` 243f-345f speed).
+    untouched to `prev_override` (`MiniMaxH3Sol`, `comfy kitchen`, or `MiniMaxH3SageAttention`)
+    with single-owner `container_function` forwarding intact (releasing raw bf16 Q/K/V on all 50
+    blocks), and only the 1-2 `ARTIC_9` heads on the 7 active blocks (`B22, B23, B31, B32, B34,
+    B40, B41`) are post-spliced via exact Flash/SDPA LSE (~0.32% extra FLOPs).
     """
     from comfy.patcher_extension import WrappersMP
 
@@ -605,17 +670,6 @@ def attach_vid_to_aud_artic_surgery(
         to = dict(transformer_options or {})
         prev_override = to.get("optimized_attention_override")
 
-        def _call_prev(next_fn, q, k, v, n_heads, mask, attn_precision, skip_reshape, skip_output_reshape, kw):
-            if callable(prev_override):
-                return prev_override(
-                    next_fn, q, k, v, n_heads, mask=mask, attn_precision=attn_precision,
-                    skip_reshape=skip_reshape, skip_output_reshape=skip_output_reshape, **kw
-                )
-            return next_fn(
-                q, k, v, n_heads, mask=mask, attn_precision=attn_precision,
-                skip_reshape=skip_reshape, skip_output_reshape=skip_output_reshape, **kw
-            )
-
         def _override(
             next_fn,
             q,
@@ -630,10 +684,11 @@ def attach_vid_to_aud_artic_surgery(
         ):
             opts = kw.get("transformer_options") or {}
             b_idx = opts.get("block_index") if isinstance(opts, dict) else None
-            # Fast pass-through on the 43 non-ARTIC_9 blocks for boost/mute (zero unpack, zero copy!)
+            # Fast pass-through on the 43 non-ARTIC_9 blocks for boost/mute (zero unpack, full container release!)
             if is_sparse_splice and (b_idx is None or int(b_idx) not in active_blocks):
-                return _call_prev(
-                    next_fn, q, k, v, n_heads, mask, attn_precision, skip_reshape, skip_output_reshape, kw
+                return _pass_through_prev(
+                    prev_override, next_fn, q, k, v, n_heads, mask, attn_precision,
+                    skip_reshape, skip_output_reshape, kw,
                 )
 
             layout = opts.get("minimax_h3_layout") if isinstance(opts, dict) else None
@@ -644,27 +699,67 @@ def attach_vid_to_aud_artic_surgery(
             au_seg = next(((s[0], s[1]) for s in segs if s[2] == "audio"), None)
             vi_seg = next(((s[0], s[1]) for s in segs if s[2] == "video"), None)
             if mask is not None or b_idx is None or not (tx_seg and au_seg and vi_seg):
-                return _call_prev(
-                    next_fn, q, k, v, n_heads, mask, attn_precision, skip_reshape, skip_output_reshape, kw
+                del q_probe
+                return _pass_through_prev(
+                    prev_override, next_fn, q, k, v, n_heads, mask, attn_precision,
+                    skip_reshape, skip_output_reshape, kw,
                 )
 
-            # Materialize plain tensors before calling prev_override so held containers cannot be consumed away
-            q_t = q if torch.is_tensor(q) else q.take()
-            k_t = k if torch.is_tensor(k) else k.take()
-            v_t = v if torch.is_tensor(v) else v.take()
-            qh, kh, vh, b = _unpack_qkv_bhnd(q_t, k_t, v_t, int(n_heads), skip_reshape)
-
-            base_out_bhnd = None
             if is_sparse_splice:
-                base_out = _call_prev(
-                    next_fn, q_t, k_t, v_t, n_heads, mask, attn_precision, skip_reshape, skip_output_reshape, kw
-                )
-                hd = int(qh.shape[-1])
-                if skip_output_reshape and base_out.ndim == 4:
-                    base_out_bhnd = base_out
-                else:
-                    base_out_bhnd = base_out.view(b, seq_len, int(n_heads), hd).transpose(1, 2).contiguous()
+                block_hs = [h for h in hmap.get(int(b_idx), ()) if 0 <= h < int(n_heads)]
+                if not block_hs:
+                    del q_probe
+                    return _pass_through_prev(
+                        prev_override, next_fn, q, k, v, n_heads, mask, attn_precision,
+                        skip_reshape, skip_output_reshape, kw,
+                    )
+                # Peek containers and copy ONLY the 1-2 ARTIC_9 heads (~3.5% of QKV) BEFORE letting
+                # `prev_override.container_function` consume & free the full raw bf16 Q/K/V buffers!
+                k_probe = k if torch.is_tensor(k) else k.peek()
+                v_probe = v if torch.is_tensor(v) else v.peek()
+                b = int(q_probe.shape[0])
+                hd = int(q_probe.shape[-1]) if (skip_reshape and q_probe.ndim == 4) else (int(q_probe.shape[-1]) // int(n_heads))
+                idx = torch.tensor(block_hs, device=q_probe.device, dtype=torch.long)
+                au_a, au_b = au_seg
+                vi_a, vi_b = vi_seg
+                q_h = _slice_heads_bhnd(q_probe, idx, int(n_heads), skip_reshape)
+                k_h = _slice_heads_bhnd(k_probe, idx, int(n_heads), skip_reshape)
+                v_h = _slice_heads_bhnd(v_probe, idx, int(n_heads), skip_reshape)
+                q_vi_h = q_h[:, :, vi_a:vi_b, :].contiguous()
+                k_no_aud_h = torch.cat([k_h[:, :, :au_a, :], k_h[:, :, au_b:, :]], dim=2).contiguous()
+                v_no_aud_h = torch.cat([v_h[:, :, :au_a, :], v_h[:, :, au_b:, :]], dim=2).contiguous()
+                k_aud_h = k_h[:, :, au_a:au_b, :].contiguous() if mode == "boost_articulation" else None
+                v_aud_h = v_h[:, :, au_a:au_b, :].contiguous() if mode == "boost_articulation" else None
+                del q_probe, k_probe, v_probe, q_h, k_h, v_h
 
+                base_out = _pass_through_prev(
+                    prev_override, next_fn, q, k, v, n_heads, mask, attn_precision,
+                    skip_reshape, skip_output_reshape, kw,
+                )
+                if skip_output_reshape and base_out.ndim == 4:
+                    out_bhnd = base_out.clone()
+                else:
+                    out_bhnd = base_out.view(b, seq_len, int(n_heads), hd).transpose(1, 2).contiguous()
+
+                o_other, lse_other = lse_attention_bhnd(
+                    q_vi_h, k_no_aud_h, v_no_aud_h, backend=backend, scale=kw.get("scale"),
+                    sage_bundle=None, allow_sage=False,
+                )
+                if mode == "mute_articulation" or float(artic_gain) <= 0.0:
+                    patched_h = o_other
+                else:
+                    o_sub, lse_sub = lse_attention_bhnd(
+                        q_vi_h, k_aud_h, v_aud_h, backend=backend, scale=kw.get("scale"),
+                        sage_bundle=None, allow_sage=False,
+                    )
+                    patched_h = positive_convex_lse_merge(
+                        o_other, lse_other, o_sub, lse_sub, math.log(float(artic_gain))
+                    )
+                out_bhnd[:, :, vi_a:vi_b, :].index_copy_(1, idx, patched_h)
+                return _repack_out(out_bhnd, b, seq_len, skip_output_reshape)
+
+            del q_probe
+            qh, kh, vh, b = _unpack_qkv_bhnd(q, k, v, int(n_heads), skip_reshape)
             out = apply_vid_to_aud_artic_block_bhnd(
                 qh,
                 kh,
@@ -680,10 +775,11 @@ def attach_vid_to_aud_artic_surgery(
                 backend=backend,
                 scale=kw.get("scale"),
                 sage_bundle=sage_bundle,
-                base_out_bhnd=base_out_bhnd,
             )
             return _repack_out(out, b, seq_len, skip_output_reshape)
 
+        if getattr(prev_override, "container_function", None) is not None:
+            _override.container_function = functools.partial(_override, None)
         to["_h3_force_optimized_attention"] = active_blocks if is_sparse_splice else True
         to["optimized_attention_override"] = _override
         return executor(x, timestep, context, to, **kwargs)
@@ -742,15 +838,12 @@ def attach_clause_volume_knob(
             au_seg = next(((s[0], s[1]) for s in segs if s[2] == "audio"), None)
             vi_seg = next(((s[0], s[1]) for s in segs if s[2] == "video"), None)
             if mask is not None or b_idx is None or not (tx_seg and vi_seg):
-                if callable(prev_override):
-                    return prev_override(
-                        next_fn, q, k, v, n_heads, mask=mask, attn_precision=attn_precision,
-                        skip_reshape=skip_reshape, skip_output_reshape=skip_output_reshape, **kw
-                    )
-                return next_fn(
-                    q, k, v, n_heads, mask=mask, attn_precision=attn_precision,
-                    skip_reshape=skip_reshape, skip_output_reshape=skip_output_reshape, **kw
+                del q_probe
+                return _pass_through_prev(
+                    prev_override, next_fn, q, k, v, n_heads, mask, attn_precision,
+                    skip_reshape, skip_output_reshape, kw,
                 )
+            del q_probe
             qh, kh, vh, b = _unpack_qkv_bhnd(q, k, v, int(n_heads), skip_reshape)
             out = apply_clause_volume_block_bhnd(
                 qh,
@@ -774,6 +867,8 @@ def attach_clause_volume_knob(
             )
             return _repack_out(out, b, seq_len, skip_output_reshape)
 
+        if getattr(prev_override, "container_function", None) is not None:
+            _override.container_function = functools.partial(_override, None)
         to["_h3_force_optimized_attention"] = True
         to["optimized_attention_override"] = _override
         return executor(x, timestep, context, to, **kwargs)

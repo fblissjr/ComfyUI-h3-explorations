@@ -436,6 +436,87 @@ def test_locate_clause_token_span_and_node_contracts() -> None:
         want_sp = _ref_biased_sdpa(q_sp, k_sp, v_sp, bias_sp)
         assert float((out_b31[:, [1, 3], 14:24, :] - want_sp[:, [1, 3], 14:24, :]).abs().max()) < 1e-12
 
+    # Verify single-owner `container_function` forwarding (releases raw Q/K/V on ALL 50 blocks!)
+    class _HeldBox:
+        def __init__(self, t):
+            self._t = t
+            self.taken = False
+
+        def peek(self):
+            assert not self.taken, "peek after take"
+            return self._t
+
+        def take(self):
+            assert not self.taken, "double take on single-owner container"
+            self.taken = True
+            t = self._t
+            self._t = None
+            return t
+
+    container_events = []
+
+    def _prev_with_cf(next_fn, q, k, v, n_heads, **kw):
+        raise AssertionError("should have invoked prev.container_function instead of tensor path")
+
+    def _prev_cf(q_box, k_box, v_box, n_heads, **kw):
+        assert not torch.is_tensor(q_box) and not q_box.taken
+        qt, kt, vt = q_box.take(), k_box.take(), v_box.take()
+        container_events.append((kw.get("transformer_options", {}).get("block_index"), qt.shape))
+        return torch.full_like(qt, 55.0)
+
+    _prev_with_cf.container_function = _prev_cf
+
+    m_cf = attach_vid_to_aud_artic_surgery(
+        fm, mode="boost_articulation", artic_gain=2.5, heads=[(31, 1), (31, 3)], backend="exact"
+    )
+    cap_cf = {}
+    next(iter(m_cf.wrappers.values()))(
+        lambda x, ts, ctx, to, **kw: (cap_cf.update(to), "ok")[1],
+        None, None, None, {"optimized_attention_override": _prev_with_cf},
+    )
+    ov_cf = cap_cf["optimized_attention_override"]
+    assert getattr(ov_cf, "container_function", None) is not None
+
+    # Non-ARTIC block 10 via container_function
+    qb10, kb10, vb10 = _HeldBox(q_sp), _HeldBox(k_sp), _HeldBox(v_sp)
+    o10_cf = ov_cf.container_function(
+        qb10, kb10, vb10, h_sp, skip_reshape=True, skip_output_reshape=True,
+        transformer_options={"block_index": 10, "minimax_h3_layout": layout},
+    )
+    assert qb10.taken and kb10.taken and vb10.taken
+    assert torch.equal(o10_cf, torch.full_like(q_sp, 55.0))
+
+    # Active ARTIC block 31 via container_function: still hands unconsumed containers to prev.container_function
+    # AND produces exact float64 < 1e-12 splice on ARTIC_9 heads [1, 3]!
+    qb31, kb31, vb31 = _HeldBox(q_sp), _HeldBox(k_sp), _HeldBox(v_sp)
+    o31_cf = ov_cf.container_function(
+        qb31, kb31, vb31, h_sp, skip_reshape=True, skip_output_reshape=True,
+        transformer_options={"block_index": 31, "minimax_h3_layout": layout},
+    )
+    assert qb31.taken and kb31.taken and vb31.taken
+    assert container_events == [(10, q_sp.shape), (31, q_sp.shape)]
+    assert torch.equal(o31_cf[:, [0, 2], :, :], torch.full((1, 2, seq_sp, d_sp), 55.0, dtype=torch.float64))
+    bias_cf = torch.zeros((1, h_sp, seq_sp, seq_sp), dtype=torch.float64)
+    bias_cf[:, [1, 3], 14:24, 6:14] = math.log(2.5)
+    want_cf = _ref_biased_sdpa(q_sp, k_sp, v_sp, bias_cf)
+    assert float((o31_cf[:, [1, 3], 14:24, :] - want_cf[:, [1, 3], 14:24, :]).abs().max()) < 1e-12
+
+    # Clause volume pass-through (TokenRefiner block_index=None) also forwards container_function!
+    m_cl_cf = attach_clause_volume_knob(fm, clause_indices=[1, 2], prompt_token_len=6, vid_gain=4.0, aud_gain=4.0, backend="exact")
+    cap_cl = {}
+    next(iter(m_cl_cf.wrappers.values()))(
+        lambda x, ts, ctx, to, **kw: (cap_cl.update(to), "ok")[1],
+        None, None, None, {"optimized_attention_override": _prev_with_cf},
+    )
+    ov_cl = cap_cl["optimized_attention_override"]
+    assert getattr(ov_cl, "container_function", None) is not None
+    q_ref, k_ref, v_ref = _HeldBox(q_sp), _HeldBox(k_sp), _HeldBox(v_sp)
+    o_ref = ov_cl.container_function(
+        q_ref, k_ref, v_ref, h_sp, skip_reshape=True, skip_output_reshape=True,
+        transformer_options={"block_index": None},
+    )
+    assert q_ref.taken and torch.equal(o_ref, torch.full_like(q_sp, 55.0))
+
 
 def main() -> int:
     tests = [
