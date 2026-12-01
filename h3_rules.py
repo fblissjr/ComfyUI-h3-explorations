@@ -44,12 +44,18 @@ whether a graph also runs in diffusers, and do not call the answer legality.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 import json
 import math
 
 # The aspect range the released checkpoint was trained over.
 MIN_ASPECT_RATIO = 1 / 4
 MAX_ASPECT_RATIO = 4
+
+# Trained video canvas contract (`comfy_extras/nodes_minimax_h3.py:32-34`).
+CANVAS_MULTIPLE = 32
+BASE_SHORT_EDGE = 768
+MAX_VIDEO_PIXELS = 768 * 1344  # 1,032,192 px (1344x768)
 
 # H3 generates at a fixed 24 fps; everything it conditions on is resampled
 # onto that, so duration and frame count are the same statement.
@@ -103,8 +109,6 @@ REFERENCE_MAX_DURATION = 15.0
 FRAME_FACTOR = 17
 FRAME_REMAINDER = 5
 
-CANVAS_MULTIPLE = 32
-
 #: H3's audio latent steps a second, against the video's `FPS`: a frame count is whole on the audio clock when
 #: `frames * AUDIO_LATENT_RATE / FPS` is whole, that is when it is a multiple of 3. **Inherited**: the arithmetic
 #: workflows/h3_config.py recorded on 2026-08-30 (`MAX_LENGTH` gives 603.33 audio steps, so it is not whole), and
@@ -153,6 +157,250 @@ SINGLE_FRAME = 1
 def is_single_frame(length):
     """True for the one length that is an image rather than a clip."""
     return int(length) <= SINGLE_FRAME
+
+
+def trained_video_canvas(width: int, height: int) -> tuple[int, int]:
+    """Return the H3 trained 768-short-edge / 1344x768-cap canvas rounded to 32 px.
+
+    Matches `comfy_extras/nodes_minimax_h3.py::adapt_canvas` in pure stdlib so
+    offline preflight diagnostics agree with runtime without importing ComfyUI.
+    """
+    w = max(1, int(width))
+    h = max(1, int(height))
+    ratio = w / h
+    if ratio >= 1.0:
+        nom_w, nom_h = BASE_SHORT_EDGE * ratio, float(BASE_SHORT_EDGE)
+    else:
+        nom_w, nom_h = float(BASE_SHORT_EDGE), BASE_SHORT_EDGE / ratio
+    if nom_w * nom_h > MAX_VIDEO_PIXELS:
+        s = math.sqrt(MAX_VIDEO_PIXELS / (nom_w * nom_h))
+        nom_w, nom_h = nom_w * s, nom_h * s
+    return (
+        max(CANVAS_MULTIPLE, round(nom_w / CANVAS_MULTIPLE) * CANVAS_MULTIPLE),
+        max(CANVAS_MULTIPLE, round(nom_h / CANVAS_MULTIPLE) * CANVAS_MULTIPLE),
+    )
+
+
+def video_latent_steps(snapped_frames: int) -> int:
+    """Video VAE temporal latent step count for a snapped frame count."""
+    n = int(snapped_frames)
+    if n <= 1:
+        return 1
+    if n <= 5:
+        return 2
+    return ((n - 5) // FRAME_FACTOR) * 5 + 2
+
+
+@dataclass(frozen=True)
+class VideoFinding:
+    """Non-blocking diagnostic comparing actual video geometry/timing to H3 expectations."""
+
+    level: str  # "PASS" | "WARN" | "INFO"
+    code: str
+    actual: str
+    expected: str
+    message: str
+
+
+def audit_video_target(
+    width: int | None,
+    height: int | None,
+    length: int | None,
+) -> list[VideoFinding]:
+    """Compare target canvas and frame count against H3 Video VAE, DiT, and dual-clock rules."""
+    findings: list[VideoFinding] = []
+    if length is not None:
+        if is_single_frame(length):
+            findings.append(
+                VideoFinding(
+                    "PASS",
+                    "single_frame_mode",
+                    "1f",
+                    "1f (t=1 single-image mode)",
+                    "Single-frame t=1 mode (MiniMax-H3-Image / P-H3-Image shift=1.0 contract; video clip rules waived).",
+                )
+            )
+        else:
+            snapped = snap_length(length)
+            lat_t = video_latent_steps(snapped)
+            if length != snapped:
+                findings.append(
+                    VideoFinding(
+                        "WARN",
+                        "off_video_vae_grid",
+                        f"{length}f",
+                        f"17n+5 (nearest {snapped}f = {lat_t} latent steps)",
+                        f"length={length}f is off the causal [1,4,4,4,4] Video VAE 17n+5 grid; runtime snaps up +{snapped - length}f to {snapped}f ({lat_t} latent steps).",
+                    )
+                )
+            else:
+                findings.append(
+                    VideoFinding(
+                        "PASS",
+                        "video_vae_grid_ok",
+                        f"{length}f",
+                        f"17n+5 ({lat_t} video latent steps)",
+                        f"length={length}f is on the 17n+5 causal Video VAE grid ({lat_t} latent steps).",
+                    )
+                )
+            if length > MAX_LENGTH:
+                findings.append(
+                    VideoFinding(
+                        "WARN",
+                        "over_max_length",
+                        f"{length}f ({length / FPS:.3f}s)",
+                        f"<= {MAX_LENGTH}f ({MAX_DURATION:.3f}s)",
+                        f"length={length}f exceeds trained H3 ceiling {MAX_LENGTH}f ({MAX_DURATION:.3f}s).",
+                    )
+                )
+            if not on_both_clocks(snapped):
+                audio_toks_f = snapped * AUDIO_LATENT_RATE / FPS
+                findings.append(
+                    VideoFinding(
+                        "WARN",
+                        "off_dual_clock_grid",
+                        f"{snapped}f ({audio_toks_f:.2f} audio toks @ 40Hz)",
+                        f"39+51m {dual_clock_lengths()}",
+                        f"snapped length={snapped}f gives fractional 5/3 audio step count ({audio_toks_f:.2f} @ 40Hz); causes seam/beat drift on chained loops, audio_freeze, and ref_audio_2.",
+                    )
+                )
+            else:
+                audio_toks = (snapped * AUDIO_LATENT_RATE) // FPS
+                findings.append(
+                    VideoFinding(
+                        "PASS",
+                        "dual_clock_ok",
+                        f"{snapped}f ({snapped / FPS:.3f}s @ 24fps)",
+                        f"39+51m ({lat_t} video latents, {audio_toks} audio toks @ 40Hz)",
+                        f"snapped length={snapped}f aligns on both 24fps (17n+5) and 40Hz ({audio_toks} exact audio tokens).",
+                    )
+                )
+            if 1 < snapped < min_legal_length():
+                findings.append(
+                    VideoFinding(
+                        "INFO",
+                        "short_clip_under_5s",
+                        f"{snapped}f ({snapped / FPS:.3f}s)",
+                        ">= 124f (5.0s vendor floor) for full clips; 39f/90f ok for smoke/short takes",
+                        f"snapped length={snapped}f ({snapped / FPS:.3f}s) is under the 5.0s (124f) full-clip floor.",
+                    )
+                )
+
+    if isinstance(width, int) and isinstance(height, int) and width > 0 and height > 0:
+        if width % CANVAS_MULTIPLE != 0 or height % CANVAS_MULTIPLE != 0:
+            findings.append(
+                VideoFinding(
+                    "WARN",
+                    "off_canvas_multiple_32",
+                    f"{width}x{height}",
+                    "multiples of 32 (16x VAE * 2x2 DiT patch)",
+                    f"canvas {width}x{height} is not divisible by 32 (VAE/16 * DiT 2x2 patch).",
+                )
+            )
+        if not aspect_in_range(width, height):
+            findings.append(
+                VideoFinding(
+                    "WARN",
+                    "aspect_out_of_range",
+                    f"{width}x{height} ({width / height:.2f}:1)",
+                    describe_aspect_range(),
+                    f"canvas {width}x{height} is outside the H3 trained aspect range ({describe_aspect_range()}).",
+                )
+            )
+        if length is None or not is_single_frame(length):
+            cw, ch = trained_video_canvas(width, height)
+            if (width, height) != (cw, ch):
+                findings.append(
+                    VideoFinding(
+                        "WARN",
+                        "outside_trained_canvas",
+                        f"{width}x{height} ({width * height:,} px)",
+                        f"{cw}x{ch} (768 short edge, <= 1344x768 = {MAX_VIDEO_PIXELS:,} px)",
+                        f"canvas {width}x{height} differs from H3 trained family {cw}x{ch} (adapt_canvas).",
+                    )
+                )
+            elif width % CANVAS_MULTIPLE == 0 and height % CANVAS_MULTIPLE == 0:
+                toks = (width // CANVAS_MULTIPLE) * (height // CANVAS_MULTIPLE)
+                findings.append(
+                    VideoFinding(
+                        "PASS",
+                        "canvas_ok",
+                        f"{width}x{height}",
+                        f"trained H3 video canvas ({toks} tokens/step)",
+                        f"canvas {width}x{height} matches trained 768-short-edge / 1344x768-cap family ({toks} tokens/step).",
+                    )
+                )
+    return findings
+
+
+def audit_video_input(
+    *,
+    role: str,
+    width: int,
+    height: int,
+    fps: float | None,
+    frame_count: int | None,
+    resampled_to_24fps: bool,
+    target_width: int | None = None,
+    target_height: int | None = None,
+) -> list[VideoFinding]:
+    """Compare an input video/keyframe/image stream against H3 24fps, 5f, and aspect rules."""
+    findings: list[VideoFinding] = []
+    if fps is not None:
+        if abs(fps - FPS) <= 0.05:
+            findings.append(
+                VideoFinding(
+                    "PASS",
+                    "video_fps_ok",
+                    f"{fps:.3f} fps",
+                    "24.0 fps",
+                    f"{role}: native {fps:.3f} fps matches H3 fixed 24.0 fps clock.",
+                )
+            )
+        elif resampled_to_24fps:
+            findings.append(
+                VideoFinding(
+                    "INFO",
+                    "video_fps_resampled",
+                    f"{fps:.3f} fps",
+                    "24.0 fps (resampled by node)",
+                    f"{role}: source is {fps:.3f} fps; graph/node resamples to H3 24.0 fps.",
+                )
+            )
+        else:
+            findings.append(
+                VideoFinding(
+                    "WARN",
+                    "video_fps_mismatch",
+                    f"{fps:.3f} fps",
+                    "24.0 fps (set force_rate=24 or resample to 24.0 fps before H3!)",
+                    f"{role}: source is {fps:.3f} fps and is NOT resampled to 24.0 fps in this graph (causes AV speed/lip-sync drift).",
+                )
+            )
+    if frame_count is not None and 0 < frame_count < FRAME_REMAINDER:
+        findings.append(
+            VideoFinding(
+                "WARN",
+                "video_too_short_under_5f",
+                f"{frame_count}f",
+                ">= 5f (~0.21s @ 24fps)",
+                f"{role}: only {frame_count} frames (< 5f minimum causal chunk for H3 video encoding).",
+            )
+        )
+    if target_width and target_height and width > 0 and height > 0 and role.startswith(("keyframe", "v2v")):
+        t_ratio = target_width / target_height
+        s_ratio = width / height
+        if abs(s_ratio - t_ratio) / t_ratio > 0.05:
+            findings.append(
+                VideoFinding(
+                    "WARN",
+                    "visual_aspect_mismatch",
+                    f"{width}x{height} ({s_ratio:.2f}:1)",
+                    f"{target_width}x{target_height} ({t_ratio:.2f}:1)",
+                    f"{role}: input aspect {width}x{height} ({s_ratio:.2f}:1) differs from target {target_width}x{target_height} ({t_ratio:.2f}:1); loader/conditioner will center-crop or warp.",
+                )
+            )
+    return findings
 
 
 def aspect_in_range(width, height):

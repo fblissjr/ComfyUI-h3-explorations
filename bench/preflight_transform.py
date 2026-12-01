@@ -1,0 +1,889 @@
+#!/usr/bin/env python3
+"""Unified Non-Blocking Any-to-Any Transformation Preflight for MiniMax H3.
+
+Inspects API workflow JSONs and/or raw media files (`SOURCES / REFS -> H3 DiT + Qwen + VAEs -> TARGET`)
+and prints actual input/target properties side-by-side against what H3 expects across:
+- Video & Image: 24.0 fps clock, causal [1,4,4,4,4] `17n + 5` VAE grid (`5..362f`),
+  `39 + 51m` dual-clock lengths `(39, 90, 141, 192, 243, 294, 345)`, `32x32` alignment,
+  trained `768` short edge / `1344x768` cap, `t=1` single-frame image mode, keyframe/V2V aspect.
+- Latents: pre-sampled `.latent` path & mask freeze/regenerate roles (`MiniMaxH3AudioRefineMask`,
+  `MiniMaxH3FreezeAudio*`, `MiniMaxH3MaskedSource`).
+- Audio: delegates to `bench/preflight_audio.py` + `h3_audio_rules.py` (`32 kHz / 40 Hz`,
+  `0.250 s` 5-clock alignment, `<= 15.0 s` Ref2VA budget, dual-mono stereo, headroom, HF air,
+  flatness, and L/R coherence).
+
+Non-blocking by design: reports all `PASS`, `WARN`, `INFO`, and `FAIL` diagnostics and
+exits `0` by default (pass `--strict` or `--fail-on-error` for CI/script failure exit codes).
+"""
+
+from __future__ import annotations
+
+import argparse
+from dataclasses import asdict
+import json
+import math
+import os
+from pathlib import Path
+import re
+import sys
+from typing import Any
+
+REPO = Path(__file__).resolve().parent.parent
+BENCH = Path(__file__).resolve().parent
+for p in (str(REPO), str(BENCH), str(REPO / "workflows")):
+    if p not in sys.path:
+        sys.path.insert(0, p)
+
+import h3_audio_rules as ar  # noqa: E402
+import h3_env  # noqa: E402
+import h3_rules  # noqa: E402
+import preflight_audio as pa  # noqa: E402
+import reference_order  # noqa: E402
+
+h3_env.load()
+
+_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}
+
+
+def _as_link(val: Any) -> tuple[str, int] | None:
+    if isinstance(val, list) and len(val) == 2 and not isinstance(val[1], bool) and isinstance(val[1], int):
+        return str(val[0]), int(val[1])
+    return None
+
+
+def _is_ui_graph(raw: Any) -> bool:
+    return isinstance(raw, dict) and isinstance(raw.get("nodes"), list)
+
+
+def _node_ref_label(node: dict[str, Any], nid: str) -> str:
+    return f"{node.get('class_type', '?')}#{nid}"
+
+
+def _scrub_path_str(text: str) -> str:
+    out = str(text)
+    for env_key in ("H3_OUTPUT_DIR", "H3_COMFY_OUTPUT", "H3_INPUT_DIR", "H3_COMFY_INPUT", "H3_MODEL_STORE"):
+        val = os.environ.get(env_key)
+        if val and val in out:
+            out = out.replace(val.rstrip("/"), f"${env_key}")
+    home = str(Path.home())
+    if home and home in out:
+        out = out.replace(home, "$HOME")
+    return out
+
+
+def probe_media_file(path: Path) -> dict[str, Any]:
+    """Probe disk metadata for an image, video, audio, or `.latent` file without ffmpeg."""
+    if not path.is_file():
+        return {"kind": "missing", "path": str(path)}
+    suffix = path.suffix.lower()
+    if suffix == ".latent":
+        return {"kind": "latent", "bytes": int(path.stat().st_size)}
+    if suffix in _IMAGE_EXTS:
+        try:
+            from PIL import Image
+
+            with Image.open(path) as im:
+                w, h = im.size
+                return {"kind": "image", "width": int(w), "height": int(h), "mode": str(im.mode)}
+        except Exception as exc:
+            return {"kind": "image", "error": str(exc)}
+
+    info: dict[str, Any] = {"kind": "unknown", "video": None, "audio": None}
+    try:
+        import av
+
+        with av.open(str(path)) as c:
+            if c.streams.video:
+                vs = c.streams.video[0]
+                rate = vs.average_rate or vs.base_rate
+                fps = float(rate) if rate and float(rate) > 0 else None
+                dur = float(vs.duration * vs.time_base) if (vs.duration and vs.time_base) else (
+                    float(c.duration) / 1_000_000.0 if c.duration else None
+                )
+                nframes = int(vs.frames) if (vs.frames and int(vs.frames) > 0) else (
+                    int(round(dur * fps)) if (dur and fps) else None
+                )
+                info["video"] = {
+                    "codec": str(getattr(vs.codec_context, "name", None) or "unknown"),
+                    "width": int(vs.width or 0),
+                    "height": int(vs.height or 0),
+                    "fps": fps,
+                    "frames": nframes,
+                    "duration_s": dur,
+                }
+            if c.streams.audio:
+                aus = c.streams.audio[0]
+                dur_a = float(aus.duration * aus.time_base) if (aus.duration and aus.time_base) else (
+                    float(c.duration) / 1_000_000.0 if c.duration else None
+                )
+                info["audio"] = {
+                    "codec": str(getattr(aus.codec_context, "name", None) or "unknown"),
+                    "sample_rate": int(aus.rate or 0),
+                    "channels": int(aus.channels or 0),
+                    "duration_s": dur_a,
+                }
+        if info["video"] is not None:
+            info["kind"] = "video"
+        elif info["audio"] is not None:
+            info["kind"] = "audio"
+        return info
+    except Exception as exc:
+        info["error"] = str(exc)
+        return info
+
+
+def _resolve_int(graph: dict[str, Any], val: Any, seen: set[str] | None = None) -> int | None:
+    if isinstance(val, int) and not isinstance(val, bool):
+        return int(val)
+    if isinstance(val, float) and val.is_integer():
+        return int(val)
+    link = _as_link(val)
+    if link is None:
+        return None
+    nid, _slot = link
+    seen = set() if seen is None else set(seen)
+    if nid in seen or nid not in graph:
+        return None
+    seen.add(nid)
+    node = graph[nid]
+    if not isinstance(node, dict):
+        return None
+    cls = str(node.get("class_type") or "")
+    ins = node.get("inputs") or {}
+    if cls == "ComfyMathExpression":
+        expr = ins.get("expression", "")
+        a_link = ins.get("values.a")
+        if (
+            expr == "max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17"
+            and isinstance(a_link, list)
+            and len(a_link) == 2
+        ):
+            d_node = graph.get(str(a_link[0]), {})
+            sec = (d_node.get("inputs") or {}).get("value")
+            if isinstance(sec, (int, float)) and not isinstance(sec, bool):
+                f = max(5, round(float(sec) * h3_rules.FPS))
+                return int(f + (5 - f % 17) % 17)
+    for k in ("length", "value", "width", "height", "int"):
+        if k in ins:
+            got = _resolve_int(graph, ins.get(k), seen)
+            if got is not None:
+                return got
+    return None
+
+
+def _resolve_canvas_and_length(graph: dict[str, Any]) -> tuple[int | None, int | None, int | None]:
+    priority = (
+        "MiniMaxH3EncodeReferences",
+        "MiniMaxH3Conditioning",
+        "MiniMaxH3ReferenceConditioning",
+        "MiniMaxH3ReferenceToVideo",
+        "MiniMaxH3ImageToVideo",
+        "MiniMaxH3FirstLastFrameToVideo",
+        "MiniMaxH3AudioFreezeSong",
+        "MiniMaxH3SpatialDirector",
+        "EmptyMiniMaxH3LatentVideo",
+        "EmptyMiniMaxH3LatentAV",
+        "MiniMaxH3Resolution",
+        "MiniMaxH3ImageSize",
+    )
+    width: int | None = None
+    height: int | None = None
+    length: int | None = None
+
+    # First check MiniMaxH3GuideLatent single_frame flag
+    for node in graph.values():
+        if isinstance(node, dict) and node.get("class_type") == "MiniMaxH3GuideLatent":
+            if (node.get("inputs") or {}).get("single_frame") is True:
+                length = 1
+
+    for cls_want in priority:
+        for _nid, node in sorted(graph.items()):
+            if not isinstance(node, dict) or node.get("class_type") != cls_want:
+                continue
+            ins = node.get("inputs") or {}
+            if cls_want == "MiniMaxH3Resolution":
+                shape = ins.get("shape")
+                res = ins.get(f"shape.{shape}_resolution") if shape else None
+                m = re.match(r"(\d+)x(\d+)", str(res or "").strip())
+                if m and (width is None or height is None):
+                    width, height = int(m.group(1)), int(m.group(2))
+            if width is None and "width" in ins:
+                width = _resolve_int(graph, ins.get("width"))
+            if height is None and "height" in ins:
+                height = _resolve_int(graph, ins.get("height"))
+            if length is None and "length" in ins:
+                length = _resolve_int(graph, ins.get("length"))
+            # Follow width/height to MiniMaxH3Resolution if linked
+            for dim_key in ("width", "height"):
+                lnk = _as_link(ins.get(dim_key))
+                if lnk and lnk[0] in graph and graph[lnk[0]].get("class_type") == "MiniMaxH3Resolution":
+                    r_ins = graph[lnk[0]].get("inputs") or {}
+                    shape = r_ins.get("shape")
+                    res = r_ins.get(f"shape.{shape}_resolution") if shape else None
+                    m = re.match(r"(\d+)x(\d+)", str(res or "").strip())
+                    if m and (width is None or height is None):
+                        width, height = int(m.group(1)), int(m.group(2))
+            if width is not None and height is not None and length is not None:
+                return width, height, length
+    return width, height, length
+
+
+def _trace_visual_source(graph: dict[str, Any], link: Any) -> dict[str, Any]:
+    """Trace image/video socket back to loader, recording intermediate resize/fps."""
+    cur = _as_link(link)
+    seen: set[tuple[str, int]] = set()
+    force_rate: float | None = None
+    skip_first: int = 0
+    frame_cap: int = 0
+    source_name: str | None = None
+    source_class: str | None = None
+    resize_ops: list[str] = []
+    while cur is not None and cur not in seen:
+        seen.add(cur)
+        nid, _slot = cur
+        node = graph.get(nid)
+        if not isinstance(node, dict):
+            break
+        cls = str(node.get("class_type") or "")
+        ins = node.get("inputs") or {}
+
+        if cls == "LoadImage":
+            source_class = cls
+            source_name = str(ins.get("image") or "")
+            break
+        if cls in ("VHS_LoadVideo", "VHS_LoadVideoPath", "VHS_LoadVideoFFmpeg", "VHS_LoadVideoFFmpegPath", "LoadVideo"):
+            source_class = cls
+            source_name = str(ins.get("video") or ins.get("file") or "")
+            fr = ins.get("force_rate")
+            if isinstance(fr, (int, float)) and not isinstance(fr, bool) and float(fr) > 0:
+                force_rate = float(fr)
+            else:
+                force_rate = 0.0
+            skip_first = int(ins.get("skip_first_frames", 0) or 0)
+            frame_cap = int(ins.get("frame_load_cap", 0) or 0)
+            break
+        if cls == "MiniMaxH3AppendSpriteTrajectory":
+            source_class = cls
+            resize_ops.append("sprite_traj")
+            cur = _as_link(ins.get("image"))
+            continue
+        if cls in ("ImageScale", "ImageScaleBy", "ResizeImageMaskNode", "ImageResizeKJ", "ImageResizeKJv2"):
+            resize_ops.append(cls)
+            cur = _as_link(ins.get("image") or ins.get("pixels"))
+            continue
+        for k in ("image", "frames", "images", "pixels", "source"):
+            nxt = _as_link(ins.get(k))
+            if nxt is not None:
+                cur = nxt
+                break
+        else:
+            source_class = source_class or cls
+            break
+    return {
+        "source_class": source_class,
+        "source_name": source_name,
+        "force_rate": force_rate,
+        "skip_first": skip_first,
+        "frame_cap": frame_cap,
+        "resize_ops": resize_ops,
+    }
+
+
+def _fit_ref_image_pure(
+    sw: int,
+    sh: int,
+    *,
+    size_policy: str = "max",
+    short_edge: int = 2048,
+    allow_upscale: bool = False,
+    canvas_w: int | None = None,
+    canvas_h: int | None = None,
+) -> tuple[int, int]:
+    mult = h3_rules.CANVAS_MULTIPLE
+    if size_policy == "match" and canvas_w and canvas_h:
+        scale = min(1.0, math.sqrt((canvas_w * canvas_h) / max(1, sw * sh)))
+    elif size_policy == "tiered" and canvas_w and canvas_h:
+        edge = 1024 if min(canvas_w, canvas_h) <= 544 else 2048
+        scale = edge / max(1, min(sw, sh))
+    else:
+        full = short_edge / max(1, min(sw, sh))
+        scale = full if allow_upscale else min(1.0, full)
+    return (
+        max(mult, round(sw * scale / mult) * mult),
+        max(mult, round(sh * scale / mult) * mult),
+    )
+
+
+def _describe_mode_and_unet(graph: dict[str, Any]) -> tuple[str, str]:
+    unets: list[str] = []
+    tags: list[str] = []
+    has_ref = False
+    has_kf_first = False
+    has_kf_last = False
+    has_freeze_audio = False
+    has_masked_v2v = False
+    refine_info: str | None = None
+
+    for _nid, node in sorted(graph.items()):
+        if not isinstance(node, dict):
+            continue
+        cls = str(node.get("class_type") or "")
+        ins = node.get("inputs") or {}
+        if "UNET" in cls or "DiffusionModel" in cls:
+            un = ins.get("unet_name") or ins.get("model_name")
+            if isinstance(un, str) and un:
+                unets.append(Path(un).name)
+        if cls in ("MiniMaxH3EncodeReferences", "MiniMaxH3ReferenceConditioning", "MiniMaxH3ReferenceToVideo"):
+            has_ref = True
+            if ins.get("first_frame") is not None:
+                has_kf_first = True
+            if ins.get("last_frame") is not None:
+                has_kf_last = True
+        elif cls == "MiniMaxH3FirstLastFrameToVideo":
+            has_kf_first = ins.get("start_image") is not None
+            has_kf_last = ins.get("end_image") is not None
+        elif cls == "MiniMaxH3ImageToVideo":
+            has_kf_first = True
+        elif cls == "MiniMaxH3Conditioning":
+            if ins.get("first_frame") is not None:
+                has_kf_first = True
+            if ins.get("last_frame") is not None:
+                has_kf_last = True
+        elif cls in ("MiniMaxH3FreezeAudio", "MiniMaxH3FreezeAudioWindow", "MiniMaxH3AudioFreezeSong"):
+            has_freeze_audio = True
+            am = ins.get("audio_mask")
+            if isinstance(am, (int, float)):
+                tags.append(f"FreezeAudio(a_mask={am:g})")
+        elif cls == "MiniMaxH3MaskedSource":
+            has_masked_v2v = True
+            tags.append(f"MaskedV2V({ins.get('replace', 'masked')})")
+        elif cls == "MiniMaxH3AudioRefineMask":
+            vm = ins.get("video_mask", 0.0)
+            am = ins.get("audio_mask", 1.0)
+            refine_info = f"RefineMask(v={vm:g},a={am:g})"
+
+    base_mode = "T2VA"
+    if has_masked_v2v:
+        base_mode = "MaskedV2V"
+    elif has_ref and has_kf_first and has_kf_last:
+        base_mode = "Ref2VA+FL2VA"
+    elif has_ref:
+        base_mode = "Ref2VA"
+    elif has_kf_first and has_kf_last:
+        base_mode = "FL2VA"
+    elif has_kf_first:
+        base_mode = "I2VA"
+    if has_freeze_audio and "FreezeAudio" not in " ".join(tags):
+        tags.append("FreezeAudio")
+    if refine_info:
+        tags.append(refine_info)
+    mode_str = " + ".join([base_mode, *tags]) if tags else base_mode
+    unet_str = ", ".join(dict.fromkeys(unets)) if unets else "(unknown)"
+    return mode_str, unet_str
+
+
+def inspect_graph(raw: dict[str, Any], *, label: str = "<graph>") -> dict[str, Any]:
+    """Inspect all video, image, latent, and audio inputs/targets in a ComfyUI API graph."""
+    if _is_ui_graph(raw):
+        return {
+            "target": label,
+            "kind": "ui_graph",
+            "rules": {
+                "video": "24.0 fps | 17n+5 VAE (5..362f) | 39+51m dual-clock | 32x32 px | 768 short-edge (<=1344x768)",
+                "audio": f"{ar.AUDIO_SAMPLE_RATE} Hz dual-mono @ {ar.AUDIO_LATENT_FPS} Hz (hop={ar.AUDIO_HOP_LENGTH}) | 0.250s 5-clock | <=15.0s Ref2VA",
+            },
+            "summary": {"mode": "UI workflow (export API format for deep link tracing)", "unet": "(n/a)"},
+            "video_target": {},
+            "video_findings": [{"level": "INFO", "code": "ui_graph_format", "actual": "UI nodes list", "expected": "ComfyUI API graph", "message": "UI-format graph cannot resolve links statically; export API format for full AV transform inspection."}],
+            "visual_inputs": [],
+            "audio_report": None,
+        }
+
+    width, height, length = _resolve_canvas_and_length(raw)
+    mode_str, unet_str = _describe_mode_and_unet(raw)
+    v_findings: list[h3_rules.VideoFinding] = h3_rules.audit_video_target(width, height, length)
+    visual_rows: list[dict[str, Any]] = []
+
+    def _add_visual_input(
+        *,
+        role: str,
+        traced: dict[str, Any],
+        is_image_still: bool = False,
+        resampled_to_24fps: bool = False,
+        expected_note: str = "",
+        policy: dict[str, Any] | None = None,
+    ) -> None:
+        sname = traced.get("source_name")
+        scls = traced.get("source_class") or "?"
+        if not sname:
+            visual_rows.append({
+                "role": role,
+                "source": f"({scls})",
+                "disk_actual": "unresolved",
+                "h3_transform": expected_note or scls,
+                "status": "INFO",
+            })
+            return
+        resolved = pa.resolve_media_path(sname)
+        if resolved is None:
+            v_findings.append(
+                h3_rules.VideoFinding(
+                    "WARN",
+                    "visual_source_missing",
+                    sname,
+                    "readable file under H3_INPUT_DIR / H3_OUTPUT_DIR",
+                    f"{role}: file {sname!r} not found on disk.",
+                )
+            )
+            visual_rows.append({
+                "role": role,
+                "source": Path(sname).name,
+                "disk_actual": "MISSING",
+                "h3_transform": expected_note or "unresolved",
+                "status": "WARN",
+            })
+            return
+        meta = probe_media_file(resolved)
+        if meta.get("kind") == "image" and meta.get("width"):
+            iw, ih = int(meta["width"]), int(meta["height"])
+            disk_str = f"{iw}x{ih} ({iw / max(1, ih):.2f}:1)"
+            if is_image_still:
+                pol = policy or {}
+                vw, vh = _fit_ref_image_pure(
+                    iw,
+                    ih,
+                    size_policy=str(pol.get("size_policy", "max")),
+                    short_edge=int(pol.get("short_edge", 2048)),
+                    allow_upscale=bool(pol.get("allow_upscale", False)),
+                    canvas_w=width,
+                    canvas_h=height,
+                )
+                qe = int(pol.get("qwen_short_edge", h3_rules.REF_QWEN_SHORT_EDGE) or 0)
+                if qe:
+                    sc = qe / min(iw, ih)
+                    qw = max(32, round(iw * sc / 32) * 32)
+                    qh = max(32, round(ih * sc / 32) * 32)
+                    xform_str = f"VAE {vw}x{vh}, Qwen {qw}x{qh}"
+                else:
+                    xform_str = f"VAE+Qwen {vw}x{vh}"
+                in_findings = h3_rules.audit_video_input(
+                    role=role, width=iw, height=ih, fps=None, frame_count=None, resampled_to_24fps=True
+                )
+            else:
+                xform_str = f"crop/scale -> {width}x{height}" if (width and height) else "keyframe"
+                in_findings = h3_rules.audit_video_input(
+                    role=role,
+                    width=iw,
+                    height=ih,
+                    fps=None,
+                    frame_count=None,
+                    resampled_to_24fps=True,
+                    target_width=width,
+                    target_height=height,
+                )
+            v_findings.extend(in_findings)
+            st = "WARN" if any(f.level == "WARN" for f in in_findings) else "PASS"
+            visual_rows.append({
+                "role": role,
+                "source": resolved.name,
+                "disk_actual": disk_str,
+                "h3_transform": expected_note or xform_str,
+                "status": st,
+            })
+        elif meta.get("video"):
+            vm = meta["video"]
+            vw, vh = int(vm["width"]), int(vm["height"])
+            fps = vm.get("fps")
+            nf = vm.get("frames")
+            fr = traced.get("force_rate")
+            will_resample = resampled_to_24fps or (isinstance(fr, (int, float)) and abs(float(fr) - h3_rules.FPS) <= 0.05)
+            fps_s = f"{fps:.2f}fps" if fps else "?fps"
+            f_s = f"{nf}f" if nf else "?f"
+            disk_str = f"{vw}x{vh} @ {fps_s}, {f_s}"
+            if expected_note:
+                xform_str = expected_note
+            elif will_resample:
+                xform_str = "-> 24.0fps" + (f" ({traced.get('frame_cap')}f cap)" if traced.get("frame_cap") else "")
+            else:
+                xform_str = f"KEEPS {fps_s} (expect 24.0fps!)"
+            in_findings = h3_rules.audit_video_input(
+                role=role,
+                width=vw,
+                height=vh,
+                fps=fps,
+                frame_count=nf,
+                resampled_to_24fps=will_resample,
+                target_width=width,
+                target_height=height,
+            )
+            v_findings.extend(in_findings)
+            if any(f.level == "WARN" for f in in_findings):
+                st = "WARN"
+            elif any(f.level == "INFO" for f in in_findings):
+                st = "INFO"
+            else:
+                st = "PASS"
+            visual_rows.append({
+                "role": role,
+                "source": resolved.name,
+                "disk_actual": disk_str,
+                "h3_transform": xform_str,
+                "status": st,
+            })
+
+    # Typed references (`MiniMaxH3EncodeReferences`, `MiniMaxH3ReferenceConditioning`, etc.)
+    for _nid, node in sorted(raw.items()):
+        if not isinstance(node, dict):
+            continue
+        cls = node.get("class_type")
+        ins = node.get("inputs") or {}
+        if cls in ("MiniMaxH3EncodeReferences", "MiniMaxH3ReferenceConditioning", "MiniMaxH3ReferenceToVideo", "MiniMaxH3EncodeImageReferences"):
+            ref_lnk = _as_link(ins.get("references"))
+            if ref_lnk is not None:
+                try:
+                    entries = reference_order.resolve_chain_entries(raw, ref_lnk[0])
+                except Exception:
+                    entries = []
+                img_idx = 0
+                vid_idx = 0
+                for _eid, enode, kind in entries:
+                    eins = enode.get("inputs") or {}
+                    if kind == "image":
+                        img_idx += 1
+                        pol = {
+                            "size_policy": eins.get("size_policy.size_policy", eins.get("size_policy", "max")),
+                            "short_edge": eins.get("size_policy.short_edge", eins.get("short_edge", 2048)),
+                            "allow_upscale": eins.get("size_policy.allow_upscale", eins.get("allow_upscale", False)),
+                            "qwen_short_edge": eins.get("qwen_short_edge", h3_rules.REF_QWEN_SHORT_EDGE),
+                        }
+                        tr = _trace_visual_source(raw, eins.get("image"))
+                        _add_visual_input(role=f"<Picture {img_idx}> ref", traced=tr, is_image_still=True, resampled_to_24fps=True, policy=pol)
+                    elif kind == "video":
+                        vid_idx += 1
+                        tr = _trace_visual_source(raw, eins.get("frames"))
+                        _add_visual_input(
+                            role=f"<Video {vid_idx}> ref",
+                            traced=tr,
+                            is_image_still=False,
+                            resampled_to_24fps=True,
+                            expected_note="node resamples -> 24fps, 17n+5",
+                        )
+                    elif kind == "sprite_trajectory":
+                        vid_idx += 1
+                        tr = _trace_visual_source(raw, eins.get("image"))
+                        _add_visual_input(role=f"<Video {vid_idx}> sprite", traced=tr, is_image_still=True, resampled_to_24fps=True, expected_note="24fps synthetic trajectory")
+            else:
+                for k, v in sorted(ins.items()):
+                    if k.startswith("ref_images.") and v is not None:
+                        _add_visual_input(role=k.split(".")[-1], traced=_trace_visual_source(raw, v), is_image_still=True, resampled_to_24fps=True)
+                    elif k.startswith("ref_videos.") and v is not None:
+                        _add_visual_input(role=k.split(".")[-1], traced=_trace_visual_source(raw, v), is_image_still=False, resampled_to_24fps=True)
+            for kf_sock, krole in (("first_frame", "keyframe_1 (t=0)"), ("last_frame", "keyframe_last")):
+                if ins.get(kf_sock) is not None:
+                    _add_visual_input(role=krole, traced=_trace_visual_source(raw, ins.get(kf_sock)), is_image_still=False, resampled_to_24fps=True)
+
+        elif cls in ("MiniMaxH3ImageToVideo", "MiniMaxH3FirstLastFrameToVideo", "MiniMaxH3Conditioning"):
+            for kf_sock, krole in (("first_frame", "keyframe_1 (t=0)"), ("start_image", "keyframe_1 (t=0)"), ("last_frame", "keyframe_last"), ("end_image", "keyframe_last")):
+                if ins.get(kf_sock) is not None:
+                    _add_visual_input(role=krole, traced=_trace_visual_source(raw, ins.get(kf_sock)), is_image_still=False, resampled_to_24fps=True)
+
+        elif cls == "MiniMaxH3MaskedSource":
+            for sock, srole, is_img in (
+                ("frames", "v2v_source", False),
+                ("motion_video", "v2v_<Video 1>", False),
+                ("motion_video_2", "v2v_<Video 2>", False),
+            ):
+                if ins.get(sock) is not None:
+                    _add_visual_input(role=srole, traced=_trace_visual_source(raw, ins.get(sock)), is_image_still=is_img, resampled_to_24fps=False)
+
+        elif cls == "LoadLatent":
+            lat_spec = str(ins.get("latent") or "")
+            lat_path = pa.resolve_media_path(lat_spec) if lat_spec else None
+            sz_str = f"{lat_path.stat().st_size / 1_048_576:.1f} MiB" if (lat_path and lat_path.is_file()) else ("MISSING" if lat_spec else "unresolved")
+            lat_clean = re.sub(r"\s+\[(?:output|input|temp)\]$", "", lat_spec)
+            visual_rows.append({
+                "role": "latent_in (t>=0)",
+                "source": Path(lat_clean).name if lat_clean else "(latent)",
+                "disk_actual": sz_str,
+                "h3_transform": mode_str,
+                "status": "WARN" if sz_str == "MISSING" else "PASS",
+            })
+
+    # Audio audit via preflight_audio
+    audio_report: dict[str, Any] | None = None
+    try:
+        audio_report = pa.audit_graph_dict(raw, target_label=label)
+    except Exception as exc:
+        audio_report = {"target": label, "kind": "error", "length": length, "rows": [], "findings": [{"level": "WARN", "code": "audio_audit_error", "message": str(exc)}]}
+
+    lat_t = h3_rules.video_latent_steps(1 if (length is not None and h3_rules.is_single_frame(length)) else h3_rules.snap_length(length)) if length else None
+    aud_t = ((h3_rules.snap_length(length) * h3_rules.AUDIO_LATENT_RATE) // h3_rules.FPS) if (length and not h3_rules.is_single_frame(length) and h3_rules.on_both_clocks(h3_rules.snap_length(length))) else None
+
+    return {
+        "target": label,
+        "kind": "graph",
+        "rules": {
+            "video": "24.0 fps | 17n+5 VAE [1,4,4,4,4] (5..362f) | 39+51m dual-clock (39,90,141,192,243,294,345f) | 32x32 px | 768 short-edge (<=1344x768)",
+            "audio": f"{ar.AUDIO_SAMPLE_RATE} Hz dual-mono L/R @ {ar.AUDIO_LATENT_FPS} Hz (hop={ar.AUDIO_HOP_LENGTH}) | 0.250s 5-clock | sum(<Audio>)<=15.0s | RMS -24..-14 dBFS | Peak <=0.0 dBFS | Crest >=13 dB | 1-4k flat >=0.24 | 3-8k >=-19 dB",
+        },
+        "summary": {
+            "width": width,
+            "height": height,
+            "length": length,
+            "snapped_length": (1 if (length and h3_rules.is_single_frame(length)) else h3_rules.snap_length(length)) if length else None,
+            "video_latent_steps": lat_t,
+            "audio_latent_steps": aud_t,
+            "mode": mode_str,
+            "unet": unet_str,
+        },
+        "video_target": {
+            "width": width,
+            "height": height,
+            "length": length,
+            "dual_clock_ok": h3_rules.on_both_clocks(length) if (length and length > 1) else None,
+        },
+        "video_findings": [asdict(f) for f in v_findings],
+        "visual_inputs": visual_rows,
+        "audio_report": audio_report,
+    }
+
+
+def inspect_media_file(
+    path_spec: str,
+    *,
+    role: str = "output",
+    start_s: float = 0.0,
+    duration_s: float | None = None,
+    length: int | None = None,
+    other_ref_durs: list[float] | None = None,
+    volume_db: float = 0.0,
+) -> dict[str, Any]:
+    """Inspect a raw image, video, or audio file against H3 video + audio expectations."""
+    resolved = pa.resolve_media_path(path_spec)
+    if resolved is None:
+        raise pa.PreflightIOError(f"cannot resolve media file: {path_spec!r}")
+    meta = probe_media_file(resolved)
+    v_findings: list[h3_rules.VideoFinding] = []
+    visual_rows: list[dict[str, Any]] = []
+    width = height = None
+    eff_len = length
+
+    if meta.get("kind") == "image" and meta.get("width"):
+        iw, ih = int(meta["width"]), int(meta["height"])
+        cw, ch = h3_rules.trained_video_canvas(iw, ih)
+        visual_rows.append({
+            "role": "image",
+            "source": resolved.name,
+            "disk_actual": f"{iw}x{ih} ({iw / max(1, ih):.2f}:1)",
+            "h3_transform": f"trained video target {cw}x{ch}; Ref VAE <=2048 short-edge",
+            "status": "PASS",
+        })
+    elif meta.get("video"):
+        vm = meta["video"]
+        width, height = int(vm["width"]), int(vm["height"])
+        fps = vm.get("fps")
+        nf = vm.get("frames")
+        if eff_len is None and role == "output" and nf:
+            eff_len = int(nf)
+        v_findings.extend(h3_rules.audit_video_target(width, height, eff_len))
+        v_findings.extend(
+            h3_rules.audit_video_input(
+                role=role,
+                width=width,
+                height=height,
+                fps=fps,
+                frame_count=nf,
+                resampled_to_24fps=False,
+            )
+        )
+        fps_s = f"{fps:.2f}fps" if fps else "?fps"
+        nf_s = f"{nf}f" if nf else "?f"
+        st = "WARN" if any(f.level == "WARN" for f in v_findings) else "PASS"
+        visual_rows.append({
+            "role": role,
+            "source": resolved.name,
+            "disk_actual": f"{width}x{height} @ {fps_s}, {nf_s}",
+            "h3_transform": "24.0fps, 39+51m/17n+5, 768 short-edge",
+            "status": st,
+        })
+
+    audio_report: dict[str, Any] | None = None
+    if meta.get("kind") in ("audio",) or meta.get("audio") is not None:
+        audio_report = pa.audit_raw_target(
+            str(resolved),
+            role=role,
+            start_s=start_s,
+            duration_s=duration_s,
+            length=eff_len,
+            other_ref_durs=list(other_ref_durs or []),
+            volume_db=volume_db,
+        )
+
+    return {
+        "target": str(resolved),
+        "kind": f"media:{meta.get('kind')}",
+        "rules": {
+            "video": "24.0 fps | 17n+5 VAE [1,4,4,4,4] (5..362f) | 39+51m dual-clock (39,90,141,192,243,294,345f) | 32x32 px | 768 short-edge (<=1344x768)",
+            "audio": f"{ar.AUDIO_SAMPLE_RATE} Hz dual-mono L/R @ {ar.AUDIO_LATENT_FPS} Hz (hop={ar.AUDIO_HOP_LENGTH}) | 0.250s 5-clock | sum(<Audio>)<=15.0s | RMS -24..-14 dBFS | Peak <=0.0 dBFS | Crest >=13 dB | 1-4k flat >=0.24 | 3-8k >=-19 dB",
+        },
+        "summary": {
+            "width": width,
+            "height": height,
+            "length": eff_len,
+            "snapped_length": (1 if (eff_len and h3_rules.is_single_frame(eff_len)) else h3_rules.snap_length(eff_len)) if eff_len else None,
+            "mode": f"media ({meta.get('kind')})",
+            "unet": "(n/a)",
+        },
+        "video_target": {"width": width, "height": height, "length": eff_len},
+        "video_findings": [asdict(f) for f in v_findings],
+        "visual_inputs": visual_rows,
+        "audio_report": audio_report,
+    }
+
+
+def format_transform_report(rep: dict[str, Any]) -> str:
+    lines: list[str] = []
+    lines.append(f"=== H3 Transformation Preflight: {rep['target']} ===")
+    lines.append(f"Video rules : {rep['rules']['video']}")
+    lines.append(f"Audio rules : {rep['rules']['audio']}")
+    sm = rep.get("summary") or {}
+    w, h, length = sm.get("width"), sm.get("height"), sm.get("length")
+    snapped = sm.get("snapped_length")
+    dim_s = f"{w}x{h}" if (w and h) else "canvas=unknown"
+    if length is not None:
+        dur_s = f"{snapped / h3_rules.FPS:.3f}s" if snapped else "?"
+        len_s = f"{length}f" + (f"->snapped {snapped}f" if (snapped and snapped != length) else "") + f" ({dur_s})"
+    else:
+        len_s = "length=unknown"
+    lines.append(f"Target      : {dim_s} | {len_s} | mode={sm.get('mode', '?')} | unet={sm.get('unet', '?')}")
+
+    for vf in rep.get("video_findings") or []:
+        lines.append(f"  [{vf['level']:4}] {vf['code']}: actual={vf['actual']} | expect={vf['expected']} -- {vf['message']}")
+
+    vrows = rep.get("visual_inputs") or []
+    if vrows:
+        lines.append("Visual/Latent Inputs:")
+        lines.append(f"  {'ROLE':18} {'SOURCE':30} {'DISK ACTUAL':28} {'H3 TRANSFORM / EXPECTED':40} {'STATUS':6}")
+        for r in vrows:
+            lines.append(
+                f"  {str(r['role'])[:18]:18} {str(r['source'])[:30]:30} "
+                f"{str(r['disk_actual'])[:28]:28} {str(r['h3_transform'])[:40]:40} {str(r['status'])[:6]:6}"
+            )
+
+    arep = rep.get("audio_report")
+    if arep:
+        arows = arep.get("rows") or []
+        afindings = arep.get("findings") or []
+        if arows:
+            lines.append("Audio Inputs/Outputs (32 kHz dual-mono evaluation):")
+            lines.append(
+                f"  {'ROLE':12} {'SOURCE':26} {'SLICE':15} {'SR/CH':10} "
+                f"{'RMS':>6} {'PEAK':>6} {'CREST':>6} {'FLAT1-4':>7} {'3-8k':>6} {'LRm/LRh':>11} {'CLIP':>5} {'VERDICT':>7}"
+            )
+            for r in arows:
+                rms_s = f"{r['rms_dbfs']:6.1f}" if r["rms_dbfs"] is not None else "   n/a"
+                pk_s = f"{r['peak_dbfs']:+6.1f}" if r["peak_dbfs"] is not None else "   n/a"
+                cr_s = f"{r['crest_db']:5.1f}" if r["crest_db"] is not None else "  n/a"
+                fl_s = f"{r['flatness_1k_4k']:6.3f}" if r["flatness_1k_4k"] is not None else "    n/a"
+                air_s = f"{r['air_3k_8k_db']:6.1f}" if r["air_3k_8k_db"] is not None else "   n/a"
+                lr_s = f"{r['lr_mid']:+.2f}/{r['lr_high']:+.2f}" if r["lr_mid"] is not None else "   n/a     "
+                clp_s = f"{r['clipped']:5d}" if r["clipped"] is not None else "  n/a"
+                lines.append(
+                    f"  {r['role'][:12]:12} {str(r['source'])[:26]:26} {r['slice'][:15]:15} {r['sr_ch']:10} "
+                    f"{rms_s:>6} {pk_s:>6} {cr_s:>6} {fl_s:>7} {air_s:>6} {lr_s:>11} {clp_s:>5} {r['verdict']:>7}"
+                )
+        for af in afindings:
+            lines.append(f"  [{af['level']:4}] {af['code']}: {af['message']}")
+    return "\n".join(lines)
+
+
+def scrub_report_paths(rep: dict[str, Any]) -> dict[str, Any]:
+    """Return a deep copy of `rep` with local mount/home paths replaced by `$H3_*` tokens."""
+    def _walk(x: Any) -> Any:
+        if isinstance(x, dict):
+            return {k: _walk(v) for k, v in x.items()}
+        if isinstance(x, list):
+            return [_walk(v) for v in x]
+        if isinstance(x, str):
+            return _scrub_path_str(x)
+        return x
+    return _walk(rep)
+
+
+def run_transform_preflight(argv: list[str] | None = None) -> tuple[int, list[dict[str, Any]], str]:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("targets", nargs="*", help="API workflow JSON(s) or raw video/audio/image files")
+    ap.add_argument("--graph", action="append", default=[], help="ComfyUI API graph JSON path (repeatable)")
+    ap.add_argument("--role", choices=("ref_audio_1", "ref_audio_2", "freeze_audio", "output"), default="output")
+    ap.add_argument("--start", type=float, default=0.0)
+    ap.add_argument("--duration", type=float, default=None)
+    ap.add_argument("--length", type=int, default=None)
+    ap.add_argument("--other-ref-dur", action="append", type=float, default=[])
+    ap.add_argument("--volume-db", type=float, default=0.0)
+    ap.add_argument("--json", dest="json_out", default=None, help="Write unified JSON report (path-scrubbed)")
+    ap.add_argument("--strict", action="store_true", help="Exit 1 on any WARN or FAIL (default: exit 0)")
+    ap.add_argument("--fail-on-error", action="store_true", help="Exit 1 on FAIL only (default: exit 0)")
+    args = ap.parse_args(argv)
+
+    if not args.targets and not args.graph:
+        ap.error("provide at least one graph JSON or media file")
+
+    reports: list[dict[str, Any]] = []
+    for gspec in args.graph:
+        gp = Path(os.path.expandvars(gspec)).expanduser()
+        if not gp.is_file():
+            raise pa.PreflightIOError(f"graph JSON not found: {gp}")
+        raw = json.loads(gp.read_text())
+        reports.append(inspect_graph(raw, label=str(gp)))
+
+    for tspec in args.targets:
+        tp = Path(os.path.expandvars(tspec)).expanduser()
+        if tspec.endswith(".json"):
+            if not tp.is_file():
+                raise pa.PreflightIOError(f"graph JSON not found: {tp}")
+            raw = json.loads(tp.read_text())
+            reports.append(inspect_graph(raw, label=str(tp)))
+        else:
+            reports.append(
+                inspect_media_file(
+                    tspec,
+                    role=args.role,
+                    start_s=args.start,
+                    duration_s=args.duration,
+                    length=args.length,
+                    other_ref_durs=list(args.other_ref_dur or []),
+                    volume_db=args.volume_db,
+                )
+            )
+
+    text = "\n\n".join(format_transform_report(r) for r in reports)
+    if args.json_out:
+        out_p = Path(args.json_out)
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        out_p.write_text(json.dumps({"reports": [scrub_report_paths(r) for r in reports]}, indent=2) + "\n")
+
+    rc = 0
+    if args.strict or args.fail_on_error:
+        for r in reports:
+            all_f = list(r.get("video_findings") or []) + list((r.get("audio_report") or {}).get("findings") or [])
+            if any(f.get("level") == "FAIL" for f in all_f):
+                rc = 1
+                break
+            if args.strict and any(f.get("level") == "WARN" for f in all_f):
+                rc = 1
+                break
+    return rc, reports, text
+
+
+def main(argv: list[str] | None = None) -> int:
+    try:
+        rc, _reports, text = run_transform_preflight(argv)
+        print(text)
+        return rc
+    except pa.PreflightIOError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

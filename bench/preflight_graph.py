@@ -2149,6 +2149,13 @@ def main() -> int:
             print("")
             for line in price(node, graph):
                 print(line)
+        try:
+            import preflight_transform  # noqa: E402
+
+            print("")
+            print(preflight_transform.format_transform_report(preflight_transform.inspect_graph(graph, label=str(path))))
+        except Exception:
+            pass
     return 0
 
 

@@ -945,29 +945,38 @@ def _run_preflight_graphs(paths: list[Path], out_json: Path | None = None) -> No
     if str(bench_dir) not in sys.path:
         sys.path.insert(0, str(bench_dir))
     import preflight_audio  # noqa: E402
+    import preflight_transform  # noqa: E402
 
-    argv = ["--graph"] if False else []
     for p in paths:
-        argv.extend(["--graph", str(p)])
+        raw = json.loads(p.read_text())
+        print(preflight_transform.format_transform_report(preflight_transform.inspect_graph(raw, label=str(p))), flush=True)
     if out_json is not None:
+        argv = []
+        for p in paths:
+            argv.extend(["--graph", str(p)])
         argv.extend(["--json", str(out_json)])
-    rc, _reps, text = preflight_audio.run_preflight(argv)
-    print(text, flush=True)
-    if rc != 0:
-        raise RuntimeError(f"audio preflight failed (exit {rc}); fix FAIL items or pass --skip-audio-preflight")
+        preflight_audio.run_preflight(argv)
 
 
-def _run_preflight_output(audio_path: Path, *, length: int, out_json: Path | None = None) -> None:
+def _run_preflight_output(audio_path: Path, *, length: int, out_json: Path | None = None, muxed_path: Path | None = None) -> None:
     bench_dir = Path(__file__).resolve().parent
     if str(bench_dir) not in sys.path:
         sys.path.insert(0, str(bench_dir))
     import preflight_audio  # noqa: E402
+    import preflight_transform  # noqa: E402
 
-    argv = [str(audio_path), "--role", "output", "--length", str(int(length)), "--report-only"]
+    argv = [str(audio_path), "--role", "output", "--length", str(int(length))]
     if out_json is not None:
         argv.extend(["--json", str(out_json)])
     _rc, _reps, text = preflight_audio.run_preflight(argv)
     print(text, flush=True)
+    if muxed_path is not None and muxed_path.is_file():
+        print(
+            preflight_transform.format_transform_report(
+                preflight_transform.inspect_media_file(str(muxed_path), role="output", length=length)
+            ),
+            flush=True,
+        )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1184,12 +1193,14 @@ def main(argv: list[str] | None = None) -> int:
     aud_item = h2["outputs"]["96_save"]["audio"][0]
     pass2_flac = _output_path(aud_item, comfy_out)
     print(f"READY pass2_cover_audio: {pass2_flac}")
-    if not args.skip_audio_preflight:
-        _run_preflight_output(pass2_flac, length=args.length, out_json=job_dir / "audio_preflight_out.json")
     if pass1_video_mp4 is not None and pass1_video_mp4.is_file():
         mux_out = job_dir / "cover_muxed.mp4"
         mux_cover_mp4(pass1_video_mp4, pass2_flac, mux_out)
         print(f"READY cover_muxed: {mux_out}")
+        if not args.skip_audio_preflight:
+            _run_preflight_output(pass2_flac, length=args.length, out_json=job_dir / "audio_preflight_out.json", muxed_path=mux_out)
+    elif not args.skip_audio_preflight:
+        _run_preflight_output(pass2_flac, length=args.length, out_json=job_dir / "audio_preflight_out.json")
     return 0
 
 

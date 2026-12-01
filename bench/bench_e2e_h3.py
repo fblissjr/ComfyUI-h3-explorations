@@ -53,7 +53,9 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import json
+import os
 import statistics
 import sys
 import time
@@ -731,9 +733,32 @@ async def run_once(host, prompt, client_id, timeout_s, vram=None,
             await poller
 
 
+_SEEN_PREFLIGHT_HASHES: set[str] = set()
+
+
+def _maybe_print_preflight(prompt: dict, host: str) -> None:
+    if os.environ.get("H3_SKIP_PREFLIGHT") == "1":
+        return
+    try:
+        digest = hashlib.sha256(json.dumps(prompt, sort_keys=True, default=str).encode("utf-8")).hexdigest()
+        if digest in _SEEN_PREFLIGHT_HASHES:
+            return
+        _SEEN_PREFLIGHT_HASHES.add(digest)
+        bench_dir = Path(__file__).resolve().parent
+        if str(bench_dir) not in sys.path:
+            sys.path.insert(0, str(bench_dir))
+        import preflight_transform  # noqa: E402
+
+        rep = preflight_transform.inspect_graph(prompt, label=f"bench_e2e_h3 -> {host}")
+        print(preflight_transform.format_transform_report(rep), file=sys.stderr, flush=True)
+    except Exception:
+        pass
+
+
 async def _run_once_inner(host, prompt, client_id, timeout_s):
     import aiohttp
 
+    _maybe_print_preflight(prompt, host)
     async with aiohttp.ClientSession() as sess:
         async with sess.ws_connect(
             f"ws://{host}/ws?clientId={client_id}", heartbeat=30

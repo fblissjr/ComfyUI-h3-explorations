@@ -6,7 +6,11 @@ Shared across `bench/` drivers so scripts do not re-implement `/object_info`,
 
 from __future__ import annotations
 
+import hashlib
 import json
+import os
+from pathlib import Path
+import sys
 import time
 import urllib.error
 import urllib.parse
@@ -15,6 +19,43 @@ import uuid
 from typing import Any
 
 DEFAULT_COMFY_URL = "http://127.0.0.1:8188"
+_SEEN_PREFLIGHT_HASHES: set[str] = set()
+
+
+def _is_h3_graph(graph: Any) -> bool:
+    if not isinstance(graph, dict):
+        return False
+    for node in graph.values():
+        if not isinstance(node, dict):
+            continue
+        cls = str(node.get("class_type") or "")
+        if "MiniMax" in cls or "H3" in cls:
+            return True
+        ins = node.get("inputs") or {}
+        for k in ("unet_name", "model_name", "vae_name", "clip_name", "encoder_name"):
+            v = str(ins.get(k) or "").lower()
+            if "minimax" in v or "h3" in v:
+                return True
+    return False
+
+
+def _maybe_print_h3_preflight(graph: dict[str, Any], *, label: str) -> None:
+    if os.environ.get("H3_SKIP_PREFLIGHT") == "1" or not _is_h3_graph(graph):
+        return
+    try:
+        digest = hashlib.sha256(json.dumps(graph, sort_keys=True, default=str).encode("utf-8")).hexdigest()
+        if digest in _SEEN_PREFLIGHT_HASHES:
+            return
+        _SEEN_PREFLIGHT_HASHES.add(digest)
+        bench_dir = Path(__file__).resolve().parent.parent
+        if str(bench_dir) not in sys.path:
+            sys.path.insert(0, str(bench_dir))
+        import preflight_transform  # noqa: E402
+
+        rep = preflight_transform.inspect_graph(graph, label=label)
+        print(preflight_transform.format_transform_report(rep), file=sys.stderr, flush=True)
+    except Exception:
+        pass
 
 
 def _get_json(url: str, *, timeout: float) -> dict[str, Any]:
@@ -69,8 +110,11 @@ def submit_prompt(
     client_id: str | None = None,
     base_url: str = DEFAULT_COMFY_URL,
     timeout: float = 30.0,
+    preflight: bool = True,
 ) -> str:
     """Queue an API graph on `/prompt`, surfacing `node_errors` clearly on failure."""
+    if preflight:
+        _maybe_print_h3_preflight(graph, label=f"submit_prompt -> {base_url}")
     url = f"{base_url.rstrip('/')}/prompt"
     body = json.dumps({"prompt": graph, "client_id": client_id or uuid.uuid4().hex}).encode("utf-8")
     req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")

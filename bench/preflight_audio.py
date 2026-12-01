@@ -113,11 +113,46 @@ def _require_tool(name: str) -> str:
     return found
 
 
+def _probe_audio_stream_pyav(path: Path) -> dict[str, Any]:
+    import av
+
+    try:
+        with av.open(str(path)) as container:
+            if not container.streams.audio:
+                raise PreflightIOError(f"no audio stream found in {path}")
+            st = container.streams.audio[0]
+            sr = int(st.rate or 0)
+            ch = int(st.channels or 0)
+            dur_s: float | None = None
+            if st.duration is not None and st.time_base is not None:
+                dur_s = float(st.duration * st.time_base)
+            elif container.duration is not None:
+                dur_s = float(container.duration) / 1_000_000.0
+            codec = str(getattr(st.codec_context, "name", None) or "unknown")
+    except PreflightIOError:
+        raise
+    except Exception as exc:
+        raise PreflightIOError(f"PyAV probe failed on {path}: {exc}") from exc
+    if sr <= 0 or ch <= 0:
+        raise PreflightIOError(f"invalid audio stream metadata in {path}: sr={sr} ch={ch}")
+    return {
+        "sample_rate": sr,
+        "channels": ch,
+        "duration_s": dur_s,
+        "codec_name": codec,
+    }
+
+
 def probe_audio_stream(path: Path) -> dict[str, Any]:
-    """Return `{sample_rate, channels, duration_s, codec_name}` from `ffprobe`."""
-    ffprobe = _require_tool("ffprobe")
+    """Return `{sample_rate, channels, duration_s, codec_name}` via PyAV (or `ffprobe` fallback)."""
     if not path.is_file():
         raise PreflightIOError(f"audio/video file not found: {path}")
+    try:
+        import av  # noqa: F401
+        return _probe_audio_stream_pyav(path)
+    except ImportError:
+        pass
+    ffprobe = _require_tool("ffprobe")
     try:
         raw = subprocess.check_output(
             [
@@ -157,6 +192,152 @@ def probe_audio_stream(path: Path) -> dict[str, Any]:
         "duration_s": dur_s,
         "codec_name": str(st.get("codec_name") or "unknown"),
     }
+
+
+def _comfy_sinc_resample(arr: np.ndarray, src_sr: int, dst_sr: int) -> np.ndarray:
+    """Resample `[C, N]` float32 PCM via ComfyUI's bandlimited sinc resampler."""
+    if int(src_sr) == int(dst_sr):
+        return arr
+    import torch
+
+    comfy_root = REPO.parent.parent
+    if (comfy_root / "comfy").is_dir() and str(comfy_root) not in sys.path:
+        sys.path.insert(0, str(comfy_root))
+    try:
+        from comfy.audio import resample as sinc_resample
+    except ImportError:
+        import torchaudio
+
+        sinc_resample = torchaudio.functional.resample
+    t = torch.from_numpy(np.ascontiguousarray(arr, dtype=np.float32)).unsqueeze(0)
+    out = sinc_resample(t, int(src_sr), int(dst_sr))
+    return out.squeeze(0).cpu().numpy()
+
+
+def _pyav_decode_f32_pass(
+    path: Path,
+    *,
+    start_s: float,
+    duration_s: float | None,
+    sample_rate: int,
+    channels: int,
+    allow_seek: bool,
+) -> tuple[np.ndarray, float]:
+    import av
+
+    with av.open(str(path)) as container:
+        if not container.streams.audio:
+            raise PreflightIOError(f"no audio stream found in {path}")
+        st = container.streams.audio[0]
+        src_sr = int(st.rate or 0)
+        if src_sr <= 0:
+            raise PreflightIOError(f"invalid sample_rate in {path}")
+        layout = "stereo" if int(channels) == 2 else ("mono" if int(channels) == 1 else st.layout)
+        resampler = av.AudioResampler(format="fltp", layout=layout, rate=src_sr)
+        if allow_seek and start_s > 0.5 and st.time_base:
+            seek_ts = int(max(0.0, start_s - 0.5) / float(st.time_base))
+            container.seek(seek_ts, any_frame=False, stream=st)
+        chunks: list[np.ndarray] = []
+        first_s: float | None = None
+        decoded_n = 0
+        for pkt in container.demux(st):
+            for fr in pkt.decode():
+                if first_s is None and fr.pts is not None and st.time_base:
+                    first_s = float(fr.pts * st.time_base)
+                for rf in resampler.resample(fr):
+                    a = rf.to_ndarray()
+                    if a.shape[1]:
+                        chunks.append(a.astype(np.float32, copy=False))
+                        decoded_n += int(a.shape[1])
+            if duration_s is not None and first_s is not None:
+                if first_s + decoded_n / float(src_sr) >= start_s + duration_s + 0.05:
+                    break
+        for rf in resampler.resample(None):
+            a = rf.to_ndarray()
+            if a.shape[1]:
+                chunks.append(a.astype(np.float32, copy=False))
+                decoded_n += int(a.shape[1])
+    if not chunks:
+        raise PreflightIOError(f"decoded 0 audio bytes from {path} (start={start_s}, dur={duration_s})")
+    base_s = first_s if first_s is not None else 0.0
+    if allow_seek and base_s > start_s + 1e-3:
+        return np.empty((0, 0), dtype=np.float32), base_s
+    full = np.concatenate(chunks, axis=1)
+    i0 = max(0, int(round((start_s - base_s) * src_sr)))
+    if i0 >= full.shape[1]:
+        raise PreflightIOError(f"decoded 0 audio bytes from {path} (start={start_s}, dur={duration_s})")
+    if duration_s is not None and duration_s > 0.0:
+        i1 = i0 + int(round(duration_s * src_sr))
+        sliced = full[:, i0:i1]
+    else:
+        sliced = full[:, i0:]
+    if sliced.shape[1] == 0:
+        raise PreflightIOError(f"decoded 0 audio bytes from {path} (start={start_s}, dur={duration_s})")
+    if sliced.shape[0] == 1 and int(channels) == 2:
+        sliced = np.repeat(sliced, 2, axis=0)
+    elif sliced.shape[0] > int(channels):
+        sliced = sliced[: int(channels)]
+    if int(sample_rate) != src_sr:
+        sliced = _comfy_sinc_resample(sliced, src_sr, int(sample_rate))
+    return np.ascontiguousarray(sliced, dtype=np.float32), base_s
+
+
+def _pyav_decode_f32(
+    path: Path,
+    *,
+    start_s: float,
+    duration_s: float | None,
+    sample_rate: int,
+    channels: int,
+) -> np.ndarray:
+    arr, base_s = _pyav_decode_f32_pass(
+        path,
+        start_s=start_s,
+        duration_s=duration_s,
+        sample_rate=sample_rate,
+        channels=channels,
+        allow_seek=True,
+    )
+    if arr.size == 0 and base_s > start_s + 1e-3:
+        arr, _ = _pyav_decode_f32_pass(
+            path,
+            start_s=start_s,
+            duration_s=duration_s,
+            sample_rate=sample_rate,
+            channels=channels,
+            allow_seek=False,
+        )
+    if arr.size == 0:
+        raise PreflightIOError(f"decoded 0 audio bytes from {path} (start={start_s}, dur={duration_s})")
+    return arr
+
+
+def _decode_f32(
+    path: Path,
+    *,
+    start_s: float,
+    duration_s: float | None,
+    sample_rate: int,
+    channels: int,
+) -> np.ndarray:
+    try:
+        import av  # noqa: F401
+        import torch  # noqa: F401
+        return _pyav_decode_f32(
+            path,
+            start_s=start_s,
+            duration_s=duration_s,
+            sample_rate=sample_rate,
+            channels=channels,
+        )
+    except ImportError:
+        return _ffmpeg_decode_f32(
+            path,
+            start_s=start_s,
+            duration_s=duration_s,
+            sample_rate=sample_rate,
+            channels=channels,
+        )
 
 
 def _ffmpeg_decode_f32(
@@ -202,14 +383,14 @@ def inspect_slice(
     ch = int(probe["channels"])
     gain = 10.0 ** (float(volume_db) / 20.0) if volume_db else 1.0
 
-    native_arr = _ffmpeg_decode_f32(path, start_s=start_s, duration_s=duration_s, sample_rate=sr, channels=ch)
+    native_arr = _decode_f32(path, start_s=start_s, duration_s=duration_s, sample_rate=sr, channels=ch)
     if gain != 1.0:
         native_arr = native_arr * gain
     native_peak = float(np.max(np.abs(native_arr)))
     native_clipped = int(np.sum(np.abs(native_arr) >= ar.DIGITAL_CLIP_THRESHOLD))
     native_dc = float(np.mean(native_arr))
 
-    stereo_32k = _ffmpeg_decode_f32(
+    stereo_32k = _decode_f32(
         path,
         start_s=start_s,
         duration_s=duration_s,
@@ -438,7 +619,7 @@ def _record_row(
 
 
 def audit_graph(graph_path: Path) -> dict[str, Any]:
-    """Walk all H3 audio nodes in a ComfyUI API graph JSON and return rows + findings."""
+    """Walk all H3 audio nodes in a ComfyUI API graph JSON file and return rows + findings."""
     try:
         raw = json.loads(graph_path.read_text())
     except Exception as exc:
@@ -447,6 +628,15 @@ def audit_graph(graph_path: Path) -> dict[str, Any]:
         raise PreflightIOError(f"{graph_path} is not a JSON object")
     if "nodes" in raw and isinstance(raw["nodes"], list):
         raise PreflightIOError(f"{graph_path} is a ComfyUI UI workflow ('nodes' list); export API format instead")
+    return audit_graph_dict(raw, target_label=str(graph_path))
+
+
+def audit_graph_dict(raw: dict[str, Any], *, target_label: str = "<graph>") -> dict[str, Any]:
+    """Walk all H3 audio nodes in an in-memory ComfyUI API graph dict and return rows + findings."""
+    if not isinstance(raw, dict):
+        raise PreflightIOError(f"{target_label} is not a JSON object")
+    if "nodes" in raw and isinstance(raw["nodes"], list):
+        raise PreflightIOError(f"{target_label} is a ComfyUI UI workflow ('nodes' list); export API format instead")
 
     length = _find_target_length(raw)
     findings: list[ar.AudioFinding] = []
@@ -675,7 +865,7 @@ def audit_graph(graph_path: Path) -> dict[str, Any]:
                 ))
 
     return {
-        "target": str(graph_path),
+        "target": target_label,
         "kind": "graph",
         "length": length,
         "dual_clock_ok": ar.is_dual_clock(length) if (length and length > 1) else None,
@@ -772,8 +962,8 @@ def format_report(reports: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
-def _exit_code(reports: list[dict[str, Any]], *, strict: bool, report_only: bool) -> int:
-    if report_only:
+def _exit_code(reports: list[dict[str, Any]], *, strict: bool, fail_on_error: bool = False) -> int:
+    if not strict and not fail_on_error:
         return 0
     has_fail = any(f["level"] == "FAIL" for r in reports for f in r.get("findings") or [])
     if has_fail:
@@ -805,8 +995,9 @@ def run_preflight(argv: list[str] | None = None) -> tuple[int, list[dict[str, An
     )
     ap.add_argument("--volume-db", type=float, default=0.0, help="Optional gain preview (dB) matching AudioAdjustVolume")
     ap.add_argument("--json", dest="json_out", default=None, help="Write structured JSON report to this path")
-    ap.add_argument("--strict", action="store_true", help="Exit 1 on WARN as well as FAIL")
-    ap.add_argument("--report-only", action="store_true", help="Always exit 0 after printing findings")
+    ap.add_argument("--strict", action="store_true", help="Exit 1 on WARN or FAIL (default: non-blocking exit 0)")
+    ap.add_argument("--fail-on-error", action="store_true", help="Exit 1 on FAIL only (default: non-blocking exit 0)")
+    ap.add_argument("--report-only", action="store_true", help="Deprecated alias (reporting is non-blocking by default)")
     args = ap.parse_args(argv)
 
     if not args.targets and not args.graph:
@@ -837,7 +1028,9 @@ def run_preflight(argv: list[str] | None = None) -> tuple[int, list[dict[str, An
         out_p = Path(args.json_out)
         out_p.parent.mkdir(parents=True, exist_ok=True)
         out_p.write_text(json.dumps({"reports": reports}, indent=2) + "\n")
-    return _exit_code(reports, strict=args.strict, report_only=args.report_only), reports, text
+    fail_flag = bool(args.fail_on_error and not args.report_only)
+    strict_flag = bool(args.strict and not args.report_only)
+    return _exit_code(reports, strict=strict_flag, fail_on_error=fail_flag), reports, text
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -33,7 +33,7 @@ Research hub, custom ComfyUI nodes ([`nodes.py`](nodes.py)), generated API workf
 
 ## 3. H3 Frame, Clock, Mask & Canvas Cheat Sheet
 
-Details live in [`docs/core/h3_frame_rules.md`](docs/core/h3_frame_rules.md), [`docs/core/h3_audio_rules.md`](docs/core/h3_audio_rules.md), [`h3_rules.py`](h3_rules.py), [`h3_audio_rules.py`](h3_audio_rules.py), and [`docs/core/h3_resolutions.md`](docs/core/h3_resolutions.md):
+Details live in [`docs/core/h3_frame_rules.md`](docs/core/h3_frame_rules.md), [`docs/core/h3_audio_rules.md`](docs/core/h3_audio_rules.md), [`h3_rules.py`](h3_rules.py), [`h3_audio_rules.py`](h3_audio_rules.py), [`bench/preflight_transform.py`](bench/preflight_transform.py), and [`docs/core/h3_resolutions.md`](docs/core/h3_resolutions.md):
 
 - **Fixed clocks (`FRAME_RESCALE = 5/3`):** `24 fps` video and `40 Hz` (`25 ms`, `32 kHz / 800` hop) audio; always resample inputs to `24.0 fps`.
 - **Video VAE `17n + 5` (`5..362`) -> `5n + 2` latent steps:** Causal `[1, 4, 4, 4, 4]` clips (`frames 0, 17, 34, ...` are `1`-frame standalone clip starts; steps `1..4` pack `4` frames across `32x32` px DiT patches). Masks/inpaint operate per `(latent_step, 32x32)` token.
@@ -48,6 +48,6 @@ Details live in [`docs/core/h3_frame_rules.md`](docs/core/h3_frame_rules.md), [`
 | :--- | :--- |
 | [`README.md`](README.md), [`nodes.py`](nodes.py), [`workflows/README.md`](workflows/README.md), [`bench/README.md`](bench/README.md), [`bench/results/README.md`](bench/results/README.md) | Open & active research dashboard, pack node registry, and generated file/workflow/bench/result indexes |
 | [`docs/README.md`](docs/README.md), [`docs/what_works.md`](docs/what_works.md), [`docs/handoffs/`](docs/handoffs/README.md) | Master LLM wiki router, visual capability showcase, and pending notes for the next session |
-| [`docs/query_routing.md`](docs/query_routing.md), [`docs/cross_modal_reinterpretation.md`](docs/cross_modal_reinterpretation.md), [`docs/h3_steering_and_architecture.md`](docs/h3_steering_and_architecture.md), [`docs/steering.md`](docs/steering.md) | Cross-Modal Query Routing (active priority), 3-pass AV reinterpretation/covers, steering architecture, `1x` dials vs `2x` `EditGuider` vs J-Lens |
+| [`docs/query_routing.md`](docs/query_routing.md), [`docs/cross_modal_reinterpretation.md`](docs/cross_modal_reinterpretation.md), [`docs/h3_steering_and_architecture.md`](docs/h3_steering_and_architecture.md), [`docs/steering.md`](docs/steering.md) | Cross-Modal Query Routing (active priority), 2-pass zero-prep AV reinterpretation/covers, steering architecture, `1x` dials vs `2x` `EditGuider` vs J-Lens |
 | [`docs/ops/checks.md`](docs/ops/checks.md), [`docs/ops/evidence.md`](docs/ops/evidence.md) | Check standard, check inventory, and evidence/retraction rules |
 | [`docs/core/h3_frame_rules.md`](docs/core/h3_frame_rules.md), [`docs/core/h3_audio_rules.md`](docs/core/h3_audio_rules.md), [`docs/prompting/prompting.md`](docs/prompting/prompting.md), [`docs/image/h3_image.md`](docs/image/h3_image.md), [`docs/spatial_director_guide.md`](docs/spatial_director_guide.md) | H3 clock/frame/audio/mask laws, preflight, prompting contract, single-frame image pipelines, and Spatial Director |

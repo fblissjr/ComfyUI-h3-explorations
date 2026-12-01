@@ -26,12 +26,13 @@ for p in (str(REPO), str(BENCH_DIR)):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-from _lib import case, finish  # noqa: E402
+from _lib import bootstrap, case, finish  # noqa: E402
 import h3_audio_rules as ar  # noqa: E402
 import h3_rules  # noqa: E402
 
 DOC_PATH = REPO / "docs" / "core" / "h3_audio_rules.md"
 PREFLIGHT_SCRIPT = BENCH_DIR / "preflight_audio.py"
+TRANSFORM_SCRIPT = BENCH_DIR / "preflight_transform.py"
 
 
 def _write_wav(path: Path, stereo: np.ndarray, sr: int = 32000, *, channels: int = 2) -> None:
@@ -241,11 +242,11 @@ def check_preflight_cli_raw_and_graph() -> None:
         assert r_g.returncode == 0, r_g.stdout + "\n" + r_g.stderr
         assert rep_json.is_file() and json.loads(rep_json.read_text())["reports"][0]["length"] == 243
 
-        # Negative control 1: Over-budget Ref2VA (> 15.0 s) & 4ch typed audio & off-39+51m freeze -> FAIL (exit 1)
+        # Negative control 1: Over-budget Ref2VA (> 15.0 s) & 4ch typed audio & off-39+51m freeze -> non-blocking exit 0 by default, exit 1 under --fail-on-error
         bad_graph = json.loads(graph_ok.read_text())
         bad_graph["20_4ch"] = {"class_type": "LoadAudio", "inputs": {"audio": str(wav_4ch)}}
         bad_graph["21"]["inputs"]["audio"] = ["20_4ch", 0]
-        bad_graph["21"]["inputs"]["duration"] = 6.0  # 6.0 + 10.125 > 15.0 and past 6s? Wait 6.0 <= 6.0
+        bad_graph["21"]["inputs"]["duration"] = 6.0  # 6.0 + 10.125 > 15.0
         bad_graph["30"]["inputs"]["length"] = 124  # off 39+51m dual clock!
         graph_bad = tmp / "bad_cover.json"
         graph_bad.write_text(json.dumps(bad_graph))
@@ -254,17 +255,30 @@ def check_preflight_cli_raw_and_graph() -> None:
             capture_output=True,
             text=True,
         )
-        assert r_bad.returncode == 1, r_bad.stdout + "\n" + r_bad.stderr
+        assert r_bad.returncode == 0, r_bad.stdout + "\n" + r_bad.stderr
         assert "unsupported_channels" in r_bad.stdout
         assert "off_dual_clock" in r_bad.stdout
 
-        # Negative control 2: EOF overrun -> exit 1
+        r_bad_strict = subprocess.run(
+            [sys.executable, str(PREFLIGHT_SCRIPT), "--graph", str(graph_bad), "--fail-on-error"],
+            capture_output=True,
+            text=True,
+        )
+        assert r_bad_strict.returncode == 1, r_bad_strict.stdout + "\n" + r_bad_strict.stderr
+
+        # Negative control 2: EOF overrun -> non-blocking exit 0 by default, exit 1 under --fail-on-error
         r_eof = subprocess.run(
             [sys.executable, str(PREFLIGHT_SCRIPT), str(wav_ok), "--start", "10.0", "--duration", "4.0"],
             capture_output=True,
             text=True,
         )
-        assert r_eof.returncode == 1 and "slice_past_eof" in r_eof.stdout
+        assert r_eof.returncode == 0 and "slice_past_eof" in r_eof.stdout
+        r_eof_strict = subprocess.run(
+            [sys.executable, str(PREFLIGHT_SCRIPT), str(wav_ok), "--start", "10.0", "--duration", "4.0", "--fail-on-error"],
+            capture_output=True,
+            text=True,
+        )
+        assert r_eof_strict.returncode == 1 and "slice_past_eof" in r_eof_strict.stdout
 
         # Negative control 3: Missing file -> exit 2
         r_miss = subprocess.run(
@@ -273,6 +287,141 @@ def check_preflight_cli_raw_and_graph() -> None:
             text=True,
         )
         assert r_miss.returncode == 2
+
+
+def check_video_and_canvas_rules() -> None:
+    bootstrap(cpu=True)
+    from comfy_extras.nodes_minimax_h3 import adapt_canvas
+
+    for w, h in (
+        (1920, 1080),
+        (1440, 1080),
+        (1024, 1024),
+        (768, 1344),
+        (3840, 2160),
+        (640, 480),
+        (2560, 1080),
+    ):
+        assert h3_rules.trained_video_canvas(w, h) == adapt_canvas(w, h), (w, h)
+
+    def _codes(w, h, n):
+        return {f.code for f in h3_rules.audit_video_target(w, h, n)}
+
+    assert {"off_video_vae_grid", "off_dual_clock_grid"}.issubset(_codes(1024, 768, 21))
+    assert {"off_video_vae_grid", "off_dual_clock_grid"}.issubset(_codes(1024, 768, 65))
+    assert "off_video_vae_grid" in _codes(1024, 768, 342) and "dual_clock_ok" in _codes(1024, 768, 342)
+    assert "off_dual_clock_grid" in _codes(1024, 768, 124)
+    assert "dual_clock_ok" in _codes(1024, 768, 243)
+    assert "over_max_length" in _codes(1024, 768, 400)
+    assert "single_frame_mode" in _codes(1024, 768, 1)
+    assert "off_canvas_multiple_32" in _codes(1000, 750, 243)
+    assert "outside_trained_canvas" in _codes(1920, 1080, 243)
+    assert "canvas_ok" in _codes(1024, 768, 243)
+
+
+def _write_mp4_ntsc(path: Path, frames: int = 8, width: int = 64, height: int = 64) -> None:
+    from fractions import Fraction
+    import av
+
+    with av.open(str(path), mode="w") as container:
+        stream = container.add_stream("mpeg4", rate=Fraction(30000, 1001))
+        stream.width = width
+        stream.height = height
+        stream.pix_fmt = "yuv420p"
+        for i in range(frames):
+            arr = np.full((height, width, 3), (i * 20) % 255, dtype=np.uint8)
+            frame = av.VideoFrame.from_ndarray(arr, format="rgb24")
+            for pkt in stream.encode(frame):
+                container.mux(pkt)
+        for pkt in stream.encode():
+            container.mux(pkt)
+
+
+def check_transform_preflight_and_runner_hook() -> None:
+    import contextlib
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    import io
+    import threading
+    from _lib import comfy_client
+
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        wav_4ch = tmp / "four_chan.wav"
+        _write_wav(wav_4ch, _noise_signal(dur_s=4.0, rms_db=-17.5, seed=31), sr=32000, channels=4)
+        mp4_ntsc = tmp / "ntsc_clip.mp4"
+        _write_mp4_ntsc(mp4_ntsc, frames=10, width=64, height=64)
+
+        no_path_env = {"PATH": "", "HOME": str(Path.home())}
+        r_aud = subprocess.run(
+            [sys.executable, str(PREFLIGHT_SCRIPT), str(wav_4ch), "--role", "ref_audio_1"],
+            capture_output=True,
+            text=True,
+            env=no_path_env,
+        )
+        assert r_aud.returncode == 0 and "unsupported_channels" in r_aud.stdout, r_aud.stdout + r_aud.stderr
+
+        # Graph with raw 29.97fps MaskedSource (force_rate=0) + multi-defect target + 4ch audio -> non-blocking exit 0
+        g_warn = {
+            "1": {"class_type": "UNETLoader", "inputs": {"unet_name": "minimax_h3_ref2va_pruned_int8_convrot.safetensors", "weight_dtype": "default"}},
+            "2": {"class_type": "VHS_LoadVideoFFmpegPath", "inputs": {"video": str(mp4_ntsc), "force_rate": 0}},
+            "3": {"class_type": "MiniMaxH3MaskedSource", "inputs": {"frames": ["2", 0], "replace": "head"}},
+            "4": {"class_type": "LoadAudio", "inputs": {"audio": str(wav_4ch)}},
+            "5": {"class_type": "MiniMaxH3AppendRefAudio", "inputs": {"audio": ["4", 0]}},
+            "6": {"class_type": "MiniMaxH3EncodeReferences", "inputs": {"references": ["5", 0], "width": 1000, "height": 750, "length": 65}},
+        }
+        g_warn_path = tmp / "multi_defect.json"
+        g_warn_path.write_text(json.dumps(g_warn))
+        r_tx = subprocess.run(
+            [sys.executable, str(TRANSFORM_SCRIPT), str(g_warn_path)],
+            capture_output=True,
+            text=True,
+            env=no_path_env,
+        )
+        assert r_tx.returncode == 0, r_tx.stdout + "\n" + r_tx.stderr
+        assert "off_video_vae_grid" in r_tx.stdout
+        assert "off_canvas_multiple_32" in r_tx.stdout
+        assert "video_fps_mismatch" in r_tx.stdout
+        assert "unsupported_channels" in r_tx.stdout
+
+        # Resampled video ref (MiniMaxH3AppendRefVideo) or force_rate=24 -> video_fps_resampled (no WARN)
+        g_ok_vid = {
+            "1": {"class_type": "VHS_LoadVideoFFmpegPath", "inputs": {"video": str(mp4_ntsc), "force_rate": 0}},
+            "2": {"class_type": "MiniMaxH3AppendRefVideo", "inputs": {"frames": ["1", 0], "video_info": ["1", 3]}},
+            "3": {"class_type": "MiniMaxH3EncodeReferences", "inputs": {"references": ["2", 0], "width": 1024, "height": 768, "length": 243}},
+        }
+        g_ok_vid_path = tmp / "ref_video_resampled.json"
+        g_ok_vid_path.write_text(json.dumps(g_ok_vid))
+        r_ok = subprocess.run([sys.executable, str(TRANSFORM_SCRIPT), str(g_ok_vid_path)], capture_output=True, text=True, env=no_path_env)
+        assert r_ok.returncode == 0 and "video_fps_resampled" in r_ok.stdout and "video_fps_mismatch" not in r_ok.stdout, r_ok.stdout
+
+        # Runner hook test: ephemeral HTTP server simulating /prompt
+        class _Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                ln = int(self.headers.get("Content-Length", "0"))
+                _ = self.rfile.read(ln)
+                body = json.dumps({"prompt_id": "test-123"}).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, fmt, *args):
+                return
+
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            comfy_client._SEEN_PREFLIGHT_HASHES.clear()
+            err_buf = io.StringIO()
+            with contextlib.redirect_stderr(err_buf):
+                pid = comfy_client.submit_prompt(g_ok_vid, base_url=f"http://127.0.0.1:{srv.server_port}")
+            assert pid == "test-123", pid
+            assert "=== H3 Transformation Preflight:" in err_buf.getvalue(), err_buf.getvalue()
+        finally:
+            srv.shutdown()
+            srv.server_close()
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -292,6 +441,8 @@ def main(argv: list[str] | None = None) -> int:
         check_doc_in_sync,
         check_health_bands_on_synthetic,
         check_preflight_cli_raw_and_graph,
+        check_video_and_canvas_rules,
+        check_transform_preflight_and_runner_hook,
     ):
         case(fn.__name__, fn)
     return finish()

@@ -1671,8 +1671,8 @@ the longest window and nothing below changes that.
   `resize_cond_for_context_window` (`comfy/model_base.py`) crop and
   re-anchor keyframes per window and rebuild the packed layout per
   window. Nothing in this pack has run under it. `MiniMaxH3FrozenVideoCache`
-  serves no cached rows under a context window, by design
-  (`frozen_video_cache.py`, the `context_window` check); how `MiniMaxH3Sol`, which reads the per-call
+  *(retired `2026-12-01` to `archive/frozen_video_cache.py`)*
+  served no cached rows under a context window, by design; how `MiniMaxH3Sol`, which reads the per-call
   layout core publishes, behaves under one was not tested.
 - **vllm-omni: timeline guides** (`198c21059`, #8460; #8838, #9152;
   `coderef/vllm-omni/vllm_omni/model_executor/models/minimax_h3/timeline_guides.py`).
@@ -1749,7 +1749,7 @@ where it meets this pack:
   per-block deltas to the text rows through `("double_block", i)` patches
   that chain whatever patch is there; and `timecurve.py` blends two DiT velocity forwards (`v0 + M(t) * (v_dial - v0)`) on the first $k$ steps for frame-indexed curves, audio-reactive STFT envelopes, and `audio="protect"` ($M_{\text{audio}} = 0$). Its README says the dial strengths
   were measured on Pika's six-step schedule. Two meeting points, reasoned
-  from code and not run: `frozen_video_cache.py` refuses a model that
+  from code and not run: the retired `MiniMaxH3FrozenVideoCache` (`archive/frozen_video_cache.py`) refused a model that
   already carries DiT patches, so a depth profile placed before the cache
   is refused and one placed after wraps it; and `MiniMaxH3LoRABranch`
   would load a `.diff_b` dial and refuse a post-refiner one by its

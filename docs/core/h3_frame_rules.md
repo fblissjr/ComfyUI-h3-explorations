@@ -2,7 +2,7 @@
 
 Generalized architectural rules governing **all** MiniMax H3 lanes in this repo (`t2va`, `i2va`/`fl2va`, `ref2va`, guide-latents, procedural sound cues and sprite trajectories, frozen-audio song loops, single-frame image models, and `masked_v2v`). When prose and code disagree, the code is right ([`AGENTS.md`](../../AGENTS.md), [`prose_measurements.md`](../ops/prose_measurements.md)).
 
-- **Audio rules, health thresholds, & preflight (`bench/preflight_audio.py`)**: [`h3_audio_rules.md`](h3_audio_rules.md) and [`h3_audio_rules.py`](../../h3_audio_rules.py).
+- **Unified & audio preflight (`bench/preflight_transform.py`, `bench/preflight_audio.py`):** [`h3_audio_rules.md`](h3_audio_rules.md), [`h3_audio_rules.py`](../../h3_audio_rules.py), and [`bench/preflight_transform.py`](../../bench/preflight_transform.py) (`h3_rules.py::audit_video_target`, `h3_rules.py::audit_video_input`).
 - **Legal resolutions, 95-canvas table, & token counts**: [`h3_resolutions.md`](h3_resolutions.md) and [`resolution.py`](../../resolution.py).
 - **Prompt duration formatting & timestamps (`At MM:SS.mmm`)**: [`prompting.md`](../prompting/prompting.md) and [`bench/grade_prompt_text.py`](../../bench/grade_prompt_text.py).
 - **Reference media policies & sizing**: [`h3_references.md`](h3_references.md) and [`reference_conditioning.py`](../../reference_conditioning.py).

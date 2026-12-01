@@ -15,7 +15,7 @@ this file is only a way to find a script by what it says it does.
 | [`compare_*`](#compare) | 10 |
 | [`build_*`](#build) | 12 |
 | [`probe_*`](#probe) | 16 |
-| [the rest](#the-rest) | 196 |
+| [the rest](#the-rest) | 197 |
 
 ## check
 
@@ -442,6 +442,7 @@ this file is only a way to find a script by what it says it does.
 | [`pose_along_shot.py`](pose_along_shot.py) | Run the pose model on every frame of a shot and keep its points: what the eye marks and the reader are made from. |
 | [`preflight_audio.py`](preflight_audio.py) | Pre-queue Audio Preflight for MiniMax H3 raw media files and API graphs. |
 | [`preflight_graph.py`](preflight_graph.py) | Grade a graph's prompt and price its sequence, BEFORE you press Queue. |
+| [`preflight_transform.py`](preflight_transform.py) | Unified Non-Blocking Any-to-Any Transformation Preflight for MiniMax H3. |
 | [`prepare_hf_first_frame_encoder_arms.py`](prepare_hf_first_frame_encoder_arms.py) | Prepare controlled I2VA/FL2VA encoder arms from the shipped HF workflow. |
 | [`price_reference_settings.py`](price_reference_settings.py) | Price a list of reference stills under a list of append-node settings. |
 | [`profile_block_ops.py`](profile_block_ops.py) | Every non-attention op of one H3 DiT block, timed alone, at a ref2va length. |
@@ -731,7 +732,7 @@ Arm manifests and the like; a manifest's line is its own `what`.
 
 ### results
 
-286 tracked files: [`results/README.md`](results/README.md).
+287 tracked files: [`results/README.md`](results/README.md).
 
 ### rubrics
 
