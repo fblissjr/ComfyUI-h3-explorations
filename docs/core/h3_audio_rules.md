@@ -30,7 +30,7 @@ For any video generation (`length > 1`), H3 uses a causal Video VAE with `[1, 4,
 - **Dual-clock required (`DUAL_CLOCK_FRAMES`):** all chained loops, `MiniMaxH3AudioFreezeSong`, `masked_v2v`, and `bench/h3_cover.py` (`39, 90, 141, 192, 243, 294, 345`).
 - **Off-grid standalone (`17n + 5` up to `362`):** valid **only** for standalone single-window clips with no seam (`frames % 3 != 0` rounds `audio_t` by `±1/3` token = `±8.33 ms` = `±267` samples at `32,000 Hz`).
 - **Ref2VA total audio budget (`REF2VA_MAX_AUDIO_SECONDS`):** `sum(ref_audio_durations) <= 15.0 s` (`<= 3` `<Audio>` clips per `coderef/MiniMax-H3/README.md`; for `243f = 10.125 s`, `<Audio 1> <= 4.875 s`, so `4.750 s + 10.125 s = 14.875 s` leaves `0.125 s` headroom).
-- **Pre-resample margin (`RESAMPLE_MARGIN_SECONDS`):** non-`32 kHz` sources must pass `target_duration + 0.05 s` into the Kaiser sinc resampler and trim post-resample to `round(duration * 32000)` (`reference_conditioning.py::_encode_ref_audio_aligned`).
+- **Pre-resample margin (`RESAMPLE_MARGIN_SECONDS`):** non-`32 kHz` sources must pass `target_duration + 0.05 s` into the Hann-windowed sinc resampler (`comfy.audio.resample`) and trim post-resample to `round(duration * 32000)` (`reference_conditioning.py::_encode_ref_audio_aligned`).
 
 ### Canonical `39 + 51m` Dual-Clock Table (`h3_audio_rules.py::DUAL_CLOCK_FRAMES`)
 

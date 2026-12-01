@@ -93,17 +93,32 @@ def check_fun_minimal_prompts() -> None:
         assert "overall_soundscape:\nNatural ambient atmosphere continues throughout the video." in p
         assert "non_diegetic_music:\nN/A" in p
         assert "The target video is in a cinematic live performance style.\n[Shot 1]" in p
-        assert "<|lyrics_end|>." not in p
+        assert "<|lyrics_start|>" not in p and "<|lyrics_end|>" not in p
         ret = p.split("retention_analysis:", 1)[1].split("detailed_description:", 1)[0]
         assert "(S1)" not in ret
+        assert "Line one goes here." in p and "line two closes out." in p
+        assert "<d>[English]" in p
+        assert p.count("(S1)") == (2 if pk == "pass1" else 3)
         if pk == "pass1":
             assert "<Audio " not in p
-            assert "<d>" not in p
         else:
             assert "<Audio 1>" in p and "<Audio 2>" in p
-            assert "Line one goes here." in p
-            assert "line two closes out." in p
-            assert p.count("(S1)") == 3  # subject_defs + Shot 1 + Shot 2
+
+    for pk in ("pass1", "pass2", "1pass"):
+        p_nl = cov.build_cover_prompt(
+            pass_kind=pk,
+            n_pictures=2,
+            subject_desc="a female singer",
+            scene_desc="an amber-lit lounge",
+            shot1_visual="sings cleanly at the mic",
+            closing_action="Her lips close softly.",
+            no_lyrics=True,
+            length=243,
+        )
+        assert "<d>" not in p_nl and "(S1)" in p_nl and "Her lips close softly." in p_nl
+        st = {"class_type": "MiniMaxH3PromptOnReferences", "inputs": {"prompt": p_nl, "length": 243}}
+        # grade via full synthetic graph check below; verify no <d> markers here
+        assert "<|lyrics_start|>" not in p_nl
 
     p_no_a2 = cov.build_cover_prompt(
         pass_kind="pass2",
@@ -382,11 +397,90 @@ def check_graphs_and_preflight() -> None:
     assert manifest_dense["attention_backend"] == "pytorch attention"
     assert manifest_dense["sol_attention"] is None
 
+    # Pass 1 query router + AudioAttentionGain wiring & Pass 2 preserve_lip_sync + collision guard
+    p1_nl = cov.build_cover_prompt(
+        pass_kind="pass1",
+        n_pictures=2,
+        subject_desc="a female singer",
+        scene_desc="an amber-lit lounge",
+        shot1_visual="sings at the mic",
+        no_lyrics=True,
+    )
+    p2_nl = cov.build_cover_prompt(
+        pass_kind="pass2",
+        n_pictures=2,
+        subject_desc="a female singer",
+        scene_desc="an amber-lit lounge",
+        shot1_visual="sings at the mic",
+        no_lyrics=True,
+    )
+    g1_qr_ag = cov.build_pass1_graph(
+        ref_images=["a.jpg", "b.jpg"],
+        source_audio="src.mp3",
+        source_start_s=24.750,
+        prompt=p1_nl,
+        prefix="Video/test_cov_qr_ag",
+        pass1_query_router=True,
+        pass1_audio_key_gain=2.0,
+        pass1_audio_value_gain=1.5,
+    )
+    assert g1_qr_ag["122_qr"]["class_type"] == "MiniMaxH3QueryRouter"
+    assert g1_qr_ag["122_qr"]["inputs"]["section_split"] == "soundscape_to_audio"
+    assert g1_qr_ag["124_ag"]["class_type"] == "MiniMaxH3AudioAttentionGain"
+    assert g1_qr_ag["124_ag"]["inputs"]["key_gain"] == 2.0
+    assert g1_qr_ag["87_sig"]["inputs"]["model"] == ["124_ag", 0]
+
+    _assert_raises(
+        cov.build_pass1_graph,
+        ref_images=["a.jpg", "b.jpg"],
+        source_audio="src.mp3",
+        source_start_s=24.750,
+        prompt=p1_nl,
+        prefix="Video/test_cov_ag_bad",
+        pass1_query_router=False,
+        pass1_audio_key_gain=2.0,
+        attention_backend="comfy kitchen attention",
+    )
+
+    g2_pls = cov.build_pass2_graph(
+        ref_images=["a.jpg", "b.jpg"],
+        ref_audio="ref.mp3",
+        ref_audio_start_s=39.000,
+        ref_audio_dur_s=4.750,
+        source_audio="src.mp3",
+        source_start_s=24.750,
+        pass1_video_latent="Video/test_cov/pass1_video_00001_.latent [output]",
+        prompt=p2_nl,
+        prefix="Video/test_cov_pls",
+        preserve_lip_sync=True,
+    )
+    assert g2_pls["125_pls"]["class_type"] == "MiniMaxH3QueryRouter"
+    assert g2_pls["125_pls"]["inputs"]["aud_to_vid_gain"] == 0.0
+    assert g2_pls["125_pls"]["inputs"]["aud_to_vid_mode"] == "preserve_lip_sync"
+    assert g2_pls["87_sig"]["inputs"]["model"] == ["125_pls", 0]
+
+    _assert_raises(
+        cov.build_pass2_graph,
+        ref_images=["a.jpg", "b.jpg"],
+        ref_audio="ref.mp3",
+        ref_audio_start_s=39.000,
+        ref_audio_dur_s=4.750,
+        source_audio="src.mp3",
+        source_start_s=24.750,
+        pass1_video_latent="Video/test_cov/pass1_video_00001_.latent [output]",
+        prompt=p2_nl,
+        prefix="Video/test_cov_bad",
+        melody_gain_late=0.0,
+        preserve_lip_sync=True,
+    )
+
     for name, g in (
         ("pass1_base", g1),
         ("pass1_pika", g1_pika),
         ("pass1_294", g1_294),
+        ("pass1_qr_ag", g1_qr_ag),
         ("pass2_release_only", g2_rel),
+        ("pass2_pls", g2_pls),
         ("pass2_no_router", g2_nor),
         ("pass2_dense", g2_dense),
         ("pass2_ceiling", g2_ceil),

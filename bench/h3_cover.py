@@ -146,18 +146,21 @@ def build_cover_prompt(
     include_audio2: bool = True,
     style_opening: str = "The target video is in a cinematic live performance style.",
     non_diegetic_music: str = "N/A",
+    no_lyrics: bool = False,
+    closing_action: str = "",
 ) -> str:
     """Build a minimal `ref2va` prompt verified by `validate_h3_prompt_mechanics`."""
     if pass_kind not in ("pass1", "pass2", "1pass"):
         raise ValueError(f"pass_kind must be 'pass1', 'pass2', or '1pass', got {pass_kind!r}")
     has_shot2_vis = bool(shot2_visual and shot2_visual.strip())
-    if pass_kind != "pass1" and lyrics_shot2.strip() and not has_shot2_vis:
+    if pass_kind != "pass1" and not no_lyrics and lyrics_shot2.strip() and not has_shot2_vis:
         raise ValueError("lyrics_shot2 requires shot2_visual so Pass 1 and Pass 2 share the same shot count")
     use_audio_refs = pass_kind != "pass1"
     use_a2 = bool(use_audio_refs and include_audio2)
     pics = _pictures_phrase(n_pictures)
     multi_shot = has_shot2_vis
     appears = "[Shot 1], [Shot 2]" if multi_shot else "[Shot 1]"
+    closing = _format_lyric_text(closing_action)
 
     subj_lines = [f"<Subject 1> is {subject_desc.strip()} from {pics}."]
     if use_audio_refs:
@@ -198,35 +201,75 @@ def build_cover_prompt(
     style_line = style_opening.strip().rstrip(".") + "."
     s1_vis = shot1_visual.strip().rstrip(".")
     if not use_audio_refs:
-        shots = [f"[Shot 1] <Subject 1> {s1_vis}."]
-        if multi_shot:
-            s2_vis = (shot2_visual or "").strip().rstrip(".")
-            shots.append(f"[Shot 2] The shot cuts as <Subject 1> {s2_vis}.")
+        l1 = _format_lyric_text(lyrics_shot1) if not no_lyrics else ""
+        if l1:
+            shots = [f"[Shot 1] <Subject 1> (S1) {s1_vis}: <d>[{language}] {l1}</d>"]
+            if multi_shot:
+                s2_vis = (shot2_visual or "").strip().rstrip(".")
+                l2 = _format_lyric_text(lyrics_shot2)
+                if l2:
+                    shots.append(
+                        f"[Shot 2] The shot cuts as <Subject 1> (S1) {s2_vis}. "
+                        f"Continuing seamlessly across the cut: <d>[{language}] {l2}</d>"
+                    )
+                else:
+                    shots.append(
+                        f"[Shot 2] The shot cuts as <Subject 1> (S1) {s2_vis} with lips gently closed as the last note rings out."
+                    )
+        elif no_lyrics:
+            shots = [
+                f"[Shot 1] <Subject 1> (S1) {s1_vis}, singing earnestly as his lips follow the vocal line and rest still between phrases."
+            ]
+            if multi_shot:
+                s2_vis = (shot2_visual or "").strip().rstrip(".")
+                shots.append(
+                    f"[Shot 2] The shot cuts as <Subject 1> (S1) {s2_vis}, continuing to sing cleanly with natural lip articulation."
+                )
+        else:
+            shots = [f"[Shot 1] <Subject 1> {s1_vis}."]
+            if multi_shot:
+                s2_vis = (shot2_visual or "").strip().rstrip(".")
+                shots.append(f"[Shot 2] The shot cuts as <Subject 1> {s2_vis}.")
+        if closing:
+            shots[-1] = shots[-1] + " " + closing
     else:
-        l1 = _format_lyric_text(lyrics_shot1)
-        if not l1:
-            raise ValueError(f"lyrics_shot1 must be non-empty for {pass_kind}")
         if use_a2:
             cue1 = "Matching <Audio 1>'s voice and musical style and <Audio 2>'s melody"
         else:
             cue1 = "Matching <Audio 1>'s voice and musical style"
-        shots = [
-            f"[Shot 1] <Subject 1> (S1) {s1_vis}. "
-            f"{cue1}: <|lyrics_start|><d>[{language}] {l1}</d><|lyrics_end|>"
-        ]
-        if multi_shot:
-            s2_vis = (shot2_visual or "").strip().rstrip(".")
-            l2 = _format_lyric_text(lyrics_shot2)
-            if l2:
+        if no_lyrics:
+            shots = [
+                f"[Shot 1] <Subject 1> (S1) {s1_vis}. "
+                f"{cue1}, <Subject 1> (S1) sings the vocal line cleanly with natural lip articulation and rests still between phrases."
+            ]
+            if multi_shot:
+                s2_vis = (shot2_visual or "").strip().rstrip(".")
                 shots.append(
-                    f"[Shot 2] The shot cuts as <Subject 1> (S1) {s2_vis}. "
-                    f"Continuing seamlessly across the cut: "
-                    f"<|lyrics_start|><d>[{language}] {l2}</d><|lyrics_end|>"
+                    f"[Shot 2] The shot cuts as <Subject 1> (S1) {s2_vis}, continuing to sing seamlessly across the cut."
                 )
-            else:
-                shots.append(
-                    f"[Shot 2] The shot cuts as <Subject 1> (S1) {s2_vis} with lips gently closed as the last note rings out."
-                )
+        else:
+            l1 = _format_lyric_text(lyrics_shot1)
+            if not l1:
+                raise ValueError(f"lyrics_shot1 must be non-empty for {pass_kind}")
+            shots = [
+                f"[Shot 1] <Subject 1> (S1) {s1_vis}. "
+                f"{cue1}: <d>[{language}] {l1}</d>"
+            ]
+            if multi_shot:
+                s2_vis = (shot2_visual or "").strip().rstrip(".")
+                l2 = _format_lyric_text(lyrics_shot2)
+                if l2:
+                    shots.append(
+                        f"[Shot 2] The shot cuts as <Subject 1> (S1) {s2_vis}. "
+                        f"Continuing seamlessly across the cut: "
+                        f"<d>[{language}] {l2}</d>"
+                    )
+                else:
+                    shots.append(
+                        f"[Shot 2] The shot cuts as <Subject 1> (S1) {s2_vis} with lips gently closed as the last note rings out."
+                    )
+        if closing:
+            shots[-1] = shots[-1] + " " + closing
 
     prompt = "\n\n".join([
         "subject_definitions:\n" + "\n".join(subj_lines),
@@ -438,6 +481,9 @@ def build_pass1_graph(
     use_sol: bool = True,
     attention_backend: str = "comfy kitchen attention",
     source_volume_db: int = 0,
+    pass1_query_router: bool = False,
+    pass1_audio_key_gain: float = 1.0,
+    pass1_audio_value_gain: float = 1.0,
 ) -> dict[str, Any]:
     """Pass 1: Freeze raw `source_audio` via `MiniMaxH3FreezeAudio` to generate `pass1_video.latent`."""
     validate_cover_timing(
@@ -457,6 +503,40 @@ def build_pass1_graph(
         use_sol=use_sol,
         attention_backend=attention_backend,
     )
+    model_node = base_model_node
+    if pass1_query_router:
+        g["122_qr"] = {
+            "class_type": "MiniMaxH3QueryRouter",
+            "inputs": {
+                "model": [model_node, 0],
+                "section_split": "soundscape_to_audio",
+                "video_block_band": "all",
+                "audio_block_band": "all",
+                "start_percent": 0.0,
+                "end_percent": 1.0,
+            },
+        }
+        model_node = "122_qr"
+    if abs(float(pass1_audio_key_gain) - 1.0) > 1e-6 or abs(float(pass1_audio_value_gain) - 1.0) > 1e-6:
+        if attention_backend == "comfy kitchen attention" and not pass1_query_router:
+            raise ValueError(
+                "pass1_audio_key_gain/value_gain with 'comfy kitchen attention' requires "
+                "pass1_query_router=True (or attention_backend='sageattention') so kv_scale runs at the attention seam"
+            )
+        g["124_ag"] = {
+            "class_type": "MiniMaxH3AudioAttentionGain",
+            "inputs": {
+                "model": [model_node, 0],
+                "key_gain": float(pass1_audio_key_gain),
+                "value_gain": float(pass1_audio_value_gain),
+                "start_percent": 0.0,
+                "end_percent": 1.0,
+                "blocks": "0-29",
+                "include_reference_rows": False,
+                "mode": "kv_scale",
+            },
+        }
+        model_node = "124_ag"
     g["5_w1"] = {"class_type": "MiniMaxH3PromptOnReferences", "inputs": {"encoded_references": ["132", 0], "prompt": prompt}}
     g["26_w1"] = {"class_type": "MiniMaxH3Preflight", "inputs": {"conditioning": ["5_w1", 0], "samples": ["132", 1]}}
     g["80_aud"] = {"class_type": "LoadAudio", "inputs": {"audio": source_audio}}
@@ -484,8 +564,8 @@ def build_pass1_graph(
         g["87_sig"] = {"class_type": "ManualSigmas", "inputs": {"sigmas": h3_config.PIKA_MANUAL_SIGMAS}}
     else:
         g["86_samp"] = {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "euler"}}
-        g["87_sig"] = {"class_type": "BasicScheduler", "inputs": {"model": [base_model_node, 0], "scheduler": "simple", "steps": int(steps), "denoise": 1.0}}
-    g["88_guid"] = {"class_type": "BasicGuider", "inputs": {"model": [base_model_node, 0], "conditioning": ["26_w1", 0]}}
+        g["87_sig"] = {"class_type": "BasicScheduler", "inputs": {"model": [model_node, 0], "scheduler": "simple", "steps": int(steps), "denoise": 1.0}}
+    g["88_guid"] = {"class_type": "BasicGuider", "inputs": {"model": [model_node, 0], "conditioning": ["26_w1", 0]}}
     g["89_run"] = {
         "class_type": "SamplerCustomAdvanced",
         "inputs": {
@@ -549,6 +629,7 @@ def build_pass2_graph(
     attention_backend: str = "comfy kitchen attention",
     ref1_volume_db: int = 0,
     ref2_volume_db: int = 0,
+    preserve_lip_sync: bool = False,
 ) -> dict[str, Any]:
     """Pass 2: Pure Base-28 native cover audio refinement over frozen Pass-1 video."""
     target_dur = validate_cover_timing(
@@ -566,6 +647,12 @@ def build_pass2_graph(
     if include_audio2:
         ref_audios.append((source_audio, source_start_s, src_trim_dur, int(ref2_volume_db)))
     eff_use_router = bool(use_router and include_audio2)
+    if preserve_lip_sync and eff_use_router:
+        gains = (melody_gain_early, melody_gain_late, timbre_gain_early, timbre_gain_late)
+        if any(abs(float(g_val) - 1.0) > 1e-6 for g_val in gains):
+            raise ValueError(
+                "preserve_lip_sync cannot combine with non-1.0 AudioRefRouter gains (both splice Q_aud side-SDPA)"
+            )
 
     g, base_model_node = _base_backbone_and_refs(
         ref_images=ref_images,
@@ -596,6 +683,21 @@ def build_pass2_graph(
         end_percent=end_percent,
         melody_clean_level=melody_clean_level,
     )
+    if preserve_lip_sync:
+        g["125_pls"] = {
+            "class_type": "MiniMaxH3QueryRouter",
+            "inputs": {
+                "model": [model_node, 0],
+                "section_split": "off",
+                "video_block_band": "all",
+                "audio_block_band": "all",
+                "start_percent": 0.0,
+                "end_percent": 1.0,
+                "aud_to_vid_gain": 0.0,
+                "aud_to_vid_mode": "preserve_lip_sync",
+            },
+        }
+        model_node = "125_pls"
     g["85_noise"] = {"class_type": "RandomNoise", "inputs": {"noise_seed": int(seed)}}
     g["86_samp"] = {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "euler"}}
     g["87_sig"] = {"class_type": "BasicScheduler", "inputs": {"model": [model_node, 0], "scheduler": "simple", "steps": int(steps), "denoise": 1.0}}
@@ -747,6 +849,11 @@ def build_audio_chain_manifest(
     use_pika_pass1: bool = False,
     use_sol: bool = True,
     attention_backend: str = "comfy kitchen attention",
+    no_lyrics: bool = False,
+    pass1_query_router: bool = False,
+    pass1_audio_key_gain: float = 1.0,
+    pass1_audio_value_gain: float = 1.0,
+    preserve_lip_sync: bool = False,
 ) -> dict[str, Any]:
     """Explicit upfront manifest of every component touching audio and why."""
     target_dur = int(length) / VIDEO_FPS
@@ -773,6 +880,7 @@ def build_audio_chain_manifest(
         })
     return {
         "mode": mode,
+        "no_lyrics": bool(no_lyrics),
         "external_preprocessing": "none (zero external ffmpeg audio, zero int16 staging, zero RMS norm, zero MelBand-RoFormer)",
         "native_audio_inputs": inputs,
         "pass1_freeze_audio": (
@@ -782,6 +890,9 @@ def build_audio_chain_manifest(
                 "start_seconds": source_start_s,
                 "audio_mask": 0.0,
                 "level": "clip_guard",
+                "query_router_soundscape": bool(pass1_query_router),
+                "audio_key_gain": float(pass1_audio_key_gain),
+                "audio_value_gain": float(pass1_audio_value_gain),
                 "purpose": "generates cadence-locked pass1_video.latent",
             }
             if mode == "2pass"
@@ -805,7 +916,8 @@ def build_audio_chain_manifest(
             "timbre_gain_late": timbre_gain_late if eff_router else None,
             "melody_clean_level": melody_clean_level if eff_router else None,
             "any_logit_bias_active": any_bias,
-            "query_router_wired": False,
+            "query_router_wired": bool(preserve_lip_sync),
+            "aud_to_vid_mode": "preserve_lip_sync" if preserve_lip_sync else "stock",
         },
         "attention_backend": attention_backend,
         "sol_attention": (
@@ -902,8 +1014,10 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--scene-desc", required=True, help="Concise performance setting description.")
     p.add_argument("--shot1-visual", required=True, help="Visual action for [Shot 1].")
     p.add_argument("--shot2-visual", default="", help="Optional visual action for [Shot 2].")
-    p.add_argument("--lyrics-shot1", required=True, help="Lyrics for [Shot 1].")
+    p.add_argument("--lyrics-shot1", default="", help="Lyrics for [Shot 1] (required unless --no-lyrics).")
     p.add_argument("--lyrics-shot2", default="", help="Optional lyrics for [Shot 2].")
+    p.add_argument("--no-lyrics", action="store_true", help="Omit <d> lyric blocks cleanly in both Pass 1 and Pass 2.")
+    p.add_argument("--closing-action", default="", help="Optional closing visual sentence after the final sung line.")
     p.add_argument("--language", default="English")
     p.add_argument("--non-diegetic-music", default="N/A")
     p.add_argument("--length", type=int, default=DEFAULT_LENGTH)
@@ -912,6 +1026,10 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--seed", type=int, default=DEFAULT_SEED)
     p.add_argument("--steps", type=int, default=28)
     p.add_argument("--pass1-pika", action="store_true", help="Use Pika-6 instead of Pure Base for Pass 1.")
+    p.add_argument("--pass1-query-router", action="store_true", help="Wire MiniMaxH3QueryRouter(soundscape_to_audio) on Pass 1.")
+    p.add_argument("--pass1-audio-key-gain", type=float, default=1.0, help="Pass-1 MiniMaxH3AudioAttentionGain(blocks=0-29) key_gain.")
+    p.add_argument("--pass1-audio-value-gain", type=float, default=1.0, help="Pass-1 MiniMaxH3AudioAttentionGain(blocks=0-29) value_gain.")
+    p.add_argument("--preserve-lip-sync", action="store_true", help="Wire MiniMaxH3QueryRouter(aud_to_vid_mode='preserve_lip_sync') on Pass 2.")
     p.add_argument("--no-sol", action="store_true", help="Disable MiniMaxH3Sol sparse attention (run dense attention).")
     p.add_argument(
         "--attention-backend",
@@ -995,6 +1113,8 @@ def main(argv: list[str] | None = None) -> int:
     use_router = not bool(args.no_router) and include_audio2
     use_sol = not bool(args.no_sol)
     use_pika_pass1 = bool(args.pass1_pika)
+    if not args.no_lyrics and not args.lyrics_shot1.strip():
+        raise ValueError("--lyrics-shot1 is required unless --no-lyrics is set")
 
     manifest = build_audio_chain_manifest(
         mode=args.mode,
@@ -1018,6 +1138,11 @@ def main(argv: list[str] | None = None) -> int:
         use_pika_pass1=use_pika_pass1,
         use_sol=use_sol,
         attention_backend=args.attention_backend,
+        no_lyrics=bool(args.no_lyrics),
+        pass1_query_router=bool(args.pass1_query_router),
+        pass1_audio_key_gain=float(args.pass1_audio_key_gain),
+        pass1_audio_value_gain=float(args.pass1_audio_value_gain),
+        preserve_lip_sync=bool(args.preserve_lip_sync),
     )
     (job_dir / "audio_chain_manifest.json").write_text(
         json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
@@ -1038,6 +1163,8 @@ def main(argv: list[str] | None = None) -> int:
             length=args.length,
             include_audio2=include_audio2,
             non_diegetic_music=args.non_diegetic_music,
+            no_lyrics=bool(args.no_lyrics),
+            closing_action=args.closing_action,
         )
         (job_dir / "prompts.json").write_text(
             json.dumps({"1pass": p1p_prompt}, indent=2) + "\n", encoding="utf-8"
@@ -1097,9 +1224,13 @@ def main(argv: list[str] | None = None) -> int:
         scene_desc=args.scene_desc,
         shot1_visual=args.shot1_visual,
         shot2_visual=args.shot2_visual or None,
+        lyrics_shot1=args.lyrics_shot1,
+        lyrics_shot2=args.lyrics_shot2,
         language=args.language,
         length=args.length,
         non_diegetic_music=args.non_diegetic_music,
+        no_lyrics=bool(args.no_lyrics),
+        closing_action=args.closing_action,
     )
     p2_prompt = build_cover_prompt(
         pass_kind="pass2",
@@ -1114,6 +1245,8 @@ def main(argv: list[str] | None = None) -> int:
         length=args.length,
         include_audio2=include_audio2,
         non_diegetic_music=args.non_diegetic_music,
+        no_lyrics=bool(args.no_lyrics),
+        closing_action=args.closing_action,
     )
     (job_dir / "prompts.json").write_text(
         json.dumps({"pass1": p1_prompt, "pass2": p2_prompt}, indent=2) + "\n",
@@ -1135,6 +1268,9 @@ def main(argv: list[str] | None = None) -> int:
         use_sol=use_sol,
         attention_backend=args.attention_backend,
         source_volume_db=args.source_volume_db,
+        pass1_query_router=bool(args.pass1_query_router),
+        pass1_audio_key_gain=float(args.pass1_audio_key_gain),
+        pass1_audio_value_gain=float(args.pass1_audio_value_gain),
     )
     p1_path = job_dir / "pass1_graph.json"
     p1_path.write_text(json.dumps(p1_graph, indent=2) + "\n", encoding="utf-8")
@@ -1169,6 +1305,7 @@ def main(argv: list[str] | None = None) -> int:
         attention_backend=args.attention_backend,
         ref1_volume_db=args.ref1_volume_db,
         ref2_volume_db=args.ref2_volume_db,
+        preserve_lip_sync=bool(args.preserve_lip_sync),
     )
     p2_path = job_dir / "pass2_graph.json"
     p2_path.write_text(json.dumps(p2_graph, indent=2) + "\n", encoding="utf-8")

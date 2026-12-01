@@ -349,7 +349,7 @@ def audit_timing(
         findings.append(AudioFinding(
             "WARN",
             "missing_resample_margin",
-            f"{role}: trimmed non-32 kHz source without +{RESAMPLE_MARGIN_SECONDS:.2f} s pre-resample margin (Kaiser sinc tail edge risk)",
+            f"{role}: trimmed non-32 kHz source without +{RESAMPLE_MARGIN_SECONDS:.2f} s pre-resample margin (Hann-windowed sinc tail edge risk)",
         ))
 
     if role in ("ref_audio_1", "ref_audio_2") and duration_s is not None:
@@ -693,7 +693,7 @@ def render_rules_markdown() -> str:
         ),
         f"- **Off-grid standalone (`17n + 5` up to `362`):** valid **only** for standalone single-window clips with no seam (`frames % 3 != 0` rounds `audio_t` by `±1/3` token = `±8.33 ms` = `±267` samples at `{c.sample_rate:,} Hz`).",
         f"- **Ref2VA total audio budget (`REF2VA_MAX_AUDIO_SECONDS`):** `sum(ref_audio_durations) <= {c.ref2va_max_audio_s:.1f} s` (`<= 3` `<Audio>` clips per `coderef/MiniMax-H3/README.md`; for `243f = 10.125 s`, `<Audio 1> <= 4.875 s`, so `4.750 s + 10.125 s = 14.875 s` leaves `{0.125:.3f} s` headroom).",
-        f"- **Pre-resample margin (`RESAMPLE_MARGIN_SECONDS`):** non-`32 kHz` sources must pass `target_duration + {c.resample_margin_s:.2f} s` into the Kaiser sinc resampler and trim post-resample to `round(duration * 32000)` (`reference_conditioning.py::_encode_ref_audio_aligned`).",
+        f"- **Pre-resample margin (`RESAMPLE_MARGIN_SECONDS`):** non-`32 kHz` sources must pass `target_duration + {c.resample_margin_s:.2f} s` into the Hann-windowed sinc resampler (`comfy.audio.resample`) and trim post-resample to `round(duration * 32000)` (`reference_conditioning.py::_encode_ref_audio_aligned`).",
         "",
         "### Canonical `39 + 51m` Dual-Clock Table (`h3_audio_rules.py::DUAL_CLOCK_FRAMES`)",
         "",
