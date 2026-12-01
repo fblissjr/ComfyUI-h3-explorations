@@ -1,0 +1,325 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 860" width="100%" height="100%" role="img" aria-label="MiniMax H3 as a Universal Multimodal Transformation Engine: Input Doors, 5120 to 5376-D Bridge with Plato's Key and Subspace Erasure, 33B 2,800-Head Joint AV DiT Circuits, and 6-Column Any-to-Any Transformation Matrix">
+  <defs>
+    <filter id="utShadow" x="-2%" y="-2%" width="104%" height="108%">
+      <feDropShadow dx="0" dy="2.5" stdDeviation="4.5" flood-color="#0f172a" flood-opacity="0.055"/>
+    </filter>
+    <marker id="arrViolet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#7c3aed"/>
+    </marker>
+    <marker id="arrTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0d9488"/>
+    </marker>
+    <marker id="arrAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#d97706"/>
+    </marker>
+    <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrRose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#db2777"/>
+    </marker>
+    <marker id="arrSlate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <style>
+    .canvas { fill: #faf9f5; stroke: #e5e3dc; stroke-width: 1.5; }
+    .card { fill: #ffffff; stroke: #e2e0d8; stroke-width: 1.2; filter: url(#utShadow); }
+    .heading { font-family: Georgia, "Newsreader", "Charter", serif; font-size: 20.5px; font-weight: 700; fill: #18181b; }
+    .subhead { font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 11.8px; fill: #52525b; }
+    .sec-hdr { font-family: Georgia, "Newsreader", "Charter", serif; font-size: 13.6px; font-weight: 700; fill: #1e293b; }
+    .title { font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 10.6px; font-weight: 700; }
+    .body { font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 9.4px; fill: #334155; }
+    .muted { font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 8.9px; fill: #64748b; }
+    .badge { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 8.7px; font-weight: 700; }
+    .mono { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 9.0px; font-weight: 600; }
+    .mono-sm { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 8.4px; font-weight: 600; }
+    .mat-hdr { font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 9.8px; font-weight: 700; }
+    .mat-lbl { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 8.1px; font-weight: 700; letter-spacing: 0.02em; }
+    .mat-txt { font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 8.7px; fill: #334155; }
+  </style>
+
+  <!-- Outer Editorial Canvas -->
+  <rect x="4" y="4" width="1392" height="852" rx="16" class="canvas"/>
+
+  <!-- Main Header -->
+  <text x="26" y="34" class="heading">MiniMax H3 as a Universal Multimodal Transformation Engine</text>
+  <text x="26" y="54" class="subhead">How frozen Qwen3-VL-32B (L50), TokenRefiner (5376-D), and the 33B 3-Modality AdaLN DiT couple any input subset into joint 24 fps video + 40 Hz stereo audio.</text>
+
+  <!-- ================================================================== -->
+  <!-- ZONE 1: INPUT DOORS AND DUAL-LOCK GEOMETRY (x=22..394, y=70..616)  -->
+  <!-- ================================================================== -->
+  <rect x="22" y="70" width="372" height="546" rx="12" class="card"/>
+  <text x="38" y="92" class="sec-hdr">1. Input Doors &amp; Dual-Lock Geometry</text>
+  <text x="38" y="108" class="muted">VLM semantic streams (Doors 1A/1B) vs. pixel/waveform VAEs (Doors 2/3).</text>
+
+  <!-- H3-Encoder Wrapper around Door 1A + Door 1B -->
+  <rect x="34" y="118" width="348" height="236" rx="9" fill="#f5f3ff" stroke="#a78bfa" stroke-width="1.2"/>
+  <text x="46" y="135" class="title" fill="#5b21b6">H3-Encoder · Frozen Qwen3-VL-32B (L50/64, 78.1%)</text>
+
+  <!-- Door 1A: Text Prompt -->
+  <rect x="44" y="143" width="328" height="86" rx="7" fill="#ffffff" stroke="#c4b5fd" stroke-width="1.1"/>
+  <text x="54" y="160" class="title" fill="#5b21b6">Door 1A · Text Prompt</text>
+  <rect x="296" y="148" width="68" height="16" rx="4" fill="#ede9fe" stroke="#8b5cf6" stroke-width="0.9"/>
+  <text x="330" y="159" text-anchor="middle" class="badge" fill="#5b21b6">tag = 1</text>
+  <text x="54" y="176" class="mono" fill="#6d28d9">Qwen3-VL BPE + 7 H3 markers (&lt;d&gt;, &lt;/d&gt;, ...)</text>
+  <text x="54" y="191" class="body">Ordinary BPE ref labels: &lt;Picture&gt;, &lt;Video&gt;, &lt;Audio&gt;.</text>
+  <text x="54" y="206" class="muted">1D M-RoPE · Structured sections · Never denoised.</text>
+  <text x="54" y="220" class="muted">Tokenizer borrowed once to index DiT clause spans.</text>
+
+  <!-- Door 1B: Semantic Vision Tower -->
+  <rect x="44" y="237" width="328" height="108" rx="7" fill="#ffffff" stroke="#0d9488" stroke-width="1.2"/>
+  <text x="54" y="254" class="title" fill="#0f766e">Door 1B · Semantic Vision Tower</text>
+  <rect x="296" y="242" width="68" height="16" rx="4" fill="#ccfbf1" stroke="#0d9488" stroke-width="0.9"/>
+  <text x="330" y="253" text-anchor="middle" class="badge" fill="#0f766e">tag = 0</text>
+  <text x="54" y="270" class="mono" fill="#0f766e">27-layer DeepStack ViT [8,16,24] → Qwen3-VL L0..49</text>
+  <text x="54" y="285" class="body">Carries concepts, mood, riddles &amp; DeepDream talismans</text>
+  <text x="54" y="299" class="body">with use_vae=False · 2 fps &lt;Video&gt; · 100% deaf to audio.</text>
+  <text x="54" y="314" class="muted">Dual-Lock #1: semantic palette/ID without pixel freeze.</text>
+  <text x="54" y="329" class="mono-sm" fill="#b45309">← sdclip.visual: 5376-D target → RGB feature talisman</text>
+
+  <!-- Door 2: Pixel-Exact H3-VisualVAE -->
+  <rect x="34" y="364" width="348" height="114" rx="8" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.2"/>
+  <text x="46" y="382" class="title" fill="#0f766e">Door 2 · Pixel-Exact H3-VisualVAE</text>
+  <rect x="304" y="370" width="68" height="16" rx="4" fill="#ccfbf1" stroke="#0d9488" stroke-width="0.9"/>
+  <text x="338" y="381" text-anchor="middle" class="badge" fill="#0f766e">tag = 0</text>
+  <text x="46" y="398" class="mono" fill="#115e59">Causal f16t4d24 → 1×2×2 patches (32× px, 4× time)</text>
+  <text x="46" y="414" class="body">• t &lt; 0 &lt;Picture&gt;/&lt;Video&gt; refs: Dual-Lock #2; released at</text>
+  <text x="46" y="428" class="muted">  0.33 (b = 0.500 midpoint) to break f0 copy-freeze.</text>
+  <text x="46" y="443" class="body">• t ≥ 0 target timeline: frozen video (mask=0) or GuideLatent</text>
+  <text x="46" y="457" class="muted">  keyframes @ cursor + 5/3·f on 24 fps [1,4,4,4,4] (17n+5).</text>
+  <text x="46" y="471" class="mono-sm" fill="#0f766e">Bypasses Qwen → video_patch_proj (96 → 5376-D)</text>
+
+  <!-- Door 3: H3-AudioVAE -->
+  <rect x="34" y="488" width="348" height="116" rx="8" fill="#fdf2f8" stroke="#db2777" stroke-width="1.2"/>
+  <text x="46" y="506" class="title" fill="#9d174d">Door 3 · Stereo H3-AudioVAE</text>
+  <rect x="304" y="494" width="68" height="16" rx="4" fill="#fce7f3" stroke="#db2777" stroke-width="0.9"/>
+  <text x="338" y="505" text-anchor="middle" class="badge" fill="#9d174d">tag = 2</text>
+  <text x="46" y="522" class="mono" fill="#9d174d">32 kHz → 40 Hz (25 ms, 32-ch) dual-mono stereo RoPE</text>
+  <text x="46" y="538" class="body">• t &lt; 0 refs: &lt;Audio 1&gt; target timbre (kept 1.0) + &lt;Audio 2&gt;</text>
+  <text x="46" y="552" class="muted">  melody scaffold (AudioRefRouter drops at 0.40, b ≈ 0.50).</text>
+  <text x="46" y="567" class="body">• t ≥ 0 target timeline: MiniMaxH3FreezeAudio (mask=0) or</text>
+  <text x="46" y="581" class="muted">  AudioRefineMask (v=0, a=1) on 39 + 51m dual-clock grid.</text>
+  <text x="46" y="595" class="mono-sm" fill="#9d174d">Unseen by Qwen → audio_patch_proj (32 → 5376-D)</text>
+
+  <!-- ================================================================== -->
+  <!-- ZONE 2: 5120->5376 BRIDGE, PLATO'S KEY AND ERASURE (x=426..806)    -->
+  <!-- ================================================================== -->
+  <rect x="426" y="70" width="380" height="546" rx="12" class="card"/>
+  <text x="442" y="92" class="sec-hdr">2. 5120 → 5376-D Bridge &amp; Plato's Key</text>
+  <text x="442" y="108" class="muted">Post-VLM refiner, rank-8 erasure, anchor coordinates &amp; feature vis.</text>
+
+  <!-- 2A: condition_proj + TokenRefiner -->
+  <rect x="438" y="118" width="356" height="68" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>
+  <text x="450" y="135" class="title" fill="#0f172a">condition_proj + 2-Block TokenRefiner (5120 → 5376-D)</text>
+  <text x="450" y="150" class="body">Bidirectional 56-head self-attention + RMSNorm (runs once).</text>
+  <text x="450" y="164" class="muted">fl2va ↔ ref2va parallel (cos 0.994); h3_image rotated (cos 0.58).</text>
+  <text x="450" y="178" class="mono-sm" fill="#475569">L49 → L63 lm_head collapses effR 31.5 → 14.0 (why H3 taps L50)</text>
+
+  <!-- 2B: MiniMaxH3Steer and J-Lens -->
+  <rect x="438" y="195" width="356" height="104" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.2"/>
+  <text x="450" y="212" class="title" fill="#5b21b6">MiniMaxH3Steer (1×) &amp; J-Lens Readout (J_Wiener)</text>
+  <text x="450" y="228" class="mono" fill="#6d28d9">ΔH = RMSMatch( s·μ_d − clip(s,0,1)·e_cap·(H−h̄) V_r^T D V_r )</text>
+  <text x="450" y="244" class="body">• -V_r rank-8 Pole-A erasure carries 97.0%–99.6% of shift (+μ_d push)</text>
+  <text x="450" y="258" class="body">• Stacking: per-slider ROS + λ_max ≤ 1.0 SVD + 95.5→98.5 knee</text>
+  <text x="450" y="272" class="body">• Stage 2: blocks.20..49 face-safe look + 1× Q_aud → K_txt_base</text>
+  <text x="450" y="287" class="muted">• J-Lens (J_Wiener, &lt;15 ms CPU): decodes μ_d/V_r &amp; scrubs hold_words</text>
+
+  <!-- 2C: Plato's Key and 204-Anchor Relative Coordinates -->
+  <rect x="438" y="308" width="356" height="114" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.3"/>
+  <text x="450" y="325" class="title" fill="#1d4ed8">Plato's Key &amp; 204-Anchor Relative Coordinates</text>
+  <text x="450" y="341" class="mono" fill="#1e40af">Lexicon &amp; Union-Subspace Polar Q = U V^T (Q^T Q = I):</text>
+  <text x="450" y="357" class="body">• Preserves V_r orthonormality (V_r' = V_r Q^T) on fl2va ↔ h3_image</text>
+  <text x="450" y="371" class="muted">  (closes 5,172-D 204-anchor nullspace trap; beats J_ref^+ QR &amp; 1D)</text>
+  <text x="450" y="386" class="body">• 204-Anchor portable arccos coordinates: cross-family concept</text>
+  <text x="450" y="400" class="muted">  retrieval &amp; 4-bus (Look/Motion/Audio/Hold) AUROC monitors</text>
+  <text x="450" y="414" class="mono-sm" fill="#1d4ed8">• Zero-Encoder Bridge: 204-Anchor → 5376-D universal synthesis</text>
+
+  <!-- 2D: Vision-Tower Feature Vis and AV-Lens -->
+  <rect x="438" y="431" width="356" height="106" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.3"/>
+  <text x="450" y="448" class="title" fill="#b45309">Bidirectional VLM Lenses: Feature Vis (←) &amp; AV-Lens (→)</text>
+  <text x="450" y="464" class="mono" fill="#92400e">← Vision-Tower Feature Vis (5376-D → RGB Talisman):</text>
+  <text x="450" y="479" class="body">  Backprop through sdclip.visual synthesizes RGB feature maps (+μ_d,</text>
+  <text x="450" y="493" class="muted">  -V_r) steering DiT look + audio via Door 1B (use_vae=False).</text>
+  <text x="450" y="509" class="mono" fill="#0f766e">→ AV-Lens (13 neutral tokens → Audio+Video):</text>
+  <text x="450" y="524" class="body">  Unmapped L36/L44/L50 resolves unspoken riddles into AV.</text>
+
+  <!-- 2E: Direct Latent Bypass Rail -->
+  <rect x="438" y="546" width="356" height="58" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.1" stroke-dasharray="4,3"/>
+  <text x="450" y="563" class="title" fill="#334155">Direct VAE Latent Rail (Doors 2 &amp; 3 Bypass VLM)</text>
+  <text x="450" y="579" class="mono-sm" fill="#0f766e">VisualVAE (96 → 5376-D) + AudioVAE (32 → 5376-D) + 3D MM-RoPE</text>
+  <text x="450" y="594" class="muted">t &lt; 0 refs precede target cursor · t ≥ 0 pinned or denoised in DiT</text>
+
+  <!-- ================================================================== -->
+  <!-- ZONE 3: 33B 50x56 (2,800-HEAD) JOINT AV DiT (x=838..1378)          -->
+  <!-- ================================================================== -->
+  <rect x="838" y="70" width="540" height="546" rx="12" class="card"/>
+  <text x="854" y="92" class="sec-hdr">3. Inside the 33B 50 × 56 (2,800-Head) Joint AV DiT</text>
+  <text x="854" y="108" class="muted">H3-Omni-Transformer: unmasked 5-way self-attention across Steps 0..5 (Pika) / 0..27 (Base).</text>
+
+  <!-- 3-Top: 20B Trunk + 13B 3-Way AdaLN -->
+  <rect x="850" y="118" width="516" height="76" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="862" y="135" class="title" fill="#0f172a">33B H3-Omni-Transformer = 20B Shared QKV/FFN + 13B 3-Way AdaLN</text>
+  <rect x="862" y="143" width="158" height="21" rx="5" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.1"/>
+  <text x="941" y="157" text-anchor="middle" class="mono" fill="#115e59">visual = 0 (ViT + Video)</text>
+  <rect x="1028" y="143" width="154" height="21" rx="5" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.1"/>
+  <text x="1105" y="157" text-anchor="middle" class="mono" fill="#5b21b6">text = 1 (BPE + markers)</text>
+  <rect x="1190" y="143" width="164" height="21" rx="5" fill="#fce7f3" stroke="#db2777" stroke-width="1.1"/>
+  <text x="1272" y="157" text-anchor="middle" class="mono" fill="#9d174d">audio = 2 (40 Hz L/R)</text>
+  <text x="862" y="182" class="mono-sm" fill="#475569">PackedLayout: [ text | cond | refs | audio | video ] · shift_v=12.0 / shift_a=3.0</text>
+
+  <!-- Circuit 3A: Q_aud -> K_vid -->
+  <rect x="850" y="202" width="516" height="78" rx="8" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.3"/>
+  <text x="862" y="219" class="title" fill="#0f766e">Q_aud → K_vid · Forward Lip-Sync &amp; Foley Firewall</text>
+  <rect x="1216" y="207" width="138" height="17" rx="4" fill="#99f6e4" stroke="#0f766e" stroke-width="1.0"/>
+  <text x="1285" y="219" text-anchor="middle" class="badge" fill="#134e4a">10 / 2,800 (0.36%)</text>
+  <text x="862" y="235" class="body">preserve_lip_sync keeps 10 Class-I heads (B28 H27, B36 H54 lips; B18 H02 impacts)</text>
+  <text x="862" y="249" class="body">while sealing B00–14 52% ambience sponge (-1e4 on 99.64%) + 100% 1-hop shadow text.</text>
+  <text x="862" y="266" class="mono-sm" fill="#0f766e">Verified: -45.2 dB fire bleed, 22× rain-hiss cut, 0 to -25 ms lip-sync @ 1.00×</text>
+
+  <!-- Circuit 3B: Q_vid -> K_aud -->
+  <rect x="850" y="287" width="516" height="78" rx="8" fill="#eff6ff" stroke="#0284c7" stroke-width="1.3"/>
+  <text x="862" y="304" class="title" fill="#075985">Q_vid → K_aud · Reverse Articulation (ARTIC_9)</text>
+  <rect x="1216" y="292" width="138" height="17" rx="4" fill="#bae6fd" stroke="#0284c7" stroke-width="1.0"/>
+  <text x="1285" y="304" text-anchor="middle" class="badge" fill="#075985">9 / 2,800 (0.32%)</text>
+  <text x="862" y="320" class="body">73.6% mid-stack B15–34 (orthogonal to 1C r = +0.031; only B23 H50 shared sync hub).</text>
+  <text x="862" y="334" class="body">Keep 9h ((22,22),(23,50),(31,12/48),(32,16/51),(34,53),(40,21),(41,44)) locks lips/sticks;</text>
+  <text x="862" y="351" class="mono-sm" fill="#075985">Causal double dissociation: mute ONLY 9h breaks phonemes (1.60× mouth ROI MAE)</text>
+
+  <!-- Circuit 3C: Q_vid -> K_txt -->
+  <rect x="850" y="372" width="516" height="78" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.3"/>
+  <text x="862" y="389" class="title" fill="#5b21b6">Q_vid → K_txt · SelfMaskRouter &amp; ±log(m) Knobs</text>
+  <rect x="1216" y="377" width="138" height="17" rx="4" fill="#ddd6fe" stroke="#7c3aed" stroke-width="1.0"/>
+  <text x="1285" y="389" text-anchor="middle" class="badge" fill="#5b21b6">B45 H43 + 4h · LSE</text>
+  <text x="862" y="405" class="body">B45 H43 mover (#1/392) ∩ 4 contrast heads (B46 H13, B48 H3/29, B47 H17; 0.990 t=1).</text>
+  <text x="862" y="419" class="body">FlashAttn LSE ±log(m) scales clauses monotonically 0× → 16× (23.9 dB / 84× hiss range);</text>
+  <text x="862" y="436" class="mono-sm" fill="#5b21b6">Qwen3-VL L21–49 internal bias falsified (DiT reads clause tokens directly)</text>
+
+  <!-- Circuit 3D: Q_vid -> K_ref_img -->
+  <rect x="850" y="457" width="516" height="76" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4,2"/>
+  <text x="862" y="474" class="title" fill="#334155">Q_vid → K_ref_img · Block-25 Copy / ID Split</text>
+  <rect x="1216" y="462" width="138" height="17" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.0"/>
+  <text x="1285" y="474" text-anchor="middle" class="badge" fill="#92400e">ReleaseRefs(0.33)</text>
+  <text x="862" y="490" class="body">B00–24 80 copy heads (~78% bg copy, 0 ID) vs. B25–34 shift-invariant ID (AUC 0.78–0.84).</text>
+  <text x="862" y="504" class="body">Cutting all 1,400 B00–24 heads still left f0 pasted; ReleaseReferences(0.33) wins cleanly</text>
+  <text x="862" y="520" class="mono-sm" fill="#475569">2.3× freer motion + 20% faster (drop scaffold physically at b = 0.500)</text>
+
+  <!-- 3-Bottom: FinalLayer + EditGuider -> Joint Outputs -->
+  <rect x="850" y="541" width="516" height="63" rx="8" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.2"/>
+  <text x="862" y="558" class="title" fill="#166534">FinalLayer (B49 text Δ=0.000, Sol dense="49") + Optional 2× EditGuider</text>
+  <text x="862" y="574" class="body">• Video out → H3-VisualVAE ViT Decoder → <tspan font-weight="700" fill="#166534">24.0 fps RGB video</tspan> (17n+5 / 39+51m)</text>
+  <text x="862" y="590" class="body">• Audio out → MiniMaxH3DecodeAudio (unity gain) → <tspan font-weight="700" fill="#166534">40 Hz → 32 kHz stereo L/R</tspan></text>
+
+  <!-- ================================================================== -->
+  <!-- INTER-ZONE ROUTING ARROWS (strictly inside 32px channels)          -->
+  <!-- ================================================================== -->
+  <!-- Zone 1 H3-Encoder -> Zone 2 TokenRefiner -->
+  <path d="M 382 186 L 408 186 L 408 152 L 434 152" fill="none" stroke="#7c3aed" stroke-width="1.9" marker-end="url(#arrViolet)"/>
+  <!-- Reverse Feature Vis: Zone 2 (Box 2D) -> Zone 1 (Door 1B sdclip.visual) -->
+  <path d="M 438 468 L 410 468 L 410 326 L 376 326" fill="none" stroke="#d97706" stroke-width="1.8" stroke-dasharray="4,2.5" marker-end="url(#arrAmber)"/>
+  <!-- Zone 1 Door 2 VisualVAE -> Zone 2 Direct Bypass Rail -->
+  <path d="M 382 467 L 402 467 L 402 568 L 434 568" fill="none" stroke="#0d9488" stroke-width="1.7" marker-end="url(#arrTeal)"/>
+  <!-- Zone 1 Door 3 AudioVAE -> Zone 2 Direct Bypass Rail -->
+  <path d="M 382 586 L 434 586" fill="none" stroke="#db2777" stroke-width="1.7" marker-end="url(#arrRose)"/>
+
+  <!-- Zone 2 TokenRefiner/Steer -> Zone 3 DiT PackedLayout -->
+  <path d="M 794 246 L 810 246 L 810 148 L 846 148" fill="none" stroke="#7c3aed" stroke-width="1.9" marker-end="url(#arrViolet)"/>
+  <!-- Zone 2 Plato's Key -> Zone 3 DiT -->
+  <path d="M 794 365 L 817 365 L 817 161 L 846 161" fill="none" stroke="#2563eb" stroke-width="1.6" stroke-dasharray="3,2" marker-end="url(#arrBlue)"/>
+  <!-- Zone 2 Forward AV-Lens -> Zone 3 DiT -->
+  <path d="M 794 514 L 824 514 L 824 174 L 846 174" fill="none" stroke="#0d9488" stroke-width="1.7" marker-end="url(#arrTeal)"/>
+  <!-- Zone 2 Direct Bypass Rail -> Zone 3 DiT -->
+  <path d="M 794 575 L 831 575 L 831 187 L 846 187" fill="none" stroke="#475569" stroke-width="1.7" marker-end="url(#arrSlate)"/>
+
+  <!-- ================================================================== -->
+  <!-- ZONE 4: ANY-TO-ANY TRANSFORMATION MATRIX (x=22..1378, y=628..844)  -->
+  <!-- ================================================================== -->
+  <rect x="22" y="628" width="1356" height="216" rx="12" class="card"/>
+  <text x="38" y="650" class="sec-hdr">4. Any-to-Any Transformation Matrix: Frozen / Input Subset → Steering Circuit → Synthesized Output</text>
+  <text x="812" y="650" class="muted">Zero retraining across all six modes on the coupled Qwen3-VL + 33B DiT stack.</text>
+
+  <!-- Col 1: Zero-Prep 2-Pass Covers (x=38, w=213) -->
+  <rect x="38" y="662" width="213" height="170" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/>
+  <rect x="38" y="662" width="213" height="25" rx="8" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.1"/>
+  <text x="48" y="678" class="mat-hdr" fill="#0f766e">1. Zero-Prep 2-Pass Covers</text>
+  <text x="48" y="702" class="mat-lbl" fill="#64748b">FROZEN / INPUT</text>
+  <text x="48" y="715" class="mat-txt">Raw &lt;Audio 2&gt; song + &lt;Audio 1&gt;</text>
+  <text x="48" y="727" class="mat-txt">timbre + &lt;Pic 1..N&gt; + &lt;d&gt; lyrics</text>
+  <text x="48" y="746" class="mat-lbl" fill="#0f766e">STEERING CIRCUIT</text>
+  <text x="48" y="759" class="mat-txt">P1 FreezeAudio → P2 RefineMask</text>
+  <text x="48" y="771" class="mat-txt">+ AudioRefRouter (end=0.40, b≈0.5)</text>
+  <text x="48" y="790" class="mat-lbl" fill="#166534">SYNTHESIZED</text>
+  <text x="48" y="803" class="mat-txt">0 ms lag acoustic/band AV cover</text>
+  <text x="48" y="815" class="mat-txt">in &lt;Audio 1&gt; world (17–19 dB crest)</text>
+
+  <!-- Col 2: Frozen-Audio Lip-Sync / Drums (x=260, w=213) -->
+  <rect x="260" y="662" width="213" height="170" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/>
+  <rect x="260" y="662" width="213" height="25" rx="8" fill="#eff6ff" stroke="#0284c7" stroke-width="1.1"/>
+  <text x="270" y="678" class="mat-hdr" fill="#075985">2. Frozen-Audio Lip / Drums</text>
+  <text x="270" y="702" class="mat-lbl" fill="#64748b">FROZEN / INPUT</text>
+  <text x="270" y="715" class="mat-txt">t ≥ 0 FreezeAudio (audio_mask=0)</text>
+  <text x="270" y="727" class="mat-txt">+ scene prompt / &lt;Picture 1&gt;</text>
+  <text x="270" y="746" class="mat-lbl" fill="#075985">STEERING CIRCUIT</text>
+  <text x="270" y="759" class="mat-txt">Reverse Q_vid → K_aud ARTIC_9</text>
+  <text x="270" y="771" class="mat-txt">(9/2,800 heads; or mute for VO)</text>
+  <text x="270" y="790" class="mat-lbl" fill="#166534">SYNTHESIZED</text>
+  <text x="270" y="803" class="mat-txt">24 fps phoneme-accurate mouths</text>
+  <text x="270" y="815" class="mat-txt">&amp; frame-exact drumstick strikes</text>
+
+  <!-- Col 3: Frozen-Video Dry Redub (x=482, w=213) -->
+  <rect x="482" y="662" width="213" height="170" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/>
+  <rect x="482" y="662" width="213" height="25" rx="8" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.1"/>
+  <text x="492" y="678" class="mat-hdr" fill="#0f766e">3. Frozen-Video Dry Redub</text>
+  <text x="492" y="702" class="mat-lbl" fill="#64748b">FROZEN / INPUT</text>
+  <text x="492" y="715" class="mat-txt">t ≥ 0 AudioRefineMask (v=0, a=1)</text>
+  <text x="492" y="727" class="mat-txt">pixel-locked video + new script</text>
+  <text x="492" y="746" class="mat-lbl" fill="#0f766e">STEERING CIRCUIT</text>
+  <text x="492" y="759" class="mat-txt">QueryRouter preserve_lip_sync</text>
+  <text x="492" y="771" class="mat-txt">(10/2,800 open · 1-hop txt -1e4)</text>
+  <text x="492" y="790" class="mat-lbl" fill="#166534">SYNTHESIZED</text>
+  <text x="492" y="803" class="mat-txt">Dry studio voice / new physiology</text>
+  <text x="492" y="815" class="mat-txt">(-45 dB fire bleed, 0 ms sync, 1×)</text>
+
+  <!-- Col 4: Zero-SAM Contrastive Edit (x=704, w=213) -->
+  <rect x="704" y="662" width="213" height="170" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/>
+  <rect x="704" y="662" width="213" height="25" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.1"/>
+  <text x="714" y="678" class="mat-hdr" fill="#5b21b6">4. Zero-SAM Wardrobe / World</text>
+  <text x="714" y="702" class="mat-lbl" fill="#64748b">FROZEN / INPUT</text>
+  <text x="714" y="715" class="mat-txt">Matched-seed prompt + target/</text>
+  <text x="714" y="727" class="mat-txt">contrast phrase (or untouched txt)</text>
+  <text x="714" y="746" class="mat-lbl" fill="#5b21b6">STEERING CIRCUIT</text>
+  <text x="714" y="759" class="mat-txt">Step-0 B45 H43 ∩ 4 contrast heads</text>
+  <text x="714" y="771" class="mat-txt">→ 2× EditGuider / 1× Steer / ±log m</text>
+  <text x="714" y="790" class="mat-lbl" fill="#166534">SYNTHESIZED</text>
+  <text x="714" y="803" class="mat-txt">Surgical 1-person wardrobe swap</text>
+  <text x="714" y="815" class="mat-txt">or 0×→16× clause / B&amp;W world flip</text>
+
+  <!-- Col 5: AV-Lens Unspoken Readout (x=926, w=213) -->
+  <rect x="926" y="662" width="213" height="170" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/>
+  <rect x="926" y="662" width="213" height="25" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.1"/>
+  <text x="936" y="678" class="mat-hdr" fill="#b45309">5. AV-Lens Thought Readout</text>
+  <text x="936" y="702" class="mat-lbl" fill="#64748b">FROZEN / INPUT</text>
+  <text x="936" y="715" class="mat-txt">2-step riddle sliced off; DiT sees</text>
+  <text x="936" y="727" class="mat-txt">ONLY 13 neutral tail tokens</text>
+  <text x="936" y="746" class="mat-lbl" fill="#b45309">STEERING CIRCUIT</text>
+  <text x="936" y="759" class="mat-txt">Unmapped Qwen3-VL L36/L44/L50</text>
+  <text x="936" y="771" class="mat-txt">causal KV residual → TokenRefiner</text>
+  <text x="936" y="790" class="mat-lbl" fill="#166534">SYNTHESIZED</text>
+  <text x="936" y="803" class="mat-txt">Unspoken concept rendered as</text>
+  <text x="936" y="815" class="mat-txt">joint Stratocasters + sung guitar</text>
+
+  <!-- Col 6: Vision-Tower Talisman and Plato's Key (x=1148, w=214) -->
+  <rect x="1148" y="662" width="214" height="170" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/>
+  <rect x="1148" y="662" width="214" height="25" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.1"/>
+  <text x="1158" y="678" class="mat-hdr" fill="#1d4ed8">6. Talisman &amp; Plato's Key</text>
+  <text x="1158" y="702" class="mat-lbl" fill="#64748b">FROZEN / INPUT</text>
+  <text x="1158" y="715" class="mat-txt">RGB feature talisman (use_vae=</text>
+  <text x="1158" y="727" class="mat-txt">False) or fl2va bank / 204 anchors</text>
+  <text x="1158" y="746" class="mat-lbl" fill="#1d4ed8">STEERING CIRCUIT</text>
+  <text x="1158" y="759" class="mat-txt">Door 1B ViT (+μ_d, -V_r) or Q=UV^T</text>
+  <text x="1158" y="771" class="mat-txt">Procrustes &amp; arccos bridge</text>
+  <text x="1158" y="790" class="mat-lbl" fill="#166534">SYNTHESIZED</text>
+  <text x="1158" y="803" class="mat-txt">Zero-text AV style/acoustic shift</text>
+  <text x="1158" y="815" class="mat-txt">&amp; rank-8 h3_image 4 MP transfer</text>
+</svg>

@@ -35,6 +35,8 @@ Every measurement on this page comes directly from five dated silicon records (n
   [`2026-12-01_sauers_joy_avlens_and_sweep1d_vid_to_aud.md`](../bench/results/2026-12-01_sauers_joy_avlens_and_sweep1d_vid_to_aud.md)
 - **Causal Reverse `ARTIC_9` (`Q_vid -> K_aud`) Double Dissociation & Additive `±log(m)` Clause Volume Knobs (`2026-12-01`):**
   [`2026-12-01_causal_v2a_artic9_and_clause_volume_knob.md`](../bench/results/2026-12-01_causal_v2a_artic9_and_clause_volume_knob.md)
+- **Companion (`2026-12-01`) — `Qwen3-VL-32B` Provenance, *Plato's Key* Subspace Transport, `204`-Anchor Monitors & Differentiable Vision-Tower Talismans:**
+  [`universal_transformation_engine.md`](universal_transformation_engine.md) · [`2026-12-01_universal_transformation_platos_key_and_vision_talismans.md`](../bench/results/2026-12-01_universal_transformation_platos_key_and_vision_talismans.md)
 
 **Quick links:** **[Contrastive Self-Mask Guide (`contrastive_self_mask.md`)](contrastive_self_mask.md)** ·
 **[Query Routing (`query_routing.md`)](query_routing.md)** ·
