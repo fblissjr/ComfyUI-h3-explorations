@@ -33,18 +33,29 @@
   <rect x="352" y="102" width="112" height="24" rx="12" fill="#0f766e"/>
   <text x="408" y="118" font-size="11.5" font-weight="700" fill="#ffffff" text-anchor="middle">10 / 2,800 (0.36%)</text>
 
-  <text x="56" y="162" font-size="13" font-weight="700" fill="#1e293b">DEFAULT_LIP_SYNC_HEADS — Front-Loaded (B00–B14)</text>
-  <text x="56" y="182" font-size="12" fill="#475569">Audio queries inspect visual lip motion early to lock speech timing.</text>
+  <text x="56" y="162" font-size="12.2" font-weight="700" fill="#1e293b">DEFAULT_LIP_SYNC_HEADS (B05, 10, 15, 18, 21, 23, 28, 36)</text>
+  <text x="56" y="182" font-size="11.6" fill="#475569">10 lip/foley heads stay open while sealing the B05–B14 ambience sponge.</text>
 
-  <!-- Depth bar Sight -> Sound -->
-  <text x="56" y="208" font-size="11" font-weight="600" fill="#64748b">DEPTH PROFILE (B00 → B49)</text>
+  <!-- Depth bar Sight -> Sound (B00..B49 on x=56..460, 8.08 px/block) -->
+  <text x="56" y="206" font-size="10.8" font-weight="600" fill="#64748b">EXACT HEAD BLOCKS (B00 → B49) — 51.95% total mass in B00–B14*</text>
   <rect x="56" y="216" width="404" height="18" rx="5" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
-  <rect x="56" y="216" width="128" height="18" rx="5" fill="#0d9488" opacity="0.88"/>
-  <rect x="236" y="216" width="16" height="18" rx="3" fill="#d97706"/>
-  <text x="120" y="229" font-size="10.5" font-weight="700" fill="#ffffff" text-anchor="middle">B00–B14 Peak</text>
-  <text x="244" y="248" font-size="10" font-weight="700" fill="#b45309" text-anchor="middle">B23</text>
-  <text x="64" y="248" font-size="10" fill="#64748b">B00</text>
-  <text x="452" y="248" font-size="10" fill="#64748b" text-anchor="end">B49</text>
+  <!-- Shaded B05-B14 early ambience sponge -->
+  <rect x="96.4" y="217" width="80.8" height="16" rx="2" fill="#94a3b8" opacity="0.40"/>
+  <!-- Exact DEFAULT_LIP_SYNC_HEADS block ticks: B05(x2), B10, B15, B18, B21, B23(x2, bridge), B28, B36 -->
+  <rect x="96.4" y="216" width="8.1" height="18" rx="2" fill="#0d9488"/>
+  <rect x="136.8" y="216" width="8.1" height="18" rx="2" fill="#0d9488"/>
+  <rect x="177.2" y="216" width="8.1" height="18" rx="2" fill="#0d9488"/>
+  <rect x="201.4" y="216" width="8.1" height="18" rx="2" fill="#0d9488"/>
+  <rect x="225.7" y="216" width="8.1" height="18" rx="2" fill="#0d9488"/>
+  <rect x="241.8" y="216" width="8.1" height="18" rx="2" fill="#d97706"/>
+  <rect x="282.2" y="216" width="8.1" height="18" rx="2" fill="#0d9488"/>
+  <rect x="346.9" y="216" width="8.1" height="18" rx="2" fill="#0d9488"/>
+  <text x="56" y="248" font-size="10" fill="#64748b">B00</text>
+  <text x="136" y="248" font-size="9.5" fill="#64748b" text-anchor="middle">B05–14*</text>
+  <text x="246" y="248" font-size="10" font-weight="700" fill="#b45309" text-anchor="middle">B23</text>
+  <text x="286" y="248" font-size="9.5" font-weight="600" fill="#0f766e" text-anchor="middle">B28</text>
+  <text x="351" y="248" font-size="9.5" font-weight="600" fill="#0f766e" text-anchor="middle">B36</text>
+  <text x="460" y="248" font-size="10" fill="#64748b" text-anchor="end">B49</text>
 
   <!-- Causal result box Left -->
   <rect x="56" y="262" width="404" height="72" rx="8" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
@@ -80,20 +91,27 @@
   <rect x="996" y="102" width="112" height="24" rx="12" fill="#6d28d9"/>
   <text x="1052" y="118" font-size="11.5" font-weight="700" fill="#ffffff" text-anchor="middle">9 / 2,800 (0.32%)</text>
 
-  <text x="700" y="162" font-size="13" font-weight="700" fill="#1e293b">ARTIC_9 — Mid-Stack Interior (B22, B23, B31–32, B34, B40–41)</text>
-  <text x="700" y="182" font-size="12" fill="#475569">Video queries track phoneme lips &amp; drum strikes; separate from broadcasters.</text>
+  <text x="700" y="162" font-size="12.2" font-weight="700" fill="#1e293b">ARTIC_9 — Interior Articulation (B22–23, 31–32, 34, 40–41)</text>
+  <text x="700" y="182" font-size="11.6" fill="#475569">9 articulation heads track lips &amp; drums, separate from B27–28 broadcasters.</text>
 
-  <!-- Depth bar Sound -> Sight -->
-  <text x="700" y="208" font-size="11" font-weight="600" fill="#64748b">DEPTH PROFILE (B00 → B49) — ARTIC_9 vs. Global Broadcasters</text>
+  <!-- Depth bar Sound -> Sight (B00..B49 on x=700..1104, 8.08 px/block) -->
+  <text x="700" y="206" font-size="10.8" font-weight="600" fill="#64748b">EXACT HEAD BLOCKS (B00 → B49) — 73.57% total mass in B15–B34*</text>
   <rect x="700" y="216" width="404" height="18" rx="5" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
-  <rect x="875" y="216" width="14" height="18" rx="2" fill="#d97706"/>
-  <rect x="910" y="216" width="38" height="18" rx="3" fill="#94a3b8" opacity="0.55"/>
-  <rect x="950" y="216" width="96" height="18" rx="4" fill="#7c3aed" opacity="0.88"/>
-  <text x="882" y="248" font-size="10" font-weight="700" fill="#b45309" text-anchor="middle">B22–23</text>
-  <text x="929" y="248" font-size="9.5" fill="#64748b" text-anchor="middle">B27–28*</text>
-  <text x="998" y="229" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">B31–B41</text>
-  <text x="708" y="248" font-size="10" fill="#64748b">B00</text>
-  <text x="1096" y="248" font-size="10" fill="#64748b" text-anchor="end">B49</text>
+  <!-- Shaded B15-B34 reverse mass band + B27-B28 global broadcasters -->
+  <rect x="821.2" y="217" width="161.6" height="16" rx="2" fill="#94a3b8" opacity="0.22"/>
+  <rect x="918.2" y="217" width="16.2" height="16" rx="2" fill="#64748b" opacity="0.50"/>
+  <!-- Exact ARTIC_9 block ticks: B22, B23(bridge), B31(x2), B32(x2), B34, B40, B41 -->
+  <rect x="877.8" y="216" width="8.1" height="18" rx="2" fill="#7c3aed"/>
+  <rect x="885.8" y="216" width="8.1" height="18" rx="2" fill="#d97706"/>
+  <rect x="950.5" y="216" width="16.2" height="18" rx="2" fill="#7c3aed"/>
+  <rect x="974.7" y="216" width="8.1" height="18" rx="2" fill="#7c3aed"/>
+  <rect x="1023.2" y="216" width="16.2" height="18" rx="2" fill="#7c3aed"/>
+  <text x="700" y="248" font-size="10" fill="#64748b">B00</text>
+  <text x="878" y="248" font-size="9.2" font-weight="700" fill="#b45309" text-anchor="middle">B22–23</text>
+  <text x="926" y="248" font-size="9.2" fill="#64748b" text-anchor="middle">B27–28*</text>
+  <text x="972" y="248" font-size="9.2" font-weight="600" fill="#6d28d9" text-anchor="middle">B31–34</text>
+  <text x="1031" y="248" font-size="9.2" font-weight="600" fill="#6d28d9" text-anchor="middle">B40–41</text>
+  <text x="1104" y="248" font-size="10" fill="#64748b" text-anchor="end">B49</text>
 
   <!-- Causal result box Right -->
   <rect x="700" y="262" width="404" height="72" rx="8" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
@@ -121,5 +139,5 @@
   <text x="56" y="525" font-size="11.8" fill="#475569">• Also powers shipped MiniMaxH3ClauseVolume (0×→16× zero-rewrite clause knob, video-only delete, temporal ramp; 34.7–38.3 s Kyoto)</text>
 
   <!-- Footnote -->
-  <text x="1124" y="551" font-size="10.5" fill="#64748b" text-anchor="end">*B27 H01 &amp; B28 H33 are global audio-to-video broadcasters (whole-frame ambience/flicker), excluded from ARTIC_9.</text>
+  <text x="1124" y="551" font-size="10.2" fill="#64748b" text-anchor="end">*Gray bands: sealed B05–B14 forward ambience sponge (left) vs. B15–B34 reverse mass &amp; B27 H01 / B28 H33 global broadcasters (right).</text>
 </svg>
