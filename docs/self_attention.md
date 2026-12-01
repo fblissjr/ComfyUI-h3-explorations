@@ -16,19 +16,23 @@ every denoising step with no cross-modal mask:
 
 ![MiniMax H3 Coupled VLM to 5-Way Joint AV DiT & Verified Head Atlas](assets/h3_5way_self_attention_map.svg)
 
-Across three full-stack mechanistic sweeps (**Sweeps 1A, 1B, and 1C**), we moved from stream/block-level
+Across four full-stack mechanistic sweeps (**Sweeps 1A, 1B, 1C, and 1D**) plus two direct `Qwen3-VL-32B`
+bridge probes (**`AV-Lens`** and cross-model concept-image transfer), we moved from stream/block-level
 routers inside this `5 × 5` matrix down to **individual specialist heads** (`1 / 2,800` generic mover head,
-`4 / 2,800` lexical-contrast heads, and `10 / 2,800` cross-scene invariant lip-sync/foley heads) — shipping two
-head-level surgical levers at `1.00×` speed while explicitly falsifying a third (`Q_vid -> K_ref_img` copy-freeze
-head surgery, where `MiniMaxH3ReleaseReferences(0.33)` won decisively).
+`4 / 2,800` lexical-contrast heads, `10 / 2,800` cross-scene invariant forward lip-sync/foley heads, and
+disjoint reverse `Q_vid -> K_aud` mouth/drumstick articulation heads) — shipping two head-level surgical
+levers at `1.00×` speed while explicitly falsifying a third (`Q_vid -> K_ref_img` copy-freeze head surgery,
+where `MiniMaxH3ReleaseReferences(0.33)` won decisively).
 
-Every measurement on this page comes directly from three dated silicon records (no prose-only claims):
+Every measurement on this page comes directly from four dated silicon records (no prose-only claims):
 - **Sweep 1A & Self-Mask Campaign (`2026-11-27`..`11-30`):**
   [`2026-11-27_self_mask_harvest_step_and_heads.md`](../bench/results/2026-11-27_self_mask_harvest_step_and_heads.md)
 - **Sweep 1B Static `t = 1` Transfer & `ref2va` `50 × 56` Atlas (`2026-11-30`):**
   [`2026-11-30_sweep1b_static_t1_and_ref2va_head_atlas.md`](../bench/results/2026-11-30_sweep1b_static_t1_and_ref2va_head_atlas.md)
 - **Track C1 Falsification & Track C2 Sweep 1C `10`-Head Lip-Sync Firewall (`2026-12-01`):**
   [`2026-12-01_c1_copy_freeze_falsification_and_c2_lipsync_firewall.md`](../bench/results/2026-12-01_c1_copy_freeze_falsification_and_c2_lipsync_firewall.md)
+- **Sauers Qwen-27B Joy Transfer, Zero-Training `AV-Lens` & Sweep 1D Reverse `Q_vid -> K_aud` Atlas (`2026-12-01`):**
+  [`2026-12-01_sauers_joy_avlens_and_sweep1d_vid_to_aud.md`](../bench/results/2026-12-01_sauers_joy_avlens_and_sweep1d_vid_to_aud.md)
 
 **Quick links:** **[Contrastive Self-Mask Guide (`contrastive_self_mask.md`)](contrastive_self_mask.md)** ·
 **[Query Routing (`query_routing.md`)](query_routing.md)** ·
@@ -71,8 +75,8 @@ same computation graph:
 | Axis / Tool | LLM / VLM Half (`SauersML` on `Qwen3` / `Qwen3-VL`) | DiT Half (`ComfyUI-h3-explorations` on `50`-Block AV DiT) | Bridge / Any-to-Any Potential *(Verified vs. Staged)* |
 | :--- | :--- | :--- | :--- |
 | **Sparse head circuits & pre-softmax bias** | [`attention_introspection`](https://github.com/SauersML/attention_introspection): 6 copier + reading heads (`L20–36`), `w += log(m)`, random-head & Q/K-swap controls | **Verified & shipped:** `B45 H43` (`1/2,800`), `DEFAULT_CONTRAST_HEADS` (`4/2,800`), `DEFAULT_LIP_SYNC_HEADS` (`10/2,800`), `w += log(g)` / `-1e4` in `steering/hooks.py` | **Verified:** same sparsity & control discipline works across both halves; **staged:** causal Q/K swaps & `±log(m)` clause knobs on `Q_vid -> K_txt` |
-| **Intermediate-layer readout (Diffusion Lens)** | [`vlens`](https://github.com/SauersML/vlens): draws unmapped `Qwen3-VL-8B` states peaking at `L28/36` (`77.8%` depth) | **Verified architecture:** H3 reads `Qwen3-VL-32B` at `L50/64` (`78.1%` depth) into `TokenRefiner` + AV DiT; `J-Lens` unembeds text steering | **Staged (`AV-Lens`):** feed earlier `Qwen3-VL` cut layers (`< 50`) directly into H3's AV DiT to watch & hear concepts form across depth |
-| **Residual-stream axes & concept directions** | [`body`](https://github.com/SauersML/body): plain-PyTorch residual probes separating shared body place-code from `"mine"` ownership in `Qwen3`; gradient-elicited concept images (e.g., Qwen 27B joy direction) | **Verified:** `MiniMaxH3Steer` Pole-A subspace erasure (`5376-D` post-refiner residual, `50` orthogonal stems) | **Staged:** feed VLM-elicited concept images into H3's `Qwen3-VL-32B` vision encoder to test whether VLM affect directions cross `TokenRefiner` into AV generation |
+| **Intermediate-layer readout (Diffusion Lens)** | [`vlens`](https://github.com/SauersML/vlens): draws unmapped `Qwen3-VL-8B` states peaking at `L28/36` (`77.8%` depth) | **Verified architecture:** H3 reads `Qwen3-VL-32B` at `L50/64` (`78.1%` depth) into `TokenRefiner` + AV DiT; `J-Lens` unembeds text steering | **Verified (`AV-Lens`, `2026-12-01`):** unmapped `L36 -> L44 -> L50` resolves an unspoken Hendrix riddle (`13` neutral tokens, zero training) into Stratocasters, Marshall amp & sung guitar (`-15.4 dBFS`); diffuse atmosphere shifts audio only (Section 3.4) |
+| **Residual-stream axes & concept directions** | [`body`](https://github.com/SauersML/body): plain-PyTorch residual probes separating shared body place-code from `"mine"` ownership in `Qwen3`; gradient-elicited concept images (e.g., Qwen 27B joy direction) | **Verified:** `MiniMaxH3Steer` Pole-A subspace erasure (`5376-D` post-refiner residual, `50` orthogonal stems) | **Verified (`2026-12-01`):** Qwen-27B joy image through pure `Qwen3-VL-32B` (`use_vae=False`, zero text) decodes into smiling creatures, daisy & music-box audio vs. plain painted circle on 2D-FFT control; `j3` `QueryRouter` lifts neutral room audio `+38.4 dB` (Section 3.4) |
 | **Adapter weight inspection** | [`weight-lens`](https://github.com/SauersML/weight-lens): reads LoRA residual directions from `ΔW = BA` on CPU (`~18 s`, zero inference) | **Verified:** Pika LoRA branch (`MiniMaxH3LoRABranch`) + `J-Lens` spectral inverse | **Staged:** pair `ΔW = BA` SVD with `J-Lens` to audit H3 text/projector LoRAs before running GPU renders |
 | **Cross-model hidden-state coupling** | [`neural-pairing`](https://github.com/SauersML/neural-pairing): mid-stack cross-attention between `Qwen3-4B` & `AFM-4.5B` without token round-trips (`40/40` duplex transfer) | **Verified:** `SpatialVisualQRRuntime` + `QueryRouter` run parallel shadow text streams inside the same `50`-block DiT | **Staged:** latent-level mid-DiT coupling between two worlds or an auxiliary VLM/audio model without text round-trips |
 
@@ -118,20 +122,23 @@ Keep H3's **three intervention planes** distinct (bottom bar of the figure above
 | **`MiniMaxH3SpatialQueryRouter`** | Spatial-token + block-band | [`steering/spatial_query_router.py`](../steering/spatial_query_router.py) | `Q_vid_base` vs `Q_vid_region`, `Q_aud` | Splits Base vs. Region video queries onto separate prompts on isolated early/mid blocks, merges lighting on late blocks; supports `17*m` hard cuts and firewalled binaural ears |
 | **`MiniMaxH3AudioRefRouter`** | Block-band + `+log(2)` boost | [`audio_ref_router.py`](../audio_ref_router.py) | `Q_aud -> K_cond_audio`, `Q_aud -> K_ref_audio` | Early blocks follow melody scaffold; late blocks firewall melody (`-1e4`) and boost `<Audio 1>` vocal timbre via `+log(2)` pre-softmax side-SDPA |
 
-### Consolidated `50`-Block Functional Atlas (Sweeps 1A, 1B & 1C)
+### Consolidated `50`-Block Functional Atlas (Sweeps 1A, 1B, 1C & 1D)
 
-Every full-stack corner we scanned (`Q_vid -> K_ref_img` in Sweep 1B and `Q_aud -> K_vid` in Sweep 1C) showed
-high **cross-scene architectural invariance** (`r = 0.88–0.98` across completely different prompts, aspect ratios,
-and audio domains): head roles are wired into the pretrained weights rather than being clip-specific noise.
+Every full-stack corner we scanned (`Q_vid -> K_ref_img` in Sweep 1B, `Q_aud -> K_vid` in Sweep 1C, and
+`Q_vid -> K_aud` in Sweep 1D) showed high **cross-scene architectural invariance** (`r = 0.88–0.98` across
+completely different prompts, aspect ratios, and audio domains): head roles are wired into the pretrained
+weights rather than being clip-specific noise. Forward and reverse cross-modal attention masses are nearly
+orthogonal across all `2,800` heads (`r = +0.031`), while temporal-diagonal (`r = +0.475`) and stereo L/R
+(`r = +0.280`) coordinate wiring are partially shared.
 
-| DiT Depth Band | `Q_aud -> K_vid` *(Sweep 1C, full softmax, `r = 0.951–0.983`)* | `Q_vid -> K_ref_img` *(Sweep 1B, full softmax, `r = 0.882–0.956`)* | `Q_vid -> K_txt` *(Sweep 1A & 1B, raw Step-0 logits)* | Shipped / Decision |
-| :--- | :--- | :--- | :--- | :--- |
-| **`B00–B14`** | **Massive visual-ambience sponge (`51.95%` of total mass; `B05–09` mean `45.2%`)**, temporally diffuse (`sp_ent 0.89 -> 0.78`) | Background coordinate-copy (`52` heads) + `t = 0` first-frame freeze (`B07 H09` `2974×`, `B13 H16` `1873×`); **`0` ID heads** | — | **Seal `-1e4`** on `Q_aud -> K_vid` (except `B05 H13/29`, `B10 H07`); **do not** head-cut `K_ref_img` |
-| **`B15–B19`** | Transition + early impact foley (**`B18 H02`** `vm=0.804`, `tc=+0.997`: boots, door slams, hand impacts) | Background coordinate-copy (`B17 H29`, `B19 H37` `cc=+0.97/+0.94`); **`0` ID heads** | — | Keep `B15 H29`, `B18 H02` open in `DEFAULT_LIP_SYNC_HEADS` |
-| **`B20–B24`** | **Stereo L/R panning** (**`B21 H47`** `lr=+0.877`, `B20 H00`, `B23 H26`) + tightest frame-diagonal sync (**`B23 H50`** `td=0.829`) | Remainder of `B00–24` `~78%` bg copy (`15` heads); **`0` ID heads** | — | Keep `B21 H53`, `B23 H50/54` open in `DEFAULT_LIP_SYNC_HEADS` |
-| **`B25–B29`** | **Mouth-lock peak** (**`B28 H27`** `vm=0.702`, `tc=+0.999` pinpoint lips across 3/3 scenes) | **Sharp `B25` architectural split:** shift-invariant subject-ID begins (`B28 H48` `AUC 0.78–0.82`, `B25 H51`, `B29 H13`) | — | Keep `B28 H27` open; `B25..49` still re-imposes `f0` pose if refs stay packed |
-| **`B30–B39`** | Sharp spatial spotlights (`sp_ent 0.488–0.581`, `top5 0.777–0.830`; **`B36 H54`** `vm=0.737`, `top5=0.738` lips) + rising text share (`39.6%`) | **Shift-invariant identity peak** (`B30 H43/42` `AUC 0.78–0.84`, `fg/bg 6–22×`, `0` copy heads) | Shipped `B35+B40` all-56 mean (`0.851` on static `t = 1` stills; lags small movers at Step 0) | Keep `B36 H54` open; keep `shipped_b35_b40` default for static stills |
-| **`B40–B49`** | Text-dominated acoustic/vocal rendering (`B40–49` mean `45.8%`, `B44` peak `57.1%`; `vid_mass` drops to `4.4%`) | Late identity refinement (`4` ID heads in `B45–49`) | **Stage 1 movers:** **`B45 H43`** (`#1/392`, `7/7` video clips; video-only) · **Stage 2 contrast:** **`B46 H13, B48 H3/29, B47 H17`** (`0.906` video, **`0.9903`** `t = 1` stills) | Shipped `movers_b45_h43` + `contrast_phrase` on `MiniMaxH3SelfMaskRouter` |
+| DiT Depth Band | `Q_aud -> K_vid` *(Sweep 1C, `r = 0.951–0.983`)* | `Q_vid -> K_aud` *(Sweep 1D, `r = 0.929–0.983`)* | `Q_vid -> K_ref_img` *(Sweep 1B, `r = 0.882–0.956`)* | `Q_vid -> K_txt` *(Sweep 1A & 1B, Step-0 logits)* | Shipped / Decision |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **`B00–B14`** | **Massive visual-ambience sponge (`51.95%` of total mass; `B05–09` mean `45.2%`)**, temporally diffuse | Quiet (`13.21%` of reverse mass); sparse coordinate prep (`B00 H55` `td=0.93`, `B01 H26` `lr=-0.63`) | Background coordinate-copy (`52` heads) + `t = 0` first-frame freeze (`B07 H09` `2974×`); **`0` ID heads** | — | **Seal `-1e4`** on `Q_aud -> K_vid` (except `B05 H13/29`, `B10 H07`); **do not** head-cut `K_ref_img` |
+| **`B15–B19`** | Transition + early impact foley (**`B18 H02`** `vm=0.804`, `tc=+0.997`: boots, door slams, hand impacts) | Broadcaster ramp (`16.47%`: `B16 H35` `am=0.186`, `B19 H20` `0.173`; border sinks filtered) | Background coordinate-copy (`B17 H29`, `B19 H37` `cc=+0.97/+0.94`); **`0` ID heads** | — | Keep `B15 H29`, `B18 H02` open in `DEFAULT_LIP_SYNC_HEADS` |
+| **`B20–B24`** | **Stereo L/R panning** (**`B21 H47`** `lr=+0.877`) + tightest diagonal sync (**`B23 H50`** `td=0.829`) | **Reverse peak (`21.56%`)**: face/kit sync (**`B22 H22`** `int_pk=0.965`), beat broadcaster (**`B24 H29`**), **bidir hub `B23 H50`** (`td=0.857`), stereo `B21 H39`/`B23 H42` | Remainder of `B00–24` `~78%` bg copy (`15` heads); **`0` ID heads** | — | Keep `B21 H53`, `B23 H50/54` open in `DEFAULT_LIP_SYNC_HEADS`; Sweep 1D causal A/B next |
+| **`B25–B29`** | **Mouth-lock peak** (**`B28 H27`** `vm=0.702`, `tc=+0.999` pinpoint lips; near-silent in reverse `am=0.005`) | **Global broadcasters (`20.13%`)**: **`B27 H01`** (`am=0.259`, `p95=0.827`), **`B28 H33`** (`am=0.253`, `ent=0.953`, `face 1.0×`) | **Sharp `B25` split:** shift-invariant subject-ID begins (`B28 H48` `AUC 0.78–0.82`) | — | Keep `B28 H27` open; `B25..49` still re-imposes `f0` pose if refs stay packed |
+| **`B30–B39`** | Sharp spotlights (`sp_ent 0.488–0.581`; **`B36 H54`** `vm=0.737` lips; near-silent in reverse `am=0.001`) + rising text (`39.6%`) | Interior mouth/kit articulation (`15.42%` in `B30–34`, **`73.57%` total `B15–34`**): **`B32 H16/51`**, `B34 H53` (`int_pk 0.76–0.87`) | **Shift-invariant identity peak** (`B30 H43/42` `AUC 0.78–0.84`, `fg/bg 6–22×`, `0` copy heads) | Shipped `B35+B40` all-56 mean (`0.851` on static `t = 1` stills) | Keep `B36 H54` open; keep `shipped_b35_b40` default for static stills |
+| **`B40–B49`** | Text-dominated vocal rendering (`45.8%` mean, `57.1%` at `B44`; `vid_mass` `4.4%`) | **Pinpoint reverse lips/sticks (`6.59%`)**: **`B40 H21`** (`int_pk=0.982`), **`B41 H44`** (`td=0.704`, `tc=+0.985`) | Late identity refinement (`4` ID heads in `B45–49`) | **Stage 1 movers:** **`B45 H43`** (`#1/392`, `7/7` video) · **Stage 2 contrast:** **`B46 H13, B48 H3/29, B47 H17`** (`0.906` vid, **`0.9903`** `t = 1`) | Shipped `movers_b45_h43` + `contrast_phrase` on `MiniMaxH3SelfMaskRouter` |
 
 ---
 
@@ -286,23 +293,72 @@ cutting `100%` of `B00..B24`. **Yet on the deciding copy-freeze stress benchmark
 
 ---
 
+### 3.4 VLM-to-DiT Bridge (`Sauers` Joy Transfer & `AV-Lens`) and Reverse `Q_vid -> K_aud` Atlas (`2026-12-01`)
+
+Full record: [`2026-12-01_sauers_joy_avlens_and_sweep1d_vid_to_aud.md`](../bench/results/2026-12-01_sauers_joy_avlens_and_sweep1d_vid_to_aud.md).
+
+Three matched-seed (`730451892`, `90f @ 24 fps`, `1344×768`) probes directly tested the `Qwen3-VL-32B` ↔ DiT
+bridge and completed the reverse side of the bidirectional AV attention matrix:
+
+![Sauers Qwen-27B Joy Transfer, Zero-Training AV-Lens, and Sweep 1D Reverse Q_vid to K_aud Proof Board](assets/h3_sauers_joy_avlens_and_v2a_proof.jpg)
+
+1. **Cross-Model Concept Transfer (`use_vae = False`, zero text, zero VAE pixels):** Feeding `@Sauers_`'s
+   gradient-elicited Qwen-27B joy image strictly through H3's `Qwen3-VL-32B` Layer-50 vision tokens (`584`
+   tokens, zero VAE latents) decoded into an animated pastel storybook meadow of smiling rosy-cheeked creatures
+   holding a yellow daisy alongside blooming tulips/wildflowers, with music-box piano and a cheerful child's
+   giggle (`j0a`, `-23.64 dBFS`, `762.9 Hz`). A 2D-FFT phase-scrambled control matching the exact RGB histogram
+   and spatial power spectrum (`j0b`) rendered zero creatures, zero flowers, and zero music-box audio — just a
+   human hand painting a flat pastel circle on paper (`-19.97 dBFS`, flat adult voice). *Boundaries:* stripping
+   vision tokens to a 15-token untemplated text suffix erased the signal (`j1a`/`j1b`, `cos = 1.0000`, identical
+   cafe woman), and explicit neutral room prose dominated visually (`j2b`), whereas `QueryRouter(Q_vid=neutral,
+   Q_aud=j0a, a2v=0.0)` (`j3`) held the neutral man at the table while jumping audio **`+38.4 dB`**
+   (`-52.40 -> -13.98 dBFS`) into bright cheerful speech.
+2. **Zero-Training `AV-Lens` (`vlens` extended to `Qwen3-VL-32B` joint audio-video):** On a 2-step unspoken
+   riddle (*"famous electric instrument Jimi Hendrix played on stage at Woodstock"* — `"guitar"` never appears
+   even before slicing), physically slicing off every riddle token so the DiT receives **only `13` neutral
+   tokens** (bit-identical row-0 `"Think"` sink + `"Don't name it or describe it. Just reply OK."`) resolved
+   cleanly across unmapped VLM depth: `av0` neutral control stayed an office woman with zero music
+   (`-21.04 dBFS`, `1577.2 Hz`), `L36 / 64` (`56.3%`, `av5`) surfaced a guitarist and drummer (`-26.60 dBFS`),
+   `L44 / 64` (`68.8%`, `av6`) added a wall of 6 electric Stratocasters with `+11.2 dB` live guitar
+   (`-15.44 dBFS`) singing `"OKAY"`, `L50` (`av1`) rendered a full band (`-15.49 dBFS`), and Qwen chat-template
+   framing (`av4`, `20` tokens) placed two Fender Stratocasters directly over a Marshall amp stack
+   (`-15.44 dBFS`). *Boundary:* diffuse multi-element scene prompts (`av2` thunderstorm lighthouse, `av3`
+   fireplace/kittens) stayed on the office woman visually while shifting only the audio spectrum
+   (`1577.2 -> 311.2 Hz` / `-33.39 dBFS`).
+3. **Sweep 1D Reverse `Q_vid -> K_aud` (`Sound -> Sight`, `50 × 56 × 3` exact full softmax):** Cross-scene
+   invariance matched Sweep 1C (`r = 0.929–0.983` across `closeup_speech`, `drummer_beat`, `two_speaker_lr`),
+   but the reverse circuit is **opposite in depth and nearly orthogonal in head allocation** (`2,800`-head mass
+   correlation vs. Sweep 1C: **`r = +0.031`**):
+   - **Mid-stack peak:** `73.57%` of reverse `Q_vid -> K_aud` mass sits in `B15–B34` (only `13.21%` in `B00–14`),
+     inverting Sweep 1C's front-loaded `51.95%` in `B00–14`.
+   - **Disjoint mouth/drumstick articulation vs. broadcasters:** Forward lip-lock heads `B28 H27` and `B36 H54`
+     are near-silent in reverse (`am = 0.0046 / 0.0014`). Reverse pinpoint articulation sits on **`B41 H44`**
+     (`td = 0.704`, `tc = +0.985`, locking onto lower lips, moving drumsticks/snare, and both speaking mouths),
+     **`B40 H21`** (`98.2%` mouth-patch mass to audio on `s1`), **`B22 H22`** (`int_pk = 0.965`, speaking faces &
+     drummer), and **`B32 H16/51`** (`int_pk = 0.76–0.87`), cleanly separate from full-frame broadcasters
+     **`B27 H01`** (`am = 0.259`) and **`B28 H33`** (`am = 0.253`, `ent = 0.953`, `face 1.0×`).
+   - **Shared hubs & artifact hygiene:** **`B23 H50`** is a true active bidirectional frame-diagonal sync hub
+     (`td = 0.829` forward, `0.857` reverse; `tc = +0.988 / +0.969`), and `B21 H39` / `B23 H42` carry bidirectional
+     L/R stereo bias (`lr = +0.51..+0.60`). Visual inspection eliminated border-column sinks (`B19 H55/40`,
+     `B24 H19`) and vertical stripe `B03 H38` that naive unmasked `top5` ranked high. Causal head actuation on
+     `Q_vid -> K_aud` remains unrun (Section 4).
+
+---
+
 ## 4. Active Mechanistic Frontier *(Staged / Unrun Hypotheses)*
 
 Everything below is **untested on H3 silicon** until run with held-out ground truth and matched-depth random
 controls:
 
-1. **Reverse `Sound -> Sight` Head Atlas (`Q_vid -> K_aud`, active next sweep):**
-   Mirror Sweep 1C in the opposite direction — map all `50 × 56` heads on `Q_vid -> K_aud` to separate kinematic
-   lip/limb/beat-sync visual heads from diffuse visual-scene priors driven by frozen audio (`MiniMaxH3FreezeAudio`).
-2. **Crossing the `Qwen3-VL-32B` (`L0..49`) ↔ `DiT` Bridge:**
-   - **`AV-Lens` (`vlens` on joint AV):** Condition H3's DiT on earlier `Qwen3-VL-32B` hidden-state layers
-     (`< 50`, where `50/64 = 78.1%` is the default cut) to inspect how visual and acoustic semantics crystallize
-     across VLM depth.
-   - **Cross-model VLM concept-image transfer:** Feed gradient-elicited VLM concept images (e.g., Sauers' Qwen
-     27B joy-direction image) into H3's `Qwen3-VL-32B` vision encoder with minimal/neutral prompt framing to test
-     whether an internal VLM affect axis survives `TokenRefiner` and drives coherent AV output on the DiT side.
-   - **Internal `Qwen3-VL` attention boosts (`L21..49`):** Test whether Sauers-style `w += log(m)` boosts on
-     target clauses or `<Picture 1>` vision tokens inside `Qwen3-VL` (`<= L50`) survive `TokenRefiner` cleanly.
+1. **Causal `Sound -> Sight` Head Actuation (`Q_vid -> K_aud`, next A/B off Sweep 1D):**
+   Sweep 1D mapped the reverse articulation (`B41 H44`, `B40 H21`, `B22 H22`, `B32 H16/51`) vs. full-frame
+   broadcaster (`B27 H01`, `B28 H33`) split observationally. Next: matched-seed causal A/B with random-head
+   controls on frozen-audio (`MiniMaxH3FreezeAudio`) renders — testing whether sealing broadcasters reduces
+   music-driven background flicker while boosting pinpoint articulation heads sharpens lip/beat lock.
+2. **Internal `Qwen3-VL` Attention Boosts (`L21..49`):**
+   With `AV-Lens` (`L36..50`) and cross-model joy transfer now verified, test whether Sauers-style `w += log(m)`
+   attention boosts on target clauses or `<Picture 1>` vision tokens inside `Qwen3-VL` (`<= L50`) survive
+   `TokenRefiner` cleanly.
 3. **Calibrated `±log(m)` Clause Volume Knobs & Temporal Ramps (`Q_vid -> K_txt`):**
    Apply additive pre-softmax logit bias (`steering/hooks.py` pattern) to specific prompt clauses (`"rain"`,
    `"16mm grain"`, `"slow motion"`) on matched seeds to dial strength continuously without rewriting the prompt
@@ -328,17 +384,18 @@ rule 3).
   `MiniMax-H3-Image` are verified).
 - **Locked-camera truth mask:** Background-subtraction ground truth for Sweep 1A requires a locked camera and
   includes cast shadows.
-- **Pre-softmax vs. full-softmax measurement:** Live `Q_vid -> K_txt` self-masking uses raw pre-softmax logits by
-  design (contrastive `raw(A - B)` beat text-only softmax on bystander leakage), whereas both **Sweep 1B
-  (`Q_vid -> K_ref_img`)** and **Sweep 1C (`Q_aud -> K_vid`)** computed **exact full-sequence softmax mass** over
-  all packed streams across all `50 × 56` heads.
+- **Pre-softmax vs. full-softmax & observational vs. causal:** Live `Q_vid -> K_txt` self-masking uses raw
+  pre-softmax logits by design (contrastive `raw(A - B)` beat text-only softmax on bystander leakage), whereas
+  **Sweep 1B (`Q_vid -> K_ref_img`)**, **Sweep 1C (`Q_aud -> K_vid`)**, and **Sweep 1D (`Q_vid -> K_aud`)**
+  computed **exact full-sequence softmax mass** over all packed streams across all `50 × 56` heads. Sweep 1D is
+  currently observational only; causal `Q_vid -> K_aud` head biasing awaits matched-seed A/B + random-head controls.
 - **Non-direction `1×` region-prompt cues:** Still untested whether non-motion cues (color, wardrobe, size) show
   the same "region prompt picks who changes" behavior under shared `1×` masks.
-- **Legacy `11-27` playback backlog:** Owner playback accepted `k2` and Track C2 MP4s were watched/listened;
-  legacy `compare_harvest_step_and_head_grid.mp4`, `two_people_grid.mp4`, and `p3_k2_*` / `mask_off` grids under
-  `$H3_OUTPUT_DIR/Video/head_atlas_2026-11-27/` still await full human playback review.
+- **Legacy `11-27` playback backlog:** Owner playback accepted `k2` and Track C2 / `2026-12-01` bridge MP4s were
+  watched/listened; legacy `compare_harvest_step_and_head_grid.mp4`, `two_people_grid.mp4`, and `p3_k2_*` /
+  `mask_off` grids under `$H3_OUTPUT_DIR/Video/head_atlas_2026-11-27/` still await full human playback review.
 - **Overlay convention:** In self-mask proof strips, green overlays show the thresholded mask (not raw logits);
-  in Sweep 1C spotlight sheets, yellow overlays show normalized full-softmax `Q_aud -> K_vid` mass.
+  in Sweep 1C/1D spotlight sheets, yellow overlays show normalized full-softmax cross-modal attention mass.
 
 ---
 
@@ -361,6 +418,9 @@ With the ComfyUI venv's Python, from the repo root, after `set -a; . ./h3.env; s
 - **Track C2 (Sweep 1C `Q_aud -> K_vid` atlas, `6`-arm A/B, 2-domain held-out, shipped-node parity):**
   `data/head_atlas_2026-11-27/run_sweep1c_aud_to_vid_atlas.py`, `run_c2_selective_firewall_ab.py`,
   `run_c2_heldout_sync10.py`, `run_c2_shipped_node_parity.py`.
+- **VLM ↔ DiT bridge (`Sauers` joy transfer, `AV-Lens`) & Sweep 1D reverse `Q_vid -> K_aud` atlas (`2026-12-01`):**
+  `data/head_atlas_2026-11-27/run_sauers_joy_encoder_probe.py`, `run_av_lens_32b.py`,
+  `data/head_atlas_2026-11-27/run_sweep1d_vid_to_aud_atlas.py`, `build_sauers_avlens_v2a_proof_board.py`.
 
 Each GPU runner frees VRAM through `:8188` first and refuses when the queue is busy. The sibling `analyze_*.py`
 scripts recompute every table on CPU.

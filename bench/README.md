@@ -731,7 +731,7 @@ Arm manifests and the like; a manifest's line is its own `what`.
 
 ### results
 
-285 tracked files: [`results/README.md`](results/README.md).
+286 tracked files: [`results/README.md`](results/README.md).
 
 ### rubrics
 

@@ -40,8 +40,8 @@
   <text x="52" y="119" class="title" fill="#5b21b6">LLM / VLM Side: Qwen3-VL-32B</text>
   <text x="52" y="135" class="mono" fill="#6d28d9">L0..49 / 64 = 78.1% depth (unnorm.)</text>
   <text x="52" y="150" class="body">Raw prompt + &lt;Pic/Vid&gt; vision tokens.</text>
-  <text x="52" y="164" class="body">Depth matches vlens's 77.8% (L28/36) peak.</text>
-  <text x="52" y="178" class="muted">SauersML toolkit: attn_intro, vlens, body.</text>
+  <text x="52" y="164" class="body">Verified: AV-Lens (L36→50) &amp; joy transfer.</text>
+  <text x="52" y="178" class="muted">Parallels SauersML (vlens, attn_intro, body).</text>
 
   <!-- Arrow 1 -->
   <line x1="286" y1="144" x2="306" y2="144" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#arrViolet)"/>
@@ -82,7 +82,7 @@
   <!-- MIDDLE LEFT CARD: 5x5 Attention Matrix -->
   <rect x="24" y="214" width="466" height="360" rx="12" class="card"/>
   <text x="40" y="237" class="sec-hdr">2. The 5 × 5 Self-Attention Matrix (Q Rows → K Columns)</text>
-  <text x="40" y="254" class="muted">Updated 2026-12-01 across Sweeps 1A, 1B, and 1C (2,800 heads/step).</text>
+  <text x="40" y="254" class="muted">Updated 2026-12-01 across Sweeps 1A–1D (2,800 heads/step).</text>
 
   <!-- Column headers -->
   <text x="148" y="279" text-anchor="middle" class="mono" fill="#5b21b6">K_txt</text>
@@ -136,9 +136,9 @@
   <text x="358" y="429" text-anchor="middle" class="badge" fill="#92400e">Memory</text>
   <text x="358" y="441" text-anchor="middle" class="muted">t ↔ t'</text>
 
-  <rect x="396" y="413" width="64" height="36" rx="5" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
-  <text x="428" y="429" text-anchor="middle" class="badge" fill="#92400e">Sound→Vid</text>
-  <text x="428" y="441" text-anchor="middle" class="muted">frontier</text>
+  <rect x="396" y="413" width="64" height="36" rx="5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+  <text x="428" y="429" text-anchor="middle" class="badge" fill="#075985">Sweep 1D</text>
+  <text x="428" y="441" text-anchor="middle" class="muted">B41,B22</text>
 
   <!-- Row 5: Q_aud -->
   <text x="104" y="477" text-anchor="end" class="mono" fill="#9d174d">Q_aud</text>
@@ -164,43 +164,45 @@
 
   <!-- Matrix Legend (2 crisp rows) -->
   <rect x="40" y="510" width="12" height="12" rx="3" fill="#99f6e4" stroke="#0f766e" stroke-width="1.4"/>
-  <text x="58" y="520" class="muted">Shipped head/stream lever</text>
-  <rect x="220" y="510" width="12" height="12" rx="3" fill="#fef3c7" stroke="#d97706" stroke-width="1.3"/>
-  <text x="238" y="520" class="muted">Open head-level frontier</text>
+  <text x="58" y="520" class="muted">Shipped lever</text>
+  <rect x="148" y="510" width="12" height="12" rx="3" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.3"/>
+  <text x="166" y="520" class="muted">Mapped atlas (A/B next)</text>
+  <rect x="308" y="510" width="12" height="12" rx="3" fill="#fef3c7" stroke="#d97706" stroke-width="1.3"/>
+  <text x="326" y="520" class="muted">Unmapped frontier</text>
 
   <rect x="40" y="530" width="12" height="12" rx="3" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="2,2"/>
   <text x="58" y="540" class="muted">*Mapped &amp; falsified (use ReleaseRefs 0.33)</text>
-  <rect x="278" y="530" width="12" height="12" rx="3" fill="#f3e8ff" stroke="#a855f7" stroke-width="1.2"/>
-  <text x="296" y="540" class="muted">Qwen3-VL bridge</text>
-  <text x="40" y="560" class="muted">Note: Q_vid → K_aud has a block-level speaker spotlight; head-level Sound→Sight is active next.</text>
+  <rect x="292" y="530" width="12" height="12" rx="3" fill="#f3e8ff" stroke="#a855f7" stroke-width="1.2"/>
+  <text x="310" y="540" class="muted">Qwen3-VL bridge</text>
+  <text x="40" y="560" class="muted">Sweep 1D (Q_vid → K_aud): 73.6% mid-stack B15–34; B41 H44/B40 H21 lips/sticks; A/B next.</text>
 
   <!-- MIDDLE RIGHT CARD: Verified 50-Block DiT Head Atlas -->
   <rect x="504" y="214" width="452" height="360" rx="12" class="card"/>
-  <text x="520" y="237" class="sec-hdr">3. Verified 50-Block DiT Head Atlas (Sweeps 1A, 1B, 1C)</text>
-  <text x="520" y="254" class="muted">Sparse specialist heads across all 3 mapped corners (cross-scene r = 0.88–0.98).</text>
+  <text x="520" y="237" class="sec-hdr">3. Verified 50-Block DiT Head Atlas (Sweeps 1A–1D)</text>
+  <text x="520" y="254" class="muted">Sparse specialist heads across all 4 mapped corners (cross-scene r = 0.88–0.98).</text>
 
   <!-- Band 1: Early B00-B24 -->
   <rect x="520" y="266" width="420" height="90" rx="8" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.2"/>
-  <text x="532" y="283" class="title" fill="#991b1b">Early Stack (B00–B24): Ambience &amp; Ref-Copy Sponges</text>
+  <text x="532" y="283" class="title" fill="#991b1b">Early Stack (B00–B24): Ambience, Ref-Copy &amp; Sync Hubs</text>
   <text x="532" y="298" class="body"><tspan font-weight="700" fill="#991b1b">Q_aud → K_vid:</tspan> B00–14 holds 51.95% of visual mass (diffuse fire/rain/bar; seal -1e4).</text>
-  <text x="532" y="312" class="body">Disjoint specialists: <tspan class="mono" fill="#92400e">B18 H02</tspan> impacts (vm=0.80) · <tspan class="mono" fill="#1d4ed8">B21 H47</tspan> stereo L/R (lr=+0.88).</text>
-  <text x="532" y="326" class="body"><tspan font-weight="700" fill="#475569">Q_vid → K_ref:</tspan> ~78% bg copy + t=0 freeze (80 heads, 0 ID heads). Cutting all 1,400</text>
-  <text x="532" y="340" class="muted">B00–24 heads still left k3_kitchen frozen (ref_cos 0.980); drop refs via Release(0.33).</text>
+  <text x="532" y="312" class="body">Hubs: <tspan class="mono" fill="#92400e">B18 H02</tspan> impacts · <tspan class="mono" fill="#1d4ed8">B23 H50</tspan> bidir sync (td 0.83/0.86) · <tspan class="mono" fill="#075985">B22 H22</tspan> v→a face/kit.</text>
+  <text x="532" y="326" class="body"><tspan font-weight="700" fill="#475569">Q_vid → K_ref:</tspan> ~78% bg copy + t=0 freeze (80 heads, 0 ID). Cutting all 1,400 B00–24</text>
+  <text x="532" y="340" class="muted">heads still left k3_kitchen frozen (ref_cos 0.980); drop refs via Release(0.33).</text>
 
   <!-- Band 2: Mid-Late B25-B39 -->
   <rect x="520" y="364" width="420" height="86" rx="8" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.3"/>
-  <text x="532" y="381" class="title" fill="#0f766e">Mid-Late Stack (B25–B39): Spotlights &amp; Shift-Invariant ID</text>
-  <text x="532" y="396" class="body"><tspan font-weight="700" fill="#0f766e">Q_aud → K_vid:</tspan> Spatial entropy drops 0.97 → 0.45. <tspan class="mono" fill="#0f766e">B28 H27</tspan> &amp; <tspan class="mono" fill="#0f766e">B36 H54</tspan> lock strictly</text>
-  <text x="532" y="410" class="body">onto moving lips (tc=+1.00). 10/2,800 heads (0.36%) → -59.8 dBFS + sync.</text>
+  <text x="532" y="381" class="title" fill="#0f766e">Mid-Late Stack (B25–B39): Spotlights, Broadcasters &amp; ID</text>
+  <text x="532" y="396" class="body"><tspan font-weight="700" fill="#0f766e">Q_aud → K_vid:</tspan> <tspan class="mono" fill="#0f766e">B28 H27</tspan> &amp; <tspan class="mono" fill="#0f766e">B36 H54</tspan> lock strictly to lips (tc=+1.00; 10h firewall).</text>
+  <text x="532" y="410" class="body"><tspan font-weight="700" fill="#075985">Q_vid → K_aud:</tspan> 73.6% in B15–34: <tspan class="mono" fill="#b45309">B27 H01/B28 H33</tspan> broadcast; <tspan class="mono" fill="#075985">B32 H16/51</tspan> artic.</text>
   <text x="532" y="424" class="body"><tspan font-weight="700" fill="#475569">Q_vid → K_ref:</tspan> Sharp B25 split — <tspan class="mono" fill="#334155">B30 H43/42</tspan>, <tspan class="mono" fill="#334155">B28 H48</tspan> carry shift-invariant face ID</text>
-  <text x="532" y="438" class="muted">(AUC 0.78–0.84; fg/bg 6–22×) while late B25–49 can still re-impose f0 pose if refs stay.</text>
+  <text x="532" y="438" class="muted">(AUC 0.78–0.84; fg/bg 6–22×); forward &amp; reverse AV mass are orthogonal (r = +0.031).</text>
 
   <!-- Band 3: Late B40-B49 -->
   <rect x="520" y="458" width="420" height="86" rx="8" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.3"/>
-  <text x="532" y="475" class="title" fill="#5b21b6">Late Stack (B40–B49): Movers, Lexical Binding &amp; Acoustic Text</text>
+  <text x="532" y="475" class="title" fill="#5b21b6">Late Stack (B40–B49): Movers, Contrast &amp; Reverse Lips/Sticks</text>
   <text x="532" y="490" class="body"><tspan font-weight="700" fill="#854d0e">Stage 1 Movers:</tspan> <tspan class="mono" fill="#854d0e">B45 H43</tspan> ranks #1/392 on 7/7 video clips (video-only; 0.578 on t=1).</text>
-  <text x="532" y="504" class="body"><tspan font-weight="700" fill="#5b21b6">Stage 2 Contrast:</tspan> <tspan class="mono" fill="#5b21b6">B46 H13, B48 H3/29, B47 H17</tspan> split subjects (AUC 0.906</text>
-  <text x="532" y="518" class="body">held-out video; 0.9903 pairwise on static H3-Image; saves bystanders 127/127 frames).</text>
+  <text x="532" y="504" class="body"><tspan font-weight="700" fill="#5b21b6">Stage 2 Contrast:</tspan> <tspan class="mono" fill="#5b21b6">B46 H13, B48 H3/29, B47 H17</tspan> (AUC 0.906 vid; 0.9903 t=1).</text>
+  <text x="532" y="518" class="body"><tspan font-weight="700" fill="#075985">Q_vid → K_aud:</tspan> <tspan class="mono" fill="#075985">B40 H21</tspan> (pk 0.98) &amp; <tspan class="mono" fill="#075985">B41 H44</tspan> (td 0.70, tc +0.99) lips/sticks.</text>
   <text x="532" y="532" class="muted">Q_aud → K_txt climbs to 45.8% mean (57.1% at B44) for text-driven vocal timbre.</text>
 
   <!-- Method credit footer -->
