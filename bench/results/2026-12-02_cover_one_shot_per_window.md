@@ -1,7 +1,7 @@
 ---
 date: 2026-12-02
 lane: cover
-verdict: The best Espresso cover (kurt_espresso_raw_243f) was one good draw in four; the same graph at three other seeds has late lip sync and gibberish or off-key singing by the owner's ear. The same recipe with [Shot 2] removed from both prompts, at the best run's seed, is slightly off key but better than every other render of the day. A reference-matched rewrite of Pass 2's prompt was worse. Lyrics in Pass 1, which the cover doc already asks for, are the next test.
+verdict: The best Espresso cover (kurt_espresso_raw_243f) was one good draw in four; the same graph at three other seeds has late lip sync and gibberish or off-key singing by the owner's ear. The same recipe with [Shot 2] removed from both prompts, at the best run's seed, is slightly off key but better than every other render of the day. A reference-matched rewrite of Pass 2's prompt was worse. Adding (S1) and the <d> lyrics to Pass 1's shot line, and changing nothing else, is probably the best render yet by the owner's ear.
 ---
 
 # One shot per window: the best Espresso cover's prompts (`2026-12-02`)
@@ -58,6 +58,20 @@ The best run's Pass 2 with only its prompt rewritten (`cover_honest_prompt_20261
 
 **Reading.** One draw, so it shows that one shot per window CAN help, not that it does in general. Its Pass 1 still has no lyrics, copied from the best run.
 
-## 5. Next
+## 5. Lyrics in Pass 1
 
-- `cover_one_shot_lyrics_p1_20261202/s420242` and `s11`: the one-shot recipe with `(S1)` and the `<d>` lyrics in Pass 1 (the builder's form, `bench/h3_cover.py::build_cover_prompt`), Pass 2 unchanged. `s420242` differs from `cover_one_shot_20261202` only by those lyrics; `s11` is a second draw.
+`cover_one_shot_lyrics_p1_20261202/s420242/`: `cover_one_shot_20261202` with one change. Pass 1's shot line gains `(S1)` and the `<d>` lyrics, in the builder's form (`bench/h3_cover.py::build_cover_prompt`):
+
+```text
+[Shot 1] <Subject 1> (S1) sings earnestly into a black dynamic microphone on a warm candlelit stage while strumming his acoustic guitar: <d>[English] Now he's thinkin' 'bout me every night, oh, is it that sweet? I guess so. Say you can't sleep, baby, I know, that's that me espresso.</d>
+```
+
+Pass 2 is the same graph, reading this Pass 1's latent. The two graphs differ only in that line and the file paths (diff of the saved `pass1_graph.json` and `pass2_graph.json`). Pass 1 has no flash at the `17k` frames (`luma_jumps.py`) and no cut (`cut_check.py`), and the output level passes (`bench/preflight_audio.py --role output`).
+
+**The owner's listen:** "probably the best we got".
+
+**Reading.** One draw, at the base run's seed. A planned second seed was dropped by the owner's rule of the same day: a change that does not work on one seed does not work, so no second draws are queued. It is the first ear-checked render to follow [`docs/cross_modal_reinterpretation.md`](../../docs/cross_modal_reinterpretation.md) §4.2 (`<d>` in both passes).
+
+## 6. Next
+
+- `cover_minimal_prompt_20261202/`: both prompts rewritten in the masked lane's minimal form. A label keeps one meaning in every section ([`vendor_guides/ref_en.md`](../../vendor_guides/ref_en.md), line 35). Pass 2 describes nothing of the frozen picture (`bench/load_text.py::NO_SCENE`). No negatives, no lyric tokens, no candlelit stage. `p2_on_one_shot` is the new Pass 2 on `cover_one_shot_20261202`'s video. `s420242` uses the new text in both passes; it compares with section 5 at the same seed. Texts: `pass1.txt` and `pass2.txt` in that folder.
