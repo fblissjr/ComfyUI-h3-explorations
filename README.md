@@ -205,7 +205,7 @@ with none is a helper the others import.
 | `.claude/` | 2 | [below](#claude) |
 | `.gemini/` | 8 | [below](#gemini) |
 | `assets/` | 1 | [below](#assets) |
-| `bench/` | 910 | [`bench/README.md`](bench/README.md) and [`bench/results/README.md`](bench/results/README.md) for the records |
+| `bench/` | 911 | [`bench/README.md`](bench/README.md) and [`bench/results/README.md`](bench/results/README.md) for the records |
 | `changelog.d/` | | [`changelog.d/README.md`](changelog.d/README.md), one file per changelog entry; not listed and not counted |
 | `contact_sheets/` | 1 | [below](#contact_sheets) |
 | `data/` | 1 | [below](#data) |
