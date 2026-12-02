@@ -1,7 +1,7 @@
 ---
 name: h3-cover
 description: Route any music cover, voice/style audio reinterpretation, or 2-pass AV cover work in this repo -- "make a cover", "have <person> sing <song>", "why does this cover sound like karaoke or off-key", "how should AudioRefRouter be configured", "slice <Audio 1> or <Audio 2>", "preflight cover inputs", "stitch cover windows" -- to the files that own each answer and the checks that verify them. Points at them; restates nothing that could drift.
-reviewed: 8d5a6204
+reviewed: 4edde62e
 ---
 
 # Working on an H3 Music Cover
