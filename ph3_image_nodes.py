@@ -3,7 +3,7 @@
 
 1. `MiniMaxH3PH3ImageConditioning`:
    Implements `PrunaAI/P-H3-Image`'s exact `diffusers` conditioning and resize
-   contract (`coderef/diffusers/src/diffusers/modular_pipelines/p_h3_image/{before_encoder,encoders,before_denoise}.py`)
+   contract (`coderef/diffusers/src/diffusers/modular_pipelines/p_image_oss/{before_encoder,encoders,before_denoise}.py`)
    and `MiniMax-H3`'s float16 conditioning-latent rounding (`coderef/MiniMax-H3/Ref2VA/video_vae/klvae.py:910`),
    closing four gaps in ComfyUI core's `PH3ImageConditioning` (`comfy_extras/nodes_minimax_h3.py:668-731`):
    - **Area-range clamping (`size_in_area_range`) vs. downscale-only (`_size_within_area`)**:
@@ -59,7 +59,7 @@ from h3_config import (  # noqa: E402
     PH3_IMAGE_T2I_MAX_NEW_TOKENS,
 )
 
-# Inherited from diffusers `src/diffusers/modular_pipelines/p_h3_image/prompt_upsampler.py`
+# Inherited from diffusers `src/diffusers/modular_pipelines/p_image_oss/prompt_upsampler.py`
 # and `before_encoder.py` (PrunaAI/P-H3-Image, commit c55ec279).
 ASPECT_RATIOS: dict[str, float] = {
     "1:1": 1.0,
@@ -74,7 +74,7 @@ UPSAMPLER_IMAGE_PIXELS = 1_000_000
 CANVAS_MULTIPLE = 32
 MAX_EDIT_IMAGES = 8
 # Inherited from `diffusers` `p_h3_image.before_encoder.PH3ImagePrepareInputsStep`
-# (`coderef/diffusers/src/diffusers/modular_pipelines/p_h3_image/before_encoder.py:97-100, 118`).
+# (`coderef/diffusers/src/diffusers/modular_pipelines/p_image_oss/before_encoder.py:97-100, 118`).
 DEFAULT_T2I_SIZE = 2912
 REFERENCE_MIN_PIXELS = 1024 ** 2
 REFERENCE_MAX_PIXELS = 8 * 1024 ** 2
@@ -163,7 +163,7 @@ def size_in_area_range(
     """`(w, h)` clamped into `[min_pixels, max_pixels]`, sides multiples of `multiple`.
 
     Matches `diffusers` `p_h3_image.before_encoder._size_in_area_range`
-    (`coderef/diffusers/src/diffusers/modular_pipelines/p_h3_image/before_encoder.py:60-68`).
+    (`coderef/diffusers/src/diffusers/modular_pipelines/p_image_oss/before_encoder.py:60-68`).
     Unlike ComfyUI core's `_size_within_area` (`comfy_extras/nodes_minimax_h3.py:668-671`),
     which only scales down (`min(1.0, ...)`), this also scales small images up to
     `min_pixels` (`4 MP` for `image_1` under `canvas='auto'`, `1 MP` for secondary
@@ -239,7 +239,7 @@ def resolve_ph3_image_geometry(
 def format_edit_prompt(prompt: str) -> str:
     """Ensure an edit prompt starts with `'Edit <Picture i>'` or `'subject_definitions:'`.
 
-    Matches `diffusers` `p_h3_image.encoders` (`coderef/diffusers/src/diffusers/modular_pipelines/p_h3_image/encoders.py:251-252`)
+    Matches `diffusers` `p_image_oss.encoders` (`coderef/diffusers/src/diffusers/modular_pipelines/p_image_oss/encoders.py:251-252`)
     and `comfy_extras/nodes_minimax_h3.py:40-42, 724`.
     """
     cleaned = prompt.strip()
@@ -337,7 +337,7 @@ def _resize_upsampler_image(image):
 def _encode_ph3_image_condition(vae, image_tensor):
     """Encode an edit reference image with `vae.encode` and apply upstream float16 rounding.
 
-    Both `diffusers` (`coderef/diffusers/src/diffusers/modular_pipelines/p_h3_image/encoders.py:64-65`)
+    Both `diffusers` (`coderef/diffusers/src/diffusers/modular_pipelines/p_image_oss/encoders.py:64-65`)
     and `MiniMax-H3` (`coderef/MiniMax-H3/Ref2VA/video_vae/klvae.py:910`) round the
     unnormalized seeded posterior sample (`seed=42`) to `torch.float16` before
     normalizing `(latents - latents_mean) / latents_std`. ComfyUI core's

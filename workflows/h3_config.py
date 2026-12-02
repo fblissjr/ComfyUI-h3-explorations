@@ -1646,7 +1646,7 @@ assert PIKA_MANUAL_SIGMAS == "1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 
 PIKA_REF_SIZE_POLICY = "tiered"
 
 #: PrunaAI P-H3-Image 8-step single-frame T2I and multi-image edit distillation
-#: (`PrunaAI/P-H3-Image`, `diffusers` `src/diffusers/modular_pipelines/p_h3_image/`).
+#: (`PrunaAI/P-H3-Image`, `diffusers` `src/diffusers/modular_pipelines/p_image_oss/`).
 #:
 #: **Measured from the safetensors headers and tensors, 2026-11-07:**
 #: - `p-h3-image_lora_bf16.safetensors` (624 tensors) is a rank-128 PEFT LoRA
@@ -1715,7 +1715,7 @@ PH3_IMAGE_SIGMA_KNOTS = (
     1.0, 0.984753, 0.967905, 0.951688, 0.925372, 0.881923, 0.810083, 0.528718, 0.0
 )
 PH3_IMAGE_MANUAL_SIGMAS = "1.0, 0.984753, 0.967905, 0.951688, 0.925372, 0.881923, 0.810083, 0.528718, 0.0"
-#: **Inherited** (`coderef/diffusers/src/diffusers/modular_pipelines/p_h3_image/before_encoder.py:93,99,118,126`):
+#: **Inherited** (`coderef/diffusers/src/diffusers/modular_pipelines/p_image_oss/before_encoder.py:93,99,118,126`):
 #: 2912x2912 (~8.48 MP, `33,124` image patch tokens) is the default T2I canvas
 #: (`DEFAULT_T2I_SIZE` in `ph3_image_nodes.py`); for edits under `canvas="auto"`
 #: (the default on `MiniMaxH3PH3ImageConditioning`), `image_1` and the output
@@ -1727,7 +1727,7 @@ PH3_IMAGE_MANUAL_SIGMAS = "1.0, 0.984753, 0.967905, 0.951688, 0.925372, 0.881923
 PH3_IMAGE_CANVAS_8MP = dict(width=2912, height=2912)
 #: The P-H3-Image graphs pick their size as the MiniMax-H3-Image ones do, with `MiniMaxH3ImageSize`: a shape
 #: (a ratio, or the edited picture's) and megapixels (1024x1024 units), so nobody types a width and height (owner,
-#: 2026-11-14). **Inherited** from Pruna's pipeline (`coderef/diffusers/.../p_h3_image/before_encoder.py`): text
+#: 2026-11-14). **Inherited** from Pruna's pipeline (`coderef/diffusers/.../p_image_oss/before_encoder.py`): text
 #: to image "works best at 8 megapixels" and defaults to 2912x2912, which 8.0 at 1:1 reproduces
 #: (`h3_image_size`); an edit "works best at 4 or 8" with a 4 MP canvas floor, which the node's own floor
 #: matches. **Delivered at 4 MP, owner decision 2026-11-14**, shrunk with Lanczos as MiniMax-H3-Image is: generated
