@@ -1,7 +1,7 @@
 ---
 date: 2026-12-02
 lane: cover
-verdict: Rewriting the best Espresso cover's Pass-2 prompt to match its references made it worse by the owner's ear (off tune, awful, lip sync late). The owner's diagnosis of the best run itself is two shots in one 243-frame window; its Pass-1 video has no cut, so both of its prompts describe a cut the video never makes. A one-shot pair and three more seeds of the best run are queued.
+verdict: The best Espresso cover (kurt_espresso_raw_243f) was one good draw in four; the same graph at three other seeds has late lip sync and gibberish or off-key singing by the owner's ear. The same recipe with [Shot 2] removed from both prompts, at the best run's seed, is slightly off key but better than every other render of the day. A reference-matched rewrite of Pass 2's prompt was worse. Lyrics in Pass 1, which the cover doc already asks for, are the next test.
 ---
 
 # One shot per window: the best Espresso cover's prompts (`2026-12-02`)
@@ -34,9 +34,30 @@ The best run's Pass 2 with only its prompt rewritten (`cover_honest_prompt_20261
 - Its Pass-1 video has no hard cut (`cut_check.py`, `cut_check_best_and_w01.json`): the lowest frame-to-frame colour-histogram overlap is in the same range as `w01`'s, whose prompt had one shot. The model rendered one continuous push-in from a medium shot to a close-up. So both prompts describe a cut the video never makes, and Pass 2 was told its lyrics change at a boundary that is not there.
 - The house rule keeps times off shot headers ([`docs/prompting/prompting.md`](../../docs/prompting/prompting.md) §3.1), so a second shot inside one window lands wherever the model puts it, never on a chosen `17`-frame clip boundary. The masked-V2V lane renders one shot per window ([`docs/masked_v2v.md`](../../docs/masked_v2v.md), "A shot, made whole").
 
-## 3. Queued
+## 3. The best run at other seeds
 
-- `cover_best_seeds_20261202/s11`, `s22`, `s33`: the best run's Pass 2 at three other seeds, on the best run's Pass-1 latent. Whether the best run is a recipe or one draw.
-- `cover_one_shot_20261202/`: the best run with `[Shot 2]` removed from both prompts (Pass 2's two lyric spans joined into one `<d>`), seed `420242`, new Pass 1 and Pass 2. The one change is the shot count.
+`cover_best_seeds_20261202/s11`, `s22`, `s33`: the best run's Pass 2 at three other seeds, on the best run's Pass-1 latent, nothing else changed. Output levels all pass (`bench/preflight_audio.py --role output`).
 
-Both await the owner's listen.
+**The owner's listen:**
+
+- `s11`: lip sync off, off key and off tune.
+- `s22`: a little better, but he sings gibberish; lip sync off.
+- `s33`: much like `s22`, gibberish; lip sync off.
+
+**Reading.** The best run is one good draw in four, not a recipe. Every comparison made against it on `2026-12-01` and `2026-12-02` was one draw against one draw ([`docs/ops/eval_comparison.md`](../../docs/ops/eval_comparison.md), "What it must not be used for").
+
+**Do the lyrics match the frozen slice?** Yes. Gemini listened to the slice Pass 1 freezes (`espresso.webm` from `22.75 s`) and to Espresso's isolated vocal over it: the window holds the four chorus lines of the `<d>` text, from just after the start of "Now" to the end of "espresso"; "Move it up" starts after the window. A level map of the stem had suggested otherwise; the listen settles it.
+
+**Lip sync.** All four takes share one Pass-1 video, so seed-to-seed differences come from Pass 2. That Pass 1 had no lyrics, which [`docs/cross_modal_reinterpretation.md`](../../docs/cross_modal_reinterpretation.md) §4.2 already names as why its mouths miss ("Putting `<d>` into both Pass 1 and Pass 2 fixes the Pass-1 mouth clock").
+
+## 4. One shot per window
+
+`cover_one_shot_20261202/`: the best run with `[Shot 2]` removed from both prompts (Pass 2's two lyric spans joined into one `<d>`), seed `420242`, new Pass 1 and Pass 2. Pass 1 has no flash at the `17k` frames (`luma_jumps.py`) and no cut (`cut_check.py`); its camera pulls back from the close-up to the medium shot, where the best run pushed in.
+
+**The owner's listen:** slightly off key, but better than every other render of the day.
+
+**Reading.** One draw, so it shows that one shot per window CAN help, not that it does in general. Its Pass 1 still has no lyrics, copied from the best run.
+
+## 5. Next
+
+- `cover_one_shot_lyrics_p1_20261202/s420242` and `s11`: the one-shot recipe with `(S1)` and the `<d>` lyrics in Pass 1 (the builder's form, `bench/h3_cover.py::build_cover_prompt`), Pass 2 unchanged. `s420242` differs from `cover_one_shot_20261202` only by those lyrics; `s11` is a second draw.
