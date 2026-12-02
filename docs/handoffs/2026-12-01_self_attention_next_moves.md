@@ -13,7 +13,7 @@
    - Sweep 3 `q1` (`seal Q_txt → K_vid(t ≥ half)` + `K_aud(t ≥ half)`) turned Kyoto `c5` from `+2.8 dB / +27%` into a smooth **`+36.0 dB` (`-71.2 → -35.2 dBFS`) / `+274%` visual** silent-clear-dusk → monsoon ramp (`+2.9 s`).
    - Run a quick `ramp_end_gain ∈ {4.0, 6.0, 8.0}` calibration + held-out second scene (e.g., fog/fire/crowd swell) to eliminate `16×`'s bright `00:03` mist saturation, then expose it cleanly (append-only input or automatic when `enable_temporal_ramp=True` & `video_gain == 0.0`, preserving widget schema stability!).
 2. **Pass-1 `243f` `ref2va` Cover Lip-Inertia A/B (`bench/h3_cover.py`):**
-   - Test `MiniMaxH3ArticulationRouter(mode="boost_articulation", articulation_gain=2.5)` on `w01` Pass 1 (`00:00–00:01` `<Picture 2>` closed-lip inertia on `"Now he's"`; coordinate with [`2026-12-01_kurt_espresso_cover_recipe.md`](2026-12-01_kurt_espresso_cover_recipe.md)).
+   - Test `MiniMaxH3ArticulationRouter(mode="boost_articulation", articulation_gain=2.5)` on `w01` Pass 1 (`00:00–00:01` `<Picture 2>` closed-lip inertia on `"Now he's"`; coordinate with [`2026-12-02_cover_dual_channel_unfreeze.md`](2026-12-02_cover_dual_channel_unfreeze.md)).
    - Note Sweep 3 already showed `Q_txt → K_ref_aud1` in `B38–B49` is minor (`1.0%` mass, `r2` `env_corr = 0.905`), so focus cover fixes on direct `Q_aud` (`AudioRefRouter` + `preserve_lip_sync` composition).
 3. **Query-vs-Key Causal Swaps & Optional Zero-ASR `B31 H17` Sensor:**
    - Adapt `coderef/sauers/attention_introspection/mechinterp/qk_all.py` across `B45 H43`, `DEFAULT_CONTRAST_HEADS`, `DEFAULT_LIP_SYNC_HEADS`, `ARTIC_9`, `B23 H50`, **`B26 H37`** (now confirmed 5-way super-hub), and the `570×` `17n`-lattice heads (`B03 H29`, `B01 H16`).

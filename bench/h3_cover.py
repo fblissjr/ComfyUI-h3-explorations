@@ -1095,7 +1095,7 @@ def build_audio_chain_manifest(
     return {
         "mode": mode,
         "no_lyrics": bool(no_lyrics),
-        "external_preprocessing": "none (zero external ffmpeg audio, zero int16 staging, zero RMS norm, zero MelBand-RoFormer)",
+        "external_preprocessing": "none inside h3_cover.py (loads --ref-audio and --source-audio directly via LoadAudio float32)",
         "native_audio_inputs": inputs,
         "pass1_freeze_audio": (
             {
