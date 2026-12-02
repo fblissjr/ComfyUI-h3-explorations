@@ -1,7 +1,7 @@
 ---
 name: h3-cover
 description: Route any music cover, voice/style audio reinterpretation, or 2-pass AV cover work in this repo -- "make a cover", "have <person> sing <song>", "why does this cover sound like karaoke or off-key", "how should AudioRefRouter be configured", "slice <Audio 1> or <Audio 2>", "preflight cover inputs", "stitch cover windows" -- to the files that own each answer and the checks that verify them. Points at them; restates nothing that could drift.
-reviewed: 8301e43f
+reviewed: b0ba7b13
 ---
 
 # Working on an H3 Music Cover
@@ -64,5 +64,22 @@ audits standalone slices and rendered `.flac` / `.mp4` outputs.
 - When touching cover builders or audio rules, run `bench/check_h3_cover.py`,
   `bench/check_audio_rules.py`, and `bench/check_music_cover_routing.py`.
 
-`bench/check_skill_routes.py` reports when a file named here has changed
-since `reviewed` above; re-read this skill against it and bump the commit.
+## Updating or repairing this skill
+
+1. **Cover recipe or builder changed:** Update the owning source first —
+   `docs/cross_modal_reinterpretation.md` (router regimes, `<Audio 1>`/`<Audio 2>`
+   hygiene, prompt rules, newly falsified traps) or `bench/h3_cover.py` +
+   `bench/check_h3_cover.py` (graph builder and tests) — never hardcode rules
+   inside `.claude/skills/h3-cover/SKILL.md`.
+2. **Stale or broken routes (`bench/check_skill_routes.py`, `bench/check_doc_links.py`):**
+   Both gates run in `bench/run_checks.py` (`ALWAYS`). `bench/check_doc_links.py`
+   fails immediately if a linked file or `::Symbol` moves or disappears;
+   `bench/check_skill_routes.py` fails on missing backticked routes and flags
+   `REVIEW` (`--strict` exits `1`) whenever a routed file changed after
+   `reviewed:` above. Re-read this skill against the changed file, update any
+   moved pointers, and bump `reviewed:` to `git rev-parse --short HEAD` (either
+   in the same commit as the source edit or in a follow-up review commit).
+3. **Missing `agy` discovery on a fresh clone or worktree:** `.claude/skills/h3-cover/SKILL.md`
+   is git-tracked, while `.agents/` is gitignored and is where Antigravity (`agy`)
+   discovers workspace skills. Restore the relative symlink with:
+   `mkdir -p .agents/skills && ln -sfn ../../.claude/skills/h3-cover .agents/skills/h3-cover`.
