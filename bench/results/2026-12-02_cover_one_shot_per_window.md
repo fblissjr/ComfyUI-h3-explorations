@@ -72,6 +72,14 @@ Pass 2 is the same graph, reading this Pass 1's latent. The two graphs differ on
 
 **Reading.** One draw, at the base run's seed. A planned second seed was dropped by the owner's rule of the same day: a change that does not work on one seed does not work, so no second draws are queued. It is the first ear-checked render to follow [`docs/cross_modal_reinterpretation.md`](../../docs/cross_modal_reinterpretation.md) §4.2 (`<d>` in both passes).
 
-## 6. Next
+## 6. Next: the prompt cut down to the references
 
-- `cover_minimal_prompt_20261202/`: both prompts rewritten in the masked lane's minimal form. A label keeps one meaning in every section ([`vendor_guides/ref_en.md`](../../vendor_guides/ref_en.md), line 35). Pass 2 describes nothing of the frozen picture (`bench/load_text.py::NO_SCENE`). No negatives, no lyric tokens, no candlelit stage. `p2_on_one_shot` is the new Pass 2 on `cover_one_shot_20261202`'s video. `s420242` uses the new text in both passes; it compares with section 5 at the same seed. Texts: `pass1.txt` and `pass2.txt` in that folder.
+The owner, after section 5: trim the prompt down to what each reference is and what it is used for, in `subject_definitions`, `summary` and `retention_analysis`. Each step below starts from section 5's graphs at seed `420242` and changes only the prompt text. Each has a `p2_on_best` arm, the new Pass 2 on section 5's own Pass-1 video, and an `s420242` arm, the new text in both passes. Texts are `pass1.txt` and `pass2.txt` in each folder.
+
+| Step | Folder under `$H3_OUTPUT_DIR/Video/` | Rendered |
+| :--- | :--- | :--- |
+| Minimal: a label keeps one meaning in every section ([`vendor_guides/ref_en.md`](../../vendor_guides/ref_en.md), line 35), no negatives, no lyric tokens, the masked lane's lip-sync sentence in Pass 1 | `cover_minimal_prompt_20261202/` | only `p2_on_one_shot` (on `cover_one_shot_20261202`'s video); `s420242` stopped for the next step |
+| Trimmed: body-part lists, the lip-sync sentence and repeated roles cut; guitar, cardigan and stage kept | `cover_trimmed_prompt_20261202/` | only `p2_on_best`; `s420242` stopped for the next step |
+| Strict: only the subject's hair and where the appearance comes from, what each `<Audio>` is for, one style line, and the `<d>` words; nothing of guitar, clothing or stage (the fun lane's form, `bench/load_text.py`) | `cover_strict_prompt_20261202/` | `p2_on_best` and `s420242` |
+
+The trimmed step kept the guitar on the strength of one line in [`docs/cross_modal_reinterpretation.md`](../../docs/cross_modal_reinterpretation.md), that stripping it leaves thin, dry karaoke. That line had no render or record behind it and is retracted there.
