@@ -523,6 +523,37 @@ def check_graphs_and_preflight() -> None:
     dc_fails = [msg for lvl, msg in pg.grade(dc_carriers[0], g_dc, "dual_channel") if lvl == "FAIL"]
     assert not dc_fails, f"dual_channel preflight FAILs: {dc_fails}"
 
+    m_dc = cov.build_audio_chain_manifest(
+        mode="dual_channel",
+        ref_audio="ref.mp3",
+        ref_audio_start_s=44.5,
+        ref_audio_dur_s=10.25,
+        source_audio="src.mp3",
+        source_start_s=22.75,
+        length=243,
+        steps=28,
+        include_audio2=True,
+        use_router=True,
+        split_block=38,
+        melody_gain_early=2.5,
+        melody_gain_late=0.0,
+        timbre_gain_early=0.35,
+        timbre_gain_late=2.5,
+        melody_end_percent=0.48,
+        end_percent=1.0,
+        melody_clean_level=1.0,
+        preserve_lip_sync=True,
+        unfreeze_step=17,
+        frozen_channel="left",
+        source_gain_db=-10.0,
+        seed=420242,
+    )
+    assert m_dc["audio_ref_router"]["wired"] is False
+    assert m_dc["audio_ref_router"]["query_router_wired"] is False
+    assert all("<Audio 2>" not in item["role"] for item in m_dc["native_audio_inputs"])
+    assert m_dc["dual_channel_unfreeze"]["unfreeze_step"] == 17
+    assert m_dc["dual_channel_unfreeze"]["unfreeze_noise_seed"] == 421251
+
 
 def main() -> int:
     for fn in (check_timing_and_budget, check_fun_minimal_prompts, check_graphs_and_preflight):

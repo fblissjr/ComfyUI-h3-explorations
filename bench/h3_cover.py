@@ -1034,10 +1034,17 @@ def build_audio_chain_manifest(
     pass1_audio_key_gain: float = 1.0,
     pass1_audio_value_gain: float = 1.0,
     preserve_lip_sync: bool = False,
+    unfreeze_step: int = 17,
+    frozen_channel: str = "left",
+    source_gain_db: float = -10.0,
+    seed: int = 420242,
 ) -> dict[str, Any]:
     """Explicit upfront manifest of every component touching audio and why."""
     target_dur = int(length) / VIDEO_FPS
-    eff_router = bool(use_router and include_audio2)
+    is_dual = mode == "dual_channel"
+    eff_audio2 = bool(include_audio2 and not is_dual)
+    eff_router = bool(use_router and eff_audio2)
+    eff_pls = bool(preserve_lip_sync and not is_dual)
     eff_end = float(melody_end_percent if end_percent is None else end_percent)
     gains = (melody_gain_early, melody_gain_late, timbre_gain_early, timbre_gain_late)
     any_bias = eff_router and any(abs(float(g) - 1.0) > 1e-6 for g in gains)
@@ -1050,7 +1057,19 @@ def build_audio_chain_manifest(
             "encode": "MiniMaxH3EncodeReferences: single sinc resample -> 32kHz, DC>0.01 check, clip>1.0->0.999, hop=800 pad",
         }
     ]
-    if include_audio2:
+    if is_dual:
+        inputs.append({
+            "role": f"Stage-1 frozen {frozen_channel} channel guide (discarded at step {unfreeze_step})",
+            "file": source_audio,
+            "loader": "LoadAudio (float32 native sr)",
+            "trim": (
+                f"MiniMaxH3FreezeAudioChannel(start_seconds={source_start_s}, "
+                f"frozen_channel={frozen_channel!r}, gain_db={source_gain_db}, "
+                "mono_mix=True, level='clip_guard')"
+            ),
+            "encode": f"32kHz sinc resample + mono mix + {source_gain_db:+.1f} dB + clip_guard -> AudioVAE ({length}f = {target_dur:.3f}s)",
+        })
+    elif eff_audio2:
         inputs.append({
             "role": "<Audio 2> melody & timing ref",
             "file": source_audio,
@@ -1058,6 +1077,21 @@ def build_audio_chain_manifest(
             "trim": f"TrimAudioDuration(start={source_start_s}, dur={round(target_dur + 0.05, 4)})",
             "encode": f"MiniMaxH3EncodeReferences: single sinc resample -> 32kHz, post-resample cap {target_dur:.3f}s ({length}f), hop=800 pad",
         })
+    if mode == "2pass":
+        latent_mask: Any = {
+            "node": "MiniMaxH3AudioRefineMask",
+            "video_mask": 0.0,
+            "audio_mask": 1.0,
+            "purpose": "freeze Pass-1 video, generate Pass-2 audio from scratch",
+        }
+    elif is_dual:
+        latent_mask = {
+            "node": "MiniMaxH3FreezeAudioChannel -> MiniMaxH3UnfreezeAudioChannel",
+            "stage1": f"steps 0..{unfreeze_step - 1}: video_mask=1.0, {frozen_channel}=0.0, open_channel=1.0",
+            "stage2": f"steps {unfreeze_step}..{steps - 1}: noise_mask=None (full stereo open)",
+        }
+    else:
+        latent_mask = "none (joint 1-pass Base-28: video_mask=1.0, audio_mask=1.0)"
     return {
         "mode": mode,
         "no_lyrics": bool(no_lyrics),
@@ -1078,11 +1112,21 @@ def build_audio_chain_manifest(
             if mode == "2pass"
             else None
         ),
-        "latent_mask": (
-            {"node": "MiniMaxH3AudioRefineMask", "video_mask": 0.0, "audio_mask": 1.0, "purpose": "freeze Pass-1 video, generate Pass-2 audio from scratch"}
-            if mode == "2pass"
-            else "none (joint 1-pass Base-28: video_mask=1.0, audio_mask=1.0)"
+        "dual_channel_unfreeze": (
+            {
+                "freeze_node": "MiniMaxH3FreezeAudioChannel",
+                "unfreeze_node": "MiniMaxH3UnfreezeAudioChannel",
+                "frozen_channel": frozen_channel,
+                "start_seconds": source_start_s,
+                "gain_db": float(source_gain_db),
+                "unfreeze_step": int(unfreeze_step),
+                "steps": int(steps),
+                "unfreeze_noise_seed": int(seed) + 1009,
+            }
+            if is_dual
+            else None
         ),
+        "latent_mask": latent_mask,
         "audio_ref_router": {
             "wired": eff_router,
             "active_window": f"0.0 -> {eff_end:.2f}" if eff_router else "N/A",
@@ -1096,8 +1140,8 @@ def build_audio_chain_manifest(
             "timbre_gain_late": timbre_gain_late if eff_router else None,
             "melody_clean_level": melody_clean_level if eff_router else None,
             "any_logit_bias_active": any_bias,
-            "query_router_wired": bool(preserve_lip_sync),
-            "aud_to_vid_mode": "preserve_lip_sync" if preserve_lip_sync else "stock",
+            "query_router_wired": eff_pls,
+            "aud_to_vid_mode": "preserve_lip_sync" if eff_pls else "stock",
         },
         "attention_backend": attention_backend,
         "sol_attention": (
@@ -1329,6 +1373,10 @@ def main(argv: list[str] | None = None) -> int:
         pass1_audio_key_gain=float(args.pass1_audio_key_gain),
         pass1_audio_value_gain=float(args.pass1_audio_value_gain),
         preserve_lip_sync=bool(args.preserve_lip_sync),
+        unfreeze_step=args.unfreeze_step,
+        frozen_channel=args.frozen_channel,
+        source_gain_db=args.source_gain_db,
+        seed=args.seed,
     )
     (job_dir / "audio_chain_manifest.json").write_text(
         json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
