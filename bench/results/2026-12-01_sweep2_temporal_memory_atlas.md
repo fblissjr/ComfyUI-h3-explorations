@@ -2,7 +2,11 @@
 
 - **Verdict:** **Observational Atlas Verified on Silicon (`r = 0.86–0.99` cross-scene invariance)** — Part 2 causal A/B verification (`run_sweep2_causal_temporal_ab.py`: Kyoto `c5` future-cut ramp rescue + `141f` Orbit `anchor_t0` boost) is staged and awaiting GPU slot after peer `3cf2f52d`'s Pass-2 cover shootout.
 - **Setup:** Exact full-softmax `(50 blocks × 56 heads × 27 × 27)` temporal transition matrices captured via the `O(T)` LSE block-mass identity (`data/head_atlas_2026-11-27/sweep2_temporal_lib.py`, `4/4` `< 1e-12` `float64` unit tests) across `3` contrasting `90f @ 24 fps` (`27` latent steps), `1344×768` Pika-6 scenes on RTX 4090 (`seed = 730451892`, sampled steps `{0, 2, 4}`, `3.9 min` total GPU: `20.2 s` encode + `74.69 s` / `69.57 s` / `69.67 s` sampling; `data/head_atlas_2026-11-27/run_sweep2_temporal_memory_atlas.py`, `sweep2_temporal_atlas.npz`, `sweep2_temporal_atlas_summary.json`).
-- **Companion figure:** [`docs/assets/h3_sweep2_temporal_memory_atlas.jpg`](../../docs/assets/h3_sweep2_temporal_memory_atlas.jpg) · Wiki hub: [`docs/self_attention.md`](../../docs/self_attention.md) (§3.7).
+- **Companion figures:** [`docs/assets/h3_sweep2_temporal_memory_atlas.jpg`](../../docs/assets/h3_sweep2_temporal_memory_atlas.jpg) · [`docs/assets/h3_sweep2_temporal_50x56_grid.jpg`](../../docs/assets/h3_sweep2_temporal_50x56_grid.jpg) · Wiki hub: [`docs/self_attention.md`](../../docs/self_attention.md) (§3.7).
+
+![MiniMax H3 Sweep 2 Full-Softmax Temporal Memory Atlas](../../docs/assets/h3_sweep2_temporal_memory_atlas.jpg)
+
+![MiniMax H3 Sweep 2 50x56 Temporal Role Map and 6x3 Cross-Scene Invariance](../../docs/assets/h3_sweep2_temporal_50x56_grid.jpg)
 
 ---
 

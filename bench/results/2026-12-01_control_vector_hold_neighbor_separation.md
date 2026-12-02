@@ -8,6 +8,8 @@
 
 ## 1. Global Separation Across `45` Bank Vectors (`90` Within-Group Pairs)
 
+![Control Vector Hold and Neighbor Separation Across 45 Bank Vectors](../../docs/assets/h3_control_vector_hold_separation.jpg)
+
 The bank's shared mean direction `u_mean = normalize(mean_i unit(v_i))` carries `mean cos = 0.499` (`mean cos² = 0.263`, i.e., `26.3%` shared variance) across the `45` grouped `fl2va` vectors. Every hold mode is compared against a seeded matched-rank-4 random orthonormal subspace control (`hold_random4`, per `§15.4`):
 
 | Hold Condition | Mean Retained Norm (`Min`) | Mean `top3_mean_gain` | Within-Group `+` Shared (`Jaccard`) | Within-Group `-` Shared (`Jaccard`) | Within-Group `Δz` Cosine | `+` Word Turnover vs. `raw` |

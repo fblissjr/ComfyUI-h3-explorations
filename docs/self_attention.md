@@ -435,6 +435,10 @@ Capturing exact full-softmax `(50 × 56 × 27 × 27)` video-to-video temporal tr
 
 ![MiniMax H3 Sweep 2 Full-Softmax Temporal Memory Atlas](assets/h3_sweep2_temporal_memory_atlas.jpg)
 
+![MiniMax H3 Sweep 2 50x56 Temporal Role Map and 6x3 Cross-Scene Invariance](assets/h3_sweep2_temporal_50x56_grid.jpg)
+
+Across the full `50 × 56` grid, specialized temporal heads cluster into **three structural depth bands**: dense `17n`-lattice (`123` heads), optical-flow (`172`), causal-past (`94`), and anti-causal future (`58`) wiring across `B00–B29`, a quiet balanced global-memory core across `B30–B43`, and late spatial self-frame + local-flow refinement across `B44–B49`.
+
 1. **Hardwired `17n` Causal-VAE Clip-Start Lattice Heads (`570×` enrichment):** **`B03 H29`** puts **`95.66%`** of its video attention exclusively onto H3's `1`-frame standalone VAE clip starts (`t' ∈ {0, 5, 10, 15, 20, 25}` = frames `0, 17, 34, 51, 68, 85`; **`569.8×`** mid-clip per-key ratio vs. non-clip-start steps), joined by **`B01 H16`** (`360.2×`, `94.7%`), **`B10 H18`** (`98.6×`, `90.0%`), and **`B02 H15`** (`68.0×`, `87.1%`) — the mechanistic reason hard `1×` beat cuts snap cleanly on `17·m` boundaries.
 2. **Symmetric Strictly-Causal Past vs. Strictly-Anti-Causal Future Heads:**
    - **Causal past / `t = 0` identity anchors:** **`B13 H33`** directs **`97.33%`** into the past (**`43.32%` onto `t = 0` alone**, `15.3×` global; `0.43 / 0.47 / 0.40` across scenes) with **`0.58%` future**; **`B15 H22`** (`94.39%` past / `2.11%` future); **`B13 H16`** (`82.08%` past / `2.13%` future — Sweep 1B's `#2` `t = 0` `<Picture 1>` freeze head).
