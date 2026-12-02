@@ -29,9 +29,11 @@ from pathlib import Path
 
 BENCH_DIR = Path(__file__).resolve().parent
 REPO_ROOT = BENCH_DIR.parent
-sys.path = [p for p in sys.path if Path(p or ".").resolve() not in (REPO_ROOT, BENCH_DIR)]
-sys.path.insert(0, str(BENCH_DIR))
+COMFY_ROOT = REPO_ROOT.parent.parent
+sys.path = [p for p in sys.path if Path(p or ".").resolve() not in (COMFY_ROOT, REPO_ROOT, BENCH_DIR)]
 sys.path.insert(0, str(REPO_ROOT))
+sys.path.insert(0, str(BENCH_DIR))
+sys.path.insert(0, str(COMFY_ROOT))
 
 import torch  # noqa: E402
 from safetensors import safe_open  # noqa: E402

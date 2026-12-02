@@ -280,9 +280,10 @@ def cmd_packets(args) -> int:
 
     import torch
 
-    sys.path = [p for p in sys.path if Path(p or ".").resolve() not in (REPO_ROOT, BENCH_DIR)]
-    sys.path.insert(0, str(BENCH_DIR))
+    sys.path = [p for p in sys.path if Path(p or ".").resolve() not in (COMFY_ROOT, REPO_ROOT, BENCH_DIR)]
     sys.path.insert(0, str(REPO_ROOT))
+    sys.path.insert(0, str(BENCH_DIR))
+    sys.path.insert(0, str(COMFY_ROOT))
     import j_lens
 
     vecs, missing_pair_file = _load_vectors(Path(args.vectors), args.family)
