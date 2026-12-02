@@ -35,6 +35,8 @@ from typing import Any, Sequence
 import torch
 from comfy_api.latest import io
 
+from . import hooks as _steer_hooks
+
 logger = logging.getLogger(__name__)
 
 #: Cross-scene invariant Sweep 1D reverse Sound -> Sight articulation core (`9 / 2,800 = 0.32%` heads).
@@ -242,6 +244,10 @@ def heads_to_block_map(heads: Sequence[tuple[int, int]]) -> dict[int, list[int]]
     return mp
 
 
+_ARTIC_NODE = "MiniMaxH3ArticulationRouter"
+_ARTIC_9_PRESET_MAP = heads_to_block_map(DEFAULT_ARTIC_9_HEADS)
+
+
 def _unpack_qkv_bhnd(q, k, v, heads: int, skip_reshape: bool):
     q_t = q if torch.is_tensor(q) else q.take()
     k_t = k if torch.is_tensor(k) else k.take()
@@ -301,7 +307,7 @@ def apply_vid_to_aud_artic_block_bhnd(
     tx_a, tx_b = tx_seg
     au_a, au_b = au_seg
     vi_a, vi_b = vi_seg
-    block_hs = [h for h in head_map.get(int(block_idx), ()) if 0 <= h < n_heads]
+    block_hs = _steer_hooks.heads_for_call(head_map, block_idx, n_heads, what=_ARTIC_NODE)
 
     # Fast sparse-friendly post-splice path for modes that leave 99.68% of heads untouched:
     # keeps full `MiniMaxH3Sol` / `comfy kitchen` / `sage` output and only updates 1-2 ARTIC_9 heads!
@@ -662,6 +668,9 @@ def attach_vid_to_aud_artic_surgery(
         return m
 
     hmap = heads_to_block_map(heads)
+    dm = getattr(getattr(m, "model", None), "diffusion_model", None)
+    _steer_hooks.require_head_geometry(hmap, dm, what=_ARTIC_NODE, atlas_preset=hmap == _ARTIC_9_PRESET_MAP)
+    head_counts = _steer_hooks.block_head_counts(dm)
     active_blocks = frozenset(hmap.keys())
     is_sparse_splice = mode in ("boost_articulation", "mute_articulation")
     sage_bundle = _resolve_sage_fn() if (not is_sparse_splice and backend in ("auto", "sage")) else None
@@ -705,8 +714,19 @@ def attach_vid_to_aud_artic_surgery(
                     skip_reshape, skip_output_reshape, kw,
                 )
 
+            # Refuse a call the listed heads do not fit (a per-head-group caller, a pruned block).
+            block_hs = _steer_hooks.heads_for_call(
+                hmap,
+                int(b_idx),
+                int(n_heads),
+                what=_ARTIC_NODE,
+                model_heads=(
+                    head_counts[int(b_idx)]
+                    if head_counts is not None and 0 <= int(b_idx) < len(head_counts)
+                    else None
+                ),
+            )
             if is_sparse_splice:
-                block_hs = [h for h in hmap.get(int(b_idx), ()) if 0 <= h < int(n_heads)]
                 if not block_hs:
                     del q_probe
                     return _pass_through_prev(

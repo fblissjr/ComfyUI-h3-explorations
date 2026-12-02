@@ -524,6 +524,94 @@ def test_locate_clause_token_span_and_node_contracts() -> None:
     assert _infer_video_thw(SimpleNamespace(video_thw=(5, 2, 2)), (0, 20)) == (5, 2, 2)
 
 
+def test_head_map_refused_where_it_does_not_fit() -> None:
+    """A `(block, head)` map is refused on a model or an attention call it does not fit.
+
+    Before the guard a head the call lacked was dropped and the node carried on, so a pruned model or
+    a per-head-group caller steered other heads, or none, with no error.
+    """
+    from steering import hooks as sh
+
+    class _Patcher:
+        def __init__(self, n_blocks: int, n_heads: int) -> None:
+            self.geometry = (n_blocks, n_heads)
+            self.wrappers: dict = {}
+            blocks = [SimpleNamespace(attn=SimpleNamespace(heads=n_heads)) for _ in range(n_blocks)]
+            self.model = SimpleNamespace(diffusion_model=SimpleNamespace(blocks=blocks))
+
+        def clone(self):
+            cp = _Patcher(*self.geometry)
+            cp.wrappers = dict(self.wrappers)
+            return cp
+
+        def add_wrapper_with_key(self, kind, key, fn):
+            self.wrappers[(kind, key)] = fn
+
+    def _refused(fn, needle: str) -> None:
+        try:
+            fn()
+        except ValueError as exc:
+            assert needle in str(exc), f"refused for another reason: {exc}"
+            return
+        raise AssertionError(f"expected a refusal naming {needle!r}")
+
+    def _attach(n_blocks: int, n_heads: int, **kw):
+        return attach_vid_to_aud_artic_surgery(
+            _Patcher(n_blocks, n_heads), mode="mute_articulation", backend="exact", **kw
+        )
+
+    atlas_blocks, atlas_heads = sh.ATLAS_HEAD_GEOMETRY
+    assert max(b for b, _ in DEFAULT_ARTIC_9_HEADS) < atlas_blocks
+    assert max(h for _, h in DEFAULT_ARTIC_9_HEADS) < atlas_heads
+
+    # 1. The preset attaches on the atlas geometry and on no other, even one with room for every index.
+    assert len(_attach(atlas_blocks, atlas_heads).wrappers) == 1
+    _refused(lambda: _attach(atlas_blocks - 5, atlas_heads), "ATLAS_HEAD_GEOMETRY")
+    _refused(lambda: _attach(atlas_blocks, atlas_heads // 2), "ATLAS_HEAD_GEOMETRY")
+    _refused(lambda: _attach(atlas_blocks + 2, atlas_heads + 8), "ATLAS_HEAD_GEOMETRY")
+    # A mode that attaches nothing has nothing to refuse.
+    off = attach_vid_to_aud_artic_surgery(_Patcher(4, 4), mode="off", backend="exact")
+    assert len(off.wrappers) == 0
+
+    # 2. A map the caller wrote needs only that every listed head exists.
+    custom = [(31, 1), (31, 3)]
+    assert len(_attach(40, 8, heads=custom).wrappers) == 1
+    _refused(lambda: _attach(40, 8, heads=[(31, 1), (31, 9)]), "heads [9] do not exist")
+    _refused(lambda: _attach(20, 8, heads=custom), "block 31")
+
+    # 3. An attention call carrying one head group is refused on a listed block and left alone elsewhere.
+    cap: dict = {}
+    next(iter(_attach(40, 8, heads=custom).wrappers.values()))(
+        lambda x, ts, ctx, to, **kw: (cap.update(to), "ok")[1],
+        None, None, None,
+        {"optimized_attention_override": lambda next_fn, q, k, v, n_heads, **kw: torch.full_like(q, 7.0)},
+    )
+    ov = cap["optimized_attention_override"]
+    layout = SimpleNamespace(seq_len=24, segments=[(0, 6, "text"), (6, 14, "audio"), (14, 24, "video")])
+    group = torch.zeros((1, 4, 24, 8), dtype=torch.float64)
+
+    def _call(block_index: int):
+        return ov(
+            None, group, group, group, 4, skip_reshape=True, skip_output_reshape=True,
+            transformer_options={"block_index": block_index, "minimax_h3_layout": layout},
+        )
+
+    _refused(lambda: _call(31), "per head group")
+    assert torch.equal(_call(10), torch.full_like(group, 7.0))
+
+    # 4. The block function refuses a listed head the call lacks instead of dropping it.
+    six = torch.zeros((1, 6, 42, 16), dtype=torch.float64)
+    _refused(
+        lambda: apply_vid_to_aud_artic_block_bhnd(
+            six, six, six,
+            tx_seg=(0, 10), au_seg=(14, 26), vi_seg=(26, 42),
+            block_idx=31, mode="mute_articulation", head_map={31: [1, 9]},
+            artic_gain=1.0, seal_txt_to_aud=True, backend="exact",
+        ),
+        "attention call has 6 heads",
+    )
+
+
 def main() -> int:
     tests = [
         test_subset_gain_exact_parity_fp64_and_fp32,
@@ -532,6 +620,7 @@ def main() -> int:
         test_fl2va_vision_prefix_right_alignment,
         test_artic9_modes_and_1hop_seal,
         test_locate_clause_token_span_and_node_contracts,
+        test_head_map_refused_where_it_does_not_fit,
     ]
     for fn in tests:
         fn()

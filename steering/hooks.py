@@ -65,6 +65,102 @@ def normalize_head_map(
     return {b: tuple(sorted(hs)) for b, hs in by_block.items() if hs}
 
 
+#: `(blocks, heads per block)` of the model the head atlas was read on: core's defaults for
+#: `comfy/ldm/minimax/model.py::MiniMaxH3Model` (`num_layers`, `num_attention_heads`). Each
+#: `(block, head)` preset in this pack (`DEFAULT_LIP_SYNC_HEADS` here, `DEFAULT_ARTIC_9_HEADS` in
+#: `lse_surgery.py`) names heads of a model of that shape and of no other.
+ATLAS_HEAD_GEOMETRY: tuple[int, int] = (50, 56)
+_LIP_SYNC_PRESET_MAP = normalize_head_map(DEFAULT_LIP_SYNC_HEADS)
+
+
+def block_head_counts(dm: Any) -> tuple[int, ...] | None:
+    """Attention heads of each DiT block of `dm`, or `None` when `dm` does not expose them."""
+    blocks = getattr(dm, "blocks", None)
+    if blocks is None:
+        return None
+    counts: list[int] = []
+    try:
+        for block in blocks:
+            counts.append(int(block.attn.heads))
+    except (AttributeError, TypeError, ValueError):
+        return None
+    return tuple(counts) if counts else None
+
+
+def require_head_geometry(
+    head_map: Mapping[int, Sequence[int]],
+    dm: Any,
+    *,
+    what: str,
+    atlas_preset: bool = False,
+) -> None:
+    """Refuse a `(block, head)` map that does not fit the DiT it is about to steer.
+
+    A head index means nothing outside the model it was read on. On a model with fewer blocks or
+    heads a listed head is missing; on a pruned or renumbered one with room for the index it is a
+    different head. Both used to pass silently: the head was dropped, or the wrong one steered.
+
+    `atlas_preset=True` marks one of this pack's presets, which needs the exact `ATLAS_HEAD_GEOMETRY`.
+    A map the caller wrote only needs every listed head to exist. A `dm` whose blocks cannot be read
+    (a test double) is not refused here; `heads_for_call` still checks each attention call.
+    """
+    if not head_map:
+        return
+    counts = block_head_counts(dm)
+    if counts is None:
+        return
+    atlas_blocks, atlas_heads = ATLAS_HEAD_GEOMETRY
+    if atlas_preset and (len(counts) != atlas_blocks or set(counts) != {atlas_heads}):
+        raise ValueError(
+            f"{what}: the head preset indexes a model of {atlas_blocks} blocks with {atlas_heads} heads each "
+            f"(steering/hooks.py::ATLAS_HEAD_GEOMETRY); this model has {len(counts)} blocks with "
+            f"{sorted(set(counts))} heads. Refusing to steer heads the preset was not read on."
+        )
+    for block_idx in sorted(head_map):
+        listed = [int(h) for h in head_map[block_idx]]
+        if int(block_idx) >= len(counts):
+            raise ValueError(
+                f"{what}: block {int(block_idx)} (heads {listed}) does not exist in a model of {len(counts)} blocks"
+            )
+        missing = [h for h in listed if h >= counts[int(block_idx)]]
+        if missing:
+            raise ValueError(
+                f"{what}: block {int(block_idx)} has {counts[int(block_idx)]} heads, so heads {missing} do not exist"
+            )
+
+
+def heads_for_call(
+    head_map: Mapping[int, Sequence[int]],
+    block_idx: int,
+    call_heads: int,
+    *,
+    what: str,
+    model_heads: int | None = None,
+) -> list[int]:
+    """The heads `head_map` lists for `block_idx`, refusing an attention call they do not fit.
+
+    A node that calls attention one head group at a time passes the group's head count and no
+    offset, so a listed head would land on a different head or on none. `model_heads` is the block's
+    own count where it is known; the call must then carry all of them.
+    """
+    listed = [int(h) for h in head_map.get(int(block_idx), ())]
+    if not listed:
+        return listed
+    n_call = int(call_heads)
+    if model_heads is not None and n_call != int(model_heads):
+        raise ValueError(
+            f"{what}: block {int(block_idx)} attention was called with {n_call} heads on a block of "
+            f"{int(model_heads)}. Another node is calling attention per head group, so heads {listed} "
+            "cannot be addressed."
+        )
+    missing = [h for h in listed if not 0 <= h < n_call]
+    if missing:
+        raise ValueError(
+            f"{what}: block {int(block_idx)} lists heads {missing}, but the attention call has {n_call} heads"
+        )
+    return listed
+
+
 def pause_malloc_graph_ctx():
     """Return `comfy.model_prefetch.pause_malloc_graph()` when available, else no-op."""
     try:
@@ -400,11 +496,15 @@ def _build_aud_attn_bias(
     if not has_vid and not has_aud:
         return None
     n_heads = int(heads)
-    valid_open = (
-        [int(h) for h in open_heads if 0 <= int(h) < n_heads]
-        if (has_vid and open_heads and n_heads > 1)
-        else []
-    )
+    valid_open: list[int] = []
+    if has_vid and open_heads and n_heads > 1:
+        valid_open = [int(h) for h in open_heads]
+        missing = [h for h in valid_open if not 0 <= h < n_heads]
+        if missing:
+            # Dropping them would leave no open head and turn the selective cut into the uniform one.
+            raise ValueError(
+                f"Q_aud -> K_vid keep-heads {missing} do not exist in an attention call with {n_heads} heads"
+            )
     mask_h = n_heads if valid_open else 1
     mask = torch.zeros((1, mask_h, 1, int(k_len)), device=device, dtype=dtype)
     if has_vid:
@@ -658,6 +758,15 @@ class H3SteerRuntime:
         self.save_aud_k_on_block_exit = bool(save_aud_k_on_block_exit)
         self.aud_to_vid_gain = float(aud_to_vid_gain)
         self._aud_to_vid_keep_map = normalize_head_map(aud_to_vid_keep_heads)
+        # Checked where the map is about to be used: this runtime is built per call with the effective
+        # gain, so a static gain and a live-policy drop both land here and a full-gain no-op does not.
+        if self._aud_to_vid_keep_map and self.aud_to_vid_gain < 1.0 - 1e-6:
+            require_head_geometry(
+                self._aud_to_vid_keep_map,
+                dm,
+                what="MiniMaxH3QueryRouter aud_to_vid_keep_heads",
+                atlas_preset=self._aud_to_vid_keep_map == _LIP_SYNC_PRESET_MAP,
+            )
         self.audio_channel = str(audio_channel or "both").strip()
         self.audio_time_start = float(audio_time_start)
         self.audio_time_end = float(audio_time_end)

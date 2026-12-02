@@ -1599,7 +1599,48 @@ def _test_preserve_lip_sync_head_selective_firewall() -> None:
     _, a_pol = m_pol.run(ctx_base, stats_sink=st_pol)
     assert torch.isfinite(a_pol).all()
     assert st_pol and st_pol[0]["aud_vid_keep_blocks"] == 1
-    print("[ok] Test 14: Selective preserve_lip_sync firewall (mask shape, 1-hop text sealed, live policy) passed")
+
+    # 6. A keep map the model or the call cannot hold is refused. It used to be dropped, which left no
+    #    open head and turned the selective cut into the uniform one with no error.
+    def _refused(fn, needle: str) -> None:
+        try:
+            fn()
+        except ValueError as exc:
+            assert needle in str(exc), f"refused for another reason: {exc}"
+            return
+        raise AssertionError(f"expected a refusal naming {needle!r}")
+
+    tiny_heads = sh.block_head_counts(dm_a)
+    assert tiny_heads is not None and (len(tiny_heads), set(tiny_heads)) != (
+        sh.ATLAS_HEAD_GEOMETRY[0],
+        {sh.ATLAS_HEAD_GEOMETRY[1]},
+    ), "the toy model must not have the atlas geometry for this case to mean anything"
+    _refused(
+        lambda: sh._build_aud_attn_bias(
+            k_len=30, vid_spans=[(20, 30)], blocked_aud_spans=[], txt_delta=0, tx_b=10, gain=0.0,
+            device=torch.device("cpu"), dtype=torch.float32, heads=tiny_heads[0], open_heads=[3, tiny_heads[0] + 8],
+        ),
+        "do not exist",
+    )
+
+    def _run_cut(keep_heads, gain: float = 0.0):
+        return qr.attach_query_router(
+            _ToyPatcher(dm_a),
+            aud_to_vid_gain=gain,
+            aud_to_vid_mode="preserve_lip_sync",
+            aud_to_vid_keep_heads=keep_heads,
+        ).run(ctx_base)
+
+    _refused(lambda: _run_cut([(0, tiny_heads[0] + 8)]), "do not exist")
+    _refused(lambda: _run_cut([(len(tiny_heads) + 4, 0)]), "does not exist")
+    _refused(lambda: _run_cut(None), "ATLAS_HEAD_GEOMETRY")  # the pack's preset, on a model it was not read on
+    # At full gain the map is never applied, so the same graph stays the no-op of case 4.
+    _, a_full = _run_cut(None, gain=1.0)
+    assert float((a_full - a_raw).abs().max().item()) < 1e-6
+    print(
+        "[ok] Test 14: Selective preserve_lip_sync firewall (mask shape, 1-hop text sealed, live policy, "
+        "head-geometry refusal) passed"
+    )
 
 
 def main() -> int:
