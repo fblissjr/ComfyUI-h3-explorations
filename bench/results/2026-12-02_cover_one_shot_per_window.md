@@ -1,7 +1,7 @@
 ---
 date: 2026-12-02
 lane: cover
-verdict: The best Espresso cover (kurt_espresso_raw_243f) was one good draw in four; the same graph at three other seeds has late lip sync and gibberish or off-key singing by the owner's ear. The same recipe with [Shot 2] removed from both prompts, at the best run's seed, is slightly off key but better than every other render of the day. A reference-matched rewrite of Pass 2's prompt was worse. Adding (S1) and the <d> lyrics to Pass 1's shot line, and changing nothing else, is probably the best render yet by the owner's ear.
+verdict: The best Espresso cover (kurt_espresso_raw_243f) was one good draw in four; the same graph at three other seeds has late lip sync and gibberish or off-key singing by the owner's ear. The same recipe with [Shot 2] removed from both prompts, at the best run's seed, is slightly off key but better than every other render of the day. Three rewrites of Pass 2's prompt alone, each on a fixed Pass-1 video at the matched seed, were all worse by the owner's ear. Adding (S1) and the <d> lyrics to Pass 1's shot line, and changing nothing else, is probably the best render yet by the owner's ear.
 ---
 
 # One shot per window: the best Espresso cover's prompts (`2026-12-02`)
@@ -81,5 +81,10 @@ The owner, after section 5: trim the prompt down to what each reference is and w
 | Minimal: a label keeps one meaning in every section ([`vendor_guides/ref_en.md`](../../vendor_guides/ref_en.md), line 35), no negatives, no lyric tokens, the masked lane's lip-sync sentence in Pass 1 | `cover_minimal_prompt_20261202/` | only `p2_on_one_shot` (on `cover_one_shot_20261202`'s video); `s420242` stopped for the next step |
 | Trimmed: body-part lists, the lip-sync sentence and repeated roles cut; guitar, cardigan and stage kept | `cover_trimmed_prompt_20261202/` | only `p2_on_best`; `s420242` stopped for the next step |
 | Strict: only the subject's hair and where the appearance comes from, what each `<Audio>` is for, one style line, and the `<d>` words; nothing of guitar, clothing or stage (the fun lane's form, `bench/load_text.py`) | `cover_strict_prompt_20261202/` | `p2_on_best` and `s420242` |
+| Explicit: each reference says what it contains and exactly what is kept from it, as the vendor's own example does (`vendor_guides/ref_en.md`, section 7); the stage is `<Subject 2>`; `<Audio 2>` is named as a woman singing a pop chorus, and its sung melody, lyric rhythm and tempo are what is taken | `cover_explicit_prompt_20261202/` | `s420242` only: section 5's video shows the candlelit stage of the old text, so a Pass-2-only arm on it would describe a stage it does not show |
+
+**The owner's listen:** the trimmed and the strict `p2_on_best` both "suck". With `p2_honest` (section 1), that is three rewrites of Pass 2's text alone, on a fixed video at the matched seed, and all three were worse.
+
+**Reading.** Each Pass-2-only arm changed the text away from the one that made its frozen video: section 5's video was rendered from "a warm candlelit stage ... strumming his acoustic guitar", which its Pass 2 repeats. The trimmed text names a blue and violet stage that video does not show, and the strict text names almost nothing of it. The `s420242` arms keep each pass's text matched to the video it makes, so they are the test of the shorter texts. This is a reading, not a measured cause.
 
 The trimmed step kept the guitar on the strength of one line in [`docs/cross_modal_reinterpretation.md`](../../docs/cross_modal_reinterpretation.md), that stripping it leaves thin, dry karaoke. That line had no render or record behind it and is retracted there.
