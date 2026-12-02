@@ -68,6 +68,63 @@ Every measurement on this page comes directly from six dated silicon records (no
 
 ---
 
+## 0. Plain-English Synthesis: Verified vs. Tradeoffs vs. Inferred vs. Unknown
+
+Before diving into block indices and heatmaps, this section separates **what we actually measured on silicon** from **what it costs in tradeoffs**, **what we likely infer *(uncertain)***, and **what remains unknown**.
+
+### What Attention Surgery Does vs. Does Not Do *(Verified on Silicon)*
+
+- **What DOES work (shipped & causally proven vs. matched-depth random controls):**
+  Every verified head-surgery win sits on a **cross-modal bridge** (`video ↔ audio` or `video ↔ text`), where H3 funnels signals through narrow `0.04–0.36%` specialist bottlenecks:
+  - **Zero-SAM subject tracking (`B45 H43` + `4` contrast heads = `0.18%` of DiT):** Pulls a clean moving-subject mask straight out of Step-0 noise ([`MiniMaxH3SelfMaskRouter`](../steering/live_policy.py)) so `2× EditGuider` edits one person while locking bystanders (`0.0 px` hem drift) and architecture.
+  - **Sight → Sound lip-sync firewall (`10 / 2,800` heads = `0.36%`):** Muting the other `99.64%` of `Q_aud → K_vid` plus `1`-hop shadow text cuts fire/rain background bleed by `-45 dB` while preserving `0 to -50 ms` lip-sync ([`MiniMaxH3QueryRouter`](../steering/query_router.py) `preserve_lip_sync`).
+  - **Sound → Sight articulation router (`ARTIC_9 = 9 / 2,800` heads = `0.32%`):** Boosting only those `9` heads sharpens mouth shapes and drum strikes at `+1%` time on Base-28 + `MiniMaxH3Sol`; muting only those `9` stops off-screen voiceovers from making B-roll characters lip-flap ([`MiniMaxH3ArticulationRouter`](../steering/lse_surgery.py)). Only **1 head (`B23 H50`)** is shared with forward lip-sync.
+  - **Zero-rewrite prompt-clause volume knob (`0× → 16×` across all heads on DiT `Q_vid / Q_aud → K_txt`):** Dials any phrase from exact deletion (`0×` dry alley) to heavy boost (`16×` monsoon), supports video-only deletion with sound kept on, and runs `~1.75×` faster on rotated Sage LSE ([`MiniMaxH3ClauseVolume`](../steering/lse_surgery.py)).
+  - **Hard architectural constraint (verified in `comfy/text_encoders/minimax.py`):** `Qwen3-VL-32B` **sees** `<Picture N>` and `2 fps` `<Video N>` as vision tokens, but is **100% audio-deaf** — `<Audio N>` enters Qwen only as plain BPE text (`"<Audio 1>: "`), never as a tensor. Real audio only ever meets text and video inside the jointly trained `50`-block bidirectional DiT ([`core/h3_conditioning_end_to_end.md`](core/h3_conditioning_end_to_end.md)).
+- **What DOES NOT work (honestly falsified on silicon — do not ship):**
+  Both head-surgery failures sit on **intra-video or reference-pixel memory** (`pixels ↔ pixels` across time or `<Picture 1>`), where continuity is massively redundant across hundreds of heads plus cross-modal relays:
+  - **Breaking `<Picture 1>` copy-freeze (`Track C1`):** Even zeroing `100%` of `B00–B24` (`1,400` heads) left `f0` pasted (`DINOv3 ref_cos_f0 = 0.9800` vs. `0.9807`). Physically dropping the reference at `0.33` ([`MiniMaxH3ReleaseReferences`](../reference_conditioning.py)) broke freeze and ran `20%` faster.
+  - **Stopping late-clip rain from leaking backward to `f0` (`Sweep 2A`):** Causal `t_k ≤ t_q` on `top 28` future heads nudged `early_d2` only `-5.8%` (still visibly raining at `f04`); widening to `top 560` (`20%` of DiT) **backfired** (`+24.4%` early shimmer, ramp dropped `+27.1% → +16.1%`) because `80%` of heads plus bidirectional audio and text still leaked the storm backward while early frames lost denoising smoothness.
+  - **Tightening `141f` orbit identity beyond stock (`Sweep 2B`):** Boosting `top 100` `anchor_t0` heads `3×` was cleaner than boosting random heads (`0.9242` vs. `0.8910`), yet added only `+0.0038` visually indistinguishable noise over H3's already rock-solid native `141f` orbit (`0.9204`) at `+7.5%` wall time.
+  - **Scaling clauses inside `Qwen3-VL-32B` (`c7`/`c8`):** Biasing `Qwen3-VL` `L21–49` failed because H3's DiT reads all prompt tokens directly in parallel — the real knob lives inside the DiT.
+- **Practical rule of thumb:** Use sparse head surgery on **cross-modal bridges (`V↔A`, `V→T`)**; use **sequence-level controls** (`MiniMaxH3ReleaseReferences(0.33)`, `17·m`-aligned `MiniMaxH3SpatialQueryRouter`, `MiniMaxH3GuideLatent`) for **temporal and reference-pixel** boundaries.
+
+### Practical Tradeoffs of Attention Levers *(Verified Costs — Nothing Is Free)*
+
+Because H3's DiT is **jointly trained across bidirectional audio, video, text, and references** to stay coherent in just `6` Pika steps, every intervention trades off some mix of **compute (`2×`)**, **smoothing/coherence**, **cross-modal bleed**, or **timing freedom**:
+
+| Lever / Choice | What You Gain | What You Trade Away |
+| :--- | :--- | :--- |
+| **`ARTIC_9` `boost`/`mute` vs. `preserve_articulation`** | `boost`/`mute` touch only `9` heads (`+1%` time, preserves full `MiniMaxH3Sol` speed on `243f–345f`). | Global background `V→A` bleed stays stock. `preserve_articulation` seals that `99.68%` bleed, **trading away** `Sol` sparsity (dense Sage/Flash LSE speed) and allowing mild global lighting/color drift (`frame_MAE` moves while mouth locks). |
+| **`preserve_lip_sync` (`10` heads) vs. uniform `a2v = 0.0`** | Keeps `0 to -50 ms` lip-sync while still cutting fire/rain bleed by `-45 dB`. | Not a 100% blind wall — mouth/foley motion still steers audio (by design), whereas uniform `a2v = 0.0` gives total visual isolation **at the cost of** `-275 to -800 ms` desync. |
+| **`1×` Attention Routing vs. `2× EditGuider`** | `1×` (`SpatialQueryRouter` / `SelfMask`) runs at `1.0–1.35×` and keeps natural dance/body motion. | Gives up strict take-lock on small `< 9%` subjects (new layout/scale) and can flicker on fast turns. `2× EditGuider` locks architecture & bystanders (`0.0 px` hem), **at the cost of** `2×` compute + stiffer motion (`first_step=1` gives strong weather transfer with `~17 px` stride shift; `first_step=2` locks stride at half the weather transfer). |
+| **`MiniMaxH3ClauseVolume` (static vs. temporal ramp)** | Zero-rewrite `0× → 16×` dial and video-only deletion on rotated Sage LSE (`~35–38 s` vs. `65 s` Flash). | `~10–15%` slower than stock kitchen; non-`1.0` `audio_gain` currently conflicts with non-`1.0` `AudioRefRouter` (`Q_aud` splice overwrite); single-pass `0× → 16×` ramps build `+25–30%` **at the cost of** never starting truly bone-dry (and forcing dryness via `V→V` causal cuts trades away smoothing for `+24%` shimmer). |
+| **`MiniMaxH3ReleaseReferences(0.33)`** | Only reliable way to break `<Picture 1>` copy-freeze **and** runs `20%` faster. | Gives up strict `f0` staging/pose lock after Step 1 (pose and camera move more freely). |
+| **`17·m` Smash Cuts (`1× SpatialQueryRouter`)** | Clean, artifact-free hard cuts at `1×` speed aligned with H3's `570×` `17n` clip-start lattice. | Locks cut timing to the `17`-frame (`0.71 s`) VAE boundary grid — mid-packet cuts bleed across 4-frame chunks. |
+
+### What This Likely Infers *(Plausible Explanations — Explicitly Uncertain)*
+
+These architectural interpretations fit all five sweeps and our cover experiments cleanly, but are **inferences rather than directly proven laws**:
+
+1. **Audio-deaf `Qwen3-VL` + joint AV DiT training likely drive the asymmetric `A↔V` and `A→Txt` wiring:**
+   - Because `Qwen3-VL` sees `<Picture N>`/`<Video N>` up front (`Door 1`) while `<Audio N>` arrives completely unheard, the DiT's audio stream likely has to lean much harder on prompt prose and `<d>` lyrics (`A→Txt` is `3.1×` larger than `V→Txt`: `915` vs. `231` dominant heads), covers without `<d>` slip into simlish (`cross_modal_reinterpretation.md`), and reverse `ARTIC_9` acts as a **tri-modal** binder (`audio + lyric text + mouth pixels`) whereas forward `DEFAULT_LIP_SYNC_HEADS` are `90%` text-blind.
+   - *Uncertainty:* Without training or probing a counterfactual H3 with an audio-capable VLM encoder, we cannot tell how much of the `3.1×` `A→Txt` ratio comes from Qwen's deafness versus intrinsic differences in audio vs. video token count and entropy.
+2. **Joint bidirectional AV training likely creates the "sparse cross-modal vs. distributed intra-stream" split:**
+   - Spatiotemporal video denoising across `6` flow-matching steps appears to spread temporal continuity across hundreds of `V→V` heads plus audio and text feedback — explaining why cutting `20%` of future heads broke smoothing without stopping the storm leak (`Sweep 2A`) and why cutting `B00–B24` didn't break copy-freeze (`Track C1`). By contrast, aligning two different modalities (mouth ↔ phoneme, footstep ↔ impact, phrase ↔ foreground mover) appears to route through tight `1–10`-head translation bottlenecks.
+   - *Uncertainty:* This is an empirical pattern observed on one model family (`MiniMax-H3` / Pika Flex), not a theorem about all multimodal DiTs.
+3. **DiT text tokens act as live bidirectional cross-modal scratchpads:**
+   - Even though `Qwen3-VL` cannot hear audio before sampling, the `50` bidirectional DiT blocks rewrite text token rows using live video and audio context — likely why both `preserve_lip_sync` and `preserve_articulation` fail unless `1`-hop text relays (`V→T→A` / `A→T→V`) are also sealed, and why `1`-hop text can carry late-clip concepts backward across time.
+
+### What Is Still Unknown *(Untested on Silicon)*
+
+- **Load-bearing router vs. passive readout gauge (`Q` vs. `K` swaps):** We know muting/boosting our sparse heads changes generation, but have **not** run Sauers-style query-vs-key swaps to prove which heads actively route attention vs. passively read out features.
+- **Causal necessity of `B26 H37` and the `570×` `17n` clip-start lattice:** We do not yet know what breaks if `B26 H37` (the sole 4-way cross-modal super-hub) is muted alone, or whether scaling `B03 H29` / `B01 H16` / `B10 H18` causally hardens or softens `17·m` cuts.
+- **Full multi-stream causal gating for single-clip ramps:** Sweep 2A falsified `V→V`-only head cuts, leaving untested whether sealing **all three** backward channels (`V→V + A→A + 1-hop T`) simultaneously rescues a bone-dry `f0 → monsoon` ramp or simply destroys `6`-step coherence (vs. using `17·m` `SpatialQueryRouter` / `MiniMaxH3GuideLatent`).
+- **Pass-1 singing-cover lip inertia & multi-router stacking:** Whether `ARTIC_9` boost + `<d>` fixes `00:00–00:01` `<Picture 2>` closed-lip inertia in Pass-1 `243f` `ref2va` covers (`bench/h3_cover.py`), and how to cleanly compose `AudioRefRouter` + `preserve_lip_sync` + `MiniMaxH3ClauseVolume` without `audio_ref_router.py:576-585`'s `Q_aud` splice overwrite.
+- **Untested visual regimes:** Close-up seated talking heads, fast handheld cameras (`SelfMask` `B45 H43`), and non-motion `1×` cues (color/wardrobe/size under shared masks) remain unmeasured.
+
+---
+
 ## 1. Two Sides of the Same Coin (`Qwen3-VL` ↔ Joint AV DiT): Toward an Interpretable Transformation Engine
 
 If you follow mechanistic interpretability on LLMs/VLMs — notably open work by **[@Sauers_](https://x.com/Sauers_)
