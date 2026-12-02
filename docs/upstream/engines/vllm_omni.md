@@ -1,6 +1,6 @@
 # vllm-omni: the second H3 serving engine (rank 2)
 
-last updated: 2026-11-22 (state moved to [`../sweeps/2026-11-22.md`](../sweeps/2026-11-22.md): `keep_steps` and Heun merged, SM89 VAE fused ops, a ComfyUI control node); 2026-11-17 (MiniMax-H3-Image path read stage by stage, [`../sweeps/2026-11-17_h3_image.md`](../sweeps/2026-11-17_h3_image.md)); 2026-11-15 (page created; state as of [`../sweeps/2026-11-15.md`](../sweeps/2026-11-15.md))
+last updated: 2026-12-02 (reference isolation, DPM++ 2M and latent-tail continuation merged; every weight set serves guides and control, [`../sweeps/2026-12-02.md`](../sweeps/2026-12-02.md)); 2026-11-22 (state moved to [`../sweeps/2026-11-22.md`](../sweeps/2026-11-22.md): `keep_steps` and Heun merged, SM89 VAE fused ops, a ComfyUI control node); 2026-11-17 (MiniMax-H3-Image path read stage by stage, [`../sweeps/2026-11-17_h3_image.md`](../sweeps/2026-11-17_h3_image.md)); 2026-11-15 (page created; state as of [`../sweeps/2026-11-15.md`](../sweeps/2026-11-15.md))
 
 **Rank 2.** It is the most active H3 engine and covers the most ground that sglang does not: distill contracts
 (FastH3, Regenerate), long-clip machinery (timeline guides, continuation, windows), masks and edits, a ComfyUI app,
@@ -25,7 +25,7 @@ and agent skills for H3 prompting and character replacement.
   [`../../research/image/2026-11-14_h3_image_vae_inspection.md`](../../research/image/2026-11-14_h3_image_vae_inspection.md):
   its H3-Image path.
 
-## State as of 2026-11-22
+## State as of 2026-12-02
 
 - **Base H3 defaults** are unchanged since 2026-11-04 (shifts, condition level, Qwen tap). The 50-step fallback is
   the named constant `coderef/vllm-omni/vllm_omni/diffusion/models/minimax_h3/time_request.py::MINIMAX_H3_DEFAULT_NUM_INFERENCE_STEPS`.
@@ -33,12 +33,20 @@ and agent skills for H3 prompting and character replacement.
   k steps, then moves to an image-only layout with the prompt re-encoded without the video and positions rebuilt.
   `MiniMaxH3ReleaseReferences` keeps positions and the text context instead. Off by default; refuses audio
   references and Pika ([`../sweeps/2026-11-22.md`](../sweeps/2026-11-22.md), item 6).
+- **Reference isolation** (`e56a099fd`, #9689): opt-in `kv_isolate`; reference queries read only visual-reference
+  K/V in every block and step. Not lossless, by its author. The nearest pack mechanism is the key-subset LSE merge
+  in `steering/lse_surgery.py`; `MiniMaxH3QueryRouter`'s reference inputs are disarmed.
 - **References.** A still keeps its own size rounded to 32 and is never enlarged
   (`coderef/vllm-omni/vllm_omni/model_executor/models/minimax_h3/preprocessing.py::resolve_minimax_h3_reference_image_shape`). See
   [`../topics/reference_sizing.md`](../topics/reference_sizing.md).
 - **Long clips (ComfyUI app).**
   - Defaults are `continuation_window_frames=311`, step 17, with overlap 39 (`apps/ComfyUI-vLLM-Omni/comfyui_vllm_omni/nodes.py`).
   - 311 is off our `h3_rules.on_both_clocks`, so this is where their chain rule differs from ours.
+- **Latent-tail continuation** (`dda822f4a`, #11167): T2VA and FL2VA behind `long_video_mode=continuation`. The
+  tail's video and audio latents enter as clean timeline-guide rows; windows sit on one global AV clock and the
+  whole latent is decoded once. The pack freezes the tail in the target's head rows and decodes per window.
+- **Every weight set** (Turbo, native distilled, Pika Flex Turbo, PDD, FastH3 Omni) serves control, continuation,
+  latent edits and timeline guides (`d27046415`, #11078; `9b753874d`, #10958).
 - **Character replacement** (`b8f128171`, #9194).
   - The method is reference conditioning only, with no pixel lock, using the Character Swap LoRA and six-section
     `<Subject N>` prompts.
@@ -49,7 +57,7 @@ and agent skills for H3 prompting and character replacement.
   keyed on noise level.
 - **Samplers.** The sampler owns the loop, and `euler`, `res_multistep` or `heun` can be chosen per request
   (`7465c0f52`; Heun `6492091b4`, #10400). Heun runs on each stream's own grid, which core's `heun` does not
-  (item 7 of the 2026-11-22 sweep). DPM++ 2M is an open PR.
+  (item 7 of the 2026-11-22 sweep). DPM++ 2M per stream merged (`dc945ca8f`, #10405).
 - **Video VAE on SM89.** The decoder runs fused ops by default on SM89, held to bitwise equality with their eager
   path (`f8e650153`, #10516).
 - **ComfyUI app.** A control node, `VLLMOmniMiniMaxH3Control`, for canny, depth, HED, MLSD, pose and inpaint
@@ -103,7 +111,7 @@ this session. Paths are under `vllm_omni/diffusion/models/minimax_h3/`; the pipe
 
 ## Open upstream work
 
-On [`../horizon.md`](../horizon.md): Pika parity (#9777), reference isolation (#9689), DPM++ 2M (#10405), the Sol
-backend (#10513, approved), ComfyUI single-file and int8 ConvRot checkpoints (#9721, #6894), startup LoRA fusion
-(#10742), an H3-Image prompt-embedding cache (#10369), kernel-choice bimodality (#6673), VAE tile batching bits
+On [`../horizon.md`](../horizon.md): Pika parity (#9777), the Sol backend (#10513, approved), ComfyUI single-file
+and int8 ConvRot checkpoints (#9721, #6894), startup LoRA fusion (#10742, #11494), RACE step skipping (#11138), a
+TAEH3 tiny decoder (#10474), an H3-Image prompt-embedding cache (#10369), kernel-choice bimodality (#6673), VAE tile batching bits
 (#10256), non-24 fps (#9398), the P-H3-Image request (#9863), and the parity RFC (#7380).

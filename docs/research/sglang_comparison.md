@@ -1572,7 +1572,7 @@ own instruction stands.
 ### Output
 
 - **sglang pins its ffmpeg binary**
-  (`coderef/sglang/python/sglang/multimodal_gen/runtime/entrypoints/utils.py::_resolve_ffmpeg_exe`,
+  (`coderef/sglang/python/sglang/multimodal_gen/runtime/postprocess/ffmpeg_video_encoder.py::resolve_ffmpeg_exe`,
   "keep the pinned encoder binary: x264 upgrades change lossy video
   pixels"). This pack's videos are written by VideoHelperSuite with whatever
   ffmpeg it picks, `/usr/local/bin/ffmpeg` on this machine, and

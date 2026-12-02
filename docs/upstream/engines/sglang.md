@@ -1,6 +1,6 @@
 # sglang: the vendor's serving path (rank 1)
 
-last updated: 2026-11-22 (state moved to [`../sweeps/2026-11-22.md`](../sweeps/2026-11-22.md): Pika follows its release on references, keyframes and audio length); 2026-11-17 (MiniMax-H3-Image path read stage by stage, [`../sweeps/2026-11-17_h3_image.md`](../sweeps/2026-11-17_h3_image.md)); 2026-11-15 (page created; state as of [`../sweeps/2026-11-15.md`](../sweeps/2026-11-15.md))
+last updated: 2026-12-02 (no default moved; pi-H3 merged; mid-video keyframes and the srt encoder open, [`../sweeps/2026-12-02.md`](../sweeps/2026-12-02.md)); 2026-11-22 (state moved to [`../sweeps/2026-11-22.md`](../sweeps/2026-11-22.md): Pika follows its release on references, keyframes and audio length); 2026-11-17 (MiniMax-H3-Image path read stage by stage, [`../sweeps/2026-11-17_h3_image.md`](../sweeps/2026-11-17_h3_image.md)); 2026-11-15 (page created; state as of [`../sweeps/2026-11-15.md`](../sweeps/2026-11-15.md))
 
 **Rank 1** ([`../README.md`](../README.md), "When upstreams disagree"). sglang is the closest thing to ground truth for
 what MiniMax intends at each stage. A sglang default can still move for reasons other than fidelity: the
@@ -28,7 +28,7 @@ Read the PR's motive before treating a moved default as the vendor's word.
 - [`../../attention/sol_upstream.md`](../../attention/sol_upstream.md): Sol.
 - [`../../image/h3_image.md`](../../image/h3_image.md): MiniMax-H3-Image, "What the vendor's servers do".
 
-## State as of 2026-11-22
+## State as of 2026-12-02
 
 - **Base H3 sampling.** Shifts 12/3 and the visual condition level `MINIMAX_H3_IMGVID_COND_TIMESTEP` are unchanged
   since the 2026-11-04 reads, as are Euler with one positive forward and the video VAE's fp32 encode and fp16 decode.
@@ -46,10 +46,18 @@ Read the PR's motive before treating a moved default as the vendor's word.
   ([`../topics/h3_image_sampling_step.md`](../topics/h3_image_sampling_step.md)).
 - **LoRA.** Stacked dynamic adapters, each with its own rank, alpha and strength (`b966c2798e`). A full-width AdaLN
   LoRA folded into the pruned basis keeps the adapter's dtype (`8be74d4137`, #50611).
-- **ComfyUI files.** Open #50885 and draft #51500 handle the contiguous `[q|k|v]` layout of unquantized ComfyUI
+- **ComfyUI files.** The tip honours an explicit `checkpoint_qkv_layout: "native"`; open #52932 adds an offline
+  converter. Open #50885 and draft #51500 handle the contiguous `[q|k|v]` layout of unquantized ComfyUI
   exports, which sglang otherwise reads as head-interleaved.
 - **Comparisons.** The cookbook says `exact` and `lossless`, which differ only in in-op rounding, grow into different
   samples over a long schedule. Same-seed cross-engine A/Bs are read with that in mind.
+- **Keyframes.** Open #54641 adds mid-video keyframes for fl2va and ref2va, on latent-start frames only
+  (`17n + {0, 1, 5, 9, 13}` and the last frame). The pack's `MiniMaxH3GuideLatent` accepts any frame.
+- **pi-H3** (`c3fb73c7f7`, #52223): 2- and 4-step adapters that replace the pruned AdaLN projections and output
+  heads, with an optional decoder-free video head; t2va and fl2va only.
+- **Encoder, open.** #53169 and #53493 move the language model onto srt's Qwen3 model, lossless but not exact by
+  their authors; same-seed comparisons against sglang after they merge use a different encoder build.
+- **LoRA memory.** Dynamic LoRA keeps no host copy of base weights (`0120567409`, #48890).
 - **Not in sglang.** No edit, continuation or window path for video (the ninth to eleventh reads), and no H3 prompt
   rewriting.
 
@@ -93,4 +101,5 @@ given in full.
 
 On [`../horizon.md`](../horizon.md): the Q4 roadmap with RTX 4090 defaults (#43313) and a measured RTX 4090 run
 against ComfyUI (#51192); the host pin-budget OOM on a 24 GB card (#51188 / #52058); ComfyUI export layouts
-(#50885, #51500); validation fixes (#44808, #44807, #44806); Open-H3-Regenerate-2K (#47668, tracked only).
+(#50885, #51500, and the QKV converter #52932); validation fixes (#44808, #44807); Open-H3-Regenerate-2K (#47668,
+tracked only); mid-video keyframes (#54641); the encoder on srt (#53169, #53493).

@@ -1,6 +1,6 @@
 # ComfyUI core: what the pack runs on (trusted least as evidence)
 
-last updated: 2026-11-22 (no change in the H3 model, nodes or encoder; `ModelMergeMiniMaxH3`, a dynamic-VRAM schedule fix and the comfy-kitchen `0.2.42` pin, [`../sweeps/2026-11-22.md`](../sweeps/2026-11-22.md); `bench/check_reference_encode.py` passed at HEAD); 2026-11-17 (MiniMax-H3-Image path read against the engines, [`../sweeps/2026-11-17_h3_image.md`](../sweeps/2026-11-17_h3_image.md); `bench/check_reference_encode.py` passed at HEAD); 2026-11-15 (page created; state as of [`../sweeps/2026-11-15.md`](../sweeps/2026-11-15.md))
+last updated: 2026-12-02 (no change in the H3 model, nodes or attention; `bench/check_reference_encode.py` passes at HEAD after `3b161463`; horizon rows corrected, [`../sweeps/2026-12-02.md`](../sweeps/2026-12-02.md)); 2026-11-22 (no change in the H3 model, nodes or encoder; `ModelMergeMiniMaxH3`, a dynamic-VRAM schedule fix and the comfy-kitchen `0.2.42` pin, [`../sweeps/2026-11-22.md`](../sweeps/2026-11-22.md); `bench/check_reference_encode.py` passed at HEAD); 2026-11-17 (MiniMax-H3-Image path read against the engines, [`../sweeps/2026-11-17_h3_image.md`](../sweeps/2026-11-17_h3_image.md); `bench/check_reference_encode.py` passed at HEAD); 2026-11-15 (page created; state as of [`../sweeps/2026-11-15.md`](../sweeps/2026-11-15.md))
 
 **The owner trusts core least as evidence of how H3 should work (2026-11-15).** It is watched more closely than
 anything else, though, because the pack runs on it, copies parts of it and patches it at runtime. A change in a
@@ -32,7 +32,7 @@ reference. The GitHub repo is `Comfy-Org/ComfyUI`, and the checkout is `../..`.
   `comfy/text_encoders/qwen35.py`, and `comfy/ldm/minimax/vae.py::H3ImageVAE.encode`) were checked at HEAD on 2026-11-17
   and are already current.
 
-## State as of 2026-11-22
+## State as of 2026-12-02
 
 - **Its own MiniMax-H3-Image path** (`ede4e5fe8`, #17655): `MiniMaxH3ImageModel`, `MiniMaxH3ImageModelSampling` on
   the PDD grid, `H3ImageVAE`, and the node `MiniMaxH3ImageConditioning`.
@@ -49,6 +49,11 @@ reference. The GitHub repo is `Comfy-Org/ComfyUI`, and the checkout is `../..`.
   - A dynamic-VRAM fix stops a backed-up buffer, such as a `model_sampling` object patch from
     `MiniMaxH3SigmaShift`, being restored onto the wrong clone (`a308f3f1d`, #16491).
   - comfy-kitchen is pinned at `0.2.42` (`cdbb7ff51`).
+- **Through 2026-12-02** still nothing in `comfy/ldm/minimax/`, `comfy_extras/nodes_minimax_h3.py`, attention or the
+  samplers. `ef507153a` touches `llama.py` and `qwen35.py` generation only, outside the pinned functions.
+  `8b0f10715` releases VBAR pins when a cast fails part way.
+- **H3 audio VAE** runs in fp32 (`comfy/sd.py`, `working_dtypes = [torch.float32]`), and the shipped fp32 file's
+  filter buffers load as F32 over the built ones (checked 2026-12-02).
 - **Sampling carry.** Core carries audio through the samplers as `(sigma_v / sigma_a) * x_audio` on the video
   schedule (`comfy/model_base.py`). Euler matches a per-stream update; Heun does not (2026-11-22 sweep, item 7).
 
@@ -97,10 +102,13 @@ HEAD.
 ## Open upstream work
 
 On [`../horizon.md`](../horizon.md):
-- #17775 / #17703, the token-chunked MLP. `frozen_video_cache.py::_cached_block` would not follow it.
-- #17715, the token refiner run on every step. If it merges, `lora_branch.py`, `nodes.py` and the control-vector seam
-  need a re-read.
+- #17775 / #17703, the token-chunked MLP. `lora_branch.py::_mlp_forward` would be called per chunk.
+- #17715, the token refiner run on every step. If it merges, `steering/hooks.py::refine_text_context`, the refiner
+  calls in `steering/nodes.py`, `lora_branch.py` and the control-vector seam need a re-read.
 - #17705 / #17692, the full time-embedder layout warning.
 - #17649, the encoder reference cycle.
 - #17701, the malloc-graph arena.
-- #16712, mask-driven packing.
+- #16712, contiguous packing in place of boolean-mask writes (row order and layout masks unchanged, by its body).
+- #17991 (block 49 nondeterministic under core's sparse attention; kitchen `token_aug`), #18086 (the encoder pinned
+  to the GPU under dynamic VRAM on 24 GB), #17993 / #17989 (sequential window sampling; per-window reference
+  slices with audio), #18060 (H3 VAE layers follow the passed operations).
