@@ -17,6 +17,7 @@ replaces `docs/ops/evidence.md`, which says what the records established.
 | date | lane | record | verdict |
 |---|---|---|---|
 | 2026-12-01 | universal | [Universal Transformation Engine Benchmarks: *Plato's Key* Subspace Transport, `204`-Anchor `arccos` Monitors, `DiffKNN`, and `Qwen3-VL-32B` Vision-Tower Talismans (`2026-12-01`)](2026-12-01_universal_transformation_platos_key_and_vision_talismans.md) | verified |
+| 2026-12-01 | sweep3 | [Sweep 3: Full-Softmax `Q_txt` ("Text Scratchpad") Atlas, Zero-ASR Aligner `B31 H17` & Causal Verification (`2026-12-01`)](2026-12-01_sweep3_qtxt_text_scratchpad.md) |  |
 | 2026-12-01 | sweep2 | [Sweep 2: Full-Softmax Temporal Memory Atlas & Causal A/B Verification (`Q_vid(t) → K_vid(t')`, `2026-12-01`)](2026-12-01_sweep2_temporal_memory_atlas.md) |  |
 | 2026-12-01 | sauers | [Sauers Qwen-27B Joy Image Transfer, Zero-Training `AV-Lens`, and Sweep 1D Reverse `Q_vid -> K_aud` Atlas (`2026-12-01`)](2026-12-01_sauers_joy_avlens_and_sweep1d_vid_to_aud.md) | verified |
 | 2026-12-01 | control | [Control Vector Hold / Neighbor-Separation CPU Study (`§15.3` Item 2, `2026-12-01`)](2026-12-01_control_vector_hold_neighbor_separation.md) |  |
