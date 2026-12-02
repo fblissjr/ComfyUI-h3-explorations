@@ -316,7 +316,8 @@ Full per-check history, 2026-08-23 amendments, and `"claims block"` notes are sh
 | `check_live_policy.py` | Beat 3B `H3LivePolicy` & `MiniMaxH3SelfMaskRouter` (`0..15`) ([detail](checks/index_15.md)) | `torch`, `numpy`, no CUDA | yes |
 | `check_lse_surgery.py` | every `test_*` of `bench/test_lse_surgery.py`: LSE key-subset parity, `ARTIC_9` & head-geometry refusals ([detail](checks/index_15.md)) | `bench/_lib`, `comfy`, `torch`; no CUDA | no |
 | `check_depth_beat_mask.py` | `MiniMaxH3DepthBeatMask` bands, `17*m` beats & `$HOME` resolution ([detail](checks/index_15.md)) | `torch`, `numpy`, no CUDA | yes |
-| `check_h3_cover.py` | clean zero-preprocessing `bench/h3_cover.py` 2-pass cover builder & prompts ([detail](checks/index_15.md)) | `bench/_lib`, `h3_rules`, `h3_prompt_contract`, `h3_config`; no CUDA | no |
+| `check_h3_cover.py` | clean zero-preprocessing `bench/h3_cover.py` 2-pass & dual-channel cover builder & prompts ([detail](checks/index_15.md)) | `bench/_lib`, `h3_rules`, `h3_prompt_contract`, `h3_config`; no CUDA | no |
+| `check_dual_channel_cover.py` | `dual_channel_cover.py` single-channel freeze, `from_mask` unfreeze & `< 1e-6` carried flow parity ([detail](checks/index_15.md)) | `bench/_lib`, `comfy`, `torch`; no CUDA | no |
 | `check_audio_refine.py` | `MiniMaxH3AudioRefineMask` uniform nested AV masks ([detail](checks/index_15.md)) | `bench/_lib`, `comfy`, `torch`; no CUDA | no |
 | ~~`check_echo_edit.py`~~ | **RETIRED 2026-12-01 with `MiniMaxH3EchoEdit` (`echo_edit.py`).** ([detail](checks/index_15.md)) | n/a | no |
 | `check_h3_audio_vae.py` | `MiniMaxH3DecodeAudio` unity-gain DAC decode & chunking ([detail](checks/index_15.md)) | `comfy`, `torch`; no CUDA | no |

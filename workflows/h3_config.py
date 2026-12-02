@@ -1179,6 +1179,13 @@ LORA_LOADER_CLASSES = ("LoraLoaderModelOnly", "MiniMaxH3TurboLoRA",
 AUDIO_REFINE = dict(steps=6, sampler="euler", scheduler="simple", denoise=0.5,
                     video_mask=0.0, audio_mask=1.0)
 
+#: 1-pass dual-channel audio unfreeze cover defaults (`dual_channel_cover.py`).
+#: Stage 1 freezes one channel on the source guide up to `unfreeze_step` while
+#: the open channel and video synthesize jointly against `<Audio 1>` + `<d>`;
+#: Stage 2 unfreezes at `unfreeze_step` for native stereo finishing.
+DUAL_CHANNEL_COVER_DEFAULTS = dict(steps=28, unfreeze_step=20, length=243,
+                                   width=1024, height=768)
+
 #: Composable control-vector nodes (`MiniMaxH3Steer`, `MiniMaxH3ReleaseReferences`,
 #: `MiniMaxH3WordVector`, `MiniMaxH3LoadControlVector`), legacy `MiniMaxH3ApplyControlVectors`,
 #: and `MiniMaxH3LayerNormMatch` node ids and schema defaults
@@ -2681,6 +2688,8 @@ OUTPUT_SOURCES: dict = {
     # target_width, target_height) are computed in `execute` from megapixels
     # and the chosen or expander-supplied aspect ratio.
     "MiniMaxH3ImageSize": (None,) * 4,
+    "MiniMaxH3FreezeAudioChannel": (None,) * 3,
+    "MiniMaxH3UnfreezeAudioChannel": (None,) * 3,
 }
 
 

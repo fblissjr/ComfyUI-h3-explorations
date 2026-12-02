@@ -1,0 +1,395 @@
+{
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "2": {
+    "class_type": "MiniMaxH3EncoderLoader",
+    "inputs": {
+      "encoder_name": "qwen3vl_32b_minimax_h3_bf16_pruned.safetensors",
+      "device": "default"
+    }
+  },
+  "3": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "minimax_h3_video_vae_int8_convrot.safetensors"
+    }
+  },
+  "4": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "minimax_h3_audio_vae_fp32.safetensors"
+    }
+  },
+  "6": {
+    "class_type": "RandomNoise",
+    "inputs": {
+      "noise_seed": 730451892
+    }
+  },
+  "7": {
+    "class_type": "KSamplerSelect",
+    "inputs": {
+      "sampler_name": "euler"
+    }
+  },
+  "8": {
+    "class_type": "BasicScheduler",
+    "inputs": {
+      "model": [
+        "21",
+        0
+      ],
+      "scheduler": "simple",
+      "steps": 28,
+      "denoise": 1.0
+    }
+  },
+  "9": {
+    "class_type": "BasicGuider",
+    "inputs": {
+      "model": [
+        "21",
+        0
+      ],
+      "conditioning": [
+        "26",
+        0
+      ]
+    }
+  },
+  "10": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": [
+        "6",
+        0
+      ],
+      "guider": [
+        "9",
+        0
+      ],
+      "sampler": [
+        "7",
+        0
+      ],
+      "sigmas": [
+        "78",
+        0
+      ],
+      "latent_image": [
+        "77",
+        0
+      ]
+    }
+  },
+  "11": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "89",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    }
+  },
+  "12": {
+    "class_type": "MiniMaxH3DecodeAudio",
+    "inputs": {
+      "audio_vae": [
+        "4",
+        0
+      ],
+      "samples": [
+        "89",
+        0
+      ],
+      "level": "clip_guard"
+    }
+  },
+  "13": {
+    "class_type": "VHS_VideoCombine",
+    "inputs": {
+      "images": [
+        "11",
+        0
+      ],
+      "audio": [
+        "12",
+        0
+      ],
+      "frame_rate": 24.0,
+      "loop_count": 0,
+      "filename_prefix": "Video/h3_ref2v_dual_channel_cover",
+      "format": "video/h264-mp4",
+      "pix_fmt": "yuv420p",
+      "crf": 19,
+      "save_metadata": true,
+      "trim_to_audio": false,
+      "pingpong": false,
+      "save_output": true
+    }
+  },
+  "27": {
+    "class_type": "MiniMaxH3Resolution",
+    "inputs": {
+      "shape": "standard",
+      "shape.standard_resolution": "1024x768  4/3  768 tok/frame  0.58x",
+      "length": 243
+    }
+  },
+  "5": {
+    "class_type": "MiniMaxH3ReferenceConditioning",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ],
+      "audio_vae": [
+        "4",
+        0
+      ],
+      "references": [
+        "52",
+        0
+      ],
+      "prompt": "subject_definitions:\n<Subject 1> is the lead vocalist in <Picture 1>, whose face, hair, and clothing are carried into the target video.\n<Subject 2> is the live performance stage in <Picture 2>, which provides the setting for the target video.\n<Audio 1> is the voice-timbre and live accompaniment reference for <Subject 1> (S1).\n\nsummary:\n[reference generation + audio reference] The target video places <Subject 1> on <Subject 2> for a single continuous shot, singing in the voice timbre and live band style of <Audio 1>.\n\nretention_analysis:\n<Subject 1> (appears in [Shot 1]): fully_preserved - face, hair, and clothing from <Picture 1> are retained.\n<Subject 2> (appears in [Shot 1]): fully_preserved - the stage setting and lighting from <Picture 2> are retained.\n<Audio 1>: reference - only vocal timbre and live accompaniment style are referenced, the signal is not copied.\n\ndetailed_description:\nThe target video is in a cinematic live-action style.\n[Shot 1] A medium shot holds a static shot on <Subject 1> seated at the microphone on <Subject 2> as warm stage lights glow across the room. <Subject 1> (S1) sings in the vocal timbre and live accompaniment style referenced from <Audio 1>, <d>[English] Hold the lantern through the quiet rain tonight, oh let the silver river carry us home.</d>\n\noverall_soundscape:\nLive stage room ambience continues throughout the shot, with the vocal timbre and acoustic accompaniment referenced from <Audio 1> without copying the original signal.\n\nnon_diegetic_music:\nN/A",
+      "width": [
+        "27",
+        0
+      ],
+      "height": [
+        "27",
+        1
+      ],
+      "length": [
+        "27",
+        2
+      ],
+      "video_policy": "comfy",
+      "image_policy": "comfy"
+    }
+  },
+  "15": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "1-man.png"
+    }
+  },
+  "16": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "2-mountain_landscape.png"
+    }
+  },
+  "50": {
+    "class_type": "MiniMaxH3AppendRefImage",
+    "inputs": {
+      "image": [
+        "15",
+        0
+      ],
+      "size_policy": "max",
+      "size_policy.dit_short_edge": 2048,
+      "size_policy.allow_upscale": false,
+      "qwen_view": "separate",
+      "qwen_view.qwen_short_edge": 512
+    }
+  },
+  "51": {
+    "class_type": "MiniMaxH3AppendRefImage",
+    "inputs": {
+      "image": [
+        "16",
+        0
+      ],
+      "size_policy": "max",
+      "references": [
+        "50",
+        0
+      ],
+      "size_policy.dit_short_edge": 2048,
+      "size_policy.allow_upscale": false,
+      "qwen_view": "separate",
+      "qwen_view.qwen_short_edge": 512
+    }
+  },
+  "33": {
+    "class_type": "LoadAudio",
+    "inputs": {
+      "audio": "4th-ninja-Breathless_Heights.mp3"
+    }
+  },
+  "52": {
+    "class_type": "MiniMaxH3AppendRefAudio",
+    "inputs": {
+      "audio": [
+        "33",
+        0
+      ],
+      "references": [
+        "51",
+        0
+      ]
+    }
+  },
+  "19": {
+    "class_type": "MiniMaxH3SigmaShift",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "shift_video": 12.0,
+      "shift_audio": 3.0
+    }
+  },
+  "58": {
+    "class_type": "ModelAttentionBackend",
+    "inputs": {
+      "model": [
+        "19",
+        0
+      ],
+      "attention": "comfy kitchen attention"
+    }
+  },
+  "21": {
+    "class_type": "MiniMaxH3Sol",
+    "inputs": {
+      "model": [
+        "58",
+        0
+      ],
+      "tau": 1.0,
+      "start_percent": 0.2,
+      "end_percent": 1.0,
+      "min_tokens": 12288,
+      "sink_conditioning": "exact_kv_and_all_rows",
+      "verbose": true,
+      "dense_blocks": "49",
+      "quantizer": "rotated",
+      "token_routing": "off",
+      "rows": "per segment",
+      "rows.text_rows": "exact",
+      "rows.reference_rows": "exact",
+      "rows.audio_rows": "exact",
+      "rows.video_reference_rows": "routed"
+    }
+  },
+  "26": {
+    "class_type": "MiniMaxH3Preflight",
+    "inputs": {
+      "conditioning": [
+        "5",
+        0
+      ],
+      "samples": [
+        "5",
+        1
+      ]
+    }
+  },
+  "76": {
+    "class_type": "LoadAudio",
+    "inputs": {
+      "audio": "4th-ninja-Breathless_Heights.mp3"
+    }
+  },
+  "77": {
+    "class_type": "MiniMaxH3FreezeAudioChannel",
+    "inputs": {
+      "latent": [
+        "26",
+        1
+      ],
+      "audio_vae": [
+        "4",
+        0
+      ],
+      "audio": [
+        "76",
+        0
+      ],
+      "start_seconds": 0.0,
+      "frozen_channel": "left",
+      "gain_db": -10.0,
+      "mono_mix": true,
+      "level": "clip_guard"
+    }
+  },
+  "78": {
+    "class_type": "SplitSigmas",
+    "inputs": {
+      "sigmas": [
+        "8",
+        0
+      ],
+      "step": 20
+    }
+  },
+  "79": {
+    "class_type": "MiniMaxH3UnfreezeAudioChannel",
+    "inputs": {
+      "samples": [
+        "10",
+        0
+      ],
+      "denoised": [
+        "10",
+        1
+      ],
+      "noise_seed": 730452901,
+      "channel": "from_mask"
+    }
+  },
+  "88": {
+    "class_type": "BasicGuider",
+    "inputs": {
+      "model": [
+        "21",
+        0
+      ],
+      "conditioning": [
+        "26",
+        0
+      ]
+    }
+  },
+  "89": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": [
+        "79",
+        1
+      ],
+      "guider": [
+        "88",
+        0
+      ],
+      "sampler": [
+        "7",
+        0
+      ],
+      "sigmas": [
+        "78",
+        1
+      ],
+      "latent_image": [
+        "79",
+        0
+      ]
+    }
+  }
+}

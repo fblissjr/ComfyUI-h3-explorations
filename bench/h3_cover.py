@@ -25,6 +25,13 @@ Pipeline:
   Alternative (`--mode 1pass`):
     Single Pure Base-28 Joint AV pass (`video_mask=1.0`, `audio_mask=1.0`, zero
     frozen Pass-1 video), writing `cover_audio_*.flac` and `cover_1pass_*.mp4`.
+
+  Alternative (`--mode dual_channel`):
+    1-pass dual-channel audio unfreeze on Pure Base-28: freezes the mono-mixed
+    source guide in one audio channel (`MiniMaxH3FreezeAudioChannel`) through
+    `SplitSigmas(step=unfreeze_step)`, splices Stage-1 open-channel `x0` +
+    selective noise (`MiniMaxH3UnfreezeAudioChannel`) onto that channel, and
+    finishes full stereo sampling + `MiniMaxH3DecodeAudio` in one execution.
 """
 
 from __future__ import annotations
@@ -300,6 +307,52 @@ def build_cover_prompt(
     )
     if fails:
         raise ValueError(f"built {pass_kind} prompt failed contract: {fails}")
+    return prompt
+
+
+def build_dual_channel_prompt(
+    *,
+    n_pictures: int,
+    lyrics_shot1: str = "",
+    language: str = "English",
+    length: int = DEFAULT_LENGTH,
+    no_lyrics: bool = False,
+) -> str:
+    """Build the minimal 6-section `<Picture 1..N> + <Audio 1>` prompt for `--mode dual_channel`."""
+    pics = _pictures_phrase(n_pictures)
+    l1 = _format_lyric_text(lyrics_shot1) if not no_lyrics else ""
+    if not no_lyrics and not l1:
+        raise ValueError("lyrics_shot1 must be non-empty unless no_lyrics=True")
+    shot_line = (
+        f"[Shot 1] <Subject 1> (S1) sings: <d>[{language}] {l1}</d>"
+        if l1
+        else "[Shot 1] <Subject 1> (S1) sings earnestly with lips following every phrase."
+    )
+    prompt = "\n\n".join([
+        "subject_definitions:\n"
+        f"<Subject 1> is the singer from {pics}.\n"
+        "<Audio 1> is the voice and music reference for <Subject 1> (S1).",
+        "summary:\n"
+        "[reference generation + audio reference] <Subject 1> sings, following <Audio 1>.",
+        "retention_analysis:\n"
+        f"<Subject 1> (appears in [Shot 1]): fully_preserved - <Subject 1>'s appearance from {pics} is retained.\n"
+        "<Audio 1>: reference - <Subject 1> follows <Audio 1>.",
+        f"detailed_description:\n{shot_line}",
+        "overall_soundscape:\nNatural ambient atmosphere continues throughout the shot.",
+        "non_diegetic_music:\nN/A",
+    ])
+    pic_labels = tuple(f"<Picture {i}>" for i in range(1, n_pictures + 1))
+    manifest = MediaManifest(
+        labels=pic_labels + ("<Audio 1>",),
+        pictures=pic_labels,
+        audios=("<Audio 1>",),
+        standalone_audios=("<Audio 1>",),
+    )
+    fails, _warns = validate_h3_prompt_mechanics(
+        prompt, mode="ref2va", manifest=manifest, length=length, enforce_min_words=False
+    )
+    if fails:
+        raise ValueError(f"built dual_channel prompt failed contract: {fails}")
     return prompt
 
 
@@ -828,6 +881,131 @@ def build_1pass_graph(
     return g
 
 
+def build_dual_channel_cover_graph(
+    *,
+    ref_images: list[str],
+    ref_audio: str,
+    ref_audio_start_s: float,
+    ref_audio_dur_s: float,
+    source_audio: str,
+    source_start_s: float,
+    prompt: str,
+    prefix: str,
+    width: int = DEFAULT_WIDTH,
+    height: int = DEFAULT_HEIGHT,
+    length: int = DEFAULT_LENGTH,
+    steps: int = 28,
+    unfreeze_step: int = 20,
+    seed: int = DEFAULT_SEED,
+    unfreeze_seed: int | None = None,
+    frozen_channel: str = "left",
+    source_gain_db: float = -10.0,
+    mono_mix: bool = True,
+    use_sol: bool = True,
+    attention_backend: str = "comfy kitchen attention",
+    ref1_volume_db: int = 0,
+) -> dict[str, Any]:
+    """1-pass dual-channel audio unfreeze cover graph (`MiniMaxH3FreezeAudioChannel` -> `MiniMaxH3UnfreezeAudioChannel`)."""
+    validate_cover_timing(
+        length=length,
+        source_start_s=source_start_s,
+        ref_audio_start_s=ref_audio_start_s,
+        ref_audio_dur_s=ref_audio_dur_s,
+        check_audio_budget=False,
+    )
+    if float(ref_audio_dur_s) > MAX_REF2VA_AUDIO_SECONDS + 1e-9:
+        raise ValueError(
+            f"ref_audio_dur_s={ref_audio_dur_s:.3f} s exceeds Ref2VA's {MAX_REF2VA_AUDIO_SECONDS:.1f} s audio budget"
+        )
+    if not (1 <= int(unfreeze_step) < int(steps)):
+        raise ValueError(f"unfreeze_step={unfreeze_step} must satisfy 1 <= unfreeze_step < steps ({steps})")
+    eff_unfreeze_seed = int(seed + 1009) if unfreeze_seed is None else int(unfreeze_seed)
+
+    g, base_model_node = _base_backbone_and_refs(
+        ref_images=ref_images,
+        ref_audios=[(ref_audio, ref_audio_start_s, ref_audio_dur_s, int(ref1_volume_db))],
+        width=width,
+        height=height,
+        length=length,
+        use_pika=False,
+        use_sol=use_sol,
+        attention_backend=attention_backend,
+    )
+    g["5_w1"] = {"class_type": "MiniMaxH3PromptOnReferences", "inputs": {"encoded_references": ["132", 0], "prompt": prompt}}
+    g["26_w1"] = {"class_type": "MiniMaxH3Preflight", "inputs": {"conditioning": ["5_w1", 0], "samples": ["132", 1]}}
+    g["48_src"] = {"class_type": "LoadAudio", "inputs": {"audio": source_audio}}
+    g["82_frz"] = {
+        "class_type": "MiniMaxH3FreezeAudioChannel",
+        "inputs": {
+            "latent": ["26_w1", 1],
+            "audio_vae": ["4", 0],
+            "audio": ["48_src", 0],
+            "start_seconds": float(source_start_s),
+            "frozen_channel": frozen_channel,
+            "gain_db": float(source_gain_db),
+            "mono_mix": bool(mono_mix),
+            "level": "clip_guard",
+        },
+    }
+    g["85_noise"] = {"class_type": "RandomNoise", "inputs": {"noise_seed": int(seed)}}
+    g["86_samp"] = {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "euler"}}
+    g["87_sig"] = {"class_type": "BasicScheduler", "inputs": {"model": [base_model_node, 0], "scheduler": "simple", "steps": int(steps), "denoise": 1.0}}
+    g["84_spl"] = {"class_type": "SplitSigmas", "inputs": {"sigmas": ["87_sig", 0], "step": int(unfreeze_step)}}
+    g["88_guid"] = {"class_type": "BasicGuider", "inputs": {"model": [base_model_node, 0], "conditioning": ["26_w1", 0]}}
+    g["89_run"] = {
+        "class_type": "SamplerCustomAdvanced",
+        "inputs": {
+            "noise": ["85_noise", 0],
+            "guider": ["88_guid", 0],
+            "sampler": ["86_samp", 0],
+            "sigmas": ["84_spl", 0],
+            "latent_image": ["82_frz", 0],
+        },
+    }
+    g["90_ufrz"] = {
+        "class_type": "MiniMaxH3UnfreezeAudioChannel",
+        "inputs": {
+            "samples": ["89_run", 0],
+            "denoised": ["89_run", 1],
+            "noise_seed": eff_unfreeze_seed,
+            "channel": "from_mask",
+        },
+    }
+    g["91_guid2"] = {"class_type": "BasicGuider", "inputs": {"model": [base_model_node, 0], "conditioning": ["26_w1", 0]}}
+    g["92_run2"] = {
+        "class_type": "SamplerCustomAdvanced",
+        "inputs": {
+            "noise": ["90_ufrz", 1],
+            "guider": ["91_guid2", 0],
+            "sampler": ["86_samp", 0],
+            "sigmas": ["84_spl", 1],
+            "latent_image": ["90_ufrz", 0],
+        },
+    }
+    g["93_sep"] = {"class_type": "LTXVSeparateAVLatent", "inputs": {"av_latent": ["92_run2", 0]}}
+    g["94_vdec"] = {"class_type": "VAEDecode", "inputs": {"samples": ["93_sep", 0], "vae": ["3", 0]}}
+    g["95_dec"] = {"class_type": "MiniMaxH3DecodeAudio", "inputs": {"audio_vae": ["4", 0], "samples": ["93_sep", 1], "level": "clip_guard"}}
+    g["96_save"] = {"class_type": "SaveAudio", "inputs": {"audio": ["95_dec", 0], "filename_prefix": f"{prefix}/cover_audio"}}
+    g["97_vhs"] = {
+        "class_type": "VHS_VideoCombine",
+        "inputs": {
+            "images": ["94_vdec", 0],
+            "audio": ["95_dec", 0],
+            "frame_rate": 24,
+            "loop_count": 0,
+            "filename_prefix": f"{prefix}/cover_dual_channel",
+            "format": "video/h264-mp4",
+            "pix_fmt": "yuv420p",
+            "crf": 19,
+            "save_metadata": True,
+            "trim_to_audio": False,
+            "pingpong": False,
+            "save_output": True,
+        },
+    }
+    return g
+
+
 def build_audio_chain_manifest(
     *,
     mode: str,
@@ -1005,16 +1183,20 @@ def _annotated_output(item: dict[str, Any]) -> str:
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Minimal zero-preprocessing H3 cover generator.")
     p.add_argument("--job-subdir", required=True, help="Subdirectory under $H3_OUTPUT_DIR/Video/ for outputs & graphs.")
-    p.add_argument("--mode", choices=["2pass", "1pass"], default="2pass", help="2pass (frozen Pass-1 video) or 1pass (joint AV).")
+    p.add_argument("--mode", choices=["2pass", "1pass", "dual_channel"], default="2pass", help="2pass, 1pass, or dual_channel unfreeze.")
+    p.add_argument("--unfreeze-step", type=int, default=20, help="SplitSigmas step where dual_channel unfreezes.")
+    p.add_argument("--source-gain-db", type=float, default=-10.0, help="Gain (dB) on frozen channel in dual_channel mode.")
+    p.add_argument("--frozen-channel", choices=["left", "right"], default="left", help="Frozen ear in dual_channel mode.")
+    p.add_argument("--minimal-prompt", action="store_true", help="Use bare 6-section <d> prompt (default in dual_channel).")
     p.add_argument("--ref-images", nargs="+", required=True, help="Comfy input-relative reference images (<Picture 1..N>).")
     p.add_argument("--ref-audio", required=True, help="Comfy input-relative raw <Audio 1> reference audio.")
     p.add_argument("--ref-audio-start-s", type=float, required=True, help="24 fps frame-aligned start offset in ref_audio.")
     p.add_argument("--ref-audio-dur-s", type=float, default=DEFAULT_REF_DUR, help="Multiple of 0.250 s; + length/24 <= 15.0 s.")
     p.add_argument("--source-audio", required=True, help="Comfy input-relative raw <Audio 2> source song.")
     p.add_argument("--source-start-s", type=float, required=True, help="Multiple of 0.250 s start offset in source_audio.")
-    p.add_argument("--subject-desc", required=True, help="Concise <Subject 1> visual description.")
-    p.add_argument("--scene-desc", required=True, help="Concise performance setting description.")
-    p.add_argument("--shot1-visual", required=True, help="Visual action for [Shot 1].")
+    p.add_argument("--subject-desc", default="", help="Concise <Subject 1> visual description (required for 1pass/2pass).")
+    p.add_argument("--scene-desc", default="", help="Concise performance setting description (required for 1pass/2pass).")
+    p.add_argument("--shot1-visual", default="", help="Visual action for [Shot 1] (required for 1pass/2pass).")
     p.add_argument("--shot2-visual", default="", help="Optional visual action for [Shot 2].")
     p.add_argument("--lyrics-shot1", default="", help="Lyrics for [Shot 1] (required unless --no-lyrics).")
     p.add_argument("--lyrics-shot2", default="", help="Optional lyrics for [Shot 2].")
@@ -1115,6 +1297,8 @@ def main(argv: list[str] | None = None) -> int:
     use_router = not bool(args.no_router) and include_audio2
     use_sol = not bool(args.no_sol)
     use_pika_pass1 = bool(args.pass1_pika)
+    if args.mode != "dual_channel" and not (args.subject_desc.strip() and args.scene_desc.strip() and args.shot1_visual.strip()):
+        raise ValueError("--subject-desc, --scene-desc, and --shot1-visual are required for 1pass/2pass")
     if not args.no_lyrics and not args.lyrics_shot1.strip():
         raise ValueError("--lyrics-shot1 is required unless --no-lyrics is set")
 
@@ -1150,6 +1334,58 @@ def main(argv: list[str] | None = None) -> int:
         json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
     )
     print("AUDIO CHAIN MANIFEST:\n" + json.dumps(manifest, indent=2), flush=True)
+
+    if args.mode == "dual_channel":
+        dc_prompt = build_dual_channel_prompt(
+            n_pictures=len(args.ref_images),
+            lyrics_shot1=args.lyrics_shot1,
+            language=args.language,
+            length=args.length,
+            no_lyrics=bool(args.no_lyrics),
+        )
+        (job_dir / "prompts.json").write_text(
+            json.dumps({"dual_channel": dc_prompt}, indent=2) + "\n", encoding="utf-8"
+        )
+        gdc = build_dual_channel_cover_graph(
+            ref_images=args.ref_images,
+            ref_audio=args.ref_audio,
+            ref_audio_start_s=args.ref_audio_start_s,
+            ref_audio_dur_s=args.ref_audio_dur_s,
+            source_audio=args.source_audio,
+            source_start_s=args.source_start_s,
+            prompt=dc_prompt,
+            prefix=prefix,
+            width=args.width,
+            height=args.height,
+            length=args.length,
+            steps=args.steps,
+            unfreeze_step=args.unfreeze_step,
+            seed=args.seed,
+            frozen_channel=args.frozen_channel,
+            source_gain_db=args.source_gain_db,
+            use_sol=use_sol,
+            attention_backend=args.attention_backend,
+            ref1_volume_db=args.ref1_volume_db,
+        )
+        gdc_path = job_dir / "dual_channel_graph.json"
+        gdc_path.write_text(json.dumps(gdc, indent=2) + "\n", encoding="utf-8")
+        if not args.skip_audio_preflight:
+            _run_preflight_graphs([gdc_path], out_json=job_dir / "audio_preflight_in.json")
+        if args.dry_run:
+            print(f"DRY RUN wrote {gdc_path}")
+            return 0
+        hdc, _ = _submit_and_wait(args.server, gdc, "dual_channel")
+        outs = hdc.get("outputs", {})
+        aud_item = outs["96_save"]["audio"][0]
+        cover_flac = _output_path(aud_item, comfy_out)
+        print(f"READY cover_audio: {cover_flac}")
+        gifs = outs.get("97_vhs", {}).get("gifs") or []
+        cover_mp4 = _output_path(gifs[0], comfy_out) if gifs else None
+        if cover_mp4 is not None:
+            print(f"READY cover_dual_channel_mp4: {cover_mp4}")
+        if not args.skip_audio_preflight:
+            _run_preflight_output(cover_flac, length=args.length, out_json=job_dir / "audio_preflight_out.json", muxed_path=cover_mp4)
+        return 0
 
     if args.mode == "1pass":
         p1p_prompt = build_cover_prompt(

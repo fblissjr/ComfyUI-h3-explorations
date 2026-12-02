@@ -665,6 +665,14 @@ DECLARED: dict[tuple[str, str], tuple] = {
     ("MiniMaxH3DepthBeatMask", "cut_frame"):
         ("ARM", "12 (0.50 s at 24 fps) on h3_i2v_pika_moge2_portal_tear matching the `0.5s: slam` "
                 "SoundCue, against node default 85 (2026-11-26)."),
+    ("SplitSigmas", "step"):
+        ("ARM", "the Stage-1 -> Stage-2 unfreeze step (h3_config.DUAL_CHANNEL_COVER_DEFAULTS['unfreeze_step']) "
+                "on h3_ref2v_dual_channel_cover, against the node default 0 (2026-12-02)."),
+    ("MiniMaxH3DecodeAudio", "level"):
+        ("HOUSE", "'clip_guard' on shipped graphs carrying MiniMaxH3DecodeAudio so peaks above 0 dBFS "
+                  "are attenuated cleanly at unity gain without altering well-formed audio, against "
+                  "the node default 'raw' (2026-12-02).",
+         "clip_guard"),
 }
 
 #: **There is deliberately no exception table here.** One was written on

@@ -51,8 +51,12 @@ See `docs/research/2026-12-01_cover_transformation_trace_and_gap_map.md` for the
 end-to-end RoPE, mask, and `<d>` showdown trace.
 
 **Building graphs and running preflight.** `bench/h3_cover.py` is the canonical
-2-pass Pure Base-28 cover graph builder (`build_pass1_graph`,
-`build_pass2_graph`), `bench/preflight_transform.py` inspects the full graph
+2-pass (`--mode 2pass`: `build_pass1_graph`, `build_pass2_graph`), 1-pass joint
+(`--mode 1pass`), and 1-pass dual-channel audio unfreeze (`--mode dual_channel`,
+[`dual_channel_cover.py`](../../../dual_channel_cover.py) :: `MiniMaxH3FreezeAudioChannel` ->
+`SplitSigmas` -> `MiniMaxH3UnfreezeAudioChannel`, shipped in
+[`workflows/h3_ref2v_dual_channel_cover_api.json`](../../../workflows/h3_ref2v_dual_channel_cover_api.json))
+cover graph builder. `bench/preflight_transform.py` inspects the full graph
 (video, canvas, latents, and audio refs), and `bench/preflight_audio.py`
 audits standalone slices and rendered `.flac` / `.mp4` outputs.
 
@@ -62,7 +66,8 @@ audits standalone slices and rendered `.flac` / `.mp4` outputs.
   directly via native `read_file` alongside matched-seed side-by-side audits
   (`AGENTS.md`).
 - When touching cover builders or audio rules, run `bench/check_h3_cover.py`,
-  `bench/check_audio_rules.py`, and `bench/check_music_cover_routing.py`.
+  `bench/check_dual_channel_cover.py`, `bench/check_audio_rules.py`, and
+  `bench/check_music_cover_routing.py`.
 
 ## Updating or repairing this skill
 

@@ -497,6 +497,32 @@ def check_graphs_and_preflight() -> None:
         price_lines = pg.price(carriers[0], g)
         assert price_lines, f"{name} preflight price returned empty"
 
+    p_dc = cov.build_dual_channel_prompt(
+        n_pictures=2,
+        lyrics_shot1="Whoa, let the river bend.",
+        length=243,
+    )
+    assert "<Audio 1>" in p_dc and "<Audio 2>" not in p_dc and "<d>[English]" in p_dc
+    g_dc = cov.build_dual_channel_cover_graph(
+        ref_images=["a.jpg", "b.jpg"],
+        ref_audio="ref.mp3",
+        ref_audio_start_s=44.50,
+        ref_audio_dur_s=10.25,
+        source_audio="src.mp3",
+        source_start_s=22.750,
+        prompt=p_dc,
+        prefix="Video/test_cov_dc",
+        unfreeze_step=17,
+    )
+    assert g_dc["82_frz"]["class_type"] == "MiniMaxH3FreezeAudioChannel"
+    assert g_dc["84_spl"]["class_type"] == "SplitSigmas" and g_dc["84_spl"]["inputs"]["step"] == 17
+    assert g_dc["90_ufrz"]["class_type"] == "MiniMaxH3UnfreezeAudioChannel"
+    assert "43_trim2" not in g_dc
+    dc_carriers = [n for n in g_dc.values() if n["class_type"] == "MiniMaxH3PromptOnReferences"]
+    assert len(dc_carriers) == 1
+    dc_fails = [msg for lvl, msg in pg.grade(dc_carriers[0], g_dc, "dual_channel") if lvl == "FAIL"]
+    assert not dc_fails, f"dual_channel preflight FAILs: {dc_fails}"
+
 
 def main() -> int:
     for fn in (check_timing_and_budget, check_fun_minimal_prompts, check_graphs_and_preflight):

@@ -1,0 +1,22 @@
+subject_definitions:
+<Subject 1> is the lead vocalist in <Picture 1>, whose face, hair, and clothing are carried into the target video.
+<Subject 2> is the live performance stage in <Picture 2>, which provides the setting for the target video.
+<Audio 1> is the voice-timbre and live accompaniment reference for <Subject 1> (S1).
+
+summary:
+[reference generation + audio reference] The target video places <Subject 1> on <Subject 2> for a single continuous shot, singing in the voice timbre and live band style of <Audio 1>.
+
+retention_analysis:
+<Subject 1> (appears in [Shot 1]): fully_preserved - face, hair, and clothing from <Picture 1> are retained.
+<Subject 2> (appears in [Shot 1]): fully_preserved - the stage setting and lighting from <Picture 2> are retained.
+<Audio 1>: reference - only vocal timbre and live accompaniment style are referenced, the signal is not copied.
+
+detailed_description:
+The target video is in a cinematic live-action style.
+[Shot 1] A medium shot holds a static shot on <Subject 1> seated at the microphone on <Subject 2> as warm stage lights glow across the room. <Subject 1> (S1) sings in the vocal timbre and live accompaniment style referenced from <Audio 1>, <d>[English] Hold the lantern through the quiet rain tonight, oh let the silver river carry us home.</d>
+
+overall_soundscape:
+Live stage room ambience continues throughout the shot, with the vocal timbre and acoustic accompaniment referenced from <Audio 1> without copying the original signal.
+
+non_diegetic_music:
+N/A

@@ -488,6 +488,24 @@
       "report"
     ]
   },
+  "MiniMaxH3FreezeAudioChannel": {
+    "inputs": [
+      "latent",
+      "audio_vae",
+      "audio",
+      "start_seconds",
+      "frozen_channel",
+      "gain_db",
+      "mono_mix",
+      "level"
+    ],
+    "node_id": "MiniMaxH3FreezeAudioChannel",
+    "outputs": [
+      "latent",
+      "clip_audio",
+      "report"
+    ]
+  },
   "MiniMaxH3FreezeAudioWindow": {
     "inputs": [
       "latent",
@@ -1229,6 +1247,20 @@
       "report",
       "shot_table",
       "head_mask"
+    ]
+  },
+  "MiniMaxH3UnfreezeAudioChannel": {
+    "inputs": [
+      "samples",
+      "denoised",
+      "noise_seed",
+      "channel"
+    ],
+    "node_id": "MiniMaxH3UnfreezeAudioChannel",
+    "outputs": [
+      "latent",
+      "noise",
+      "report"
     ]
   },
   "MiniMaxH3VAEPrecision": {

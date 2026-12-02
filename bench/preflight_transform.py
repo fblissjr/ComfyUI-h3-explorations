@@ -354,6 +354,11 @@ def _describe_mode_and_unet(graph: dict[str, Any]) -> tuple[str, str]:
             am = ins.get("audio_mask")
             if isinstance(am, (int, float)):
                 tags.append(f"FreezeAudio(a_mask={am:g})")
+        elif cls == "MiniMaxH3FreezeAudioChannel":
+            has_freeze_audio = True
+            ch = ins.get("frozen_channel", "left")
+            gdb = ins.get("gain_db", -10.0)
+            tags.append(f"FreezeAudioChannel(ch={ch},gain={gdb:g}dB)")
         elif cls == "MiniMaxH3MaskedSource":
             has_masked_v2v = True
             tags.append(f"MaskedV2V({ins.get('replace', 'masked')})")

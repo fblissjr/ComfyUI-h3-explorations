@@ -682,7 +682,7 @@ def audit_graph_dict(raw: dict[str, Any], *, target_label: str = "<graph>") -> d
         if not isinstance(node, dict):
             continue
         cls = node.get("class_type")
-        if cls in ("MiniMaxH3FreezeAudio", "MiniMaxH3FreezeAudioWindow", "MiniMaxH3AudioFreezeSong"):
+        if cls in ("MiniMaxH3FreezeAudio", "MiniMaxH3FreezeAudioWindow", "MiniMaxH3AudioFreezeSong", "MiniMaxH3FreezeAudioChannel"):
             ins = node.get("inputs") or {}
             trace = _trace_audio_chain(raw, ins.get("audio"))
             st_s = float(ins.get("start_seconds", 0.0) or 0.0) + float(trace["start_s"])

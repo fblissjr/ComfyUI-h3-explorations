@@ -35,6 +35,7 @@ from .control_vector_nodes import (
     MiniMaxH3WordVector,
 )
 from .core_sparse_capture import MiniMaxH3CoreSparseCapture
+from .dual_channel_cover import MiniMaxH3FreezeAudioChannel, MiniMaxH3UnfreezeAudioChannel
 from .edit_guidance import MiniMaxH3EditGuider, MiniMaxH3PromptEdit
 from .exact_blocks import MiniMaxH3ExactBlocks
 from .guide_latent import MiniMaxH3GuideLatent
@@ -180,6 +181,8 @@ class H3ExplorationsExtension(ComfyExtension):
             MiniMaxH3AudioRefRouter,  # Single-pass 1x Q_aud block-depth melody/timbre router
             MiniMaxH3AudioFreezeSong,  # Timeline-driven chained song-loop AV driver
             MiniMaxH3AudioRefineMask,  # Reopen audio latents for pass-2 refinement
+            MiniMaxH3FreezeAudioChannel,  # Single-channel 40 Hz audio freeze (L or R) for Stage-1 covers
+            MiniMaxH3UnfreezeAudioChannel,  # Splice Stage-1 open-channel x0 & selective NOISE for Stage 2
             # MiniMaxH3FrozenVideoCache retired 2026-12-01 to archive/frozen_video_cache.py.
 
             # --- Masked Video-to-Video & Perception (`SAM 3.1`, `Sapiens2`, `SAM 3D Body`) ---

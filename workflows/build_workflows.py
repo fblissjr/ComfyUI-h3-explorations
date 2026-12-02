@@ -88,6 +88,8 @@ _OUR_NODES = {
     "MiniMaxH3SpatialDirector", "MiniMaxH3DirectorHUD",
     "MiniMaxH3AutoEditPrompt", "MiniMaxH3PromptExpander",
     "MiniMaxH3QueryRouter",
+    "MiniMaxH3FreezeAudioChannel", "MiniMaxH3UnfreezeAudioChannel",
+    "MiniMaxH3DecodeAudio",
 }
 
 # Model names, sampler settings, canvas geometry and the SolAttn knobs all
@@ -136,6 +138,7 @@ from h3_config import (  # noqa: E402
     RELEASE_REFERENCES_NODE, RELEASE_REFERENCES_DEFAULTS,
     WORD_VECTOR_NODE, WORD_VECTOR_DEFAULTS, LOAD_CONTROL_VECTOR_NODE,
     EDIT_GUIDANCE_STREAMS, EDIT_GUIDANCE_DEFAULTS,
+    DUAL_CHANNEL_COVER_DEFAULTS,
     refine_scheduler_ids,
 )
 
@@ -315,6 +318,7 @@ SPATIAL_PORTAL_T2V_PROMPT = _bank_prompt("t2va_spatial_reality_portal")
 SPATIAL_PORTAL_REF2V_PROMPT = _bank_prompt("ref2va_spatial_reality_portal")
 SPATIAL_PORTAL_I2V_PROMPT = _bank_prompt("i2va_spatial_reality_portal")
 WORLD_TARGETS_REF2V_PROMPT = _bank_prompt("ref2va_genie_world_targets")
+DUAL_CHANNEL_COVER_REF2V_PROMPT = _bank_prompt("ref2va_dual_channel_cover")
 
 _BINAURAL_SHARED_DIALOGUE_TURNS = (
     "The woman, with a low measured voice (S1), says clearly: <d>[English] You said tomorrow.</d> "
@@ -1802,6 +1806,7 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
               # its audio reopened, then a partial-denoise pass on the model
               # from BEFORE the LoRA, on its own copy of the base chain.
               audio_refine: bool = False,
+              dual_channel_cover: bool | dict = False,
               # Core's BlockSparseAttention at these API inputs, in Sol's slot
               # (node 21). For a checkpoint trained with VSA whose upstream
               # recipe is core's node. No shipped graph sets it since the
@@ -3113,6 +3118,65 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
                               "sigmas": ["84", 0], "latent_image": ["83", 0]}}
         g["11"]["inputs"]["samples"] = ["87", 0]
         g["12"]["inputs"]["samples"] = ["87", 0]
+
+    if dual_channel_cover:
+        # 1-pass dual-channel audio unfreeze (`dual_channel_cover.py`): Stage 1
+        # freezes one audio channel on the guide track up to `unfreeze_step`
+        # while synthesizing video and the open channel against <Picture 1..N>,
+        # <Audio 1>, and <d> lyrics; Stage 2 splices Stage-1 open-channel x0
+        # + selective noise onto the previously frozen channel and finishes in
+        # full stereo. Free integer node ids 76-79, 88-89.
+        if single_frame or split_at or stamp or freeze_audio or freeze_windows or freeze_song or audio_refine:
+            raise SystemExit(
+                "dual_channel_cover composes with none of single_frame, split_at, stamp, "
+                "freeze_audio, freeze_windows, freeze_song, audio_refine"
+            )
+        dc_cfg = dict(DUAL_CHANNEL_COVER_DEFAULTS)
+        if isinstance(dual_channel_cover, dict):
+            dc_cfg.update(dual_channel_cover)
+        unfreeze_step = int(dc_cfg["unfreeze_step"])
+        g["76"] = {"class_type": "LoadAudio", "inputs": {"audio": str(dc_cfg.get("audio", PLACEHOLDER_AUDIO))}}
+        g["77"] = {
+            "class_type": "MiniMaxH3FreezeAudioChannel",
+            "inputs": {
+                "latent": ["26", 1],
+                "audio_vae": ["4", 0],
+                "audio": ["76", 0],
+                "start_seconds": float(dc_cfg.get("start_seconds", 0.0)),
+                "frozen_channel": str(dc_cfg.get("frozen_channel", "left")),
+                "gain_db": float(dc_cfg.get("gain_db", -10.0)),
+                "mono_mix": bool(dc_cfg.get("mono_mix", True)),
+                "level": str(dc_cfg.get("level", "clip_guard")),
+            },
+        }
+        g["78"] = {"class_type": "SplitSigmas", "inputs": {"sigmas": ["8", 0], "step": unfreeze_step}}
+        g["10"]["inputs"]["sigmas"] = ["78", 0]
+        g["10"]["inputs"]["latent_image"] = ["77", 0]
+        g["79"] = {
+            "class_type": "MiniMaxH3UnfreezeAudioChannel",
+            "inputs": {
+                "samples": ["10", 0],
+                "denoised": ["10", 1],
+                "noise_seed": int(dc_cfg.get("unfreeze_seed", seed + 1009)),
+                "channel": "from_mask",
+            },
+        }
+        g["88"] = {"class_type": "BasicGuider", "inputs": {"model": g["9"]["inputs"]["model"], "conditioning": ["26", 0]}}
+        g["89"] = {
+            "class_type": "SamplerCustomAdvanced",
+            "inputs": {
+                "noise": ["79", 1],
+                "guider": ["88", 0],
+                "sampler": ["7", 0],
+                "sigmas": ["78", 1],
+                "latent_image": ["79", 0],
+            },
+        }
+        g["11"]["inputs"]["samples"] = ["89", 0]
+        g["12"] = {
+            "class_type": "MiniMaxH3DecodeAudio",
+            "inputs": {"audio_vae": ["4", 0], "samples": ["89", 0], "level": "clip_guard"},
+        }
 
     def _save_av(src, tag, ids):
         split, vid, aud = ids
@@ -7387,6 +7451,16 @@ def main():
               ),
               out_prefix="Video/h3_i2v_spatial_portal_pika"),
          "first frame + interactive 2D+time Reality Portal (`MiniMaxH3SpatialDirector` wired to `MiniMaxH3Resolution` `same as the picture`) -> `[F, H, W]` velocity mask on `MiniMaxH3EditGuider(first_step=0, streams='independent', scale=2.0, audio_scale=1.0)` + dual HUD/clean `VHS_VideoCombine` export on Pika H3 Flex 6-step LCM (SVD995 branch)"),
+        ("h3_ref2v_dual_channel_cover.json", "r2v-dual-channel-cover", "r2v",
+         DUAL_CHANNEL_COVER_REF2V_PROMPT,
+         dict(ref_image_count=2, ref_audio=True,
+              width=DUAL_CHANNEL_COVER_DEFAULTS["width"],
+              height=DUAL_CHANNEL_COVER_DEFAULTS["height"],
+              length=DUAL_CHANNEL_COVER_DEFAULTS["length"],
+              steps=DUAL_CHANNEL_COVER_DEFAULTS["steps"],
+              dual_channel_cover=True,
+              out_prefix="Video/h3_ref2v_dual_channel_cover"),
+         "2 reference stills + <Audio 1> voice/accompaniment ref + frozen single-channel guide audio -> 1-pass dual-channel audio unfreeze cover on Pure Base-28 (`MiniMaxH3FreezeAudioChannel` -> `SplitSigmas(step=20)` -> `MiniMaxH3UnfreezeAudioChannel` -> `MiniMaxH3DecodeAudio`)"),
         # Plain H3 prompting at one frame on Pika (owner, 2026-11-10): a Pika
         # still is prompted as the video is, with no guide node and no
         # third-party LoRA. The one frame is the conditioning node's own
