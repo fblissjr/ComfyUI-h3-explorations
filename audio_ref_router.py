@@ -52,9 +52,20 @@ except ImportError:
 logger = logging.getLogger("ComfyUI-h3-explorations.audio_ref_router")
 
 AUDIO_REF_ROUTER_WRAPPER_KEY = "minimax_h3_audio_ref_router"
-MELODY_SOURCES: tuple[str, ...] = ("cond_audio", "ref_audio_2")
+MELODY_SOURCES: tuple[str, ...] = ("cond_audio", "ref_audio_2", "ref_audio_1")
+
 _GAIN_IDENTITY_EPS = 1e-6
 _ZERO_GAIN_BIAS = -1e4
+
+
+def _melody_ref_index(melody_source: str) -> int:
+    """Which audio-carrying reference is the melody scaffold; the other of the first two is the timbre.
+
+    "ref_audio_2" (melody in <Audio 2>, timbre in <Audio 1>) is the recipe in
+    docs/cross_modal_reinterpretation.md. "ref_audio_1" swaps the slots, so a matched-seed
+    pair can ask whether what the model copies follows the slot or the content.
+    """
+    return 0 if melody_source == "ref_audio_1" else 1
 
 
 def _is_av_minimax_h3(dm: Any) -> bool:
@@ -97,7 +108,7 @@ def _has_melody_segment(payload: Mapping[str, Any], melody_source: str) -> bool:
         if _keyframe_audio_count(payload.get("keyframes"), layout) > 0:
             return True
         return False
-    # melody_source == "ref_audio_2"
+    # melody_source is "ref_audio_2" or "ref_audio_1": both need a melody and a timbre reference
     n_ref_aud = 0
     for r in payload.get("refs") or ():
         if isinstance(r, Mapping) and (
@@ -126,6 +137,7 @@ def _drop_melody_from_layout(
 
     dropped = 0
     ref_aud_idx = 0
+    mel_idx = _melody_ref_index(melody_source)
     drop_indices: set[int] = set()
     for seg_i, (a, b, kind) in enumerate(orig_layout.segments):
         n = int(b) - int(a)
@@ -133,7 +145,7 @@ def _drop_melody_from_layout(
             drop_indices.add(seg_i)
             dropped += n
         elif kind == "ref_audio":
-            if melody_source == "ref_audio_2" and ref_aud_idx == 1:
+            if melody_source != "cond_audio" and ref_aud_idx == mel_idx:
                 drop_indices.add(seg_i)
                 dropped += n
             ref_aud_idx += 1
@@ -213,7 +225,8 @@ def _strip_melody_payload_entries(
         new_payload["cond_audio_latents"] = orig_aud_lats[n_kf_aud:] if n_kf_aud > 0 else orig_aud_lats
         return new_payload
 
-    # melody_source == "ref_audio_2": drop only 2nd audio-carrying ref (index 1)
+    # melody_source "ref_audio_2" / "ref_audio_1": drop only that audio-carrying ref
+    mel_idx = _melody_ref_index(melody_source)
     kept_refs: list[dict[str, Any]] = []
     ref_aud_idx = 0
     dropped_ref = False
@@ -225,7 +238,7 @@ def _strip_melody_payload_entries(
             kind in ("audio", "video_audio") and int(blk.get("ref_audio_t", 0) or 0) > 0
         )
         if has_ref_aud:
-            if ref_aud_idx == 1:
+            if ref_aud_idx == mel_idx:
                 dropped_ref = True
                 if kind == "video_audio" and blk.get("latent") is not None:
                     vid_only = {
@@ -244,7 +257,7 @@ def _strip_melody_payload_entries(
     else:
         new_payload.pop("refs", None)
 
-    drop_lat_idx = n_kf_aud + 1
+    drop_lat_idx = n_kf_aud + mel_idx
     if dropped_ref and 0 <= drop_lat_idx < len(orig_aud_lats):
         new_payload["cond_audio_latents"] = [
             lat for i, lat in enumerate(orig_aud_lats) if i != drop_lat_idx
@@ -268,7 +281,7 @@ def _soften_melody_latents(
     if melody_source == "cond_audio":
         target_indices = set(range(min(n_kf_aud, len(orig_aud_lats))))
     else:
-        idx = n_kf_aud + 1
+        idx = n_kf_aud + _melody_ref_index(melody_source)
         target_indices = {idx} if 0 <= idx < len(orig_aud_lats) else set()
 
     if not target_indices:
@@ -416,9 +429,13 @@ class H3AudioRefRouterRuntime:
         ref_aud_spans = [(a, b) for a, b, kind in segs if kind == "ref_audio" and b > a]
         if self.melody_source == "cond_audio":
             mel_spans = tuple((a, b) for a, b, kind in segs if kind == "cond_audio" and b > a)
+            tim_spans = (ref_aud_spans[0],) if len(ref_aud_spans) >= 1 else ()
+        elif self.melody_source == "ref_audio_1":
+            mel_spans = (ref_aud_spans[0],) if len(ref_aud_spans) >= 2 else ()
+            tim_spans = (ref_aud_spans[1],) if len(ref_aud_spans) >= 2 else ()
         else:
             mel_spans = (ref_aud_spans[1],) if len(ref_aud_spans) >= 2 else ()
-        tim_spans = (ref_aud_spans[0],) if len(ref_aud_spans) >= 1 else ()
+            tim_spans = (ref_aud_spans[0],) if len(ref_aud_spans) >= 1 else ()
 
         bias = _build_q_aud_bias(
             seq_len,
@@ -855,7 +872,8 @@ class MiniMaxH3AudioRefRouter(io.ComfyNode):
                     tooltip=(
                         "Which audio conditioning segment supplies the Song X melody scaffold: "
                         "'cond_audio' (timeline-aligned audio from MiniMaxH3GuideLatent) or "
-                        "'ref_audio_2' (<Audio 2>, second ref_audio segment)."
+                        "'ref_audio_2' (<Audio 2>, second ref_audio segment). 'ref_audio_1' swaps "
+                        "the slots: <Audio 1> is the melody and <Audio 2> the timbre."
                     ),
                 ),
                 io.Int.Input(

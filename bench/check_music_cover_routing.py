@@ -9,6 +9,8 @@ Verifies:
    - Blocks `>= split_block`: `melody_gain_late=0.0` eliminates `cond_audio` value contribution (`< 1e-6`),
      while `timbre_gain_late=2.0` matches exact analytical biased SDPA (`< 1e-5`) and leaves `video` / `text` / `ref_audio` rows bit-identical to `out_main`.
 4. `melody_source="ref_audio_2"` routes 2nd `ref_audio` (`<Audio 2>`) separately from `ref_audio[0]` (`<Audio 1>`).
+4b. `melody_source="ref_audio_1"` is the mirror: `<Audio 1>` is the melody (masked late, dropped and softened),
+    `<Audio 2>` the timbre (boosted late, kept bit-identical).
 5. Independent `melody_clean_level` softens ONLY `cond_audio` (or `ref_audio[1]`) while keeping `<Audio 1>` (`ref_audio[0]`) bit-identical and clamped at `max(clean_level, audio_stream_time)`.
 6. Selective `melody_end_percent` drops ONLY `cond_audio` (or `ref_audio[1]`) from `PackedLayout` + `cond_audio_latents` while preserving `<Audio 1>` and exact 3D RoPE `position_ids`.
 7. `attention.py::resolve_lse_balance_plan` + `lse_subset_balance_bhnd` support `ref_audio_indices_a/b` and `cond_audio_indices_a/b` on `query_kinds=("audio",)`.
@@ -248,6 +250,78 @@ def test_ref_audio_2_routing_and_nhd_seam() -> None:
     assert float((out_nhd[:, 22:, :, :] - out_ref_copy[:, 22:, :, :]).abs().max()) == 0.0
 
 
+def test_ref_audio_1_swapped_slots() -> None:
+    """The swapped-slot source is the mirror of ref_audio_2: same seam, same drop, other index."""
+    torch.manual_seed(43)
+    segs = [
+        (0, 4, "text"),
+        (4, 10, "ref_audio"),   # <Audio 1> Song X (melody when swapped)
+        (10, 16, "ref_audio"),  # <Audio 2> Target B (timbre when swapped)
+        (16, 22, "audio"),
+        (22, 28, "video"),
+    ]
+    layout = _FakeLayout(segs)
+    B, H, S, D = 1, 4, layout.seq_len, 16
+    q_nhd = torch.randn(B, S, H, D)
+    k_nhd = torch.randn(B, S, H, D)
+    v_nhd = torch.randn(B, S, H, D)
+    v_nhd[:, 4:10, :, :] = 50.0  # <Audio 1>, the melody here
+    rt = arr.H3AudioRefRouterRuntime(
+        melody_source="ref_audio_1",
+        split_block=20,
+        melody_gain_early=1.0,
+        melody_gain_late=0.0,
+        timbre_gain_early=1.0,
+        timbre_gain_late=2.0,
+    )
+    opts = {"minimax_h3_layout": layout, "block_index": 25, "_h3_audio_ref_router_rt": rt}
+    assert arr.h3_audio_ref_router_seam_pre(q_nhd, k_nhd, v_nhd, opts, seq_axis=1)
+    out_nhd = F.scaled_dot_product_attention(
+        q_nhd.transpose(1, 2), k_nhd.transpose(1, 2), v_nhd.transpose(1, 2)
+    ).transpose(1, 2).contiguous()
+    out_ref_copy = out_nhd.clone()
+    arr.h3_audio_ref_router_seam_post(out_nhd, opts, nhd=True)
+    bias = torch.zeros(1, 1, 1, S)
+    bias[:, :, :, 4:10] = -1e4
+    bias[:, :, :, 10:16] = math.log(2.0)
+    exp_aud = F.scaled_dot_product_attention(
+        q_nhd[:, 16:22, :, :].transpose(1, 2),
+        k_nhd.transpose(1, 2),
+        v_nhd.transpose(1, 2),
+        attn_mask=bias,
+    ).transpose(1, 2)
+    assert float((out_nhd[:, 16:22, :, :] - exp_aud).abs().max()) < 1e-5
+    assert float((out_nhd[:, :16, :, :] - out_ref_copy[:, :16, :, :]).abs().max()) == 0.0
+    assert float((out_nhd[:, 22:, :, :] - out_ref_copy[:, 22:, :, :]).abs().max()) == 0.0
+
+    mel_lat = torch.full((1, 32, 2, 4), 3.0)
+    tim_lat = torch.full((1, 32, 2, 4), -2.0)
+    lay = _FakeLayout([(0, 4, "text"), (4, 12, "ref_audio"), (12, 20, "ref_audio"), (20, 28, "audio"), (28, 36, "video")])
+    payload = {
+        "seed": 5678,
+        "layout": lay,
+        "refs": [
+            {"kind": "audio", "ref_audio_t": 4, "audio_latent": mel_lat},
+            {"kind": "audio", "ref_audio_t": 4, "audio_latent": tim_lat},
+        ],
+        "cond_audio_latents": [mel_lat, tim_lat],
+    }
+    soft = arr._soften_melody_latents(payload, lay, melody_source="ref_audio_1", eff_clean=0.70)
+    assert not torch.equal(soft["cond_audio_latents"][0], mel_lat), "<Audio 1> (melody) must be softened"
+    assert torch.equal(soft["cond_audio_latents"][1], tim_lat), "<Audio 2> (timbre) must stay bit-identical"
+    rel, dropped = arr._drop_melody_from_layout(lay, melody_source="ref_audio_1")
+    assert dropped == 8
+    assert [k for _a, _b, k in rel.segments] == ["text", "ref_audio", "audio", "video"]
+    # the kept reference is <Audio 2>, at its own RoPE positions
+    assert torch.equal(rel.position_ids[4:12], lay.position_ids[12:20])
+    assert torch.equal(rel.position_ids[12:20], lay.position_ids[20:28])
+    stripped = arr._strip_melody_payload_entries(payload, lay, melody_source="ref_audio_1")
+    assert len(stripped["cond_audio_latents"]) == 1
+    assert torch.equal(stripped["cond_audio_latents"][0], tim_lat)
+    assert len(stripped["refs"]) == 1 and torch.equal(stripped["refs"][0]["audio_latent"], tim_lat)
+    assert arr._has_melody_segment(payload, "ref_audio_1")
+
+
 def test_independent_softening_and_selective_drop() -> None:
     torch.manual_seed(41)
     segs = [
@@ -434,6 +508,7 @@ def main() -> int:
         test_identity_and_kv_immutability,
         test_cond_audio_firewall_and_timbre_boost,
         test_ref_audio_2_routing_and_nhd_seam,
+        test_ref_audio_1_swapped_slots,
         test_independent_softening_and_selective_drop,
         test_lse_balance_audio_ref_spans,
         test_wrapper_end_to_end_step_gating,
