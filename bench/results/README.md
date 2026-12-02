@@ -16,6 +16,7 @@ replaces `docs/ops/evidence.md`, which says what the records established.
 
 | date | lane | record | verdict |
 |---|---|---|---|
+| 2026-12-02 | cover | [Pass-1 flash cause and `<Audio>` slot swap (`2026-12-02`)](2026-12-02_pass1_flash_cause_and_audio_slot_swap.md) | the Pass-1 flash on every 17th frame comes with MiniMaxH3AudioAttentionGain and is the same with Sol's dense blocks "49", "0,1,49" or Sol off; in the sampled latent the clip-start steps lose the signature the video VAE decodes them by, and erasing that signature from a clean latent makes it flash. Swapping which <Audio> slot is the melody removed arm3's sample-for-sample copy of the timbre reference and raised its envelope lock to the melody, on one seed; on w01 there was no copy to remove. Nobody has listened to the swaps yet. |
 | 2026-12-01 | universal | [Universal Transformation Engine Benchmarks: *Plato's Key* Subspace Transport, `204`-Anchor `arccos` Monitors, `DiffKNN`, and `Qwen3-VL-32B` Vision-Tower Talismans (`2026-12-01`)](2026-12-01_universal_transformation_platos_key_and_vision_talismans.md) | verified |
 | 2026-12-01 | sweep3 | [Sweep 3: Full-Softmax `Q_txt` ("Text Scratchpad") Atlas, Zero-ASR Aligner `B31 H17` & Causal Verification (`2026-12-01`)](2026-12-01_sweep3_qtxt_text_scratchpad.md) |  |
 | 2026-12-01 | sweep2 | [Sweep 2: Full-Softmax Temporal Memory Atlas & Causal A/B Verification (`Q_vid(t) → K_vid(t')`, `2026-12-01`)](2026-12-01_sweep2_temporal_memory_atlas.md) |  |

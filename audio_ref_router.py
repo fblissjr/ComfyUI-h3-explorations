@@ -764,12 +764,13 @@ def _make_audio_ref_router_wrapper(
                     logged_notes.add("melody_dropped")
                     logger.info(
                         "[h3] MiniMaxH3AudioRefRouter melody_end_percent=%.2f (%s): released %d melody rows "
-                        "(seq_len %s -> %s, <Audio 1> & 3D RoPE preserved)",
+                        "(seq_len %s -> %s, %s & 3D RoPE preserved)",
                         melody_end_percent,
                         melody_source,
                         dropped_rows,
                         getattr(orig_layout, "seq_len", None),
                         getattr(released_layout, "seq_len", None),
+                        "<Audio 2>" if melody_source == "ref_audio_1" else "<Audio 1>",
                     )
             elif soften_melody:
                 aud_t = _steer_nodes._audio_stream_time(
