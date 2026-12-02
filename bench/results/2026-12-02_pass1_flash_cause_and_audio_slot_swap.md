@@ -1,7 +1,7 @@
 ---
 date: 2026-12-02
 lane: cover
-verdict: the Pass-1 flash on every 17th frame comes with MiniMaxH3AudioAttentionGain and is the same with Sol's dense blocks "49", "0,1,49" or Sol off; in the sampled latent the clip-start steps lose the signature the video VAE decodes them by, and erasing that signature from a clean latent makes it flash. Swapping which <Audio> slot is the melody removed arm3's sample-for-sample copy of the timbre reference and raised its envelope lock to the melody, on one seed; on w01 there was no copy to remove. Nobody has listened to the swaps yet.
+verdict: the Pass-1 flash on every 17th frame comes with MiniMaxH3AudioAttentionGain and is the same with Sol's dense blocks "49", "0,1,49" or Sol off; in the sampled latent the clip-start steps lose the signature the video VAE decodes them by, and erasing that signature from a clean latent makes it flash. The <Audio> slot swap is not an improvement by the owner's ear: on arm3 it removed the measured copy but sounds tin-can and like neither Kurt nor Espresso, and on w01 it cannot be told from the baseline; arm3 itself is a broken baseline. The copy and envelope figures did not track what the owner hears.
 ---
 
 # Pass-1 flash cause and `<Audio>` slot swap (`2026-12-02`)
@@ -76,8 +76,17 @@ No arm copies the Espresso slice (no half-second chunk anywhere at `r >= 0.5`). 
 - Removing the copy is not the same as keeping Kurt's voice. Whether `a3_swap` still sounds like the `<Audio 2>` reference, and whether it sings words or simlish, needs the owner's ear (`cover_a3_swap_muxed.mp4`).
 - It does not separate what the copy follows: the slot's position in the packed prefix, its `<Audio 1>` label, or its persistence past the release.
 
+## Owner's listen (`2026-12-02`)
+
+- Everything under `cover_showdown_20261201/` is broken, so `arm3` was a bad control for `a3_swap`.
+- `a3_swap`: tin-can and compressed, and sounds like neither Kurt nor Espresso.
+- `a_eq_swap`: no compression sound and quiet; better than `a3_swap`, but off key, not quite Kurt and not quite the song. It cannot be told from `a_eq_base`.
+- The closest Espresso cover so far, on key, with no tin-can sound and still a cover, is `$H3_OUTPUT_DIR/Video/cover_proofs_20261201/kurt_espresso_raw_243f/cover_muxed.mp4`. Nothing rendered since it comes close.
+
+So the slot swap changes no recipe. Section 2's copy and envelope figures moved where the ear heard either nothing or something worse: they are measuring tapes for a copy, not a grade of a cover.
+
 ## Next
 
-1. Listen to `cover_a3_swap_muxed.mp4` against `arm3`'s `cover_muxed.mp4`, and to `cover_a_eq_swap_muxed.mp4` against `cover_a_eq_base_muxed.mp4`.
-2. Run a second seed of the `arm3` pair before moving the recipe.
+1. ~~Listen to the swaps~~ (done, above). ~~Second seed of the `arm3` pair~~ (dropped: the base is broken and the swap is not a gain).
+2. Compare later work against `kurt_espresso_raw_243f`, not against `w01` or the showdown arms.
 3. Keep `MiniMaxH3AudioAttentionGain` off Pass 1, which [`docs/cross_modal_reinterpretation.md`](../../docs/cross_modal_reinterpretation.md) §4.3 already says; `MiniMaxH3ArticulationRouter` (`ARTIC_9`) is still the open alternative there.
