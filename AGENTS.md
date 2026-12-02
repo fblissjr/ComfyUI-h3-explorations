@@ -19,7 +19,7 @@ This file keeps only rules that have prevented a real mistake, and points at the
 
 - **Know what every input is before you queue it.** Look at every reference still and video and listen to every audio slice; never wire a `<Picture N>`, `<Audio N>`, `<Video N>`, frozen latent or per-window prompt by its filename. Prompt text must not contradict what the references show or sound like ([`docs/cross_modal_reinterpretation.md`](docs/cross_modal_reinterpretation.md)).
 - **Audio and video steer each other in H3.** Frozen audio steers the video, and the video's cadence steers the audio. Never freeze video whose tempo or lyrics do not match the target audio, and keep audio and video aligned in any training data.
-- **The owner's ear and eye judge a render.** Compare renders side by side at the matched seed, by file name and frame number, with no invented scores ([`docs/ops/eval_comparison.md`](docs/ops/eval_comparison.md)). One seed per change: if it does not work on one seed, it does not work. Do not use Whisper. (Both the owner's, 2026-12-02.)
+- **The owner's ear and eye judge a render.** Compare renders side by side at the matched seed, by file name and frame number, with no invented scores ([`docs/ops/eval_comparison.md`](docs/ops/eval_comparison.md)).
 - **Debug a failed render from the whole prompt as queued** (`bench/what_h3_got.py`), never from a paraphrase.
 - **No media in `data/`**: videos, stills, strips and grids go under `$H3_OUTPUT_DIR`. **Nothing local goes to a hosted API without asking first** and naming what leaves the machine.
 
