@@ -6,8 +6,8 @@ __pycache__/
 internal/
 app/
 /director/studio.sh
-# data/ is untracked (the owner backs it up daily), each project's data/<video>/AGENTS.md included; only the lane's
-# rules for any video, data/AGENTS.md, is tracked, so builders' worktrees have it (2026-10-17).
+# data/ is untracked (the owner backs it up daily), each project's data/<video>/AGENTS.md included; only
+# data/AGENTS.md, the folder's guide, is tracked.
 /data/*
 data/spatial_director_app/
 !/data/AGENTS.md

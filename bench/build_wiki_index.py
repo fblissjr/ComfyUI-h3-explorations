@@ -55,7 +55,7 @@ ACTIVE_ROUTERS = (
     "docs/ops/evidence.md",
     "docs/ops/roadmap.md",
     "docs/prompting/prompting.md",
-    "docs/masked_v2v/AGENTS.md",
+    "docs/masked_v2v/lane_rules.md",
     "docs/masked_v2v/PROTOCOL.md",
     "docs/masked_v2v/reference_and_prompt_rules.md",
     "docs/masked_v2v/chain_trace_and_remakes.md",
@@ -75,7 +75,7 @@ def docs_on_disk() -> list[str]:
     found = []
     for p in sorted(WIKI.rglob("*.md")):
         rel = p.relative_to(REPO).as_posix()
-        if p.name == "CLAUDE.md" or rel in ("docs/AGENTS.md", "docs/README.md"):
+        if p.name in ("CLAUDE.md", "AGENTS.md") or rel == "docs/README.md":  # folder guides load by folder, not by link
             continue
         if rel.startswith("docs/archive/") and rel != "docs/archive/README.md":
             continue  # frozen historical docs; archive/README.md routes to them

@@ -75,7 +75,7 @@ defends, then curated by hand:
   clicks in a day. Those answers became the tracker's seeds for the rest of the project, and the question was never
   asked again at that scale.
 - **The other answers settled at tens a day once the checks were in.** The 2026-10-21 rise is the day the owner set
-  the rules for passes, prep and judging (`docs/masked_v2v/AGENTS.md`, "The owner's rules for passes, prep and
+  the rules for passes, prep and judging (`docs/masked_v2v/lane_rules.md`, "The owner's rules for passes, prep and
   judging").
 - **What the tables cannot show:** answers per render. The capture and job folders mix previews, jobs and captures, so
   there is no clean count of renders a day to divide by.

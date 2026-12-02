@@ -406,7 +406,7 @@ RENDER_REGIONS = (RENDER_WHOLE, RENDER_ZOOM_REPLACED)
 #: beside the shot; the owner's verdicts of 2026-10-22). `face covered`: the subject's region is held open on them,
 #: the shot's first frame's mask over the frames before and its last frame's over the frames after (`pad_context`),
 #: grown by the margin as on every frame, so the original's face is not in the frozen context. Reasoned from the beard
-#: rule (`docs/masked_v2v/AGENTS.md` §2: 3-4 frames of unmasked beard in a window pull the beard onto the new face)
+#: rule (`docs/masked_v2v/lane_rules.md` §2: 3-4 frames of unmasked beard in a window pull the beard onto the new face)
 #: and from the held tail above (a region held open on frames past the shot is the node's measured choice there);
 #: not yet rendered when written. The keep-outs (`keep`, `others`) stay empty on those frames in both forms: `keep`
 #: holds the source's own pixels inside the region and would show the face there, and an `others` held from the edge

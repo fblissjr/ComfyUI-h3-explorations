@@ -3759,7 +3759,7 @@ def context_of(p: dict, subject: str) -> dict:
     scenario), from the plan's `subjects.<s>.context` with `context_by`: `as filmed` (the default, and the key left out) or
     `face covered` (`masked_job_graph.CONTEXT_SHOWS`; the node's `video_mask.CONTEXT_SHOWS` has the rule). The real frames a
     short load is padded with show the original subject unmasked under the first, and the subject's region held open under
-    the second, for a subject whose original feature must not be in the window (the beard rule, docs/masked_v2v/AGENTS.md
+    the second, for a subject whose original feature must not be in the window (the beard rule, docs/masked_v2v/lane_rules.md
     §2). Returns {"value", "said_by", "why"}; refused: a value that is neither, or one with no `context_by`."""
     import masked_job_graph
     if "context" not in p:
@@ -3777,7 +3777,7 @@ def context_of(p: dict, subject: str) -> dict:
 def source_facial_hair_of(p: dict, subject: str, held: list[str]) -> dict:
     """THE SOURCE'S FACIAL HAIR (2026-10-23), from the plan's `subjects.<s>.source_facial_hair` with `source_facial_hair_by`: the
     source actor shows facial hair the replacement does not have, so the capture's head tube gives back the piece of the part joined
-    to the face that it cuts at the jaw (`head_tube_parts.face_piece_kept_whole`; the beard rule, docs/masked_v2v/AGENTS.md §2: on
+    to the face that it cuts at the jaw (`head_tube_parts.face_piece_kept_whole`; the beard rule, docs/masked_v2v/lane_rules.md §2: on
     third_fp_5011b the tube cut 986-1607 px a frame of the goatee the preview's part held). `held` is the load's parts. Returns the
     subject's job keys (`facial_hair: keep`, `facial_hair_by`) or {}; refused: a value that is not true or false, a value with no
     `_by` or a `_by` with no value, and `true` on a load whose parts are not face_and_neck without hair (built and measured on a

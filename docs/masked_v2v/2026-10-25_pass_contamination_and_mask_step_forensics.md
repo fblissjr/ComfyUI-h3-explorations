@@ -3,7 +3,7 @@
 This record documents the root-cause analysis, file creation (`%w`) vs. modification (`%y`) audit, perception/depth model status, environment/folder rules, and step-by-step mask diagnostic tooling ([`bench/inspect_mask_steps.py`](../../bench/inspect_mask_steps.py)) built on `2026-10-25` to explain why multi-subject (`4647–4725`, `1306–1418`, `4479–4509`) and occluded single-subject (`4912–4946`, `2050–2292`) loads failed or needed special handling while unoccluded single-subject loads (`5114–5129`, `1039–1060`, `1061–1092`, `2623–2711`, `3967–4052`) succeeded cleanly. It also specifies **what every tool and rule built today does, what it does NOT do, and how and when to use each across any scene or project**.
 
 Related rules and procedures:
-- [`docs/masked_v2v/AGENTS.md`](AGENTS.md)
+- [`docs/masked_v2v/lane_rules.md`](lane_rules.md)
 - [`docs/masked_v2v/PROTOCOL.md`](PROTOCOL.md)
 - [`docs/masked_v2v/verifying_raw_frames_and_keeps.md`](verifying_raw_frames_and_keeps.md)
 - [`docs/masked_v2v/frames_rules.md`](frames_rules.md)
@@ -17,7 +17,7 @@ Measured on 2026-10-26 by a Gemini reader (`gemf`) and reproduced by the Claude 
 frame readings and marks; the builds the Gemini lead landed. Each item names the file or command that holds its
 figures. Where this section and the sections below disagree, this section is the later measurement, and the older
 line is marked `[2026-10-26: ...]` where it stands. The matching updates to
-[`docs/masked_v2v/AGENTS.md`](AGENTS.md) §1 and [`docs/decisions.md`](../decisions.md) (`2026-10-26`)
+[`docs/masked_v2v/lane_rules.md`](lane_rules.md) §1 and [`docs/decisions.md`](../decisions.md) (`2026-10-26`)
 landed in `b375d53e`, `7c195e68`, `68e8086d`, and `f6028d64`.
 
 ### 0.1 Disproved: pass 1 (`third_fp_4647e`) did not alter the second subject in the cut

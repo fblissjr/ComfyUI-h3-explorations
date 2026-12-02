@@ -6,7 +6,7 @@ last updated: 2026-11-10 (added "The pipeline, end to end", read off the code, w
 
 | Topic | Canonical Document |
 |---|---|
-| **Operative lane rules & index (`§1`–`§11`)** | [`../masked_v2v/AGENTS.md`](masked_v2v/AGENTS.md) |
+| **Operative lane rules & index (`§1`–`§11`)** | [`../masked_v2v/lane_rules.md`](masked_v2v/lane_rules.md) |
 | **Execution & debugging CLI commands (Stages 0–5)** | [`../masked_v2v/PROTOCOL.md`](masked_v2v/PROTOCOL.md) |
 | **What a change forces (Stages 0–7 in trace order) & `her_hair_in_hole`** | [`../masked_v2v/chain_trace_and_remakes.md`](masked_v2v/chain_trace_and_remakes.md) |
 | **Head reference (`<Video 1>`) mouth/eye drawing, crops (`cranium`), & `<Subject 2>` prompts** | [`../masked_v2v/reference_and_prompt_rules.md`](masked_v2v/reference_and_prompt_rules.md) |
@@ -16,7 +16,7 @@ last updated: 2026-11-10 (added "The pipeline, end to end", read off the code, w
 | **Verifying raw frames vs. `.npz` / JSON records (`laid.py keeps`, zoom boxes)** | [`../masked_v2v/verifying_raw_frames_and_keeps.md`](masked_v2v/verifying_raw_frames_and_keeps.md) |
 | **Pass contamination, perception provenance, & `inspect_mask_steps.py` (`2026-10-25`)** | [`../masked_v2v/2026-10-25_pass_contamination_and_mask_step_forensics.md`](masked_v2v/2026-10-25_pass_contamination_and_mask_step_forensics.md) |
 | **Window lengths (`h3_rules.on_both_clocks`), 17-frame VAE clips, & padding** | [`../masked_v2v/frames_rules.md`](masked_v2v/frames_rules.md) |
-| **Where per-video state lives (`data/<video>/`)** | [`../../data/AGENTS.md`](../data/AGENTS.md) |
+| **Where per-video state lives (`data/<video>/`)** | [`docs/masked_v2v/data_and_projects.md`](masked_v2v/data_and_projects.md) |
 | **Historical chronicle (`2026-10-04` through `2026-10-15`)** | [`archive/2026-10-15_masked_v2v_chronicle.md`](archive/2026-10-15_masked_v2v_chronicle.md) |
 
 ## The pipeline, end to end
@@ -192,14 +192,14 @@ Every masked load prompt is generated from `plan.json` and the reference record 
 ## A shot, made whole
 
 Every shot of `<= 345` frames (`max(h3_rules.chain_lengths())`) renders as one single-window load on both clocks (`h3_rules.on_both_clocks`: `39, 90, 141, 192, 243, 294, 345`) at exact `24.0` fps (`24/1`), with each replacement pass built from a fresh preview on the newest whole-video cut:
-- **Current whole-shot rules (`§1`, `§6`, `§8`)**: [`../masked_v2v/AGENTS.md`](masked_v2v/AGENTS.md) and [`../masked_v2v/chain_trace_and_remakes.md`](masked_v2v/chain_trace_and_remakes.md).
+- **Current whole-shot rules (`§1`, `§6`, `§8`)**: [`../masked_v2v/lane_rules.md`](masked_v2v/lane_rules.md) and [`../masked_v2v/chain_trace_and_remakes.md`](masked_v2v/chain_trace_and_remakes.md).
 - **Step-by-step CLI commands (`shot_to_load.py`, `load_chain.py`)**: [`../masked_v2v/PROTOCOL.md`](masked_v2v/PROTOCOL.md).
 - **Historical `2026-10-15` hall-shot recipe**: [`archive/2026-10-15_masked_v2v_chronicle.md`](archive/2026-10-15_masked_v2v_chronicle.md).
 
 ## A latent step is several frames, and its grid is fixed for a whole load
 
 H3's video VAE encodes 17-frame clips into `(1, 4, 4, 4, 4)` latent steps (`video_mask.FRAME_PER_TOKEN`), and the DiT attends bidirectionally across the entire window:
-- **Current frame math, latent-step boundaries, & the 2026-10-25 three-path context rule**: [`../masked_v2v/frames_rules.md`](masked_v2v/frames_rules.md), [`../masked_v2v/AGENTS.md`](masked_v2v/AGENTS.md) §2 & §6, and [`../research/masking/2026-10-25_context_frames_and_identity_on_2050.md`](research/masking/2026-10-25_context_frames_and_identity_on_2050.md).
+- **Current frame math, latent-step boundaries, & the 2026-10-25 three-path context rule**: [`../masked_v2v/frames_rules.md`](masked_v2v/frames_rules.md), [`../masked_v2v/lane_rules.md`](masked_v2v/lane_rules.md) §2 & §6, and [`../research/masking/2026-10-25_context_frames_and_identity_on_2050.md`](research/masking/2026-10-25_context_frames_and_identity_on_2050.md).
 - **Earlier window-context and edge studies**: [`window_context.md`](masked_v2v/window_context.md), [`window_edges_data.md`](masked_v2v/window_edges_data.md), and [`archive/2026-10-15_masked_v2v_chronicle.md`](archive/2026-10-15_masked_v2v_chronicle.md).
 
 ## A small subject, rendered zoomed in

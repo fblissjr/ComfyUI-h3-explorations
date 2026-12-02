@@ -182,7 +182,7 @@ From `fun`'s final laid list, the 47 shots with a laid lead piece fall into thre
 | the lead laid before another subject | 6: 1010-1038, 1093-1133, 1222-1305, 1306-1418, 1419-1465, 1466-1729 | the lead becomes the **last** pass, made on `fun`'s cut that holds the kept `second` and `third`, with them kept out by their tracks |
 
 - **The rule this departs from:** the third case departs from the standing remake rule, that remaking an earlier pass
-  remakes every pass after it ([`AGENTS.md`](AGENTS.md), "The owner's rules for passes, prep and judging"). The
+  remakes every pass after it ([`lane_rules.md`](lane_rules.md), "The owner's rules for passes, prep and judging"). The
   owner's word for `fun2` (2026-11-10: only the lead changes, and `second` and `third` composite as before) overrides
   it there.
 - **Where it is written:** that goes in `data/fun_lead2/AGENTS.md` before the first load, so no session applies the

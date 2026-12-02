@@ -210,7 +210,7 @@ with none is a helper the others import.
 | `contact_sheets/` | 1 | [below](#contact_sheets) |
 | `data/` | 1 | [below](#data) |
 | `director/` | 23 | [below](#director) |
-| `docs/` | 397 | [`docs/README.md`](docs/README.md), the hand-written LLM wiki router |
+| `docs/` | 399 | [`docs/README.md`](docs/README.md), the hand-written LLM wiki router |
 | `prompt_bank/` | 253 | [`docs/prompting/prompt_bank.md`](docs/prompting/prompt_bank.md), the prompt catalogue |
 | `sparse_tables/` | 1 | [below](#sparse_tables) |
 | `standalone/` | 4 | [below](#standalone) |
@@ -251,19 +251,19 @@ with none is a helper the others import.
 
 | file | what it says |
 |---|---|
-| [`AGENTS.md`](contact_sheets/AGENTS.md) | contact_sheets: what is on a frame of an input video, already made |
+| [`AGENTS.md`](contact_sheets/AGENTS.md) | contact_sheets/: the frames of each input video, made once and kept |
 
 ## data/
 
 | file | what it says |
 |---|---|
-| [`AGENTS.md`](data/AGENTS.md) | data/: the masked video-to-video lane and the projects in it |
+| [`AGENTS.md`](data/AGENTS.md) | data/: untracked working data |
 
 ## director/
 
 | file | what it says |
 |---|---|
-| [`AGENTS.md`](director/AGENTS.md) | Interactive Spatial Director (`director/`) |
+| [`AGENTS.md`](director/AGENTS.md) | director/: the Spatial Director |
 | [`ROADMAP.md`](director/ROADMAP.md) | Spatial Director: Current-to-Vision Gap Analysis & Roadmap |
 | [`VISION.md`](director/VISION.md) | Spatial Director Vision |
 | [`__init__.py`](director/__init__.py) | Interactive Spatial Director desktop web app backend, compiler, and ComfyUI routes. |

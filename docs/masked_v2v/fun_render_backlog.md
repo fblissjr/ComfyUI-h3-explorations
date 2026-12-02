@@ -26,7 +26,7 @@
 
 ## 1. Derived-Data Dependency DAG & Cache Invalidation Rules
 
-Every render in `fun` depends on a strict chain of upstream derived data. **Any derived file created before a code change to its writer is stale cache and must be regenerated before building the load that consumes it** ([`docs/masked_v2v/AGENTS.md`](AGENTS.md) §8; [`docs/masked_v2v/chain_trace_and_remakes.md`](chain_trace_and_remakes.md)).
+Every render in `fun` depends on a strict chain of upstream derived data. **Any derived file created before a code change to its writer is stale cache and must be regenerated before building the load that consumes it** ([`docs/masked_v2v/lane_rules.md`](lane_rules.md) §8; [`docs/masked_v2v/chain_trace_and_remakes.md`](chain_trace_and_remakes.md)).
 
 ```mermaid
 flowchart LR
@@ -52,7 +52,7 @@ flowchart LR
 4. **Carried Per-Load Words (`--least`, `--hold-part`, `--drop`, `--no-face-on`)**:
    - Carried words from an older letter are also cache: they must be re-verified against the new preview's `part_grades.json` (where the default starting floor is `PART_LEAST_PX = 4096 px` whole-frame, `1024 px` at `2.0x` zoom) and `flags.json` at `load_chain.py first` before `render`.
 5. **Short-Load Tail Padding (`< 30` Frames) Cutoff — `2026-10-22` / `2026-10-25`**:
-   - Any load covering fewer than `30` frames must be planned with post-shot context frames (`context_after` / masked end-to-end or held edge across a cut per [`docs/masked_v2v/AGENTS.md`](AGENTS.md) §6, chopped back to the exact shot span at delivery assembly) so the diffusion window has full temporal context.
+   - Any load covering fewer than `30` frames must be planned with post-shot context frames (`context_after` / masked end-to-end or held edge across a cut per [`docs/masked_v2v/lane_rules.md`](lane_rules.md) §6, chopped back to the exact shot span at delivery assembly) so the diffusion window has full temporal context.
 6. **Reference `--crop cranium` Head-Track Containment & Default MoGe-2 Depth Cutoff — `2026-10-28` (`dc07ccee`)**:
    - [`bench/crop_reference_to_head.py`](../../bench/crop_reference_to_head.py) and [`bench/head_reference.py`](../../bench/head_reference.py) (`dc07ccee`) now discover and read SAM 3.1 `head_track` under `--cranium`, growing each tracked frame's head-track box by `CRANIUM_HEAD_TRACK_GROW = 0.50` times the active sizing median face height (`face`) on every side (`win[k]`): frames with an empty head track (`frames_with_no_head_track`) or whose 2D face box is not 4-corner contained in `win[k]` (`frames_off_the_head_track`) do not size the box, and `grey_head` is bounded to `win[k]` so raised 3D arms or flipped torso limbs cannot stretch the box (`CRANIUM_FACE_OUTLIER = 2.00` applies only when no `head_track` is present; no 2D score floor is applied). Applies to references made from `dc07ccee` onward.
    - [`data/fun/plan.json`](../../data/fun/plan.json) now sets `"depth": {"on": true}` on `lead`, `second`, and `third` so `shot_to_load.py job` automatically runs MoGe-2 per-pixel depth (`bench/measure_moge2_depth.py`) whenever `overlap_frames_of` finds overlapping track and keep-out frames.
@@ -61,7 +61,7 @@ flowchart LR
 
 ## 2. Multi-Subject Pass Ordering & Crossing-Shot Rules
 
-Per [`docs/masked_v2v/AGENTS.md`](AGENTS.md) §1 and [`data/AGENTS.md`](../../data/AGENTS.md):
+Per [`docs/masked_v2v/lane_rules.md`](lane_rules.md) §1 and [`docs/masked_v2v/data_and_projects.md`](data_and_projects.md):
 
 1. **Which Subject Goes First, and What Remaking a Pass Invalidates (`2026-10-21` / `2026-10-31`)**:
    - **When a pass is already kept and standing on the shot**: The standing kept pass stays as Pass 1 (and Pass 2 if two are kept), and the next pass is made on the **newest whole-video cut** (`bench/rebuild_delivery.py --video fun --clip`) that holds the earlier passes and not the subject being made, starting from a fresh `bench/shot_to_load.py preview --source <that_cut> --for <subject> --remake --queue`.
@@ -289,13 +289,13 @@ On `2026-10-31`, three independent file-level upstream DAG audits (`internal/gem
    - Show a Pass 1 remake on `:8765` on its own, with the other subjects' gaps counted right above the player (`docs/working_with_the_owner.md`).
 3. **`both_clocks` Auto-Windowing (`h3_rules.py::both_clocks = (39, 90, 141, 192, 243, 294, 345)`) & `<= 345f` Zoom Splits**:
    - All pad frames go *after* the shot (`window_pad` in [`workflows/masked_job_graph.py`](../../workflows/masked_job_graph.py)). Never pass non-grid `frames + 20` numbers as `--window`; omit `--window` on `shot_to_load.py job` so `window_for` auto-snaps sub-spans (`237f -> 243`, `50f -> 90`, `199f -> 243`, `98f -> 141`, `167f -> 192`).
-   - Splitting a shot `<= 345f` is allowed where travel or an interior occlusion wipe holds zoom down (`set_by = "the box"`), keeping the `second_hfp_4927b` guard ([`docs/masked_v2v/AGENTS.md`](AGENTS.md) §6: a split load must never leave visible in-shot frames of the same shot unmasked in its window).
+   - Splitting a shot `<= 345f` is allowed where travel or an interior occlusion wipe holds zoom down (`set_by = "the box"`), keeping the `second_hfp_4927b` guard ([`docs/masked_v2v/lane_rules.md`](lane_rules.md) §6: a split load must never leave visible in-shot frames of the same shot unmasked in its window).
 4. **Render Zoom (`zoom_up_to: 4.0` on `part`, Never `head_track` for `lead`/`third`) & Reference Crop (`--crop cranium` Under `dc07ccee`)**:
    - Every remake uses `zoom_up_to: 4.0` in [`data/fun/plan.json`](../../data/fun/plan.json) (`video_mask.py::ZOOM_HEAD_TARGET = 300`, `video_mask.py::ZOOM_MOST_ASKED = 4.0`) and a post-`dc07ccee` `--crop cranium` reference. Flagged `marks_against_the_body_model` frames (`decides: "nothing: data for the sheet reader"`) and `frames_off_the_head_track` / `no_3d_head` frames are frames to read on `<reference>_sheet.jpg` first, passing `--no-draw-face-on` or `--no-head-on` only where reading the sheet confirms the landmarks or head box are wrong.
 5. **Fresh Prompt Generation (`load_text.py`) & `second` Mouth Recipe**:
    - Never reuse old `.txt` prompts or carry words blindly (`--no-carry-words` when starting from a fresh preview). Every silent `second` shot uses `closed_mouth: "sculpted"`, and `"talks, not heard"` `second` shots (`604–1009`, `5675–5715`, `14–167`) use `closed_mouth: "sculpted", open_mouth: "inner outline"`.
 6. **No Unapproved `"not seen"` in [`data/fun/shots.json`](../../data/fun/shots.json)**:
-   - Only the owner can authorize `"not seen"` in `shots.json` ([`data/AGENTS.md`](../../data/AGENTS.md)). Keep `1093–1096` (`lead` on `1093–1133`), `1419–1435` (`third` on `1419–1465`), and boundary frames (`1408–1418`, `1532`, `1848`, `1944`, `2012`, `2038–2049`, `4390–4398`) in their loads unless the owner marks them `not seen`.
+   - Only the owner can authorize `"not seen"` in `shots.json` ([`docs/masked_v2v/data_and_projects.md`](data_and_projects.md)). Keep `1093–1096` (`lead` on `1093–1133`), `1419–1435` (`third` on `1419–1465`), and boundary frames (`1408–1418`, `1532`, `1848`, `1944`, `2012`, `2038–2049`, `4390–4398`) in their loads unless the owner marks them `not seen`.
 
 ### 6.2 `2026-10-31` Master Remake Queue (One Row per Subject Pass per Shot; Load Letters Are Examples Picked by `--remake`)
 

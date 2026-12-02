@@ -1,6 +1,6 @@
 # What a Change Forces (The Chain in Trace Order) & `her_hair_in_hole`
 
-Extracted from [`docs/masked_v2v/AGENTS.md`](AGENTS.md) §8 and §10 so both the router (`AGENTS.md`) and this specification stay under `35 KB` and fit in a single `read_file` call. Step-by-step CLI commands: [`docs/masked_v2v/PROTOCOL.md`](PROTOCOL.md).
+Extracted from [`docs/masked_v2v/lane_rules.md`](lane_rules.md) §8 and §10 so both the router (`AGENTS.md`) and this specification stay under `35 KB` and fit in a single `read_file` call. Step-by-step CLI commands: [`docs/masked_v2v/PROTOCOL.md`](PROTOCOL.md).
 
 ---
 
@@ -20,10 +20,10 @@ shows it, up through what that stage read.
 - **No remake starts later than `job --remake`, and none starts at `first`.** `first`, `plan` and `render` each run once
   under a load's name ([`bench/load_chain.py`](../../bench/load_chain.py), "The steps, and what each refuses"), so a
   remake is a new load with a new name, its own reference step and its own text.
-- **Nothing in `load_chain.py` enforces this on its own; `inspect_mask_steps.py` audits it explicitly.** No step of `load_chain.py` compares the code that made an input with the code now: `bench/capture_masked_run.py::verify_checks` (`inputs_written_together`) only checks that sibling files inside a preview share internal timestamps, so passing an older `--preview data/<old_preview_job>` to `shot_to_load.py job` passes `inputs_written_together` even when producer code in the dependency chain (`subject_track.py`, `sam31_corrections.py`, `sapiens2_parts.py`, `strangers.py`, `head_tube_parts.py`, `pose_along_shot.py`, `head_reference.py`, `draw_face_points.py`, `video_mask.py`) changed afterward (seen on `2026-10-25`: `lead_fp_2623b` reused `shot_c_2623d` from `2026-10-21T15:03`; `second_hfp_1039h` reused `shot_c_1039d` from `2026-10-22T12:12` with no `strangers`; and `second_hfp_5114k` reused `shot_c_5114f` from `2026-10-22T16:50` before `513783e6`, `14838f44`, and `79b7b6da`). `bench/_lib/code_stamp.py::check_upstream_mtime` compares file times and only warns; the strangers record carries no writer stamp ([`bench/strangers.py`](../../bench/strangers.py)); and `shot_to_load.py reference --existing` takes a drawing already in its folder without asking what code drew it (`bench/shot_to_load.py::step_reference`). Likewise, a capture's `.npz` and `.json` records are the chain's cache, and the node's own inputs and writes (`<load>_mask_00001.mp4`, `<load>_00001_zoomed.mp4`, `<load>.render.queued.json` `said`) are the artifact ([`docs/masked_v2v/verifying_raw_frames_and_keeps.md`](verifying_raw_frames_and_keeps.md)). Run [`bench/inspect_mask_steps.py`](../../bench/inspect_mask_steps.py) `--capture data/<day>_<load>` ([`AGENTS.md`](AGENTS.md) §11) to check every input file's mtime against both the capture's build time and its producer code's latest git commit. The session that makes a remake holds the rule.
+- **Nothing in `load_chain.py` enforces this on its own; `inspect_mask_steps.py` audits it explicitly.** No step of `load_chain.py` compares the code that made an input with the code now: `bench/capture_masked_run.py::verify_checks` (`inputs_written_together`) only checks that sibling files inside a preview share internal timestamps, so passing an older `--preview data/<old_preview_job>` to `shot_to_load.py job` passes `inputs_written_together` even when producer code in the dependency chain (`subject_track.py`, `sam31_corrections.py`, `sapiens2_parts.py`, `strangers.py`, `head_tube_parts.py`, `pose_along_shot.py`, `head_reference.py`, `draw_face_points.py`, `video_mask.py`) changed afterward (seen on `2026-10-25`: `lead_fp_2623b` reused `shot_c_2623d` from `2026-10-21T15:03`; `second_hfp_1039h` reused `shot_c_1039d` from `2026-10-22T12:12` with no `strangers`; and `second_hfp_5114k` reused `shot_c_5114f` from `2026-10-22T16:50` before `513783e6`, `14838f44`, and `79b7b6da`). `bench/_lib/code_stamp.py::check_upstream_mtime` compares file times and only warns; the strangers record carries no writer stamp ([`bench/strangers.py`](../../bench/strangers.py)); and `shot_to_load.py reference --existing` takes a drawing already in its folder without asking what code drew it (`bench/shot_to_load.py::step_reference`). Likewise, a capture's `.npz` and `.json` records are the chain's cache, and the node's own inputs and writes (`<load>_mask_00001.mp4`, `<load>_00001_zoomed.mp4`, `<load>.render.queued.json` `said`) are the artifact ([`docs/masked_v2v/verifying_raw_frames_and_keeps.md`](verifying_raw_frames_and_keeps.md)). Run [`bench/inspect_mask_steps.py`](../../bench/inspect_mask_steps.py) `--capture data/<day>_<load>` ([`lane_rules.md`](lane_rules.md) §11) to check every input file's mtime against both the capture's build time and its producer code's latest git commit. The session that makes a remake holds the rule.
 
 **What only a person writes.** These are the chain's inputs, made by no stage. A remake carries the first four; on
-pass 2, only the owner's own words among them carry ([`AGENTS.md`](AGENTS.md) §1).
+pass 2, only the owner's own words among them carry ([`lane_rules.md`](lane_rules.md) §1).
 
 - `data/<video>/shots.json`: who is on each shot, a shot's `order`, the frames a subject was marked or boxed on, and a
   person's lines on which parts of a subject are seen there (`who.<subject>.seen_looks`, written by
@@ -51,7 +51,7 @@ pass 2, only the owner's own words among them carry ([`AGENTS.md`](AGENTS.md) §
 ### The stages
 
 0. **The source, and the code the server runs.**
-   - The source is the working copy, or on pass 2 the newest cut that holds the kept subject ([`AGENTS.md`](AGENTS.md) §1).
+   - The source is the working copy, or on pass 2 the newest cut that holds the kept subject ([`lane_rules.md`](lane_rules.md) §1).
    - The server runs the node pack: `nodes.py`, every module it imports, and `workflows/h3_config.py`. The preview,
      the plan and the render are graphs, and a graph runs the code the server imported when it started. A change to
      that code takes a restart by the recipe in [`docs/ops/comfy_notes.md`](../ops/comfy_notes.md), on an empty queue and
@@ -66,7 +66,7 @@ pass 2, only the owner's own words among them carry ([`AGENTS.md`](AGENTS.md) §
 1. **Preview**: `bench/shot_to_load.py preview` (the command: [`PROTOCOL.md`](PROTOCOL.md) 1.3).
    - Reads: the source (`--source`, required); the replacement(s) it is made for (`--for`, required where `laid.jsonl` lays
      anything on the shot) and `laid.jsonl`, against which the source is held (`bench/shot_to_load.py::check_pass2_source`,
-     [`AGENTS.md`](AGENTS.md) §1); `shots.json` (who is on the shot, its `order`, and the frame an
+     [`lane_rules.md`](lane_rules.md) §1); `shots.json` (who is on the shot, its `order`, and the frame an
      unseeded tracker picks on, `bench/shot_to_load.py::pick_of`); the cast file (`--cast`): every owner box inside the
      shot is a seed on its frame (`bench/shot_to_load.py::seed_of`, `bench/cast_file.py::seeds`; boxes drawn on a sheet
      enter the file by `bench/cast_file.py box`, which takes `--encloses head|body`: a box round only her arm or body,

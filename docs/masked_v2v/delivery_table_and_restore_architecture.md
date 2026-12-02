@@ -1,6 +1,6 @@
 # Delivery Table, `restore=` Spans, and Assembly Entanglement
 
- Companion to [`docs/masked_v2v/AGENTS.md`](AGENTS.md), [`docs/masked_v2v/PROTOCOL.md`](PROTOCOL.md), [`docs/masked_v2v/chain_trace_and_remakes.md`](chain_trace_and_remakes.md), and [`docs/research/masking/2026-10-26_code_map_and_simplification_plan.md`](../research/masking/2026-10-26_code_map_and_simplification_plan.md).
+ Companion to [`docs/masked_v2v/lane_rules.md`](lane_rules.md), [`docs/masked_v2v/PROTOCOL.md`](PROTOCOL.md), [`docs/masked_v2v/chain_trace_and_remakes.md`](chain_trace_and_remakes.md), and [`docs/research/masking/2026-10-26_code_map_and_simplification_plan.md`](../research/masking/2026-10-26_code_map_and_simplification_plan.md).
 
 ---
 
@@ -129,4 +129,4 @@ flowchart LR
 2. **Scoped to the single load (`job.json`), never global**:
    - Any exception is requested on that specific load and baked into that load's landed output artifact. A remake (`second_hfp_4912l`, `lead_fp_3967c`) starts clean with zero risk of inheriting a global frame-span rule.
 3. **Fast, simple whole-video splicing**:
-   - Once each kept load's landed clip already has its matte and any per-clip restore applied (and Pass 2 loads are rendered on the Pass 1 composite cut per [`AGENTS.md`](AGENTS.md) §1), whole-video assembly reduces to a pure timeline splice that drops the kept shot clips onto the source timeline and muxes the audio track in seconds.
+   - Once each kept load's landed clip already has its matte and any per-clip restore applied (and Pass 2 loads are rendered on the Pass 1 composite cut per [`lane_rules.md`](lane_rules.md) §1), whole-video assembly reduces to a pure timeline splice that drops the kept shot clips onto the source timeline and muxes the audio track in seconds.

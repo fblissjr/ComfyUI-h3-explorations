@@ -282,7 +282,7 @@ video grid that is every third length, 39 the first
 length, 22 and 362 among them, ends with the sound off its last frame by a
 third of one audio latent, the rounding adding it (22) or dropping it (362).
 
-**In the masked video-to-video lane it is a rule (`docs/masked_v2v/AGENTS.md`, "Windows"; 2026-10-21, updated 2026-10-25).**
+**In the masked video-to-video lane it is a rule (`docs/masked_v2v/lane_rules.md`, "Windows"; 2026-10-21, updated 2026-10-25).**
 Every masked load renders in a window on both clocks (`workflows/masked_job_graph.py::both_clocks`,
 `workflows/masked_job_graph.py::window_for`, `workflows/masked_job_graph.py::one_window`).
 By the owner's ruling of 2026-10-25 ([`docs/research/masking/2026-10-25_context_frames_and_identity_on_2050.md`](../research/masking/2026-10-25_context_frames_and_identity_on_2050.md)), the original subject is never shown unmasked in a window: where a piece is shorter than its window and the shot's own footage continues past it, the load runs to the window's length masked end to end and the extra frames are chopped off at the lay (`laid.jsonl` `frames` field; job-tool auto-span build pending, while `workflows/masked_job_graph.py::window_pad` and `video_mask.py::pad_context` still pad a shorter load's mask empty under `as filmed` until that build lands), reversing the 2026-10-21 unmasked real-neighbor context rule after `lead_fp_2050c` and `lead_fp_2050e` re-synthesised the original singer's face from unmasked context frames.

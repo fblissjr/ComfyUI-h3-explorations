@@ -156,7 +156,7 @@ Start at **[`query_routing.md`](query_routing.md)** (Cross-Modal Query Routing â
 | Page | What It Owns |
 | :--- | :--- |
 | [`masked_v2v.md`](masked_v2v.md) | End-to-end pipeline overview with symbol-anchored code links |
-| [`masked_v2v/AGENTS.md`](masked_v2v/AGENTS.md) | Mandatory masked-V2V session rules & invariants (`'fun'` parked) |
+| [`masked_v2v/lane_rules.md`](masked_v2v/lane_rules.md) | Mandatory masked-V2V session rules & invariants (`'fun'` parked) |
 | [`masked_v2v/PROTOCOL.md`](masked_v2v/PROTOCOL.md) | Shot table, load layout, delivery/composite rules |
 | [`masked_v2v/CODE_MAP_INDEX.md`](masked_v2v/CODE_MAP_INDEX.md) | Generated code-map router (`bench/masked_code_map.py`) -> [`code_map_stages.md`](masked_v2v/code_map_stages.md), [`code_map_contracts.md`](masked_v2v/code_map_contracts.md) |
 | [`masked_v2v/2026-11-10_simplification_plan.md`](masked_v2v/2026-11-10_simplification_plan.md) & [`masked_v2v/2026-11-10_lane_record_first_tier.md`](masked_v2v/2026-11-10_lane_record_first_tier.md) | Post-`'fun'` simplification plan & SQLite Tier-1 `lane_db` specification |
