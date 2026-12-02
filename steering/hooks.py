@@ -486,8 +486,9 @@ def _build_aud_attn_bias(
 ) -> torch.Tensor | None:
     """Build additive `[1, 1|H, 1, k_len]` logit bias for `Q_aud -> K_vid` and blocked intra-audio spans.
 
-    When `open_heads` is provided with `heads > 1` and `gain < 1.0`, those head indices keep
-    `0.0` bias on `vid_spans` while all other heads receive `log(gain)` (or `-1e4` at `0.0`).
+    When `open_heads` is provided and `gain < 1.0`, those head indices keep `0.0` bias on `vid_spans`
+    while all other heads receive `log(gain)` (or `-1e4` at `0.0`). `heads` is the head count of the
+    attention the bias goes to, and an open head outside it is refused, at any head count.
     `blocked_aud_spans` (intra-audio binaural/temporal isolation) stay `-1e4` on every head.
     """
     g = float(gain)
@@ -497,7 +498,7 @@ def _build_aud_attn_bias(
         return None
     n_heads = int(heads)
     valid_open: list[int] = []
-    if has_vid and open_heads and n_heads > 1:
+    if has_vid and open_heads:
         valid_open = [int(h) for h in open_heads]
         missing = [h for h in valid_open if not 0 <= h < n_heads]
         if missing:

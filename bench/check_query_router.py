@@ -1623,6 +1623,19 @@ def _test_preserve_lip_sync_head_selective_firewall() -> None:
         "do not exist",
     )
 
+    # A one-head call is checked like any other. Head 3 does not exist in it; head 0 is its only head,
+    # so keeping it open leaves the video keys uncut. Both used to come back as the uniform cut.
+    def _one_head_bias(open_heads):
+        return sh._build_aud_attn_bias(
+            k_len=30, vid_spans=[(20, 30)], blocked_aud_spans=[], txt_delta=0, tx_b=10, gain=0.0,
+            device=torch.device("cpu"), dtype=torch.float32, heads=1, open_heads=open_heads,
+        )
+
+    _refused(lambda: _one_head_bias([3]), "do not exist")
+    bias_one = _one_head_bias([0])
+    assert bias_one is not None and tuple(bias_one.shape) == (1, 1, 1, 30)
+    assert float(bias_one.abs().max().item()) == 0.0, "the only head was asked to stay open and was cut"
+
     def _run_cut(keep_heads, gain: float = 0.0):
         return qr.attach_query_router(
             _ToyPatcher(dm_a),
