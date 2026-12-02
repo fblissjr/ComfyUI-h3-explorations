@@ -8,7 +8,7 @@ this file is only a way to find a script by what it says it does.
 
 | group | scripts |
 |---|---|
-| [`check_*`](#check) | 189 |
+| [`check_*`](#check) | 190 |
 | [`measure_*`](#measure) | 33 |
 | [`analyze_*`](#analyze) | 13 |
 | [`grade_*`](#grade) | 10 |
@@ -106,6 +106,7 @@ this file is only a way to find a script by what it says it does.
 | [`check_lora_branch.py`](check_lora_branch.py) | `MiniMaxH3LoRABranch` computes the merged LoRA exactly, on every module an H3 LoRA targets. |
 | [`check_lowvram_handoff.py`](check_lowvram_handoff.py) | Check that the sage forward survives KJNodes' low-VRAM block patch. |
 | [`check_lse_balance.py`](check_lse_balance.py) | Verify clean-room LSE subset attention balance, Sol/Provenance composition, and CUDA kernels. |
+| [`check_lse_surgery.py`](check_lse_surgery.py) | Run every `test_*` function of `bench/test_lse_surgery.py` as a check, one case each. |
 | [`check_m1_m2_probes.py`](check_m1_m2_probes.py) | Offline unit tests for M1 (`probe_dinov3_copy_freeze.py`) and M2 (`probe_yin_f0_drift.py`). |
 | [`check_marker_arms.py`](check_marker_arms.py) | A marker-corpus arm that was declared and not applied must go red. |
 | [`check_masked_code_map.py`](check_masked_code_map.py) | Check `bench/masked_code_map.py` AST symbol extraction, dependency/call/data/step chains, and code-map gates. |

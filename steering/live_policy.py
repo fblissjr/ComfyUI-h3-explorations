@@ -2110,6 +2110,13 @@ def attach_self_mask_router(
                     f"DEFAULT_CONTRAST_HEADS requires a >={max_default_b + 1}-block DiT (got {n_blocks}); "
                     "pass explicit contrast_heads=[(block, head), ...]"
                 )
+            # The preset names heads of the atlas model and of no other, even one with room for them.
+            _steer_hooks.require_head_geometry(
+                _steer_hooks.normalize_head_map(DEFAULT_CONTRAST_HEADS),
+                dm,
+                what="MiniMaxH3SelfMaskRouter DEFAULT_CONTRAST_HEADS",
+                atlas_preset=True,
+            )
             c_heads = list(DEFAULT_CONTRAST_HEADS)
 
     if not thermostat_only:

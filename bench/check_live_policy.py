@@ -1441,6 +1441,25 @@ def main() -> int:
         lambda: lp.attach_self_mask_router(p_two, target_phrase="bread", contrast_phrase="wood", **base_two_kw),
         "DEFAULT_CONTRAST_HEADS requires",
     )
+    # The preset is refused on any model that is not the one the atlas was read on, even one with room
+    # for every index: there the indices exist and name other heads. On the atlas shape it attaches.
+    atlas_blocks, atlas_heads = lp._steer_hooks.ATLAS_HEAD_GEOMETRY
+    assert max(b for b, _ in lp.DEFAULT_CONTRAST_HEADS) < atlas_blocks
+    assert max(h for _, h in lp.DEFAULT_CONTRAST_HEADS) < atlas_heads
+    p_room = _MiniPatcher(
+        _MockDM(n_blocks=atlas_blocks + 2, hidden=2 * (atlas_heads + 8), heads=atlas_heads + 8),
+        latent_shapes=[v_shape, a_shape],
+    )
+    _expect_err(
+        lambda: lp.attach_self_mask_router(p_room, target_phrase="bread", contrast_phrase="wood", **base_two_kw),
+        "ATLAS_HEAD_GEOMETRY",
+    )
+    p_atlas = _MiniPatcher(
+        _MockDM(n_blocks=atlas_blocks, hidden=2 * atlas_heads, heads=atlas_heads),
+        latent_shapes=[v_shape, a_shape],
+    )
+    _, pol_atlas = lp.attach_self_mask_router(p_atlas, target_phrase="bread", contrast_phrase="wood", **base_two_kw)
+    assert pol_atlas is not None
     _expect_err(
         lambda: lp.attach_self_mask_router(p_two, target_phrase="bread", contrast_phrase="wood", contrast_heads=[(9, 1)], **base_two_kw),
         "out of range",

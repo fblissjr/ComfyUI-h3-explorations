@@ -94,7 +94,7 @@ Full per-check history, 2026-08-23 amendments, and `"claims block"` notes are sh
 | [`docs/ops/checks/index_12.md`](checks/index_12.md) | `check_assemble_delivery.py` .. `check_sweep_loads.py` (8 rows) |
 | [`docs/ops/checks/index_13.md`](checks/index_13.md) | `check_plate_restore.py` .. `check_dit_prefix_attention.py` (26 rows) |
 | [`docs/ops/checks/index_14.md`](checks/index_14.md) | `measure_dit_prefix_attention.py` .. `build_prompt_bank.py` (23 rows) |
-| [`docs/ops/checks/index_15.md`](checks/index_15.md) | `masked_code_map.py` .. `check_audio_rules.py` (35 rows) |
+| [`docs/ops/checks/index_15.md`](checks/index_15.md) | `masked_code_map.py` .. `check_audio_rules.py` (37 rows) |
 
 | check | defends | needs | claims block |
 |---|---|---|---|
@@ -314,6 +314,7 @@ Full per-check history, 2026-08-23 amendments, and `"claims block"` notes are sh
 | `check_spatial_query_router.py` | `MiniMaxH3SpatialQueryRouter` masks, isolation & `audio_zone` ([detail](checks/index_15.md)) | `torch`, no CUDA | yes |
 | `check_probe_h3_sensors.py` | read-only 4-sensor H3 calibration probe & J-Lens readout ([detail](checks/index_15.md)) | `torch`, `PIL`, no CUDA | yes |
 | `check_live_policy.py` | Beat 3B `H3LivePolicy` & `MiniMaxH3SelfMaskRouter` (`0..15`) ([detail](checks/index_15.md)) | `torch`, `numpy`, no CUDA | yes |
+| `check_lse_surgery.py` | every `test_*` of `bench/test_lse_surgery.py`: LSE key-subset parity, `ARTIC_9` & head-geometry refusals ([detail](checks/index_15.md)) | `bench/_lib`, `comfy`, `torch`; no CUDA | no |
 | `check_depth_beat_mask.py` | `MiniMaxH3DepthBeatMask` bands, `17*m` beats & `$HOME` resolution ([detail](checks/index_15.md)) | `torch`, `numpy`, no CUDA | yes |
 | `check_h3_cover.py` | clean zero-preprocessing `bench/h3_cover.py` 2-pass cover builder & prompts ([detail](checks/index_15.md)) | `bench/_lib`, `h3_rules`, `h3_prompt_contract`, `h3_config`; no CUDA | no |
 | `check_audio_refine.py` | `MiniMaxH3AudioRefineMask` uniform nested AV masks ([detail](checks/index_15.md)) | `bench/_lib`, `comfy`, `torch`; no CUDA | no |
