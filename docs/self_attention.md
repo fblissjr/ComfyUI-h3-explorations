@@ -35,6 +35,8 @@ Every measurement on this page comes directly from five dated silicon records (n
   [`2026-12-01_sauers_joy_avlens_and_sweep1d_vid_to_aud.md`](../bench/results/2026-12-01_sauers_joy_avlens_and_sweep1d_vid_to_aud.md)
 - **Causal Reverse `ARTIC_9` (`Q_vid -> K_aud`) Double Dissociation & Additive `±log(m)` Clause Volume Knobs (`2026-12-01`):**
   [`2026-12-01_causal_v2a_artic9_and_clause_volume_knob.md`](../bench/results/2026-12-01_causal_v2a_artic9_and_clause_volume_knob.md)
+- **Sweep 2 Temporal Memory vs. Local Motion Atlas (`Q_vid(t) → K_vid(t')`, Part 1 Verified `2026-12-01`):**
+  [`2026-12-01_sweep2_temporal_memory_atlas.md`](../bench/results/2026-12-01_sweep2_temporal_memory_atlas.md)
 - **Companion (`2026-12-01`) — `Qwen3-VL-32B` Provenance, *Plato's Key* Subspace Transport, `204`-Anchor Monitors & Differentiable Vision-Tower Talismans:**
   [`universal_transformation_engine.md`](universal_transformation_engine.md) · [`2026-12-01_universal_transformation_platos_key_and_vision_talismans.md`](../bench/results/2026-12-01_universal_transformation_platos_key_and_vision_talismans.md)
 
@@ -425,15 +427,30 @@ Joining the saved exact full-softmax `50 × 56` atlases from Sweeps 1B (`V->RefI
 
 ---
 
+### 3.7 Sweep 2 Part 1: Temporal Memory vs. Local Motion Atlas (`Q_vid(t) → K_vid(t')`, `2026-12-01`)
+
+Full record: [`2026-12-01_sweep2_temporal_memory_atlas.md`](../bench/results/2026-12-01_sweep2_temporal_memory_atlas.md).
+
+Capturing exact full-softmax `(50 × 56 × 27 × 27)` video-to-video temporal transition matrices via the `O(T)` LSE block-mass identity across `3` contrasting `90f @ 24 fps` (`1344×768`) scenes (`s1_kyoto_rain`, `s2_greenhouse_orbit`, `s3_marble_shatter`; Steps `{0, 2, 4}`) revealed high cross-scene invariance (`self_t` `r = 0.95–0.99`, `local_flow` `r = 0.89–0.98`, `anchor_t0` `r = 0.89–0.97`, `future_leak` `r = 0.92–0.97`, `early_to_late` `r = 0.86–0.93`) and four sharp temporal head families:
+
+![MiniMax H3 Sweep 2 Full-Softmax Temporal Memory Atlas](assets/h3_sweep2_temporal_memory_atlas.jpg)
+
+1. **Hardwired `17n` Causal-VAE Clip-Start Lattice Heads (`570×` enrichment):** **`B03 H29`** puts **`95.66%`** of its video attention exclusively onto H3's `1`-frame standalone VAE clip starts (`t' ∈ {0, 5, 10, 15, 20, 25}` = frames `0, 17, 34, 51, 68, 85`; **`569.8×`** mid-clip per-key ratio vs. non-clip-start steps), joined by **`B01 H16`** (`360.2×`, `94.7%`), **`B10 H18`** (`98.6×`, `90.0%`), and **`B02 H15`** (`68.0×`, `87.1%`) — the mechanistic reason hard `1×` beat cuts snap cleanly on `17·m` boundaries.
+2. **Symmetric Strictly-Causal Past vs. Strictly-Anti-Causal Future Heads:**
+   - **Causal past / `t = 0` identity anchors:** **`B13 H33`** directs **`97.33%`** into the past (**`43.32%` onto `t = 0` alone**, `15.3×` global; `0.43 / 0.47 / 0.40` across scenes) with **`0.58%` future**; **`B15 H22`** (`94.39%` past / `2.11%` future); **`B13 H16`** (`82.08%` past / `2.13%` future — Sweep 1B's `#2` `t = 0` `<Picture 1>` freeze head).
+   - **Anti-causal future & horizon bridges:** **`B08 H30`** (`86.53%` future / `4.59%` past, `+0.82` asymmetry), **`B24 H01`** (`87.42%` future), **`B03 H53`** (**`91.15%` early→late** across all 3 scenes: `0.90 / 0.91 / 0.92`, `#1` terminal-frame anchor `16.76%`), and **`B04 H36`** (`79.06%` `early_to_late`, `77.34%` future, `0.03%` `t = 0`).
+3. **Pure Optical-Flow (`|t' - t| = 1`) vs. Pure Spatial Single-Frame (`t' = t`) Specialists:** **`B03 H49`** (`82.00%` `|t' - t| = 1`, `2.05%` `self_t`) and **`B02 H46`** (`98.2%` strictly within `[t-1, t, t+1]`) vs. pure spatial heads **`B49 H10`** (`99.83%` `self_t`) and **`B46 H53`** (`99.60%`).
+4. **Shipped-Circuit Temporal Fingerprints:** **`B23 H50`** (our sole 99.8% text-blind bidirectional AV bridge) is **`70.0%` instantaneous `self_t` (`4.24×` global)** with `0.09×` `t = 0` pull — a literal **physical-present AV clock head**. **`MOVER_B45_H43`** is `2.28×` `self_t` + `1.16×` `local_flow` (`0.31×` `t = 0`), **`DEFAULT_LIP_SYNC_HEADS`** are `1.95×` `self_t` + `1.28×` `local_flow`, **`ARTIC_9`** span time broadly (`0.88–0.94×` across axes), and **`B26 H37`** (sole 4-way hub) is **`2.66×` `anchor_t0`**.
+
+---
+
 ## 4. Active Mechanistic Frontier *(Staged / Unrun Hypotheses)*
 
 Everything below is **untested on H3 silicon** until run with held-out ground truth and matched-depth random
 controls:
 
-1. **Temporal Memory vs. Local Motion Heads (`Q_vid(t) -> K_vid(t')`):**
-   Requires a fresh hooked pass (saved arrays store cross-modal maps only). Separate short-range `t ± 1` optical
-   flow heads from long-range `t = 0` identity anchors to stabilize `192f–345f` drift, sharpen single-pass
-   temporal ramps (`c5`), or control multi-shot cuts.
+1. **Sweep 2 Part 2 Causal Temporal A/B (`run_sweep2_causal_temporal_ab.py`, staged):**
+   Atlas Part 1 is verified above (§3.7); Part 2 tests causal falsification on silicon — **(A)** frame-block-causal `t_k ≤ t_q` on `top 28` + combined `top 560` (`35.8%` `e2l` / `27.5%` `fut`) vs. `matched-depth random 560` to sharpen Kyoto `c5` `0×→16×` ramps at `t = 0`, and **(B)** `+log(3)` `t_k = 0` boost on `top 100` `anchor_t0` heads (`14.7%` of mass) vs. `matched-depth random 100` on `141f` Greenhouse Orbit.
 2. **Pass-1 Ref2VA Cover Lip-Inertia A/B (`bench/h3_cover.py`):**
    Wire live `MiniMaxH3ArticulationRouter(mode="boost_articulation", articulation_gain=2.5)` into `bench/h3_cover.py` Pass 1 (`arm1`, `243f`) to test whether boosting `ARTIC_9` breaks `00:00–00:01` `<Picture 2>` closed-lip inertia on `"Now he's"`.
 3. **Query-vs-Key Causal Swaps & Load-Bearing Classification:**
@@ -458,8 +475,10 @@ rule 3).
   computed **exact full-sequence softmax mass** over all packed streams across all `50 × 56` heads. `ARTIC_9`
   (`MiniMaxH3ArticulationRouter`) and DiT `±log(m)` clause knobs (`MiniMaxH3ClauseVolume`) are shipped and verified
   across both FlashAttention and rotated FP8++ `SageAttention-ada` LSE (`088d2385`), solo speech/drums, Kyoto rain,
-  and polyphonic `espresso.webm` on Pika-6 + Base-28 `MiniMaxH3Sol`; Pass-1 `243f` `ref2va` cover closed-lip inertia
-  (`bench/h3_cover.py`) and Sweep 2 temporal memory heads (`Q_vid(t) -> K_vid(t')`) remain open GPU runs.
+  and polyphonic `espresso.webm` on Pika-6 + Base-28 `MiniMaxH3Sol`; Sweep 2 Part 1 observational temporal atlas
+  (`Q_vid(t) → K_vid(t')`, §3.7) is verified on silicon (`r = 0.86–0.99`), while Sweep 2 Part 2 causal A/B
+  (`run_sweep2_causal_temporal_ab.py`) and Pass-1 `243f` `ref2va` cover closed-lip inertia (`bench/h3_cover.py`)
+  remain open GPU runs.
 - **Non-direction `1×` region-prompt cues:** Still untested whether non-motion cues (color, wardrobe, size) show
   the same "region prompt picks who changes" behavior under shared `1×` masks.
 - **Legacy `11-27` playback backlog:** Owner playback accepted `k2` and Track C2 / `2026-12-01` bridge & causal
@@ -493,10 +512,13 @@ With the ComfyUI venv's Python, from the repo root, after `set -a; . ./h3.env; s
 - **VLM ↔ DiT bridge (`Sauers` joy transfer, `AV-Lens`) & Sweep 1D reverse `Q_vid -> K_aud` atlas (`2026-12-01`):**
   `data/head_atlas_2026-11-27/run_sauers_joy_encoder_probe.py`, `run_av_lens_32b.py`,
   `data/head_atlas_2026-11-27/run_sweep1d_vid_to_aud_atlas.py`, `build_sauers_avlens_v2a_proof_board.py`.
-- **Causal Reverse `ARTIC_9` (`Q_vid -> K_aud`) A/B, Additive `±log(m)` Clause Volume Knobs & `2,800`-Head Connectome (`2026-12-01`):**
+- **Causal Reverse `ARTIC_9` (`Q_vid -> K_aud`) A/B, Additive `±log(m)` Clause Volume Knobs, `2,800`-Head Connectome & Sweep 2 Temporal Atlas (`2026-12-01`):**
   `data/head_atlas_2026-11-27/run_sweep1d_causal_v2a_ab.py`, `run_clause_volume_knob_ab.py`,
   `data/head_atlas_2026-11-27/build_causal_v2a_and_clause_knob_board.py`,
-  `data/head_atlas_2026-11-27/analyze_4way_connectome.py`.
+  `data/head_atlas_2026-11-27/analyze_4way_connectome.py`,
+  `data/head_atlas_2026-11-27/run_sweep2_temporal_memory_atlas.py`,
+  `data/head_atlas_2026-11-27/plot_sweep2_temporal_atlas.py`,
+  `data/head_atlas_2026-11-27/run_sweep2_causal_temporal_ab.py`.
 
 Each GPU runner frees VRAM through `:8188` first and refuses when the queue is busy. The sibling `analyze_*.py`
 scripts recompute every table on CPU.
