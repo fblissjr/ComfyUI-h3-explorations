@@ -1,8 +1,14 @@
-# Sweep 2 Part 1: Full-Softmax Temporal Memory vs. Local Motion Atlas (`Q_vid(t) → K_vid(t')`, `2026-12-01`)
+# Sweep 2: Full-Softmax Temporal Memory Atlas & Causal A/B Verification (`Q_vid(t) → K_vid(t')`, `2026-12-01`)
 
-- **Verdict:** **Observational Atlas Verified on Silicon (`r = 0.86–0.99` cross-scene invariance)** — Part 2 causal A/B verification (`run_sweep2_causal_temporal_ab.py`: Kyoto `c5` future-cut ramp rescue + `141f` Orbit `anchor_t0` boost) is staged and awaiting GPU slot after peer `3cf2f52d`'s Pass-2 cover shootout.
-- **Setup:** Exact full-softmax `(50 blocks × 56 heads × 27 × 27)` temporal transition matrices captured via the `O(T)` LSE block-mass identity (`data/head_atlas_2026-11-27/sweep2_temporal_lib.py`, `4/4` `< 1e-12` `float64` unit tests) across `3` contrasting `90f @ 24 fps` (`27` latent steps), `1344×768` Pika-6 scenes on RTX 4090 (`seed = 730451892`, sampled steps `{0, 2, 4}`, `3.9 min` total GPU: `20.2 s` encode + `74.69 s` / `69.57 s` / `69.67 s` sampling; `data/head_atlas_2026-11-27/run_sweep2_temporal_memory_atlas.py`, `sweep2_temporal_atlas.npz`, `sweep2_temporal_atlas_summary.json`).
-- **Companion figures:** [`docs/assets/h3_sweep2_temporal_memory_atlas.jpg`](../../docs/assets/h3_sweep2_temporal_memory_atlas.jpg) · [`docs/assets/h3_sweep2_temporal_50x56_grid.jpg`](../../docs/assets/h3_sweep2_temporal_50x56_grid.jpg) · Wiki hub: [`docs/self_attention.md`](../../docs/self_attention.md) (§3.7).
+- **Verdict:**
+  - **Part 1 (Observational Atlas): Verified on Silicon (`r = 0.86–0.99` cross-scene invariance)** — discovered four hardwired temporal head families including a **`570×` `17n` Causal-VAE clip-start lattice** (`B03 H29`), strictly-causal `t = 0` anchors (`B13 H33`, `97.3%` past / `43.3%` `t = 0`), anti-causal future horizon heads (`B08 H30`, `B03 H53`), pure optical-flow heads (`B03 H49`), and proved **`B23 H50`** is a `70.0%` (`4.24×`) instantaneous physical-present AV clock hub.
+  - **Part 2 (Causal Temporal Head Surgery A/B): Honestly Falsified — Do Not Ship a Temporal Head-Surgery Node.** Just like Track C1 (`Q_vid → K_ref_img`), intra-video temporal memory (`Q_vid(t) → K_vid(t')`) is **massively distributed** across all `2,800` heads plus bidirectional audio/text relays:
+    - **Exp A (Kyoto `c5` `0×→16×` rain ramp causal cut):** Cutting `t_k > t_q` on `top 28` (`1.0%` `early_to_late`) nudged `early_d2` only `-5.8%` (`1.416 → 1.334`, still visibly raining at `f04`), while widening to `top 560` (`20.0%` `e2l+fut`) **backfired** (`early_d2` jumped **`+24.4%`** to `1.761`, cutting ramp swing from `+27.1%` down to `+16.1%`) by breaking early-frame bidirectional smoothing while `80%` of heads + audio/text still leaked the late storm backward.
+    - **Exp B (`141f` Greenhouse Orbit `+log(3)` `anchor_t0` boost):** Confirmed head-specificity vs. random (`a1` `0.9242` vs. `a2` `rand100` `0.8910`, `-0.0294` degradation), yet added only **`+0.0038`** noise (visually indistinguishable) over H3's already rock-solid native `141f` orbit (`a0 = 0.9204`) at `+7.5%` wall time (`72.56 s` vs. `67.52 s`).
+- **Setup:**
+  - **Part 1:** Exact full-softmax `(50 × 56 × 27 × 27)` temporal transition matrices via the `O(T)` LSE block-mass identity (`data/head_atlas_2026-11-27/sweep2_temporal_lib.py`, `4/4` `< 1e-12` `float64` tests) across `3` contrasting `90f @ 24 fps`, `1344×768` Pika-6 scenes on RTX 4090 (`seed = 730451892`, steps `{0, 2, 4}`, `3.9 min` GPU; `run_sweep2_temporal_memory_atlas.py`, `sweep2_temporal_atlas.npz`, `sweep2_temporal_atlas_summary.json`).
+  - **Part 2:** Matched-seed (`seed = 730451892`, `1344×768`) causal verification across `4 × 90f` Kyoto `c5` arms (`MiniMaxH3ClauseVolume` Sage LSE + exact Flash LSE causal post-splice) and `3 × 141f` Greenhouse Orbit arms (`comfy kitchen` + exact Flash LSE `t_k = 0` `+log(3)` boost), `~6.5 min` total GPU (`run_sweep2_causal_temporal_ab.py`, `sweep2_causal_ab_results.json`, clips under `$H3_OUTPUT_DIR/Video/sweep2_temporal_ab/`).
+- **Companion figures:** [`docs/assets/h3_sweep2_temporal_memory_atlas.jpg`](../../docs/assets/h3_sweep2_temporal_memory_atlas.jpg) · [`docs/assets/h3_sweep2_temporal_50x56_grid.jpg`](../../docs/assets/h3_sweep2_temporal_50x56_grid.jpg) · [`docs/assets/h3_sweep2_causal_temporal_ab_proof.jpg`](../../docs/assets/h3_sweep2_causal_temporal_ab_proof.jpg) · Wiki hub: [`docs/self_attention.md`](../../docs/self_attention.md) (§3.7).
 
 ![MiniMax H3 Sweep 2 Full-Softmax Temporal Memory Atlas](../../docs/assets/h3_sweep2_temporal_memory_atlas.jpg)
 
@@ -24,7 +30,7 @@ Across three structurally unrelated scenes (`s1_kyoto_rain` static rain alley, `
 | **`early_to_late`** (`t < 9, t' ≥ 18`) | `0.1733` | `B15` (`0.2139`) | **`B03 H53`** (`0.9115`) | `0.8561 – 0.9262` | `3.1% / 8.9% / 20.7% / 36.4%` |
 | **`clip_starts`** (`t' ∈ {0, 5..25}, t' ≠ t`) | `0.2274` | `B02` (`0.3480`) | **`B03 H29`** (`0.9566`, **`569.8×`** mid-clip ratio) | — | — |
 
-**Key structural takeaway for Part 2 intervention design:** Unlike `ARTIC_9` (`9 / 2,800` heads carrying `10.02×` cross-modal `V→A` concentration), long-range `future_leak` (`34.1%` global mean) and `early_to_late` (`17.3%`) are broadly distributed across hundreds of heads (`top 28 = 3.1%` vs. `top 560 = 36.4%` of `early_to_late` mass). Part 2 therefore tests both sparse (`top 28`) and wide (`top 560` combined `early_to_late + future_leak`, covering `35.8%` `e2l` / `27.5%` `fut`) against a `matched-depth random 560` control.
+**Key structural takeaway:** Unlike `ARTIC_9` (`9 / 2,800` heads carrying `10.02×` cross-modal `V→A` concentration), long-range `future_leak` (`34.1%` global mean) and `early_to_late` (`17.3%`) are broadly distributed across hundreds of heads (`top 28 = 3.1%` vs. `top 560 = 36.4%` of `early_to_late` mass) — foreshadowing the Part 2 falsification below.
 
 ---
 
@@ -58,8 +64,37 @@ Across three structurally unrelated scenes (`s1_kyoto_rain` static rain alley, `
 
 ---
 
-## 4. Staged Part 2 Causal Verification (Pending GPU Slot)
+## 4. Part 2 Causal Verification A/B (`run_sweep2_causal_temporal_ab.py`, `seed = 730451892`) — Falsified
 
-- **Runner:** `data/head_atlas_2026-11-27/run_sweep2_causal_temporal_ab.py` (`py_compile` + `4/4` `< 1e-12` math tests green):
-  - **Exp A (Kyoto `c5` `0×→16×` ramp rescue, `4 × 90f`):** stock ramp vs. frame-block-causal `t_k ≤ t_q` on `top 28` (`early_to_late`) vs. combined `top 560` (`35.8%` `e2l` / `27.5%` `fut`) vs. `matched-depth random 560`.
-  - **Exp B (`141f` Greenhouse Orbit `anchor_t0` boost, `3 × 141f`):** stock vs. `+log(3)` on `t_k = 0` for `top 100` `anchor_t0` heads (`14.7%` of mass) vs. `matched-depth random 100`.
+![MiniMax H3 Sweep 2 Part 2 Causal Temporal A/B Falsification Proof Board](../../docs/assets/h3_sweep2_causal_temporal_ab_proof.jpg)
+
+### 4.1 Experiment A — Kyoto `c5` (`0× → 16×` Rain Ramp) Frame-Block-Causal Future-Cut (`t_k ≤ t_q`, `4 × 90f` `1344×768`)
+
+**Pre-registered success gate:** Drop `early_d2_0_1s` toward bone-dry Kyoto (`≤ 1.22`, vs. dry `c1_m000` `1.043` and stock ramp `1.416`) while keeping `late_d2_275_375s ≥ 1.70` (ramp swing `≥ +45%`), beating `t3_c5_causal_rand560`.
+
+| Arm (`sweep2_<arm>.mp4`) | Heads Cut (`t_k > t_q`) | Raw `d2` (`0–1 s → 2.75–3.75 s`) | Raw `d2` Ramp | H.264 `d2` Q1..Q4 | Audio RMS (`0–1 s → 2.75–3.75 s`) | `17n` Seam Ratio | `MAE vs t0` | Wall (`s`) | Observable Visual Read (`f04` vs `f82`) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| `t0_c5_stock_ramp` | `0` | `1.416 → 1.800` | `+27.1%` | `0.903 → 1.506` | `-39.22 → -36.40 dBFS` (`+2.82 dB`) | `1.37×` | `0.00` | `40.99 s` | Wet cobblestones & pouring rain already active at `f04`; intensifies by `f82` |
+| `t1_c5_causal_top28` | `28` (`1.0%` `e2l`) | `1.334 → 1.744` | `+30.7%` | `0.800 → 1.329` | `-41.33 → -37.69 dBFS` (`+3.64 dB`) | `1.35×` | `13.75` | `39.91 s` | Only `-5.8%` `early_d2` nudge (`-2.1 dB` quieter at `00:00`); **still visibly wet & raining at `f04`** |
+| `t2_c5_causal_top560` | `560` (`20.0%` `e2l+fut`) | **`1.761 → 2.045`** | **`+16.1%`** *(worse!)* | `1.239 → 1.526` | `-39.89 → -37.63 dBFS` (`+2.26 dB`) | `1.38×` | `21.62` | `48.64 s` | **Backfired:** heavy pouring rain + bright eaves drips at `f04`; early shimmer **rose `+24.4%`** |
+| `t3_c5_causal_rand560` | `560` *(matched-depth rand)* | `1.494 → 1.513` | `+1.2%` *(collapsed)* | `1.127 → 1.262` | `-41.06 → -35.09 dBFS` (`+5.98 dB`) | `1.08×` | `20.12` | `48.67 s` | Visual rain ramp flattened (`+1.2%`), `17n` cadence disrupted, audio jumped `+5.98 dB` |
+
+**Why Exp A failed mechanistically:**
+1. **Massive redundancy:** Even `top 560` (`20%` of the DiT) leaves `80%` of `Q_vid → K_vid` heads (`2,240` heads carrying `64%` of `e2l` and `72.5%` of `future_leak`) **plus** bidirectional audio (`Q_aud ↔ K_aud → Q_vid`) and `1`-hop text tokens (`K_vid → Q_txt → Q_vid`) completely open to broadcast the late `16×` rain storm backward into `t = 0`.
+2. **Bidirectional denoising regularization:** Zeroing `t_k > t_q` on `20%` of future-looking heads breaks the temporal smoothing early frames rely on during `6`-step Pika flow-matching, **increasing** early pixel shimmer (`1.416 → 1.761`) and altering alley geometry (`MAE = 21.62`) without drying `f04`.
+
+### 4.2 Experiment B — `141f` Greenhouse Orbit `anchor_t0` `+log(3)` Boost (`3 × 141f` `1344×768`)
+
+**Pre-registered success gate:** Visibly tighten late-clip (`f110..f140`) botanist/scarf/orchid appearance similarity to `f0` without freezing motion (`motion_mae ≥ 0.85 × stock`), clearly beating both `a0_orbit_stock` and `a2_orbit_rand100_3x`.
+
+| Arm (`sweep2_<arm>.mp4`) | Heads Boosted (`+log(3)` on `t_k = 0`) | `motion_mae` (`d1`) | `d2` Jitter | `early→late` Center Hist Cos | `dist_f0` (`f70 / f140`) | `MAE vs a0` (`early / mid / late`) | Wall (`s`) | Observable Visual Read (`f00 → f138`) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| `a0_orbit_stock` | `0` | `12.263` | `18.258` | `0.9204` | `54.54 / 54.47` | `0.00` | `67.52 s` | Smooth `141f` dolly arc; botanist, glasses, crimson scarf & orchid are already rock-solid natively |
+| `a1_orbit_anchor100_3x` | `100` (`3.6%` `anchor_t0`) | `12.450` | `18.564` | `0.9242` *(+0.0038)* | `55.74 / 56.15` | `20.68` (`19.6 / 21.2 / 23.5`) | `72.56 s` (`+7.5%`) | Head-specific vs. random (`+0.0332` above `a2`), but **visually indistinguishable** from stock at `+7.5%` compute |
+| `a2_orbit_rand100_3x` | `100` *(matched-depth rand)* | `12.807` | `19.237` | `0.8910` *(-0.0294)* | `54.46 / 54.79` | `24.60` (`22.6 / 24.7 / 27.1`) | `72.57 s` (`+7.5%`) | Mild background floral drift (`hist_cos -0.029`) & `+5.4%` higher frame jitter (`d2 = 19.24`), botanist still intact |
+
+### 4.3 Unifying Mechanistic Law Across Sweeps 1A–1D & Sweep 2
+
+- **Sparse cross-modal bottlenecks ARE surgically causal (Shipped):** `B45 H43` (`1 / 2,800 = 0.04%`), `DEFAULT_CONTRAST_HEADS` (`4 / 2,800 = 0.14%`), forward `DEFAULT_LIP_SYNC_HEADS` (`10 / 2,800 = 0.36%`), and reverse `ARTIC_9` (`9 / 2,800 = 0.32%`). Inter-stream bridges route through narrow bottlenecks where exact LSE surgery wins decisively at `1.00–1.05×` compute.
+- **Intra-video & reference memory ARE massively distributed (Falsified — Do Not Ship):** Both Track C1 (`Q_vid → K_ref_img` copy-freeze) and Sweep 2 Part 2 (`Q_vid(t) → K_vid(t')` causal future-cut & `anchor_t0` boost) exhibit strong head-level observational specialization (`r = 0.86–0.99`) yet fail causal head-subset intervention because intra-video continuity is redundantly reinforced across all `50` blocks and cross-modal relays.
+- **Practical engineering lever:** Do **not** build a temporal head-surgery node. Use **`17·m`-aligned `MiniMaxH3SpatialQueryRouter`** smash cuts (mechanistically explained by Part 1's `570×` `17n` clip-start lattice), **`MiniMaxH3GuideLatent`** keyframes, or **`MiniMaxH3ReleaseReferences(0.33)`** for sequence-level temporal boundaries.

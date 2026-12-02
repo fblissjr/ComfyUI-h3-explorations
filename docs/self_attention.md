@@ -16,15 +16,32 @@ every denoising step with no cross-modal mask:
 
 ![MiniMax H3 Coupled VLM to 5-Way Joint AV DiT & Verified Head Atlas](assets/h3_5way_self_attention_map.svg)
 
-Across four full-stack mechanistic sweeps (**Sweeps 1A, 1B, 1C, and 1D**) plus two direct `Qwen3-VL-32B`
-bridge probes (**`AV-Lens`** and cross-model concept-image transfer), we moved from stream/block-level
-routers inside this `5 × 5` matrix down to **individual specialist heads** (`1 / 2,800` generic mover head,
-`4 / 2,800` lexical-contrast heads, `10 / 2,800` cross-scene invariant forward lip-sync/foley heads, and
-disjoint reverse `Q_vid -> K_aud` mouth/drumstick articulation heads) — shipping two head-level surgical
-levers at `1.00×` speed while explicitly falsifying a third (`Q_vid -> K_ref_img` copy-freeze head surgery,
-where `MiniMaxH3ReleaseReferences(0.33)` won decisively).
+Across five full-stack mechanistic sweeps (**Sweeps 1A–1D** and **Sweep 2**) plus two direct `Qwen3-VL-32B`
+bridge probes (**`AV-Lens`** and cross-model concept-image transfer), we uncovered a sharp architectural split
+inside this `5 × 5` matrix: **sparse cross-modal bottlenecks** (`1 / 2,800` mover `B45 H43`, `4 / 2,800`
+lexical-contrast heads, `10 / 2,800` forward lip-sync/foley heads, `9 / 2,800` reverse `ARTIC_9` articulation
+heads, and exact DiT `±log(m)` clause volume knobs) are **surgically causal at `1.00–1.05×` speed**, whereas
+**intra-video (`Q_vid(t) → K_vid(t')`, Sweep 2)** and **reference (`Q_vid → K_ref_img`, Track C1)** memory are
+**massively distributed** — making head-subset surgery fail on both and favoring sequence-level levers
+(`MiniMaxH3ReleaseReferences(0.33)`, `17·m`-aligned `SpatialQueryRouter`, `MiniMaxH3GuideLatent`).
 
-Every measurement on this page comes directly from five dated silicon records (no prose-only claims):
+> [!IMPORTANT]
+> ### Living Frontier: Next Moves & Open Questions *(as of `2026-12-01`)*
+> *Maintenance rule for the next agent: **overwrite or delete entries as they resolve — never append**, so this stays a tight horizon above the fold rather than a changelog. Tomorrow's consumable pickup reminder lives in [`docs/handoffs/2026-12-01_self_attention_next_moves.md`](handoffs/2026-12-01_self_attention_next_moves.md) (delete when absorbed); broader multi-track backlog lives in [`docs/next_steps.md`](next_steps.md).*
+>
+> **What we'd run next (ordered by payoff):**
+> 1. **Pass-1 `243f` `ref2va` cover lip-inertia A/B (`bench/h3_cover.py`):** Test `MiniMaxH3ArticulationRouter(mode="boost_articulation", articulation_gain=2.5)` on `w01` Pass 1 (`00:00–00:01` `<Picture 2>` closed-lip inertia on `"Now he's"`) and verify safe composition with `AudioRefRouter` (`audio_ref_router.py:576-585`).
+> 2. **Query-vs-Key causal swaps (`load-bearing router` vs. `passive readout gauge`):** Adapt `coderef/sauers/attention_introspection/mechinterp/qk_all.py` across `B45 H43`, `DEFAULT_CONTRAST_HEADS`, `DEFAULT_LIP_SYNC_HEADS`, `ARTIC_9`, `B23 H50`, **`B26 H37`**, and the `570×` `17n`-lattice heads (`B03 H29`, `B01 H16`).
+> 3. **Single-clip bone-dry `f0` → monsoon `f89` ramp architecture (post-Sweep 2A falsification):** Since `V→V` head-subset causal masking backfired, test `17·m`-aligned `SpatialQueryRouter` / `MiniMaxH3GuideLatent` or joint `(Q_vid + Q_aud + 1-hop Q_txt)` causal gating.
+> 4. **H3 Studio 2.0 live smoke (`app/` `136d996`):** Restart live Studio (`comfy app h3-image restart`, with owner go) and verify `MiniMaxH3ClauseVolume` + `MiniMaxH3ArticulationRouter` disclosures end-to-end on `:8188`.
+>
+> **Open mechanistic questions:**
+> - **Why are cross-modal bridges sparse (`0.04–0.36%`) while intra-video & reference memory are redundantly distributed?** Is extreme head sparsity specific to *inter-stream translation* (`V↔A`, `V→T`) vs. *intra-stream spatiotemporal denoising*?
+> - **Is `B26 H37` causally load-bearing?** Out of `2,800` heads, `B26 H37` is the sole 4-way cross-modal super-hub (top 5% in `V→Txt`, `V→RefImg`, `V→Aud`, `A→Txt` + `2.66×` `anchor_t0`) — what breaks if `B26 H37` alone is muted or Q/K-swapped?
+> - **Do the `570×` `17n` Causal-VAE clip-start lattice heads (`B03 H29`, `B01 H16`, `B10 H18`) causally gate shot cuts** — i.e., does scaling their cross-boundary mass soften or harden `17·m` transitions?
+> - **How should `AudioRefRouter` + `preserve_lip_sync` + `MiniMaxH3ClauseVolume` compose cleanly** without `audio_ref_router.py:576-585`'s `rt.splice_post_attention` overwriting upstream non-`1.0` `Q_aud` edits?
+
+Every measurement on this page comes directly from six dated silicon records (no prose-only claims):
 - **Sweep 1A & Self-Mask Campaign (`2026-11-27`..`11-30`):**
   [`2026-11-27_self_mask_harvest_step_and_heads.md`](../bench/results/2026-11-27_self_mask_harvest_step_and_heads.md)
 - **Sweep 1B Static `t = 1` Transfer & `ref2va` `50 × 56` Atlas (`2026-11-30`):**
@@ -35,7 +52,7 @@ Every measurement on this page comes directly from five dated silicon records (n
   [`2026-12-01_sauers_joy_avlens_and_sweep1d_vid_to_aud.md`](../bench/results/2026-12-01_sauers_joy_avlens_and_sweep1d_vid_to_aud.md)
 - **Causal Reverse `ARTIC_9` (`Q_vid -> K_aud`) Double Dissociation & Additive `±log(m)` Clause Volume Knobs (`2026-12-01`):**
   [`2026-12-01_causal_v2a_artic9_and_clause_volume_knob.md`](../bench/results/2026-12-01_causal_v2a_artic9_and_clause_volume_knob.md)
-- **Sweep 2 Temporal Memory vs. Local Motion Atlas (`Q_vid(t) → K_vid(t')`, Part 1 Verified `2026-12-01`):**
+- **Sweep 2 Temporal Memory Atlas & Causal A/B Falsification (`Q_vid(t) → K_vid(t')`, `2026-12-01`):**
   [`2026-12-01_sweep2_temporal_memory_atlas.md`](../bench/results/2026-12-01_sweep2_temporal_memory_atlas.md)
 - **Companion (`2026-12-01`) — `Qwen3-VL-32B` Provenance, *Plato's Key* Subspace Transport, `204`-Anchor Monitors & Differentiable Vision-Tower Talismans:**
   [`universal_transformation_engine.md`](universal_transformation_engine.md) · [`2026-12-01_universal_transformation_platos_key_and_vision_talismans.md`](../bench/results/2026-12-01_universal_transformation_platos_key_and_vision_talismans.md)
@@ -427,7 +444,7 @@ Joining the saved exact full-softmax `50 × 56` atlases from Sweeps 1B (`V->RefI
 
 ---
 
-### 3.7 Sweep 2 Part 1: Temporal Memory vs. Local Motion Atlas (`Q_vid(t) → K_vid(t')`, `2026-12-01`)
+### 3.7 Sweep 2: Temporal Memory Atlas & Causal A/B Falsification (`Q_vid(t) → K_vid(t')`, `2026-12-01`)
 
 Full record: [`2026-12-01_sweep2_temporal_memory_atlas.md`](../bench/results/2026-12-01_sweep2_temporal_memory_atlas.md).
 
@@ -446,23 +463,19 @@ Across the full `50 × 56` grid, specialized temporal heads cluster into **three
 3. **Pure Optical-Flow (`|t' - t| = 1`) vs. Pure Spatial Single-Frame (`t' = t`) Specialists:** **`B03 H49`** (`82.00%` `|t' - t| = 1`, `2.05%` `self_t`) and **`B02 H46`** (`98.2%` strictly within `[t-1, t, t+1]`) vs. pure spatial heads **`B49 H10`** (`99.83%` `self_t`) and **`B46 H53`** (`99.60%`).
 4. **Shipped-Circuit Temporal Fingerprints:** **`B23 H50`** (our sole 99.8% text-blind bidirectional AV bridge) is **`70.0%` instantaneous `self_t` (`4.24×` global)** with `0.09×` `t = 0` pull — a literal **physical-present AV clock head**. **`MOVER_B45_H43`** is `2.28×` `self_t` + `1.16×` `local_flow` (`0.31×` `t = 0`), **`DEFAULT_LIP_SYNC_HEADS`** are `1.95×` `self_t` + `1.28×` `local_flow`, **`ARTIC_9`** span time broadly (`0.88–0.94×` across axes), and **`B26 H37`** (sole 4-way hub) is **`2.66×` `anchor_t0`**.
 
+**Part 2 Causal Verification A/B (`run_sweep2_causal_temporal_ab.py`, `seed = 730451892`, `7` clips) — Honestly Falsified (Do Not Ship a Temporal Head-Surgery Node):**
+
+![MiniMax H3 Sweep 2 Part 2 Causal Temporal A/B Falsification Proof Board](assets/h3_sweep2_causal_temporal_ab_proof.jpg)
+
+- **Exp A — Kyoto `c5` (`0×→16×` rain ramp) causal future-cut (`t_k ≤ t_q`, `4 × 90f`):** Cutting `top 28` (`1.0%` `e2l`) nudged `early_d2` only `-5.8%` (`1.416 → 1.334`, ramp `+30.7%` vs. stock `+27.1%`, still visibly wet & pouring rain at `f04`). Widening to `top 560` (`20.0%` `e2l+fut`) **backfired**: `early_d2` jumped **`+24.4%`** (`1.416 → 1.761`, ramp dropped to `+16.1%`, `MAE = 21.62`) because cutting future keys on `20%` of heads broke early-frame denoising smoothing while the remaining `80%` of heads + bidirectional audio/text still broadcast the late storm backward (`rand560` collapsed the visual ramp to `+1.2%` while audio jumped `+5.98 dB`).
+- **Exp B — `141f` Greenhouse Orbit `anchor_t0` `+log(3)` boost (`3 × 141f`):** Confirmed head-specificity vs. random (`a1` `hist_cos = 0.9242` vs. `a2` `rand100` `0.8910`, `-0.0294` degradation and `+5.4%` jitter), yet added only **`+0.0038`** noise (visually indistinguishable) over H3's already rock-solid native `141f` orbit (`a0 = 0.9204`) at `+7.5%` wall time (`72.56 s` vs. `67.52 s`).
+- **Unifying takeaway:** Sparse cross-modal bottlenecks (`0.04–0.36%`: `B45 H43`, `DEFAULT_CONTRAST_HEADS`, `LIP_SYNC_10`, `ARTIC_9`) are surgically causal; intra-video (`Sweep 2`) and reference (`Track C1`) memory are redundantly distributed. Use `17·m`-aligned `MiniMaxH3SpatialQueryRouter`, `MiniMaxH3GuideLatent`, or `MiniMaxH3ReleaseReferences(0.33)` instead of temporal head surgery.
+
 ---
 
-## 4. Active Mechanistic Frontier *(Staged / Unrun Hypotheses)*
+## 4. Active Mechanistic Frontier *(Lives at Top of Page)*
 
-Everything below is **untested on H3 silicon** until run with held-out ground truth and matched-depth random
-controls:
-
-1. **Sweep 2 Part 2 Causal Temporal A/B (`run_sweep2_causal_temporal_ab.py`, staged):**
-   Atlas Part 1 is verified above (§3.7); Part 2 tests causal falsification on silicon — **(A)** frame-block-causal `t_k ≤ t_q` on `top 28` + combined `top 560` (`35.8%` `e2l` / `27.5%` `fut`) vs. `matched-depth random 560` to sharpen Kyoto `c5` `0×→16×` ramps at `t = 0`, and **(B)** `+log(3)` `t_k = 0` boost on `top 100` `anchor_t0` heads (`14.7%` of mass) vs. `matched-depth random 100` on `141f` Greenhouse Orbit.
-2. **Pass-1 Ref2VA Cover Lip-Inertia A/B (`bench/h3_cover.py`):**
-   Wire live `MiniMaxH3ArticulationRouter(mode="boost_articulation", articulation_gain=2.5)` into `bench/h3_cover.py` Pass 1 (`arm1`, `243f`) to test whether boosting `ARTIC_9` breaks `00:00–00:01` `<Picture 2>` closed-lip inertia on `"Now he's"`.
-3. **Query-vs-Key Causal Swaps & Load-Bearing Classification:**
-   Adapt Sauers' Q/K-swap ablation (`coderef/sauers/attention_introspection/mechinterp/qk_all.py`) to distinguish
-   load-bearing routing heads from passive readout gauges across the `50`-block DiT.
-
-Any node-code change is built in a worktree outside `custom_nodes` (root [`../AGENTS.md`](../AGENTS.md), operative
-rule 3).
+To avoid stale duplicated lists, active next moves and open mechanistic questions are maintained **once** in the **Living Frontier** box at the top of this page (with tomorrow's consumable pickup note in [`docs/handoffs/2026-12-01_self_attention_next_moves.md`](handoffs/2026-12-01_self_attention_next_moves.md) and the full cross-repo queue in [`docs/next_steps.md`](next_steps.md)). Any node-code change is built in a worktree outside `custom_nodes` (root [`../AGENTS.md`](../AGENTS.md), operative rule 3).
 
 ---
 
@@ -480,9 +493,10 @@ rule 3).
   (`MiniMaxH3ArticulationRouter`) and DiT `±log(m)` clause knobs (`MiniMaxH3ClauseVolume`) are shipped and verified
   across both FlashAttention and rotated FP8++ `SageAttention-ada` LSE (`088d2385`), solo speech/drums, Kyoto rain,
   and polyphonic `espresso.webm` on Pika-6 + Base-28 `MiniMaxH3Sol`; Sweep 2 Part 1 observational temporal atlas
-  (`Q_vid(t) → K_vid(t')`, §3.7) is verified on silicon (`r = 0.86–0.99`), while Sweep 2 Part 2 causal A/B
-  (`run_sweep2_causal_temporal_ab.py`) and Pass-1 `243f` `ref2va` cover closed-lip inertia (`bench/h3_cover.py`)
-  remain open GPU runs.
+  (`Q_vid(t) → K_vid(t')`, §3.7) is verified on silicon (`r = 0.86–0.99`) and Sweep 2 Part 2 causal A/B
+  (`run_sweep2_causal_temporal_ab.py`, `7` clips) honestly falsified intra-video temporal head surgery (do not ship);
+  Pass-1 `243f` `ref2va` cover closed-lip inertia (`bench/h3_cover.py`) and Q/K causal swaps remain open GPU runs
+  (tracked at top of page).
 - **Non-direction `1×` region-prompt cues:** Still untested whether non-motion cues (color, wardrobe, size) show
   the same "region prompt picks who changes" behavior under shared `1×` masks.
 - **Legacy `11-27` playback backlog:** Owner playback accepted `k2` and Track C2 / `2026-12-01` bridge & causal
@@ -522,7 +536,9 @@ With the ComfyUI venv's Python, from the repo root, after `set -a; . ./h3.env; s
   `data/head_atlas_2026-11-27/analyze_4way_connectome.py`,
   `data/head_atlas_2026-11-27/run_sweep2_temporal_memory_atlas.py`,
   `data/head_atlas_2026-11-27/plot_sweep2_temporal_atlas.py`,
-  `data/head_atlas_2026-11-27/run_sweep2_causal_temporal_ab.py`.
+  `data/head_atlas_2026-11-27/plot_sweep2_50x56_and_invariance.py`,
+  `data/head_atlas_2026-11-27/run_sweep2_causal_temporal_ab.py`,
+  `data/head_atlas_2026-11-27/plot_sweep2_causal_ab_proof.py`.
 
 Each GPU runner frees VRAM through `:8188` first and refuses when the queue is busy. The sibling `analyze_*.py`
 scripts recompute every table on CPU.
