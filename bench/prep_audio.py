@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
 """Pure-H3 audio preparation CLI (`$H3_INPUT_DIR` -> `32 kHz` `pcm_f32le` H3 slices).
 
-In-repo pure-PyTorch audio prep: ingests raw `.mp4`/`.webm`/`.wav`/`.flac`/`.mp3` files in
-lossless `float32`, separates full tracks once at `44.1 kHz` via vendored `MelBandRoformer` /
-`BSRoformer` (auto-detected from weights, exact linear complement `inst = mix - vocals`), applies
-ITU-R BS.1770 relative active loudness gating with a single track-wide scalar gain, measures STFT
-chroma key/tonic + BPM, detects `10 ms` vocal breath valleys (`>= 250 ms`), ranks `<Audio 1>`
-mix/vocal (honk- and phrase-edge-aware) and `39 + 51m` cover windows, resamples `mix` directly to
-`32,000 Hz` (stems once `44.1 -> 32.0 kHz`), and emits `bench/preflight_audio.py`-verified slices +
-`manifest.json`.
+General-purpose in-repo pure-PyTorch audio prep for any H3 voice, redub, sound-design,
+music-video, or cover workflow (`analyze` + `slice` for any `ref_audio_1..3` / `freeze_audio`
+asset; `cover-pack` for 2-ref & 3-ref cover manifests). Ingests raw `.mp4`/`.webm`/`.wav`/
+`.flac`/`.mp3` in lossless `float32`, separates full tracks once at `44.1 kHz` via vendored
+`MelBandRoformer` / `BSRoformer` (auto-detected from weights, exact linear complement
+`inst = mix - vocals`), applies ITU-R BS.1770 active loudness gating with a single scalar
+gain, measures STFT chroma key/tonic + BPM, detects `10 ms` vocal breath valleys, ranks
+honk- and phrase-edge-aware `<Audio 1>` and `39 + 51m` windows, enforces upstream SGLang /
+Ref2VA limits (`<= 3` clips, `<= 15.0 s` total, `<= frame_count / 24` per clip), resamples
+`mix` directly to `32,000 Hz` (stems once `44.1 -> 32.0 kHz`), and emits
+`bench/preflight_audio.py`-verified slices + `manifest.json`.
 
 Usage:
-  <comfy venv python> bench/prep_audio.py analyze imissedyou.mp4 --compare humanbehavior.mp4
+  <comfy venv python> bench/prep_audio.py analyze track.mp4 --compare ref.mp4
+  <comfy venv python> bench/prep_audio.py slice track.mp4 --stem vocals --start 37.50 --duration 4.50 --role ref_audio_1 --length 192 --out ref1.wav
   <comfy venv python> bench/prep_audio.py cover-pack --source imissedyou.mp4 --target humanbehavior.mp4 --job bjork_covers_stay --length 192
 """
 

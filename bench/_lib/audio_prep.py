@@ -1,26 +1,32 @@
 """Pure-H3 deterministic audio preparation library (`$H3_INPUT_DIR` -> `32 kHz` `pcm_f32le` slices).
 
+General-purpose H3 audio conditioning utility for any voice, redub, sound-design,
+music-video, or music-cover workflow. Enforces upstream MiniMax-H3 / SGLang audio
+reference contracts (`h3_audio_rules.py`: `32 kHz`, `hop = 800`, `<= 3` `<Audio N>`
+clips, `2–15 s` each, `<= 15.0 s` total, and `<= frame_count / 24` per clip).
+
 Handles:
 1. Lossless float32 decode via PyAV (preserving `> 1.0` inter-sample peaks) + A/V offset probe.
-2. Full-song stereo `44.1 kHz` separation via vendored `MelBandRoformer` / `BSRoformer`
+2. Full-track stereo `44.1 kHz` separation via vendored `MelBandRoformer` / `BSRoformer`
    (auto-detected from checkpoint weights, or `HDemucs` / `none`) with fixed reflect-padded
    overlap-add (`if` not `elif`), ComfyUI `:8188/queue` + `/free` VRAM guard, and exact
    float32 residual subtraction (`inst = mix - vocals`, verified `< 1e-6`).
 3. Pure-DSP analysis (zero ASR, zero YIN on polyphonic mixes):
    - ITU-R BS.1770 two-pass relative active loudness gating (`-70 dBFS` abs, `-10 dB` rel) and
-     single track-wide constant scalar gain (`max_gain_db` + `-1.0 dBFS` true-peak cap).
+     single track-wide constant scalar gain (`-17.5 dBFS` true-peak capped for full mixes;
+     `-16.0 dBFS` `p99.99` soft-capped for isolated vocals so transient peaks never starve RMS).
    - `10 ms` stereo RMS breath-valley & voiced-phrase detection on isolated vocals.
-   - Auto `<Audio 1>` natural-mix window ranking (`4.50/4.75 s` for 2-pass `AudioRefRouter`,
-     `8.00/10.00 s` for 1-pass `dual_channel_cover`) requiring both active vocals and band groove.
-   - Auto `39 + 51m` (`192f = 8.000 s`, `243f = 10.125 s`) source cover window ranking with
+   - Auto `<Audio 1>` mix/vocal window ranking (`rank_ref1_windows`) with `1–3 kHz` honk
+     penalty and breath-valley start/end edge scoring.
+   - Auto `39 + 51m` (`192f = 8.000 s`, `243f = 10.125 s`) source window ranking with
      `0.250–0.500 s` pre-roll and clean breath-gap endings.
-   - Narrow-bin STFT chroma key/tonic + spectral-flux BPM estimation on separated `44.1 kHz` stems.
+   - Narrow-bin STFT chroma key/tonic + symmetric window chroma shift + spectral-flux BPM.
 4. Direct `raw_native -> 32.0 kHz` bandlimited sinc resample for `mix_32k` (avoiding double
    resampling on `48 kHz` sources; RoFormer stems separate at `44.1 kHz` then resample once to
-   `32.0 kHz`), exact integer `32 kHz` (`hop = 800`) slicing (supporting odd `39 + 51m` lengths
-   like `243f = 324,000` samples), optional `rubberband` `channels=together:pitchq=quality`
-   key-shift at `44.1 kHz` on discarded source melody guides only, opt-in `--melody-high-shelf-hz`
-   formant roll-off, and automatic `bench/preflight_audio.py` validation.
+   `32.0 kHz`), exact integer `32 kHz` (`hop = 800`) slicing (`ref_audio_1..3` / `freeze_audio`),
+   optional `rubberband` `channels=together:pitchq=quality` key-shift + pre-shift RMS matching
+   at `44.1 kHz` on discarded guides only (never `<Audio 1>`), opt-in `--melody-high-shelf-hz`,
+   and automatic `bench/preflight_audio.py` validation.
 """
 
 from __future__ import annotations

@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Pre-queue Audio Preflight for MiniMax H3 raw media files and API graphs.
 
-Inspects raw audio/video sources AND compiled ComfyUI API workflow JSONs against
-the single source of truth in `h3_audio_rules.py` (`32 kHz / 40 Hz / 24 fps`,
-`39 + 51m` dual-clock vs `17n + 5` `[1,4,4,4,4]` grid, `0.250 s` 5-clock refs,
-`<= 15.0 s` Ref2VA budget, stereo dual-mono policy, headroom/clipping, `3-8 kHz`
-HF air, `1-4 kHz` spectral flatness, and L/R coherence).
+Inspects raw audio/video sources AND compiled ComfyUI API workflow JSONs across
+all H3 audio lanes (`ref_audio_1..3`, `freeze_audio`, `output`, `GuideLatent`,
+`SoundCues`) against the single source of truth in `h3_audio_rules.py`
+(`32 kHz / 40 Hz / 24 fps`, `39 + 51m` dual-clock vs `17n + 5` `[1,4,4,4,4]` grid,
+`0.250 s` 5-clock refs, `<= 3` clips / `<= 15.0 s` Ref2VA budget, SGLang
+`frame_count / 24` per-clip truncation cap on `MiniMaxH3EncodeReferences` — `FAIL`
+on explicit trims, `WARN` on untrimmed `LoadAudio`, stereo dual-mono policy,
+headroom/clipping, `3-8 kHz` HF air, `1-4 kHz` spectral flatness, and L/R coherence).
 
 Usage:
   "$PY" bench/preflight_audio.py "$H3_INPUT_DIR/pinky.webm" --role ref_audio_2 --start 24.0 --duration 10.125 --length 243 --other-ref-dur 4.75
