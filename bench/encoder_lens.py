@@ -662,8 +662,14 @@ def cmd_render(args: argparse.Namespace) -> int:
             n = sum(1 for job in jobs if job["megapixels"] == mp)
             width, height = canvas(mp)
             each = seconds_per_picture(preflight, mp)
-            cost = (f"about {n * each / 60.0:.0f} min at {each:.1f} s each (data/{run}/preflight.json)"
-                    if each else f"no pre-flight record under data/{run}/, so no time estimate")
+            if each:
+                cost = f"about {n * each / 60.0:.0f} min at {each:.1f} s each (data/{run}/preflight.json)"
+            elif preflight:
+                # a run's first picture carries the model load, so it is not a price for the rest
+                cost = (f"data/{run}/preflight.json has no picture at this size after a run's first, "
+                        "so no time estimate; finish the pre-flight")
+            else:
+                cost = f"no pre-flight record under data/{run}/, so no time estimate"
             print(f"  {n} at {width}x{height}: {cost}")
         if args.verbose:
             for job in jobs:
