@@ -2,6 +2,8 @@
 """Run every `bench/check_*.py` with the card masked, and say what is red that should not be.
 
     <comfy venv python> bench/run_checks.py
+    <comfy venv python> bench/run_checks.py --lane audio
+    <comfy venv python> bench/run_checks.py --list-lanes
     <comfy venv python> bench/run_checks.py --only sol --logs /tmp/sweep
     <comfy venv python> bench/run_checks.py --changed
     <comfy venv python> bench/run_checks.py --jobs 1     # one check at a time
@@ -88,6 +90,7 @@ REPO = BENCH.parent
 sys.path.insert(0, str(BENCH))
 
 from _lib import SWEEP_ENV  # noqa: E402
+from _lib.bench_lanes import LANES, classify_script, parse_lanes  # noqa: E402
 
 BASELINE = BENCH / "checks_baseline.json"
 
@@ -123,12 +126,27 @@ NODE_PREFIXES = ("workflows/", "vendor_config/", "bench/_lib/", "vendor/")
 NODE_FILES = ("bench/run_checks.py", "bench/checks_baseline.json")
 
 
-def discover(only: str | None) -> list[Path]:
-    """Every `check_*.py` directly under `bench/`, by name."""
+def discover(only: str | None, lanes: list[str] | None = None) -> list[Path]:
+    """Every `check_*.py` directly under `bench/`, by name, optionally filtered by substring and/or domain lane."""
     paths = sorted(BENCH.glob("check_*.py"))
+    if lanes:
+        allowed = set(lanes)
+        paths = [p for p in paths if classify_script(p.name) in allowed]
     if only:
         paths = [p for p in paths if only in p.stem]
     return paths
+
+
+def print_lanes() -> None:
+    """Print every domain lane slug, its check count, and its scope."""
+    all_checks = sorted(BENCH.glob("check_*.py"))
+    counts = {spec.slug: 0 for spec in LANES}
+    for path in all_checks:
+        counts[classify_script(path.name)] += 1
+    width = max(len(spec.slug) for spec in LANES)
+    for spec in LANES:
+        tag = " [parked]" if spec.parked else ""
+        print(f"{spec.slug:<{width}}  {counts[spec.slug]:3d} check(s)  {spec.title}{tag} — {spec.description}")
 
 
 def changed_files(since: str | None) -> list[str]:
@@ -220,6 +238,11 @@ def main() -> int:
         epilog="The module docstring has the rules: what each exit code means, the "
                "baseline, what --changed selects, and what a check may not do under --jobs.")
     parser.add_argument("--only", help="run only checks whose name contains this")
+    parser.add_argument("--lane", action="append", metavar="LANE",
+                        help="run only checks in these domain lane(s); repeatable or comma-separated "
+                             "(see --list-lanes)")
+    parser.add_argument("--list-lanes", action="store_true",
+                        help="list domain lanes with check counts and exit")
     parser.add_argument("--logs", type=Path,
                         help="keep one log per check and a summary.tsv in this directory")
     parser.add_argument("--baseline", type=Path, default=BASELINE,
@@ -235,10 +258,19 @@ def main() -> int:
                              f"(default {DEFAULT_JOBS}; 1 runs them one at a time). "
                              "Rows still print in check order")
     args = parser.parse_args()
+    if args.list_lanes:
+        print_lanes()
+        return GREEN
     if args.since and not args.changed:
         parser.error("--since goes with --changed")
+    lanes: list[str] | None = None
+    if args.lane:
+        try:
+            lanes = parse_lanes(args.lane)
+        except ValueError as exc:
+            parser.error(str(exc))
 
-    checks = discover(args.only)
+    checks = discover(args.only, lanes)
     if not checks:
         print("nothing graded: no check_*.py matched")
         return NOT_GRADED

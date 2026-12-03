@@ -108,22 +108,23 @@ refs were classified into lists that had already been printed, and the check
 reported green over a path that resolves nowhere. It said `symbols_exist ok`
 while `citations_resolve` had already been decided without them.
 
-**It does not scan `CHANGELOG.md`, or the entry files in `changelog.d/` it is
-built from, deliberately.** A changelog records what was
-true when it was written. `CHANGELOG.md:455` correctly names
-`docs/sol_engine_reference.md` as the file 0.18.0 added, and a checker that
-demanded that be rewritten would be falsifying history, not maintaining it.
+**It does not scan `CHANGELOG.md`, `changelog.d/` entry files, `bench/results/`,
+or `docs/archive/`, deliberately.** Changelogs, historical experiment records,
+and read-only archives record what was true when they were written (`CHANGELOG.md:455`
+correctly names `docs/sol_engine_reference.md` as the file 0.18.0 added), and
+demanding they be rewritten would falsify history rather than maintain live docs.
 
 **It resolves against the filesystem, not against git.** `workflows/image/` was
 untracked but present when this was written, and a `git ls-files` corpus would
 have reported every citation into it as missing -- a red on correct, brand-new
 work.
 
-**Paths under `coderef/`, `data/`, and absent `app/` checkouts are advisory.**
-`coderef/` holds gitignored symlinks to sister checkouts, `data/` holds local run
-directories, and `app/` is optional (`app/` is advisory only when `app/` is
-absent on disk). A machine that has not cloned diffusers or `app/` is not
-broken, so an unresolvable citation into those trees warns and does not fail.
+**Paths under `coderef/`, `data/`, `bench/results/`, and absent `app/` checkouts are advisory.**
+`coderef/` holds gitignored symlinks to sister checkouts, `data/` and `bench/results/`
+hold local untracked experiment data/records, and `app/` is optional (`app/` is advisory
+only when `app/` is absent on disk). A machine that has not cloned diffusers or `app/`,
+or does not keep local experiment records in git, is not broken, so an unresolvable
+pointer into those trees is advisory and does not fail.
 
 Takes paths on the command line; with none under `.git`, `iter_corpus()`
 enumerates every non-gitignored `.md` via `git ls-files --cached --others
@@ -224,6 +225,8 @@ def iter_corpus(argv):
             continue
         if rel.parts[0] == CHANGELOG_FRAGMENTS and rel.name != "README.md":
             continue
+        if rel.parts[:2] in (("bench", "results"), ("docs", "archive")):
+            continue
         with path.open(encoding="utf-8", errors="replace") as fh:
             head = [fh.readline() for _ in range(GENERATED_HEAD_LINES)]
         if any(GENERATED_MARKER in line for line in head):
@@ -284,7 +287,9 @@ def resolve(cited):
 
 def _advisory_absent(rel_path: str) -> bool:
     """Return True when a missing target lives in an optional/untracked tree."""
-    if rel_path.startswith(("coderef/", "data/")):
+    if rel_path in ("coderef", "data", "bench/results") or rel_path.startswith(
+        ("coderef/", "data/", "bench/results/")
+    ):
         return True
     if rel_path == "app" or rel_path.startswith("app/"):
         return not (REPO / "app").is_dir()
@@ -481,9 +486,14 @@ def main():
               "still absent")
 
     for src, n, cited in coderef_missing:
-        warns.append(
-            f"  warn  coderef_absent     {src}:{n} -> {cited}; sister checkout "
-            "not present. Not a failure -- see this file's docstring")
+        if cited.startswith(("data/", "bench/results/")):
+            warns.append(
+                f"  warn  advisory_absent    {src}:{n} -> {cited}; local/untracked "
+                "path not present. Not a failure -- see this file's docstring")
+        else:
+            warns.append(
+                f"  warn  coderef_absent     {src}:{n} -> {cited}; sister checkout "
+                "not present. Not a failure -- see this file's docstring")
 
     for line in warns:
         print(line)

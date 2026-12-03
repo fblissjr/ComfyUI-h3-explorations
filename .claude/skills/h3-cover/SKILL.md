@@ -1,7 +1,7 @@
 ---
 name: h3-cover
 description: Route any music cover, voice/style audio reinterpretation, 1-pass dual-channel unfreeze, or 2-pass AV cover work in this repo -- "make a cover", "have <person> sing <song>", "why does this cover sound like karaoke or off-key", "how should AudioRefRouter be configured", "slice <Audio 1> or <Audio 2>", "preflight cover inputs" -- to the files that own each answer and the checks that verify them. Points at them; restates nothing that could drift.
-reviewed: 138d6acf
+reviewed: 59edf9fc
 ---
 
 # Working on an H3 Music Cover
@@ -80,8 +80,7 @@ audits standalone slices and rendered `.flac` / `.mp4` outputs.
 - Never use `bench/probe_yin_f0_drift.py` (solo-speech `M2` triage; refuses
   polyphonic mixes) to judge a cover or read register on accompanied audio —
   see `docs/cross_modal_reinterpretation.md` §4.4 ("Definitively Falsified /
-  Do-Not-Use") and `bench/results/2026-12-02_dual_channel_cover_unfreeze.md`
-  §4.
+  Do-Not-Use").
 
 ## Updating or repairing this skill
 

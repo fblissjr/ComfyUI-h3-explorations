@@ -19,7 +19,7 @@ name, for one comparison. This reads every model the repo names.
 
 For each model in `h3_config.MODELS` plus `IMAGE_VAE` and the two MiniMax-H3-Image
 files the graphs load (`H3_IMAGE_UNET`, `H3_IMAGE_VAE`): the quantization
-fingerprint recorded in `bench/results/model_contents_baseline.json` still
+fingerprint recorded in `bench/model_contents_baseline.json` still
 describes the file on disk. The fingerprint is the set of distinct configs, how
 many layers hold each, which module roles those are, and how many 2-D weights
 carry no config at all. Red means the file changed under a name that did not.
@@ -100,7 +100,7 @@ sys.path.insert(0, str(_HERE.parent / "workflows"))
 
 from h3_producer_provenance import producer_provenance  # noqa: E402
 
-BASELINE = _HERE / "results" / "model_contents_baseline.json"
+BASELINE = _HERE / "model_contents_baseline.json"
 
 #: Collapse `blocks.17.attn.qkv_proj` and `model.layers.3.mlp.down_proj` to one
 #: role each. Reasoned: a fingerprint keyed on individual layer indices would go

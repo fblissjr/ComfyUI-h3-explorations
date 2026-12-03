@@ -6,7 +6,7 @@ Given `<paths...>`, verifies before `git commit -F <msg> -- <paths...>`:
 2. Every path exists on disk or is tracked in git (catches typos in pathspecs).
 3. Whether any new or deleted path (or docstring/heading change) needs `bench/build_index.py`:
    refuses if a new indexed file has not been staged with `git add -- <file>`, if any generated
-   index (`INDEX.md`, `bench/README.md`, `bench/results/README.md`, `workflows/README.md`) is stale,
+   index (`README.md`, `bench/README.md`, `workflows/README.md`, `docs/image/workflows_matrix.md`) is stale,
    or if an index modified for a new/deleted path is omitted from `<paths...>`.
 
 No git pre-commit hook is installed (hooks are shared across worktrees and owned by path-privacy).
@@ -31,7 +31,6 @@ UNINDEXED_TOP_DIRS: frozenset[str] = frozenset({"changelog.d", "docs", "prompt_b
 INDEX_FILES: tuple[str, ...] = (
     "README.md",
     "bench/README.md",
-    "bench/results/README.md",
     "workflows/README.md",
     "docs/image/workflows_matrix.md",
 )
@@ -70,10 +69,6 @@ def indexes_needed_for(rel: str) -> list[str]:
     if len(parts) == 1:
         return ["README.md"]
     if top == "bench":
-        if len(parts) >= 2 and parts[1] == "results":
-            if rel.endswith(".md"):
-                return ["bench/results/README.md"]
-            return ["bench/results/README.md"]
         return ["README.md", "bench/README.md"]
     if top == "workflows":
         if rel.endswith(".json"):
