@@ -1381,6 +1381,22 @@
       "donor": "h3_ref2v_dual_channel_cover_api",
       "brief": "Minimal 6-section <Picture 1..2> + <Audio 1> vocal performance prompt paired with 1-pass dual-channel audio unfreeze (`MiniMaxH3FreezeAudioChannel` -> `SplitSigmas` -> `MiniMaxH3UnfreezeAudioChannel`) at 243f (10.125s).",
       "recorded_findings": "detailed_description is intentionally concise (< 350 words) without extra vocal-grit adjectives, per docs/cross_modal_reinterpretation.md §4.1 cover prompting guidance."
+    },
+    {
+      "id": "ref2va_3ref_cover_pass1",
+      "mode": "ref2va",
+      "frames": 192,
+      "donor": "h3_image_ref_plus_text_to_video_api",
+      "brief": "Song-agnostic Pass-1 lip-sync kinematics prompt (<Picture 1..2>, zero <Audio N> refs, verbatim <d> lyrics) paired with MiniMaxH3FreezeAudio on an isolated source vocal stem at 192f (8.000s, 39+51m dual-clock).",
+      "recorded_findings": "detailed_description is intentionally concise (< 350 words) and reference-first per docs/cross_modal_reinterpretation.md §4.1-§4.2."
+    },
+    {
+      "id": "ref2va_3ref_cover_2pass",
+      "mode": "ref2va",
+      "frames": 192,
+      "donor": "h3_ref2v_3ref_cover_2pass_api",
+      "brief": "Song-agnostic Pass-2 3-audio-ref cover prompt (<Picture 1..2> + <Audio 1> isolated vocal timbre 4.50s + <Audio 2> dropped vocal melody guide 8.00s + <Audio 3> kept instrumental backing bed 2.50s = 15.00s) paired with MiniMaxH3AudioRefineMask + MiniMaxH3AudioRefRouter at 192f (8.000s).",
+      "recorded_findings": "detailed_description is intentionally concise (< 350 words) and reference-first per docs/cross_modal_reinterpretation.md §4.1-§4.5."
     }
   ]
 }

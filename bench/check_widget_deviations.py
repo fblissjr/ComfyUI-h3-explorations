@@ -673,6 +673,28 @@ DECLARED: dict[tuple[str, str], tuple] = {
                   "are attenuated cleanly at unity gain without altering well-formed audio, against "
                   "the node default 'raw' (2026-12-02).",
          "clip_guard"),
+    ("TrimAudioDuration", "duration"):
+        ("ARM", "per-slot five-clock reference durations (4.5s <Audio 1>, 8.0s <Audio 2>, 2.5s <Audio 3> = "
+                "15.0s <= 15.0s budget, each <= target 8.0s) on h3_ref2v_3ref_cover_2pass, against node "
+                "default 60.0 (2026-12-03)."),
+    ("MiniMaxH3AudioRefRouter", "melody_source"):
+        ("ARM", "'ref_audio_2' (<Audio 2> native t<0 melody scaffold) on h3_ref2v_3ref_cover_2pass, "
+                "against node default 'cond_audio' (2026-12-03)."),
+    ("MiniMaxH3AudioRefRouter", "split_block"):
+        ("ARM", "38 (h3_config.THREE_REF_COVER_DEFAULTS['split_block'], matching Regime B split boundary "
+                "if gains are later raised off 1.0) on h3_ref2v_3ref_cover_2pass, against node default 24 (2026-12-03)."),
+    ("MiniMaxH3AudioRefRouter", "melody_gain_late"):
+        ("ARM", "1.0 (Regime A release-only identity gain on isolated vocal <Audio 2>) on "
+                "h3_ref2v_3ref_cover_2pass, against node default 0.0 (2026-12-03)."),
+    ("MiniMaxH3AudioRefRouter", "timbre_gain_late"):
+        ("ARM", "1.0 (Regime A release-only identity gain so <Audio 1> does not over-boost) on "
+                "h3_ref2v_3ref_cover_2pass, against node default 2.0 (2026-12-03)."),
+    ("MiniMaxH3AudioRefRouter", "melody_end_percent"):
+        ("ARM", "0.40 (midpoint scaffold release dropping only <Audio 2> while keeping <Audio 1> and "
+                "<Audio 3> through step 28) on h3_ref2v_3ref_cover_2pass, against node default 0.50 (2026-12-03)."),
+    ("MiniMaxH3AudioRefRouter", "end_percent"):
+        ("ARM", "0.40 (Regime A release-only window matching melody_end_percent) on "
+                "h3_ref2v_3ref_cover_2pass, against node default 1.0 (2026-12-03)."),
 }
 
 #: **There is deliberately no exception table here.** One was written on

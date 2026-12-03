@@ -88,6 +88,7 @@ _OUR_NODES = {
     "MiniMaxH3SpatialDirector", "MiniMaxH3DirectorHUD",
     "MiniMaxH3AutoEditPrompt", "MiniMaxH3PromptExpander",
     "MiniMaxH3QueryRouter",
+    "MiniMaxH3AudioRefRouter", "MiniMaxH3AudioRefineMask",
     "MiniMaxH3FreezeAudioChannel", "MiniMaxH3UnfreezeAudioChannel",
     "MiniMaxH3DecodeAudio",
 }
@@ -138,7 +139,7 @@ from h3_config import (  # noqa: E402
     RELEASE_REFERENCES_NODE, RELEASE_REFERENCES_DEFAULTS,
     WORD_VECTOR_NODE, WORD_VECTOR_DEFAULTS, LOAD_CONTROL_VECTOR_NODE,
     EDIT_GUIDANCE_STREAMS, EDIT_GUIDANCE_DEFAULTS,
-    DUAL_CHANNEL_COVER_DEFAULTS,
+    DUAL_CHANNEL_COVER_DEFAULTS, THREE_REF_COVER_DEFAULTS,
     refine_scheduler_ids,
 )
 
@@ -319,6 +320,8 @@ SPATIAL_PORTAL_REF2V_PROMPT = _bank_prompt("ref2va_spatial_reality_portal")
 SPATIAL_PORTAL_I2V_PROMPT = _bank_prompt("i2va_spatial_reality_portal")
 WORLD_TARGETS_REF2V_PROMPT = _bank_prompt("ref2va_genie_world_targets")
 DUAL_CHANNEL_COVER_REF2V_PROMPT = _bank_prompt("ref2va_dual_channel_cover")
+THREE_REF_COVER_PASS1_PROMPT = _bank_prompt("ref2va_3ref_cover_pass1")
+THREE_REF_COVER_REF2V_PROMPT = _bank_prompt("ref2va_3ref_cover_2pass")
 
 _BINAURAL_SHARED_DIALOGUE_TURNS = (
     "The woman, with a low measured voice (S1), says clearly: <d>[English] You said tomorrow.</d> "
@@ -1807,6 +1810,7 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
               # from BEFORE the LoRA, on its own copy of the base chain.
               audio_refine: bool = False,
               dual_channel_cover: bool | dict = False,
+              three_ref_cover: bool | dict = False,
               # Core's BlockSparseAttention at these API inputs, in Sol's slot
               # (node 21). For a checkpoint trained with VSA whose upstream
               # recipe is core's node. No shipped graph sets it since the
@@ -2055,7 +2059,8 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
         has_sprite = sprite_trajectory is not None and sprite_trajectory is not False
         if has_sprite and ref_video:
             raise SystemExit("ref_video and sprite_trajectory are mutually exclusive in make_graph")
-        n_refs = len(slots) + int(ref_video) + int(has_sprite) + int(ref_audio)
+        n_audio_refs = 3 if (ref_audio and three_ref_cover) else int(ref_audio)
+        n_refs = len(slots) + int(ref_video) + int(has_sprite) + n_audio_refs
         # A guide graph on `unet_ref2va` may carry no reference: the guide is
         # the picture/clip being edited, so node 5 conditions on the prompt
         # alone via `MiniMaxH3Conditioning` (or core's `MiniMaxH3ReferenceToVideo`
@@ -2143,6 +2148,7 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
                                                            ref_qwen_short_edge,
                                                            size_policy=ref_size_policy)}
             chain = [append_id, 0]
+        pic_chain = chain
         if ref_video:
             # There is NO fit node on this path, deliberately. The image path
             # has one because ComfyUI clamps reference images with
@@ -2224,15 +2230,42 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
             # Standalone audio is appended after visual references, matching
             # the legacy conditioner's presentation order. The typed compiler
             # performs the generation-duration cap internally.
-            g["33"] = {"class_type": "LoadAudio",
-                       "inputs": {"audio": PLACEHOLDER_AUDIO}}
-            append_id = next(append_ids)
-            append_inputs = {"audio": ["33", 0]}
-            if chain is not None:
-                append_inputs["references"] = chain
-            g[append_id] = {"class_type": "MiniMaxH3AppendRefAudio",
-                            "inputs": append_inputs}
-            chain = [append_id, 0]
+            if three_ref_cover:
+                tr_cfg = dict(THREE_REF_COVER_DEFAULTS)
+                if isinstance(three_ref_cover, dict):
+                    tr_cfg.update(three_ref_cover)
+                ref_audio_specs = (
+                    ("33", "204", str(tr_cfg.get("ref1_audio", PLACEHOLDER_AUDIO)),
+                     float(tr_cfg["ref1_start_s"]), float(tr_cfg["ref1_dur_s"])),
+                    ("205", "206", str(tr_cfg.get("ref2_audio", PLACEHOLDER_AUDIO)),
+                     float(tr_cfg["ref2_start_s"]), float(tr_cfg["ref2_dur_s"])),
+                    ("207", "208", str(tr_cfg.get("ref3_audio", PLACEHOLDER_AUDIO)),
+                     float(tr_cfg["ref3_start_s"]), float(tr_cfg["ref3_dur_s"])),
+                )
+                for load_aid, trim_aid, audio_file, start_s, dur_s in ref_audio_specs:
+                    g[load_aid] = {"class_type": "LoadAudio",
+                                   "inputs": {"audio": audio_file}}
+                    g[trim_aid] = {"class_type": "TrimAudioDuration",
+                                   "inputs": {"audio": [load_aid, 0],
+                                              "start_index": start_s,
+                                              "duration": dur_s}}
+                    append_id = next(append_ids)
+                    append_inputs = {"audio": [trim_aid, 0]}
+                    if chain is not None:
+                        append_inputs["references"] = chain
+                    g[append_id] = {"class_type": "MiniMaxH3AppendRefAudio",
+                                    "inputs": append_inputs}
+                    chain = [append_id, 0]
+            else:
+                g["33"] = {"class_type": "LoadAudio",
+                           "inputs": {"audio": PLACEHOLDER_AUDIO}}
+                append_id = next(append_ids)
+                append_inputs = {"audio": ["33", 0]}
+                if chain is not None:
+                    append_inputs["references"] = chain
+                g[append_id] = {"class_type": "MiniMaxH3AppendRefAudio",
+                                "inputs": append_inputs}
+                chain = [append_id, 0]
         if not native_ref and n_refs and chain != [terminal_ref, 0]:
             raise AssertionError(
                 f"typed reference chain ended at {chain}, expected "
@@ -3176,6 +3209,110 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
         g["12"] = {
             "class_type": "MiniMaxH3DecodeAudio",
             "inputs": {"audio_vae": ["4", 0], "samples": ["89", 0], "level": "clip_guard"},
+        }
+
+    if three_ref_cover:
+        # 2-pass 3-audio-ref full-stereo cover (`audio_ref_router.py`,
+        # `audio_refine.py`, `audio_freeze.py`, `h3_audio_vae.py`):
+        # - Pass 1 (nodes 200-203 -> sampler 10 -> VAEDecode 11): freezes the
+        #   isolated source vocal stem with <Picture 1..2> + verbatim <d> lyrics
+        #   to generate lip-synced video kinematics.
+        # - Pass 2 (node 5 <Picture 1..2> + <Audio 1..3> -> AudioRefineMask 209
+        #   + AudioRefRouter 210 -> sampler 213 -> MiniMaxH3DecodeAudio 12):
+        #   freezes Pass-1 video (`video_mask=0, audio_mask=1`) and denoises
+        #   stereo audio from scratch (`denoise=1.0`), dropping ONLY <Audio 2>
+        #   at 40% while keeping <Audio 1> (vocal timbre) and <Audio 3>
+        #   (instrumental backing bed) intact with exact 3D MM-RoPE through
+        #   step 28. Free integer node ids 200-213.
+        if (single_frame or split_at or stamp or freeze_audio or freeze_windows
+                or freeze_song or audio_refine or dual_channel_cover):
+            raise SystemExit(
+                "three_ref_cover composes with none of single_frame, split_at, stamp, "
+                "freeze_audio, freeze_windows, freeze_song, audio_refine, dual_channel_cover"
+            )
+        if not (ref and ref_audio and pic_chain is not None):
+            raise SystemExit("three_ref_cover requires ref=True, ref_audio=True, and reference image(s)")
+        tr_cfg = dict(THREE_REF_COVER_DEFAULTS)
+        if isinstance(three_ref_cover, dict):
+            tr_cfg.update(three_ref_cover)
+        pass1_prompt = str(tr_cfg.get("pass1_prompt") or THREE_REF_COVER_PASS1_PROMPT)
+        # Pass 1: visual references only (<Picture 1..2>) + frozen source vocal stem
+        p1_cond_inputs = dict(g["5"]["inputs"])
+        p1_cond_inputs["references"] = pic_chain
+        p1_cond_inputs["prompt"] = pass1_prompt
+        g["200"] = {"class_type": "MiniMaxH3ReferenceConditioning", "inputs": p1_cond_inputs}
+        g["201"] = {"class_type": "MiniMaxH3Preflight",
+                    "inputs": {"conditioning": ["200", 0], "samples": ["200", 1]}}
+        g["202"] = {"class_type": "LoadAudio",
+                    "inputs": {"audio": str(tr_cfg.get("freeze_audio", PLACEHOLDER_AUDIO))}}
+        g["203"] = {
+            "class_type": "MiniMaxH3FreezeAudio",
+            "inputs": {
+                "latent": ["201", 1],
+                "audio_vae": ["4", 0],
+                "audio": ["202", 0],
+                "start_seconds": float(tr_cfg.get("freeze_start_s", 0.0)),
+                "audio_mask": 0.0,
+                "level": "clip_guard",
+            },
+        }
+        g["9"]["inputs"]["conditioning"] = ["201", 0]
+        g["10"]["inputs"]["latent_image"] = ["203", 0]
+        # Pass 2: freeze Pass-1 video, reopen stereo audio, route 3 audio refs
+        g["209"] = {
+            "class_type": "MiniMaxH3AudioRefineMask",
+            "inputs": {
+                "latent": ["10", 0],
+                "video_mask": 0.0,
+                "audio_mask": 1.0,
+            },
+        }
+        g["210"] = {
+            "class_type": "MiniMaxH3AudioRefRouter",
+            "inputs": {
+                "model": g["9"]["inputs"]["model"],
+                "melody_source": "ref_audio_2",
+                "split_block": int(tr_cfg["split_block"]),
+                "melody_gain_early": float(tr_cfg["melody_gain_early"]),
+                "melody_gain_late": float(tr_cfg["melody_gain_late"]),
+                "timbre_gain_early": float(tr_cfg["timbre_gain_early"]),
+                "timbre_gain_late": float(tr_cfg["timbre_gain_late"]),
+                "melody_end_percent": float(tr_cfg["melody_end_percent"]),
+                "melody_clean_level": float(tr_cfg["melody_clean_level"]),
+                "start_percent": float(tr_cfg["start_percent"]),
+                "end_percent": float(tr_cfg["end_percent"]),
+            },
+        }
+        g["211"] = {
+            "class_type": "BasicScheduler",
+            "inputs": {
+                "model": ["210", 0],
+                "scheduler": g["8"]["inputs"]["scheduler"],
+                "steps": g["8"]["inputs"]["steps"],
+                "denoise": 1.0,
+            },
+        }
+        g["212"] = {
+            "class_type": "BasicGuider",
+            "inputs": {
+                "model": ["210", 0],
+                "conditioning": ["26", 0],
+            },
+        }
+        g["213"] = {
+            "class_type": "SamplerCustomAdvanced",
+            "inputs": {
+                "noise": ["6", 0],
+                "guider": ["212", 0],
+                "sampler": ["7", 0],
+                "sigmas": ["211", 0],
+                "latent_image": ["209", 0],
+            },
+        }
+        # Node 11 (VAEDecode) already reads Pass-1 ["10", 0]; Node 12 decodes Pass-2 ["213", 0].
+        g["12"] = {
+            "class_type": "MiniMaxH3DecodeAudio",
+            "inputs": {"audio_vae": ["4", 0], "samples": ["213", 0], "level": "clip_guard"},
         }
 
     def _save_av(src, tag, ids):
@@ -7460,7 +7597,17 @@ def main():
               steps=DUAL_CHANNEL_COVER_DEFAULTS["steps"],
               dual_channel_cover=True,
               out_prefix="Video/h3_ref2v_dual_channel_cover"),
-         "2 reference stills + <Audio 1> voice/accompaniment ref + frozen single-channel guide audio -> 1-pass dual-channel audio unfreeze cover on Pure Base-28 (`MiniMaxH3FreezeAudioChannel` -> `SplitSigmas(step=20)` -> `MiniMaxH3UnfreezeAudioChannel` -> `MiniMaxH3DecodeAudio`)"),
+         "2 reference stills + <Audio 1> voice/accompaniment ref + frozen single-channel guide audio -> 1-pass dual-channel audio unfreeze cover on Pure Base-28 (`MiniMaxH3FreezeAudioChannel` -> `SplitSigmas(step=20)` -> `MiniMaxH3UnfreezeAudioChannel` -> `MiniMaxH3DecodeAudio`; experimental/parked)"),
+        ("h3_ref2v_3ref_cover_2pass.json", "r2v-3ref-cover-2pass", "r2v",
+         THREE_REF_COVER_REF2V_PROMPT,
+         dict(ref_image_count=2, ref_audio=True,
+              width=THREE_REF_COVER_DEFAULTS["width"],
+              height=THREE_REF_COVER_DEFAULTS["height"],
+              length=THREE_REF_COVER_DEFAULTS["length"],
+              steps=THREE_REF_COVER_DEFAULTS["steps"],
+              three_ref_cover=dict(pass1_prompt=THREE_REF_COVER_PASS1_PROMPT),
+              out_prefix="Video/h3_ref2v_3ref_cover_2pass"),
+         "2-pass 3-audio-ref full-stereo cover on Pure Base-28 (`192f = 8.000s`, `39+51m`): Pass 1 freezes isolated source vocals (`MiniMaxH3FreezeAudio`) with `<Picture 1..2>` + verbatim `<d>` lyrics for lip-sync; Pass 2 freezes Pass-1 video (`MiniMaxH3AudioRefineMask(v=0,a=1)`) and denoises stereo audio from scratch (`denoise=1.0`) via `MiniMaxH3AudioRefRouter(melody_source='ref_audio_2', all gains=1.0, end=0.40)` over `<Audio 1>` isolated target vocal timbre (`4.50s`, `0->100%`), `<Audio 2>` source vocal melody guide (`8.00s`, dropped at `40%`), and `<Audio 3>` persistent instrumental backing bed (`2.50s`, `0->100%`) = `15.00s <= 15.0s` -> `MiniMaxH3DecodeAudio`"),
         # Plain H3 prompting at one frame on Pika (owner, 2026-11-10): a Pika
         # still is prompted as the video is, with no guide node and no
         # third-party LoRA. The one frame is the conditioning node's own
@@ -7762,6 +7909,9 @@ def main():
             smr = extra.get("self_mask_router")
             if isinstance(smr, dict) and "region_prompt" in smr and not smr.get("same_prompt"):
                 return [main_p, smr["region_prompt"]]
+            trc = extra.get("three_ref_cover")
+            if isinstance(trc, dict) and "pass1_prompt" in trc:
+                return [main_p, trc["pass1_prompt"]]
             return main_p
 
         print(json.dumps({

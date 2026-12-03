@@ -1,0 +1,26 @@
+subject_definitions:
+<Subject 1> is the lead vocalist in <Picture 1>, whose face, hair, and clothing are carried into the target video.
+<Subject 2> is the outdoor twilight setting in <Picture 2>, which provides the environment for the target video.
+<Audio 1> is the isolated voice-timbre reference for <Subject 1> (S1).
+<Audio 2> is the vocal melody and phrasing reference for the song.
+<Audio 3> is the instrumental backing reference providing the accompaniment arrangement and acoustic body.
+
+summary:
+[reference generation + audio reference] The target video places <Subject 1> in <Subject 2> for a single continuous shot, singing the melody of <Audio 2> in the vocal timbre of <Audio 1> over the instrumental arrangement referenced from <Audio 3>.
+
+retention_analysis:
+<Subject 1> (appears in [Shot 1]): fully_preserved - face, hair, and clothing from <Picture 1> are retained.
+<Subject 2> (appears in [Shot 1]): fully_preserved - the setting and lighting from <Picture 2> are retained.
+<Audio 1>: reference - only the vocal timbre and delivery are referenced, without copying the original signal.
+<Audio 2>: reference - only melodic contour and syllable timing are referenced, without copying the original signal.
+<Audio 3>: reference - instrumental texture, stereo space, and acoustic body are referenced, without copying the original signal.
+
+detailed_description:
+The target video is in a cinematic live-action style.
+[Shot 1] A medium close-up holds a static shot on <Subject 1> standing in <Subject 2> under soft twilight. <Subject 1> (S1) sings in the vocal timbre referenced from <Audio 1>, following the melody of <Audio 2>: <d>[English] Hold the lantern through the quiet rain tonight, oh let the silver river carry us home.</d>
+
+overall_soundscape:
+Natural open studio-and-evening acoustic space blends the sung voice of <Subject 1> (S1) cleanly with the accompaniment referenced from <Audio 3>.
+
+non_diegetic_music:
+Warm atmospheric accompaniment following the harmonic bed of <Audio 3> supports the lead vocal without overpowering the voice.

@@ -1186,6 +1186,36 @@ AUDIO_REFINE = dict(steps=6, sampler="euler", scheduler="simple", denoise=0.5,
 DUAL_CHANNEL_COVER_DEFAULTS = dict(steps=28, unfreeze_step=20, length=243,
                                    width=1024, height=768)
 
+#: 2-pass 3-audio-ref full-stereo cover defaults (`audio_ref_router.py`,
+#: `audio_refine.py`, `audio_freeze.py`, `h3_audio_vae.py`). Pass 1 freezes
+#: the isolated source vocal stem for lip-synced kinematics; Pass 2 freezes
+#: Pass-1 video (`video_mask=0, audio_mask=1`) and denoises stereo audio from
+#: scratch (`denoise=1.0`) against `<Audio 1>` (isolated target vocal timbre,
+#: `4.50 s`, `0 -> 100%`), `<Audio 2>` (isolated source vocal melody guide,
+#: `8.00 s`, dropped at `40%`), and `<Audio 3>` (persistent instrumental bed,
+#: `2.50 s`, `0 -> 100%`) = `15.00 s <= 15.0 s` across `<= 3` clips (`192f = 8.000 s`).
+THREE_REF_COVER_DEFAULTS = dict(
+    steps=28,
+    length=192,
+    width=1024,
+    height=768,
+    ref1_start_s=0.0,
+    ref1_dur_s=4.50,
+    ref2_start_s=0.0,
+    ref2_dur_s=8.00,
+    ref3_start_s=0.0,
+    ref3_dur_s=2.50,
+    split_block=38,
+    melody_gain_early=1.0,
+    melody_gain_late=1.0,
+    timbre_gain_early=1.0,
+    timbre_gain_late=1.0,
+    melody_end_percent=0.40,
+    melody_clean_level=1.0,
+    start_percent=0.0,
+    end_percent=0.40,
+)
+
 #: Composable control-vector nodes (`MiniMaxH3Steer`, `MiniMaxH3ReleaseReferences`,
 #: `MiniMaxH3WordVector`, `MiniMaxH3LoadControlVector`), legacy `MiniMaxH3ApplyControlVectors`,
 #: and `MiniMaxH3LayerNormMatch` node ids and schema defaults

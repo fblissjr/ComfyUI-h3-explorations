@@ -76,8 +76,11 @@ for the end-to-end RoPE, mask, and `<d>` showdown trace.
 cached `32 kHz` float32 stems and emits typed `manifest.json` packs
 (`cover-pack`). `bench/h3_cover.py` consumes `--cover-pack <manifest.json>` (or
 explicit `--source-audio` / `--pass2-source-audio`) as the canonical 2-pass
-(`--mode 2pass`: `build_pass1_graph`, `build_pass2_graph`), 1-pass joint
-(`--mode 1pass`), and 1-pass dual-channel audio unfreeze (`--mode dual_channel`,
+(`--mode 2pass`: `build_pass1_graph`, `build_pass2_graph`, mirrored as a
+song-agnostic 1-click ComfyUI workflow in
+[`workflows/h3_ref2v_3ref_cover_2pass_api.json`](../../../workflows/h3_ref2v_3ref_cover_2pass_api.json)),
+1-pass joint (`--mode 1pass`), and experimental/parked 1-pass dual-channel
+audio unfreeze (`--mode dual_channel`,
 [`dual_channel_cover.py`](../../../dual_channel_cover.py) :: `MiniMaxH3FreezeAudioChannel` ->
 `SplitSigmas` -> `MiniMaxH3UnfreezeAudioChannel`, shipped in
 [`workflows/h3_ref2v_dual_channel_cover_api.json`](../../../workflows/h3_ref2v_dual_channel_cover_api.json))

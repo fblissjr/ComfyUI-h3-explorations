@@ -1,0 +1,20 @@
+subject_definitions:
+<Subject 1> is the lead vocalist in <Picture 1>, whose face, hair, and clothing are carried into the target video.
+<Subject 2> is the outdoor twilight setting in <Picture 2>, which provides the environment for the target video.
+
+summary:
+[reference generation] The target video places <Subject 1> in <Subject 2> for a single continuous shot, singing expressively to the camera.
+
+retention_analysis:
+<Subject 1> (appears in [Shot 1]): fully_preserved - face, hair, and clothing from <Picture 1> are retained.
+<Subject 2> (appears in [Shot 1]): fully_preserved - the setting and lighting from <Picture 2> are retained.
+
+detailed_description:
+The target video is in a cinematic live-action style.
+[Shot 1] A medium close-up holds a static shot on <Subject 1> standing in <Subject 2> under soft twilight. <Subject 1> (S1) sings clearly and expressively with natural mouth articulation and breath between phrases: <d>[English] Hold the lantern through the quiet rain tonight, oh let the silver river carry us home.</d>
+
+overall_soundscape:
+Close vocal room tone and light evening air surround the singing voice throughout the shot.
+
+non_diegetic_music:
+N/A
