@@ -6,21 +6,24 @@ DC offset removal, `clip_guard`, and DAC hop alignment happen natively inside
 ComfyUI core (`LoadAudio`, `TrimAudioDuration`) and our `sglang`-aligned custom
 nodes (`MiniMaxH3AppendRefAudio`, `MiniMaxH3EncodeReferences`,
 `MiniMaxH3FreezeAudio`, `MiniMaxH3DecodeAudio`) in 32-bit float. No external
-`ffmpeg` resampling, gain normalization, `int16` temp WAVs, or `MelBand-RoFormer`
-stem separation is ever run.
+`ffmpeg` resampling, gain normalization, `int16` temp WAVs, or stem separation
+is run inside `h3_cover.py` (callers may still pass externally prepared `32 kHz`
+float32 stems or key-matched discarded guides via `--source-audio`).
 
 Pipeline:
   Default (`--mode 2pass`):
-    Pass 1 (`Base-28` or `--pass1-pika` for Pika-6): freezes raw `source_audio` at
-    `source_start_s` (`audio_mask=0.0`) with `<Picture 1..N>` to generate
-    cadence-locked `pass1_video.latent` + `pass1_kinematic.mp4`.
-    Pass 2 (`Base-28`): freezes `pass1_video.latent` (`video_mask=0.0`),
-    reopens `audio_mask=1.0`, trims raw `<Audio 1>` and optional `<Audio 2>`
-    natively with `TrimAudioDuration`, routes via `MiniMaxH3AudioRefRouter`
-    (default release-only all-`1.0` gains, `end_percent=melody_end_percent=0.40`,
-    zero post-release distortion, zero `MiniMaxH3QueryRouter`), decodes lossless
-    `.flac`, and stream-copies (`-c:v copy`) Pass-1 video with Pass-2 audio
-    into `cover_muxed.mp4`.
+    Pass 1 (`Base-28` strictly — `--pass1-pika` is deprecated diagnostic only):
+    freezes `source_audio` at `source_start_s` (`audio_mask=0.0`) with
+    `<Picture 1..N>` to generate cadence-locked `pass1_video.latent` +
+    `pass1_kinematic.mp4`.
+    Pass 2 (`Base-28`, `denoise=1.0`): freezes `pass1_video.latent`
+    (`video_mask=0.0`), reopens `audio_mask=1.0`, trims `<Audio 1>` and optional
+    `<Audio 2>` natively with `TrimAudioDuration`, routes via
+    `MiniMaxH3AudioRefRouter` (default Regime A release-only all-`1.0` gains,
+    `end_percent=melody_end_percent=0.40`; or Regime B `split_block=38`
+    late-block firewall for cross-key pop mixes; keep `MiniMaxH3QueryRouter` off
+    on Pass-2 music covers), decodes lossless `.flac`, and stream-copies
+    (`-c:v copy`) Pass-1 video with Pass-2 audio into `cover_muxed.mp4`.
 
   Alternative (`--mode 1pass`):
     Single Pure Base-28 Joint AV pass (`video_mask=1.0`, `audio_mask=1.0`, zero
@@ -223,7 +226,7 @@ def build_cover_prompt(
                     )
                 else:
                     shots.append(
-                        f"[Shot 2] The shot cuts as <Subject 1> (S1) {s2_vis} with lips gently closed as the last note rings out."
+                        f"[Shot 2] The shot cuts as <Subject 1> {s2_vis} with lips gently closed as the last note rings out."
                     )
         elif no_lyrics:
             shots = [
@@ -275,7 +278,7 @@ def build_cover_prompt(
                     )
                 else:
                     shots.append(
-                        f"[Shot 2] The shot cuts as <Subject 1> (S1) {s2_vis} with lips gently closed as the last note rings out."
+                        f"[Shot 2] The shot cuts as <Subject 1> {s2_vis} with lips gently closed as the last note rings out."
                     )
         if closing:
             shots[-1] = shots[-1] + " " + closing
@@ -576,7 +579,7 @@ def build_pass1_graph(
         if attention_backend == "comfy kitchen attention" and not pass1_query_router:
             raise ValueError(
                 "pass1_audio_key_gain/value_gain with 'comfy kitchen attention' requires "
-                "pass1_query_router=True (or attention_backend='sageattention') so kv_scale runs at the attention seam"
+                "pass1_query_router=True (or attention_backend='pytorch attention') so kv_scale runs at the attention seam"
             )
         g["124_ag"] = {
             "class_type": "MiniMaxH3AudioAttentionGain",
@@ -1034,7 +1037,7 @@ def build_audio_chain_manifest(
     pass1_audio_key_gain: float = 1.0,
     pass1_audio_value_gain: float = 1.0,
     preserve_lip_sync: bool = False,
-    unfreeze_step: int = 17,
+    unfreeze_step: int = 20,
     frozen_channel: str = "left",
     source_gain_db: float = -10.0,
     seed: int = 420242,
@@ -1228,15 +1231,14 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Minimal zero-preprocessing H3 cover generator.")
     p.add_argument("--job-subdir", required=True, help="Subdirectory under $H3_OUTPUT_DIR/Video/ for outputs & graphs.")
     p.add_argument("--mode", choices=["2pass", "1pass", "dual_channel"], default="2pass", help="2pass, 1pass, or dual_channel unfreeze.")
-    p.add_argument("--unfreeze-step", type=int, default=20, help="SplitSigmas step where dual_channel unfreezes.")
+    p.add_argument("--unfreeze-step", type=int, default=20, help="SplitSigmas step where dual_channel unfreezes (pass 17 for earlier Stage-2 likeness headroom).")
     p.add_argument("--source-gain-db", type=float, default=-10.0, help="Gain (dB) on frozen channel in dual_channel mode.")
     p.add_argument("--frozen-channel", choices=["left", "right"], default="left", help="Frozen ear in dual_channel mode.")
-    p.add_argument("--minimal-prompt", action="store_true", help="Use bare 6-section <d> prompt (default in dual_channel).")
     p.add_argument("--ref-images", nargs="+", required=True, help="Comfy input-relative reference images (<Picture 1..N>).")
-    p.add_argument("--ref-audio", required=True, help="Comfy input-relative raw <Audio 1> reference audio.")
+    p.add_argument("--ref-audio", required=True, help="Comfy input-relative natural-mix <Audio 1> reference audio.")
     p.add_argument("--ref-audio-start-s", type=float, required=True, help="24 fps frame-aligned start offset in ref_audio.")
-    p.add_argument("--ref-audio-dur-s", type=float, default=DEFAULT_REF_DUR, help="Multiple of 0.250 s; + length/24 <= 15.0 s.")
-    p.add_argument("--source-audio", required=True, help="Comfy input-relative raw <Audio 2> source song.")
+    p.add_argument("--ref-audio-dur-s", type=float, default=DEFAULT_REF_DUR, help="Multiple of 0.250 s; + length/24 <= 15.0 s in 1pass/2pass (or <= 15.0 s solo in dual_channel).")
+    p.add_argument("--source-audio", required=True, help="Comfy input-relative source guide audio (<Audio 2> in 1pass/2pass; discarded Stage-1 frozen channel in dual_channel).")
     p.add_argument("--source-start-s", type=float, required=True, help="Multiple of 0.250 s start offset in source_audio.")
     p.add_argument("--subject-desc", default="", help="Concise <Subject 1> visual description (required for 1pass/2pass).")
     p.add_argument("--scene-desc", default="", help="Concise performance setting description (required for 1pass/2pass).")
@@ -1253,11 +1255,11 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--height", type=int, default=DEFAULT_HEIGHT)
     p.add_argument("--seed", type=int, default=DEFAULT_SEED)
     p.add_argument("--steps", type=int, default=28)
-    p.add_argument("--pass1-pika", action="store_true", help="Use Pika-6 instead of Pure Base for Pass 1.")
+    p.add_argument("--pass1-pika", action="store_true", help="[DEPRECATED / DIAGNOSTIC ONLY] Use Pika-6 instead of Pure Base-28 for Pass 1.")
     p.add_argument("--pass1-query-router", action="store_true", help="Wire MiniMaxH3QueryRouter(soundscape_to_audio) on Pass 1.")
-    p.add_argument("--pass1-audio-key-gain", type=float, default=1.0, help="Pass-1 MiniMaxH3AudioAttentionGain(blocks=0-29) key_gain.")
-    p.add_argument("--pass1-audio-value-gain", type=float, default=1.0, help="Pass-1 MiniMaxH3AudioAttentionGain(blocks=0-29) value_gain.")
-    p.add_argument("--preserve-lip-sync", action="store_true", help="Wire MiniMaxH3QueryRouter(aud_to_vid_mode='preserve_lip_sync') on Pass 2.")
+    p.add_argument("--pass1-audio-key-gain", type=float, default=1.0, help="[DEPRECATED / FLASH RISK on comfy kitchen] Pass-1 MiniMaxH3AudioAttentionGain(blocks=0-29) key_gain.")
+    p.add_argument("--pass1-audio-value-gain", type=float, default=1.0, help="[DEPRECATED / FLASH RISK on comfy kitchen] Pass-1 MiniMaxH3AudioAttentionGain(blocks=0-29) value_gain.")
+    p.add_argument("--preserve-lip-sync", action="store_true", help="[DEPRECATED ON MUSIC COVERS] Wire MiniMaxH3QueryRouter(preserve_lip_sync) on Pass 2; 0.88% open mass gets drowned out by <Audio 1> music refs.")
     p.add_argument("--no-sol", action="store_true", help="Disable MiniMaxH3Sol sparse attention (run dense attention).")
     p.add_argument(
         "--attention-backend",
@@ -1341,6 +1343,20 @@ def main(argv: list[str] | None = None) -> int:
     use_router = not bool(args.no_router) and include_audio2
     use_sol = not bool(args.no_sol)
     use_pika_pass1 = bool(args.pass1_pika)
+    if use_pika_pass1:
+        print("WARNING: --pass1-pika is deprecated for covers; Pure-H3 covers run Base-28.", file=sys.stderr)
+    if args.preserve_lip_sync and args.mode != "dual_channel":
+        print(
+            "WARNING: --preserve-lip-sync seals 99.64% of Q_aud->K_vid heads and gets drowned out by <Audio 1> "
+            "music refs on Pass-2 music covers; omit it unless running a diagnostic ablation.",
+            file=sys.stderr,
+        )
+    if abs(float(args.pass1_audio_key_gain) - 1.0) > 1e-6 or abs(float(args.pass1_audio_value_gain) - 1.0) > 1e-6:
+        print(
+            "WARNING: Pass-1 MiniMaxH3AudioAttentionGain induces 17*k luma flashes on comfy kitchen attention; "
+            "use MiniMaxH3ArticulationRouter (ARTIC_9) instead.",
+            file=sys.stderr,
+        )
     if args.mode != "dual_channel" and not (args.subject_desc.strip() and args.scene_desc.strip() and args.shot1_visual.strip()):
         raise ValueError("--subject-desc, --scene-desc, and --shot1-visual are required for 1pass/2pass")
     if not args.no_lyrics and not args.lyrics_shot1.strip():

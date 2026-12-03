@@ -3,7 +3,7 @@
 > Generated from [h3_audio_rules.py](../../h3_audio_rules.py) by [bench/check_audio_rules.py](../../bench/check_audio_rules.py) (`--write` / `--check`).
 > Sibling specification: [MiniMax H3 Frame, Latent-Step, and Audio-Clock Rules](h3_frame_rules.md) (`h3_rules.py`).
 
-Every MiniMax H3 audio lane (`ref2va` `<Audio N>`, `MiniMaxH3FreezeAudio`, `MiniMaxH3GuideLatent`, `MiniMaxH3SoundCues`, `MiniMaxH3AudioRefRouter`, `MiniMaxH3DecodeAudio`) obeys one shared physical contract defined in code inside [`h3_audio_rules.py`](../../h3_audio_rules.py). Pre-queue verification runs through the unified any-to-any inspector [`bench/preflight_transform.py`](../../bench/preflight_transform.py) (`h3_rules.py::audit_video_target` + audio checks) and [`bench/preflight_audio.py`](../../bench/preflight_audio.py).
+Every MiniMax H3 audio lane (`ref2va` `<Audio N>`, `MiniMaxH3FreezeAudio`, `MiniMaxH3FreezeAudioChannel`, `MiniMaxH3UnfreezeAudioChannel`, `MiniMaxH3GuideLatent`, `MiniMaxH3SoundCues`, `MiniMaxH3AudioRefRouter`, `MiniMaxH3DecodeAudio`) obeys one shared physical contract defined in code inside [`h3_audio_rules.py`](../../h3_audio_rules.py). Pre-queue verification runs through the unified any-to-any inspector [`bench/preflight_transform.py`](../../bench/preflight_transform.py) (`h3_rules.py::audit_video_target` + audio checks) and [`bench/preflight_audio.py`](../../bench/preflight_audio.py).
 
 ---
 
@@ -82,7 +82,7 @@ Measured across raw, Lyria/AI-MP3, commercially brickwalled `.webm`, acoustic Un
 | **DC Offset** | `|mean| <= 0.01` | `WARN` `> 0.01` (`dc_offset`) | Asymmetric DC biases BigVGAN & DAC latent means (auto-removed on typed/freeze boundaries) |
 | **Stereo Coherence (`L/R`, `S/M`)** | `LR >= -0.25`, `S/M <= 0.0 dB` | `WARN` `LR < -0.25` (`phase_inverted`) or `S/M > 0.0 dB` (`excess_side_energy`) | Flags phase-swirled stems or anti-phase stereo; note `LR >= 0.995` is safe mono-identical dual-mono |
 
-- **Proven `<Audio 1>` vs. `<Audio 2>` Cover Law (`2026-12-01`):** Under `MiniMaxH3AudioRefRouter` releasing `<Audio 2>` at `end_percent = 0.40` (`b ~ 0.50`), **`<Audio 1>`'s recording headroom, crest (`>= 13 dB`), and `3-8 kHz` air (`>= -19 dB`) govern output timbre**. Clean `<Audio 1>` produces open `-19.8..-20.1 dBFS` / `16.9..19.1 dB`-crest acoustic covers with zero stem separation even when raw `<Audio 2>` is hot/brickwalled (`-7.6 dBFS` RMS, `+1.41 dBFS` peak, `8-9 dB` crest).
+- **Proven `<Audio 1>` vs. `<Audio 2>` Cover Law (`2026-12-01`..`12-03`):** Under `MiniMaxH3AudioRefRouter` (Regime A `end_percent = 0.40`, or Regime B `split_block = 38`, `melody_end_percent = 0.48` with `<Audio 2>` level-matching/bass-cut for cross-key pop mixes; note `kurt_espresso_raw_243f` was `1` good draw in `4`) or 1-pass `dual_channel_cover`, **`<Audio 1>`'s natural full-mix balance (voice + band together), headroom, crest (`>= 13 dB`), and `3-8 kHz` air (`>= -19 dB`) govern output timbre**. Never place an ultra-dry `-65 dBFS` isolated vocal stem in `<Audio 1>` (dead-booth a cappella trap); clean natural-mix `<Audio 1>` yields open `-19.8..-20.1 dBFS` / `16.9..19.1 dB`-crest acoustic covers even when raw `<Audio 2>` is hot/brickwalled (`-7.6 dBFS` RMS, `+1.41 dBFS` peak, `8-9 dB` crest).
 
 ---
 

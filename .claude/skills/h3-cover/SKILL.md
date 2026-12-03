@@ -1,7 +1,7 @@
 ---
 name: h3-cover
-description: Route any music cover, voice/style audio reinterpretation, or 2-pass AV cover work in this repo -- "make a cover", "have <person> sing <song>", "why does this cover sound like karaoke or off-key", "how should AudioRefRouter be configured", "slice <Audio 1> or <Audio 2>", "preflight cover inputs", "stitch cover windows" -- to the files that own each answer and the checks that verify them. Points at them; restates nothing that could drift.
-reviewed: 0eda2a70
+description: Route any music cover, voice/style audio reinterpretation, 1-pass dual-channel unfreeze, or 2-pass AV cover work in this repo -- "make a cover", "have <person> sing <song>", "why does this cover sound like karaoke or off-key", "how should AudioRefRouter be configured", "slice <Audio 1> or <Audio 2>", "preflight cover inputs" -- to the files that own each answer and the checks that verify them. Points at them; restates nothing that could drift.
+reviewed: 138d6acf
 ---
 
 # Working on an H3 Music Cover
@@ -13,11 +13,16 @@ Name sections, not rules: a rule restated here is a second place to edit.
 ## The one authority
 
 `docs/cross_modal_reinterpretation.md` is the master guide and source of truth
-for 2-pass MiniMax H3 covers (`Pass 1` `MiniMaxH3FreezeAudio` -> `Pass 2`
-`MiniMaxH3AudioRefineMask` + `MiniMaxH3AudioRefRouter` -> `MiniMaxH3DecodeAudio`),
-including the 2-regime router law (`Regime A` release-only vs. `Regime B`
-`split_block=38` late-block firewall), `<Audio 2>` bass/chord hygiene,
-prompt minimalism, matched `<Audio 1>` vocal energy, and falsified paths.
+for Pure-H3 (`Base-28`, `denoise = 1.0`) 2-pass covers (`Pass 1`
+`MiniMaxH3FreezeAudio` -> `Pass 2` `MiniMaxH3AudioRefineMask` +
+`MiniMaxH3AudioRefRouter` -> `MiniMaxH3DecodeAudio`) and §3.5 1-pass
+dual-channel unfreeze covers (`dual_channel_cover.py`), including the 2-regime
+router law (`Regime A` release-only vs. `Regime B` `split_block=38` late-block
+firewall), `<Audio 2>` bass/chord hygiene, prompt minimalism, matched
+`<Audio 1>` vocal energy, and falsified paths. Always-on cover bans (no Audio
+SDEdit / Pika-6 covers, no `preserve_lip_sync` on Pass-2 music covers with
+`<Audio N>` refs, no dry isolated vocal in `<Audio 1>`) live in
+`docs/core/h3_fundamentals.md` and `bench/preflight_transform.py`.
 
 ## By what you are doing
 
@@ -26,12 +31,15 @@ prompt minimalism, matched `<Audio 1>` vocal energy, and falsified paths.
 handoffs and check [`README.md`](../../../README.md) row 1 ("Open & Active
 Research and Experiments") before starting fresh renders.
 
-**Configuring `MiniMaxH3AudioRefRouter` and choosing Regime A vs. B.** Read
-`docs/cross_modal_reinterpretation.md` §2–§4.4 and inspect
+**Configuring `MiniMaxH3AudioRefRouter` (Regime A vs. B) or 1-pass `dual_channel_cover`.**
+Read `docs/cross_modal_reinterpretation.md` §2–§4.4 and inspect
 [`audio_ref_router.py`](../../../audio_ref_router.py) (`MiniMaxH3AudioRefRouter`,
 the `Q_aud` side-SDPA composition law vs. `MiniMaxH3QueryRouter` /
-`MiniMaxH3ClauseVolume`). Always use `melody_source="ref_audio_2"` (`t < 0`),
-never `"cond_audio"` (`t >= 0`, falsified memorization trap in
+`MiniMaxH3ClauseVolume`; keep `MiniMaxH3QueryRouter(..., preserve_lip_sync)` off
+on all Pass-2 music covers with `<Audio N>` refs) or
+[`dual_channel_cover.py`](../../../dual_channel_cover.py) for the zero-router
+1-pass option. Always use `melody_source="ref_audio_2"` (`t < 0`), never
+`"cond_audio"` (`t >= 0`, falsified memorization trap in
 `docs/research/postmortems/2026-11-28_span_music-cover-audio-2026-11-27-28.md`).
 
 **Selecting, slicing, and leveling `<Audio 1>` and `<Audio 2>`.**
@@ -40,8 +48,9 @@ never `"cond_audio"` (`t >= 0`, falsified memorization trap in
 video grid (`24.0 fps`), `0.250 s` `5-clock` ref grid, `<= 15.0 s` Ref2VA budget,
 and empirical RMS / crest / `3–8 kHz` air thresholds. Before queuing, check
 `docs/cross_modal_reinterpretation.md` §4.1 & §4.4 for `0.125 s` (`3f`) phrase-end
-inspection, opening pre-roll, `<Audio 1>` chorus-vs-verse energy matching, and
-`$H3_INPUT_DIR` vocal-stem vs. `AudioEqualizer3Band` choices.
+inspection, opening pre-roll, natural-mix `<Audio 1>` chorus-vs-verse energy
+matching (never a dry isolated vocal stem in `<Audio 1>`), and `<Audio 2>` /
+discarded Stage-1 guide vocal-stem vs. `AudioEqualizer3Band` choices.
 
 **Writing the Pass-1 and Pass-2 prompts.** `docs/prompting/06_singing_text_markers_and_audio.md`,
 `docs/prompting/09_references_ref2va.md`, and `docs/cross_modal_reinterpretation.md`

@@ -12,6 +12,6 @@
 
 ## Next Moves (`1` variable at a time, `seed = 420242`)
 
-1. **Bass-strip / vocal-guide + pre-roll at `Step 17`:** Feed `+1 st` (or `-3..-4 st` `~185 Hz`) vocal-filtered guide (`AudioEqualizer3Band` sub-`220 Hz` cut or isolated vocal stem via `rubberband=pitch=...:channels=together:pitchq=quality`, `pcm_f32le`) with `--source-start-s 22.50`.
+1. **Bass-strip / vocal-guide + pre-roll at `Step 17`:** Feed `+1 st` (or `-3..-4 st` `~185 Hz`) vocal-filtered guide (`AudioEqualizer3Band` sub-`220 Hz` cut via manual graph splice — not a `bench/h3_cover.py` flag — or isolated vocal stem via `rubberband=pitch=...:channels=together:pitchq=quality`, `pcm_f32le`) with `--source-start-s 22.50` and explicit `--unfreeze-step 17` (`bench/h3_cover.py` defaults to `20`). Note: only the discarded Stage-1 mono guide is key-matched; `<Audio 1>` stays `0.0 st`.
 2. **Fractional Stage-1 mask fallback at `Step 20`:** Expose `audio_denoise_mask` (`~0.25–0.35`) on `MiniMaxH3FreezeAudioChannel` (natively labeled by core `model.py`; relax `_resolve_unfreeze_channel` in [`dual_channel_cover.py`](../../dual_channel_cover.py#L77-L105) or pass `channel="left"`).
 3. Validate any winner across multiple seeds and a second song/artist pair before folding guide pitch-shift natively into `dual_channel_cover.py`.
