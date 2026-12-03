@@ -12,6 +12,7 @@ grid costs; it runs on the CPU and loads no model. `census` and `render` run the
     <comfy venv python> bench/encoder_lens.py render --stage preflight
     <comfy venv python> bench/encoder_lens.py render --stage a --dry-run
     <comfy venv python> bench/encoder_lens.py render --stage a
+    <comfy venv python> bench/encoder_lens.py sheet --stage a
 
 `census` needs the card. It loads the encoder in this process, encodes every row once with every layer
 captured, and measures what the sweep's design rests on: that the captured layers differ and the
@@ -28,6 +29,12 @@ prints, at the small size. Pictures go under `$H3_OUTPUT_DIR/Image/<run>/<stage>
 skipped, so a stopped run resumes; the run stops by itself, between pictures, when `:8188` takes a
 prompt. `--dry-run` lists the pictures on the CPU and, when the run has a pre-flight record, how long
 they should take.
+
+`sheet` lays a stage's pictures out for the eye, on the CPU: for stage `a` one sheet per norm arm
+(a row per thought, a column per layer) and one per thought (each arm above the same arm with nothing
+to read), every sheet ending in the column drawn from the label. Heads sit outside the tiles and
+nothing is drawn on them; a picture not drawn yet is an empty frame. Sheets go under
+`$H3_OUTPUT_DIR/Image/<run>/sheets/`.
 
 `render` has not run on the card (written 2026-12-03). `bench/check_h3_lens.py` runs the job list, the
 graph guard and the conditioning each job is handed, on a toy encoder; loading the DiT, sampling,
@@ -699,7 +706,12 @@ def cmd_render(args: argparse.Namespace) -> int:
     labels = {label: encode(label) for label in sorted({job["label"] for job in todo if job["kind"] == "label"})}
     latents = {mp: image_conditioning(clip, vae, plan["labels"][0], width, height)[1]
                for mp, (width, height) in sizes.items()}
-    print(f"encoded {len(rows)} rows and {len(labels)} labels; census clean", flush=True)
+    for job in todo:
+        # every picture's conditioning is built once here, so a row the lens cannot slice stops the run
+        # before the encoder is dropped and the DiT loaded, not at its turn in the loop
+        job_conditioning(job, rows, trained, states, labels)
+    print(f"encoded {len(rows)} rows and {len(labels)} labels; census clean; {len(todo)} conditionings build",
+          flush=True)
     del clip
     _unload_all()
 
@@ -760,6 +772,128 @@ def cmd_render(args: argparse.Namespace) -> int:
     return 0
 
 
+# ---------------------------------------------------------------------- sheets
+
+#: Side of a tile on a sheet, in pixels. reasoned: wide enough to tell a guitar from a bicycle, small
+#: enough that a row of every layer fits a screen.
+SHEET_CELL = 256
+SHEET_GAP = 4
+LABEL_COLUMN = "told outright"
+FLOOR = "nothing to read"
+
+
+def sheet_layouts(plan: dict, stage: str, megapixels: float | None = None) -> list[dict]:
+    """The sheets a stage is read from: each a name, a title, column heads, row heads and a grid of
+    picture names (`build_jobs` names), `None` where a cell is empty by design."""
+    small, large = stage_megapixels()
+    depth, layers = plan["depth"], plan["layers"]
+    label_of = {r["key"]: r["label"] for r in plan["rows"]}
+    if stage == "preflight":
+        heads, cells = [], []
+        for mp in (small, large):
+            heads.append("{}x{}".format(*canvas(mp)))
+            cells.append([_lens_job(NEUTRAL, "plain", depth, "raw", mp)["name"],
+                          _lens_job(PREFLIGHT_THOUGHT, "plain", depth, "raw", mp)["name"],
+                          _label_job(label_of[PREFLIGHT_THOUGHT], mp)["name"]])
+        return [{
+            "name": "sizes", "rows": heads, "cells": cells,
+            "title": f"pre-flight, seed {plan['seed']}: the same three conditions at the small size and the shipped one",
+            "cols": [FLOOR, f"{PREFLIGHT_THOUGHT}, read at L{depth}", LABEL_COLUMN],
+        }]
+    if stage != "a":
+        raise ValueError(f"stage must be one of {STAGES}, got {stage!r}")
+
+    mp = small if megapixels is None else float(megapixels)
+
+    def lens(key: str, fmt: str, norm: str) -> list:
+        # at the trained layer every norm arm is the same tensor, drawn once under `raw`
+        return [_lens_job(key, fmt, layer, norm if layer < depth else "raw", mp)["name"] for layer in layers]
+
+    def told(key: str) -> str | None:
+        return _label_job(label_of[key], mp)["name"] if label_of[key] else None
+
+    cols = [f"L{layer}" for layer in layers] + [LABEL_COLUMN]
+    keys_of = {fmt: [r["key"] for r in plan["rows"] if r["format"] == fmt] for fmt in FORMATS}
+    sheets = []
+    for fmt in FORMATS:
+        for norm in NORM_ARMS[fmt] if keys_of[fmt] else ():
+            sheets.append({
+                "name": f"arm_{fmt}_{norm}", "cols": cols, "rows": keys_of[fmt],
+                "cells": [lens(key, fmt, norm) + [told(key)] for key in keys_of[fmt]],
+                "title": f"{fmt} prompts, norm arm {norm}, seed {plan['seed']}: a row per thought, a column per "
+                         f"layer (L{depth} is the trained one)",
+            })
+    for key in dict.fromkeys(r["key"] for r in plan["rows"] if r["key"] != NEUTRAL):
+        heads, cells = [], []
+        for fmt in FORMATS:
+            for norm in NORM_ARMS[fmt] if key in keys_of[fmt] else ():
+                heads += [f"{key}  {fmt}/{norm}", f"{FLOOR}  {fmt}/{norm}"]
+                cells += [lens(key, fmt, norm) + [told(key)], lens(NEUTRAL, fmt, norm) + [None]]
+        sheets.append({
+            "name": f"thought_{key}", "cols": cols, "rows": heads, "cells": cells,
+            "title": f"{key}, seed {plan['seed']}: each arm above the same arm with {FLOOR}",
+        })
+    return sheets
+
+
+def draw_sheet(layout: dict, tile_dir: Path, out_path: Path, cell: int = SHEET_CELL) -> dict:
+    """Lay a layout's pictures out on one image and save it. Heads sit outside the tiles.
+
+    A picture not on disk is an empty frame, and a cell that is empty by design stays background.
+    Returns the count of pictures not on disk and where the grid sits (`origin`, `pitch`).
+    """
+    from PIL import Image, ImageDraw, ImageFont
+
+    font = ImageFont.load_default(size=16)
+    ink, faint, paper = (235, 235, 235), (110, 110, 110), (24, 24, 24)
+    pitch = cell + SHEET_GAP
+    left = 16 + max(int(font.getlength(head)) for head in layout["rows"])
+    top = 56
+    width = max(left + pitch * len(layout["cols"]), 16 + int(font.getlength(layout["title"])))
+    sheet = Image.new("RGB", (width, top + pitch * len(layout["rows"])), paper)
+    draw = ImageDraw.Draw(sheet)
+    draw.text((8, 6), layout["title"], fill=ink, font=font)
+    for c, head in enumerate(layout["cols"]):
+        draw.text((left + c * pitch + 2, 32), head, fill=ink, font=font)
+    missing = 0
+    for r, head in enumerate(layout["rows"]):
+        y = top + r * pitch
+        draw.text((8, y + cell // 2 - 8), head, fill=ink, font=font)
+        for c, name in enumerate(layout["cells"][r]):
+            if name is None:
+                continue
+            x = left + c * pitch
+            path = tile_dir / f"{name}.jpg"
+            if not path.is_file():
+                missing += 1
+                draw.rectangle((x, y, x + cell - 1, y + cell - 1), outline=faint)
+                continue
+            with Image.open(path) as tile:
+                tile.draft("RGB", (cell, cell))
+                sheet.paste(tile.convert("RGB").resize((cell, cell), Image.Resampling.LANCZOS), (x, y))
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(out_path, format="JPEG", quality=92)
+    return {"missing": missing, "origin": (left, top), "pitch": pitch}
+
+
+def cmd_sheet(args: argparse.Namespace) -> int:
+    run = args.run or default_run()
+    out_root = os.environ.get("H3_OUTPUT_DIR")
+    if not out_root or not Path(out_root).is_dir():
+        raise ValueError("$H3_OUTPUT_DIR is not a folder; there are no pictures to lay out (h3.env)")
+    media = Path("Image") / run
+    tile_dir = Path(out_root) / media / args.stage
+    if not tile_dir.is_dir():
+        raise ValueError(f"no pictures under $H3_OUTPUT_DIR/{media / args.stage}; "
+                         f"`render --stage {args.stage}` draws them")
+    for layout in sheet_layouts(build_plan(), args.stage, args.megapixels):
+        rel = media / "sheets" / f"{args.stage}_{layout['name']}.jpg"
+        drawn = draw_sheet(layout, tile_dir, Path(out_root) / rel, args.cell)
+        note = f"; {drawn['missing']} pictures not drawn yet" if drawn["missing"] else ""
+        print(f"$H3_OUTPUT_DIR/{rel}: {len(layout['rows'])} rows by {len(layout['cols'])} columns{note}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -777,6 +911,12 @@ def main(argv: list[str] | None = None) -> int:
     render.add_argument("--verbose", action="store_true", help="with --dry-run, name every picture")
     render.add_argument("--redo", action="store_true", help="draw pictures again that are already on disk")
     render.set_defaults(fn=cmd_render)
+    sheet = sub.add_parser("sheet", help="lay a stage's pictures out as sheets for the eye; CPU only")
+    sheet.add_argument("--stage", required=True, choices=STAGES)
+    sheet.add_argument("--run", help="dated folder name the pictures are under; default h3_lens_<today>")
+    sheet.add_argument("--megapixels", type=float, help="stage a only: the tile size that was drawn, if not the default")
+    sheet.add_argument("--cell", type=int, default=SHEET_CELL, help="side of a tile on the sheet, in pixels")
+    sheet.set_defaults(fn=cmd_sheet)
     args = parser.parse_args(argv)
     try:
         return int(args.fn(args))

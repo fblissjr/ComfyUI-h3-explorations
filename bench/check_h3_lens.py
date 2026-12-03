@@ -30,6 +30,10 @@ Claims, i.e. what breaks if a case is deleted:
   or removed is refused. Deleting this lets a LoRA or a sampling node join the shipped graph while
   the lens goes on drawing without it.
 - time estimate: the median leaves out a run's first picture and pictures of another size.
+- sheets: every picture of a stage is on a sheet and no sheet names a picture the stage does not
+  draw; on stand-in tiles of known colours each tile lands in the cell its row and column heads
+  name, a picture not on disk is counted and leaves an empty frame, and a cell empty by design stays
+  background. Deleting this lets a sheet show one layer's picture under another layer's head.
 
 Loading the DiT, sampling, decoding and saving are not reached by any case here.
 """
@@ -37,8 +41,10 @@ Loading the DiT, sampling, decoding and saving are not reached by any case here.
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import sys
+import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -390,6 +396,69 @@ def time_estimate() -> None:
     assert encoder_lens.seconds_per_picture({}, 4.0) is None
 
 
+def _colour(name: str) -> tuple[int, int, int]:
+    digest = hashlib.sha256(name.encode()).digest()
+    return digest[0], digest[1], digest[2]
+
+
+def _near(a: tuple, b: tuple, tolerance: int = 10) -> bool:
+    return all(abs(int(x) - int(y)) <= tolerance for x, y in zip(a, b))
+
+
+def sheets_place_every_tile() -> str:
+    from PIL import Image
+
+    plan = encoder_lens.build_plan(booted=True)
+    cell, paper = 24, (24, 24, 24)
+    n_sheets = 0
+    for stage in encoder_lens.STAGES:
+        names = {j["name"] for j in encoder_lens.build_jobs(plan, stage)}
+        layouts = encoder_lens.sheet_layouts(plan, stage)
+        on_sheets = {name for lay in layouts for row in lay["cells"] for name in row if name is not None}
+        assert on_sheets == names, f"stage {stage}: {sorted(names ^ on_sheets)[:4]} are drawn but not shown, or shown but not drawn"
+        assert all(len(lay["cells"]) == len(lay["rows"]) and all(len(row) == len(lay["cols"]) for row in lay["cells"])
+                   for lay in layouts)
+        absent = sorted(names)[len(names) // 2]
+        with tempfile.TemporaryDirectory(prefix="h3_lens_sheet_") as tmp:
+            tiles = Path(tmp) / "tiles"
+            tiles.mkdir()
+            for name in names - {absent}:
+                Image.new("RGB", (64, 64), _colour(name)).save(tiles / f"{name}.jpg", quality=95)
+            for lay in layouts:
+                out = Path(tmp) / f"{lay['name']}.jpg"
+                drawn = encoder_lens.draw_sheet(lay, tiles, out, cell)
+                expected_missing = sum(row.count(absent) for row in lay["cells"])
+                assert drawn["missing"] == expected_missing, (lay["name"], drawn["missing"], expected_missing)
+                (left, top), pitch = drawn["origin"], drawn["pitch"]
+                with Image.open(out) as sheet:
+                    sheet = sheet.convert("RGB")
+                    for r, row in enumerate(lay["cells"]):
+                        for c, name in enumerate(row):
+                            seen = sheet.getpixel((left + c * pitch + cell // 2, top + r * pitch + cell // 2))
+                            want = paper if name is None or name == absent else _colour(name)
+                            assert _near(seen, want), f"{lay['name']} row {lay['rows'][r]!r} col {lay['cols'][c]!r}: {seen} is not {name}"
+                n_sheets += 1
+        # the heads say what the cell holds
+        for lay in layouts:
+            for r, row in enumerate(lay["cells"]):
+                for c, name in enumerate(row):
+                    head = lay["cols"][c]
+                    if name is None or stage != "a":
+                        continue
+                    assert (head == encoder_lens.LABEL_COLUMN) == name.startswith("label_"), (head, name)
+                    if head != encoder_lens.LABEL_COLUMN:
+                        assert f"_{head}_" in name, f"{name} sits under {head}"
+                        thought = lay["rows"][r].split("  ")[0]
+                        key = encoder_lens.NEUTRAL if thought == encoder_lens.FLOOR else thought
+                        assert name.startswith(f"{key}_plain_") or name.startswith(f"{key}_chat_"), f"{name} sits beside {lay['rows'][r]!r}"
+                        # the arm: named in the row head of a thought sheet, in the sheet's name otherwise
+                        arm = lay["rows"][r].split("  ")[1] if "  " in lay["rows"][r] else lay["name"].removeprefix("arm_").replace("_", "/", 1)
+                        fmt, norm = arm.split("/")
+                        drawn_as = norm if head != f"L{plan['depth']}" else "raw"
+                        assert name.startswith(f"{key}_{fmt}_{head}_{drawn_as}_"), f"{name} sits in the {arm} row under {head}"
+    return f"{n_sheets} sheets"
+
+
 if __name__ == "__main__":
     case("layer names convert and refuse out of range", layer_names)
     case("tail span: clean suffix found, merged boundary refused", tail_span_synthetic)
@@ -404,4 +473,5 @@ if __name__ == "__main__":
     case("job conditioning on a toy encoder: the named layer, the norm arm, the label", job_conditioning_on_a_toy_encoder)
     case("graph guard: the shipped graph passes; a node added, repeated or removed is refused", graph_guard)
     case("time estimate leaves out the first picture and other sizes", time_estimate)
+    case("sheets: every picture shown once drawn, each tile under the heads that name it", sheets_place_every_tile)
     sys.exit(finish())
