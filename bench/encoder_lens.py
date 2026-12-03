@@ -90,7 +90,7 @@ ROW0_REL_TOLERANCE = 1e-2
 #: encoder's config, never typed here.
 LAYERS_BELOW_TRAINED = (24, 32, 36, 40, 44, 46, 48, 49)
 
-#: The matched seed the dated records under `bench/results/` use.
+#: The matched seed the dated records under `data/results/records/` use.
 SEED = 730451892
 
 #: vlens's neutral tail (`coderef/sauers/vlens/vlens/depth.py::TAIL`).
