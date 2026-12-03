@@ -425,7 +425,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         n_hops = max(base_f0.numel(), s_f0.numel())
         mask = load_voice_span_mask(args.voice_spans, n_hops, sr=args.sr) if args.voice_spans else None
-        s_chk = _guard_cli_monophonic(sp, s_f0, s_min_c, s_rms, mask, bool(args.allow_polyphonic))
+        s_chk = check_monophonic_periodicity(s_f0, s_min_c, s_rms, span_mask=mask)
         res = compare_f0_drift(
             base_f0,
             s_f0,

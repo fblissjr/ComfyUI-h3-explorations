@@ -174,6 +174,16 @@ def check_m2_refuses_polyphonic_mix() -> str:
         except SystemExit as exc:
             assert exc.code == 2, f"expected exit code 2, got {exc.code!r}"
         assert m2.main(["--clip", str(solo_wav)]) == 0
+        try:
+            m2.main(["--baseline", str(poly_wav), "--steered", str(solo_wav)])
+            raise AssertionError("expected SystemExit(2) on polyphonic baseline WAV")
+        except SystemExit as exc:
+            assert exc.code == 2, f"expected exit code 2 on baseline, got {exc.code!r}"
+        out_json = Path(td) / "cmp.json"
+        assert m2.main(["--baseline", str(solo_wav), "--steered", str(poly_wav), "--json", str(out_json)]) == 0
+        cmp_doc = json.loads(out_json.read_text(encoding="utf-8"))
+        notes = cmp_doc["results"][0]["triage_notes"]
+        assert any("voiced fraction dropped" in n for n in notes), notes
     return (
         f"refuses polyphonic mix (exit 2, cmndf={chk_p['median_audible_cmndf']:.3f}) "
         f"while accepting solo 205 Hz voice (cmndf={chk_s['median_audible_cmndf']:.3f})"
