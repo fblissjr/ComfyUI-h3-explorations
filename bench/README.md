@@ -335,7 +335,7 @@ this file is only a way to find a script by what it says it does.
 | [`probe_token_aug_admitted_count.py`](probe_token_aug_admitted_count.py) | Does the admitted token count exceed the budget, and is that where the output moves? |
 | [`probe_token_aug_determinism.py`](probe_token_aug_determinism.py) | Is token_aug's run-to-run variation a selection flip or accumulation order? |
 | [`probe_token_aug_selection_structure.py`](probe_token_aug_selection_structure.py) | Where does token_aug's run-to-run variation sit, and does it have the shape of a per-centroid selection set? |
-| [`probe_yin_f0_drift.py`](probe_yin_f0_drift.py) | M2 (`docs/next_steps.md`): Pure-PyTorch `YIN` F0 pitch-drift triage helper (0 renders, zero external ASR/WavLM). |
+| [`probe_yin_f0_drift.py`](probe_yin_f0_drift.py) | M2 (`docs/next_steps.md`): Solo-speech control-vector `YIN` F0 pitch-drift triage helper — NEVER for music covers or polyphonic mixes. |
 
 ## the rest
 

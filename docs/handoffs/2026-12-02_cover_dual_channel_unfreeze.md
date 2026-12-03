@@ -8,7 +8,7 @@
 
 - Shipped 1-pass dual-channel unfreeze nodes/workflow/CLI ([`dual_channel_cover.py`](../../dual_channel_cover.py), [`workflows/h3_ref2v_dual_channel_cover_api.json`](../../workflows/h3_ref2v_dual_channel_cover_api.json), [`bench/h3_cover.py`](../../bench/h3_cover.py)` --mode dual_channel`).
 - With chorus `<Audio 1>` (`44.50 s`, `seed = 420242`), `Step 20 (0 st)` stayed on key with weaker Kurt likeness; `Step 17 (0 st)` brought more Kurt voice but went off-key (`1`-semitone `C` vs `C#` split); shifting **only** the discarded `left` guide `+1 st` (`espresso_plus1st_f32.wav`) fixed the key (`85.5%` `C# major`) and owner judged it *"ok, not wonderful, not bad... better"*.
-- F0 audit (`bench/probe_yin_f0_drift.py`): isolated Kurt chorus vocal (`cover_jobs/ctrl_kurt_chorus/ref_vocal_192f.wav`) sits at `median 204.8 Hz` (`176..211 Hz`), not `139.7 Hz` (polyphonic YIN tracks the `C#3 = 138.6 Hz` guitar root). **Do not shift `-11 st` (`~117 Hz` fry).** Remaining blockers in `Step 17 (+1 st)` are Stage-1 kick/bass bleed baked into `x0_R`, higher `232–236 Hz` tenor pitch, and closed-lip `"Now"` clipping at `22.75 s`.
+- F0 audit (`bench/probe_yin_f0_drift.py`): isolated Kurt chorus vocal (`cover_jobs/ctrl_kurt_chorus/ref_vocal_192f.wav`) sits at `median 204.8 Hz` (`176..211 Hz`), not `139.7 Hz` (polyphonic YIN tracks the `C#3 = 138.6 Hz` guitar root). **Do not shift `-11 st` (`~117 Hz` fry), and do not use `YIN` (`bench/probe_yin_f0_drift.py` is retired from covers and now refuses polyphonic mixes with `exit 2`).** Remaining blockers in `Step 17 (+1 st)` are Stage-1 kick/bass bleed baked into `x0_R`, higher tenor register, and closed-lip `"Now"` clipping at `22.75 s`.
 
 ## Next Moves (`1` variable at a time, `seed = 420242`)
 

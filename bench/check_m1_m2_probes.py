@@ -8,7 +8,9 @@ import math
 from pathlib import Path
 import sys
 import tempfile
+import wave
 
+import numpy as np
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -132,9 +134,56 @@ def check_m1_m2_edge_guards() -> str:
     return "YIN hop-mismatch span_mask, short frame_len guard, and 0-frame DINOv3 guard pass"
 
 
+def check_m2_refuses_polyphonic_mix() -> str:
+    sr = 24000
+    t = torch.arange(sr * 2, dtype=torch.float32) / float(sr)
+    gen = torch.Generator(device="cpu").manual_seed(7)
+    # Polyphonic chord + broadband percussive brush noise -> median_cmndf > 0.38
+    poly = (
+        0.22 * torch.sin(2.0 * math.pi * 138.59 * t)
+        + 0.22 * torch.sin(2.0 * math.pi * 207.65 * t)
+        + 0.18 * torch.sin(2.0 * math.pi * 349.23 * t)
+        + 0.15 * torch.randn(t.shape, generator=gen, dtype=torch.float32)
+    )
+    solo = _harmonic_wave(205.0, duration_s=2.0, sr=sr, amp=0.30)
+
+    f0_p, c_p, r_p = m2.yin_f0(poly, sr=sr)
+    chk_p = m2.check_monophonic_periodicity(f0_p, c_p, r_p)
+    assert chk_p["polyphonic_or_aperiodic"] is True, chk_p
+
+    f0_s, c_s, r_s = m2.yin_f0(solo, sr=sr)
+    chk_s = m2.check_monophonic_periodicity(f0_s, c_s, r_s)
+    assert chk_s["polyphonic_or_aperiodic"] is False, chk_s
+
+    def _write_wav(path: Path, wav: torch.Tensor) -> None:
+        pcm = (wav.clamp(-0.999, 0.999).numpy() * 32767.0).round().astype(np.int16)
+        with wave.open(str(path), "wb") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(sr)
+            wf.writeframes(pcm.tobytes())
+
+    with tempfile.TemporaryDirectory() as td:
+        poly_wav = Path(td) / "poly.wav"
+        solo_wav = Path(td) / "solo.wav"
+        _write_wav(poly_wav, poly)
+        _write_wav(solo_wav, solo)
+        try:
+            m2.main(["--clip", str(poly_wav)])
+            raise AssertionError("expected SystemExit(2) on polyphonic WAV")
+        except SystemExit as exc:
+            assert exc.code == 2, f"expected exit code 2, got {exc.code!r}"
+        assert m2.main(["--clip", str(solo_wav)]) == 0
+    return (
+        f"refuses polyphonic mix (exit 2, cmndf={chk_p['median_audible_cmndf']:.3f}) "
+        f"while accepting solo 205 Hz voice (cmndf={chk_s['median_audible_cmndf']:.3f})"
+    )
+
+
 def main() -> int:
     case("m2_yin_sine_and_harmonic_shift", check_m2_yin_sine_and_harmonic_shift)
     case("m2_silence_gate_and_voice_spans", check_m2_silence_gate_and_voice_spans)
+    case("m2_refuses_polyphonic_mix", check_m2_refuses_polyphonic_mix)
     case("m1_score_clip_embeddings", check_m1_score_clip_embeddings)
     case("m1_m2_edge_guards", check_m1_m2_edge_guards)
     return finish()

@@ -1,11 +1,18 @@
 #!/usr/bin/env python3
-"""M2 (`docs/next_steps.md`): Pure-PyTorch `YIN` F0 pitch-drift triage helper (0 renders, zero external ASR/WavLM).
+"""M2 (`docs/next_steps.md`): Solo-speech control-vector `YIN` F0 pitch-drift triage helper — NEVER for music covers or polyphonic mixes.
 
 Computes clean-room vectorized `YIN` fundamental frequency (`F0`, `65..600 Hz`) on
 `-audio.mp4` or `.wav` tracks via `torch.fft.rfft`/`irfft`, accepts optional
 `voice_spans.json` from `bench/voice_spans.py` (`voiced_spans_inclusive` + `fps`),
 and reports median semitone shift + IQR spread against a `strength = 0.0` baseline
 as advisory triage notes (never hard verdicts).
+
+`YIN` estimates one monophonic lag `tau` per hop (`65..600 Hz`): on accompanied
+music or covers it rejects >90% of loud hops and locks onto guitar/bass chord
+roots rather than vocals, while carrying zero signal on singer timbre,
+scale/chord harmony, or rhythm-section bleed (`docs/cross_modal_reinterpretation.md`
+§4.4). The CLI refuses polyphonic/aperiodic mixes (`exit 2`) unless
+`--allow-polyphonic` is explicitly passed.
 
 Usage:
     <comfy-venv-python> bench/probe_yin_f0_drift.py --clip TAKE-audio.mp4 [--voice-spans voice_spans.json]
@@ -182,22 +189,71 @@ def load_voice_span_mask(
     return mask
 
 
+def _resolve_active_mask(
+    n_f: int,
+    device: torch.device,
+    span_mask: torch.Tensor | None,
+) -> torch.Tensor:
+    if span_mask is None:
+        return torch.ones((n_f,), dtype=torch.bool, device=device)
+    sm = span_mask.bool().flatten()
+    if sm.numel() >= n_f:
+        return sm[:n_f].to(device=device)
+    active = torch.zeros((n_f,), dtype=torch.bool, device=device)
+    active[: sm.numel()] = sm.to(device=device)
+    return active
+
+
+def check_monophonic_periodicity(
+    f0_hz: torch.Tensor,
+    min_cmndf: torch.Tensor,
+    rms_dbfs: torch.Tensor,
+    *,
+    span_mask: torch.Tensor | None = None,
+    audible_dbfs: float = -35.0,
+    min_audible_hops: int = 20,
+    max_median_cmndf: float = 0.38,
+    min_voiced_audible_frac: float = 0.15,
+) -> dict[str, Any]:
+    """Detect polyphonic mixes or aperiodic audio where monophonic YIN tracks chord roots instead of a single voice."""
+    n_f = int(f0_hz.numel())
+    active = _resolve_active_mask(n_f, f0_hz.device, span_mask)
+    audible = active & (rms_dbfs[:n_f].to(device=f0_hz.device) >= float(audible_dbfs))
+    n_audible = int(audible.sum().item())
+    if n_audible == 0:
+        return {
+            "audible_hops": 0,
+            "voiced_audible_frac": None,
+            "median_audible_cmndf": None,
+            "polyphonic_or_aperiodic": False,
+        }
+    voiced_aud = int((audible & torch.isfinite(f0_hz) & (f0_hz > 0.0)).sum().item())
+    voiced_audible_frac = round(voiced_aud / float(n_audible), 4)
+    median_audible_cmndf = round(
+        float(torch.median(min_cmndf[:n_f].to(device=f0_hz.device)[audible]).item()), 4
+    )
+    polyphonic = bool(
+        n_audible >= int(min_audible_hops)
+        and (
+            median_audible_cmndf > float(max_median_cmndf)
+            or voiced_audible_frac < float(min_voiced_audible_frac)
+        )
+    )
+    return {
+        "audible_hops": n_audible,
+        "voiced_audible_frac": voiced_audible_frac,
+        "median_audible_cmndf": median_audible_cmndf,
+        "polyphonic_or_aperiodic": polyphonic,
+    }
+
+
 def summarize_f0_series(
     f0_hz: torch.Tensor,
     *,
     span_mask: torch.Tensor | None = None,
 ) -> dict[str, Any]:
     """Summarize voiced F0 median (Hz), IQR (semitones), and voiced fraction."""
-    if span_mask is None:
-        active = torch.ones_like(f0_hz, dtype=torch.bool)
-    else:
-        sm = span_mask.bool().flatten()
-        n_f = int(f0_hz.numel())
-        if sm.numel() >= n_f:
-            active = sm[:n_f]
-        else:
-            active = torch.zeros((n_f,), dtype=torch.bool, device=f0_hz.device)
-            active[: sm.numel()] = sm.to(device=f0_hz.device)
+    active = _resolve_active_mask(int(f0_hz.numel()), f0_hz.device, span_mask)
     n_active = int(active.sum().item())
     valid = active & torch.isfinite(f0_hz) & (f0_hz > 0.0)
     vals = f0_hz[valid]
@@ -274,6 +330,17 @@ def compare_f0_drift(
     }
 
 
+def _extract_f0_full(
+    clip: Path,
+    *,
+    sr: int,
+    threshold: float,
+    min_dbfs: float,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    wav = load_mono_audio(clip, sr=sr)
+    return yin_f0(wav, sr=sr, threshold=threshold, min_dbfs=min_dbfs)
+
+
 def _extract_f0(
     clip: Path,
     *,
@@ -281,9 +348,34 @@ def _extract_f0(
     threshold: float,
     min_dbfs: float,
 ) -> torch.Tensor:
-    wav = load_mono_audio(clip, sr=sr)
-    f0, _, _ = yin_f0(wav, sr=sr, threshold=threshold, min_dbfs=min_dbfs)
+    f0, _, _ = _extract_f0_full(clip, sr=sr, threshold=threshold, min_dbfs=min_dbfs)
     return f0
+
+
+def _guard_cli_monophonic(
+    clip: Path,
+    f0: torch.Tensor,
+    min_c: torch.Tensor,
+    rms_db: torch.Tensor,
+    span_mask: torch.Tensor | None,
+    allow_polyphonic: bool,
+) -> dict[str, Any]:
+    chk = check_monophonic_periodicity(f0, min_c, rms_db, span_mask=span_mask)
+    if chk["polyphonic_or_aperiodic"] and not allow_polyphonic:
+        print(
+            f"ERROR: Refusing monophonic YIN F0 on polyphonic or aperiodic audio '{clip.name}' "
+            f"(voiced_audible_frac={chk['voiced_audible_frac']}, "
+            f"median_audible_cmndf={chk['median_audible_cmndf']} across "
+            f"{chk['audible_hops']} audible hops).\n"
+            "YIN is strictly for solo-speech control-vector drift triage (M2) — on music covers "
+            "or accompanied tracks it locks onto guitar/bass roots instead of vocals "
+            "(see docs/cross_modal_reinterpretation.md §4.4).\n"
+            "Do not use YIN on covers; judge by ear side-by-side + narrow-bin STFT chroma + "
+            "bench/preflight_audio.py (or separate an isolated vocal stem via bench/voice_spans.py first).",
+            file=sys.stderr,
+        )
+        raise SystemExit(2)
+    return chk
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -295,13 +387,21 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--sr", type=int, default=DEFAULT_SR, help=f"analysis sample rate Hz (default {DEFAULT_SR})")
     ap.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD, help=f"YIN CMNDF threshold (default {DEFAULT_THRESHOLD})")
     ap.add_argument("--min-dbfs", type=float, default=DEFAULT_MIN_DBFS, help=f"silence gate dBFS (default {DEFAULT_MIN_DBFS})")
+    ap.add_argument(
+        "--allow-polyphonic",
+        action="store_true",
+        help="Bypass polyphonic/music-mix refusal solely to inspect raw periodicity failure stats.",
+    )
     ap.add_argument("--json", type=Path, help="optional output JSON path")
     args = ap.parse_args(argv)
 
     if args.clip:
-        f0 = _extract_f0(args.clip, sr=args.sr, threshold=args.threshold, min_dbfs=args.min_dbfs)
+        f0, min_c, rms_db = _extract_f0_full(
+            args.clip, sr=args.sr, threshold=args.threshold, min_dbfs=args.min_dbfs
+        )
         mask = load_voice_span_mask(args.voice_spans, f0.numel(), sr=args.sr) if args.voice_spans else None
-        summary = {"clip": args.clip.name, **summarize_f0_series(f0, span_mask=mask)}
+        chk = _guard_cli_monophonic(args.clip, f0, min_c, rms_db, mask, bool(args.allow_polyphonic))
+        summary = {"clip": args.clip.name, **summarize_f0_series(f0, span_mask=mask), "periodicity_check": chk}
         print(json.dumps(summary, indent=2))
         if args.json:
             args.json.parent.mkdir(parents=True, exist_ok=True)
@@ -311,19 +411,27 @@ def main(argv: list[str] | None = None) -> int:
     if not args.baseline or not args.steered:
         raise SystemExit("pass --clip CLIP or both --baseline BASE and --steered CLIP [CLIP ...]")
 
-    base_f0 = _extract_f0(args.baseline, sr=args.sr, threshold=args.threshold, min_dbfs=args.min_dbfs)
+    base_f0, base_min_c, base_rms = _extract_f0_full(
+        args.baseline, sr=args.sr, threshold=args.threshold, min_dbfs=args.min_dbfs
+    )
+    base_mask = load_voice_span_mask(args.voice_spans, base_f0.numel(), sr=args.sr) if args.voice_spans else None
+    _guard_cli_monophonic(args.baseline, base_f0, base_min_c, base_rms, base_mask, bool(args.allow_polyphonic))
     rows: list[dict[str, Any]] = []
     print("| Clip | Base F0 (Hz) | Steer F0 (Hz) | Shift (st) | Paired Shift (st) | Voiced (base->steer) | Triage Notes |")
     print("| :--- | :---: | :---: | :---: | :---: | :---: | :--- |")
     for sp in args.steered:
-        s_f0 = _extract_f0(sp, sr=args.sr, threshold=args.threshold, min_dbfs=args.min_dbfs)
+        s_f0, s_min_c, s_rms = _extract_f0_full(
+            sp, sr=args.sr, threshold=args.threshold, min_dbfs=args.min_dbfs
+        )
         n_hops = max(base_f0.numel(), s_f0.numel())
         mask = load_voice_span_mask(args.voice_spans, n_hops, sr=args.sr) if args.voice_spans else None
+        s_chk = _guard_cli_monophonic(sp, s_f0, s_min_c, s_rms, mask, bool(args.allow_polyphonic))
         res = compare_f0_drift(
             base_f0,
             s_f0,
             span_mask=mask,
         )
+        res["periodicity_check"] = s_chk
         rows.append({"clip": sp.name, **res})
         bf = f"{res['baseline_median_f0_hz']:.1f}" if res["baseline_median_f0_hz"] is not None else "-"
         sf = f"{res['steered_median_f0_hz']:.1f}" if res["steered_median_f0_hz"] is not None else "-"
