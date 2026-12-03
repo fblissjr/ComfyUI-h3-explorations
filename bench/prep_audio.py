@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Pure-H3 audio preparation CLI (`$H3_INPUT_DIR` -> `32 kHz` `pcm_f32le` H3 slices).
 
-Ingests raw `.mp4`/`.webm`/`.wav`/`.flac`/`.mp3` files in lossless `float32`, separates
-full tracks once at `44.1 kHz` via vendored `MelBandRoformer` (exact linear complement
-`inst = mix - vocals`), applies ITU-R BS.1770 relative active loudness gating with a single
-track-wide scalar gain, measures STFT chroma key/tonic + BPM, detects `10 ms` vocal breath
-valleys (`>= 250 ms`), ranks `<Audio 1>` natural-mix and `39 + 51m` cover windows, resamples
-once to `32,000 Hz`, and emits `bench/preflight_audio.py`-verified slices + `manifest.json`.
+In-repo pure-PyTorch audio prep: ingests raw `.mp4`/`.webm`/`.wav`/`.flac`/`.mp3` files in
+lossless `float32`, separates full tracks once at `44.1 kHz` via vendored `MelBandRoformer` /
+`BSRoformer` (auto-detected from weights, exact linear complement `inst = mix - vocals`), applies
+ITU-R BS.1770 relative active loudness gating with a single track-wide scalar gain, measures STFT
+chroma key/tonic + BPM, detects `10 ms` vocal breath valleys (`>= 250 ms`), ranks `<Audio 1>`
+natural-mix and `39 + 51m` cover windows, resamples once to `32,000 Hz`, and emits
+`bench/preflight_audio.py`-verified slices + `manifest.json`.
 
 Usage:
   <comfy venv python> bench/prep_audio.py analyze imissedyou.mp4 --compare humanbehavior.mp4
@@ -53,9 +54,15 @@ def _print_track_summary(rep: dict[str, Any]) -> None:
         f"dur={ing['duration_s']:.3f}s | RMS={ing['raw_rms_dbfs']} dBFS | Peak={ing['raw_peak_dbfs']} dBFS "
         f"(>1.0: {ing['samples_over_unity']}) | A/V offset={ing['av_offset_s']}"
     )
+    sep_extra = ""
+    if sep.get("checkpoint"):
+        arch = sep.get("arch") or "melband"
+        stems = f" stem={sep.get('stem_index', 0)}/{sep.get('num_stems', 1)}" if sep.get("num_stems") else ""
+        dims = f" dim={sep['inferred_dim']}x{sep['inferred_depth']}" if sep.get("inferred_dim") else ""
+        sep_extra = f" [{arch}: {sep['checkpoint']}{dims}{stems}]"
     print(
-        f"  Separation : {sep['separator']} ({sep['device']}) | residual_max_abs={sep['residual_max_abs']:.2e} | "
-        f"cached={rep['reused_cache']}"
+        f"  Separation : {sep['separator']} ({sep['device']}){sep_extra} | "
+        f"residual_max_abs={sep['residual_max_abs']:.2e} | cached={rep['reused_cache']}"
     )
     cm = cond["mix"]
     print(
@@ -96,19 +103,47 @@ def _print_track_summary(rep: dict[str, Any]) -> None:
             print(f"  Top Src  {lk:6}: {top_s}")
 
 
+def _tempo_advisory(src_bpm: float | None, tgt_bpm: float | None) -> dict[str, Any]:
+    if not src_bpm or not tgt_bpm or src_bpm <= 0 or tgt_bpm <= 0:
+        return {"src_bpm": src_bpm, "tgt_bpm": tgt_bpm, "ratio_tgt_over_src": None, "warning": None}
+    ratio = float(tgt_bpm) / float(src_bpm)
+    warn = None
+    if ratio > 1.15 or ratio < (1.0 / 1.15):
+        direction = "faster" if ratio > 1.0 else "slower"
+        warn = (
+            f"Target <Audio 1> tempo ({tgt_bpm:.1f} BPM) is {ratio:.2f}x {direction} than source ({src_bpm:.1f} BPM); "
+            "watch Pass-2 / Stage-2 cadence pull toward target groove."
+        )
+    return {
+        "src_bpm": round(float(src_bpm), 2),
+        "tgt_bpm": round(float(tgt_bpm), 2),
+        "ratio_tgt_over_src": round(ratio, 3),
+        "warning": warn,
+    }
+
+
+def _roformer_kwargs(args: argparse.Namespace) -> dict[str, Any]:
+    return {
+        "roformer_ckpt": Path(args.roformer_ckpt) if args.roformer_ckpt else None,
+        "roformer_config": Path(args.roformer_config) if args.roformer_config else None,
+        "stem_index": int(args.stem_index),
+        "batch_size": args.batch_size,
+    }
+
+
 def cmd_analyze(args: argparse.Namespace) -> int:
     cache_root = Path(args.cache_dir) if args.cache_dir else None
-    ckpt = Path(args.roformer_ckpt) if args.roformer_ckpt else None
+    rf_kw = _roformer_kwargs(args)
     rep1 = ap.prepare_track(
         args.source,
         cache_root=cache_root,
         slug=args.slug,
         separator=args.separator,
         device=args.device,
-        roformer_ckpt=ckpt,
         target_rms_dbfs=args.target_rms_dbfs,
         max_gain_db=args.max_gain_db,
         force=args.force,
+        **rf_kw,
     )
     _print_track_summary(rep1)
     out_payload: dict[str, Any] = {"track": ap.scrub_obj(rep1)}
@@ -119,17 +154,18 @@ def cmd_analyze(args: argparse.Namespace) -> int:
             cache_root=cache_root,
             separator=args.separator,
             device=args.device,
-            roformer_ckpt=ckpt,
             target_rms_dbfs=args.target_rms_dbfs,
             max_gain_db=args.max_gain_db,
             force=args.force,
+            **rf_kw,
         )
         print()
         _print_track_summary(rep2)
         a_to_b = ap.recommended_semitone_shifts(rep1["musical"]["consensus"], rep2["musical"]["consensus"])
         b_to_a = ap.recommended_semitone_shifts(rep2["musical"]["consensus"], rep1["musical"]["consensus"])
+        tempo_adv = _tempo_advisory(rep1["musical"]["bpm"], rep2["musical"]["bpm"])
         print()
-        print(f"=== Key Alignment ({rep1['slug']} <-> {rep2['slug']}) ===")
+        print(f"=== Key & Tempo Alignment ({rep1['slug']} <-> {rep2['slug']}) ===")
         print(
             f"  {rep1['slug']} -> {rep2['slug']}: direct={a_to_b['direct_tonic_st']:+d} st | "
             f"relative={a_to_b['relative_scale_st']:+d} st | recommended={a_to_b['recommended_st']:+d} st ({a_to_b['reason']})"
@@ -138,8 +174,13 @@ def cmd_analyze(args: argparse.Namespace) -> int:
             f"  {rep2['slug']} -> {rep1['slug']}: direct={b_to_a['direct_tonic_st']:+d} st | "
             f"relative={b_to_a['relative_scale_st']:+d} st | recommended={b_to_a['recommended_st']:+d} st ({b_to_a['reason']})"
         )
+        if tempo_adv["ratio_tgt_over_src"] is not None:
+            print(f"  Tempo ratio: {tempo_adv['tgt_bpm']} / {tempo_adv['src_bpm']} BPM = {tempo_adv['ratio_tgt_over_src']:.3f}x")
+            if tempo_adv["warning"]:
+                print(f"  [WARN] {tempo_adv['warning']}")
         out_payload["compare"] = ap.scrub_obj(rep2)
         out_payload["key_shifts"] = {"source_to_target": a_to_b, "target_to_source": b_to_a}
+        out_payload["tempo_advisory"] = tempo_adv
 
     if args.json_out:
         jp = Path(args.json_out)
@@ -150,16 +191,15 @@ def cmd_analyze(args: argparse.Namespace) -> int:
 
 def cmd_slice(args: argparse.Namespace) -> int:
     cache_root = Path(args.cache_dir) if args.cache_dir else None
-    ckpt = Path(args.roformer_ckpt) if args.roformer_ckpt else None
     rep = ap.prepare_track(
         args.source,
         cache_root=cache_root,
         separator=args.separator,
         device=args.device,
-        roformer_ckpt=ckpt,
         target_rms_dbfs=args.target_rms_dbfs,
         max_gain_db=args.max_gain_db,
         force=args.force,
+        **_roformer_kwargs(args),
     )
     res = ap.export_h3_slice(
         rep,
@@ -199,29 +239,31 @@ def cmd_cover_pack(args: argparse.Namespace) -> int:
         )
 
     cache_root = Path(args.cache_dir) if args.cache_dir else None
-    ckpt = Path(args.roformer_ckpt) if args.roformer_ckpt else None
+    rf_kw = _roformer_kwargs(args)
     src_rep = ap.prepare_track(
         args.source,
         cache_root=cache_root,
         separator=args.separator,
         device=args.device,
-        roformer_ckpt=ckpt,
         target_rms_dbfs=args.target_rms_dbfs,
         max_gain_db=args.max_gain_db,
         force=args.force,
+        **rf_kw,
     )
     tgt_rep = ap.prepare_track(
         args.target,
         cache_root=cache_root,
         separator=args.separator,
         device=args.device,
-        roformer_ckpt=ckpt,
         target_rms_dbfs=args.target_rms_dbfs,
         max_gain_db=args.max_gain_db,
         force=args.force,
+        **rf_kw,
     )
 
     # Pick explicit or top-ranked start timestamps (always 0.250 s aligned).
+    # When auto-selecting ref1_short and/or ref1_long, nest ref1_short inside ref1_long so Arm A (2pass)
+    # and Arm B (dual_channel) share the exact same musical section and key.
     if args.source_start is not None:
         src_start = float(args.source_start)
     else:
@@ -230,30 +272,74 @@ def cmd_cover_pack(args: argparse.Namespace) -> int:
             raise SystemExit(f"No {length}f candidate source windows found in {src_rep['slug']}")
         src_start = float(cands[0]["start_s"])
 
-    if args.ref1_start is not None:
-        ref1_short_start = float(args.ref1_start)
-    else:
-        cands_r1 = (tgt_rep.get("candidate_ref1_windows") or {}).get(f"{ref1_short_dur:.2f}s") or []
-        ref1_short_start = float(cands_r1[0]["start_s"]) if cands_r1 else 0.0
-
-    ref1_long_dur = float(args.ref1_long_dur)
-    if args.ref1_long_start is not None:
-        ref1_long_start = float(args.ref1_long_start)
-    else:
-        cands_r1l = (tgt_rep.get("candidate_ref1_windows") or {}).get(f"{ref1_long_dur:.2f}s") or []
-        ref1_long_start = float(cands_r1l[0]["start_s"]) if cands_r1l else ref1_short_start
-
-    # Compute BOTH full-song K-S key shift AND exact window-to-window chroma overlap shift!
-    key_shift = ap.recommended_semitone_shifts(src_rep["musical"]["consensus"], tgt_rep["musical"]["consensus"])
     src_cache = Path(src_rep["cache_dir"])
     tgt_cache = Path(tgt_rep["cache_dir"])
-    src_44k_path = (src_cache / "vocals_44k_f32.wav") if (src_cache / "vocals_44k_f32.wav").is_file() else (src_cache / "mix_44k_f32.wav")
-    tgt_44k_path = tgt_cache / "mix_44k_f32.wav"
-    s44, sr_s = ap.read_wav_f32(src_44k_path)
-    t44, sr_t = ap.read_wav_f32(tgt_44k_path)
-    src_seg_44k = s44[:, int(round(src_start * sr_s)) : int(round((src_start + win_dur) * sr_s))]
-    tgt_seg_44k = t44[:, int(round(ref1_short_start * sr_t)) : int(round((ref1_short_start + ref1_short_dur) * sr_t))]
-    window_shift = ap.estimate_window_chroma_shift(src_seg_44k, tgt_seg_44k, sr=sr_s)
+    tgt_dur_s = float(tgt_rep["ingest"]["duration_s"])
+    ref1_long_dur = float(args.ref1_long_dur)
+
+    def _best_nested_short_start(long_start: float, long_dur: float, short_dur: float) -> float:
+        if short_dur >= long_dur - 1e-6:
+            return long_start
+        tv_p = tgt_cache / "vocals_44k_f32.wav"
+        ti_p = tgt_cache / "inst_44k_f32.wav"
+        if tv_p.is_file() and ti_p.is_file():
+            tv_all, sr_tv = ap.read_wav_f32(tv_p)
+            ti_all, _ = ap.read_wav_f32(ti_p)
+            a = int(round(long_start * sr_tv))
+            b = min(int(tv_all.shape[1]), int(round((long_start + long_dur) * sr_tv)))
+            sub_ranks = ap.rank_ref1_windows(tv_all[:, a:b], ti_all[:, a:b], sr_tv, durations=(short_dur,), top_k=1)
+            rows = sub_ranks.get(f"{short_dur:.2f}s") or []
+            if rows:
+                return round(long_start + float(rows[0]["start_s"]), 4)
+        return long_start
+
+    if args.ref1_start is not None and args.ref1_long_start is not None:
+        ref1_short_start = float(args.ref1_start)
+        ref1_long_start = float(args.ref1_long_start)
+    elif args.ref1_start is not None:
+        ref1_short_start = float(args.ref1_start)
+        if ref1_long_dur > 0 and ref1_long_dur >= ref1_short_dur:
+            max_long_start = max(0.0, int((tgt_dur_s - ref1_long_dur) / ap.FIVE_CLOCK_STEP_S) * ap.FIVE_CLOCK_STEP_S)
+            ref1_long_start = round(min(ref1_short_start, max_long_start), 4)
+        else:
+            ref1_long_start = ref1_short_start
+    elif args.ref1_long_start is not None:
+        ref1_long_start = float(args.ref1_long_start)
+        ref1_short_start = _best_nested_short_start(ref1_long_start, ref1_long_dur, ref1_short_dur)
+    else:
+        cands_r1l = (tgt_rep.get("candidate_ref1_windows") or {}).get(f"{ref1_long_dur:.2f}s") or []
+        if cands_r1l and ref1_long_dur >= ref1_short_dur:
+            ref1_long_start = float(cands_r1l[0]["start_s"])
+            ref1_short_start = _best_nested_short_start(ref1_long_start, ref1_long_dur, ref1_short_dur)
+        else:
+            cands_r1 = (tgt_rep.get("candidate_ref1_windows") or {}).get(f"{ref1_short_dur:.2f}s") or []
+            ref1_short_start = float(cands_r1[0]["start_s"]) if cands_r1 else 0.0
+            ref1_long_start = ref1_short_start
+
+    # Compute BOTH full-song K-S key shift AND symmetric 0.65*inst + 0.35*vocals window chroma overlap shift!
+    key_shift = ap.recommended_semitone_shifts(src_rep["musical"]["consensus"], tgt_rep["musical"]["consensus"])
+
+    def _slice_if_exists(path: Path, st_s: float, d_s: float) -> tuple[Any, int]:
+        if not path.is_file():
+            return None, ap.STEM_SR
+        w, sr_w = ap.read_wav_f32(path)
+        return w[:, int(round(st_s * sr_w)) : int(round((st_s + d_s) * sr_w))], sr_w
+
+    src_mix_seg, sr_s = _slice_if_exists(src_cache / "mix_44k_f32.wav", src_start, win_dur)
+    src_inst_seg, _ = _slice_if_exists(src_cache / "inst_44k_f32.wav", src_start, win_dur)
+    src_voc_seg, _ = _slice_if_exists(src_cache / "vocals_44k_f32.wav", src_start, win_dur)
+    tgt_mix_seg, _ = _slice_if_exists(tgt_cache / "mix_44k_f32.wav", ref1_short_start, ref1_short_dur)
+    tgt_inst_seg, _ = _slice_if_exists(tgt_cache / "inst_44k_f32.wav", ref1_short_start, ref1_short_dur)
+    tgt_voc_seg, _ = _slice_if_exists(tgt_cache / "vocals_44k_f32.wav", ref1_short_start, ref1_short_dur)
+    window_shift = ap.estimate_window_chroma_shift(
+        src_mix_seg if src_mix_seg is not None else src_voc_seg,
+        tgt_mix_seg,
+        src_inst_seg_44k=src_inst_seg,
+        src_vocals_seg_44k=src_voc_seg,
+        tgt_inst_seg_44k=tgt_inst_seg,
+        tgt_vocals_seg_44k=tgt_voc_seg,
+        sr=sr_s,
+    )
 
     if args.pitch_shift_st == "auto":
         shift_st = float(window_shift["recommended_st"])
@@ -348,6 +434,40 @@ def cmd_cover_pack(args: argparse.Namespace) -> int:
             melody_high_shelf_db=args.melody_high_shelf_db,
         )
 
+    tempo_adv = _tempo_advisory(src_rep["musical"]["bpm"], tgt_rep["musical"]["bpm"])
+
+    def _comfy_rel(slice_key: str) -> str | None:
+        item = emitted.get(slice_key)
+        if not item:
+            return None
+        p = Path(item["file"])
+        try:
+            in_root = ap.default_input_dir().resolve()
+            return p.resolve().relative_to(in_root).as_posix()
+        except Exception:
+            return f"{job_slug}/{p.name}"
+
+    preferred_guide = _comfy_rel("src_vocals_key_matched") or _comfy_rel("src_vocals_0st") or _comfy_rel("src_mix_0st")
+    ref1_short_rel = _comfy_rel("ref1_short_mix")
+    ref1_long_rel = _comfy_rel("ref1_long_mix") or ref1_short_rel
+    h3_cover_hints = {
+        "dual_channel_flags": (
+            f"--mode dual_channel --length {length} "
+            f"--ref-audio {ref1_long_rel} --ref-audio-start-s 0.0 --ref-audio-dur-s {ref1_long_dur:.2f} "
+            f"--source-audio {preferred_guide} --source-start-s 0.0"
+        ),
+        "two_pass_flags": (
+            f"--mode 2pass --length {length} "
+            f"--ref-audio {ref1_short_rel} --ref-audio-start-s 0.0 --ref-audio-dur-s {ref1_short_dur:.2f} "
+            f"--source-audio {preferred_guide} --source-start-s 0.0"
+        ),
+    }
+
+    manifest_slices = dict(emitted)
+    manifest_slices["src_melody_guide"] = (
+        emitted.get("src_vocals_key_matched") or emitted.get("src_vocals_0st") or emitted["src_mix_0st"]
+    )
+
     manifest = {
         "job": job_slug,
         "out_dir": str(out_dir),
@@ -376,9 +496,11 @@ def cmd_cover_pack(args: argparse.Namespace) -> int:
         },
         "key_alignment": key_shift,
         "window_chroma_alignment": window_shift,
+        "tempo_advisory": tempo_adv,
         "applied_pitch_shift_st": shift_st,
         "lyrics_d": lyrics_d,
-        "slices": emitted,
+        "h3_cover_hints": h3_cover_hints,
+        "slices": manifest_slices,
     }
     manifest_path = out_dir / "manifest.json"
     manifest_path.write_text(json.dumps(ap.scrub_obj(manifest), indent=2) + "\n")
@@ -393,17 +515,20 @@ def cmd_cover_pack(args: argparse.Namespace) -> int:
         f"window_chroma_shift={window_shift['recommended_st']:+d} st (ov={window_shift['best_overlap']:.4f} vs 0st={window_shift['zero_shift_overlap']:.4f}) | "
         f"applied={shift_st:+.1f} st"
     )
+    if tempo_adv["warning"]:
+        print(f"  [WARN] {tempo_adv['warning']}")
     any_fail = False
     for key, info in emitted.items():
         pf = info["preflight"]
         if pf["verdict"] == "FAIL":
             any_fail = True
+        rms_note = f" rms_match={info['rms_match_gain_db']:+.2f}dB" if abs(info.get("rms_match_gain_db", 0.0)) > 1e-3 else ""
         print(
             f"  {key:24} -> {info['name']} | RMS={pf['rms_dbfs']} dBFS | Peak={pf['peak_dbfs']} dBFS | "
-            f"Crest={pf['crest_db']} dB | 3-8k={pf['air_3k_8k_db']} dB | {pf['verdict']}"
+            f"Crest={pf['crest_db']} dB | 3-8k={pf['air_3k_8k_db']} dB{rms_note} | {pf['verdict']}"
         )
-        for item in pf["fails"]:
-            print(f"      [FAIL] {item['code']}: {item['message']}")
+        for item in pf["fails"] + pf["warns"]:
+            print(f"      [{item['level']}] {item['code']}: {item['message']}")
     print(f"  Manifest: {manifest_path}")
     return 1 if (args.strict and any_fail) else 0
 
@@ -411,9 +536,12 @@ def cmd_cover_pack(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--separator", choices=("melband", "hdemucs", "none"), default="melband")
+    common.add_argument("--separator", choices=("melband", "roformer", "hdemucs", "none"), default="melband")
     common.add_argument("--device", default=None, help="cuda or cpu (default: auto with :8188 queue guard)")
-    common.add_argument("--roformer-ckpt", default=None, help="Override MelBandRoformer checkpoint path")
+    common.add_argument("--roformer-ckpt", default=None, help="Override MelBandRoformer or BSRoformer checkpoint path")
+    common.add_argument("--roformer-config", default=None, help="Optional JSON or MSST YAML RoFormer model config override")
+    common.add_argument("--stem-index", type=int, default=0, help="Target stem index for multi-stem RoFormer checkpoints (default: 0)")
+    common.add_argument("--batch-size", type=int, default=None, help="RoFormer OLA chunk batch size (default: 2 on CUDA, 1 on CPU)")
     common.add_argument("--cache-dir", default=None, help="Override $H3_OUTPUT_DIR/audio_prep cache directory")
     common.add_argument("--target-rms-dbfs", type=float, default=-17.5)
     common.add_argument("--max-gain-db", type=float, default=16.0)

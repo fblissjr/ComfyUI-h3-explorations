@@ -421,6 +421,7 @@ def _trace_sampler_model_chain(graph: dict[str, Any], model_link: Any) -> dict[s
     distill_loras: list[str] = []
     audio_ref_routers: list[dict[str, Any]] = []
     query_routers: list[dict[str, Any]] = []
+    clause_volumes: list[dict[str, Any]] = []
     while queue:
         nid, _slot = queue.pop(0)
         if nid in seen:
@@ -448,8 +449,39 @@ def _trace_sampler_model_chain(graph: dict[str, Any], model_link: Any) -> dict[s
             audio_ref_routers.append({"nid": nid, "gains": gains, "any_non_identity_gain": non_id})
         elif cls == "MiniMaxH3QueryRouter":
             a2v = _resolve_float(graph, ins.get("aud_to_vid_gain"), 1.0)
-            mode = str(ins.get("aud_to_vid_mode") or "all")
-            query_routers.append({"nid": nid, "aud_to_vid_gain": a2v if a2v is not None else 1.0, "aud_to_vid_mode": mode})
+            mode = str(ins.get("aud_to_vid_mode") or "uniform")
+            sec_split = str(ins.get("section_split") or "off")
+            has_aud_cond = ins.get("audio_conditioning") is not None
+            has_vid_cond = ins.get("video_conditioning") is not None
+            q_aud_active = (
+                (a2v is not None and a2v < 0.999)
+                or sec_split != "off"
+                or has_aud_cond
+                or has_vid_cond
+            )
+            query_routers.append({
+                "nid": nid,
+                "aud_to_vid_gain": a2v if a2v is not None else 1.0,
+                "aud_to_vid_mode": mode,
+                "section_split": sec_split,
+                "has_audio_conditioning": has_aud_cond,
+                "has_video_conditioning": has_vid_cond,
+                "q_aud_active": q_aud_active,
+            })
+        elif cls == "MiniMaxH3ClauseVolume":
+            ag = _resolve_float(graph, ins.get("audio_gain"), 1.0)
+            ramp = bool(ins.get("enable_temporal_ramp", False))
+            reg = _resolve_float(graph, ins.get("ramp_end_gain"), 16.0)
+            ag_val = ag if ag is not None else 1.0
+            reg_val = reg if reg is not None else 16.0
+            q_aud_active = abs(ag_val - 1.0) > 1e-4 or (ramp and abs(reg_val - 1.0) > 1e-4)
+            clause_volumes.append({
+                "nid": nid,
+                "audio_gain": ag_val,
+                "enable_temporal_ramp": ramp,
+                "ramp_end_gain": reg_val,
+                "q_aud_active": q_aud_active,
+            })
 
         for key in ("model", "base_model", "lora_model", "model_a", "model_b"):
             nxt = _as_link(ins.get(key))
@@ -459,6 +491,7 @@ def _trace_sampler_model_chain(graph: dict[str, Any], model_link: Any) -> dict[s
         "distill_loras": distill_loras,
         "audio_ref_routers": audio_ref_routers,
         "query_routers": query_routers,
+        "clause_volumes": clause_volumes,
     }
 
 
@@ -507,13 +540,17 @@ def _trace_sampler_sigmas(graph: dict[str, Any], sigmas_link: Any) -> dict[str, 
     }
 
 
-def _trace_sampler_has_audio_refine_mask(graph: dict[str, Any], latent_link: Any) -> bool:
-    """True when *this* sampler's latent_image passes through `MiniMaxH3AudioRefineMask`."""
+def _trace_sampler_latent_lineage(graph: dict[str, Any], latent_link: Any) -> dict[str, bool]:
+    """Trace *this* sampler's `latent_image` for cover mask/channel nodes and upstream Stage-1 sampler."""
     queue: list[tuple[str, int]] = []
     start = _as_link(latent_link)
     if start is not None:
         queue.append(start)
     seen: set[str] = set()
+    has_refine = False
+    has_freeze_channel = False
+    has_unfreeze = False
+    has_upstream_sampler = False
     while queue:
         nid, _slot = queue.pop(0)
         if nid in seen:
@@ -524,16 +561,29 @@ def _trace_sampler_has_audio_refine_mask(graph: dict[str, Any], latent_link: Any
             continue
         cls = str(node.get("class_type") or "")
         if cls == "MiniMaxH3AudioRefineMask":
-            return True
-        # Stop at previous sampler boundary so Pass 1 does not leak into Pass 2 or vice versa.
-        if cls in ("SamplerCustomAdvanced", "KSampler", "KSamplerAdvanced", "LoadLatent"):
+            has_refine = True
+        elif cls == "MiniMaxH3FreezeAudioChannel":
+            has_freeze_channel = True
+        elif cls == "MiniMaxH3UnfreezeAudioChannel":
+            has_unfreeze = True
+        # Stop at previous sampler boundary so Pass 1 does not leak into Pass 2 or vice versa,
+        # while recording that an upstream Stage-1 sampler exists for SplitSigmas continuation checks.
+        if cls in ("SamplerCustomAdvanced", "KSampler", "KSamplerAdvanced"):
+            has_upstream_sampler = True
+            continue
+        if cls == "LoadLatent":
             continue
         ins = node.get("inputs") or {}
         for key in ("latent", "samples", "av_latent", "latent_image", "video_latent", "audio_latent"):
             nxt = _as_link(ins.get(key))
             if nxt is not None and nxt[0] not in seen:
                 queue.append(nxt)
-    return False
+    return {
+        "has_refine": has_refine,
+        "has_freeze_channel": has_freeze_channel,
+        "has_unfreeze": has_unfreeze,
+        "has_upstream_sampler": has_upstream_sampler,
+    }
 
 
 def _trace_cond_has_ref_audio(graph: dict[str, Any], cond_links: list[Any]) -> bool:
@@ -610,21 +660,30 @@ def _audit_samplers(graph: dict[str, Any]) -> list[dict[str, str]]:
             continue
 
         m_info = _trace_sampler_model_chain(graph, model_link)
-        has_refine = _trace_sampler_has_audio_refine_mask(graph, latent_link)
+        lat_info = _trace_sampler_latent_lineage(graph, latent_link)
+        has_refine = lat_info["has_refine"]
+        has_freeze_channel = lat_info["has_freeze_channel"]
+        has_unfreeze = lat_info["has_unfreeze"]
+        has_upstream_sampler = lat_info["has_upstream_sampler"]
         has_ref_audio = _trace_cond_has_ref_audio(graph, cond_links)
 
         denoise = sig_info["denoise"]
         sigma_0 = sig_info["sigma_0"]
-        is_split_cont = bool(sig_info["is_split_continuation"])
+        # SplitSigmas slot 1 is a valid Stage-2 continuation ONLY when fed by an upstream Stage-1 sampler.
+        is_split_cont = bool(sig_info["is_split_continuation"]) and has_upstream_sampler
+        is_unbacked_split = bool(sig_info["is_split_continuation"]) and not has_upstream_sampler
         is_partial = (not is_split_cont) and (
-            (denoise is not None and denoise < 0.999)
+            is_unbacked_split
+            or (denoise is not None and denoise < 0.999)
             or (sigma_0 is not None and sigma_0 < 0.999)
         )
         sched_actual = (
-            f"sigma_0={sigma_0:g}" if sigma_0 is not None else f"denoise={denoise:g}" if denoise is not None else "partial"
+            "SplitSigmas[1] without upstream Stage-1 sampler"
+            if is_unbacked_split
+            else f"sigma_0={sigma_0:g}" if sigma_0 is not None else f"denoise={denoise:g}" if denoise is not None else "partial"
         )
 
-        # 1. Distilled / Pika consistency LoRA with truncated sigmas or partial denoise -> FAIL
+        # 1a. Distilled / Pika consistency LoRA with truncated sigmas or partial denoise -> FAIL
         if m_info["distill_loras"] and is_partial:
             loras_s = ", ".join(dict.fromkeys(m_info["distill_loras"]))
             findings.append({
@@ -635,6 +694,26 @@ def _audit_samplers(graph: dict[str, Any]) -> list[dict[str, str]]:
                 "message": (
                     f"{scls}#{sid}: distilled LoRA ({loras_s}) started mid-trajectory ({sched_actual}); "
                     "consistency-distilled schedules must start at sigma=1.0 (denoise=1.0)"
+                ),
+            })
+
+        # 1b. Distilled / Pika consistency LoRA on music covers (regardless of sigma_0) -> FAIL
+        is_cover_sampler = (
+            bool(m_info["audio_ref_routers"])
+            or has_freeze_channel
+            or has_unfreeze
+            or (has_refine and has_ref_audio)
+        )
+        if m_info["distill_loras"] and is_cover_sampler:
+            loras_s = ", ".join(dict.fromkeys(m_info["distill_loras"]))
+            findings.append({
+                "level": "FAIL",
+                "code": "pika_banned_on_covers",
+                "actual": f"{scls}#{sid} (lora={loras_s})",
+                "expected": "Undistilled Base-28 (no Pika/distill LoRA) on Pure-H3 covers",
+                "message": (
+                    f"{scls}#{sid}: distilled/Pika LoRA ({loras_s}) is banned on music cover passes "
+                    "even at sigma_0=1.0 (docs/core/h3_fundamentals.md §4); use undistilled Base-28"
                 ),
             })
 
@@ -652,18 +731,29 @@ def _audit_samplers(graph: dict[str, Any]) -> list[dict[str, str]]:
                 ),
             })
 
-        # 3. QueryRouter(aud_to_vid_gain < 1.0) + non-identity AudioRefRouter conflict -> FAIL
+        # 3. Any Q_aud-active QueryRouter or ClauseVolume + non-identity AudioRefRouter conflict -> FAIL
         qr_choked = [q for q in m_info["query_routers"] if q["aud_to_vid_gain"] < 0.999]
+        qr_qaud_active = [q for q in m_info["query_routers"] if q["q_aud_active"]]
+        cv_qaud_active = [c for c in m_info["clause_volumes"] if c["q_aud_active"]]
         arr_non_id = [r for r in m_info["audio_ref_routers"] if r["any_non_identity_gain"]]
-        if qr_choked and arr_non_id:
+        if (qr_qaud_active or cv_qaud_active) and arr_non_id:
+            if qr_qaud_active:
+                q0 = qr_qaud_active[0]
+                culprit = (
+                    f"MiniMaxH3QueryRouter#{q0['nid']}(aud_to_vid_gain={q0['aud_to_vid_gain']:g}, "
+                    f"section_split={q0['section_split']!r})"
+                )
+            else:
+                c0 = cv_qaud_active[0]
+                culprit = f"MiniMaxH3ClauseVolume#{c0['nid']}(audio_gain={c0['audio_gain']:g})"
             findings.append({
                 "level": "FAIL",
                 "code": "query_router_audio_ref_router_conflict",
-                "actual": f"{scls}#{sid} (QueryRouter#{qr_choked[0]['nid']} + non-1.0 AudioRefRouter#{arr_non_id[0]['nid']})",
-                "expected": "QueryRouter OFF when AudioRefRouter uses block-depth gains != 1.0",
+                "actual": f"{scls}#{sid} ({culprit} + non-1.0 AudioRefRouter#{arr_non_id[0]['nid']})",
+                "expected": "No Q_aud-splicing QueryRouter/ClauseVolume when AudioRefRouter uses gains != 1.0",
                 "message": (
-                    f"{scls}#{sid}: MiniMaxH3QueryRouter(aud_to_vid_gain={qr_choked[0]['aud_to_vid_gain']:g}) "
-                    "conflicts with non-1.0 MiniMaxH3AudioRefRouter on Q_aud side-SDPA (audio_ref_router.py:576-585)"
+                    f"{scls}#{sid}: {culprit} conflicts with non-1.0 MiniMaxH3AudioRefRouter on Q_aud "
+                    "side-SDPA (audio_ref_router.py:598-601 overwrites Q_aud attention rows)"
                 ),
             })
 

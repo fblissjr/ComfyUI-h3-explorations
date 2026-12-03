@@ -498,8 +498,25 @@ def check_cover_sdedit_and_sampler_guards() -> None:
     bad_f = pt._audit_samplers(g_bad_pika_sdedit)
     bad_map = {f["code"]: f["level"] for f in bad_f}
     assert bad_map.get("pika_truncated_sigmas") == "FAIL", bad_f
+    assert bad_map.get("pika_banned_on_covers") == "FAIL", bad_f
     assert bad_map.get("cover_audio_sdedit_banned") == "FAIL", bad_f
     assert bad_map.get("preserve_lip_sync_with_ref_audio") == "WARN", bad_f
+
+    # 4b. Negative control: Pika at sigma_0=1.0 on cover (AudioRefRouter) -> pika_banned_on_covers FAIL even at sigma_0=1.0
+    g_pika_cov_full = json.loads(json.dumps(g_clean_b))
+    g_pika_cov_full["2"] = {"class_type": "MiniMaxH3LoRABranch", "inputs": {"model": ["1", 0], "lora_name": "pika_h3_ref2va.safetensors", "strength": 1.0}}
+    g_pika_cov_full["15"]["inputs"]["model"] = ["2", 0]
+    g_pika_cov_full["16"] = {"class_type": "ManualSigmas", "inputs": {"sigmas": "1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0"}}
+    f_pika_cov = {f["code"]: f["level"] for f in pt._audit_samplers(g_pika_cov_full)}
+    assert f_pika_cov.get("pika_banned_on_covers") == "FAIL", f_pika_cov
+    assert "pika_truncated_sigmas" not in f_pika_cov, f_pika_cov
+
+    # 4c. Negative control: unbacked SplitSigmas[1] without upstream Stage-1 sampler -> cover_audio_sdedit_banned FAIL
+    g_unbacked_split = json.loads(json.dumps(g_clean_b))
+    g_unbacked_split["16b"] = {"class_type": "SplitSigmas", "inputs": {"sigmas": ["16", 0], "step": 14}}
+    g_unbacked_split["18"]["inputs"]["sigmas"] = ["16b", 1]
+    f_unbacked = {f["code"]: f["level"] for f in pt._audit_samplers(g_unbacked_split)}
+    assert f_unbacked.get("cover_audio_sdedit_banned") == "FAIL", f_unbacked
 
     # 5. Negative control: Base-28 Audio SDEdit (denoise=0.5) on cover -> cover_audio_sdedit_banned FAIL (no pika_truncated_sigmas)
     g_base_sdedit = json.loads(json.dumps(g_clean_b))
@@ -514,6 +531,37 @@ def check_cover_sdedit_and_sampler_guards() -> None:
     f_conf = {f["code"]: f["level"] for f in pt._audit_samplers(g_conflict)}
     assert f_conf.get("query_router_audio_ref_router_conflict") == "FAIL", f_conf
     assert f_conf.get("preserve_lip_sync_with_ref_audio") == "WARN", f_conf
+
+    # 6b. Negative control: QueryRouter(section_split='soundscape_to_audio') & ClauseVolume(audio_gain=0.5) + non-1.0 AudioRefRouter -> FAIL
+    g_conf_sec = json.loads(json.dumps(g_clean_b))
+    g_conf_sec["19"] = {"class_type": "MiniMaxH3QueryRouter", "inputs": {"model": ["15", 0], "section_split": "soundscape_to_audio"}}
+    g_conf_sec["17"]["inputs"]["model"] = ["19", 0]
+    assert {f["code"]: f["level"] for f in pt._audit_samplers(g_conf_sec)}.get("query_router_audio_ref_router_conflict") == "FAIL"
+
+    g_conf_cv = json.loads(json.dumps(g_clean_b))
+    g_conf_cv["19"] = {"class_type": "MiniMaxH3ClauseVolume", "inputs": {"model": ["15", 0], "audio_gain": 0.5}}
+    g_conf_cv["17"]["inputs"]["model"] = ["19", 0]
+    assert {f["code"]: f["level"] for f in pt._audit_samplers(g_conf_cv)}.get("query_router_audio_ref_router_conflict") == "FAIL"
+
+    g_conf_cv_ramp = json.loads(json.dumps(g_clean_b))
+    g_conf_cv_ramp["19"] = {
+        "class_type": "MiniMaxH3ClauseVolume",
+        "inputs": {"model": ["15", 0], "audio_gain": 1.0, "enable_temporal_ramp": True, "ramp_end_gain": 8.0},
+    }
+    g_conf_cv_ramp["17"]["inputs"]["model"] = ["19", 0]
+    assert {f["code"]: f["level"] for f in pt._audit_samplers(g_conf_cv_ramp)}.get("query_router_audio_ref_router_conflict") == "FAIL"
+
+    # 6c. Negative control: Pika on dual-channel cover Stage 1 (MiniMaxH3FreezeAudioChannel) -> pika_banned_on_covers FAIL
+    g_pika_dc_s1 = {
+        "1": {"class_type": "UNETLoader", "inputs": {"unet_name": "minimax_h3_ref2va.safetensors"}},
+        "2": {"class_type": "MiniMaxH3LoRABranch", "inputs": {"model": ["1", 0], "lora_name": "pika_h3_ref2va.safetensors", "strength": 1.0}},
+        "12": {"class_type": "MiniMaxH3ReferenceConditioning", "inputs": {"width": 1024, "height": 768, "length": 192}},
+        "13": {"class_type": "MiniMaxH3FreezeAudioChannel", "inputs": {"av_latent": ["12", 1], "frozen_channel": "left"}},
+        "16": {"class_type": "ManualSigmas", "inputs": {"sigmas": "1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0"}},
+        "17": {"class_type": "BasicGuider", "inputs": {"model": ["2", 0], "conditioning": ["12", 0]}},
+        "18": {"class_type": "SamplerCustomAdvanced", "inputs": {"guider": ["17", 0], "sigmas": ["16", 0], "latent_image": ["13", 0]}},
+    }
+    assert {f["code"]: f["level"] for f in pt._audit_samplers(g_pika_dc_s1)}.get("pika_banned_on_covers") == "FAIL"
 
     # 7. Regime-A AudioRefRouter (all 4 gains == 1.0) + preserve_lip_sync -> WARN only, zero FAIL (matches check_h3_cover)
     g_reg_a = json.loads(json.dumps(g_conflict))

@@ -2,9 +2,10 @@
 
 Handles:
 1. Lossless float32 decode via PyAV (preserving `> 1.0` inter-sample peaks) + A/V offset probe.
-2. Full-song stereo `44.1 kHz` separation via vendored `MelBandRoformer` (or `HDemucs` / `none`)
-   with fixed reflect-padded overlap-add (`if` not `elif`), ComfyUI `:8188/queue` + `/free` VRAM
-   guard, and exact float32 residual subtraction (`inst = mix - vocals`, verified `< 1e-6`).
+2. Full-song stereo `44.1 kHz` separation via vendored `MelBandRoformer` / `BSRoformer`
+   (auto-detected from checkpoint weights, or `HDemucs` / `none`) with fixed reflect-padded
+   overlap-add (`if` not `elif`), ComfyUI `:8188/queue` + `/free` VRAM guard, and exact
+   float32 residual subtraction (`inst = mix - vocals`, verified `< 1e-6`).
 3. Pure-DSP analysis (zero ASR, zero YIN on polyphonic mixes):
    - ITU-R BS.1770 two-pass relative active loudness gating (`-70 dBFS` abs, `-10 dB` rel) and
      single track-wide constant scalar gain (`max_gain_db` + `-1.0 dBFS` true-peak cap).
@@ -25,6 +26,7 @@ from __future__ import annotations
 
 import gc
 import hashlib
+import inspect
 import json
 import math
 import os
@@ -87,6 +89,49 @@ DEFAULT_ROFORMER_CONFIG: dict[str, Any] = {
     "multi_stft_resolutions_window_sizes": (4096, 2048, 1024, 512, 256),
     "multi_stft_hop_size": 147,
     "multi_stft_normalized": False,
+    "match_input_audio_length": True,
+    "skip_connection": False,
+}
+
+DEFAULT_BS_ROFORMER_CONFIG: dict[str, Any] = {
+    "dim": 384,
+    "depth": 6,
+    "stereo": True,
+    "num_stems": 1,
+    "time_transformer_depth": 1,
+    "freq_transformer_depth": 1,
+    "dim_head": 64,
+    "heads": 8,
+    "attn_dropout": 0,
+    "ff_dropout": 0,
+    "flash_attn": True,
+    "dim_freqs_in": 1025,
+    "stft_n_fft": 2048,
+    "stft_hop_length": 512,
+    "stft_win_length": 2048,
+    "stft_normalized": False,
+    "mask_estimator_depth": 2,
+}
+
+# Known HF checkpoints whose STFT hop / skip_connection cannot be inferred from tensor shapes alone.
+KNOWN_ROFORMER_OVERRIDES_BY_FILENAME: dict[str, dict[str, Any]] = {
+    "bs_roformer_revive3e.ckpt": {"stft_hop_length": 441},
+    "bs_roformer_revive2.ckpt": {"stft_hop_length": 441},
+    "bs_roformer_revive.ckpt": {"stft_hop_length": 441},
+    "mel_band_roformer_4stems_large_ver1.ckpt": {
+        "dim_freqs_in": 2049,
+        "stft_n_fft": 4096,
+        "stft_hop_length": 882,
+        "stft_win_length": 4096,
+        "skip_connection": True,
+    },
+    "mel_band_roformer_4stems_xl_ver1.ckpt": {
+        "dim_freqs_in": 2049,
+        "stft_n_fft": 4096,
+        "stft_hop_length": 882,
+        "stft_win_length": 4096,
+        "skip_connection": True,
+    },
 }
 
 # Standard ffmpeg stereo downmix weights (matching `audio_freeze.py`).
@@ -376,7 +421,13 @@ def resolve_compute_device(device: torch.device | str | None = None) -> torch.de
     if _comfy_queue_busy():
         print("note: :8188 queue is active; falling back to CPU for separation", file=sys.stderr, flush=True)
         return torch.device("cpu")
-    _free_comfy_vram()
+    # Only ask :8188 to unload warm weights when free VRAM is below 4 GiB.
+    try:
+        free_bytes, _total_bytes = torch.cuda.mem_get_info(want)
+    except Exception:
+        free_bytes = 0
+    if free_bytes < 4 * (1024 ** 3):
+        _free_comfy_vram()
     return want
 
 
@@ -418,23 +469,30 @@ def separate_waveform_ola(
     *,
     chunk: int = ROFORMER_CHUNK_SAMPLES,
     overlap: int = 2,
+    batch_size: int = 1,
 ) -> torch.Tensor:
-    """Fixed reflect-padded overlap-add over `[2, L]` float32 audio.
+    """Fixed reflect-padded overlap-add over `[2, L]` float32 audio (supports chunk batching).
 
     Fixes Kijai `ComfyUI-MelBandRoFormer/nodes.py`'s short-clip tail zero-padding,
     pre-resample length bug, and `elif` tail-window bug (uses two independent `if`
     boundary checks and single-chunk reflect pad when `L <= chunk`).
+
+    When `batch_size == 1`, `forward_chunk_fn` receives `[C, chunk]` and returns `[C, chunk]`.
+    When `batch_size > 1`, `forward_chunk_fn` receives `[B, C, chunk]` and returns `[B, C, chunk]`.
     """
     orig_len = int(wav_44k.shape[1])
     if orig_len == 0:
         return torch.zeros_like(wav_44k, dtype=torch.float32)
 
     overlap = max(1, int(overlap))
+    bsz = max(1, int(batch_size))
     step = max(1, chunk // overlap)
-    fade_size = chunk // 10
+    fade_size = 0 if overlap <= 1 else chunk // 10
 
     if orig_len <= chunk:
         padded = _pad_reflect_safe(wav_44k, 0, chunk - orig_len)
+        if bsz > 1:
+            return forward_chunk_fn(padded.unsqueeze(0))[0, :, :orig_len].contiguous()
         return forward_chunk_fn(padded)[:, :orig_len].contiguous()
 
     border = chunk - step
@@ -445,41 +503,253 @@ def separate_waveform_ola(
     acc = torch.zeros_like(padded, dtype=torch.float32)
     weight = torch.zeros(total_len, dtype=torch.float32)
 
+    starts: list[int] = []
     for start in range(0, total_len, step):
-        part = padded[:, start : start + chunk]
-        length = int(part.shape[1])
-        if length < chunk:
-            part = _pad_reflect_safe(part, 0, chunk - length)
-        est = forward_chunk_fn(part)[:, :length]
-        win = base_win.clone()
-        if start == 0:
-            win[:fade_size] = 1.0
-        if start + chunk >= total_len:
-            win[-fade_size:] = 1.0
-        w = win[:length]
-        acc[:, start : start + length] += est * w.unsqueeze(0)
-        weight[start : start + length] += w
+        starts.append(start)
         if start + chunk >= total_len:
             break
+
+    for b0 in range(0, len(starts), bsz):
+        batch_starts = starts[b0 : b0 + bsz]
+        parts: list[torch.Tensor] = []
+        lengths: list[int] = []
+        for start in batch_starts:
+            part = padded[:, start : start + chunk]
+            length = int(part.shape[1])
+            lengths.append(length)
+            if length < chunk:
+                part = _pad_reflect_safe(part, 0, chunk - length)
+            parts.append(part)
+
+        if bsz > 1:
+            ests = forward_chunk_fn(torch.stack(parts, dim=0))
+        else:
+            ests = forward_chunk_fn(parts[0]).unsqueeze(0)
+
+        for idx, (start, length) in enumerate(zip(batch_starts, lengths)):
+            est_full = ests[idx]
+            eff = min(length, int(est_full.shape[-1]))
+            est = est_full[:, :eff]
+            w = base_win[:eff].clone()
+            if fade_size > 0:
+                if start == 0:
+                    w[: min(fade_size, eff)] = 1.0
+                if start + eff >= total_len:
+                    w[-min(fade_size, eff) :] = 1.0
+            acc[:, start : start + eff] += est * w.unsqueeze(0)
+            weight[start : start + eff] += w
 
     out = acc / weight.clamp(min=1e-8).unsqueeze(0)
     return out[:, border : border + orig_len].contiguous()
 
 
-def load_vendored_melband_roformer(
+def load_roformer_config_file(path: Path) -> dict[str, Any]:
+    """Load an optional JSON or MSST YAML RoFormer model config file."""
+    text = path.read_text()
+    if path.suffix.lower() in (".yaml", ".yml"):
+        import yaml
+
+        data = yaml.safe_load(text) or {}
+    else:
+        data = json.loads(text)
+    if isinstance(data, dict) and isinstance(data.get("model"), dict):
+        data = data["model"]
+    if not isinstance(data, dict):
+        raise ValueError(f"RoFormer config file must contain a mapping: {path}")
+    return dict(data)
+
+
+def detect_roformer_arch(sd: dict[str, torch.Tensor]) -> str:
+    """Detect `'bsroformer'` vs `'melband'` directly from checkpoint state-dict keys & shapes."""
+    if "final_norm.gamma" in sd:
+        return "bsroformer"
+    if "layers.0.0.norm.gamma" in sd:
+        return "melband"
+    band_weights = [
+        v for k, v in sd.items()
+        if k.startswith("band_split.to_features.") and k.endswith(".1.weight")
+    ]
+    if not band_weights:
+        return "melband"
+    total_input = sum(int(w.shape[1]) for w in band_weights)
+    # Exact non-overlapping STFT bin totals only (mono/stereo at n_fft 1024/2048/4096)
+    # so mono overlapping MelBandRoformer checkpoints (e.g. total_input=3926) are never misclassified.
+    bs_exact_totals = {
+        mult * (n_fft // 2 + 1)
+        for n_fft in (1024, 2048, 4096)
+        for mult in (2, 4)
+    }
+    return "bsroformer" if total_input in bs_exact_totals else "melband"
+
+
+def _infer_shared_roformer_params(sd: dict[str, torch.Tensor], config: dict[str, Any]) -> None:
+    if "band_split.to_features.0.1.weight" in sd:
+        config["dim"] = int(sd["band_split.to_features.0.1.weight"].shape[0])
+    layer_indices = [int(k.split(".")[1]) for k in sd if k.startswith("layers.") and k.split(".")[1].isdigit()]
+    if layer_indices:
+        config["depth"] = max(layer_indices) + 1
+    stem_indices = [int(k.split(".")[1]) for k in sd if k.startswith("mask_estimators.") and k.split(".")[1].isdigit()]
+    if stem_indices:
+        config["num_stems"] = max(stem_indices) + 1
+    time_keys = [k for k in sd if k.startswith("layers.0.0.layers.")]
+    if time_keys:
+        config["time_transformer_depth"] = max(int(k.split(".")[4]) for k in time_keys) + 1
+    freq_keys = [k for k in sd if k.startswith("layers.0.1.layers.")]
+    if freq_keys:
+        config["freq_transformer_depth"] = max(int(k.split(".")[4]) for k in freq_keys) + 1
+    if "layers.0.0.layers.0.0.to_gates.weight" in sd:
+        heads = int(sd["layers.0.0.layers.0.0.to_gates.weight"].shape[0])
+        config["heads"] = heads
+        if "layers.0.0.layers.0.0.to_qkv.weight" in sd and heads > 0:
+            qkv_out = int(sd["layers.0.0.layers.0.0.to_qkv.weight"].shape[0])
+            if qkv_out % (3 * heads) == 0:
+                config["dim_head"] = qkv_out // (3 * heads)
+
+
+def _mask_estimator_last_linear(sd: dict[str, torch.Tensor]) -> int | None:
+    keys = [
+        k for k in sd
+        if k.startswith("mask_estimators.0.to_freqs.0.0.") and k.endswith(".weight")
+    ]
+    return max((int(k.split(".")[5]) for k in keys), default=None)
+
+
+def _is_roformer_sep(separator: str) -> bool:
+    return separator in ("melband", "roformer")
+
+
+def _normalize_roformer_override(override: dict[str, Any] | None) -> dict[str, Any]:
+    if not override:
+        return {}
+    out = dict(override)
+    if "freqs_per_bands" in out and isinstance(out["freqs_per_bands"], list):
+        out["freqs_per_bands"] = tuple(int(x) for x in out["freqs_per_bands"])
+    if "linear_transformer_depth" in out and int(out["linear_transformer_depth"] or 0) > 0:
+        raise ValueError(
+            f"Unsupported RoFormer config linear_transformer_depth={out['linear_transformer_depth']} "
+            "(vendored MelBandRoformer/BSRoformer supports linear_transformer_depth == 0 only)"
+        )
+    if "mlp_expansion_factor" in out and int(out["mlp_expansion_factor"]) != 4:
+        raise ValueError(
+            f"Unsupported RoFormer config mlp_expansion_factor={out['mlp_expansion_factor']} "
+            "(vendored MaskEstimator uses mlp_expansion_factor == 4)"
+        )
+    for win_key in ("stft_window_fn", "multi_stft_window_fn"):
+        if win_key in out and isinstance(out[win_key], str):
+            if out[win_key] in ("hann_window", "torch.hann_window"):
+                out[win_key] = torch.hann_window
+            else:
+                out.pop(win_key, None)
+    return out
+
+
+def infer_roformer_config(
+    sd: dict[str, torch.Tensor],
+    *,
+    ckpt_name: str | None = None,
+    config_override: dict[str, Any] | None = None,
+) -> tuple[str, dict[str, Any]]:
+    """Auto-detect `'melband'` or `'bsroformer'` architecture and full constructor kwargs from `sd`."""
+    arch = detect_roformer_arch(sd)
+    norm_override = _normalize_roformer_override(config_override)
+    band_keys = sorted(
+        (int(k.split(".")[2]), k)
+        for k in sd
+        if k.startswith("band_split.to_features.") and k.endswith(".1.weight")
+    )
+    if arch == "bsroformer":
+        config = dict(DEFAULT_BS_ROFORMER_CONFIG)
+        _infer_shared_roformer_params(sd, config)
+        if ckpt_name and ckpt_name in KNOWN_ROFORMER_OVERRIDES_BY_FILENAME:
+            config.update(KNOWN_ROFORMER_OVERRIDES_BY_FILENAME[ckpt_name])
+        if norm_override:
+            config.update(norm_override)
+        if not band_keys:
+            raise ValueError("BS-RoFormer checkpoint has no band_split.to_features.*.1.weight tensors")
+        total_in = sum(int(sd[k].shape[1]) for _, k in band_keys)
+        # Support both n_fft=2048 (1025 bins) and n_fft=4096 (2049 bins), stereo or mono.
+        matched = None
+        for n_fft in (2048, 4096, 1024):
+            f_bins = n_fft // 2 + 1
+            if total_in == 4 * f_bins:
+                matched = (n_fft, f_bins, True, 4)
+                break
+            if total_in == 2 * f_bins:
+                matched = (n_fft, f_bins, False, 2)
+                break
+        if matched is None:
+            raise ValueError(f"Unsupported BS-RoFormer band total_input={total_in}")
+        n_fft, f_bins, is_stereo, divisor = matched
+        config["stft_n_fft"] = n_fft
+        config["stft_win_length"] = n_fft
+        config["dim_freqs_in"] = f_bins
+        config["stereo"] = is_stereo
+        config["freqs_per_bands"] = tuple(int(sd[k].shape[1]) // divisor for _, k in band_keys)
+        last_lin = _mask_estimator_last_linear(sd)
+        if last_lin is not None:
+            config["mask_estimator_depth"] = last_lin // 2 + 1
+        if norm_override:
+            config.update(norm_override)
+        return "bsroformer", config
+
+    # MelBandRoformer
+    config = dict(DEFAULT_ROFORMER_CONFIG)
+    _infer_shared_roformer_params(sd, config)
+    if band_keys:
+        config["num_bands"] = len(band_keys)
+    last_lin = _mask_estimator_last_linear(sd)
+    if last_lin is not None:
+        config["mask_estimator_depth"] = last_lin // 2
+    if ckpt_name and ckpt_name in KNOWN_ROFORMER_OVERRIDES_BY_FILENAME:
+        config.update(KNOWN_ROFORMER_OVERRIDES_BY_FILENAME[ckpt_name])
+    if norm_override:
+        config.update(norm_override)
+    # Auto-detect stereo/mono AND stft_n_fft (2048 vs 4096) by exact match across all mel-band input widths.
+    if band_keys:
+        from vendor.mel_band_roformer.mel_converter import librosa_mel_fn
+
+        actual_widths = tuple(int(sd[k].shape[1]) for _, k in band_keys)
+        cand_ffts: list[int] = [int(config["stft_n_fft"])]
+        for f_try in (2048, 4096):
+            if f_try not in cand_ffts:
+                cand_ffts.append(f_try)
+        for cand_fft in cand_ffts:
+            mfb = librosa_mel_fn(sr=config["sample_rate"], n_fft=cand_fft, n_mels=config["num_bands"])
+            mfb[0, 0] = 1.0
+            mfb[-1, -1] = 1.0
+            fb_counts = tuple(int(c) for c in (mfb > 0).sum(axis=1).tolist())
+            stereo_widths = tuple(4 * c for c in fb_counts)
+            mono_widths = tuple(2 * c for c in fb_counts)
+            if actual_widths == stereo_widths or actual_widths == mono_widths:
+                if "stereo" not in norm_override:
+                    config["stereo"] = (actual_widths == stereo_widths)
+                if cand_fft != int(config["stft_n_fft"]) and "stft_n_fft" not in norm_override:
+                    config["stft_n_fft"] = cand_fft
+                    config["stft_win_length"] = cand_fft
+                    config["dim_freqs_in"] = cand_fft // 2 + 1
+                    if "stft_hop_length" not in norm_override and cand_fft == 4096 and config["stft_hop_length"] == 441:
+                        config["stft_hop_length"] = 882
+                break
+    return "melband", config
+
+
+def load_vendored_roformer(
     ckpt_path: Path | None = None,
     *,
     device: torch.device,
-    config_override: dict[str, Any] | None = None,
-) -> torch.nn.Module:
-    from vendor.mel_band_roformer.mel_band_roformer import MelBandRoformer
+    config_override: dict[str, Any] | Path | None = None,
+) -> tuple[torch.nn.Module, str, dict[str, Any]]:
+    """Auto-detect and load any Mel-Band RoFormer or BS-RoFormer checkpoint via vendored models."""
+    from vendor.mel_band_roformer import BSRoformer, MelBandRoformer
 
     ckpt = ckpt_path or default_roformer_ckpt()
     if not ckpt.is_file():
-        raise FileNotFoundError(f"Missing MelBandRoformer checkpoint: {ckpt}")
-    cfg = dict(DEFAULT_ROFORMER_CONFIG)
-    if config_override:
-        cfg.update(config_override)
+        raise FileNotFoundError(f"Missing RoFormer checkpoint: {ckpt}")
+    if isinstance(config_override, (str, Path)):
+        cfg_ov: dict[str, Any] | None = load_roformer_config_file(Path(config_override))
+    else:
+        cfg_ov = config_override
+
     if ckpt.suffix.lower() == ".safetensors":
         from safetensors.torch import load_file
 
@@ -487,28 +757,62 @@ def load_vendored_melband_roformer(
     else:
         raw = torch.load(str(ckpt), map_location="cpu", weights_only=True)
         sd = raw["state_dict"] if isinstance(raw, dict) and "state_dict" in raw else raw
-    model = MelBandRoformer(**cfg).eval()
+
+    arch, cfg = infer_roformer_config(sd, ckpt_name=ckpt.name, config_override=cfg_ov)
+    cls = BSRoformer if arch == "bsroformer" else MelBandRoformer
+    valid_params = set(inspect.signature(cls.__init__).parameters) - {"self"}
+    filtered_cfg = {k: v for k, v in cfg.items() if k in valid_params}
+    model = cls(**filtered_cfg).eval()
     model.load_state_dict(sd, strict=True)
-    return model.to(device)
+    return model.to(device), arch, filtered_cfg
+
+
+def load_vendored_melband_roformer(
+    ckpt_path: Path | None = None,
+    *,
+    device: torch.device,
+    config_override: dict[str, Any] | Path | None = None,
+) -> torch.nn.Module:
+    model, _arch, _cfg = load_vendored_roformer(ckpt_path, device=device, config_override=config_override)
+    return model
 
 
 @torch.no_grad()
-def _run_melband_on_device(
+def _run_roformer_on_device(
     wav_44k: torch.Tensor,
     device: torch.device,
     *,
     ckpt_path: Path | None = None,
-    config_override: dict[str, Any] | None = None,
+    config_override: dict[str, Any] | Path | None = None,
     overlap: int = 2,
-) -> torch.Tensor:
-    model = load_vendored_melband_roformer(ckpt_path, device=device, config_override=config_override)
+    stem_index: int = 0,
+    batch_size: int | None = None,
+) -> tuple[torch.Tensor, str, dict[str, Any], int]:
+    model, arch, cfg = load_vendored_roformer(ckpt_path, device=device, config_override=config_override)
+    num_stems = int(cfg.get("num_stems", 1))
+    if not (0 <= int(stem_index) < num_stems):
+        raise ValueError(f"stem_index={stem_index} out of range for checkpoint with num_stems={num_stems}")
+    is_stereo = bool(cfg.get("stereo", True))
+    eff_bsz = max(1, int(batch_size)) if batch_size is not None else (2 if device.type == "cuda" else 1)
     try:
-        def _fwd(part_cpu: torch.Tensor) -> torch.Tensor:
-            part_dev = part_cpu.unsqueeze(0).to(device=device, dtype=torch.float32)
-            out = model(part_dev)[0]
+        def _fwd_batch(batch_cpu: torch.Tensor) -> torch.Tensor:
+            # batch_cpu: [B, 2, chunk]
+            x_in = batch_cpu if is_stereo else batch_cpu.mean(dim=1, keepdim=True)
+            out = model(x_in.to(device=device, dtype=torch.float32))
+            if out.ndim == 4:
+                # Multi-stem [B, num_stems, C, L]
+                out = out[:, int(stem_index)]
+            if not is_stereo and out.shape[1] == 1:
+                out = out.repeat(1, 2, 1)
             return out.detach().to(device="cpu", dtype=torch.float32)
 
-        return separate_waveform_ola(wav_44k, _fwd, chunk=ROFORMER_CHUNK_SAMPLES, overlap=overlap)
+        if eff_bsz > 1:
+            est = separate_waveform_ola(wav_44k, _fwd_batch, chunk=ROFORMER_CHUNK_SAMPLES, overlap=overlap, batch_size=eff_bsz)
+        else:
+            est = separate_waveform_ola(
+                wav_44k, lambda part: _fwd_batch(part.unsqueeze(0))[0], chunk=ROFORMER_CHUNK_SAMPLES, overlap=overlap, batch_size=1
+            )
+        return est, arch, cfg, eff_bsz
     finally:
         del model
         gc.collect()
@@ -570,8 +874,10 @@ def separate_full_track_44k(
     separator: str = "melband",
     device: torch.device | str | None = None,
     roformer_ckpt: Path | None = None,
-    roformer_config: dict[str, Any] | None = None,
+    roformer_config: dict[str, Any] | Path | None = None,
     overlap: int = 2,
+    stem_index: int = 0,
+    batch_size: int | None = None,
 ) -> tuple[np.ndarray | None, np.ndarray | None, dict[str, Any]]:
     """Separate full stereo `44.1 kHz` float32 track with exact float32 residual `inst = mix - vocals`."""
     mix = to_stereo_2d(mix_44k)
@@ -580,29 +886,102 @@ def separate_full_track_44k(
 
     run_dev = resolve_compute_device(device)
     mix_t = torch.from_numpy(mix)
-
-    def _exec(dev: torch.device) -> torch.Tensor:
-        if separator == "melband":
-            return _run_melband_on_device(
-                mix_t, dev, ckpt_path=roformer_ckpt, config_override=roformer_config, overlap=overlap
-            )
-        if separator == "hdemucs":
-            return _run_hdemucs_vocals(mix_t, dev)
-        raise ValueError(f"Unsupported separator {separator!r}; expected 'melband', 'hdemucs', or 'none'")
+    is_roformer = _is_roformer_sep(separator)
+    if not is_roformer and separator != "hdemucs":
+        raise ValueError(
+            f"Unsupported separator {separator!r}; expected 'melband', 'roformer', 'hdemucs', or 'none'"
+        )
 
     used_dev = run_dev
-    try:
-        voc_t = _exec(run_dev)
-    except Exception as exc:
-        if run_dev.type == "cuda" and _is_cuda_oom(exc):
-            print(f"warning: CUDA OOM in {separator}; retrying on CPU", file=sys.stderr, flush=True)
-            gc.collect()
-            if torch.cuda.is_available():
-                torch.cuda.empty_cache()
-            used_dev = torch.device("cpu")
-            voc_t = _exec(used_dev)
-        else:
-            raise
+    used_arch = "hdemucs"
+    used_cfg: dict[str, Any] = {}
+    used_bsz = 1
+
+    if is_roformer:
+        try_bsz = max(1, int(batch_size)) if batch_size is not None else (2 if run_dev.type == "cuda" else 1)
+        try:
+            voc_t, used_arch, used_cfg, used_bsz = _run_roformer_on_device(
+                mix_t,
+                run_dev,
+                ckpt_path=roformer_ckpt,
+                config_override=roformer_config,
+                overlap=overlap,
+                stem_index=stem_index,
+                batch_size=try_bsz,
+            )
+        except Exception as exc:
+            if run_dev.type == "cuda" and _is_cuda_oom(exc):
+                gc.collect()
+                if torch.cuda.is_available():
+                    torch.cuda.empty_cache()
+                freed_comfy = False
+                if not _comfy_queue_busy():
+                    _free_comfy_vram()
+                    freed_comfy = True
+                    if torch.cuda.is_available():
+                        torch.cuda.empty_cache()
+                if try_bsz > 1 or freed_comfy:
+                    note_free = " after unloading idle :8188 VRAM" if freed_comfy else ""
+                    print(
+                        f"warning: CUDA OOM in {separator} (batch_size={try_bsz}); retrying CUDA at batch_size=1{note_free}",
+                        file=sys.stderr,
+                        flush=True,
+                    )
+                    try:
+                        voc_t, used_arch, used_cfg, used_bsz = _run_roformer_on_device(
+                            mix_t,
+                            run_dev,
+                            ckpt_path=roformer_ckpt,
+                            config_override=roformer_config,
+                            overlap=overlap,
+                            stem_index=stem_index,
+                            batch_size=1,
+                        )
+                    except Exception as exc2:
+                        if _is_cuda_oom(exc2):
+                            print(f"warning: CUDA OOM in {separator} at batch_size=1; retrying on CPU", file=sys.stderr, flush=True)
+                            gc.collect()
+                            if torch.cuda.is_available():
+                                torch.cuda.empty_cache()
+                            used_dev = torch.device("cpu")
+                            voc_t, used_arch, used_cfg, used_bsz = _run_roformer_on_device(
+                                mix_t,
+                                used_dev,
+                                ckpt_path=roformer_ckpt,
+                                config_override=roformer_config,
+                                overlap=overlap,
+                                stem_index=stem_index,
+                                batch_size=1,
+                            )
+                        else:
+                            raise
+                else:
+                    print(f"warning: CUDA OOM in {separator}; retrying on CPU", file=sys.stderr, flush=True)
+                    used_dev = torch.device("cpu")
+                    voc_t, used_arch, used_cfg, used_bsz = _run_roformer_on_device(
+                        mix_t,
+                        used_dev,
+                        ckpt_path=roformer_ckpt,
+                        config_override=roformer_config,
+                        overlap=overlap,
+                        stem_index=stem_index,
+                        batch_size=1,
+                    )
+            else:
+                raise
+    else:
+        try:
+            voc_t = _run_hdemucs_vocals(mix_t, run_dev)
+        except Exception as exc:
+            if run_dev.type == "cuda" and _is_cuda_oom(exc):
+                print(f"warning: CUDA OOM in {separator}; retrying on CPU", file=sys.stderr, flush=True)
+                gc.collect()
+                if torch.cuda.is_available():
+                    torch.cuda.empty_cache()
+                used_dev = torch.device("cpu")
+                voc_t = _run_hdemucs_vocals(mix_t, used_dev)
+            else:
+                raise
 
     vocals = np.ascontiguousarray(voc_t.numpy(), dtype=np.float32)
     inst = np.ascontiguousarray(mix - vocals, dtype=np.float32)
@@ -617,8 +996,16 @@ def separate_full_track_44k(
         "device": str(used_dev),
         "residual_max_abs": residual_err,
     }
-    if separator == "melband":
+    if is_roformer:
+        info["arch"] = used_arch
         info["checkpoint"] = (roformer_ckpt or default_roformer_ckpt()).name
+        info["num_stems"] = int(used_cfg.get("num_stems", 1))
+        info["stem_index"] = int(stem_index)
+        info["inferred_dim"] = int(used_cfg.get("dim", 0))
+        info["inferred_depth"] = int(used_cfg.get("depth", 0))
+        info["stereo"] = bool(used_cfg.get("stereo", True))
+        info["skip_connection"] = bool(used_cfg.get("skip_connection", False))
+        info["batch_size"] = int(used_bsz)
     return vocals, inst, info
 
 
@@ -1139,22 +1526,46 @@ def estimate_key_and_bpm(
     }
 
 
+def _blended_window_chroma(
+    primary_44k: np.ndarray,
+    *,
+    inst_44k: np.ndarray | None = None,
+    vocals_44k: np.ndarray | None = None,
+    sr: int = STEM_SR,
+) -> np.ndarray:
+    """Symmetric `0.65 * inst + 0.35 * vocals` STFT chroma when both stems exist, else `_stft_chroma(primary)`."""
+    if inst_44k is not None and vocals_44k is not None:
+        c = 0.65 * _stft_chroma(inst_44k, sr) + 0.35 * _stft_chroma(vocals_44k, sr)
+        n = float(np.linalg.norm(c))
+        return c / n if n > 1e-12 else c
+    return _stft_chroma(primary_44k, sr)
+
+
 def estimate_window_chroma_shift(
     src_seg_44k: np.ndarray,
     tgt_seg_44k: np.ndarray,
     *,
+    src_inst_seg_44k: np.ndarray | None = None,
+    src_vocals_seg_44k: np.ndarray | None = None,
+    tgt_inst_seg_44k: np.ndarray | None = None,
+    tgt_vocals_seg_44k: np.ndarray | None = None,
     sr: int = STEM_SR,
     max_abs_st: int = 5,
     shift_penalty: float = 0.004,
 ) -> dict[str, Any]:
     """Rank semitone shifts by direct circular STFT chroma overlap between exact source and target slices.
 
-    Superior to full-song major/minor K-S tonic subtraction on modal/chromatic tracks because it
-    aligns the actual pitch classes sung in the source window directly onto the exact `<Audio 1>`
-    reference slice, with a mild preference (`shift_penalty * |k|`) for smaller shifts.
+    Uses the symmetric `0.65 * inst + 0.35 * vocals` blend on both windows whenever separated stems
+    are supplied, falling back to `src_seg_44k` / `tgt_seg_44k` mixes otherwise.
     """
-    c_src = _stft_chroma(src_seg_44k, sr)
-    c_tgt = _stft_chroma(tgt_seg_44k, sr)
+    c_src = _blended_window_chroma(src_seg_44k, inst_44k=src_inst_seg_44k, vocals_44k=src_vocals_seg_44k, sr=sr)
+    c_tgt = _blended_window_chroma(tgt_seg_44k, inst_44k=tgt_inst_seg_44k, vocals_44k=tgt_vocals_seg_44k, sr=sr)
+    used_symmetric = (
+        src_inst_seg_44k is not None
+        and src_vocals_seg_44k is not None
+        and tgt_inst_seg_44k is not None
+        and tgt_vocals_seg_44k is not None
+    )
     rows: list[dict[str, Any]] = []
     lim = max(0, min(6, int(max_abs_st)))
     for k in range(-lim, lim + 1):
@@ -1168,6 +1579,7 @@ def estimate_window_chroma_shift(
         "recommended_st": int(best["shift_st"]),
         "best_overlap": best["overlap"],
         "zero_shift_overlap": zero_ov,
+        "symmetric_stem_blend": used_symmetric,
         "top5": rows[:5],
         "src_window_top_notes": [
             (n, round(float(v), 3))
@@ -1388,6 +1800,9 @@ def prepare_track(
     separator: str = "melband",
     device: str | None = None,
     roformer_ckpt: Path | None = None,
+    roformer_config: dict[str, Any] | Path | None = None,
+    stem_index: int = 0,
+    batch_size: int | None = None,
     target_rms_dbfs: float = -17.5,
     max_gain_db: float = 16.0,
     peak_ceiling_dbfs: float = -1.0,
@@ -1408,11 +1823,31 @@ def prepare_track(
     inst_32k_p = root / "inst_32k_f32.wav"
 
     src_sha = sha256_file(src_path)
+    want_sep_family = "roformer" if _is_roformer_sep(separator) else separator
+    want_ckpt_name = (roformer_ckpt or default_roformer_ckpt()).name if _is_roformer_sep(separator) else None
     if not force and meta_path.is_file() and mix_32k_p.is_file():
         cached = json.loads(meta_path.read_text())
+        cached_sep = cached.get("separation", {})
+        cached_sep_raw = str(cached_sep.get("separator", ""))
+        cached_sep_family = "roformer" if _is_roformer_sep(cached_sep_raw) else cached_sep_raw
+        cached_cond = cached.get("conditioning", {})
+        roformer_match = (
+            (not _is_roformer_sep(separator))
+            or (
+                cached_sep.get("checkpoint") == want_ckpt_name
+                and int(cached_sep.get("stem_index", 0)) == int(stem_index)
+            )
+        )
+        cond_match = (
+            abs(float(cached_cond.get("target_rms_dbfs", target_rms_dbfs)) - float(target_rms_dbfs)) < 1e-6
+            and abs(float(cached_cond.get("max_gain_db", max_gain_db)) - float(max_gain_db)) < 1e-6
+            and abs(float(cached_cond.get("peak_ceiling_dbfs", peak_ceiling_dbfs)) - float(peak_ceiling_dbfs)) < 1e-6
+        )
         if (
             cached.get("ingest", {}).get("sha256") == src_sha
-            and cached.get("separation", {}).get("separator") == separator
+            and cached_sep_family == want_sep_family
+            and roformer_match
+            and cond_match
             and (separator == "none" or (voc_32k_p.is_file() and inst_32k_p.is_file() and voc_44k_p.is_file()))
         ):
             cached["cache_dir"] = str(root)
@@ -1426,7 +1861,13 @@ def prepare_track(
 
     # Stage 2: Full-song stereo 44.1 kHz separation with exact residual complement
     voc_44k_raw, inst_44k_raw, sep_info = separate_full_track_44k(
-        mix_44k_raw, separator=separator, device=device, roformer_ckpt=roformer_ckpt
+        mix_44k_raw,
+        separator=separator,
+        device=device,
+        roformer_ckpt=roformer_ckpt,
+        roformer_config=roformer_config,
+        stem_index=stem_index,
+        batch_size=batch_size,
     )
 
     # Stage 3 & 4: Track-wide BS.1770 relative active gating + single scalar gain (zero per-window pumping)
@@ -1543,11 +1984,17 @@ def export_h3_slice(
     if stem not in stem_map_32k:
         raise ValueError(f"Unknown stem {stem!r}; expected 'mix', 'vocals', or 'inst'")
 
+    rms_match_gain_db = 0.0
     if abs(pitch_shift_st) > 1e-6:
         p44 = stem_map_44k[stem]
         if not p44.is_file():
             raise FileNotFoundError(f"Missing 44.1 kHz stem for pitch shift: {p44}")
         w44, sr44 = read_wav_f32(p44)
+        s0_44 = int(round(float(start_s) * sr44))
+        n_44 = int(round(float(duration_s) * sr44))
+        orig_win = w44[:, s0_44 : s0_44 + n_44].astype(np.float64, copy=False)
+        orig_win_dc = orig_win - orig_win.mean(axis=1, keepdims=True)
+        pre_rms = math.sqrt(float(np.mean(orig_win_dc ** 2))) if orig_win_dc.size else 0.0
         # Pitch-shift at 44.1 kHz with ±1.0 s context + 0.05 s resample margin, then single 44.1->32 kHz sinc resample.
         margin_s = ar.RESAMPLE_MARGIN_SECONDS
         dur_plus = float(duration_s) + margin_s
@@ -1555,7 +2002,22 @@ def export_h3_slice(
             w44, pitch_shift_st, sr=sr44, start_s=start_s, dur_s=dur_plus, pad_s=1.0, preserve_formant=preserve_formant
         )
         res_32k = resample_stereo_f32(shifted_44k, sr44, H3_SR)
-        seg = slice_exact_32k(res_32k, 0.0, duration_s, fade_ms=fade_ms)
+        # Preserve pre-shift window RMS with one constant scalar (clamped [-6, +6] dB, peak <= 0.95)
+        # so RubberBand formant preservation never drops shifted guides into quiet_input WARN.
+        seg_raw = slice_exact_32k(res_32k, 0.0, duration_s, fade_ms=0.0, peak_ceiling=1e6)
+        post_rms = math.sqrt(float(np.mean(seg_raw.astype(np.float64) ** 2))) if seg_raw.size else 0.0
+        if pre_rms > 1e-5 and post_rms > 1e-5:
+            want_gain = pre_rms / post_rms
+            min_g = 10.0 ** (-6.0 / 20.0)
+            max_g = 10.0 ** (6.0 / 20.0)
+            gain = min(max(want_gain, min_g), max_g)
+            pk_cap = 10.0 ** (-1.0 / 20.0)  # -1.0 dBFS true-peak headroom
+            pk_after = float(np.max(np.abs(seg_raw))) * gain
+            if pk_after > pk_cap and pk_after > 0.0:
+                gain *= pk_cap / pk_after
+            seg_raw = np.ascontiguousarray(seg_raw * float(gain), dtype=np.float32)
+            rms_match_gain_db = round(20.0 * math.log10(max(gain, 1e-12)), 2)
+        seg = slice_exact_32k(seg_raw, 0.0, duration_s, fade_ms=fade_ms)
     else:
         p32 = stem_map_32k[stem]
         if not p32.is_file():
@@ -1584,6 +2046,7 @@ def export_h3_slice(
         "samples_32k": int(seg.shape[1]),
         "audio_tokens_40hz": int(seg.shape[1]) // H3_HOP,
         "pitch_shift_st": float(pitch_shift_st),
+        "rms_match_gain_db": float(rms_match_gain_db),
         "melody_high_shelf_hz": float(melody_high_shelf_hz),
         "melody_high_shelf_db": float(melody_high_shelf_db) if melody_high_shelf_hz > 0 else 0.0,
         "preflight": pf,

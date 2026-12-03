@@ -26,6 +26,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import warnings
 
 import numpy as np
 import torch
@@ -64,24 +65,166 @@ def check_vendored_melband_schema() -> None:
     readme = REPO / "vendor" / "mel_band_roformer" / "README.md"
     assert lic.is_file() and lic.stat().st_size > 200, "missing vendor/mel_band_roformer/LICENSE"
     assert readme.is_file(), "missing vendor/mel_band_roformer/README.md"
-    from vendor.mel_band_roformer import MelBandRoformer
+    from vendor.mel_band_roformer import BSRoformer, MelBandRoformer
 
-    # Instantiate lightweight 1-layer model on CPU to verify pure-NumPy mel_converter + forward pass.
+    # Instantiate lightweight 1-layer model on CPU with ZERO torch.stft UserWarnings.
     cfg = dict(ap.DEFAULT_ROFORMER_CONFIG)
     cfg["dim"] = 32
     cfg["depth"] = 1
     cfg["heads"] = 2
     cfg["dim_head"] = 16
-    model = MelBandRoformer(**cfg).eval()
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        model = MelBandRoformer(**cfg).eval()
+    stft_warns = [w for w in caught if "stft" in str(w.message).lower()]
+    assert not stft_warns, f"unexpected stft warnings: {[str(w.message) for w in stft_warns]}"
     with torch.no_grad():
         x = torch.randn(1, 2, 8820, dtype=torch.float32)
         y = model(x)
     assert y.shape == x.shape and torch.isfinite(y).all(), y.shape
 
+    # Verify skip_connection=True dense skips execute and change output vs skip_connection=False.
+    cfg_skip = dict(cfg, depth=2, skip_connection=True)
+    m_skip = MelBandRoformer(**cfg_skip).eval()
+    m_noskip = MelBandRoformer(**dict(cfg, depth=2, skip_connection=False)).eval()
+    m_noskip.load_state_dict(m_skip.state_dict(), strict=True)
+    with torch.no_grad():
+        y_skip = m_skip(x)
+        y_noskip = m_noskip(x)
+    assert y_skip.shape == x.shape and torch.isfinite(y_skip).all()
+    assert float((y_skip - y_noskip).abs().max().item()) > 1e-6, "skip_connection had no effect"
+
     # Verify full KimberleyJSN default config constructs cleanly on meta device (zero RAM cost).
     with torch.device("meta"):
         full_model = MelBandRoformer(**ap.DEFAULT_ROFORMER_CONFIG)
     assert len(full_model.state_dict()) > 400
+
+    # Verify auto-config inference + strict reload across MelBand (2-stem, mono, n_fft=4096) and BS-RoFormer (2048 & 4096).
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+
+        # 1. Stereo 2-stem custom MelBandRoformer
+        mel2_cfg = dict(
+            ap.DEFAULT_ROFORMER_CONFIG,
+            dim=24,
+            depth=2,
+            heads=2,
+            dim_head=12,
+            num_bands=48,
+            num_stems=2,
+            mask_estimator_depth=2,
+        )
+        mel2 = MelBandRoformer(**mel2_cfg).eval()
+        mel2_p = tmp / "mel2.pt"
+        torch.save({"state_dict": mel2.state_dict()}, mel2_p)
+        loaded_m2, arch_m2, inf_m2 = ap.load_vendored_roformer(mel2_p, device=torch.device("cpu"))
+        assert arch_m2 == "melband"
+        assert inf_m2["num_bands"] == 48 and inf_m2["num_stems"] == 2 and inf_m2["stereo"] is True
+        assert inf_m2["dim"] == 24 and inf_m2["depth"] == 2 and inf_m2["mask_estimator_depth"] == 2
+        with torch.no_grad():
+            out2 = loaded_m2(x)
+        assert out2.shape == (1, 2, 2, x.shape[-1]) and torch.isfinite(out2).all()
+
+        # 2. Mono 1-stem MelBandRoformer auto-detection + stereo upmix wrapper
+        mel_mono_cfg = dict(
+            ap.DEFAULT_ROFORMER_CONFIG,
+            dim=16,
+            depth=1,
+            heads=2,
+            dim_head=8,
+            num_bands=48,
+            stereo=False,
+        )
+        mel_mono = MelBandRoformer(**mel_mono_cfg).eval()
+        mel_mono_p = tmp / "mel_mono.pt"
+        torch.save(mel_mono.state_dict(), mel_mono_p)
+        est_mono, arch_mm, inf_mm, _bsz = ap._run_roformer_on_device(
+            x[0], torch.device("cpu"), ckpt_path=mel_mono_p, overlap=1, batch_size=1
+        )
+        assert arch_mm == "melband" and inf_mm["stereo"] is False
+        assert est_mono.shape == x[0].shape and torch.isfinite(est_mono).all()
+
+        # 3. MelBandRoformer with stft_n_fft=4096 auto-detection (no YAML/filename hint)
+        mel4k_cfg = dict(
+            ap.DEFAULT_ROFORMER_CONFIG,
+            dim=16,
+            depth=1,
+            heads=2,
+            dim_head=8,
+            num_bands=60,
+            dim_freqs_in=2049,
+            stft_n_fft=4096,
+            stft_win_length=4096,
+            stft_hop_length=882,
+        )
+        mel4k = MelBandRoformer(**mel4k_cfg).eval()
+        arch_4k, inf_4k = ap.infer_roformer_config(mel4k.state_dict())
+        assert arch_4k == "melband" and inf_4k["stft_n_fft"] == 4096 and inf_4k["stft_hop_length"] == 882
+
+        # 4. BSRoformer n_fft=2048 stereo + n_fft=4096 2-stem (mask_estimator_depth=3)
+        bs2k_bands = (205, 205, 205, 205, 205)
+        bs2k = BSRoformer(
+            dim=24,
+            depth=1,
+            freqs_per_bands=bs2k_bands,
+            stereo=True,
+            num_stems=1,
+            time_transformer_depth=1,
+            freq_transformer_depth=1,
+            heads=2,
+            dim_head=12,
+            mask_estimator_depth=2,
+        ).eval()
+        bs2k_p = tmp / "bs2k.pt"
+        torch.save(bs2k.state_dict(), bs2k_p)
+        loaded_bs2k, arch_bs2k, inf_bs2k = ap.load_vendored_roformer(bs2k_p, device=torch.device("cpu"))
+        assert arch_bs2k == "bsroformer"
+        assert inf_bs2k["freqs_per_bands"] == bs2k_bands and inf_bs2k["stft_n_fft"] == 2048
+        assert inf_bs2k["mask_estimator_depth"] == 2 and inf_bs2k["stereo"] is True
+        with torch.no_grad():
+            y_bs = loaded_bs2k(x)
+        assert y_bs.shape == x.shape and torch.isfinite(y_bs).all()
+
+        bs4k_bands = (512, 512, 512, 513)
+        bs4k = BSRoformer(
+            dim=16,
+            depth=1,
+            freqs_per_bands=bs4k_bands,
+            stereo=True,
+            num_stems=2,
+            time_transformer_depth=1,
+            freq_transformer_depth=1,
+            heads=2,
+            dim_head=8,
+            dim_freqs_in=2049,
+            stft_n_fft=4096,
+            stft_win_length=4096,
+            stft_hop_length=882,
+            mask_estimator_depth=3,
+        ).eval()
+        arch_bs4k, inf_bs4k = ap.infer_roformer_config(bs4k.state_dict())
+        assert arch_bs4k == "bsroformer" and inf_bs4k["stft_n_fft"] == 4096
+        assert inf_bs4k["freqs_per_bands"] == bs4k_bands and inf_bs4k["num_stems"] == 2
+        assert inf_bs4k["mask_estimator_depth"] == 3
+
+        # 5. MSST-style JSON/YAML override filtering: ignores training-only keys, rejects linear_transformer_depth > 0.
+        msst_cfg_p = tmp / "msst_cfg.json"
+        msst_cfg_p.write_text(json.dumps({
+            "model": {
+                "stft_hop_length": 441,
+                "linear_transformer_depth": 0,
+                "use_torch_checkpoint": False,
+                "mlp_expansion_factor": 4,
+                "freqs_per_bands": list(bs2k_bands),
+            }
+        }))
+        _m_ov, arch_ov, inf_ov = ap.load_vendored_roformer(bs2k_p, device=torch.device("cpu"), config_override=msst_cfg_p)
+        assert arch_ov == "bsroformer" and inf_ov["stft_hop_length"] == 441
+        try:
+            ap.infer_roformer_config(bs2k.state_dict(), config_override={"linear_transformer_depth": 1})
+            raise AssertionError("expected ValueError for linear_transformer_depth > 0")
+        except ValueError:
+            pass
 
 
 def check_fixed_ola_and_exact_residual() -> None:
@@ -95,11 +238,23 @@ def check_fixed_ola_and_exact_residual() -> None:
         err = float((y - x).abs().max().item())
         assert err < 1e-6, f"OLA identity mismatch at n={n_samps}: max_err={err}"
 
-    # Verify single-chunk overlap=1 (N=1) on exact 8.000s also has zero NaN and zero error.
+    # Verify overlap=1 (non-overlapping chunks) on BOTH exact 8.000s AND multi-chunk (> chunk) has zero seam error.
+    for n_ov1 in (352800, 860000):
+        xo1 = torch.from_numpy(rng.standard_normal((2, n_ov1)).astype(np.float32) * 0.25)
+        yo1 = ap.separate_waveform_ola(xo1, lambda part: part * 0.4, chunk=352800, overlap=1)
+        assert torch.isfinite(yo1).all()
+        assert float((yo1 - xo1 * 0.4).abs().max().item()) < 1e-6, f"overlap=1 seam error at n={n_ov1}"
     x8 = torch.from_numpy(rng.standard_normal((2, 352800)).astype(np.float32) * 0.25)
     y8 = ap.separate_waveform_ola(x8, lambda part: part * 0.4, chunk=352800, overlap=1)
-    assert torch.isfinite(y8).all()
-    assert float((y8 - x8 * 0.4).abs().max().item()) < 1e-6
+
+    # Verify batched OLA (batch_size=2 and 3) matches batch_size=1 exactly across short & multi-chunk lengths.
+    for n_samps in (198450, 352800, 860000):
+        xb = torch.from_numpy(rng.standard_normal((2, n_samps)).astype(np.float32) * 0.2)
+        y1 = ap.separate_waveform_ola(xb, lambda p: p * 0.65, chunk=352800, overlap=2, batch_size=1)
+        y2 = ap.separate_waveform_ola(xb, lambda b: b * 0.65, chunk=352800, overlap=2, batch_size=2)
+        y3 = ap.separate_waveform_ola(xb, lambda b: b * 0.65, chunk=352800, overlap=2, batch_size=3)
+        assert float((y2 - y1).abs().max().item()) < 1e-6, f"batch_size=2 parity failed at n={n_samps}"
+        assert float((y3 - y1).abs().max().item()) < 1e-6, f"batch_size=3 parity failed at n={n_samps}"
 
     # Verify exact linear residual identity.
     mix = x8.numpy()
@@ -283,10 +438,59 @@ def check_slicing_high_shelf_and_cli() -> None:
         assert mf["lyrics_d"] == "<d>[English] Hello world.</d>"
         assert mf["slices"]["ref1_short_mix"]["samples_32k"] == 152000
         assert mf["slices"]["src_mix_0st"]["samples_32k"] == 324000
+        assert mf["slices"]["src_melody_guide"]["name"] == mf["slices"]["src_mix_0st"]["name"]
         assert mf["slices"]["ref1_short_mix"]["preflight"]["verdict"] != "FAIL"
+        assert "dual_channel_flags" in mf["h3_cover_hints"] and "two_pass_flags" in mf["h3_cover_hints"]
+        assert "tempo_advisory" in mf
+
+        # Verify RubberBand pitch shift preserves pre-shift window RMS cleanly without quiet_input drop.
+        src_rep = ap.prepare_track(src_wav, cache_root=cache_dir, separator="none")
+        s_0st = ap.export_h3_slice(
+            src_rep, stem="mix", start_s=0.25, duration_s=4.00, out_wav=tmp / "mix_0st.wav", role="ref_audio_2", pitch_shift_st=0.0
+        )
+        s_m3 = ap.export_h3_slice(
+            src_rep, stem="mix", start_s=0.25, duration_s=4.00, out_wav=tmp / "mix_m3.wav", role="ref_audio_2", pitch_shift_st=-3.0
+        )
+        rms_diff = abs(float(s_m3["preflight"]["rms_dbfs"]) - float(s_0st["preflight"]["rms_dbfs"]))
+        assert rms_diff <= 0.45, (s_0st["preflight"]["rms_dbfs"], s_m3["preflight"]["rms_dbfs"], s_m3["rms_match_gain_db"])
+        assert float(s_m3["preflight"]["peak_dbfs"]) <= -0.40, s_m3["preflight"]
+
+        # Verify checkpoint-aware and stem_index-aware cache invalidation using tiny 2-stem BSRoformer checkpoints.
+        from vendor.mel_band_roformer import BSRoformer
+
+        tiny_bs = BSRoformer(
+            dim=16,
+            depth=1,
+            freqs_per_bands=(205, 205, 205, 205, 205),
+            stereo=True,
+            num_stems=2,
+            time_transformer_depth=1,
+            freq_transformer_depth=1,
+            heads=2,
+            dim_head=8,
+            mask_estimator_depth=2,
+        ).eval()
+        ckpt_a = tmp / "tiny_bs_a.pt"
+        ckpt_b = tmp / "tiny_bs_b.pt"
+        torch.save(tiny_bs.state_dict(), ckpt_a)
+        torch.save(tiny_bs.state_dict(), ckpt_b)
+        short_wav = tmp / "short_sep.wav"
+        ap.write_wav_f32(short_wav, stereo[:, : sr32 * 2], sr32)
+
+        r1 = ap.prepare_track(short_wav, cache_root=cache_dir, separator="roformer", device="cpu", roformer_ckpt=ckpt_a, stem_index=0)
+        assert r1["reused_cache"] is False and r1["separation"]["arch"] == "bsroformer"
+        assert r1["separation"]["checkpoint"] == "tiny_bs_a.pt" and r1["separation"]["stem_index"] == 0
+        # Calling again with separator='melband' alias & same ckpt+stem hits cache!
+        r2 = ap.prepare_track(short_wav, cache_root=cache_dir, separator="melband", device="cpu", roformer_ckpt=ckpt_a, stem_index=0)
+        assert r2["reused_cache"] is True
+        # Switching checkpoint filename invalidates cache!
+        r3 = ap.prepare_track(short_wav, cache_root=cache_dir, separator="roformer", device="cpu", roformer_ckpt=ckpt_b, stem_index=0)
+        assert r3["reused_cache"] is False and r3["separation"]["checkpoint"] == "tiny_bs_b.pt"
+        # Switching stem_index invalidates cache!
+        r4 = ap.prepare_track(short_wav, cache_root=cache_dir, separator="roformer", device="cpu", roformer_ckpt=ckpt_b, stem_index=1)
+        assert r4["reused_cache"] is False and r4["separation"]["stem_index"] == 1
 
         # Negative control: refuse pitch-shifting or high-shelving <Audio 1>.
-        src_rep = ap.prepare_track(src_wav, cache_root=cache_dir, separator="none")
         try:
             ap.export_h3_slice(
                 src_rep,
