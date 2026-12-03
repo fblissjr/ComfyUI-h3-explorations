@@ -424,6 +424,115 @@ def check_transform_preflight_and_runner_hook() -> None:
             srv.server_close()
 
 
+def check_cover_sdedit_and_sampler_guards() -> None:
+    import h3_config
+    import preflight_transform as pt
+
+    # 1. Clean Base-28 2-pass cover (AudioRefineMask + <Audio 1..2> + denoise=1.0 + Regime B AudioRefRouter) -> 0 findings
+    g_clean_b = {
+        "1": {"class_type": "UNETLoader", "inputs": {"unet_name": "minimax_h3_ref2va.safetensors"}},
+        "10": {"class_type": "LoadAudio", "inputs": {"audio": "ref1.wav"}},
+        "11": {"class_type": "MiniMaxH3AppendRefAudio", "inputs": {"audio": ["10", 0]}},
+        "12": {"class_type": "MiniMaxH3EncodeReferences", "inputs": {"references": ["11", 0], "width": 1024, "height": 768, "length": 192}},
+        "13": {"class_type": "MiniMaxH3PromptOnReferences", "inputs": {"encoded_references": ["12", 0], "prompt": "hi"}},
+        "14": {"class_type": "MiniMaxH3AudioRefineMask", "inputs": {"latent": ["12", 1], "video_mask": 0.0, "audio_mask": 1.0}},
+        "15": {
+            "class_type": "MiniMaxH3AudioRefRouter",
+            "inputs": {
+                "model": ["1", 0],
+                "melody_gain_early": 2.5,
+                "melody_gain_late": 0.0,
+                "timbre_gain_early": 0.3,
+                "timbre_gain_late": 2.5,
+            },
+        },
+        "16": {"class_type": "BasicScheduler", "inputs": {"model": ["15", 0], "scheduler": "simple", "steps": 28, "denoise": 1.0}},
+        "17": {"class_type": "BasicGuider", "inputs": {"model": ["15", 0], "conditioning": ["13", 0]}},
+        "18": {"class_type": "SamplerCustomAdvanced", "inputs": {"guider": ["17", 0], "sigmas": ["16", 0], "latent_image": ["14", 0]}},
+    }
+    assert pt._audit_samplers(g_clean_b) == [], pt._audit_samplers(g_clean_b)
+
+    # 2. Clean 1-pass dual_channel_cover with SplitSigmas slot 1 continuation -> 0 findings
+    g_dual = {
+        "1": {"class_type": "UNETLoader", "inputs": {"unet_name": "minimax_h3_ref2va.safetensors"}},
+        "10": {"class_type": "LoadAudio", "inputs": {"audio": "ref1.wav"}},
+        "11": {"class_type": "MiniMaxH3AppendRefAudio", "inputs": {"audio": ["10", 0]}},
+        "12": {"class_type": "MiniMaxH3EncodeReferences", "inputs": {"references": ["11", 0], "width": 1024, "height": 768, "length": 243}},
+        "13": {"class_type": "BasicScheduler", "inputs": {"model": ["1", 0], "scheduler": "simple", "steps": 28, "denoise": 1.0}},
+        "14": {"class_type": "SplitSigmas", "inputs": {"sigmas": ["13", 0], "step": 17}},
+        "15": {"class_type": "BasicGuider", "inputs": {"model": ["1", 0], "conditioning": ["12", 0]}},
+        "16": {"class_type": "SamplerCustomAdvanced", "inputs": {"guider": ["15", 0], "sigmas": ["14", 0], "latent_image": ["12", 1]}},
+        "17": {"class_type": "MiniMaxH3UnfreezeAudioChannel", "inputs": {"samples": ["16", 0], "denoised": ["16", 1]}},
+        "18": {"class_type": "SamplerCustomAdvanced", "inputs": {"guider": ["15", 0], "sigmas": ["14", 1], "latent_image": ["17", 0]}},
+    }
+    assert pt._audit_samplers(g_dual) == [], pt._audit_samplers(g_dual)
+
+    # 3. Clean Pika Pass 1 (sigma_0=1.0) + undistilled non-cover Pass 2 AUDIO_REFINE (denoise=0.5, no <Audio N>) -> 0 findings
+    g_pika_refine = {
+        "1": {"class_type": "UNETLoader", "inputs": {"unet_name": "minimax_h3_fl2va.safetensors"}},
+        "2": {"class_type": "MiniMaxH3LoRABranch", "inputs": {"model": ["1", 0], "lora_name": "pika_h3_fl2va.safetensors", "strength": 1.0}},
+        "3": {"class_type": "MiniMaxH3Conditioning", "inputs": {"prompt": "hi", "width": 1024, "height": 768, "length": 192}},
+        "4": {"class_type": "ManualSigmas", "inputs": {"sigmas": "1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0"}},
+        "5": {"class_type": "BasicGuider", "inputs": {"model": ["2", 0], "conditioning": ["3", 0]}},
+        "10": {"class_type": "SamplerCustomAdvanced", "inputs": {"guider": ["5", 0], "sigmas": ["4", 0], "latent_image": ["3", 1]}},
+        "83": {"class_type": "MiniMaxH3AudioRefineMask", "inputs": {"latent": ["10", 0], "video_mask": 0.0, "audio_mask": 1.0}},
+        "84": {"class_type": "BasicScheduler", "inputs": {"model": ["1", 0], "scheduler": "simple", "steps": 6, "denoise": 0.5}},
+        "86": {"class_type": "BasicGuider", "inputs": {"model": ["1", 0], "conditioning": ["3", 0]}},
+        "87": {"class_type": "SamplerCustomAdvanced", "inputs": {"guider": ["86", 0], "sigmas": ["84", 0], "latent_image": ["83", 0]}},
+    }
+    assert pt._audit_samplers(g_pika_refine) == [], pt._audit_samplers(g_pika_refine)
+
+    # 4. Negative control: Pika truncated ManualSigmas + AudioRefineMask + <Audio 1> + preserve_lip_sync -> 2 FAIL + 1 WARN
+    g_bad_pika_sdedit = {
+        "1": {"class_type": "UNETLoader", "inputs": {"unet_name": "minimax_h3_ref2va.safetensors"}},
+        "2": {"class_type": "MiniMaxH3LoRABranch", "inputs": {"model": ["1", 0], "lora_name": "pika_h3_ref2va.safetensors", "strength": 1.0}},
+        "3": {"class_type": "MiniMaxH3QueryRouter", "inputs": {"model": ["2", 0], "aud_to_vid_gain": 0.0, "aud_to_vid_mode": "preserve_lip_sync"}},
+        "10": {"class_type": "LoadAudio", "inputs": {"audio": "ref1.wav"}},
+        "11": {"class_type": "MiniMaxH3AppendRefAudio", "inputs": {"audio": ["10", 0]}},
+        "12": {"class_type": "MiniMaxH3ReferenceConditioning", "inputs": {"references": ["11", 0], "width": 1024, "height": 768, "length": 192}},
+        "14": {"class_type": "MiniMaxH3AudioRefineMask", "inputs": {"latent": ["12", 1], "video_mask": 0.0, "audio_mask": 1.0}},
+        "16": {"class_type": "ManualSigmas", "inputs": {"sigmas": "0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0"}},
+        "17": {"class_type": "BasicGuider", "inputs": {"model": ["3", 0], "conditioning": ["12", 0]}},
+        "18": {"class_type": "SamplerCustomAdvanced", "inputs": {"guider": ["17", 0], "sigmas": ["16", 0], "latent_image": ["14", 0]}},
+    }
+    bad_f = pt._audit_samplers(g_bad_pika_sdedit)
+    bad_map = {f["code"]: f["level"] for f in bad_f}
+    assert bad_map.get("pika_truncated_sigmas") == "FAIL", bad_f
+    assert bad_map.get("cover_audio_sdedit_banned") == "FAIL", bad_f
+    assert bad_map.get("preserve_lip_sync_with_ref_audio") == "WARN", bad_f
+
+    # 5. Negative control: Base-28 Audio SDEdit (denoise=0.5) on cover -> cover_audio_sdedit_banned FAIL (no pika_truncated_sigmas)
+    g_base_sdedit = json.loads(json.dumps(g_clean_b))
+    g_base_sdedit["16"]["inputs"]["denoise"] = 0.5
+    f_base_sd = pt._audit_samplers(g_base_sdedit)
+    assert {f["code"]: f["level"] for f in f_base_sd} == {"cover_audio_sdedit_banned": "FAIL"}, f_base_sd
+
+    # 6. Negative control: QueryRouter(aud_to_vid_gain=0.0) + non-identity AudioRefRouter -> FAIL
+    g_conflict = json.loads(json.dumps(g_clean_b))
+    g_conflict["19"] = {"class_type": "MiniMaxH3QueryRouter", "inputs": {"model": ["15", 0], "aud_to_vid_gain": 0.0, "aud_to_vid_mode": "preserve_lip_sync"}}
+    g_conflict["17"]["inputs"]["model"] = ["19", 0]
+    f_conf = {f["code"]: f["level"] for f in pt._audit_samplers(g_conflict)}
+    assert f_conf.get("query_router_audio_ref_router_conflict") == "FAIL", f_conf
+    assert f_conf.get("preserve_lip_sync_with_ref_audio") == "WARN", f_conf
+
+    # 7. Regime-A AudioRefRouter (all 4 gains == 1.0) + preserve_lip_sync -> WARN only, zero FAIL (matches check_h3_cover)
+    g_reg_a = json.loads(json.dumps(g_conflict))
+    for gk in ("melody_gain_early", "melody_gain_late", "timbre_gain_early", "timbre_gain_late"):
+        g_reg_a["15"]["inputs"][gk] = 1.0
+    f_rega = pt._audit_samplers(g_reg_a)
+    assert all(f["level"] != "FAIL" for f in f_rega), f_rega
+    assert any(f["code"] == "preserve_lip_sync_with_ref_audio" and f["level"] == "WARN" for f in f_rega), f_rega
+
+    # 8. Sweep every shipped API workflow via h3_config.graph_paths(): zero false FAILs
+    shipped_paths = list(h3_config.graph_paths(REPO / "workflows"))
+    assert shipped_paths, "h3_config.graph_paths() returned no workflows"
+    for gp in shipped_paths:
+        raw = json.loads(gp.read_text())
+        if isinstance(raw, dict) and not isinstance(raw.get("nodes"), list):
+            fails = [f for f in pt._audit_samplers(raw) if f["level"] == "FAIL"]
+            assert not fails, f"shipped graph {gp.relative_to(REPO)} hit unexpected sampler FAIL: {fails}"
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--write", action="store_true", help="Regenerate docs/core/h3_audio_rules.md from h3_audio_rules.py.")
@@ -443,6 +552,7 @@ def main(argv: list[str] | None = None) -> int:
         check_preflight_cli_raw_and_graph,
         check_video_and_canvas_rules,
         check_transform_preflight_and_runner_hook,
+        check_cover_sdedit_and_sampler_guards,
     ):
         case(fn.__name__, fn)
     return finish()

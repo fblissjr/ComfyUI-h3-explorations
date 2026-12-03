@@ -35,6 +35,7 @@ for p in (str(REPO), str(BENCH), str(REPO / "workflows")):
         sys.path.insert(0, p)
 
 import h3_audio_rules as ar  # noqa: E402
+import h3_config  # noqa: E402
 import h3_env  # noqa: E402
 import h3_rules  # noqa: E402
 import preflight_audio as pa  # noqa: E402
@@ -387,6 +388,302 @@ def _describe_mode_and_unet(graph: dict[str, Any]) -> tuple[str, str]:
     return mode_str, unet_str
 
 
+_LORA_LOADER_CLASSES = frozenset((*h3_config.LORA_LOADER_CLASSES, "LoraLoader", "LoraLoaderBypass"))
+_DISTILL_LORA_MARKERS = ("pika", "turbo", "distill", "lcm", "pdd", "flashgen", "pdmd")
+
+
+def _resolve_float(graph: dict[str, Any], val: Any, default: float | None = None) -> float | None:
+    if isinstance(val, (int, float)) and not isinstance(val, bool):
+        return float(val)
+    lnk = _as_link(val)
+    if lnk and lnk[0] in graph:
+        ins = graph[lnk[0]].get("inputs") or {}
+        for k in ("value", "float", "number", "val"):
+            v = ins.get(k)
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
+                return float(v)
+    return default
+
+
+def _parse_manual_sigmas(raw_sigmas: Any) -> list[float]:
+    if not isinstance(raw_sigmas, str):
+        return []
+    return [float(m) for m in re.findall(r"[-+]?(?:\d*\.\d+|\d+)(?:[eE][-+]?\d+)?", raw_sigmas)]
+
+
+def _trace_sampler_model_chain(graph: dict[str, Any], model_link: Any) -> dict[str, Any]:
+    """Walk a single sampler's model chain upstream (never leaking into sibling passes)."""
+    queue: list[tuple[str, int]] = []
+    start = _as_link(model_link)
+    if start is not None:
+        queue.append(start)
+    seen: set[str] = set()
+    distill_loras: list[str] = []
+    audio_ref_routers: list[dict[str, Any]] = []
+    query_routers: list[dict[str, Any]] = []
+    while queue:
+        nid, _slot = queue.pop(0)
+        if nid in seen:
+            continue
+        seen.add(nid)
+        node = graph.get(nid)
+        if not isinstance(node, dict):
+            continue
+        cls = str(node.get("class_type") or "")
+        ins = node.get("inputs") or {}
+
+        if cls in _LORA_LOADER_CLASSES:
+            lname = str(ins.get("lora_name") or "")
+            strength = _resolve_float(graph, ins.get("strength_model", ins.get("strength")), 1.0)
+            low = lname.lower()
+            if lname and (strength is None or abs(strength) > 1e-6):
+                if any(tok in low for tok in _DISTILL_LORA_MARKERS):
+                    distill_loras.append(Path(lname).name)
+        elif cls == "MiniMaxH3AudioRefRouter":
+            gains = {
+                k: _resolve_float(graph, ins.get(k), 1.0)
+                for k in ("melody_gain_early", "melody_gain_late", "timbre_gain_early", "timbre_gain_late")
+            }
+            non_id = any(v is not None and abs(v - 1.0) > 1e-4 for v in gains.values())
+            audio_ref_routers.append({"nid": nid, "gains": gains, "any_non_identity_gain": non_id})
+        elif cls == "MiniMaxH3QueryRouter":
+            a2v = _resolve_float(graph, ins.get("aud_to_vid_gain"), 1.0)
+            mode = str(ins.get("aud_to_vid_mode") or "all")
+            query_routers.append({"nid": nid, "aud_to_vid_gain": a2v if a2v is not None else 1.0, "aud_to_vid_mode": mode})
+
+        for key in ("model", "base_model", "lora_model", "model_a", "model_b"):
+            nxt = _as_link(ins.get(key))
+            if nxt is not None and nxt[0] not in seen:
+                queue.append(nxt)
+    return {
+        "distill_loras": distill_loras,
+        "audio_ref_routers": audio_ref_routers,
+        "query_routers": query_routers,
+    }
+
+
+def _trace_sampler_sigmas(graph: dict[str, Any], sigmas_link: Any) -> dict[str, Any]:
+    """Trace a sampler's `sigmas` socket to its scheduler (`BasicScheduler` / `ManualSigmas` / `SplitSigmas`)."""
+    cur = _as_link(sigmas_link)
+    seen: set[tuple[str, int]] = set()
+    is_split_continuation = False
+    while cur is not None and cur not in seen:
+        seen.add(cur)
+        nid, slot = cur
+        node = graph.get(nid)
+        if not isinstance(node, dict):
+            break
+        cls = str(node.get("class_type") or "")
+        ins = node.get("inputs") or {}
+        if cls in ("SplitSigmas", "SplitSigmasDenoise"):
+            if slot == 1:
+                is_split_continuation = True
+            cur = _as_link(ins.get("sigmas"))
+            continue
+        if cls == "ManualSigmas":
+            vals = _parse_manual_sigmas(ins.get("sigmas"))
+            return {
+                "kind": cls,
+                "nid": nid,
+                "denoise": None,
+                "sigma_0": vals[0] if vals else None,
+                "is_split_continuation": is_split_continuation,
+            }
+        if cls == "BasicScheduler":
+            return {
+                "kind": cls,
+                "nid": nid,
+                "denoise": _resolve_float(graph, ins.get("denoise"), 1.0),
+                "sigma_0": None,
+                "is_split_continuation": is_split_continuation,
+            }
+        cur = _as_link(ins.get("sigmas"))
+    return {
+        "kind": None,
+        "nid": None,
+        "denoise": None,
+        "sigma_0": None,
+        "is_split_continuation": is_split_continuation,
+    }
+
+
+def _trace_sampler_has_audio_refine_mask(graph: dict[str, Any], latent_link: Any) -> bool:
+    """True when *this* sampler's latent_image passes through `MiniMaxH3AudioRefineMask`."""
+    queue: list[tuple[str, int]] = []
+    start = _as_link(latent_link)
+    if start is not None:
+        queue.append(start)
+    seen: set[str] = set()
+    while queue:
+        nid, _slot = queue.pop(0)
+        if nid in seen:
+            continue
+        seen.add(nid)
+        node = graph.get(nid)
+        if not isinstance(node, dict):
+            continue
+        cls = str(node.get("class_type") or "")
+        if cls == "MiniMaxH3AudioRefineMask":
+            return True
+        # Stop at previous sampler boundary so Pass 1 does not leak into Pass 2 or vice versa.
+        if cls in ("SamplerCustomAdvanced", "KSampler", "KSamplerAdvanced", "LoadLatent"):
+            continue
+        ins = node.get("inputs") or {}
+        for key in ("latent", "samples", "av_latent", "latent_image", "video_latent", "audio_latent"):
+            nxt = _as_link(ins.get(key))
+            if nxt is not None and nxt[0] not in seen:
+                queue.append(nxt)
+    return False
+
+
+def _trace_cond_has_ref_audio(graph: dict[str, Any], cond_links: list[Any]) -> bool:
+    """True when *this* sampler's conditioning chain carries `<Audio N>` reference clips."""
+    queue: list[tuple[str, int]] = []
+    for cl in cond_links:
+        lnk = _as_link(cl)
+        if lnk is not None:
+            queue.append(lnk)
+    seen: set[str] = set()
+    while queue:
+        nid, _slot = queue.pop(0)
+        if nid in seen:
+            continue
+        seen.add(nid)
+        node = graph.get(nid)
+        if not isinstance(node, dict):
+            continue
+        cls = str(node.get("class_type") or "")
+        ins = node.get("inputs") or {}
+        if cls == "MiniMaxH3AppendRefAudio":
+            return True
+        if cls == "MiniMaxH3ReferenceToVideo":
+            if any(k.startswith("ref_audios.") and v is not None for k, v in ins.items()):
+                return True
+        for key in (
+            "conditioning",
+            "positive",
+            "negative",
+            "edit_conditioning",
+            "edit_positive",
+            "base_conditioning",
+            "encoded_references",
+            "references",
+        ):
+            nxt = _as_link(ins.get(key))
+            if nxt is not None and nxt[0] not in seen:
+                queue.append(nxt)
+    return False
+
+
+def _audit_samplers(graph: dict[str, Any]) -> list[dict[str, str]]:
+    """Per-sampler guards against banned cover Audio SDEdit, truncated Pika sigmas, and router conflicts."""
+    findings: list[dict[str, str]] = []
+    for sid, snode in sorted(graph.items()):
+        if not isinstance(snode, dict):
+            continue
+        scls = str(snode.get("class_type") or "")
+        sins = snode.get("inputs") or {}
+        if scls == "SamplerCustomAdvanced":
+            g_lnk = _as_link(sins.get("guider"))
+            g_node = graph.get(g_lnk[0]) if (g_lnk and g_lnk[0] in graph) else None
+            g_ins = (g_node.get("inputs") or {}) if isinstance(g_node, dict) else {}
+            model_link = g_ins.get("model")
+            cond_links = [
+                g_ins.get(k)
+                for k in ("conditioning", "positive", "negative", "edit_conditioning", "edit_positive", "base_conditioning")
+                if g_ins.get(k) is not None
+            ]
+            sig_info = _trace_sampler_sigmas(graph, sins.get("sigmas"))
+            latent_link = sins.get("latent_image")
+        elif scls in ("KSampler", "KSamplerAdvanced"):
+            model_link = sins.get("model")
+            cond_links = [sins.get(k) for k in ("positive", "negative") if sins.get(k) is not None]
+            sig_info = {
+                "kind": scls,
+                "nid": sid,
+                "denoise": _resolve_float(graph, sins.get("denoise"), 1.0),
+                "sigma_0": None,
+                "is_split_continuation": False,
+            }
+            latent_link = sins.get("latent_image")
+        else:
+            continue
+
+        m_info = _trace_sampler_model_chain(graph, model_link)
+        has_refine = _trace_sampler_has_audio_refine_mask(graph, latent_link)
+        has_ref_audio = _trace_cond_has_ref_audio(graph, cond_links)
+
+        denoise = sig_info["denoise"]
+        sigma_0 = sig_info["sigma_0"]
+        is_split_cont = bool(sig_info["is_split_continuation"])
+        is_partial = (not is_split_cont) and (
+            (denoise is not None and denoise < 0.999)
+            or (sigma_0 is not None and sigma_0 < 0.999)
+        )
+        sched_actual = (
+            f"sigma_0={sigma_0:g}" if sigma_0 is not None else f"denoise={denoise:g}" if denoise is not None else "partial"
+        )
+
+        # 1. Distilled / Pika consistency LoRA with truncated sigmas or partial denoise -> FAIL
+        if m_info["distill_loras"] and is_partial:
+            loras_s = ", ".join(dict.fromkeys(m_info["distill_loras"]))
+            findings.append({
+                "level": "FAIL",
+                "code": "pika_truncated_sigmas",
+                "actual": f"{scls}#{sid} ({sched_actual}, lora={loras_s})",
+                "expected": "sigma_0=1.0 / denoise=1.0 on distilled consistency LoRA",
+                "message": (
+                    f"{scls}#{sid}: distilled LoRA ({loras_s}) started mid-trajectory ({sched_actual}); "
+                    "consistency-distilled schedules must start at sigma=1.0 (denoise=1.0)"
+                ),
+            })
+
+        # 2. Banned Audio SDEdit on Ref2VA <Audio N> cover pass -> FAIL
+        if has_refine and has_ref_audio and is_partial:
+            findings.append({
+                "level": "FAIL",
+                "code": "cover_audio_sdedit_banned",
+                "actual": f"{scls}#{sid} (AudioRefineMask + <Audio N> + {sched_actual})",
+                "expected": "denoise=1.0 (sigma_0=1.0) on Base-28 covers",
+                "message": (
+                    f"{scls}#{sid}: partial-denoise Audio SDEdit ({sched_actual}) on MiniMaxH3AudioRefineMask "
+                    "with <Audio N> refs is banned (docs/cross_modal_reinterpretation.md §1); "
+                    "use Base-28 at denoise=1.0 via MiniMaxH3AudioRefRouter or dual_channel_cover.py"
+                ),
+            })
+
+        # 3. QueryRouter(aud_to_vid_gain < 1.0) + non-identity AudioRefRouter conflict -> FAIL
+        qr_choked = [q for q in m_info["query_routers"] if q["aud_to_vid_gain"] < 0.999]
+        arr_non_id = [r for r in m_info["audio_ref_routers"] if r["any_non_identity_gain"]]
+        if qr_choked and arr_non_id:
+            findings.append({
+                "level": "FAIL",
+                "code": "query_router_audio_ref_router_conflict",
+                "actual": f"{scls}#{sid} (QueryRouter#{qr_choked[0]['nid']} + non-1.0 AudioRefRouter#{arr_non_id[0]['nid']})",
+                "expected": "QueryRouter OFF when AudioRefRouter uses block-depth gains != 1.0",
+                "message": (
+                    f"{scls}#{sid}: MiniMaxH3QueryRouter(aud_to_vid_gain={qr_choked[0]['aud_to_vid_gain']:g}) "
+                    "conflicts with non-1.0 MiniMaxH3AudioRefRouter on Q_aud side-SDPA (audio_ref_router.py:576-585)"
+                ),
+            })
+
+        # 4. QueryRouter(preserve_lip_sync) on Pass-2 music cover with <Audio N> -> WARN
+        qr_pls = [q for q in qr_choked if q["aud_to_vid_mode"] == "preserve_lip_sync"]
+        if has_refine and has_ref_audio and qr_pls:
+            findings.append({
+                "level": "WARN",
+                "code": "preserve_lip_sync_with_ref_audio",
+                "actual": f"{scls}#{sid} (QueryRouter#{qr_pls[0]['nid']} preserve_lip_sync + <Audio N>)",
+                "expected": "QueryRouter OFF on Pass-2 music covers with <Audio N> prefixes",
+                "message": (
+                    f"{scls}#{sid}: preserve_lip_sync seals 2,790/2,800 Q_aud->K_vid heads (0.88% open mass), "
+                    "which <Audio N> music tokens drown out on Pass-2 covers (keep QueryRouter OFF)"
+                ),
+            })
+
+    return findings
+
+
 def inspect_graph(raw: dict[str, Any], *, label: str = "<graph>") -> dict[str, Any]:
     """Inspect all video, image, latent, and audio inputs/targets in a ComfyUI API graph."""
     if _is_ui_graph(raw):
@@ -400,6 +697,7 @@ def inspect_graph(raw: dict[str, Any], *, label: str = "<graph>") -> dict[str, A
             "summary": {"mode": "UI workflow (export API format for deep link tracing)", "unet": "(n/a)"},
             "video_target": {},
             "video_findings": [{"level": "INFO", "code": "ui_graph_format", "actual": "UI nodes list", "expected": "ComfyUI API graph", "message": "UI-format graph cannot resolve links statically; export API format for full AV transform inspection."}],
+            "sampling_findings": [],
             "visual_inputs": [],
             "audio_report": None,
         }
@@ -614,6 +912,9 @@ def inspect_graph(raw: dict[str, Any], *, label: str = "<graph>") -> dict[str, A
                 "status": "WARN" if sz_str == "MISSING" else "PASS",
             })
 
+    # Per-sampler SDEdit / Pika truncated-sigma / router-conflict guards
+    sampling_findings = _audit_samplers(raw)
+
     # Audio audit via preflight_audio
     audio_report: dict[str, Any] | None = None
     try:
@@ -648,6 +949,7 @@ def inspect_graph(raw: dict[str, Any], *, label: str = "<graph>") -> dict[str, A
             "dual_clock_ok": h3_rules.on_both_clocks(length) if (length and length > 1) else None,
         },
         "video_findings": [asdict(f) for f in v_findings],
+        "sampling_findings": sampling_findings,
         "visual_inputs": visual_rows,
         "audio_report": audio_report,
     }
@@ -741,6 +1043,7 @@ def inspect_media_file(
         },
         "video_target": {"width": width, "height": height, "length": eff_len},
         "video_findings": [asdict(f) for f in v_findings],
+        "sampling_findings": [],
         "visual_inputs": visual_rows,
         "audio_report": audio_report,
     }
@@ -764,6 +1067,8 @@ def format_transform_report(rep: dict[str, Any]) -> str:
 
     for vf in rep.get("video_findings") or []:
         lines.append(f"  [{vf['level']:4}] {vf['code']}: actual={vf['actual']} | expect={vf['expected']} -- {vf['message']}")
+    for sf in rep.get("sampling_findings") or []:
+        lines.append(f"  [{sf['level']:4}] {sf['code']}: actual={sf['actual']} | expect={sf['expected']} -- {sf['message']}")
 
     vrows = rep.get("visual_inputs") or []
     if vrows:
@@ -870,7 +1175,11 @@ def run_transform_preflight(argv: list[str] | None = None) -> tuple[int, list[di
     rc = 0
     if args.strict or args.fail_on_error:
         for r in reports:
-            all_f = list(r.get("video_findings") or []) + list((r.get("audio_report") or {}).get("findings") or [])
+            all_f = (
+                list(r.get("video_findings") or [])
+                + list(r.get("sampling_findings") or [])
+                + list((r.get("audio_report") or {}).get("findings") or [])
+            )
             if any(f.get("level") == "FAIL" for f in all_f):
                 rc = 1
                 break
