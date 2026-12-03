@@ -503,6 +503,46 @@ def test_wrapper_end_to_end_step_gating() -> None:
     assert [k for _a, _b, k in seen[-1]["payload"]["layout"].segments] == ["text", "ref_audio", "audio", "video"]
 
 
+def test_ref_audio_1_post_release_timbre_routing() -> None:
+    """When melody_source='ref_audio_1' drops <Audio 1>, remaining <Audio 2> at index 0 still receives timbre_gain."""
+    torch.manual_seed(31)
+    # Post-release layout: <Audio 1> (melody) already dropped, only <Audio 2> (timbre) remains at [4, 10)
+    segs = [
+        (0, 4, "text"),
+        (4, 10, "ref_audio"),
+        (10, 16, "audio"),
+        (16, 20, "video"),
+    ]
+    layout = _FakeLayout(segs)
+    S, H, D = 20, 2, 8
+    q = torch.randn(1, H, S, D)
+    k = torch.randn(1, H, S, D)
+    v = torch.randn(1, H, S, D)
+
+    rt = arr.H3AudioRefRouterRuntime(
+        melody_source="ref_audio_1",
+        split_block=24,
+        melody_gain_early=1.0,
+        melody_gain_late=0.0,
+        timbre_gain_early=1.0,
+        timbre_gain_late=2.5,
+        melody_dropped=True,
+    )
+    opts = {
+        "minimax_h3_layout": layout,
+        "block_index": 30,
+        "_h3_audio_ref_router_rt": rt,
+    }
+    ov = arr.make_audio_ref_router_override(previous=None)
+    out = ov(_make_base_sdpa(), q, k, v, H, skip_reshape=True, skip_output_reshape=True, transformer_options=opts)
+    assert rt.stats["blocks_routed"] == 1 and rt.stats["blocks_late"] == 1
+    # Verify exact analytical biased SDPA with log(2.5) on remaining ref_audio [4, 10)
+    bias = torch.zeros((1, 1, 1, S), dtype=q.dtype)
+    bias[..., 4:10] = math.log(2.5)
+    expected_aud = F.scaled_dot_product_attention(q[:, :, 10:16, :], k, v, attn_mask=bias, dropout_p=0.0)
+    assert (out[:, :, 10:16, :] - expected_aud).abs().max().item() < 1e-5
+
+
 def main() -> int:
     tests = [
         test_identity_and_kv_immutability,
@@ -512,6 +552,7 @@ def main() -> int:
         test_independent_softening_and_selective_drop,
         test_lse_balance_audio_ref_spans,
         test_wrapper_end_to_end_step_gating,
+        test_ref_audio_1_post_release_timbre_routing,
     ]
     for fn in tests:
         fn()

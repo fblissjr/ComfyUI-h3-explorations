@@ -357,6 +357,7 @@ class H3AudioRefRouterRuntime:
         melody_gain_late: float,
         timbre_gain_early: float,
         timbre_gain_late: float,
+        melody_dropped: bool = False,
     ) -> None:
         self.melody_source = str(melody_source)
         self.split_block = int(split_block)
@@ -364,6 +365,7 @@ class H3AudioRefRouterRuntime:
         self.melody_gain_late = float(melody_gain_late)
         self.timbre_gain_early = float(timbre_gain_early)
         self.timbre_gain_late = float(timbre_gain_late)
+        self.melody_dropped = bool(melody_dropped)
         self.active = True
         self._pending_aud_bhnd: torch.Tensor | None = None
         self._pending_au_spans: tuple[tuple[int, int], ...] = ()
@@ -431,8 +433,12 @@ class H3AudioRefRouterRuntime:
             mel_spans = tuple((a, b) for a, b, kind in segs if kind == "cond_audio" and b > a)
             tim_spans = (ref_aud_spans[0],) if len(ref_aud_spans) >= 1 else ()
         elif self.melody_source == "ref_audio_1":
-            mel_spans = (ref_aud_spans[0],) if len(ref_aud_spans) >= 2 else ()
-            tim_spans = (ref_aud_spans[1],) if len(ref_aud_spans) >= 2 else ()
+            if self.melody_dropped:
+                mel_spans = ()
+                tim_spans = (ref_aud_spans[0],) if len(ref_aud_spans) >= 1 else ()
+            else:
+                mel_spans = (ref_aud_spans[0],) if len(ref_aud_spans) >= 2 else ()
+                tim_spans = (ref_aud_spans[1],) if len(ref_aud_spans) >= 2 else ()
         else:
             mel_spans = (ref_aud_spans[1],) if len(ref_aud_spans) >= 2 else ()
             tim_spans = (ref_aud_spans[0],) if len(ref_aud_spans) >= 1 else ()
@@ -704,6 +710,7 @@ def _make_audio_ref_router_wrapper(
             has_melody and not drop_melody and melody_clean_level < 1.0 - _GAIN_IDENTITY_EPS
         )
 
+        melody_dropped_step = False
         if drop_melody or soften_melody:
             orig_layout = payload.get("layout")
             if (
@@ -760,6 +767,7 @@ def _make_audio_ref_router_wrapper(
                 if orig_layout is not None:
                     new_payload["layout"] = released_layout
                 call_kwargs["minimax_payload"] = new_payload
+                melody_dropped_step = bool(dropped_rows > 0)
                 if "melody_dropped" not in logged_notes:
                     logged_notes.add("melody_dropped")
                     logger.info(
@@ -815,6 +823,7 @@ def _make_audio_ref_router_wrapper(
             melody_gain_late=melody_gain_late,
             timbre_gain_early=timbre_gain_early,
             timbre_gain_late=timbre_gain_late,
+            melody_dropped=melody_dropped_step,
         )
         prev_override = call_to.get("optimized_attention_override")
         call_to["_h3_audio_ref_router_rt"] = rt

@@ -252,11 +252,19 @@ def _prepare_audio(audio, duration: float, field: str):
             f"{field} must be mono or stereo; got {channels} channels. "
             "Choose the intended pair before H3 reference conditioning."
         )
-    sample_count = min(
-        int(waveform.shape[-1]), int(round(duration * sample_rate))
-    )
+    orig_samples = int(waveform.shape[-1])
+    cap_samples = int(round(duration * sample_rate))
+    sample_count = min(orig_samples, cap_samples)
     if sample_count < 1:
         raise ValueError(f"{field} has no samples inside the target duration")
+    if orig_samples > cap_samples:
+        logger.warning(
+            "[h3] %s: truncated %.3fs -> %.3fs to match target duration "
+            "(upstream SGLang frame_count/fps cap)",
+            field,
+            orig_samples / float(sample_rate),
+            cap_samples / float(sample_rate),
+        )
     # A fresh dict prevents normalization from mutating a value used by a
     # second graph branch. The slice itself is a view, which is sufficient:
     # the audio encoder reads it and never writes it.

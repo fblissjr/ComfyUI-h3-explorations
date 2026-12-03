@@ -58,6 +58,11 @@ def check_timing_and_budget() -> None:
         cov.validate_cover_timing,
         length=243, source_start_s=24.750, ref_audio_start_s=39.0, ref_audio_dur_s=5.00,
     )
+    # Over target_dur (upstream SGLang & MiniMaxH3EncodeReferences cap every <Audio> ref to length / 24 fps)
+    _assert_raises(
+        cov.validate_cover_timing,
+        length=192, source_start_s=0.0, ref_audio_start_s=0.0, ref_audio_dur_s=9.25, check_audio_budget=False,
+    )
     # Pass 1 does not wire <Audio> refs, so length=294 is allowed when check_audio_budget=False
     dur294 = cov.validate_cover_timing(
         length=294, source_start_s=0.0, ref_audio_start_s=0.0, ref_audio_dur_s=4.75, check_audio_budget=False
@@ -468,7 +473,7 @@ def check_graphs_and_preflight() -> None:
         ref_images=["a.jpg", "b.jpg"],
         ref_audio="ref.mp3",
         ref_audio_start_s=44.50,
-        ref_audio_dur_s=10.25,
+        ref_audio_dur_s=10.00,
         source_audio="src.mp3",
         source_start_s=22.750,
         prompt=p_dc,
@@ -480,7 +485,7 @@ def check_graphs_and_preflight() -> None:
         ref_images=["a.jpg", "b.jpg"],
         ref_audio="ref.mp3",
         ref_audio_start_s=44.50,
-        ref_audio_dur_s=10.25,
+        ref_audio_dur_s=10.00,
         source_audio="src.mp3",
         source_start_s=22.750,
         prompt=p_dc,
@@ -681,6 +686,37 @@ def check_cover_pack_and_cli_parse() -> None:
         assert a_bare.source_audio == "p1.wav" and a_bare.pass2_source_audio == "p2.wav"
         assert a_bare.source_start_s == 0.0 and a_bare.pass2_source_start_s == 2.0
         assert a_bare.source_gain_db == -10.0 and a_bare.steps == 16
+
+        # 5. --ref1-stem auto/mix/vocals selection + over-target ref1_long fallback to ref1_short
+        manifest_voc = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest_voc["ref1_stem"] = "vocals"
+        manifest_voc["slices"]["ref1_short_vocals"] = {
+            "name": "ref1_voc_4.50s.wav", "duration_s": 4.5, "comfy_rel": "bjork_pack_192f/ref1_voc_4.50s.wav",
+        }
+        manifest_voc["slices"]["ref1_long_vocals"] = {
+            "name": "ref1_voc_9.25s.wav", "duration_s": 9.25, "comfy_rel": "bjork_pack_192f/ref1_voc_9.25s.wav",
+        }
+        manifest_voc_path = pack_dir / "manifest_voc.json"
+        manifest_voc_path.write_text(json.dumps(manifest_voc), encoding="utf-8")
+        # auto honors manifest ref1_stem='vocals' and falls back from 9.25s (>8.0s target) to 4.50s in dual_channel
+        a_voc_auto = cov.resolve_cli_cover_args(
+            cov._parse_args([
+                "--job-subdir", "tvoc", "--mode", "dual_channel",
+                "--cover-pack", str(manifest_voc_path),
+                "--ref-images", "bjork.png", "--prompt-file", str(dc_file),
+            ])
+        )
+        assert a_voc_auto.ref_audio == "bjork_pack_192f/ref1_voc_4.50s.wav" and a_voc_auto.ref_audio_dur_s == 4.5
+        # explicit --ref1-stem mix overrides manifest ref1_stem='vocals'
+        a_mix_ovr = cov.resolve_cli_cover_args(
+            cov._parse_args([
+                "--job-subdir", "tmix", "--mode", "2pass",
+                "--cover-pack", str(manifest_voc_path), "--ref1-stem", "mix",
+                "--ref-images", "bjork.png",
+                "--pass1-prompt-file", str(p1_file), "--pass2-prompt-file", str(p2_file),
+            ])
+        )
+        assert a_mix_ovr.ref_audio == "bjork_pack_192f/ref1_4.50s.wav" and a_mix_ovr.ref_audio_dur_s == 4.5
 
 
 def main() -> int:

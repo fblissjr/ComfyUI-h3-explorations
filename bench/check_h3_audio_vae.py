@@ -24,13 +24,20 @@ class _FakeAudioVAE:
     audio_sample_rate_output = 32000
     downscale_ratio = 800
 
-    def __init__(self, *, oom_above_t: int | None = None, gain: float = 0.85):
+    def __init__(self, *, oom_above_t: int | None = None, gain: float = 0.85, core_2d_tiler_bug: bool = False):
         self.oom_above_t = oom_above_t
         self.gain = gain
+        self.core_2d_tiler_bug = core_2d_tiler_bug
+
+    def decode_tiled_(self, z: torch.Tensor) -> torch.Tensor:
+        # Mimics ComfyUI core VAE.decode() swallowing CUDA OOM and crashing inside 2D spatial tiled_scale
+        raise IndexError("tuple index out of range")
 
     def decode(self, z: torch.Tensor) -> torch.Tensor:
         t_steps = int(z.shape[-1])
         if self.oom_above_t is not None and t_steps > self.oom_above_t:
+            if self.core_2d_tiler_bug:
+                return self.decode_tiled_(z)
             raise RuntimeError("CUDA out of memory")
         b = int(z.shape[0])
         n = t_steps * 800
@@ -61,7 +68,14 @@ def main() -> int:
     short_oom_a = torch.randn(1, 32, 2, 200)
     out_oom_s = MiniMaxH3DecodeAudio.execute(_FakeAudioVAE(oom_above_t=150, gain=0.70), {"samples": short_oom_a}, level="raw")
     assert tuple(out_oom_s[0]["waveform"].shape) == (1, 2, 200 * 800)
-    print(f"ok    oom_1d_chunked: long={tuple(wav_oom.shape)}, short={tuple(out_oom_s[0]['waveform'].shape)}")
+    # 2b. Core VAE.decode() swallowing OOM and crashing inside 2D decode_tiled_() still recovers via 1D chunked decode
+    out_core_bug = MiniMaxH3DecodeAudio.execute(
+        _FakeAudioVAE(oom_above_t=150, gain=0.70, core_2d_tiler_bug=True),
+        {"samples": short_oom_a},
+        level="raw",
+    )
+    assert tuple(out_core_bug[0]["waveform"].shape) == (1, 2, 200 * 800)
+    print(f"ok    oom_1d_chunked: long={tuple(wav_oom.shape)}, short={tuple(out_oom_s[0]['waveform'].shape)}, core_2d_tiler_recovery=ok")
 
     # 3. clip_guard scales >1.0 peaks cleanly while leaving <=0.999 untouched
     out_hot = MiniMaxH3DecodeAudio.execute(_FakeAudioVAE(gain=1.40), {"samples": a_lat}, level="clip_guard")

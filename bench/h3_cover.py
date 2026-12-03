@@ -121,6 +121,11 @@ def validate_cover_timing(
             "(exact integer across 24 fps, 40 Hz DAC, 32 kHz, 44.1 kHz, and 48 kHz)"
         )
     target_dur = int(length) / VIDEO_FPS
+    if dur > target_dur + 1e-9:
+        raise ValueError(
+            f"ref_audio_dur_s ({dur:.3f} s) exceeds target duration ({target_dur:.3f} s for length={length}); "
+            "upstream SGLang and MiniMaxH3EncodeReferences cap every reference audio to frame_count / 24 fps"
+        )
     if check_audio_budget:
         total = dur + target_dur
         if total > MAX_REF2VA_AUDIO_SECONDS + 1e-9:
@@ -989,6 +994,7 @@ def load_cover_pack(
     *,
     mode: str,
     prefer_melody_shelf: bool = False,
+    ref1_stem: str = "auto",
     input_root: Path | None = None,
 ) -> dict[str, Any]:
     """Read a `bench/prep_audio.py cover-pack` `manifest.json` into resolved `h3_cover.py` defaults."""
@@ -1011,19 +1017,44 @@ def load_cover_pack(
             return None
         return _slice_comfy_rel(entry, manifest_dir=mp.parent, job_slug=job_slug, input_root=input_root)
 
+    length_val = int(window.get("length_frames") or DEFAULT_LENGTH)
+    target_dur = float(length_val) / VIDEO_FPS
+
+    stem_choice = str(ref1_stem or "auto").strip().lower()
+    if stem_choice == "auto":
+        stem_choice = str(data.get("ref1_stem") or "mix").strip().lower()
+    if stem_choice not in ("mix", "vocals"):
+        raise ValueError(f"ref1_stem must be 'auto', 'mix', or 'vocals', got {ref1_stem!r}")
+
+    def _ref_dur(entry: dict[str, Any], is_long: bool) -> float:
+        return float(
+            entry.get("duration_s")
+            or window.get("ref1_long_dur_s" if is_long else "ref1_short_dur_s")
+            or DEFAULT_REF_DUR
+        )
+
+    short_key = f"ref1_short_{stem_choice}"
+    long_key = f"ref1_long_{stem_choice}"
+    # Graceful fallback to legacy mix keys if a pack lacks isolated vocal ref1 slices
+    if not isinstance(slices.get(short_key), dict) and stem_choice == "vocals":
+        short_key = "ref1_short_mix"
+    if not isinstance(slices.get(long_key), dict) and stem_choice == "vocals":
+        long_key = "ref1_long_mix"
+
+    ref_key: str
     if mode == "dual_channel":
-        ref_key = "ref1_long_mix" if isinstance(slices.get("ref1_long_mix"), dict) else "ref1_short_mix"
+        long_entry = slices.get(long_key)
+        if isinstance(long_entry, dict) and _ref_dur(long_entry, True) <= target_dur + 1e-9:
+            ref_key = long_key
+        else:
+            ref_key = short_key
     else:
-        ref_key = "ref1_short_mix" if isinstance(slices.get("ref1_short_mix"), dict) else "ref1_long_mix"
+        ref_key = short_key if isinstance(slices.get(short_key), dict) else long_key
     ref_entry = slices.get(ref_key)
     if not isinstance(ref_entry, dict):
         raise ValueError(f"cover-pack manifest missing {ref_key!r} slice: {mp}")
     ref_audio = _slice_comfy_rel(ref_entry, manifest_dir=mp.parent, job_slug=job_slug, input_root=input_root)
-    ref_dur = float(
-        ref_entry.get("duration_s")
-        or window.get("ref1_long_dur_s" if ref_key == "ref1_long_mix" else "ref1_short_dur_s")
-        or DEFAULT_REF_DUR
-    )
+    ref_dur = _ref_dur(ref_entry, is_long=("long" in ref_key))
 
     melody_keys = (
         ("src_vocals_melody_shelf", "src_melody_guide", "src_vocals_key_matched", "src_vocals_0st", "src_mix_0st")
@@ -1042,7 +1073,6 @@ def load_cover_pack(
         pass1_audio = melody_audio
         pass2_audio = melody_audio
 
-    length_val = int(window.get("length_frames") or DEFAULT_LENGTH)
     rec_gain = float(data.get("recommended_source_gain_db", 0.0))
 
     return {
@@ -1068,6 +1098,7 @@ def resolve_cli_cover_args(args: argparse.Namespace) -> argparse.Namespace:
             args.cover_pack,
             mode=args.mode,
             prefer_melody_shelf=bool(getattr(args, "use_melody_shelf", False)),
+            ref1_stem=str(getattr(args, "ref1_stem", "auto") or "auto"),
         )
 
     def _pick(attr: str, pack_key: str, fallback: Any) -> Any:
@@ -1237,6 +1268,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--job-subdir", required=True, help="Subdirectory under $H3_OUTPUT_DIR/Video/ for outputs & graphs.")
     p.add_argument("--mode", choices=["2pass", "1pass", "dual_channel"], default="2pass", help="2pass, 1pass, or dual_channel unfreeze.")
     p.add_argument("--cover-pack", default=None, help="Optional prep_audio.py cover-pack manifest.json (or dir) auto-wiring ref/source/length/0 dB gain/lyrics.")
+    p.add_argument("--ref1-stem", choices=["auto", "mix", "vocals"], default="auto", help="Which <Audio 1> stem to read from --cover-pack ('auto' honors manifest ref1_stem else 'mix').")
     p.add_argument("--use-melody-shelf", action="store_true", help="When --cover-pack contains src_vocals_melody_shelf, select it for Pass-2 <Audio 2> / Stage-1 guide.")
     p.add_argument("--unfreeze-step", type=int, default=None, help="SplitSigmas step where dual_channel unfreezes (default: scaled ~sigma_a 0.64..0.66, e.g. 10 at 16 steps, 17 at 28 steps).")
     p.add_argument("--source-gain-db", type=float, default=None, help="Gain (dB) on frozen channel in dual_channel mode (default: 0.0 with --cover-pack; -10.0 on bare raw masters).")

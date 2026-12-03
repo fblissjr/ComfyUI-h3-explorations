@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 import math
+import traceback
 from collections.abc import Mapping
 
 import torch
@@ -68,6 +69,23 @@ def decode_audio_1d_chunked(
     return out / weight.clamp(min=1e-6)
 
 
+_CORE_2D_TILER_FRAMES = frozenset({"decode_tiled_", "tiled_scale", "tiled_scale_multidim"})
+
+
+def _is_oom_or_core_2d_tiler_crash(exc: BaseException) -> bool:
+    """True on direct CUDA OOM or ComfyUI core's broken 2D spatial tiler fallback after swallowing OOM."""
+    if isinstance(exc, torch.cuda.OutOfMemoryError):
+        return True
+    if "out of memory" in str(exc).lower():
+        return True
+    tb = exc.__traceback__
+    if tb is not None:
+        for frame in traceback.extract_tb(tb):
+            if frame.name in _CORE_2D_TILER_FRAMES:
+                return True
+    return False
+
+
 class MiniMaxH3DecodeAudio(io.ComfyNode):
     @classmethod
     def define_schema(cls):
@@ -105,9 +123,14 @@ class MiniMaxH3DecodeAudio(io.ComfyNode):
         hop = int(getattr(audio_vae, "downscale_ratio", AUDIO_HOP_LENGTH) or AUDIO_HOP_LENGTH)
         try:
             audio = audio_vae.decode(latent).movedim(-1, 1).to(torch.float32)
-        except (torch.cuda.OutOfMemoryError, RuntimeError) as exc:
-            if "out of memory" not in str(exc).lower() and not isinstance(exc, torch.cuda.OutOfMemoryError):
+        except (torch.cuda.OutOfMemoryError, RuntimeError, IndexError) as exc:
+            if not _is_oom_or_core_2d_tiler_crash(exc):
                 raise
+            logger.warning(
+                "[h3] MiniMaxH3DecodeAudio falling back to 1D chunked decode after %s: %s",
+                type(exc).__name__,
+                exc,
+            )
             fallback_chunk = min(400, max(32, int(latent.shape[-1]) // 2))
             audio = decode_audio_1d_chunked(audio_vae, latent, chunk_t=fallback_chunk, hop=hop)
 
