@@ -8,14 +8,14 @@ this file is only a way to find a script by what it says it does.
 
 | group | scripts |
 |---|---|
-| [`check_*`](#check) | 192 |
+| [`check_*`](#check) | 194 |
 | [`measure_*`](#measure) | 33 |
 | [`analyze_*`](#analyze) | 13 |
 | [`grade_*`](#grade) | 10 |
 | [`compare_*`](#compare) | 10 |
 | [`build_*`](#build) | 12 |
 | [`probe_*`](#probe) | 16 |
-| [the rest](#the-rest) | 199 |
+| [the rest](#the-rest) | 200 |
 
 ## check
 
@@ -75,6 +75,7 @@ this file is only a way to find a script by what it says it does.
 | [`check_frame_sheet.py`](check_frame_sheet.py) | The frame reader in `bench/_lib/frames.py` and the sheet tool built on it, against a clip made for the purpose. |
 | [`check_frame_table.py`](check_frame_table.py) | Verify bench/frame_table.py on a synthetic capture folder. |
 | [`check_generator_constants.py`](check_generator_constants.py) | Check the generator reads upstream constants rather than repeating them. |
+| [`check_gpu_gate.py`](check_gpu_gate.py) | Check the gate for a GPU job that runs outside the `:8188` queue (`bench/_lib/gpu_gate.py`). |
 | [`check_graph_discovery.py`](check_graph_discovery.py) | No check may find graphs by globbing. Discovery goes through `graph_paths()`. |
 | [`check_graph_values.py`](check_graph_values.py) | A static reader must follow a linked widget, or it goes red on a good graph. |
 | [`check_guide_latent.py`](check_guide_latent.py) | Check `MiniMaxH3GuideLatent` (`guide_latent.py`) and the shipped guide-latent graphs. |
@@ -84,6 +85,7 @@ this file is only a way to find a script by what it says it does.
 | [`check_h3_env.py`](check_h3_env.py) | That this machine's locations stay out of git: `h3.env`, `h3.env.example`, `workflows/h3_env.py` and `bench/write_h3_env.py`. |
 | [`check_h3_image.py`](check_h3_image.py) | MiniMax-H3-Image: the release-to-ComfyUI layout, the size rule and the shipped graphs' chain. |
 | [`check_h3_image_vae_convert.py`](check_h3_image_vae_convert.py) | That bench/convert_h3_image_vae_from_diffusers.py writes a diffusers MiniMax-H3-Image VAE in core's layout. |
+| [`check_h3_lens.py`](check_h3_lens.py) | Check the encoder lens (`h3_lens.py`) and the sweep planner (`bench/encoder_lens.py`) on the CPU. |
 | [`check_head_reference.py`](check_head_reference.py) | `bench/head_reference.py` against a face whose every line is known by construction, read from the files it wrote. |
 | [`check_head_tube_parts.py`](check_head_tube_parts.py) | Check head_tube_parts: SAM 3.1 head tube gating, temporal seg smoothing, and 39-point face cross-check. |
 | [`check_heylook_prompts.py`](check_heylook_prompts.py) | Holistic zero-lore, exemplar-diversity, vendor-vocabulary, prefix, & HeylookProvenance check suite. |
@@ -394,6 +396,7 @@ this file is only a way to find a script by what it says it does.
 | [`draw_lid_marks.py`](draw_lid_marks.py) | Draw a shot's eye openings on its body-model video: the motion video a masked load reads for expression. |
 | [`edit_guidance_arms.py`](edit_guidance_arms.py) | Build, and with --queue render, the arms that test steering by an edited prompt and/or control vectors. |
 | [`encode_format_ab.py`](encode_format_ab.py) | #38: which save format removes the dark blocking, at what size. |
+| [`encoder_lens.py`](encoder_lens.py) | Plan the encoder-lens depth sweep: which thoughts, layers and norm arms, and which rows each keeps. |
 | [`facts_pass.py`](facts_pass.py) | Emit a per-frame deterministic geometry and mask facts table for a masked-run capture. |
 | [`flag_census.py`](flag_census.py) | Census of gate flag kinds across every `flags.json` and `outcomes.json` under `--data`. |
 | [`flags_before_render.py`](flags_before_render.py) | Print every pre-render flag and carving/hold diagnostic for a capture, and optionally record a reader's initial. |
@@ -572,6 +575,7 @@ Arm manifests and the like; a manifest's line is its own `what`.
 | [`face_points.py`](_lib/face_points.py) | What is read off the pose model's face points: one definition of each figure, for every tool that uses them. |
 | [`face_points_fixture.py`](_lib/face_points_fixture.py) | A face made of points whose every figure is known by construction, for the checks of the tools that read them. |
 | [`frames.py`](_lib/frames.py) | Frames and masks in and out of video files, by frame number, for the tools that read renders. |
+| [`gpu_gate.py`](_lib/gpu_gate.py) | One gate for a GPU job that runs outside the `:8188` queue. |
 | [`pick_frames.py`](_lib/pick_frames.py) | Which frames of a span a reader looks at: every frame where something changes, the frames either side, and one a second. |
 | [`results.py`](_lib/results.py) | Find run data under `data/results/` after it has been archived. |
 | [`sam3_core.py`](_lib/sam3_core.py) | Shared ComfyUI SAM 3.1 helpers moved from `bench/sam3_parity_ladder.py` (2026-10-17, r17_05). |

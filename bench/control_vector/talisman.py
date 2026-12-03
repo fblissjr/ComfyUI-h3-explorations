@@ -22,7 +22,6 @@ import json
 import math
 import os
 import re
-import subprocess
 import time
 from pathlib import Path
 from typing import Any
@@ -53,37 +52,14 @@ LUCID_COLOR_CORR_SVD_SQRT = np.asarray(
 
 
 def _check_gpu_free_of_peers(limit_mb: float = 1500.0) -> None:
-    """Refuse to start GPU synthesis if another non-ComfyUI CUDA process holds > `limit_mb` MiB VRAM."""
-    try:
-        out = subprocess.run(
-            ["nvidia-smi", "--query-compute-apps=pid,process_name,used_memory", "--format=csv,noheader,nounits"],
-            check=True,
-            capture_output=True,
-            text=True,
-        ).stdout.strip()
-    except Exception:
-        return
-    if not out:
-        return
-    my_pid = os.getpid()
-    for line in out.splitlines():
-        parts = [p.strip() for p in line.split(",")]
-        if len(parts) < 3:
-            continue
-        pid, pname, mem_mb = int(parts[0]), parts[1], float(parts[2])
-        if pid == my_pid:
-            continue
-        try:
-            cmdline = Path(f"/proc/{pid}/cmdline").read_text(errors="ignore").replace("\x00", " ")
-        except Exception:
-            cmdline = pname
-        if "main.py" in cmdline and "ComfyUI" in cmdline:
-            continue
-        if mem_mb > limit_mb:
-            raise RuntimeError(
-                f"Another CUDA job is active on the GPU (pid={pid}, mem={mem_mb:.0f} MiB); "
-                "refusing to collide (pass --allow-shared-gpu only if intentional)."
-            )
+    """Refuse to start GPU synthesis if another non-ComfyUI CUDA process holds > `limit_mb` MiB VRAM.
+
+    The check itself is `bench/_lib/gpu_gate.py::refuse_if_peers`, shared with every GPU job that runs
+    outside the `:8188` queue; its refusal is a `RuntimeError`, as this function's always was.
+    """
+    from _lib import gpu_gate
+
+    gpu_gate.refuse_if_peers(limit_mb)
 
 
 def phase_scramble_rgb(img_u8: np.ndarray, seed: int = 20261201) -> np.ndarray:
@@ -621,7 +597,10 @@ def cmd_talisman(args: argparse.Namespace) -> int:
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA is not available; pass --dry-run for CPU verification")
     if not getattr(args, "allow_shared_gpu", False):
+        from _lib import gpu_gate
+
         _check_gpu_free_of_peers()
+        gpu_gate.hold_job_lock("talisman")
     _h._free_idle_comfy_vram(min_free_gib=6.0)
 
     import comfy.model_management as mm

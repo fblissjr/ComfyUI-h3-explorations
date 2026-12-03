@@ -324,6 +324,8 @@ Full per-check history, 2026-08-23 amendments, and `"claims block"` notes are sh
 | `preflight_audio.py` | **not a gate -- a preflight report.** Audits raw slices & API graphs against `h3_audio_rules.py` ([detail](checks/index_15.md)) | `h3_audio_rules`, `ffprobe`/`ffmpeg`, `numpy`; no CUDA | no |
 | `check_audio_rules.py` | `h3_audio_rules.py` SSOT, `h3_audio_rules.md` drift (`--check`/`--write`), synthetic health bands & `preflight_audio.py` ([detail](checks/index_15.md)) | `bench/_lib`, `numpy`, `ffprobe`/`ffmpeg`; no CUDA | no |
 | `check_prep_audio.py` | `bench/_lib/audio_prep.py`, `bench/prep_audio.py`, & vendored `vendor/mel_band_roformer/`: fixed OLA, exact residual, BS.1770 gating, breath valleys, STFT chroma key, `32 kHz` `39+51m` slicing & `<Audio 1>` guards | `bench/_lib`, `vendor/mel_band_roformer`, `torch`, `scipy`, `numpy`; no CUDA | no |
+| `check_h3_lens.py` | the encoder lens (`h3_lens.py`) and its sweep planner (`bench/encoder_lens.py`): the three layer-index conventions, the tail span by prefix match with a merged boundary refused, the row-0-plus-tail slice with rebuilt token tags, the norm modes against the legacy `match_conditioning_row_norm`, one-pass layer capture by hooks, and on H3's own tokenizer a grid whose rows share a first token and stand beside a neutral row | `comfy` (tokenizer only), `torch`; no CUDA | yes |
+| `check_gpu_gate.py` | the gate for a GPU job outside the `:8188` queue (`bench/_lib/gpu_gate.py`): which processes on the card count as peers, a busy server refused and a silent one not, and the job lock refusing a second holder in this process and from another until the first leaves | no CUDA, no server | yes |
 
 ## What is deliberately not checked
 

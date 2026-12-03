@@ -1,0 +1,268 @@
+"""Encoder lens: draw one layer of H3's text encoder with H3's own DiT.
+
+The method is Sauers' vlens (`coderef/sauers/vlens/README.md`): give the encoder a thought followed by a
+neutral tail, keep only the rows that come after the thought, and let the generator draw them. Whatever
+the picture shows of the thought reached those rows through the encoder alone, because no kept row names
+it. The first run on H3 is `data/head_atlas_2026-11-27/run_av_lens_32b.py`; this module is the part of it
+that every later run needs, written once and checked (`bench/check_h3_lens.py`).
+
+Everything here is a pure function of tensors and token ids. Nothing loads a model, and nothing is
+registered as a node.
+
+Three ways to name a layer
+    `layer` in this module is always the 1-based layer whose OUTPUT is meant, so `layer == depth` is the
+    state H3 was trained on (`depth` is the encoder's layer count,
+    `comfy/text_encoders/llama.py::Qwen3VL_32BConfig.num_hidden_layers`). The three callers that need an
+    index each count differently, and `hook_index`, `stop_at_clip_layer` and `hidden_state_index` convert.
+
+Which rows are kept
+    Row 0 and the tail. Row 0 is kept because the DiT has never seen a sequence without it. The encoder
+    is causal, so row 0 depends on the first token alone: two prompts that start with the same token have
+    the same row 0 at every layer, and it carries nothing about the thought.
+
+Norms
+    A layer below the trained one has rows of a different size from the rows the DiT was trained on.
+    `match_rows` offers the three ways to hand them over (`NORM_MODES`). It measures on the whole
+    sequence, before slicing, so the median is not taken over the tail alone.
+"""
+
+from __future__ import annotations
+
+from contextlib import contextmanager
+from typing import Any, Callable, Generator, Sequence
+
+import torch
+
+#: How a layer's rows are handed to the DiT. `raw`: as the layer produced them. `body`: every row scaled
+#: so the median norm of the rows after row 0 matches the trained layer's, which is what
+#: `steering/legacy_nodes.py::match_conditioning_row_norm` does. `body_keep_first`: the same scale on
+#: the rows after row 0, with row 0 left as the layer produced it.
+NORM_MODES = ("raw", "body", "body_keep_first")
+
+TOKEN_TAGS_KEY = "minimax_token_tags"
+
+#: Conditioning keys that mean the prompt carried pictures, references or masks. The lens reads a
+#: text-only prompt, so it refuses these instead of guessing how to slice them.
+REFERENCE_KEYS = ("minimax_refs", "minimax_keyframes", "minimax_ref_items", "h3_span_masks")
+
+
+# ------------------------------------------------------------------ layer names
+
+def _layer(layer: int, depth: int) -> int:
+    if isinstance(layer, bool) or not isinstance(layer, int):
+        raise ValueError(f"layer must be an int, got {layer!r}")
+    if depth < 1:
+        raise ValueError(f"depth must be at least 1, got {depth}")
+    if not 1 <= layer <= depth:
+        raise ValueError(f"layer {layer} is outside 1..{depth}, the encoder's layers")
+    return layer
+
+
+def hook_index(layer: int, depth: int) -> int:
+    """Index into the encoder's module list whose forward output is `layer`."""
+    return _layer(layer, depth) - 1
+
+
+def stop_at_clip_layer(layer: int, depth: int) -> int:
+    """Value of the stock `CLIPSetLastLayer` widget that selects `layer`. Always negative."""
+    return _layer(layer, depth) - (depth + 1)
+
+
+def layer_from_stop_at_clip_layer(value: int, depth: int) -> int:
+    """The layer a `CLIPSetLastLayer` value selects. Inverse of `stop_at_clip_layer`."""
+    if isinstance(value, bool) or not isinstance(value, int) or value >= 0:
+        raise ValueError(f"stop_at_clip_layer is a negative int, got {value!r}")
+    return _layer(value + depth + 1, depth)
+
+
+def hidden_state_index(layer: int, depth: int) -> int:
+    """Entry for `layer` in a list of hidden states, where entry 0 is the embeddings."""
+    return _layer(layer, depth)
+
+
+# ------------------------------------------------------------------ token spans
+
+def token_ids(tokens: Sequence[Any]) -> list[int]:
+    """Ids from one tokenized prompt: a list of `(id, weight)` entries or of bare ids.
+
+    Refuses an entry that is not an int, which is how a picture appears in H3's token list.
+    """
+    out: list[int] = []
+    for entry in tokens:
+        tid = entry[0] if isinstance(entry, (tuple, list)) else entry
+        if isinstance(tid, bool) or not isinstance(tid, int):
+            raise ValueError("the lens reads a text-only prompt; this one carries a non-text token")
+        out.append(tid)
+    return out
+
+
+def find_tail_span(full_ids: Sequence[int], prefix_ids: Sequence[int]) -> tuple[int, int]:
+    """Rows `[start, end)` that the tail occupies in the full prompt.
+
+    `full_ids` are the ids of the whole prompt and `prefix_ids` the ids of the same prompt with the tail
+    cut off, each tokenized on its own. The tail's rows are the ones the prefix does not account for,
+    which is only true when the prefix's ids open the full prompt's ids unchanged. A token that merges
+    across the boundary breaks that, and this refuses instead of counting.
+    """
+    full, prefix = list(full_ids), list(prefix_ids)
+    if not prefix:
+        raise ValueError("the prompt has nothing before the tail, so row 0 would be a tail row")
+    if len(full) <= len(prefix):
+        raise ValueError("the tail is empty: the full prompt is no longer than its prefix")
+    if full[: len(prefix)] != prefix:
+        at = next((i for i, (a, b) in enumerate(zip(full, prefix)) if a != b), len(prefix))
+        raise ValueError(
+            f"the tail is not a clean suffix: the prefix's ids stop matching the prompt's at row {at}, "
+            "so a token merged across the boundary"
+        )
+    return len(prefix), len(full)
+
+
+def kept_rows(span: tuple[int, int]) -> list[int]:
+    """Row 0 and the tail rows, in order."""
+    start, end = span
+    if not 1 <= start < end:
+        raise ValueError(f"a tail span is [start, end) with 1 <= start < end, got {span!r}")
+    return [0, *range(start, end)]
+
+
+# ------------------------------------------------------------------ norms
+
+def _rows(t: torch.Tensor) -> torch.Tensor:
+    if t.ndim != 3 or t.shape[0] != 1 or t.shape[1] < 2:
+        raise ValueError(f"rows must have shape [1, L, D] with L >= 2, got {tuple(t.shape)}")
+    return t
+
+
+def row_norms(t: torch.Tensor) -> dict[str, float]:
+    """Row 0's norm, the median norm of the rows after it, and their ratio."""
+    norms = torch.linalg.vector_norm(_rows(t)[0].detach().to(dtype=torch.float64), dim=-1)
+    row0, body = float(norms[0]), float(norms[1:].median())
+    return {"row0_norm": row0, "body_median_norm": body, "row0_to_body_ratio": row0 / body if body > 0.0 else 1.0}
+
+
+def norm_scale(layer_rows: torch.Tensor, trained_rows: torch.Tensor) -> float:
+    """Factor that brings `layer_rows`' body median to `trained_rows`' body median."""
+    cur, target = row_norms(layer_rows)["body_median_norm"], row_norms(trained_rows)["body_median_norm"]
+    if not (cur > 0.0 and target > 0.0):
+        raise ValueError("a body median norm is zero; nothing to match")
+    return target / cur
+
+
+def match_rows(layer_rows: torch.Tensor, trained_rows: torch.Tensor, mode: str) -> torch.Tensor:
+    """`layer_rows` handed over as `mode` says (`NORM_MODES`), same shape and dtype, never in place.
+
+    Both tensors are the whole sequence, `[1, L, D]`, for the same prompt.
+    """
+    if mode not in NORM_MODES:
+        raise ValueError(f"norm mode must be one of {NORM_MODES}, got {mode!r}")
+    if _rows(layer_rows).shape != _rows(trained_rows).shape:
+        raise ValueError(
+            f"layer rows {tuple(layer_rows.shape)} and trained rows {tuple(trained_rows.shape)} "
+            "are not the same prompt"
+        )
+    out = layer_rows.clone()
+    if mode == "raw":
+        return out
+    scale = norm_scale(layer_rows, trained_rows)
+    first = 1 if mode == "body_keep_first" else 0
+    out[:, first:] = (out[:, first:].to(dtype=torch.float64) * scale).to(dtype=out.dtype)
+    return out
+
+
+# ------------------------------------------------------------------ slicing
+
+def slice_conditioning(conditioning: list[Any], span: tuple[int, int]) -> list[Any]:
+    """Keep row 0 and the tail rows of a text-only conditioning, with its token tags rebuilt.
+
+    Refuses a conditioning that carries pictures, references or masks, one whose length is not the
+    span's end, and one with any other tensor as long as the sequence: that tensor would need slicing
+    too and this does not know how.
+    """
+    if not isinstance(conditioning, list) or not conditioning:
+        raise ValueError("conditioning must be a non-empty list")
+    rows = kept_rows(span)
+    out: list[Any] = []
+    for entry in conditioning:
+        t = _rows(entry[0])
+        meta = dict(entry[1]) if len(entry) > 1 and isinstance(entry[1], dict) else {}
+        n = t.shape[1]
+        if n != span[1]:
+            raise ValueError(f"the conditioning has {n} rows but the tail span ends at {span[1]}")
+        carried = [k for k in REFERENCE_KEYS if meta.get(k) is not None]
+        if carried:
+            raise ValueError(f"the lens reads a text-only prompt; this conditioning carries {carried}")
+        tags = meta.get(TOKEN_TAGS_KEY)
+        if tags is not None:
+            flat = torch.as_tensor(tags).flatten()
+            if flat.numel() != n or bool((flat == 0).any()):
+                raise ValueError("the lens reads a text-only prompt; the token tags mark a row that is not text")
+        for key, value in meta.items():
+            if key != TOKEN_TAGS_KEY and isinstance(value, torch.Tensor) and n in value.shape and n != len(rows):
+                raise ValueError(f"conditioning key {key!r} is as long as the sequence and cannot be sliced here")
+        meta[TOKEN_TAGS_KEY] = torch.ones(len(rows), dtype=torch.long)
+        out.append([t[:, rows].clone(), meta])
+    return out
+
+
+def lens_conditioning(trained: list[Any], layer_rows: torch.Tensor, span: tuple[int, int], mode: str) -> list[Any]:
+    """The conditioning the DiT draws: `layer_rows` in place of the trained rows, matched, then sliced.
+
+    `trained` is the ordinary conditioning for the prompt (one entry) and `layer_rows` the captured
+    state of one layer for the same prompt. At the trained layer every mode gives the same tensor.
+    """
+    if not isinstance(trained, list) or len(trained) != 1:
+        raise ValueError("the lens takes a conditioning with exactly one entry")
+    t = trained[0][0]
+    rows = match_rows(layer_rows.to(device=t.device, dtype=t.dtype), t, mode)
+    meta = trained[0][1] if len(trained[0]) > 1 else {}
+    return slice_conditioning([[rows, meta]], span)
+
+
+# ------------------------------------------------------------------ capture
+
+@contextmanager
+def capture_layers(
+    modules: Sequence[torch.nn.Module], layers: Sequence[int]
+) -> Generator[dict[int, torch.Tensor], None, None]:
+    """Capture the output of each layer in `layers` while the body runs one encode.
+
+        with capture_layers(encoder_layers(clip), (36, 44, depth)) as got:
+            cond = clip.encode_from_tokens_scheduled(tokens)
+        got[36]  # [1, L, D], on the CPU
+
+    The hooks come off when the block exits, also on an error. Leaving the block refuses when a
+    requested layer was not reached or ran more than once, so a second pass cannot overwrite the first
+    unseen.
+    """
+    depth = len(modules)
+    wanted = sorted({_layer(layer, depth) for layer in layers})
+    if not wanted:
+        raise ValueError("no layer was asked for")
+    got: dict[int, torch.Tensor] = {}
+    calls = {layer: 0 for layer in wanted}
+
+    def hook_for(layer: int) -> Callable[..., None]:
+        def hook(_module: torch.nn.Module, _inputs: Any, output: Any) -> None:
+            x = output[0] if isinstance(output, (tuple, list)) else output
+            calls[layer] += 1
+            got[layer] = x.detach().to("cpu").clone()
+        return hook
+
+    handles = [modules[hook_index(layer, depth)].register_forward_hook(hook_for(layer)) for layer in wanted]
+    try:
+        yield got
+    finally:
+        for handle in handles:
+            handle.remove()
+    off = {layer: n for layer, n in calls.items() if n != 1}
+    if off:
+        raise RuntimeError(f"each layer must run exactly once inside the block; calls per layer: {off}")
+
+
+def encoder_layers(clip: Any) -> Sequence[torch.nn.Module]:
+    """The encoder's layer modules, from a loaded H3 `clip`. Their count is the encoder's depth."""
+    try:
+        return clip.cond_stage_model.qwen3vl_32b.transformer.model.layers
+    except AttributeError as exc:
+        raise ValueError(f"this clip is not H3's encoder: {exc}") from exc
