@@ -348,6 +348,39 @@ def check_preflight_cli_raw_and_graph() -> None:
         )
         assert all(f.code != "ref_audio_exceeds_target_duration" for f in f_nocap), f_nocap
 
+        # 4e) 3-ref budget & <= 3 clip-count guard (coderef/MiniMax-H3/README.md)
+        f_3ok = ar.audit_timing(
+            role="ref_audio_3",
+            length=192,
+            start_s=0.0,
+            duration_s=2.50,
+            source_duration_s=10.5,
+            other_ref_durations_s=(4.50, 8.00),
+            require_five_clock=True,
+        )
+        assert any(f.code == "budget_ok" and f.level == "PASS" for f in f_3ok), f_3ok
+        assert all(f.level != "FAIL" for f in f_3ok), f_3ok
+
+        f_3over = ar.audit_timing(
+            role="ref_audio_3",
+            length=192,
+            start_s=0.0,
+            duration_s=3.00,
+            source_duration_s=10.5,
+            other_ref_durations_s=(4.50, 8.00),
+        )
+        assert any(f.code == "budget_exceeded" and f.level == "FAIL" for f in f_3over), f_3over
+
+        f_4clips = ar.audit_timing(
+            role="ref_audio_4",
+            length=192,
+            start_s=0.0,
+            duration_s=2.00,
+            source_duration_s=10.5,
+            other_ref_durations_s=(2.50, 2.50, 8.00),
+        )
+        assert any(f.code == "ref_audio_clip_count_exceeded" and f.level == "FAIL" for f in f_4clips), f_4clips
+
 
 def check_video_and_canvas_rules() -> None:
     bootstrap(cpu=True)

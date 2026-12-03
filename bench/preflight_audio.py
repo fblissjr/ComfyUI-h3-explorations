@@ -919,7 +919,7 @@ def audit_raw_target(
         channel_mode=ch_mode,
         other_ref_durs=other_ref_durs,
         require_dual_clock=(role in ("freeze_audio", "ref_audio_2", "output")),
-        require_five_clock=(role in ("ref_audio_1", "ref_audio_2")),
+        require_five_clock=role.startswith("ref_audio_"),
         resample_margin_applied=True,
     )
     return {
@@ -992,7 +992,7 @@ def run_preflight(argv: list[str] | None = None) -> tuple[int, list[dict[str, An
     ap.add_argument("--graph", action="append", default=[], help="ComfyUI API graph JSON path (repeatable)")
     ap.add_argument(
         "--role",
-        choices=("ref_audio_1", "ref_audio_2", "freeze_audio", "output"),
+        choices=("ref_audio_1", "ref_audio_2", "ref_audio_3", "freeze_audio", "output"),
         default="ref_audio_1",
         help="Role for raw file targets (default: ref_audio_1)",
     )

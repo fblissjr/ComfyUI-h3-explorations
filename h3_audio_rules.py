@@ -53,6 +53,8 @@ FIVE_CLOCK_STEP_SECONDS: float = 0.250  # exact across 24fps(6), 40Hz(10), 32k(8
 FIVE_CLOCK_RATES_HZ: tuple[int, ...] = (24, 40, 32000, 44100, 48000)
 RESAMPLE_MARGIN_SECONDS: float = 0.05  # pre-resample margin so edge ringing trims cleanly after 32k resample
 REF2VA_MAX_AUDIO_SECONDS: float = _rules.REFERENCE_MAX_DURATION  # 15.0 s total Ref2VA audio budget
+REF2VA_MAX_AUDIO_CLIPS: int = 3  # <= 3 <Audio N> clips per coderef/MiniMax-H3/README.md
+REF2VA_MIN_CLIP_SECONDS: float = 2.0  # 2-15 s per <Audio N> clip per coderef/MiniMax-H3/README.md
 
 VIDEO_SHIFT: float = 12.0
 AUDIO_SHIFT: float = 3.0
@@ -324,7 +326,7 @@ def audit_timing(
                 and not _rules.is_single_frame(int(length))
                 and abs(float(duration_s) - (int(length) / float(VIDEO_FPS))) <= 1e-4
             )
-            if require_five_clock and role in ("ref_audio_1", "ref_audio_2") and not (role == "ref_audio_2" and matches_target):
+            if require_five_clock and role.startswith("ref_audio_") and not (role == "ref_audio_2" and matches_target):
                 if not is_five_clock_aligned(duration_s):
                     findings.append(AudioFinding(
                         "WARN",
@@ -354,8 +356,15 @@ def audit_timing(
             f"{role}: trimmed non-32 kHz source without +{RESAMPLE_MARGIN_SECONDS:.2f} s pre-resample margin (Hann-windowed sinc tail edge risk)",
         ))
 
-    if role in ("ref_audio_1", "ref_audio_2") and duration_s is not None:
-        # Upstream Ref2VA budget (coderef/MiniMax-H3/README.md): total <Audio> reference duration <= 15.0 s
+    if role.startswith("ref_audio_") and duration_s is not None:
+        # Upstream Ref2VA budget (coderef/MiniMax-H3/README.md): <= 3 <Audio> clips, total duration <= 15.0 s
+        n_clips = 1 + len(other_ref_durations_s)
+        if n_clips > REF2VA_MAX_AUDIO_CLIPS:
+            findings.append(AudioFinding(
+                "FAIL",
+                "ref_audio_clip_count_exceeded",
+                f"{role}: {n_clips} Ref2VA <Audio> clips exceed max {REF2VA_MAX_AUDIO_CLIPS} clips (coderef/MiniMax-H3/README.md)",
+            ))
         total_ref = float(duration_s) + sum(float(d) for d in other_ref_durations_s)
         if total_ref > REF2VA_MAX_AUDIO_SECONDS + 1e-6:
             findings.append(AudioFinding(
@@ -372,7 +381,7 @@ def audit_timing(
 
     if (
         cap_to_target_duration
-        and role in ("ref_audio_1", "ref_audio_2")
+        and role.startswith("ref_audio_")
         and length is not None
         and not _rules.is_single_frame(int(length))
     ):

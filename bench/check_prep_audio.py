@@ -599,6 +599,40 @@ def check_slicing_high_shelf_and_cli() -> None:
         # 141f = 5.875s -> auto ref1_long_dur snaps down to 5.75s = 184,000 samples @ 32 kHz
         assert mf_141["slices"]["ref1_long_mix"]["samples_32k"] == 184000, mf_141["slices"]["ref1_long_mix"]
 
+        # Verify cover-pack refuses --ref3-dur that pushes total Ref2VA audio > 15.0s
+        r_ref3_over = subprocess.run(
+            [
+                sys.executable,
+                str(BENCH_DIR / "prep_audio.py"),
+                "cover-pack",
+                "--source",
+                str(src_wav),
+                "--target",
+                str(tgt_wav),
+                "--job",
+                "test_ref3_over",
+                "--length",
+                "192",
+                "--ref1-dur",
+                "4.50",
+                "--ref3-dur",
+                "3.00",
+                "--separator",
+                "none",
+                "--cache-dir",
+                str(cache_dir),
+                "--out-dir",
+                str(tmp / "pack_ref3_over"),
+            ],
+            capture_output=True,
+            text=True,
+        )
+        assert r_ref3_over.returncode != 0 and "15.0s budget" in (r_ref3_over.stderr + r_ref3_over.stdout), (
+            r_ref3_over.returncode,
+            r_ref3_over.stdout,
+            r_ref3_over.stderr,
+        )
+
         # Verify missing conditioning keys in legacy track_analysis.json trigger a cache miss (no silent stale reuse).
         r4_meta = Path(r4["cache_dir"]) / "track_analysis.json"
         legacy = json.loads(r4_meta.read_text())

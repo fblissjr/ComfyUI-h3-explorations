@@ -268,6 +268,23 @@ def cmd_cover_pack(args: argparse.Namespace) -> int:
                 f"MiniMaxH3EncodeReferences (SGLang parity) truncates standalone <Audio 1> at {win_dur:.3f}s "
                 f"(use <= {max_long_5c:.2f}s on the 0.250s grid)"
             )
+    rem_3ref_s = ar.REF2VA_MAX_AUDIO_SECONDS - ref1_short_dur - win_dur
+    max_ref3_5c = int(max(0.0, min(win_dur, rem_3ref_s) + 1e-9) / ap.FIVE_CLOCK_STEP_S) * ap.FIVE_CLOCK_STEP_S
+    if getattr(args, "ref3_dur", None) is None:
+        ref3_dur = round(max_ref3_5c, 4) if max_ref3_5c >= ar.REF2VA_MIN_CLIP_SECONDS - 1e-9 else 0.0
+    else:
+        ref3_dur = float(args.ref3_dur)
+        if ref3_dur > 0.0:
+            if ref3_dur > win_dur + 1e-9:
+                raise SystemExit(
+                    f"ref3_dur ({ref3_dur:.3f}s) exceeds target clip {win_dur:.3f}s ({length}f @ 24 fps); "
+                    f"MiniMaxH3EncodeReferences truncates standalone <Audio 3> at {win_dur:.3f}s"
+                )
+            if ref1_short_dur + win_dur + ref3_dur > ar.REF2VA_MAX_AUDIO_SECONDS + 1e-9:
+                raise SystemExit(
+                    f"ref1_dur ({ref1_short_dur:.3f}s) + window ({win_dur:.3f}s) + ref3_dur ({ref3_dur:.3f}s) "
+                    f"exceeds Ref2VA {ar.REF2VA_MAX_AUDIO_SECONDS:.1f}s budget"
+                )
 
     cache_root = Path(args.cache_dir) if args.cache_dir else None
     rf_kw = _roformer_kwargs(args)
@@ -496,6 +513,55 @@ def cmd_cover_pack(args: argparse.Namespace) -> int:
             melody_high_shelf_hz=args.melody_high_shelf_hz,
             melody_high_shelf_db=args.melody_high_shelf_db,
         )
+    # 7. Optional 3-ref instrumental bed (<Audio 3>, kept 0->100% while <Audio 2> source vocals drop at 40%).
+    # Fits strictly inside H3's <= 3 clips and <= 15.0 s total Ref2VA audio budget (e.g. 4.50 + 8.00 + 2.50 = 15.00 s).
+    ref3_start: float | None = None
+    src_inst_32k_p = src_cache / "inst_32k_f32.wav"
+    if ref3_dur > 0.0 and src_rep["masters"].get("inst_32k") and src_inst_32k_p.is_file():
+        if getattr(args, "ref3_start", None) is not None:
+            ref3_start = float(args.ref3_start)
+        else:
+            inst_w, _ = ap.read_wav_f32(src_inst_32k_p)
+            best_sc = -1e9
+            best_t = src_start
+            t_cur = src_start
+            t_max = src_start + max(0.0, win_dur - ref3_dur) + 1e-9
+            while t_cur <= t_max:
+                a32 = int(round(t_cur * ar.AUDIO_SAMPLE_RATE))
+                b32 = a32 + int(round(ref3_dur * ar.AUDIO_SAMPLE_RATE))
+                if b32 <= inst_w.shape[1]:
+                    m3 = ar.analyze_stereo_32k(
+                        inst_w[:, a32:b32],
+                        role="ref_audio_3",
+                        start_s=t_cur,
+                        source_sample_rate=ar.AUDIO_SAMPLE_RATE,
+                        source_channels=2,
+                        source_duration_s=inst_w.shape[1] / float(ar.AUDIO_SAMPLE_RATE),
+                    )
+                    f3 = ar.evaluate_health(m3)
+                    ok_bonus = 2.0 if all(x.level == "PASS" for x in f3) else 0.0
+                    sc = (
+                        ok_bonus
+                        + 4.0 * float(m3.flatness_1k_4k)
+                        + 0.15 * float(m3.psd_bands_db.get("3k_8khz", -24.0))
+                        + 0.10 * float(m3.psd_bands_db.get("lt_120hz", -24.0))
+                        + 0.05 * float(m3.crest_db)
+                    )
+                    if sc > best_sc:
+                        best_sc = sc
+                        best_t = round(t_cur, 4)
+                t_cur = round(t_cur + 0.50, 4)
+            ref3_start = best_t
+        emitted["src_inst_ref3"] = ap.export_h3_slice(
+            src_rep,
+            stem="inst",
+            start_s=ref3_start,
+            duration_s=ref3_dur,
+            out_wav=out_dir / f"src_{src_rep['slug']}_inst_{ref3_start:g}s_{ref3_dur:.2f}s_32k.wav",
+            role="ref_audio_3",
+            length=length,
+            other_ref_durs=[ref1_short_dur, win_dur],
+        )
 
     tempo_adv = _tempo_advisory(src_rep["musical"]["bpm"], tgt_rep["musical"]["bpm"])
 
@@ -519,6 +585,8 @@ def cmd_cover_pack(args: argparse.Namespace) -> int:
     ref1_long_key = "ref1_long_vocals" if (ref1_stem == "vocals" and "ref1_long_vocals" in emitted) else "ref1_long_mix"
     ref1_short_rel = _comfy_rel(ref1_short_key)
     ref1_long_rel = _comfy_rel(ref1_long_key) or ref1_short_rel
+    ref3_rel = _comfy_rel("src_inst_ref3")
+    ref1_voc_rel = _comfy_rel("ref1_short_vocals") or ref1_short_rel
     h3_cover_hints = {
         "recommended_source_gain_db": 0.0,
         "ref1_stem": ref1_stem,
@@ -534,6 +602,13 @@ def cmd_cover_pack(args: argparse.Namespace) -> int:
             + (f" --pass2-source-audio {preferred_guide}" if preferred_guide != pass1_guide else "")
         ),
     }
+    if ref3_rel and ref3_dur > 0.0:
+        h3_cover_hints["three_ref_flags"] = (
+            f"--mode 2pass --steps 28 --length {length} "
+            f"--ref-audio {ref1_voc_rel} --ref-audio-start-s 0.0 --ref-audio-dur-s {ref1_short_dur:.2f} "
+            f"--source-audio {pass1_guide} --source-start-s 0.0 "
+            f"--ref-audio-3 {ref3_rel} --ref-audio-3-start-s 0.0 --ref-audio-3-dur-s {ref3_dur:.2f}"
+        )
 
     manifest_slices = dict(emitted)
     manifest_slices["src_melody_guide"] = (
@@ -555,6 +630,8 @@ def cmd_cover_pack(args: argparse.Namespace) -> int:
             "ref1_short_dur_s": ref1_short_dur,
             "ref1_long_start_s": ref1_long_start,
             "ref1_long_dur_s": ref1_long_dur,
+            "ref3_start_s": ref3_start,
+            "ref3_dur_s": ref3_dur if ref3_start is not None else 0.0,
         },
         "source_track": {
             "slug": src_rep["slug"],
@@ -637,7 +714,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_sl.add_argument("--stem", choices=("mix", "vocals", "inst"), required=True)
     p_sl.add_argument("--start", type=float, required=True)
     p_sl.add_argument("--duration", type=float, required=True)
-    p_sl.add_argument("--role", choices=("ref_audio_1", "ref_audio_2", "freeze_audio"), required=True)
+    p_sl.add_argument("--role", choices=("ref_audio_1", "ref_audio_2", "ref_audio_3", "freeze_audio"), required=True)
     p_sl.add_argument("--out", required=True)
     p_sl.add_argument("--length", type=int, default=None)
     p_sl.add_argument("--other-ref-dur", action="append", type=float, default=[])
@@ -659,6 +736,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_cp.add_argument("--ref1-long-start", type=float, default=None, help="0.250s-aligned start for long <Audio 1>")
     p_cp.add_argument("--ref1-long-dur", type=float, default=None, help="Long <Audio 1> duration (default: min(8.00s, target_duration) on 0.250s grid; 0=skip)")
     p_cp.add_argument("--ref1-stem", choices=("mix", "vocals"), default="mix", help="Which <Audio 1> ranker/hint stem to prefer ('mix' default; emits both mix & vocals slices when separated)")
+    p_cp.add_argument("--ref3-start", type=float, default=None, help="0.250s-aligned start in source instrumental for 3-ref <Audio 3> (default: auto-best inside window)")
+    p_cp.add_argument("--ref3-dur", type=float, default=None, help="Duration for 3-ref <Audio 3> source inst bed (default: remaining <=15.0s budget when >=2.00s; 0=skip)")
     p_cp.add_argument("--pitch-shift-st", default="auto", help="Semitone shift on discarded source guide ('auto' or number)")
     p_cp.add_argument("--shift-formant", action="store_true")
     p_cp.add_argument("--melody-high-shelf-hz", type=float, default=0.0, help="Opt-in high-shelf cutoff Hz (0=off)")

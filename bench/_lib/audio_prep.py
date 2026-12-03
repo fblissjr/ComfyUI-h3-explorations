@@ -2087,8 +2087,8 @@ def export_h3_slice(
     """Emit one preflight-verified `32,000 Hz`, `2 ch`, `pcm_f32le` `.wav` H3 conditioning slice."""
     if not ar.is_five_clock_aligned(start_s):
         raise ValueError(f"start_s={start_s} must sit on H3's 0.250 s 5-clock boundary")
-    if role == "ref_audio_1" and not ar.is_five_clock_aligned(duration_s):
-        raise ValueError(f"ref_audio_1 duration_s={duration_s} must sit on H3's 0.250 s 5-clock boundary")
+    if role in ("ref_audio_1", "ref_audio_3") and not ar.is_five_clock_aligned(duration_s):
+        raise ValueError(f"{role} duration_s={duration_s} must sit on H3's 0.250 s 5-clock boundary")
     if role == "ref_audio_1" and abs(pitch_shift_st) > 1e-6:
         raise ValueError("Never pitch-shift <Audio 1> timbre reference (shift only discarded source guide)")
     if role == "ref_audio_1" and melody_high_shelf_hz > 0.0:
