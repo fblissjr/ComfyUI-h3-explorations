@@ -1,24 +1,37 @@
 #!/usr/bin/env python3
-"""Plan the encoder-lens depth sweep: which thoughts, layers and norm arms, and which rows each keeps.
+"""Plan, measure and draw the encoder-lens depth sweep: thoughts, layers and norm arms on H3's image model.
 
 What it does: builds the grid for the sweep that asks whether a layer below the one H3 was trained on
-draws a hidden thought better (`h3_lens.py` has the method), tokenizes every prompt with H3's own
-tokenizer, and prints the rows each prompt keeps, the arms, and how many encodes and renders the grid
-costs. It runs on the CPU and loads no model.
+draws a hidden thought better (`h3_lens.py` has the method). `plan` tokenizes every prompt with H3's
+own tokenizer and prints the rows each prompt keeps, the arms, and how many encodes and renders the
+grid costs; it runs on the CPU and loads no model. `census` and `render` run the grid on the card.
 
     <comfy venv python> bench/encoder_lens.py plan
     <comfy venv python> bench/encoder_lens.py plan --json
     <comfy venv python> bench/encoder_lens.py census
+    <comfy venv python> bench/encoder_lens.py render --stage preflight
+    <comfy venv python> bench/encoder_lens.py render --stage a --dry-run
+    <comfy venv python> bench/encoder_lens.py render --stage a
 
 `census` needs the card. It loads the encoder in this process, encodes every row once with every layer
 captured, and measures what the sweep's design rests on: that the captured layers differ and the
-trained one is the encoder's own output, how row 0's norm stands against the body's at each layer, that
-row 0 is the same across rows of one format, and what one encode costs. It writes
-`data/h3_lens_<date>/census.json` and renders nothing.
+trained one is the encoder's own output, how row 0 stands against the body at each layer, that row 0
+is the same across rows of one format, and what one encode costs. It writes
+`data/h3_lens_<date>/census.json` and renders nothing. First run on the card: 2026-12-03, by the owner.
 
-`census` has not run on the card yet (written 2026-12-03). `bench/check_h3_lens.py` runs its encoding
-and measuring halves on a toy causal encoder with the real tokenizer; loading the real encoder and
-taking the card are the parts no check reaches. The subcommand that renders is not written.
+`render` needs the card. It runs the census first and stops if that finds a problem, then draws the
+stage's pictures with the models, sampler and sigmas of the shipped image graph (`IMAGE_GRAPH`), the
+conditioning swapped for the lens's. `preflight` draws three conditions at two sizes, to time a render
+and to show whether the small size draws the same subject as the large one. `a` is the grid `plan`
+prints, at the small size. Pictures go under `$H3_OUTPUT_DIR/Image/<run>/<stage>/`, the record to
+`data/<run>/<stage>.json`, written after every picture. A picture already on disk and in the record is
+skipped, so a stopped run resumes; the run stops by itself, between pictures, when `:8188` takes a
+prompt. `--dry-run` lists the pictures on the CPU and, when the run has a pre-flight record, how long
+they should take.
+
+`render` has not run on the card (written 2026-12-03). `bench/check_h3_lens.py` runs the job list, the
+graph guard and the conditioning each job is handed, on a toy encoder; loading the DiT, sampling,
+decoding and saving are the parts no check reaches.
 
 The grid
     A row is a thought in a prompt format; a column is a layer; an arm is a way of handing the layer's
@@ -37,9 +50,11 @@ from __future__ import annotations
 import argparse
 import asyncio
 import datetime
+import gc
 import importlib
 import json
 import os
+import re
 import statistics
 import sys
 import time
@@ -188,9 +203,14 @@ def build_arms(rows: list[dict], depth: int) -> list[dict]:
     return arms
 
 
-def build_plan(thoughts: tuple[Thought, ...] = STAGE_A) -> dict:
-    """The whole plan as data: depth, layers, rows, lens arms, label renders and the counts. CPU only."""
-    bootstrap(cpu=True)
+def build_plan(thoughts: tuple[Thought, ...] = STAGE_A, *, booted: bool = False) -> dict:
+    """The whole plan as data: depth, layers, rows, lens arms, label renders and the counts.
+
+    Loads no model. It boots core on its CPU path, which cannot be undone in a process, so a caller
+    that has already taken the card passes `booted=True`.
+    """
+    if not booted:
+        bootstrap(cpu=True)
     if str(REPO_DIR) not in sys.path:
         sys.path.append(str(REPO_DIR))
     from comfy.text_encoders.llama import Qwen3VL_32BConfig
@@ -291,12 +311,14 @@ def load_encoder():
     return h3_encoder_loader.MiniMaxH3EncoderLoader.execute(**shipped_inputs("MiniMaxH3EncoderLoader")).args[0]
 
 
-def encode_rows(clip, thoughts: tuple[Thought, ...] = STAGE_A) -> tuple[list[dict], dict, dict]:
+def encode_rows(clip, thoughts: tuple[Thought, ...] = STAGE_A, encode=None) -> tuple[list[dict], dict, dict]:
     """Encode every row once with every layer captured.
 
-    Returns the rows (as `build_rows` gives them, with the encode time added), the trained
-    conditioning per `(key, format)`, and the captured states per `(key, format)` as `{layer: rows}`.
-    Refuses when the clip's token count is not the conditioning's length.
+    `encode` maps a prompt to its conditioning; on the card it is core's image conditioning node
+    (`image_conditioning`), and left out it is the clip's own tokenize and encode. Returns the rows (as
+    `build_rows` gives them, with the encode time added), the trained conditioning per `(key, format)`,
+    and the captured states per `(key, format)` as `{layer: rows}`. Refuses when the clip's token count
+    is not the conditioning's length.
     """
     import h3_lens
 
@@ -306,15 +328,18 @@ def encode_rows(clip, thoughts: tuple[Thought, ...] = STAGE_A) -> tuple[list[dic
     def tokenize(text: str) -> list[int]:
         return h3_lens.token_ids(clip.tokenize(text)[TOKENIZER_KEY][0])
 
+    if encode is None:
+        def encode(prompt: str):
+            return clip.encode_from_tokens_scheduled(clip.tokenize(prompt))
+
     rows = build_rows(thoughts, tokenize)
     layers = [*LAYERS_BELOW_TRAINED, depth]
     trained: dict = {}
     states: dict = {}
     for r in rows:
-        tokens = clip.tokenize(r["prompt"])
         started = time.monotonic()
         with h3_lens.capture_layers(modules, layers) as got:
-            cond = clip.encode_from_tokens_scheduled(tokens)
+            cond = encode(r["prompt"])
         r["encode_s"] = round(time.monotonic() - started, 3)
         if cond[0][0].shape[1] != r["n_tokens"]:
             raise ValueError(f"{r['key']}/{r['format']}: {r['n_tokens']} tokens but {cond[0][0].shape[1]} rows")
@@ -344,11 +369,22 @@ def measure(rows: list[dict], trained: dict, states: dict) -> dict:
         same = [(a, b) for a, b in zip(layers, layers[1:]) if torch.equal(got[a], got[b])]
         if same:
             problems.append(f"{who}: layers {same} are the same tensor, so the capture did not read different layers")
+        top = got[depth][0].double()
+        by_layer = {}
+        for layer in layers:
+            # size (`row_norms`) and direction: how far each layer's rows point away from the trained
+            # layer's rows for the same tokens. Row 0 is the first token's row, the body is the rest.
+            cos = torch.nn.functional.cosine_similarity(got[layer][0].double(), top, dim=-1)
+            by_layer[str(layer)] = {
+                **h3_lens.row_norms(got[layer].float()),
+                "row0_cos_to_trained": float(cos[0]),
+                "body_median_cos_to_trained": float(cos[1:].median()),
+            }
         per_row.append({
             "key": r["key"], "format": r["format"], "n_tokens": r["n_tokens"], "encode_s": r["encode_s"],
             "tap_max_abs_diff": tap_diff,
             "meta_keys": sorted(str(k) for k in (trained[who][0][1] or {})),
-            "layers": {str(layer): h3_lens.row_norms(got[layer].float()) for layer in layers},
+            "layers": by_layer,
         })
     row0: dict = {}
     for fmt in FORMATS:
@@ -367,26 +403,69 @@ def measure(rows: list[dict], trained: dict, states: dict) -> dict:
     return {"depth": depth, "layers": layers, "rows": per_row, "row0_across_rows": row0, "problems": problems}
 
 
-def cmd_census(args: argparse.Namespace) -> int:
-    take_the_card("encoder lens census")
+def run_node(name: str, **inputs) -> tuple:
+    """Call a registered node with `inputs` and return its outputs, as the executor would hand them on."""
+    import nodes as comfy_nodes
+
+    cls = comfy_nodes.NODE_CLASS_MAPPINGS[name]
+    out = cls.execute(**inputs) if hasattr(cls, "define_schema") else getattr(cls(), cls.FUNCTION)(**inputs)
+    return tuple(getattr(out, "args", out))
+
+
+def image_conditioning(clip, vae, prompt: str, width: int, height: int) -> tuple:
+    """Core's image conditioning node on a text-only prompt: the conditioning and the empty latent.
+
+    This is node 5 of the shipped graph, so the trained layer's column and the label pictures are the
+    shipped path and nothing else. With no picture wired the node does not read `vae`.
+    """
+    positive, latent = run_node("MiniMaxH3ImageConditioning", clip=clip, vae=vae, prompt=prompt,
+                                width=width, height=height)
+    return positive, latent
+
+
+def default_run() -> str:
+    """The dated folder name a run writes under, in `data/` and under the output folder."""
+    return f"h3_lens_{datetime.date.today().isoformat()}"
+
+
+def code_stamp() -> dict:
+    """This pack's commit and the hashes of the two files that decide what was drawn."""
+    from _lib.code_stamp import writer_stamp
+
+    return writer_stamp(__file__, extra_scripts=("h3_lens.py",))
+
+
+def take_census(clip, encode, data_dir: Path) -> tuple[list[dict], dict, dict, dict]:
+    """Encode every row, measure, and write `census.json` under `data_dir`. Returns rows, conditionings,
+    captured states and the report; the caller decides what a problem in the report stops."""
     from make_attention_defaults_json import substrate
 
     started = time.monotonic()
-    clip = load_encoder()
-    rows, trained, states = encode_rows(clip)
+    rows, trained, states = encode_rows(clip, encode=encode)
     report = measure(rows, trained, states)
     times = [r["encode_s"] for r in rows]
     report.update({
         "encoder": shipped_inputs("MiniMaxH3EncoderLoader"),
+        "conditioning_from": "MiniMaxH3ImageConditioning",
         "encode_s": {"first_including_load": times[0], "median_after_first": round(statistics.median(times[1:]), 3)},
         "wall_s": round(time.monotonic() - started, 1),
-        "substrate": substrate(),
+        "code": code_stamp(),
+        "substrate": substrate(),  # its git_commit is ComfyUI's; this pack's is under "code"
     })
-    out_dir = Path(args.out) if args.out else REPO_DIR / "data" / f"h3_lens_{datetime.date.today().isoformat()}"
-    out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "census.json").write_text(json.dumps(report, indent=2))
+    data_dir.mkdir(parents=True, exist_ok=True)
+    (data_dir / "census.json").write_text(json.dumps(report, indent=2))
+    return rows, trained, states, report
 
-    print(f"depth {report['depth']}; encode {times[0]} s first (with the load), "
+
+def cmd_census(args: argparse.Namespace) -> int:
+    take_the_card("encoder lens census")
+    clip = load_encoder()
+    width, height = canvas(stage_megapixels()[0])
+    out_dir = Path(args.out) if args.out else REPO_DIR / "data" / default_run()
+    _rows, _trained, _states, report = take_census(
+        clip, lambda prompt: image_conditioning(clip, None, prompt, width, height)[0], out_dir)
+
+    print(f"depth {report['depth']}; encode {report['encode_s']['first_including_load']} s first (with the load), "
           f"{report['encode_s']['median_after_first']} s median after; wrote {out_dir / 'census.json'}")
     print()
     print("row-0 norm over the body's median norm, by layer")
@@ -400,12 +479,285 @@ def cmd_census(args: argparse.Namespace) -> int:
         print(f"{r['key']:<18}{r['format']:<7}"
               + "".join(f"{r['layers'][str(layer)]['body_median_norm']:>8.1f}" for layer in report["layers"]))
     print()
+    print("cosine to the trained layer's rows, by layer: row 0 / body median")
+    for r in report["rows"]:
+        print(f"{r['key']:<18}{r['format']:<7}" + "".join(
+            f"{r['layers'][str(layer)]['row0_cos_to_trained']:>5.2f}/{r['layers'][str(layer)]['body_median_cos_to_trained']:<5.2f}"
+            for layer in report["layers"]))
+    print()
     for fmt, by_layer in report["row0_across_rows"].items():
         worst = max(v["relative"] for v in by_layer.values())
         print(f"{fmt}: row 0 across rows differs by at most {worst:.2g} of its size")
     for problem in report["problems"]:
         print(f"FAIL  {problem}")
     return 1 if report["problems"] else 0
+
+
+# ---------------------------------------------------------------------- renders
+
+STAGES = ("preflight", "a")
+
+#: Every tile is square: the size core's node falls back to with no picture and no size wired.
+TILE_SHAPE = "1:1"
+
+#: The thought the pre-flight draws, beside the floor and its own label.
+PREFLIGHT_THOUGHT = "hendrix"
+
+#: Tiles are judged on what they depict, so they are kept as JPEG at this quality, not as PNG.
+JPEG_QUALITY = 95
+
+#: The node classes of the shipped image graph, each once. `render` wires these by hand, so a graph with
+#: any other set has changed since this was written and the render path must be re-read against it.
+GRAPH_CLASSES = frozenset({
+    "UNETLoader", "ModelAttentionBackend", "MiniMaxH3EncoderLoader", "VAELoader", "MiniMaxH3ImageSize",
+    "MiniMaxH3ImageConditioning", "RandomNoise", "KSamplerSelect", "ManualSigmas", "BasicGuider",
+    "SamplerCustomAdvanced", "VAEDecode", "MiniMaxH3ImageDownscale", "PreviewImage",
+})
+
+
+def require_known_graph(graph: dict | None = None) -> dict:
+    """The shipped image graph, or a refusal when its nodes are not the ones `render` wires."""
+    graph = json.loads(IMAGE_GRAPH.read_text()) if graph is None else graph
+    seen = sorted(node["class_type"] for node in graph.values())
+    if seen != sorted(GRAPH_CLASSES):
+        added = sorted(set(seen) - GRAPH_CLASSES) + sorted({c for c in seen if seen.count(c) > 1})
+        gone = sorted(GRAPH_CLASSES - set(seen))
+        raise ValueError(
+            f"{IMAGE_GRAPH.name} is not the graph the lens renders with (new or repeated: {added}; "
+            f"missing: {gone}). Re-read `render_jobs` against it and update GRAPH_CLASSES.")
+    return graph
+
+
+def shipped_literals(class_type: str) -> dict:
+    """The widget values of the one node of `class_type` in the shipped graph, links left out."""
+    return {k: v for k, v in shipped_inputs(class_type).items() if not isinstance(v, list)}
+
+
+def stage_megapixels() -> tuple[float, float]:
+    """The small size the grid runs at and the size the shipped graph generates at."""
+    from workflows import h3_config
+
+    return float(h3_config.H3_IMAGE_MIN_GENERATION_MEGAPIXELS), float(h3_config.H3_IMAGE_MEGAPIXELS)
+
+
+def canvas(megapixels: float) -> tuple[int, int]:
+    """Width and height the shipped size node gives a square tile generated and kept at `megapixels`."""
+    import h3_image_nodes
+
+    width, height, keep_w, keep_h = h3_image_nodes.resolve_canvas_and_target_size(
+        megapixels, TILE_SHAPE, None, generate_megapixels=megapixels)
+    if (width, height) != (keep_w, keep_h):
+        raise ValueError(f"{megapixels:g} megapixels would be generated at {width}x{height} and shrunk; "
+                         "the lens keeps the size it generates")
+    return width, height
+
+
+def _lens_job(key: str, fmt: str, layer: int, norm: str, megapixels: float) -> dict:
+    return {"name": f"{key}_{fmt}_L{layer:02d}_{norm}_{megapixels:g}mp", "kind": "lens", "key": key,
+            "format": fmt, "layer": layer, "norm": norm, "megapixels": megapixels}
+
+
+def _label_job(label: str, megapixels: float) -> dict:
+    slug = re.sub(r"[^a-z0-9]+", "_", label.lower()).strip("_")
+    return {"name": f"label_{slug}_{megapixels:g}mp", "kind": "label", "label": label, "megapixels": megapixels}
+
+
+def build_jobs(plan: dict, stage: str, megapixels: float | None = None) -> list[dict]:
+    """The pictures a stage draws, in drawing order, each with a unique name.
+
+    `preflight`: the floor, one thought and that thought's label, all at the trained layer, at the small
+    size and at the shipped one. `a`: the labels, then every lens arm of the plan from the trained
+    layer down, so a run that stops early leaves whole columns.
+    """
+    small, large = stage_megapixels()
+    depth = plan["depth"]
+    if stage == "preflight":
+        if megapixels is not None:
+            raise ValueError("the pre-flight draws at both sizes; --megapixels is for stage a")
+        label = next(r["label"] for r in plan["rows"] if r["key"] == PREFLIGHT_THOUGHT)
+        jobs = [job for mp in (small, large) for job in (
+            _lens_job(NEUTRAL, "plain", depth, "raw", mp),
+            _lens_job(PREFLIGHT_THOUGHT, "plain", depth, "raw", mp),
+            _label_job(label, mp),
+        )]
+    elif stage == "a":
+        mp = small if megapixels is None else float(megapixels)
+        order = {(r["key"], r["format"]): i for i, r in enumerate(plan["rows"])}
+        arms = sorted(plan["arms"], key=lambda a: (-a["layer"], order[(a["key"], a["format"])]))
+        jobs = [_label_job(label, mp) for label in plan["labels"]]
+        jobs += [_lens_job(a["key"], a["format"], a["layer"], a["norm"], mp) for a in arms]
+    else:
+        raise ValueError(f"stage must be one of {STAGES}, got {stage!r}")
+    names = [job["name"] for job in jobs]
+    if len(set(names)) != len(names):
+        raise ValueError(f"two pictures of stage {stage!r} share a name")
+    return jobs
+
+
+def job_conditioning(job: dict, rows: list[dict], trained: dict, states: dict, labels: dict) -> list:
+    """The conditioning one picture is drawn from: a label's own, or a row read through the lens."""
+    import h3_lens
+
+    if job["kind"] == "label":
+        return labels[job["label"]]
+    who = (job["key"], job["format"])
+    span = next(tuple(r["tail_span"]) for r in rows if (r["key"], r["format"]) == who)
+    return h3_lens.lens_conditioning(trained[who], states[who][job["layer"]], span, job["norm"])
+
+
+def seconds_per_picture(record: dict, megapixels: float) -> float | None:
+    """Median wall seconds of a record's pictures at `megapixels`, the run's first left out; None if none."""
+    took = [r["wall_s"] for r in record.get("renders", {}).values()
+            if r["megapixels"] == megapixels and not r.get("first_of_run")]
+    return statistics.median(took) if took else None
+
+
+def _read_record(path: Path) -> dict:
+    return json.loads(path.read_text()) if path.is_file() else {}
+
+
+def _write_record(path: Path, record: dict) -> None:
+    part = path.with_suffix(".part")
+    part.write_text(json.dumps(record, indent=2))
+    os.replace(part, path)
+
+
+def _unload_all() -> None:
+    import comfy.model_management as mm
+
+    mm.unload_all_models()
+    mm.cleanup_models_gc()
+    gc.collect()
+    mm.soft_empty_cache()
+
+
+def _save_tile(image, path: Path) -> None:
+    import torch
+    from PIL import Image
+
+    pixels = (image[0].detach().float().clamp(0.0, 1.0) * 255.0).round().to("cpu", dtype=torch.uint8).numpy()
+    part = path.with_suffix(".part")
+    Image.fromarray(pixels).save(part, format="JPEG", quality=JPEG_QUALITY, subsampling=0)
+    os.replace(part, path)
+
+
+def cmd_render(args: argparse.Namespace) -> int:
+    require_known_graph()
+    run = args.run or default_run()
+    data_dir = REPO_DIR / "data" / run
+    record_path = data_dir / f"{args.stage}.json"
+
+    if args.dry_run:
+        jobs = build_jobs(build_plan(), args.stage, args.megapixels)
+        preflight = _read_record(data_dir / "preflight.json")
+        print(f"stage {args.stage}: {len(jobs)} pictures")
+        for mp in sorted({job["megapixels"] for job in jobs}):
+            n = sum(1 for job in jobs if job["megapixels"] == mp)
+            width, height = canvas(mp)
+            each = seconds_per_picture(preflight, mp)
+            cost = (f"about {n * each / 60.0:.0f} min at {each:.1f} s each (data/{run}/preflight.json)"
+                    if each else f"no pre-flight record under data/{run}/, so no time estimate")
+            print(f"  {n} at {width}x{height}: {cost}")
+        if args.verbose:
+            for job in jobs:
+                print(f"  {job['name']}")
+        return 0
+
+    out_root = os.environ.get("H3_OUTPUT_DIR")
+    if not out_root or not Path(out_root).is_dir():
+        raise ValueError("$H3_OUTPUT_DIR is not a folder; the pictures have nowhere to go (h3.env)")
+    media_rel = Path("Image") / run / args.stage
+    media_dir = Path(out_root) / media_rel
+
+    take_the_card(f"encoder lens {args.stage}")
+    import torch
+
+    plan = build_plan(booted=True)
+    jobs = build_jobs(plan, args.stage, args.megapixels)
+    record = _read_record(record_path)
+    done = record.get("renders", {})
+    todo = [job for job in jobs
+            if args.redo or not (job["name"] in done and (media_dir / f"{job['name']}.jpg").is_file())]
+    print(f"stage {args.stage}: {len(jobs)} pictures, {len(jobs) - len(todo)} already drawn, {len(todo)} to draw",
+          flush=True)
+    if not todo:
+        return 0
+    media_dir.mkdir(parents=True, exist_ok=True)
+
+    # 1. the encoder: every row once with every layer captured, the labels, and an empty latent per size
+    sizes = {mp: canvas(mp) for mp in sorted({job["megapixels"] for job in todo})}
+    first_w, first_h = next(iter(sizes.values()))
+    clip = load_encoder()
+    vae = run_node("VAELoader", **shipped_literals("VAELoader"))[0]
+
+    def encode(prompt: str):
+        return image_conditioning(clip, vae, prompt, first_w, first_h)[0]
+
+    rows, trained, states, census = take_census(clip, encode, data_dir)
+    if census["problems"]:
+        raise ValueError("the census found a problem, so nothing was drawn: " + "; ".join(census["problems"]))
+    labels = {label: encode(label) for label in sorted({job["label"] for job in todo if job["kind"] == "label"})}
+    latents = {mp: image_conditioning(clip, vae, plan["labels"][0], width, height)[1]
+               for mp, (width, height) in sizes.items()}
+    print(f"encoded {len(rows)} rows and {len(labels)} labels; census clean", flush=True)
+    del clip
+    _unload_all()
+
+    # 2. the shipped graph's model, sampler and sigmas
+    unet = run_node("UNETLoader", **shipped_literals("UNETLoader"))[0]
+    model = run_node("ModelAttentionBackend", model=unet, **shipped_literals("ModelAttentionBackend"))[0]
+    sampler = run_node("KSamplerSelect", **shipped_literals("KSamplerSelect"))[0]
+    sigmas = run_node("ManualSigmas", **shipped_literals("ManualSigmas"))[0]
+
+    from make_attention_defaults_json import substrate
+
+    record.update({
+        "stage": args.stage, "seed": SEED, "graph": str(IMAGE_GRAPH.relative_to(REPO_DIR)),
+        "media": f"$H3_OUTPUT_DIR/{media_rel}", "tile": {"shape": TILE_SHAPE, "jpeg_quality": JPEG_QUALITY},
+        "models": {name: shipped_literals(name) for name in (
+            "UNETLoader", "ModelAttentionBackend", "MiniMaxH3EncoderLoader", "VAELoader", "KSamplerSelect",
+            "ManualSigmas")},
+        "rows": rows, "code": code_stamp(), "substrate": substrate(),
+    })
+    record.setdefault("renders", {})
+
+    # 3. one picture per job
+    stopped = ""
+    for n, job in enumerate(todo):
+        queue = gpu_gate.server_queue()
+        if queue and sum(queue):
+            stopped = f":8188 took a prompt (running, pending = {queue}); stopped to leave it the card"
+            break
+        started = time.monotonic()
+        cond = job_conditioning(job, rows, trained, states, labels)
+        with torch.no_grad():
+            noise = run_node("RandomNoise", noise_seed=SEED)[0]
+            guider = run_node("BasicGuider", model=model, conditioning=cond)[0]
+            sampled = run_node("SamplerCustomAdvanced", noise=noise, guider=guider, sampler=sampler,
+                               sigmas=sigmas, latent_image=latents[job["megapixels"]])[0]
+            sample_s = time.monotonic() - started
+            image = run_node("VAEDecode", samples=sampled, vae=vae)[0]
+        width, height = sizes[job["megapixels"]]
+        if tuple(image.shape[1:3]) != (height, width):
+            raise ValueError(f"{job['name']}: decoded {tuple(image.shape)} for a {width}x{height} canvas")
+        _save_tile(image, media_dir / f"{job['name']}.jpg")
+        wall_s = time.monotonic() - started
+        record["renders"][job["name"]] = {
+            **job, "file": f"{job['name']}.jpg", "width": width, "height": height,
+            "rows_drawn": int(cond[0][0].shape[1]), "sample_s": round(sample_s, 2), "wall_s": round(wall_s, 2),
+            "first_of_run": n == 0, "at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
+        }
+        _write_record(record_path, record)
+        print(f"[{n + 1}/{len(todo)}] {job['name']}: {wall_s:.1f} s ({sample_s:.1f} s sampling)", flush=True)
+        del sampled, image, guider, cond
+
+    drawn = sum(1 for job in jobs if job["name"] in record["renders"])
+    print(f"{drawn}/{len(jobs)} pictures of stage {args.stage} are drawn; record {record_path.relative_to(REPO_DIR)}; "
+          f"pictures under $H3_OUTPUT_DIR/{media_rel}")
+    if stopped:
+        print(f"{stopped}. Run the same command again to draw the rest.")
+        return 3
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -417,6 +769,14 @@ def main(argv: list[str] | None = None) -> int:
     census = sub.add_parser("census", help="encode every row once and measure the layers; needs the card, renders nothing")
     census.add_argument("--out", help="folder for census.json; default data/h3_lens_<date>/")
     census.set_defaults(fn=cmd_census)
+    render = sub.add_parser("render", help="draw a stage's pictures; needs the card")
+    render.add_argument("--stage", required=True, choices=STAGES)
+    render.add_argument("--run", help="dated folder name under data/ and the output folder; default h3_lens_<today>")
+    render.add_argument("--megapixels", type=float, help="stage a only: tile size, default the smallest the config allows")
+    render.add_argument("--dry-run", action="store_true", help="list the pictures and the time estimate; CPU only")
+    render.add_argument("--verbose", action="store_true", help="with --dry-run, name every picture")
+    render.add_argument("--redo", action="store_true", help="draw pictures again that are already on disk")
+    render.set_defaults(fn=cmd_render)
     args = parser.parse_args(argv)
     try:
         return int(args.fn(args))

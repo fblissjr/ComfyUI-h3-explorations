@@ -66,7 +66,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [`check_control_vector_readout_score.py`](check_control_vector_readout_score.py) | Check that `bench/control_vector_readout_score.py` builds blind judge packets that leak nothing and counts answers as it says. |
 | [`check_control_vectors.py`](check_control_vectors.py) | Check the pure math, span masks, pair-file refusals, and vector I/O of H3 control vectors. |
 | [`check_edit_guidance.py`](check_edit_guidance.py) | Check the edit-guidance nodes: the prompt edit's refusals and the guider's arithmetic. |
-| [`check_h3_lens.py`](check_h3_lens.py) | Check the encoder lens (`h3_lens.py`) and the sweep planner (`bench/encoder_lens.py`) on the CPU. |
+| [`check_h3_lens.py`](check_h3_lens.py) | Check the encoder lens (`h3_lens.py`) and the CPU half of its sweep tool (`bench/encoder_lens.py`). |
 | [`check_index_steering_renders.py`](check_index_steering_renders.py) | CPU-only verification for `bench/index_steering_renders.py`. |
 | [`check_live_policy.py`](check_live_policy.py) | Offline CPU verification gate for Beat 3B `steering/live_policy.py` (`H3LivePolicy` & `MiniMaxH3SelfMaskRouter`). |
 | [`check_lse_surgery.py`](check_lse_surgery.py) | Run every `test_*` function of `bench/test_lse_surgery.py` as a check, one case each. |
@@ -82,7 +82,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [`control_vector_rows.py`](control_vector_rows.py) | Cache the text rows H3 sees for a set of real prompts, once, for CPU-side study. |
 | [`control_vectors.py`](control_vectors.py) | Build, inspect, meter, and grade MiniMax H3 control vectors. |
 | [`edit_guidance_arms.py`](edit_guidance_arms.py) | Build, and with --queue render, the arms that test steering by an edited prompt and/or control vectors. |
-| [`encoder_lens.py`](encoder_lens.py) | Plan the encoder-lens depth sweep: which thoughts, layers and norm arms, and which rows each keeps. |
+| [`encoder_lens.py`](encoder_lens.py) | Plan, measure and draw the encoder-lens depth sweep: thoughts, layers and norm arms on H3's image model. |
 | [`index_steering_renders.py`](index_steering_renders.py) | Index ComfyUI steering & edit-guidance renders from embedded PNG workflow graphs into a queryable SQLite database and DuckDB-ready JSONL file. |
 | [`measure_edit_guider_mask_ab.py`](measure_edit_guider_mask_ab.py) | Phase A deciding A/B benchmark: MiniMaxH3EditGuider optional spatial/temporal mask. |
 | [`probe_dinov3_copy_freeze.py`](probe_dinov3_copy_freeze.py) | M1 (`docs/next_steps.md`): CPU-safe DINOv3 `<Picture 1>` copy & temporal pose-freeze triage probe. |

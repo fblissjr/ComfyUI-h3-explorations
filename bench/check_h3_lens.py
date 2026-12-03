@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the encoder lens (`h3_lens.py`) and the sweep planner (`bench/encoder_lens.py`) on the CPU.
+"""Check the encoder lens (`h3_lens.py`) and the CPU half of its sweep tool (`bench/encoder_lens.py`).
 
 Claims, i.e. what breaks if a case is deleted:
 
@@ -19,12 +19,25 @@ Claims, i.e. what breaks if a case is deleted:
   (layer, arm) cells, and the trained layer is planned once per row.
 - census: on a toy causal encoder with the real tokenizer and the real depth, encoding the planned
   rows and measuring them reports no problem; an encoder that is not causal, a capture that read one
-  layer twice, and a trained layer that is not the encoder's output are each reported. The census has
-  not run on the card through this check: loading the real encoder is the part left out.
+  layer twice, and a trained layer that is not the encoder's output are each reported; at the trained
+  layer every row's cosine to itself is one. Loading the real encoder is the part this leaves out.
+- jobs: stage `a` draws exactly the plan's arms and labels, labels first and the trained layer before
+  any lower one, under unique names at one size; the pre-flight draws three conditions at two sizes.
+- job conditioning: on the toy encoder a lens job is handed the kept rows of the layer it names, the
+  trained layer's job is the ordinary conditioning sliced, `body` restores the trained body size, and
+  a label job is handed the label's own conditioning.
+- graph guard: the shipped image graph is the one `render` wires; a graph with a node added, repeated
+  or removed is refused. Deleting this lets a LoRA or a sampling node join the shipped graph while
+  the lens goes on drawing without it.
+- time estimate: the median leaves out a run's first picture and pictures of another size.
+
+Loading the DiT, sampling, decoding and saving are not reached by any case here.
 """
 
 from __future__ import annotations
 
+import copy
+import json
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -265,6 +278,10 @@ def census_on_a_toy_encoder() -> str:
     for fmt, by_layer in report["row0_across_rows"].items():
         assert all(v["max_abs_diff"] == 0.0 for v in by_layer.values()), f"{fmt}: row 0 moved on a causal encoder"
     assert all(set(r["layers"]) == {str(layer) for layer in report["layers"]} for r in report["rows"])
+    for r in report["rows"]:
+        top, low = r["layers"][str(depth)], r["layers"][str(report["layers"][0])]
+        assert abs(top["row0_cos_to_trained"] - 1.0) < 1e-9 and abs(top["body_median_cos_to_trained"] - 1.0) < 1e-9
+        assert low["body_median_cos_to_trained"] < 1.0 - 1e-6, "a lower layer's body points the same way as the trained one"
 
     blind = encoder_lens.measure(*encoder_lens.encode_rows(_ToyClip(depth, causal=False)))
     assert any("not causal" in p for p in blind["problems"]), "an encoder whose row 0 sees the prompt passed"
@@ -281,6 +298,98 @@ def census_on_a_toy_encoder() -> str:
     return f"{len(rows)} rows through {depth} toy layers"
 
 
+def jobs_follow_the_plan() -> str:
+    plan = encoder_lens.build_plan(booted=True)
+    small, large = encoder_lens.stage_megapixels()
+    assert small < large
+    for mp in (small, large):
+        width, height = encoder_lens.canvas(mp)
+        assert width == height and width % 32 == 0, (mp, width, height)
+
+    jobs = encoder_lens.build_jobs(plan, "a")
+    counts = plan["counts"]
+    assert len(jobs) == counts["lens_renders"] + counts["label_renders"]
+    assert len({j["name"] for j in jobs}) == len(jobs)
+    assert {j["megapixels"] for j in jobs} == {small}
+    n_labels = counts["label_renders"]
+    assert all(j["kind"] == "label" for j in jobs[:n_labels]) and all(j["kind"] == "lens" for j in jobs[n_labels:])
+    layers = [j["layer"] for j in jobs[n_labels:]]
+    assert layers == sorted(layers, reverse=True) and layers[0] == plan["depth"], "lower layers are drawn before the trained one"
+    lens = {(j["key"], j["format"], j["layer"], j["norm"]) for j in jobs[n_labels:]}
+    assert lens == {(a["key"], a["format"], a["layer"], a["norm"]) for a in plan["arms"]}
+    assert {j["megapixels"] for j in encoder_lens.build_jobs(plan, "a", 9.0)} == {9.0}
+
+    pre = encoder_lens.build_jobs(plan, "preflight")
+    assert [j["megapixels"] for j in pre] == [small] * 3 + [large] * 3
+    assert [j["kind"] for j in pre[:3]] == ["lens", "lens", "label"]
+    assert {j["layer"] for j in pre if j["kind"] == "lens"} == {plan["depth"]}
+    assert pre[0]["key"] == encoder_lens.NEUTRAL and pre[1]["key"] == encoder_lens.PREFLIGHT_THOUGHT
+    refused(lambda: encoder_lens.build_jobs(plan, "preflight", 4.0), "both sizes")
+    refused(lambda: encoder_lens.build_jobs(plan, "b"), "stage must be")
+    return f"stage a {len(jobs)} pictures, pre-flight {len(pre)}"
+
+
+def job_conditioning_on_a_toy_encoder() -> None:
+    from comfy.text_encoders.llama import Qwen3VL_32BConfig
+
+    depth = int(Qwen3VL_32BConfig().num_hidden_layers)
+    rows, trained, states = encoder_lens.encode_rows(_ToyClip(depth))
+    who = ("hendrix", "plain")
+    row = next(r for r in rows if (r["key"], r["format"]) == who)
+    kept = h3_lens.kept_rows(tuple(row["tail_span"]))
+    low = encoder_lens.LAYERS_BELOW_TRAINED[0]
+    label = [[torch.full((1, 3, 8), 7.0), {}]]
+
+    def job(layer: int, norm: str) -> dict:
+        return {"kind": "lens", "key": who[0], "format": who[1], "layer": layer, "norm": norm}
+
+    def drawn(layer: int, norm: str) -> torch.Tensor:
+        return encoder_lens.job_conditioning(job(layer, norm), rows, trained, states, {})[0][0]
+
+    assert torch.equal(drawn(depth, "raw"), trained[who][0][0][:, kept]), "the trained layer's job is not the ordinary conditioning"
+    assert torch.equal(drawn(low, "raw"), states[who][low][:, kept]), "a lens job did not get the layer it names"
+    assert not torch.equal(drawn(low, "raw"), drawn(depth, "raw"))
+    theirs = encoder_lens.job_conditioning({**job(low, "raw"), "key": "lighthouse"}, rows, trained, states, {})[0][0]
+    assert torch.equal(theirs, states[("lighthouse", "plain")][low][:, h3_lens.kept_rows(tuple(
+        next(r for r in rows if (r["key"], r["format"]) == ("lighthouse", "plain"))["tail_span"]))])
+    assert not torch.equal(theirs[:, 1], drawn(low, "raw")[:, 1]), "two thoughts were handed the same rows"
+    scale = h3_lens.norm_scale(states[who][low], trained[who][0][0])
+    assert abs(scale - 1.0) > 1e-3, "the toy layers do not differ in size, so the norm arms are not exercised"
+    body, keep = drawn(low, "body"), drawn(low, "body_keep_first")
+    assert torch.allclose(body, drawn(low, "raw") * scale, rtol=1e-5)
+    assert torch.equal(keep[:, 0], drawn(low, "raw")[:, 0]) and torch.equal(keep[:, 1:], body[:, 1:])
+    got = encoder_lens.job_conditioning({"kind": "label", "label": "a thing"}, rows, trained, states, {"a thing": label})
+    assert got is label
+
+
+def graph_guard() -> None:
+    graph = encoder_lens.require_known_graph()
+    assert set(encoder_lens.shipped_literals("ManualSigmas")) == {"sigmas"}
+    assert "model" not in encoder_lens.shipped_literals("ModelAttentionBackend"), "a link was passed on as a widget value"
+    grown = copy.deepcopy(graph)
+    grown["900"] = {"class_type": "LoraLoaderModelOnly", "inputs": {}}
+    refused(lambda: encoder_lens.require_known_graph(grown), "LoraLoaderModelOnly")
+    twice = copy.deepcopy(graph)
+    twice["901"] = copy.deepcopy(next(n for n in graph.values() if n["class_type"] == "ManualSigmas"))
+    refused(lambda: encoder_lens.require_known_graph(twice), "ManualSigmas")
+    cut = {k: v for k, v in graph.items() if v["class_type"] != "ModelAttentionBackend"}
+    refused(lambda: encoder_lens.require_known_graph(cut), "missing", "ModelAttentionBackend")
+    assert json.loads(encoder_lens.IMAGE_GRAPH.read_text()) == graph
+
+
+def time_estimate() -> None:
+    record = {"renders": {
+        "a": {"megapixels": 4.0, "wall_s": 90.0, "first_of_run": True},
+        "b": {"megapixels": 4.0, "wall_s": 10.0},
+        "c": {"megapixels": 4.0, "wall_s": 14.0},
+        "d": {"megapixels": 16.0, "wall_s": 70.0},
+    }}
+    assert encoder_lens.seconds_per_picture(record, 4.0) == 12.0
+    assert encoder_lens.seconds_per_picture(record, 16.0) == 70.0
+    assert encoder_lens.seconds_per_picture(record, 9.0) is None
+    assert encoder_lens.seconds_per_picture({}, 4.0) is None
+
+
 if __name__ == "__main__":
     case("layer names convert and refuse out of range", layer_names)
     case("tail span: clean suffix found, merged boundary refused", tail_span_synthetic)
@@ -291,4 +400,8 @@ if __name__ == "__main__":
     case("grid on H3's tokenizer: clean tails, shared first token, neutral beside every cell", grid_on_the_real_tokenizer)
     case("grid refuses a different first token, a missing neutral, a merged tail", grid_refuses_a_broken_one)
     case("census on a toy causal encoder: clean when right, each break reported", census_on_a_toy_encoder)
+    case("jobs: stage a is the plan, labels first, trained layer first; pre-flight is two sizes", jobs_follow_the_plan)
+    case("job conditioning on a toy encoder: the named layer, the norm arm, the label", job_conditioning_on_a_toy_encoder)
+    case("graph guard: the shipped graph passes; a node added, repeated or removed is refused", graph_guard)
+    case("time estimate leaves out the first picture and other sizes", time_estimate)
     sys.exit(finish())
