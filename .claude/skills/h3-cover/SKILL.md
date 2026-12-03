@@ -1,7 +1,7 @@
 ---
 name: h3-cover
 description: Route any music cover, voice/style audio reinterpretation, 1-pass dual-channel unfreeze, or 2-pass AV cover work in this repo -- "make a cover", "have <person> sing <song>", "why does this cover sound like karaoke or off-key", "how should AudioRefRouter be configured", "slice <Audio 1> or <Audio 2>", "preflight cover inputs" -- to the files that own each answer and the checks that verify them. Points at them; restates nothing that could drift.
-reviewed: 59edf9fc
+reviewed: cf695bf0
 ---
 
 # Working on an H3 Music Cover
@@ -13,7 +13,8 @@ Name sections, not rules: a rule restated here is a second place to edit.
 ## The one authority
 
 `docs/cross_modal_reinterpretation.md` is the master guide and source of truth
-for Pure-H3 (`Base-28`, `denoise = 1.0`) 2-pass covers (`Pass 1`
+for Pure-H3 (undistilled Base `16`-step `euler` default, `--steps 28` optional,
+`denoise = 1.0`) 2-pass covers (`Pass 1`
 `MiniMaxH3FreezeAudio` -> `Pass 2` `MiniMaxH3AudioRefineMask` +
 `MiniMaxH3AudioRefRouter` -> `MiniMaxH3DecodeAudio`) and §3.5 1-pass
 dual-channel unfreeze covers (`dual_channel_cover.py`), including the 2-regime
@@ -59,8 +60,11 @@ both passes, single-shot framing, and avoiding adjective-bloat pitch collapse.
 See `docs/research/2026-12-01_cover_transformation_trace_and_gap_map.md` for the
 end-to-end RoPE, mask, and `<d>` showdown trace.
 
-**Building graphs and running preflight.** `bench/h3_cover.py` is the canonical
-2-pass (`--mode 2pass`: `build_pass1_graph`, `build_pass2_graph`), 1-pass joint
+**Building graphs and running preflight.** `bench/prep_audio.py` prepares
+cached `32 kHz` float32 stems and emits typed `manifest.json` packs
+(`cover-pack`). `bench/h3_cover.py` consumes `--cover-pack <manifest.json>` (or
+explicit `--source-audio` / `--pass2-source-audio`) as the canonical 2-pass
+(`--mode 2pass`: `build_pass1_graph`, `build_pass2_graph`), 1-pass joint
 (`--mode 1pass`), and 1-pass dual-channel audio unfreeze (`--mode dual_channel`,
 [`dual_channel_cover.py`](../../../dual_channel_cover.py) :: `MiniMaxH3FreezeAudioChannel` ->
 `SplitSigmas` -> `MiniMaxH3UnfreezeAudioChannel`, shipped in

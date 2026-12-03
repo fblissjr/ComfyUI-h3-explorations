@@ -195,14 +195,6 @@ def check_graphs_and_preflight() -> None:
         prompt=p1_txt,
         prefix="Video/test_cov",
     )
-    g1_pika = cov.build_pass1_graph(
-        ref_images=["a.jpg", "b.jpg"],
-        source_audio="src.mp3",
-        source_start_s=24.750,
-        prompt=p1_txt,
-        prefix="Video/test_cov_pika",
-        use_pika=True,
-    )
     g1_294 = cov.build_pass1_graph(
         ref_images=["a.jpg", "b.jpg"],
         source_audio="src.mp3",
@@ -214,12 +206,11 @@ def check_graphs_and_preflight() -> None:
     assert g1["82_frz"]["class_type"] == "MiniMaxH3FreezeAudio"
     assert g1["82_frz"]["inputs"]["audio_mask"] == 0.0
     assert "18" not in g1
+    assert g1["86_samp"]["inputs"]["sampler_name"] == "euler"
     assert g1["87_sig"]["class_type"] == "BasicScheduler"
+    assert g1["87_sig"]["inputs"]["steps"] == cov.DEFAULT_STEPS == 16
     assert g1["50_p1"]["inputs"]["size_policy"] == "max"
     assert g1["121"]["inputs"]["verbose"] is True
-    assert g1_pika["18"]["class_type"] == "MiniMaxH3LoRABranch"
-    assert g1_pika["50_p1"]["inputs"]["size_policy"] == "tiered"
-    assert "size_policy.dit_short_edge" not in g1_pika["50_p1"]["inputs"]
     assert g1_294["132"]["inputs"]["length"] == 294
 
     # Default Pass 2: release-only (all gains == 1.0, end_percent == 0.40)
@@ -352,10 +343,12 @@ def check_graphs_and_preflight() -> None:
         ref_audio="ref.mp3",
         ref_audio_start_s=39.0,
         ref_audio_dur_s=4.75,
-        source_audio="src.mp3",
-        source_start_s=24.75,
+        source_audio="src_0st.wav",
+        source_start_s=0.0,
+        pass2_source_audio="src_m3st.wav",
+        pass2_source_start_s=0.0,
         length=243,
-        steps=28,
+        steps=16,
         include_audio2=True,
         use_router=True,
         split_block=38,
@@ -369,7 +362,9 @@ def check_graphs_and_preflight() -> None:
     )
     assert manifest["audio_ref_router"]["any_logit_bias_active"] is False
     assert manifest["audio_ref_router"]["post_release_routing_active"] is False
-    assert manifest["pass1_freeze_audio"]["backbone"] == "Base-28"
+    assert manifest["pass1_freeze_audio"]["backbone"] == "Base-16"
+    assert manifest["pass1_freeze_audio"]["file"] == "src_0st.wav"
+    assert manifest["native_audio_inputs"][1]["file"] == "src_m3st.wav"
     assert manifest["attention_backend"] == "comfy kitchen attention"
     assert manifest["sol_attention"]["node"] == "MiniMaxH3Sol"
 
@@ -381,7 +376,7 @@ def check_graphs_and_preflight() -> None:
         source_audio="src.mp3",
         source_start_s=24.75,
         length=243,
-        steps=50,
+        steps=28,
         include_audio2=True,
         use_router=False,
         split_block=38,
@@ -392,11 +387,10 @@ def check_graphs_and_preflight() -> None:
         melody_end_percent=0.40,
         end_percent=None,
         melody_clean_level=1.0,
-        use_pika_pass1=True,
         use_sol=False,
         attention_backend="pytorch attention",
     )
-    assert manifest_dense["pass1_freeze_audio"]["backbone"] == "Pika-6"
+    assert manifest_dense["pass1_freeze_audio"]["backbone"] == "Base-28"
     assert manifest_dense["attention_backend"] == "pytorch attention"
     assert manifest_dense["sol_attention"] is None
 
@@ -479,7 +473,6 @@ def check_graphs_and_preflight() -> None:
 
     for name, g in (
         ("pass1_base", g1),
-        ("pass1_pika", g1_pika),
         ("pass1_294", g1_294),
         ("pass1_qr_ag", g1_qr_ag),
         ("pass2_release_only", g2_rel),
@@ -489,6 +482,9 @@ def check_graphs_and_preflight() -> None:
         ("pass2_ceiling", g2_ceil),
         ("1pass", g1p),
     ):
+        assert all(n["class_type"] not in ("MiniMaxH3LoRABranch", "ManualSigmas") for n in g.values()), (
+            f"{name}: cover graph must never emit Pika/distill LoRA or ManualSigmas"
+        )
         carriers = [n for n in g.values() if n["class_type"] == "MiniMaxH3PromptOnReferences"]
         assert len(carriers) == 1, f"{name}: expected 1 prompt carrier"
         results = pg.grade(carriers[0], g, name)
@@ -503,6 +499,20 @@ def check_graphs_and_preflight() -> None:
         length=243,
     )
     assert "<Audio 1>" in p_dc and "<Audio 2>" not in p_dc and "<d>[English]" in p_dc
+    assert cov.default_unfreeze_step(16) == 10
+    assert cov.default_unfreeze_step(28) == 17
+    g_dc_16 = cov.build_dual_channel_cover_graph(
+        ref_images=["a.jpg", "b.jpg"],
+        ref_audio="ref.mp3",
+        ref_audio_start_s=44.50,
+        ref_audio_dur_s=10.25,
+        source_audio="src.mp3",
+        source_start_s=22.750,
+        prompt=p_dc,
+        prefix="Video/test_cov_dc16",
+    )
+    assert g_dc_16["87_sig"]["inputs"]["steps"] == 16
+    assert g_dc_16["84_spl"]["inputs"]["step"] == 10
     g_dc = cov.build_dual_channel_cover_graph(
         ref_images=["a.jpg", "b.jpg"],
         ref_audio="ref.mp3",
@@ -512,6 +522,7 @@ def check_graphs_and_preflight() -> None:
         source_start_s=22.750,
         prompt=p_dc,
         prefix="Video/test_cov_dc",
+        steps=28,
         unfreeze_step=17,
     )
     assert g_dc["82_frz"]["class_type"] == "MiniMaxH3FreezeAudioChannel"
@@ -545,7 +556,7 @@ def check_graphs_and_preflight() -> None:
         preserve_lip_sync=True,
         unfreeze_step=17,
         frozen_channel="left",
-        source_gain_db=-10.0,
+        source_gain_db=0.0,
         seed=420242,
     )
     assert m_dc["audio_ref_router"]["wired"] is False
@@ -555,8 +566,123 @@ def check_graphs_and_preflight() -> None:
     assert m_dc["dual_channel_unfreeze"]["unfreeze_noise_seed"] == 421251
 
 
+def check_cover_pack_and_cli_parse() -> None:
+    import contextlib
+    import io
+    import json
+    import tempfile
+
+    # 1. Help formatting must not crash under Python 3.14 argparse %-interpolation (`0.88%%`).
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        try:
+            cov._parse_args(["--help"])
+        except SystemExit as exc:
+            assert exc.code == 0, f"unexpected --help exit code: {exc.code}"
+    help_txt = buf.getvalue()
+    assert "--cover-pack" in help_txt and "--pass2-source-audio" in help_txt
+    assert "--pass1-pika" not in help_txt
+
+    # 2. --pass1-pika must be rejected by CLI parser.
+    try:
+        with contextlib.redirect_stderr(io.StringIO()):
+            cov._parse_args(["--job-subdir", "x", "--ref-images", "a.png", "--pass1-pika"])
+        raise AssertionError("--pass1-pika unexpectedly accepted")
+    except SystemExit as exc:
+        assert exc.code != 0
+
+    # 3. --cover-pack auto-wiring across 2pass, dual_channel, --use-melody-shelf, and explicit CLI overrides.
+    with tempfile.TemporaryDirectory() as td:
+        pack_dir = Path(td) / "bjork_pack_192f"
+        pack_dir.mkdir(parents=True)
+        manifest_path = pack_dir / "manifest.json"
+        manifest_data = {
+            "job": "bjork_pack_192f",
+            "window": {
+                "length_frames": 192,
+                "ref1_short_dur_s": 4.5,
+                "ref1_long_dur_s": 8.0,
+            },
+            "lyrics_d": "<d>[English] And now that I am leaving.</d>",
+            "recommended_source_gain_db": 0.0,
+            "slices": {
+                "ref1_short_mix": {"name": "ref1_4.50s.wav", "duration_s": 4.5},
+                "ref1_long_mix": {"name": "ref1_8.00s.wav", "duration_s": 8.0},
+                "src_vocals_0st": {"name": "src_voc_0st.wav", "duration_s": 8.0},
+                "src_vocals_key_matched": {"name": "src_voc_m3st.wav", "duration_s": 8.0},
+                "src_melody_guide": {"name": "src_voc_m3st.wav", "duration_s": 8.0},
+                "src_vocals_melody_shelf": {"name": "src_voc_m3st_shelf2000hz.wav", "duration_s": 8.0},
+            },
+        }
+        manifest_path.write_text(json.dumps(manifest_data), encoding="utf-8")
+
+        # 2pass inherits ref1_short_mix, Pass-1 unshifted 0st, Pass-2 key-matched guide, 16 steps, 0 dB gain, lyrics
+        a_2p = cov.resolve_cli_cover_args(
+            cov._parse_args([
+                "--job-subdir", "t2p", "--mode", "2pass",
+                "--cover-pack", str(manifest_path),
+                "--ref-images", "bjork.png",
+            ])
+        )
+        assert a_2p.length == 192 and a_2p.steps == 16
+        assert a_2p.ref_audio == "bjork_pack_192f/ref1_4.50s.wav" and a_2p.ref_audio_dur_s == 4.5
+        assert a_2p.source_audio == "bjork_pack_192f/src_voc_0st.wav"
+        assert a_2p.pass2_source_audio == "bjork_pack_192f/src_voc_m3st.wav"
+        assert a_2p.source_gain_db == 0.0
+        assert a_2p.language == "English" and a_2p.lyrics_shot1 == "And now that I am leaving."
+
+        # dual_channel inherits ref1_long_mix, melody guide, 0 dB gain, and proportional unfreeze_step=10 at 16 steps
+        a_dc = cov.resolve_cli_cover_args(
+            cov._parse_args([
+                "--job-subdir", "tdc", "--mode", "dual_channel",
+                "--cover-pack", str(manifest_path),
+                "--ref-images", "bjork.png",
+                "--use-melody-shelf",
+            ])
+        )
+        assert a_dc.ref_audio == "bjork_pack_192f/ref1_8.00s.wav" and a_dc.ref_audio_dur_s == 8.0
+        assert a_dc.source_audio == "bjork_pack_192f/src_voc_m3st_shelf2000hz.wav"
+        assert a_dc.source_gain_db == 0.0 and a_dc.steps == 16 and a_dc.unfreeze_step == 10
+
+        # Explicit CLI overrides win over --cover-pack
+        a_ovr = cov.resolve_cli_cover_args(
+            cov._parse_args([
+                "--job-subdir", "tovr", "--mode", "dual_channel",
+                "--cover-pack", str(manifest_path),
+                "--ref-images", "bjork.png",
+                "--steps", "28",
+                "--source-gain-db", "-4.0",
+                "--ref-audio", "custom_ref.wav",
+            ])
+        )
+        assert a_ovr.steps == 28 and a_ovr.unfreeze_step == 17
+        assert a_ovr.source_gain_db == -4.0 and a_ovr.ref_audio == "custom_ref.wav"
+
+    # 4. Bare CLI without --cover-pack refuses missing audio flags and defaults source_gain_db to -10.0 when provided
+    _assert_raises(
+        cov.resolve_cli_cover_args,
+        cov._parse_args(["--job-subdir", "bare_bad", "--ref-images", "a.png"]),
+    )
+    a_bare = cov.resolve_cli_cover_args(
+        cov._parse_args([
+            "--job-subdir", "bare_ok", "--mode", "2pass", "--ref-images", "a.png",
+            "--ref-audio", "ref.wav", "--ref-audio-start-s", "0.0",
+            "--source-audio", "p1.wav", "--source-start-s", "0.0",
+            "--pass2-source-audio", "p2.wav", "--pass2-source-start-s", "2.0",
+        ])
+    )
+    assert a_bare.source_audio == "p1.wav" and a_bare.pass2_source_audio == "p2.wav"
+    assert a_bare.source_start_s == 0.0 and a_bare.pass2_source_start_s == 2.0
+    assert a_bare.source_gain_db == -10.0 and a_bare.steps == 16
+
+
 def main() -> int:
-    for fn in (check_timing_and_budget, check_fun_minimal_prompts, check_graphs_and_preflight):
+    for fn in (
+        check_timing_and_budget,
+        check_fun_minimal_prompts,
+        check_graphs_and_preflight,
+        check_cover_pack_and_cli_parse,
+    ):
         case(fn.__name__, fn)
     return finish()
 

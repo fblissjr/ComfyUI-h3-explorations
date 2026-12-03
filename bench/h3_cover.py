@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Minimal, zero-preprocessing 2-Pass Pure-H3 Audio-Video Cover Builder.
+"""Minimal, zero-preprocessing Pure-H3 Audio-Video Cover Builder.
 
 All audio decoding, 32 kHz bandlimited sinc resampling, mono->stereo duplication,
 DC offset removal, `clip_guard`, and DAC hop alignment happen natively inside
@@ -7,30 +7,31 @@ ComfyUI core (`LoadAudio`, `TrimAudioDuration`) and our `sglang`-aligned custom
 nodes (`MiniMaxH3AppendRefAudio`, `MiniMaxH3EncodeReferences`,
 `MiniMaxH3FreezeAudio`, `MiniMaxH3DecodeAudio`) in 32-bit float. No external
 `ffmpeg` resampling, gain normalization, `int16` temp WAVs, or stem separation
-is run inside `h3_cover.py` (callers may still pass externally prepared `32 kHz`
-float32 stems or key-matched discarded guides via `--source-audio`).
+is run inside `h3_cover.py` (callers may pass `--cover-pack <manifest.json>`
+from `bench/prep_audio.py cover-pack` or pass prepared `32 kHz` float32 stems
+directly via `--source-audio` / `--pass2-source-audio`).
 
-Pipeline:
+Pipeline (undistilled Base `euler` `simple`, default 16 steps; never Pika):
   Default (`--mode 2pass`):
-    Pass 1 (`Base-28` strictly — `--pass1-pika` is deprecated diagnostic only):
-    freezes `source_audio` at `source_start_s` (`audio_mask=0.0`) with
-    `<Picture 1..N>` to generate cadence-locked `pass1_video.latent` +
-    `pass1_kinematic.mp4`.
-    Pass 2 (`Base-28`, `denoise=1.0`): freezes `pass1_video.latent`
+    Pass 1 (`Base-16` default, `euler`/`simple`): freezes `source_audio` at
+    `source_start_s` (`audio_mask=0.0`) with `<Picture 1..N>` to generate
+    cadence-locked `pass1_video.latent` + `pass1_kinematic.mp4`.
+    Pass 2 (`Base-16` default, `denoise=1.0`): freezes `pass1_video.latent`
     (`video_mask=0.0`), reopens `audio_mask=1.0`, trims `<Audio 1>` and optional
-    `<Audio 2>` natively with `TrimAudioDuration`, routes via
-    `MiniMaxH3AudioRefRouter` (default Regime A release-only all-`1.0` gains,
-    `end_percent=melody_end_percent=0.40`; or Regime B `split_block=38`
-    late-block firewall for cross-key pop mixes; keep `MiniMaxH3QueryRouter` off
-    on Pass-2 music covers), decodes lossless `.flac`, and stream-copies
-    (`-c:v copy`) Pass-1 video with Pass-2 audio into `cover_muxed.mp4`.
+    `<Audio 2>` (`--pass2-source-audio`, defaulting to `--source-audio`) natively
+    with `TrimAudioDuration`, routes via `MiniMaxH3AudioRefRouter` (default
+    Regime A release-only all-`1.0` gains, `end_percent=melody_end_percent=0.40`;
+    or Regime B `split_block=38` late-block firewall for cross-key pop mixes;
+    keep `MiniMaxH3QueryRouter` off on Pass-2 music covers), decodes lossless
+    `.flac`, and stream-copies (`-c:v copy`) Pass-1 video with Pass-2 audio into
+    `cover_muxed.mp4`.
 
   Alternative (`--mode 1pass`):
-    Single Pure Base-28 Joint AV pass (`video_mask=1.0`, `audio_mask=1.0`, zero
+    Single Pure Base Joint AV pass (`video_mask=1.0`, `audio_mask=1.0`, zero
     frozen Pass-1 video), writing `cover_audio_*.flac` and `cover_1pass_*.mp4`.
 
   Alternative (`--mode dual_channel`):
-    1-pass dual-channel audio unfreeze on Pure Base-28: freezes the mono-mixed
+    1-pass dual-channel audio unfreeze on Pure Base: freezes the mono-mixed
     source guide in one audio channel (`MiniMaxH3FreezeAudioChannel`) through
     `SplitSigmas(step=unfreeze_step)`, splices Stage-1 open-channel `x0` +
     selective noise (`MiniMaxH3UnfreezeAudioChannel`) onto that channel, and
@@ -42,6 +43,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -70,7 +72,18 @@ DEFAULT_HEIGHT = 768
 DEFAULT_LENGTH = 243  # 10.125 s on 39 + 51m grid
 DEFAULT_REF_DUR = 4.750  # 19 * 0.250 s exact on 24 fps, 40 Hz, 32k, 44.1k, 48k
 DEFAULT_SEED = 420242
+DEFAULT_STEPS = int(h3_config.SAMPLING["steps"])  # 16-step Base euler/simple
+DEFAULT_BARE_SOURCE_GAIN_DB = -10.0  # matches dual_channel_cover.py node default for raw masters
 DEFAULT_SERVER = "http://127.0.0.1:8188"
+
+
+def default_unfreeze_step(steps: int = DEFAULT_STEPS) -> int:
+    """Default Stage-1 -> Stage-2 unfreeze step (~sigma_a 0.64..0.66 across Base step counts)."""
+    s = int(steps)
+    if s < 2:
+        raise ValueError(f"steps must be >= 2, got {steps!r}")
+    # 10/16 -> q=0.375, sigma_a=0.643; 17/28 -> q=0.393, sigma_a=0.660
+    return max(1, min(s - 1, int(round(s * 17.0 / 28.0))))
 
 
 def _pictures_phrase(n: int) -> str:
@@ -366,11 +379,10 @@ def _base_backbone_and_refs(
     width: int,
     height: int,
     length: int,
-    use_pika: bool,
     use_sol: bool = True,
     attention_backend: str = "comfy kitchen attention",
 ) -> tuple[dict[str, Any], str]:
-    """Assemble `unet_ref2va` backbone, optional `MiniMaxH3Sol`, and typed `<Picture>` / `<Audio>` chain."""
+    """Assemble undistilled `unet_ref2va` backbone, optional `MiniMaxH3Sol`, and typed `<Picture>` / `<Audio>` chain."""
     if not ref_images:
         raise ValueError("at least one reference image is required")
     if attention_backend not in ("comfy kitchen attention", "pytorch attention"):
@@ -381,22 +393,7 @@ def _base_backbone_and_refs(
         "3": {"class_type": "VAELoader", "inputs": {"vae_name": h3_config.MODELS["video_vae"]}},
         "4": {"class_type": "VAELoader", "inputs": {"vae_name": h3_config.MODELS["audio_vae"]}},
     }
-    shift_in: list[Any] = ["1", 0]
-    if use_pika:
-        g["18"] = {
-            "class_type": "MiniMaxH3LoRABranch",
-            "inputs": {
-                "model": ["1", 0],
-                "lora_name": h3_config.PIKA_REF2VA_SVD995_LORA,
-                "strength": float(h3_config.PIKA_STRENGTH),
-                "modules": "all",
-                "blocks": "all",
-                "start_percent": 0.0,
-                "end_percent": 1.0,
-            },
-        }
-        shift_in = ["18", 0]
-    g["119"] = {"class_type": "MiniMaxH3SigmaShift", "inputs": {"model": shift_in, "shift_video": 12.0, "shift_audio": 3.0}}
+    g["119"] = {"class_type": "MiniMaxH3SigmaShift", "inputs": {"model": ["1", 0], "shift_video": 12.0, "shift_audio": 3.0}}
     g["158"] = {"class_type": "ModelAttentionBackend", "inputs": {"model": ["119", 0], "attention": attention_backend}}
     base_model_node = "158"
     if use_sol:
@@ -426,22 +423,14 @@ def _base_backbone_and_refs(
     for i, img_rel in enumerate(ref_images, start=1):
         ld_id, ap_id = f"15_p{i}", f"50_p{i}"
         g[ld_id] = {"class_type": "LoadImage", "inputs": {"image": img_rel}}
-        if use_pika:
-            ap_in: dict[str, Any] = {
-                "image": [ld_id, 0],
-                "size_policy": h3_config.PIKA_REF_SIZE_POLICY,
-                "qwen_view": "separate",
-                "qwen_view.qwen_short_edge": 512,
-            }
-        else:
-            ap_in = {
-                "image": [ld_id, 0],
-                "size_policy": "max",
-                "size_policy.dit_short_edge": 2048,
-                "size_policy.allow_upscale": False,
-                "qwen_view": "separate",
-                "qwen_view.qwen_short_edge": 512,
-            }
+        ap_in: dict[str, Any] = {
+            "image": [ld_id, 0],
+            "size_policy": "max",
+            "size_policy.dit_short_edge": 2048,
+            "size_policy.allow_upscale": False,
+            "qwen_view": "separate",
+            "qwen_view.qwen_short_edge": 512,
+        }
         if last_ref is not None:
             ap_in["references"] = last_ref
         g[ap_id] = {"class_type": "MiniMaxH3AppendRefImage", "inputs": ap_in}
@@ -534,8 +523,7 @@ def build_pass1_graph(
     height: int = DEFAULT_HEIGHT,
     length: int = DEFAULT_LENGTH,
     seed: int = DEFAULT_SEED,
-    use_pika: bool = False,
-    steps: int = 28,
+    steps: int = DEFAULT_STEPS,
     use_sol: bool = True,
     attention_backend: str = "comfy kitchen attention",
     source_volume_db: int = 0,
@@ -543,7 +531,7 @@ def build_pass1_graph(
     pass1_audio_key_gain: float = 1.0,
     pass1_audio_value_gain: float = 1.0,
 ) -> dict[str, Any]:
-    """Pass 1: Freeze raw `source_audio` via `MiniMaxH3FreezeAudio` to generate `pass1_video.latent`."""
+    """Pass 1: Freeze `source_audio` via `MiniMaxH3FreezeAudio` on Pure Base to generate `pass1_video.latent`."""
     validate_cover_timing(
         length=length,
         source_start_s=source_start_s,
@@ -557,7 +545,6 @@ def build_pass1_graph(
         width=width,
         height=height,
         length=length,
-        use_pika=use_pika,
         use_sol=use_sol,
         attention_backend=attention_backend,
     )
@@ -617,12 +604,8 @@ def build_pass1_graph(
         },
     }
     g["85_noise"] = {"class_type": "RandomNoise", "inputs": {"noise_seed": int(seed)}}
-    if use_pika:
-        g["86_samp"] = {"class_type": "KSamplerSelect", "inputs": {"sampler_name": h3_config.PIKA_SAMPLER}}
-        g["87_sig"] = {"class_type": "ManualSigmas", "inputs": {"sigmas": h3_config.PIKA_MANUAL_SIGMAS}}
-    else:
-        g["86_samp"] = {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "euler"}}
-        g["87_sig"] = {"class_type": "BasicScheduler", "inputs": {"model": [model_node, 0], "scheduler": "simple", "steps": int(steps), "denoise": 1.0}}
+    g["86_samp"] = {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "euler"}}
+    g["87_sig"] = {"class_type": "BasicScheduler", "inputs": {"model": [model_node, 0], "scheduler": "simple", "steps": int(steps), "denoise": 1.0}}
     g["88_guid"] = {"class_type": "BasicGuider", "inputs": {"model": [model_node, 0], "conditioning": ["26_w1", 0]}}
     g["89_run"] = {
         "class_type": "SamplerCustomAdvanced",
@@ -671,7 +654,7 @@ def build_pass2_graph(
     width: int = DEFAULT_WIDTH,
     height: int = DEFAULT_HEIGHT,
     length: int = DEFAULT_LENGTH,
-    steps: int = 28,
+    steps: int = DEFAULT_STEPS,
     seed: int = DEFAULT_SEED,
     include_audio2: bool = True,
     use_router: bool = True,
@@ -689,7 +672,7 @@ def build_pass2_graph(
     ref2_volume_db: int = 0,
     preserve_lip_sync: bool = False,
 ) -> dict[str, Any]:
-    """Pass 2: Pure Base-28 native cover audio refinement over frozen Pass-1 video."""
+    """Pass 2: Pure Base native cover audio refinement over frozen Pass-1 video."""
     target_dur = validate_cover_timing(
         length=length,
         source_start_s=source_start_s,
@@ -718,7 +701,6 @@ def build_pass2_graph(
         width=width,
         height=height,
         length=length,
-        use_pika=False,
         use_sol=use_sol,
         attention_backend=attention_backend,
     )
@@ -788,7 +770,7 @@ def build_1pass_graph(
     width: int = DEFAULT_WIDTH,
     height: int = DEFAULT_HEIGHT,
     length: int = DEFAULT_LENGTH,
-    steps: int = 28,
+    steps: int = DEFAULT_STEPS,
     seed: int = DEFAULT_SEED,
     include_audio2: bool = True,
     use_router: bool = True,
@@ -827,7 +809,6 @@ def build_1pass_graph(
         width=width,
         height=height,
         length=length,
-        use_pika=False,
         use_sol=use_sol,
         attention_backend=attention_backend,
     )
@@ -897,12 +878,12 @@ def build_dual_channel_cover_graph(
     width: int = DEFAULT_WIDTH,
     height: int = DEFAULT_HEIGHT,
     length: int = DEFAULT_LENGTH,
-    steps: int = 28,
-    unfreeze_step: int = 20,
+    steps: int = DEFAULT_STEPS,
+    unfreeze_step: int | None = None,
     seed: int = DEFAULT_SEED,
     unfreeze_seed: int | None = None,
     frozen_channel: str = "left",
-    source_gain_db: float = -10.0,
+    source_gain_db: float = DEFAULT_BARE_SOURCE_GAIN_DB,
     mono_mix: bool = True,
     use_sol: bool = True,
     attention_backend: str = "comfy kitchen attention",
@@ -920,8 +901,9 @@ def build_dual_channel_cover_graph(
         raise ValueError(
             f"ref_audio_dur_s={ref_audio_dur_s:.3f} s exceeds Ref2VA's {MAX_REF2VA_AUDIO_SECONDS:.1f} s audio budget"
         )
-    if not (1 <= int(unfreeze_step) < int(steps)):
-        raise ValueError(f"unfreeze_step={unfreeze_step} must satisfy 1 <= unfreeze_step < steps ({steps})")
+    eff_unfreeze_step = default_unfreeze_step(steps) if unfreeze_step is None else int(unfreeze_step)
+    if not (1 <= eff_unfreeze_step < int(steps)):
+        raise ValueError(f"unfreeze_step={eff_unfreeze_step} must satisfy 1 <= unfreeze_step < steps ({steps})")
     eff_unfreeze_seed = int(seed + 1009) if unfreeze_seed is None else int(unfreeze_seed)
 
     g, base_model_node = _base_backbone_and_refs(
@@ -930,7 +912,6 @@ def build_dual_channel_cover_graph(
         width=width,
         height=height,
         length=length,
-        use_pika=False,
         use_sol=use_sol,
         attention_backend=attention_backend,
     )
@@ -953,7 +934,7 @@ def build_dual_channel_cover_graph(
     g["85_noise"] = {"class_type": "RandomNoise", "inputs": {"noise_seed": int(seed)}}
     g["86_samp"] = {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "euler"}}
     g["87_sig"] = {"class_type": "BasicScheduler", "inputs": {"model": [base_model_node, 0], "scheduler": "simple", "steps": int(steps), "denoise": 1.0}}
-    g["84_spl"] = {"class_type": "SplitSigmas", "inputs": {"sigmas": ["87_sig", 0], "step": int(unfreeze_step)}}
+    g["84_spl"] = {"class_type": "SplitSigmas", "inputs": {"sigmas": ["87_sig", 0], "step": eff_unfreeze_step}}
     g["88_guid"] = {"class_type": "BasicGuider", "inputs": {"model": [base_model_node, 0], "conditioning": ["26_w1", 0]}}
     g["89_run"] = {
         "class_type": "SamplerCustomAdvanced",
@@ -1018,7 +999,7 @@ def build_audio_chain_manifest(
     source_audio: str,
     source_start_s: float,
     length: int,
-    steps: int,
+    steps: int = DEFAULT_STEPS,
     include_audio2: bool,
     use_router: bool,
     split_block: int,
@@ -1029,7 +1010,6 @@ def build_audio_chain_manifest(
     melody_end_percent: float,
     end_percent: float | None,
     melody_clean_level: float,
-    use_pika_pass1: bool = False,
     use_sol: bool = True,
     attention_backend: str = "comfy kitchen attention",
     no_lyrics: bool = False,
@@ -1037,14 +1017,20 @@ def build_audio_chain_manifest(
     pass1_audio_key_gain: float = 1.0,
     pass1_audio_value_gain: float = 1.0,
     preserve_lip_sync: bool = False,
-    unfreeze_step: int = 20,
+    unfreeze_step: int | None = None,
     frozen_channel: str = "left",
-    source_gain_db: float = -10.0,
-    seed: int = 420242,
+    source_gain_db: float = DEFAULT_BARE_SOURCE_GAIN_DB,
+    seed: int = DEFAULT_SEED,
+    pass2_source_audio: str | None = None,
+    pass2_source_start_s: float | None = None,
+    cover_pack: str | None = None,
 ) -> dict[str, Any]:
     """Explicit upfront manifest of every component touching audio and why."""
     target_dur = int(length) / VIDEO_FPS
     is_dual = mode == "dual_channel"
+    eff_unfreeze_step = default_unfreeze_step(steps) if unfreeze_step is None else int(unfreeze_step)
+    eff_p2_src = pass2_source_audio if pass2_source_audio else source_audio
+    eff_p2_start = float(source_start_s if pass2_source_start_s is None else pass2_source_start_s)
     eff_audio2 = bool(include_audio2 and not is_dual)
     eff_router = bool(use_router and eff_audio2)
     eff_pls = bool(preserve_lip_sync and not is_dual)
@@ -1062,7 +1048,7 @@ def build_audio_chain_manifest(
     ]
     if is_dual:
         inputs.append({
-            "role": f"Stage-1 frozen {frozen_channel} channel guide (discarded at step {unfreeze_step})",
+            "role": f"Stage-1 frozen {frozen_channel} channel guide (discarded at step {eff_unfreeze_step})",
             "file": source_audio,
             "loader": "LoadAudio (float32 native sr)",
             "trim": (
@@ -1075,9 +1061,9 @@ def build_audio_chain_manifest(
     elif eff_audio2:
         inputs.append({
             "role": "<Audio 2> melody & timing ref",
-            "file": source_audio,
+            "file": eff_p2_src,
             "loader": "LoadAudio (float32 native sr)",
-            "trim": f"TrimAudioDuration(start={source_start_s}, dur={round(target_dur + 0.05, 4)})",
+            "trim": f"TrimAudioDuration(start={eff_p2_start}, dur={round(target_dur + 0.05, 4)})",
             "encode": f"MiniMaxH3EncodeReferences: single sinc resample -> 32kHz, post-resample cap {target_dur:.3f}s ({length}f), hop=800 pad",
         })
     if mode == "2pass":
@@ -1090,20 +1076,22 @@ def build_audio_chain_manifest(
     elif is_dual:
         latent_mask = {
             "node": "MiniMaxH3FreezeAudioChannel -> MiniMaxH3UnfreezeAudioChannel",
-            "stage1": f"steps 0..{unfreeze_step - 1}: video_mask=1.0, {frozen_channel}=0.0, open_channel=1.0",
-            "stage2": f"steps {unfreeze_step}..{steps - 1}: noise_mask=None (full stereo open)",
+            "stage1": f"steps 0..{eff_unfreeze_step - 1}: video_mask=1.0, {frozen_channel}=0.0, open_channel=1.0",
+            "stage2": f"steps {eff_unfreeze_step}..{steps - 1}: noise_mask=None (full stereo open)",
         }
     else:
-        latent_mask = "none (joint 1-pass Base-28: video_mask=1.0, audio_mask=1.0)"
+        latent_mask = f"none (joint 1-pass Base-{steps}: video_mask=1.0, audio_mask=1.0)"
     return {
         "mode": mode,
+        "cover_pack": cover_pack,
         "no_lyrics": bool(no_lyrics),
         "external_preprocessing": "none inside h3_cover.py (loads --ref-audio and --source-audio directly via LoadAudio float32)",
         "native_audio_inputs": inputs,
         "pass1_freeze_audio": (
             {
                 "node": "MiniMaxH3FreezeAudio",
-                "backbone": "Pika-6" if use_pika_pass1 else f"Base-{steps}",
+                "backbone": f"Base-{steps}",
+                "file": source_audio,
                 "start_seconds": source_start_s,
                 "audio_mask": 0.0,
                 "level": "clip_guard",
@@ -1122,7 +1110,7 @@ def build_audio_chain_manifest(
                 "frozen_channel": frozen_channel,
                 "start_seconds": source_start_s,
                 "gain_db": float(source_gain_db),
-                "unfreeze_step": int(unfreeze_step),
+                "unfreeze_step": eff_unfreeze_step,
                 "steps": int(steps),
                 "unfreeze_noise_seed": int(seed) + 1009,
             }
@@ -1167,6 +1155,230 @@ def build_audio_chain_manifest(
             else "VHS_VideoCombine 24fps H.264 crf=19 + AAC + SaveAudio FLAC"
         ),
     }
+
+
+_LYRICS_D_RE = re.compile(r"^\s*<d>\s*(?:\[([^\]]+)\]\s*)?(.*?)\s*</d>\s*$", re.S)
+
+
+def _strip_lyrics_d(lyrics_d: str) -> tuple[str | None, str]:
+    """Unwrap `<d>[Language] text</d>` into `(language_or_none, plain_text)`."""
+    raw = str(lyrics_d or "").strip()
+    if not raw:
+        return None, ""
+    m = _LYRICS_D_RE.match(raw)
+    if m:
+        lang = (m.group(1) or "").strip() or None
+        return lang, (m.group(2) or "").strip()
+    return None, raw
+
+
+def _slice_comfy_rel(
+    item: dict[str, Any],
+    *,
+    manifest_dir: Path,
+    job_slug: str,
+    input_root: Path | None,
+) -> str:
+    """Resolve a `prep_audio.py cover-pack` slice entry to a ComfyUI `$H3_INPUT_DIR`-relative POSIX path."""
+    comfy_rel = item.get("comfy_rel")
+    if isinstance(comfy_rel, str) and comfy_rel.strip():
+        return comfy_rel.strip()
+    name = str(item.get("name") or "").strip()
+    raw_file = str(item.get("file") or "").strip()
+    cand_path: Path | None = None
+    if raw_file:
+        expanded = Path(os.path.expandvars(raw_file)).expanduser()
+        if expanded.is_absolute():
+            cand_path = expanded
+    if cand_path is None and name:
+        cand_path = manifest_dir / name
+    if cand_path is not None and input_root is not None:
+        try:
+            return cand_path.resolve().relative_to(input_root.resolve()).as_posix()
+        except Exception:
+            pass
+    if job_slug and name:
+        return f"{job_slug}/{name}"
+    if name:
+        return name
+    raise ValueError(f"cover-pack slice entry missing file/name: {item!r}")
+
+
+def load_cover_pack(
+    manifest_path: str | Path,
+    *,
+    mode: str,
+    prefer_melody_shelf: bool = False,
+    input_root: Path | None = None,
+) -> dict[str, Any]:
+    """Read a `bench/prep_audio.py cover-pack` `manifest.json` into resolved `h3_cover.py` defaults."""
+    mp = Path(os.path.expandvars(str(manifest_path))).expanduser()
+    if mp.is_dir():
+        mp = mp / "manifest.json"
+    if not mp.is_file():
+        raise FileNotFoundError(f"cover-pack manifest not found: {mp}")
+    data = json.loads(mp.read_text(encoding="utf-8"))
+    slices = data.get("slices") or {}
+    window = data.get("window") or {}
+    job_slug = str(data.get("job") or mp.parent.name)
+    if input_root is None:
+        in_env = os.environ.get("H3_COMFY_INPUT") or os.environ.get("H3_INPUT_DIR")
+        input_root = Path(in_env) if in_env else None
+
+    def _rel(key: str) -> str | None:
+        entry = slices.get(key)
+        if not isinstance(entry, dict):
+            return None
+        return _slice_comfy_rel(entry, manifest_dir=mp.parent, job_slug=job_slug, input_root=input_root)
+
+    if mode == "dual_channel":
+        ref_key = "ref1_long_mix" if isinstance(slices.get("ref1_long_mix"), dict) else "ref1_short_mix"
+    else:
+        ref_key = "ref1_short_mix" if isinstance(slices.get("ref1_short_mix"), dict) else "ref1_long_mix"
+    ref_entry = slices.get(ref_key)
+    if not isinstance(ref_entry, dict):
+        raise ValueError(f"cover-pack manifest missing {ref_key!r} slice: {mp}")
+    ref_audio = _slice_comfy_rel(ref_entry, manifest_dir=mp.parent, job_slug=job_slug, input_root=input_root)
+    ref_dur = float(
+        ref_entry.get("duration_s")
+        or window.get("ref1_long_dur_s" if ref_key == "ref1_long_mix" else "ref1_short_dur_s")
+        or DEFAULT_REF_DUR
+    )
+
+    melody_keys = (
+        ("src_vocals_melody_shelf", "src_melody_guide", "src_vocals_key_matched", "src_vocals_0st", "src_mix_0st")
+        if prefer_melody_shelf
+        else ("src_melody_guide", "src_vocals_key_matched", "src_vocals_0st", "src_mix_0st")
+    )
+    melody_audio = next((_rel(k) for k in melody_keys if _rel(k) is not None), None)
+    if melody_audio is None:
+        raise ValueError(f"cover-pack manifest has no source guide slice: {mp}")
+
+    if mode == "2pass":
+        # Pass-1 lip kinematics prefer unshifted full-bandwidth vocals; Pass-2 <Audio 2> takes melody guide.
+        pass1_audio = _rel("src_vocals_0st") or _rel("src_mix_0st") or melody_audio
+        pass2_audio = melody_audio
+    else:
+        pass1_audio = melody_audio
+        pass2_audio = melody_audio
+
+    length_val = int(window.get("length_frames") or DEFAULT_LENGTH)
+    lang, lyrics_plain = _strip_lyrics_d(str(data.get("lyrics_d") or ""))
+    rec_gain = float(data.get("recommended_source_gain_db", 0.0))
+
+    return {
+        "manifest_path": str(mp),
+        "job": job_slug,
+        "length": length_val,
+        "ref_audio": ref_audio,
+        "ref_audio_start_s": 0.0,
+        "ref_audio_dur_s": ref_dur,
+        "source_audio": pass1_audio,
+        "source_start_s": 0.0,
+        "pass2_source_audio": pass2_audio,
+        "pass2_source_start_s": 0.0,
+        "source_gain_db": rec_gain,
+        "language": lang,
+        "lyrics_shot1": lyrics_plain,
+    }
+
+
+def resolve_cli_cover_args(args: argparse.Namespace) -> argparse.Namespace:
+    """Apply `--cover-pack` defaults (with explicit CLI flags winning) and resolve Base step defaults."""
+    pack: dict[str, Any] | None = None
+    if getattr(args, "cover_pack", None):
+        pack = load_cover_pack(
+            args.cover_pack,
+            mode=args.mode,
+            prefer_melody_shelf=bool(getattr(args, "use_melody_shelf", False)),
+        )
+
+    def _pick(attr: str, pack_key: str, fallback: Any) -> Any:
+        val = getattr(args, attr, None)
+        if val is not None:
+            return val
+        if pack is not None and pack.get(pack_key) is not None:
+            return pack[pack_key]
+        return fallback
+
+    args.length = int(_pick("length", "length", DEFAULT_LENGTH))
+    args.steps = int(args.steps) if getattr(args, "steps", None) is not None else DEFAULT_STEPS
+    args.unfreeze_step = (
+        int(args.unfreeze_step)
+        if getattr(args, "unfreeze_step", None) is not None
+        else default_unfreeze_step(args.steps)
+    )
+    args.ref_audio = _pick("ref_audio", "ref_audio", None)
+    args.ref_audio_start_s = _pick("ref_audio_start_s", "ref_audio_start_s", None)
+    args.ref_audio_dur_s = float(_pick("ref_audio_dur_s", "ref_audio_dur_s", DEFAULT_REF_DUR))
+    args.source_audio = _pick("source_audio", "source_audio", None)
+    args.source_start_s = _pick("source_start_s", "source_start_s", None)
+    args.pass2_source_audio = _pick("pass2_source_audio", "pass2_source_audio", args.source_audio)
+    args.pass2_source_start_s = _pick("pass2_source_start_s", "pass2_source_start_s", args.source_start_s)
+    args.source_gain_db = float(_pick("source_gain_db", "source_gain_db", DEFAULT_BARE_SOURCE_GAIN_DB))
+
+    if not getattr(args, "language", None):
+        args.language = (pack.get("language") if pack else None) or "English"
+    if not (getattr(args, "lyrics_shot1", "") or "").strip() and pack and pack.get("lyrics_shot1"):
+        args.lyrics_shot1 = str(pack["lyrics_shot1"])
+
+    missing = [
+        flag
+        for flag, val in (
+            ("--ref-audio", args.ref_audio),
+            ("--ref-audio-start-s", args.ref_audio_start_s),
+            ("--source-audio", args.source_audio),
+            ("--source-start-s", args.source_start_s),
+        )
+        if val is None
+    ]
+    if missing:
+        raise ValueError(
+            f"Missing required audio flags ({', '.join(missing)}); pass them explicitly or provide --cover-pack <manifest.json>"
+        )
+    args.ref_audio_start_s = float(args.ref_audio_start_s)
+    args.source_start_s = float(args.source_start_s)
+    args.pass2_source_start_s = float(args.pass2_source_start_s)
+    return args
+
+
+def _warn_bare_dual_channel_level(args: argparse.Namespace) -> None:
+    """Warn on bare (non-pack) dual_channel runs if measured RMS + source_gain_db sits outside [-22, -14] dBFS."""
+    if args.mode != "dual_channel" or getattr(args, "cover_pack", None):
+        return
+    bench_dir = Path(__file__).resolve().parent
+    if str(bench_dir) not in sys.path:
+        sys.path.insert(0, str(bench_dir))
+    try:
+        import preflight_audio  # noqa: E402
+
+        resolved = preflight_audio.resolve_media_path(args.source_audio)
+        if resolved is None:
+            return
+        rep = preflight_audio.audit_raw_target(
+            str(resolved),
+            role="freeze_audio",
+            start_s=float(args.source_start_s),
+            duration_s=float(args.length) / VIDEO_FPS,
+            length=int(args.length),
+            volume_db=0.0,
+        )
+        row = (rep.get("rows") or [{}])[0]
+        raw_rms = row.get("rms_dbfs")
+        if raw_rms is None:
+            return
+        eff_rms = float(raw_rms) + float(args.source_gain_db)
+        if eff_rms < -22.0 or eff_rms > -14.0:
+            print(
+                f"WARNING: bare dual_channel source_audio ({Path(args.source_audio).name}) measures "
+                f"{raw_rms:.1f} dBFS + source_gain_db {args.source_gain_db:+.1f} dB = {eff_rms:.1f} dBFS "
+                "(outside [-22, -14] dBFS sweet spot). Use --cover-pack <manifest.json> (sets 0.0 dB "
+                "for prep_audio.py slices) or adjust --source-gain-db.",
+                file=sys.stderr,
+                flush=True,
+            )
+    except Exception:
+        return
 
 
 def _http_json(url: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -1228,38 +1440,41 @@ def _annotated_output(item: dict[str, Any]) -> str:
 
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="Minimal zero-preprocessing H3 cover generator.")
+    p = argparse.ArgumentParser(description="Minimal Pure-H3 Base cover generator (16-step euler default; --cover-pack aware).")
     p.add_argument("--job-subdir", required=True, help="Subdirectory under $H3_OUTPUT_DIR/Video/ for outputs & graphs.")
     p.add_argument("--mode", choices=["2pass", "1pass", "dual_channel"], default="2pass", help="2pass, 1pass, or dual_channel unfreeze.")
-    p.add_argument("--unfreeze-step", type=int, default=20, help="SplitSigmas step where dual_channel unfreezes (pass 17 for earlier Stage-2 likeness headroom).")
-    p.add_argument("--source-gain-db", type=float, default=-10.0, help="Gain (dB) on frozen channel in dual_channel mode.")
+    p.add_argument("--cover-pack", default=None, help="Optional prep_audio.py cover-pack manifest.json (or dir) auto-wiring ref/source/length/0 dB gain/lyrics.")
+    p.add_argument("--use-melody-shelf", action="store_true", help="When --cover-pack contains src_vocals_melody_shelf, select it for Pass-2 <Audio 2> / Stage-1 guide.")
+    p.add_argument("--unfreeze-step", type=int, default=None, help="SplitSigmas step where dual_channel unfreezes (default: scaled ~sigma_a 0.64..0.66, e.g. 10 at 16 steps, 17 at 28 steps).")
+    p.add_argument("--source-gain-db", type=float, default=None, help="Gain (dB) on frozen channel in dual_channel mode (default: 0.0 with --cover-pack; -10.0 on bare raw masters).")
     p.add_argument("--frozen-channel", choices=["left", "right"], default="left", help="Frozen ear in dual_channel mode.")
     p.add_argument("--ref-images", nargs="+", required=True, help="Comfy input-relative reference images (<Picture 1..N>).")
-    p.add_argument("--ref-audio", required=True, help="Comfy input-relative natural-mix <Audio 1> reference audio.")
-    p.add_argument("--ref-audio-start-s", type=float, required=True, help="24 fps frame-aligned start offset in ref_audio.")
-    p.add_argument("--ref-audio-dur-s", type=float, default=DEFAULT_REF_DUR, help="Multiple of 0.250 s; + length/24 <= 15.0 s in 1pass/2pass (or <= 15.0 s solo in dual_channel).")
-    p.add_argument("--source-audio", required=True, help="Comfy input-relative source guide audio (<Audio 2> in 1pass/2pass; discarded Stage-1 frozen channel in dual_channel).")
-    p.add_argument("--source-start-s", type=float, required=True, help="Multiple of 0.250 s start offset in source_audio.")
+    p.add_argument("--ref-audio", default=None, help="Comfy input-relative natural-mix <Audio 1> reference audio (optional with --cover-pack).")
+    p.add_argument("--ref-audio-start-s", type=float, default=None, help="24 fps frame-aligned start offset in ref_audio (optional with --cover-pack).")
+    p.add_argument("--ref-audio-dur-s", type=float, default=None, help="Multiple of 0.250 s; + length/24 <= 15.0 s in 1pass/2pass (or <= 15.0 s solo in dual_channel).")
+    p.add_argument("--source-audio", default=None, help="Comfy input-relative source guide audio (Pass 1 FreezeAudio in 2pass; <Audio 2> in 1pass; frozen Stage-1 channel in dual_channel).")
+    p.add_argument("--source-start-s", type=float, default=None, help="Multiple of 0.250 s start offset in source_audio (optional with --cover-pack).")
+    p.add_argument("--pass2-source-audio", default=None, help="Optional Pass-2 <Audio 2> override in 2pass mode (defaults to --source-audio, or src_melody_guide with --cover-pack).")
+    p.add_argument("--pass2-source-start-s", type=float, default=None, help="Optional start offset (s) for --pass2-source-audio (defaults to --source-start-s).")
     p.add_argument("--subject-desc", default="", help="Concise <Subject 1> visual description (required for 1pass/2pass).")
     p.add_argument("--scene-desc", default="", help="Concise performance setting description (required for 1pass/2pass).")
     p.add_argument("--shot1-visual", default="", help="Visual action for [Shot 1] (required for 1pass/2pass).")
     p.add_argument("--shot2-visual", default="", help="Optional visual action for [Shot 2].")
-    p.add_argument("--lyrics-shot1", default="", help="Lyrics for [Shot 1] (required unless --no-lyrics).")
+    p.add_argument("--lyrics-shot1", default="", help="Lyrics for [Shot 1] (optional when --cover-pack supplies lyrics_d or --no-lyrics is set).")
     p.add_argument("--lyrics-shot2", default="", help="Optional lyrics for [Shot 2].")
     p.add_argument("--no-lyrics", action="store_true", help="Omit <d> lyric blocks cleanly in both Pass 1 and Pass 2.")
     p.add_argument("--closing-action", default="", help="Optional closing visual sentence after the final sung line.")
-    p.add_argument("--language", default="English")
+    p.add_argument("--language", default=None, help="Spoken/sung language tag inside <d>[Lang] ... (default: from --cover-pack or English).")
     p.add_argument("--non-diegetic-music", default="N/A")
-    p.add_argument("--length", type=int, default=DEFAULT_LENGTH)
+    p.add_argument("--length", type=int, default=None, help=f"Dual-clock 39+51m frame count (default: from --cover-pack or {DEFAULT_LENGTH}).")
     p.add_argument("--width", type=int, default=DEFAULT_WIDTH)
     p.add_argument("--height", type=int, default=DEFAULT_HEIGHT)
     p.add_argument("--seed", type=int, default=DEFAULT_SEED)
-    p.add_argument("--steps", type=int, default=28)
-    p.add_argument("--pass1-pika", action="store_true", help="[DEPRECATED / DIAGNOSTIC ONLY] Use Pika-6 instead of Pure Base-28 for Pass 1.")
+    p.add_argument("--steps", type=int, default=None, help=f"Undistilled Base euler step count (default: {DEFAULT_STEPS}; 28 also supported).")
     p.add_argument("--pass1-query-router", action="store_true", help="Wire MiniMaxH3QueryRouter(soundscape_to_audio) on Pass 1.")
     p.add_argument("--pass1-audio-key-gain", type=float, default=1.0, help="[DEPRECATED / FLASH RISK on comfy kitchen] Pass-1 MiniMaxH3AudioAttentionGain(blocks=0-29) key_gain.")
     p.add_argument("--pass1-audio-value-gain", type=float, default=1.0, help="[DEPRECATED / FLASH RISK on comfy kitchen] Pass-1 MiniMaxH3AudioAttentionGain(blocks=0-29) value_gain.")
-    p.add_argument("--preserve-lip-sync", action="store_true", help="[DEPRECATED ON MUSIC COVERS] Wire MiniMaxH3QueryRouter(preserve_lip_sync) on Pass 2; 0.88% open mass gets drowned out by <Audio 1> music refs.")
+    p.add_argument("--preserve-lip-sync", action="store_true", help="[DEPRECATED ON MUSIC COVERS] Wire MiniMaxH3QueryRouter(preserve_lip_sync) on Pass 2; 0.88%% open mass gets drowned out by <Audio 1> music refs.")
     p.add_argument("--no-sol", action="store_true", help="Disable MiniMaxH3Sol sparse attention (run dense attention).")
     p.add_argument(
         "--attention-backend",
@@ -1329,7 +1544,7 @@ def _run_preflight_output(audio_path: Path, *, length: int, out_json: Path | Non
 
 def main(argv: list[str] | None = None) -> int:
     h3_env.load()
-    args = _parse_args(argv)
+    args = resolve_cli_cover_args(_parse_args(argv))
     out_dir_env = os.environ.get("H3_COMFY_OUTPUT") or os.environ.get("H3_OUTPUT_DIR")
     if not out_dir_env:
         raise RuntimeError("H3_OUTPUT_DIR / H3_COMFY_OUTPUT not set (load h3.env)")
@@ -1342,9 +1557,6 @@ def main(argv: list[str] | None = None) -> int:
     include_audio2 = not bool(args.no_audio2)
     use_router = not bool(args.no_router) and include_audio2
     use_sol = not bool(args.no_sol)
-    use_pika_pass1 = bool(args.pass1_pika)
-    if use_pika_pass1:
-        print("WARNING: --pass1-pika is deprecated for covers; Pure-H3 covers run Base-28.", file=sys.stderr)
     if args.preserve_lip_sync and args.mode != "dual_channel":
         print(
             "WARNING: --preserve-lip-sync seals 99.64% of Q_aud->K_vid heads and gets drowned out by <Audio 1> "
@@ -1357,10 +1569,11 @@ def main(argv: list[str] | None = None) -> int:
             "use MiniMaxH3ArticulationRouter (ARTIC_9) instead.",
             file=sys.stderr,
         )
+    _warn_bare_dual_channel_level(args)
     if args.mode != "dual_channel" and not (args.subject_desc.strip() and args.scene_desc.strip() and args.shot1_visual.strip()):
         raise ValueError("--subject-desc, --scene-desc, and --shot1-visual are required for 1pass/2pass")
     if not args.no_lyrics and not args.lyrics_shot1.strip():
-        raise ValueError("--lyrics-shot1 is required unless --no-lyrics is set")
+        raise ValueError("--lyrics-shot1 is required unless --no-lyrics is set (or --cover-pack supplies lyrics_d)")
 
     manifest = build_audio_chain_manifest(
         mode=args.mode,
@@ -1381,7 +1594,6 @@ def main(argv: list[str] | None = None) -> int:
         melody_end_percent=args.melody_end_percent,
         end_percent=args.end_percent,
         melody_clean_level=args.melody_clean_level,
-        use_pika_pass1=use_pika_pass1,
         use_sol=use_sol,
         attention_backend=args.attention_backend,
         no_lyrics=bool(args.no_lyrics),
@@ -1393,6 +1605,9 @@ def main(argv: list[str] | None = None) -> int:
         frozen_channel=args.frozen_channel,
         source_gain_db=args.source_gain_db,
         seed=args.seed,
+        pass2_source_audio=args.pass2_source_audio,
+        pass2_source_start_s=args.pass2_source_start_s,
+        cover_pack=args.cover_pack,
     )
     (job_dir / "audio_chain_manifest.json").write_text(
         json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
@@ -1565,7 +1780,6 @@ def main(argv: list[str] | None = None) -> int:
         height=args.height,
         length=args.length,
         seed=args.seed,
-        use_pika=use_pika_pass1,
         steps=args.steps,
         use_sol=use_sol,
         attention_backend=args.attention_backend,
@@ -1583,8 +1797,8 @@ def main(argv: list[str] | None = None) -> int:
         ref_audio=args.ref_audio,
         ref_audio_start_s=args.ref_audio_start_s,
         ref_audio_dur_s=args.ref_audio_dur_s,
-        source_audio=args.source_audio,
-        source_start_s=args.source_start_s,
+        source_audio=args.pass2_source_audio,
+        source_start_s=args.pass2_source_start_s,
         pass1_video_latent=p1_latent_arg,
         prompt=p2_prompt,
         prefix=prefix,

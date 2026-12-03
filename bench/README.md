@@ -44,7 +44,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [`compare_audio_pairs.py`](compare_audio_pairs.py) | Audio of render arms side by side: level, dynamics and spectrum per clip. |
 | [`grade_arm_audio_spectrum.py`](grade_arm_audio_spectrum.py) | Does one render arm's audio differ in timbre from another's, or is that the seed? |
 | [`grade_soundtrack_reuse.py`](grade_soundtrack_reuse.py) | How closely does a `fully_copy` render reproduce its reference soundtrack? |
-| [`h3_cover.py`](h3_cover.py) | Minimal, zero-preprocessing 2-Pass Pure-H3 Audio-Video Cover Builder. |
+| [`h3_cover.py`](h3_cover.py) | Minimal, zero-preprocessing Pure-H3 Audio-Video Cover Builder. |
 | [`make_sound_guide_wavs.py`](make_sound_guide_wavs.py) | Synthesize the two 32 kHz PCM `.wav` timeline sound-guide islands for `h3_text_to_video_pika_sound_guide_api.json`. |
 | [`measure_audio_video_coupling.py`](measure_audio_video_coupling.py) | Does the picture move with the audio? Two instruments with a null, per clip. |
 | [`measure_clip_loudness.py`](measure_clip_loudness.py) | EBU R128 loudness per rendered clip, grouped by scene and rung, as a record. |
