@@ -18,6 +18,23 @@ these two nodes implement 1-pass dual-channel audio unfreeze covers:
    noise only on the newly unfrozen channel while keeping video and the open
    audio channel at zero additional noise for bit-exact carried ODE
    continuation across Stage 2.
+
+Empirical status & open questions (`2026-12-02..12-03`, see
+`docs/cross_modal_reinterpretation.md` §3.5 and §4.5):
+- `ModelSamplingAV` carry algebra (`shift_v=12.0, shift_a=3.0`, `S=4.0`) and
+  channel-major `audio_denoise_mask` slicing are bit-exact (`<= 3e-16`).
+- On `Base-28` Kurt × Espresso (`2026-12-02`, full-mix `<Audio 1>`), `step 17..20`
+  scored high crest/flatness (`16.9..18.1 dB`, `0.65..0.69`, `LRh +0.34..+0.39`)
+  while trading key/melody lock against voice transfer. On `Björk × Stay`
+  (`2026-12-03`, `Base-16`, `step 8/16`, solo-vocal `<Audio 1>` capped at `8.0 s`,
+  `non_diegetic_music: N/A`), the output sounded compressed/tin-can by the
+  owner's ear (`LRh +0.23`, `CR 14.0`). Currently parked/experimental behind
+  full-stereo 2-pass (`--mode 2pass`).
+- **[OPEN]:** Because `bjork_stay_b16_solo_step8` confounded 4 variables (`Base-16`,
+  independent fresh Left noise `seed + 1009`, solo-vocal `<Audio 1>`, and a
+  cappella prompt) and full-stereo 2-pass renders also hit `LRh +0.24..+0.33`,
+  neither the exact tin-can driver nor a zero-fresh-noise unfreeze (`x_L = x_R`
+  from Stage-1 `s1_a[open_idx]` without independent `eps_L`) has been isolated yet.
 """
 
 from __future__ import annotations

@@ -1,7 +1,7 @@
 ---
 name: h3-cover
 description: Route any music cover, voice/style audio reinterpretation, 1-pass dual-channel unfreeze, or 2-pass AV cover work in this repo -- "make a cover", "have <person> sing <song>", "why does this cover sound like karaoke or off-key", "how should AudioRefRouter be configured", "slice <Audio 1> or <Audio 2>", "preflight cover inputs" -- to the files that own each answer and the checks that verify them. Points at them; restates nothing that could drift.
-reviewed: cf695bf0
+reviewed: 71e86bf4
 ---
 
 # Working on an H3 Music Cover
@@ -13,16 +13,18 @@ Name sections, not rules: a rule restated here is a second place to edit.
 ## The one authority
 
 `docs/cross_modal_reinterpretation.md` is the master guide and source of truth
-for Pure-H3 (undistilled Base `16`-step `euler` default, `--steps 28` optional,
-`denoise = 1.0`) 2-pass covers (`Pass 1`
+for Pure-H3 (undistilled Base `euler`/`simple`, `denoise = 1.0`; `--steps 28`
+in all verified open proofs, `16` vs `28` A/B `[OPEN]`) 2-pass covers (`Pass 1`
 `MiniMaxH3FreezeAudio` -> `Pass 2` `MiniMaxH3AudioRefineMask` +
-`MiniMaxH3AudioRefRouter` -> `MiniMaxH3DecodeAudio`) and §3.5 1-pass
-dual-channel unfreeze covers (`dual_channel_cover.py`), including the 2-regime
-router law (`Regime A` release-only vs. `Regime B` `split_block=38` late-block
-firewall), `<Audio 2>` bass/chord hygiene, prompt minimalism, matched
-`<Audio 1>` vocal energy, and falsified paths. Always-on cover bans (no Audio
-SDEdit / Pika-6 covers, no `preserve_lip_sync` on Pass-2 music covers with
-`<Audio N>` refs, no dry isolated vocal in `<Audio 1>`) live in
+`MiniMaxH3AudioRefRouter` -> `MiniMaxH3DecodeAudio`, supporting `2`-ref or
+`3`-ref `<Audio 1..3>` within `<= 3` clips / `<= 15.0 s` / `<= target_dur` per
+clip) and experimental/parked §3.5 1-pass dual-channel unfreeze covers
+(`dual_channel_cover.py`), including the 2-regime router law (`Regime A`
+release-only vs. `Regime B` `split_block=38` late-block firewall), `<Audio 1..3>`
+hygiene, prompt minimalism, falsified paths, and the §4.5 `2026-12-03` empirical
+table + explicit `[OPEN]` questions. Always-on cover bans (no Audio SDEdit /
+Pika-6 covers, no `preserve_lip_sync` on Pass-2 music covers with `<Audio N>`
+refs, no ultra-dry `-65 dBFS` vocal in `<Audio 1>`) live in
 `docs/core/h3_fundamentals.md` and `bench/preflight_transform.py`.
 
 ## By what you are doing
@@ -32,25 +34,27 @@ SDEdit / Pika-6 covers, no `preserve_lip_sync` on Pass-2 music covers with
 handoffs and check [`README.md`](../../../README.md) row 1 ("Open & Active
 Research and Experiments") before starting fresh renders.
 
-**Configuring `MiniMaxH3AudioRefRouter` (Regime A vs. B) or 1-pass `dual_channel_cover`.**
-Read `docs/cross_modal_reinterpretation.md` §2–§4.4 and inspect
+**Configuring `MiniMaxH3AudioRefRouter` (Regime A vs. B, `2`-ref vs. `3`-ref) or experimental `dual_channel_cover`.**
+Read `docs/cross_modal_reinterpretation.md` §2–§4.5 and inspect
 [`audio_ref_router.py`](../../../audio_ref_router.py) (`MiniMaxH3AudioRefRouter`,
 the `Q_aud` side-SDPA composition law vs. `MiniMaxH3QueryRouter` /
 `MiniMaxH3ClauseVolume`; keep `MiniMaxH3QueryRouter(..., preserve_lip_sync)` off
-on all Pass-2 music covers with `<Audio N>` refs) or
-[`dual_channel_cover.py`](../../../dual_channel_cover.py) for the zero-router
+on all Pass-2 music covers with `<Audio N>` refs; in `3`-ref mode keep the
+dropped guide in `<Audio 2>` and persistent bed in `<Audio 3>`) or
+[`dual_channel_cover.py`](../../../dual_channel_cover.py) for the parked/experimental
 1-pass option. Always use `melody_source="ref_audio_2"` (`t < 0`), never
 `"cond_audio"` (`t >= 0`, falsified memorization trap in
 `docs/research/postmortems/2026-11-28_span_music-cover-audio-2026-11-27-28.md`).
 
-**Selecting, slicing, and leveling `<Audio 1>` and `<Audio 2>`.**
-`docs/core/h3_audio_rules.md` (`h3_audio_rules.py`) and
-`docs/core/h3_frame_rules.md` (`h3_rules.py`) own the `39 + 51m` dual-clock
-video grid (`24.0 fps`), `0.250 s` `5-clock` ref grid, `<= 15.0 s` Ref2VA budget,
-and empirical RMS / crest / `3–8 kHz` air thresholds. Before queuing, check
-`docs/cross_modal_reinterpretation.md` §4.1 & §4.4 for `0.125 s` (`3f`) phrase-end
-inspection, opening pre-roll, natural-mix `<Audio 1>` chorus-vs-verse energy
-matching (never a dry isolated vocal stem in `<Audio 1>`), and `<Audio 2>` /
+**Selecting, slicing, and leveling `<Audio 1>`, `<Audio 2>`, and optional `<Audio 3>`.**
+`docs/core/h3_audio_rules.md` (`h3_audio_rules.py`),
+`docs/core/h3_references.md`, and `docs/core/h3_frame_rules.md` (`h3_rules.py`)
+own the `39 + 51m` dual-clock video grid (`24.0 fps`), `0.250 s` `5-clock` ref
+grid, `<= 3` clip / `2–15 s` / `<= 15.0 s` Ref2VA budget, SGLang `frame_count / 24`
+per-clip cap, and empirical RMS / crest / `3–8 kHz` air thresholds. Before
+queuing, check `docs/cross_modal_reinterpretation.md` §4.1, §4.4, & §4.5 for
+`0.125 s` (`3f`) phrase-end inspection, opening pre-roll, `<Audio 1>` full-mix
+vs. vocal-only + `<Audio 3>` tradeoffs (and open questions), and `<Audio 2>` /
 discarded Stage-1 guide vocal-stem vs. `AudioEqualizer3Band` choices.
 
 **Writing the Pass-1, Pass-2, and dual-channel prompts (and locking lip-sync).**

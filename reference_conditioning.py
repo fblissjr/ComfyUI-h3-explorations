@@ -23,6 +23,15 @@ sizes the first, `qwen_view` the second, and the report
 
 This is local release-parity handling. It does not change native ComfyUI's
 ``MiniMaxH3ReferenceToVideo`` node or close either upstream gap.
+
+Audio reference cap (`2026-12-03`): `_prepare_audio` caps each standalone
+`<Audio N>` (and owned video soundtrack) at `frame_count / 24.0` to match
+upstream SGLang (`stages/audio_encoding.py:147-191`, whereas core
+`MiniMaxH3ReferenceToVideo` does not truncate) and emits a `logger.warning`
+whenever input audio is clipped by that target-duration ceiling. Official
+Ref2VA limits (`<= 3` audio clips, `2-15 s` each, `<= 15.0 s` aggregate per
+`coderef/MiniMax-H3/README.md:85`) are audited by `bench/preflight_audio.py`
+and documented in `docs/core/h3_references.md`.
 """
 
 from __future__ import annotations

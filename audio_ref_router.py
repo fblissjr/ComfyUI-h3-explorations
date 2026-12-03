@@ -18,9 +18,14 @@ key/value buffers in place:
    seeded Gaussian noise clamped at `max(melody_clean_level, audio_stream_time)`, leaving
    `<Audio 1>` (`ref_audio[0]`) 100% clean (avoiding core's shared `audio_cond_noise_aug`).
 3. **Selective `melody_end_percent` release:** Drops ONLY the melody scaffold segment
-   (`cond_audio` or `ref_audio[1]`) from `PackedLayout` and `cond_audio_latents` once the
-   sampler step fraction reaches `melody_end_percent`, preserving `<Audio 1>` and exact
-   3D RoPE positions.
+   (`cond_audio`, `ref_audio[1]`, or `ref_audio[0]`) from `PackedLayout` and
+   `cond_audio_latents` once the sampler step fraction reaches `melody_end_percent`,
+   preserving surviving `<Audio>` refs and exact 3D RoPE positions. With `3` audio
+   refs (`<Audio 1>` voice timbre, `<Audio 2>` dropped melody scaffold, `<Audio 3>`
+   kept instrumental/ambience bed) under `melody_source="ref_audio_2"`, dropping
+   index `1` keeps both index `0` (`<Audio 1>`) and index `2` (`<Audio 3>`) intact;
+   `H3AudioRefRouterRuntime.melody_dropped` ensures post-release routing (`end_percent
+   > melody_end_percent`) never mis-targets the shifted `<Audio 3>` span as melody.
 """
 
 from __future__ import annotations
@@ -440,7 +445,11 @@ class H3AudioRefRouterRuntime:
                 mel_spans = (ref_aud_spans[0],) if len(ref_aud_spans) >= 2 else ()
                 tim_spans = (ref_aud_spans[1],) if len(ref_aud_spans) >= 2 else ()
         else:
-            mel_spans = (ref_aud_spans[1],) if len(ref_aud_spans) >= 2 else ()
+            mel_spans = (
+                ()
+                if self.melody_dropped
+                else ((ref_aud_spans[1],) if len(ref_aud_spans) >= 2 else ())
+            )
             tim_spans = (ref_aud_spans[0],) if len(ref_aud_spans) >= 1 else ()
 
         bias = _build_q_aud_bias(

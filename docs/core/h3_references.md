@@ -4,7 +4,7 @@
 is, what ComfyUI actually does to it, what it costs, and how to write the
 prompt so the model uses it the way you meant.
 
-last updated: 2026-11-04 (sglang's three reference-image resize modes, `match` and `max` equal to core's and a `diffusers` default, corrected under "Image references", the stage table and "Sizing a reference image"; a reference video shorter than the target traced, at the end of "Known limitations"; drifted sglang line citations moved to names; the seed-42 citation under the reference table moved to a name; drifted ComfyUI core line citations re-checked against core `5f415e31a` and repointed to symbols or current lines, no core claim found false); 2026-10-09 (when the source already shows the person, under "Edit a source video"); 2026-10-08 (dated notes from a re-read of sglang: the vendor path under "Edit a source video", the condition noise level as a setting, two citations moved to names); 2026-10-03 (the section "Encoding references apart from the prompt", the append nodes showing their label, `use_vae` on the still's append node, and dated notes where `qwen_view`'s default is stated: it is `separate` at 512 again); 2026-08-25; the reference policies, the append node's defaults and the reference-view ablation corrected 2026-09-13 (`docs/decisions.md`); the retired concise swap twin corrected 2026-09-14
+last updated: 2026-12-03 (SGLang `frame_count / 24` per-clip audio truncation warning in `reference_conditioning.py::_prepare_audio`, `<= 3` audio / `2–15 s` / `<= 15.0 s` Ref2VA budget, orthogonal `<Audio 1..3>` role separation & `audio_ref_router.py` 3-ref slot semantics, and `ref_en.md` reference-first voice/music prompting); 2026-11-04 (sglang's three reference-image resize modes, `match` and `max` equal to core's and a `diffusers` default, corrected under "Image references", the stage table and "Sizing a reference image"; a reference video shorter than the target traced, at the end of "Known limitations"; drifted sglang line citations moved to names; the seed-42 citation under the reference table moved to a name; drifted ComfyUI core line citations re-checked against core `5f415e31a` and repointed to symbols or current lines, no core claim found false); 2026-10-09 (when the source already shows the person, under "Edit a source video"); 2026-10-08 (dated notes from a re-read of sglang: the vendor path under "Edit a source video", the condition noise level as a setting, two citations moved to names); 2026-10-03 (the section "Encoding references apart from the prompt", the append nodes showing their label, `use_vae` on the still's append node, and dated notes where `qwen_view`'s default is stated: it is `separate` at 512 again); 2026-08-25; the reference policies, the append node's defaults and the reference-view ablation corrected 2026-09-13 (`docs/decisions.md`); the retired concise swap twin corrected 2026-09-14
 
 Sources: MiniMax's official prompt guide, general prompting research, ComfyUI's
 own code, and **sglang's MiniMax H3 serving path** (`coderef/sglang`, read at
@@ -369,6 +369,36 @@ ComfyUI is inconsistent with *itself* here: a **keyframe's** audio is truncated
 to the remaining track and raises past the end
 (`comfy_extras/nodes_minimax_h3.py:241-245`), and the reference path in the
 same file does neither.
+
+**Dated note, 2026-12-03 (standalone `<Audio N>` cap visibility, `<= 3` clip / `15.0 s` budget, and orthogonal `<Audio 1..3>` slots):**
+1. **Per-clip target-duration cap (`reference_conditioning.py::_prepare_audio`):**
+   Because sglang (`coderef/sglang/python/sglang/multimodal_gen/runtime/pipelines_core/stages/model_specific_stages/minimax_h3/stages/audio_encoding.py:147-191`) caps **every** reference audio
+   to `frame_count / 24.0` (`8.000 s` on `192f`, `10.125 s` on `243f`), a standalone
+   `<Audio N>` cannot exceed the generated clip's duration even when it is the sole
+   audio reference (`dual_channel` included — only a `15 s` clip accepts a `15 s`
+   audio ref). Since `9be2dbbb` and `f46d12b2`, `reference_conditioning.py::_prepare_audio`
+   emits a `logger.warning` whenever an audio reference is truncated at `frame_count / 24`,
+   and `bench/preflight_audio.py` (`h3_audio_rules.py`) flags explicit trims over
+   `target_dur` as `FAIL` (`WARN` on untrimmed `LoadAudio`) alongside the official
+   MiniMax-H3 Open Platform budget (`<= 3` `<Audio>` clips, `2–15 s` each, `<= 15.0 s`
+   combined; `coderef/MiniMax-H3/README.md:85`).
+2. **Orthogonal `<Audio 1..3>` role separation & `MiniMaxH3AudioRefRouter` 3-ref slots:**
+   Multiple standalone `<Audio 1..3>` refs advance `PackedLayout`'s monotonic prefix
+   cursor sequentially and never collide in 3D MM-RoPE (`comfy/ldm/minimax/model.py::PackedLayout`),
+   allowing any `ref2va` audio workflow to separate distinct roles (for example,
+   `<Audio 1>` voice timbre, `<Audio 2>` temporary cadence/melody scaffold dropped at
+   `melody_end_percent`, and `<Audio 3>` persistent ambience or instrumental bed).
+   Note the router's slot contract ([`audio_ref_router.py`](../../audio_ref_router.py)):
+   `MELODY_SOURCES = ("cond_audio", "ref_audio_2", "ref_audio_1")` — there is no
+   `"ref_audio_3"` selector, so the dropped scaffold must sit in `<Audio 2>` (index `1`)
+   and the persistent bed in `<Audio 3>` (index `2`). Dropping index `1` preserves both
+   index `0` and index `2` with exact 3D RoPE, and `H3AudioRefRouterRuntime.melody_dropped`
+   ensures post-release routing (`end_percent > melody_end_percent`) leaves the shifted
+   `<Audio 3>` span at `1.0` gain instead of targeting it with `melody_gain_*`.
+   *(Empirical caveat / `[OPEN]`: whether separating voice and bed across `<Audio 1>` +
+   `<Audio 3>` generalizes cleanly across songs, dubs, and soundscapes — and how strongly
+   a kept `<Audio 3>` pulls vocal styling toward its source recording — is still under
+   active evaluation; see [`cross_modal_reinterpretation.md`](../cross_modal_reinterpretation.md) §4.5.)*
 
 ---
 
@@ -1452,6 +1482,15 @@ retention_analysis:
 
 `fully_copy` would ask for the source waveform itself, which is a different
 request. Graph: `h3_ref_audio_voice.json`.
+
+**Reference-first minimalism (`2026-12-03`, `vendor_guides/ref_en.md` §2, §4, §7):**
+Because `Qwen3-VL-32B` is `100%` audio-deaf (`<Audio N>: ` is a bare text label),
+keep `<Audio N>` descriptions short and literal — state what the clip contains and its
+role using the guide's own phrases (`"voice-timbre reference"`, `"containing a spoken/sung
+English vocal layer"`, `"without copying the original signal"` inside `retention_analysis`;
+`vendor_guides/ref_en.md:103, 204, 316, 326, 330`). Never bind `(S1)` to two competing
+`<Audio N>` refs, and avoid piling anatomy or vocal-grit adjectives onto `<Subject 1>`
+when `<Picture 1>` and `<Audio 1>` already show and sound like the target.
 
 ### Reference a music style
 

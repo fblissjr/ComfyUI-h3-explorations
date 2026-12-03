@@ -4,6 +4,11 @@ Decodes H3 stereo audio latents (`[B, C, 2, T]` or `NestedTensor(video, audio)`)
 without ComfyUI core `VAEDecodeAudio`'s `std * 5.0` loudness crush (which attenuates
 mastered music above -14 dBFS by up to -6 dB and causes seam pumping across chained
 windows) and without core's broken 2D spatial image tiling OOM fallback.
+
+`_is_oom_or_core_2d_tiler_crash` inspects the traceback for ComfyUI core
+`VAE.decode()`'s swallowed-OOM 2D image-tiler fallback (`decode_tiled_` /
+`tiled_scale` / `tiled_scale_multidim` raising `IndexError` on 4D `[B, C, 2, T]`
+audio tensors) so `decode_audio_1d_chunked` is actually reached on low-VRAM runs.
 """
 
 from __future__ import annotations

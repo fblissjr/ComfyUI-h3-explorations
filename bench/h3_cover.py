@@ -11,31 +11,41 @@ is run inside `h3_cover.py` (callers may pass `--cover-pack <manifest.json>`
 from `bench/prep_audio.py cover-pack` or pass prepared `32 kHz` float32 stems
 directly via `--source-audio` / `--pass2-source-audio`).
 
-Pipeline (undistilled Base `euler` `simple`, default 16 steps; never Pika):
+Pipeline (undistilled Base `euler` `simple`; never Pika on covers):
+  Note on step count (`[OPEN]`): `DEFAULT_STEPS = 16` matches the repo's Base
+  default (`workflows/h3_config.py::SAMPLING`, which itself notes 16 Euler steps
+  has not been ear-judged on Base), while every ear-verified open cover proof
+  through `2026-12-03` ran `--steps 28`. A clean 1-variable `16` vs `28` A/B on
+  full-stereo 2-pass remains open.
+
   Default (`--mode 2pass`):
-    Pass 1 (`Base-16` default, `euler`/`simple`): freezes `source_audio` at
+    Pass 1 (`Base`, `euler`/`simple`): freezes `source_audio` at
     `source_start_s` (`audio_mask=0.0`) with `<Picture 1..N>` to generate
     cadence-locked `pass1_video.latent` + `pass1_kinematic.mp4`.
-    Pass 2 (`Base-16` default, `denoise=1.0`): freezes `pass1_video.latent`
-    (`video_mask=0.0`), reopens `audio_mask=1.0`, trims `<Audio 1>` and optional
-    `<Audio 2>` (`--pass2-source-audio`, defaulting to `--source-audio`) natively
-    with `TrimAudioDuration`, routes via `MiniMaxH3AudioRefRouter` (default
-    Regime A release-only all-`1.0` gains, `end_percent=melody_end_percent=0.40`;
-    or Regime B `split_block=38` late-block firewall for cross-key pop mixes;
-    keep `MiniMaxH3QueryRouter` off on Pass-2 music covers), decodes lossless
-    `.flac`, and stream-copies (`-c:v copy`) Pass-1 video with Pass-2 audio into
-    `cover_muxed.mp4`.
+    Pass 2 (`Base`, `denoise=1.0`): freezes `pass1_video.latent`
+    (`video_mask=0.0`), reopens `audio_mask=1.0`, trims `<Audio 1>`, optional
+    `<Audio 2>` (`--pass2-source-audio`, defaulting to `--source-audio`), and
+    optional kept `<Audio 3>` (`--ref-audio-3` / `--use-inst-ref3`, enforcing
+    `>= 2.0 s` per clip, `<= target_dur` SGLang cap, and `<= 15.0 s` total across
+    up to `3` clips) natively with `TrimAudioDuration`, routes via
+    `MiniMaxH3AudioRefRouter` (default Regime A release-only all-`1.0` gains,
+    `end_percent=melody_end_percent=0.40`; or Regime B `split_block=38` late-block
+    firewall for cross-key pop mixes; keep `MiniMaxH3QueryRouter` off on Pass-2
+    music covers), decodes lossless `.flac`, and stream-copies (`-c:v copy`)
+    Pass-1 video with Pass-2 audio into `cover_muxed.mp4`.
 
   Alternative (`--mode 1pass`):
     Single Pure Base Joint AV pass (`video_mask=1.0`, `audio_mask=1.0`, zero
     frozen Pass-1 video), writing `cover_audio_*.flac` and `cover_1pass_*.mp4`.
 
-  Alternative (`--mode dual_channel`):
+  Experimental / parked (`--mode dual_channel`):
     1-pass dual-channel audio unfreeze on Pure Base: freezes the mono-mixed
     source guide in one audio channel (`MiniMaxH3FreezeAudioChannel`) through
     `SplitSigmas(step=unfreeze_step)`, splices Stage-1 open-channel `x0` +
-    selective noise (`MiniMaxH3UnfreezeAudioChannel`) onto that channel, and
-    finishes full stereo sampling + `MiniMaxH3DecodeAudio` in one execution.
+    selective fresh noise (`MiniMaxH3UnfreezeAudioChannel`) onto that channel,
+    and finishes full stereo sampling + `MiniMaxH3DecodeAudio` in one execution.
+    See `docs/cross_modal_reinterpretation.md` §3.5 & §4.5 for empirical limits
+    and open questions.
 """
 
 from __future__ import annotations

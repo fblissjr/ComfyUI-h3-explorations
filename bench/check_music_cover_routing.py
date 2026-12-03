@@ -543,6 +543,73 @@ def test_ref_audio_1_post_release_timbre_routing() -> None:
     assert (out[:, :, 10:16, :] - expected_aud).abs().max().item() < 1e-5
 
 
+def test_three_ref_post_release_preserves_audio3() -> None:
+    """In 3-ref mode (melody_source='ref_audio_2'), dropping <Audio 2> keeps <Audio 3> at 1.0 gain."""
+    torch.manual_seed(37)
+    # Pre-release layout has 3 ref_audio segments: <Audio 1>, <Audio 2>, <Audio 3>
+    segs3 = [
+        (0, 4, "text"),
+        (4, 10, "ref_audio"),
+        (10, 18, "ref_audio"),
+        (18, 24, "ref_audio"),
+        (24, 30, "audio"),
+        (30, 36, "video"),
+    ]
+    layout3 = _FakeLayout(segs3)
+    r1 = torch.full((1, 32, 2, 3), 1.0)
+    r2 = torch.full((1, 32, 2, 4), 2.0)
+    r3 = torch.full((1, 32, 2, 3), 3.0)
+    payload3 = {
+        "seed": 99,
+        "layout": layout3,
+        "refs": [
+            {"kind": "audio", "ref_audio_t": 3, "audio_latent": r1},
+            {"kind": "audio", "ref_audio_t": 4, "audio_latent": r2},
+            {"kind": "audio", "ref_audio_t": 3, "audio_latent": r3},
+        ],
+        "cond_audio_latents": [r1, r2, r3],
+    }
+    rel_layout, dropped = arr._drop_melody_from_layout(layout3, melody_source="ref_audio_2")
+    assert dropped == 8
+    assert [k for _a, _b, k in rel_layout.segments] == [
+        "text", "ref_audio", "ref_audio", "audio", "video"
+    ]
+    # Exact 3D RoPE preserved for <Audio 1> [4,10) and <Audio 3> [10,16) <- [18,24)
+    assert torch.equal(rel_layout.position_ids[4:10], layout3.position_ids[4:10])
+    assert torch.equal(rel_layout.position_ids[10:16], layout3.position_ids[18:24])
+    stripped = arr._strip_melody_payload_entries(payload3, layout3, melody_source="ref_audio_2")
+    assert len(stripped["cond_audio_latents"]) == 2
+    assert torch.equal(stripped["cond_audio_latents"][0], r1)
+    assert torch.equal(stripped["cond_audio_latents"][1], r3)
+
+    # Post-release late block: <Audio 1> [4,10) gets timbre_gain_late=2.5,
+    # while shifted <Audio 3> [10,16) MUST stay at 1.0 (NOT hit with melody_gain_late=0.0!)
+    S, H, D = rel_layout.seq_len, 2, 8
+    q = torch.randn(1, H, S, D)
+    k = torch.randn(1, H, S, D)
+    v = torch.randn(1, H, S, D)
+    rt = arr.H3AudioRefRouterRuntime(
+        melody_source="ref_audio_2",
+        split_block=24,
+        melody_gain_early=2.5,
+        melody_gain_late=0.0,
+        timbre_gain_early=0.35,
+        timbre_gain_late=2.5,
+        melody_dropped=True,
+    )
+    opts = {
+        "minimax_h3_layout": rel_layout,
+        "block_index": 30,
+        "_h3_audio_ref_router_rt": rt,
+    }
+    ov = arr.make_audio_ref_router_override(previous=None)
+    out = ov(_make_base_sdpa(), q, k, v, H, skip_reshape=True, skip_output_reshape=True, transformer_options=opts)
+    bias = torch.zeros((1, 1, 1, S), dtype=q.dtype)
+    bias[..., 4:10] = math.log(2.5)  # ONLY <Audio 1>; <Audio 3> at [10,16) stays 0.0 (1.0x)
+    expected_aud = F.scaled_dot_product_attention(q[:, :, 16:22, :], k, v, attn_mask=bias, dropout_p=0.0)
+    assert (out[:, :, 16:22, :] - expected_aud).abs().max().item() < 1e-5
+
+
 def main() -> int:
     tests = [
         test_identity_and_kv_immutability,
@@ -553,6 +620,7 @@ def main() -> int:
         test_lse_balance_audio_ref_spans,
         test_wrapper_end_to_end_step_gating,
         test_ref_audio_1_post_release_timbre_routing,
+        test_three_ref_post_release_preserves_audio3,
     ]
     for fn in tests:
         fn()
