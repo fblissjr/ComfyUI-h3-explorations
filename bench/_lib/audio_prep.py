@@ -1077,27 +1077,45 @@ def compute_track_gain_db(
     target_rms_dbfs: float = -17.5,
     max_gain_db: float = 16.0,
     peak_ceiling_dbfs: float = -1.0,
+    peak_percentile: float = 100.0,
+    hard_peak_cap_dbfs: float = 6.0,
 ) -> tuple[float, dict[str, float]]:
-    """Compute one track-wide constant scalar gain (clamped by `max_gain_db` and true-peak ceiling)."""
+    """Compute one track-wide constant scalar gain (clamped by `max_gain_db` and peak ceiling).
+
+    When `peak_percentile < 100.0` (used for isolated vocal masters so a single climax shout does
+    not pull every verse below H3's `-24 dBFS` floor), the soft peak ceiling uses that percentile
+    while `hard_peak_cap_dbfs` guards extreme float32 peaks and `slice_exact_32k` enforces `<= 0.95`
+    on every exported 32 kHz slice.
+    """
     x = to_stereo_2d(stereo_2d)
     dc = x.mean(axis=1, keepdims=True)
     x_dc = x - dc
     stats = measure_gated_rms_dbfs(x_dc, sr)
-    peak = float(np.max(np.abs(x_dc))) if x_dc.size else 0.0
-    peak_db = 20.0 * math.log10(max(peak, 1e-12))
+    abs_x = np.abs(x_dc)
+    true_peak = float(np.max(abs_x)) if abs_x.size else 0.0
+    true_peak_db = 20.0 * math.log10(max(true_peak, 1e-12))
+    pct = float(peak_percentile)
+    if pct < 100.0 and abs_x.size:
+        ref_peak = float(np.percentile(abs_x, pct))
+    else:
+        ref_peak = true_peak
+    ref_peak_db = 20.0 * math.log10(max(ref_peak, 1e-12))
 
     raw_want_db = float(target_rms_dbfs) - stats["active_rms_dbfs"]
-    peak_headroom_db = float(peak_ceiling_dbfs) - peak_db
+    peak_headroom_db = float(peak_ceiling_dbfs) - ref_peak_db
+    if pct < 100.0:
+        peak_headroom_db = min(peak_headroom_db, float(hard_peak_cap_dbfs) - true_peak_db)
     gain_db = min(raw_want_db, float(max_gain_db), peak_headroom_db)
     # Never boost near-silent tracks (> -60 dBFS floor required).
     if stats["active_rms_dbfs"] <= -60.0:
         gain_db = min(0.0, peak_headroom_db)
 
     out_stats = dict(stats)
-    out_stats["raw_peak_dbfs"] = round(peak_db, 2)
+    out_stats["raw_peak_dbfs"] = round(true_peak_db, 2)
+    out_stats["peak_percentile"] = round(pct, 4)
     out_stats["applied_gain_db"] = round(gain_db, 2)
     out_stats["conditioned_active_rms_dbfs"] = round(stats["active_rms_dbfs"] + gain_db, 2)
-    out_stats["conditioned_peak_dbfs"] = round(peak_db + gain_db, 2)
+    out_stats["conditioned_peak_dbfs"] = round(true_peak_db + gain_db, 2)
     return float(gain_db), out_stats
 
 
@@ -1804,6 +1822,8 @@ def prepare_track(
     stem_index: int = 0,
     batch_size: int | None = None,
     target_rms_dbfs: float = -17.5,
+    vocal_target_rms_dbfs: float = -16.0,
+    vocal_peak_percentile: float = 99.99,
     max_gain_db: float = 16.0,
     peak_ceiling_dbfs: float = -1.0,
     force: bool = False,
@@ -1835,13 +1855,21 @@ def prepare_track(
             (not _is_roformer_sep(separator))
             or (
                 cached_sep.get("checkpoint") == want_ckpt_name
-                and int(cached_sep.get("stem_index", 0)) == int(stem_index)
+                and "stem_index" in cached_sep
+                and int(cached_sep["stem_index"]) == int(stem_index)
             )
         )
-        cond_match = (
-            abs(float(cached_cond.get("target_rms_dbfs", target_rms_dbfs)) - float(target_rms_dbfs)) < 1e-6
-            and abs(float(cached_cond.get("max_gain_db", max_gain_db)) - float(max_gain_db)) < 1e-6
-            and abs(float(cached_cond.get("peak_ceiling_dbfs", peak_ceiling_dbfs)) - float(peak_ceiling_dbfs)) < 1e-6
+        # Treat missing conditioning keys in older cache files as cache misses (never silently reuse stale gains).
+        want_cond = {
+            "target_rms_dbfs": float(target_rms_dbfs),
+            "vocal_target_rms_dbfs": float(vocal_target_rms_dbfs),
+            "vocal_peak_percentile": float(vocal_peak_percentile),
+            "max_gain_db": float(max_gain_db),
+            "peak_ceiling_dbfs": float(peak_ceiling_dbfs),
+        }
+        cond_match = all(
+            (k in cached_cond) and (cached_cond[k] is not None) and abs(float(cached_cond[k]) - v) < 1e-6
+            for k, v in want_cond.items()
         )
         if (
             cached.get("ingest", {}).get("sha256") == src_sha
@@ -1886,10 +1914,16 @@ def prepare_track(
 
     if voc_44k_raw is not None and inst_44k_raw is not None:
         voc_gain_db, voc_gain_stats = compute_track_gain_db(
-            voc_44k_raw, STEM_SR, target_rms_dbfs=target_rms_dbfs, max_gain_db=max_gain_db, peak_ceiling_dbfs=peak_ceiling_dbfs
+            voc_44k_raw,
+            STEM_SR,
+            target_rms_dbfs=vocal_target_rms_dbfs,
+            max_gain_db=max_gain_db,
+            peak_ceiling_dbfs=peak_ceiling_dbfs,
+            peak_percentile=vocal_peak_percentile,
         )
         # Apply mix's own gain to `inst` so `inst` retains natural balance relative to `mix`,
-        # while `vocals` gets its own active-gated gain for clean vocal-only Pass-1 / melody guides.
+        # while `vocals` gets its own active-gated gain with soft outlier peak budget (per-slice
+        # peak cap in `slice_exact_32k` still guards climax slices <= 0.95).
         voc_44k_cond = apply_dc_and_gain(voc_44k_raw, voc_gain_db)
         inst_44k_cond = apply_dc_and_gain(inst_44k_raw, mix_gain_db)
         inst_gain_stats = measure_gated_rms_dbfs(inst_44k_cond, STEM_SR)
@@ -1922,6 +1956,8 @@ def prepare_track(
         "separation": sep_info,
         "conditioning": {
             "target_rms_dbfs": target_rms_dbfs,
+            "vocal_target_rms_dbfs": vocal_target_rms_dbfs,
+            "vocal_peak_percentile": vocal_peak_percentile,
             "max_gain_db": max_gain_db,
             "peak_ceiling_dbfs": peak_ceiling_dbfs,
             "mix": mix_gain_stats,

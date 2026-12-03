@@ -128,6 +128,8 @@ def _roformer_kwargs(args: argparse.Namespace) -> dict[str, Any]:
         "roformer_config": Path(args.roformer_config) if args.roformer_config else None,
         "stem_index": int(args.stem_index),
         "batch_size": args.batch_size,
+        "vocal_target_rms_dbfs": float(args.vocal_target_rms_dbfs),
+        "vocal_peak_percentile": float(args.vocal_peak_percentile),
     }
 
 
@@ -447,19 +449,25 @@ def cmd_cover_pack(args: argparse.Namespace) -> int:
         except Exception:
             return f"{job_slug}/{p.name}"
 
+    for slice_key, item in emitted.items():
+        item["comfy_rel"] = _comfy_rel(slice_key)
+
     preferred_guide = _comfy_rel("src_vocals_key_matched") or _comfy_rel("src_vocals_0st") or _comfy_rel("src_mix_0st")
+    pass1_guide = _comfy_rel("src_vocals_0st") or _comfy_rel("src_mix_0st")
     ref1_short_rel = _comfy_rel("ref1_short_mix")
     ref1_long_rel = _comfy_rel("ref1_long_mix") or ref1_short_rel
     h3_cover_hints = {
+        "recommended_source_gain_db": 0.0,
         "dual_channel_flags": (
-            f"--mode dual_channel --length {length} "
+            f"--mode dual_channel --length {length} --source-gain-db 0.0 "
             f"--ref-audio {ref1_long_rel} --ref-audio-start-s 0.0 --ref-audio-dur-s {ref1_long_dur:.2f} "
             f"--source-audio {preferred_guide} --source-start-s 0.0"
         ),
         "two_pass_flags": (
             f"--mode 2pass --length {length} "
             f"--ref-audio {ref1_short_rel} --ref-audio-start-s 0.0 --ref-audio-dur-s {ref1_short_dur:.2f} "
-            f"--source-audio {preferred_guide} --source-start-s 0.0"
+            f"--source-audio {pass1_guide} --source-start-s 0.0"
+            + (f" --pass2-source-audio {preferred_guide}" if preferred_guide != pass1_guide else "")
         ),
     }
 
@@ -471,6 +479,7 @@ def cmd_cover_pack(args: argparse.Namespace) -> int:
     manifest = {
         "job": job_slug,
         "out_dir": str(out_dir),
+        "recommended_source_gain_db": 0.0,
         "window": {
             "length_frames": length,
             "duration_s": round(win_dur, 4),
@@ -543,7 +552,9 @@ def build_parser() -> argparse.ArgumentParser:
     common.add_argument("--stem-index", type=int, default=0, help="Target stem index for multi-stem RoFormer checkpoints (default: 0)")
     common.add_argument("--batch-size", type=int, default=None, help="RoFormer OLA chunk batch size (default: 2 on CUDA, 1 on CPU)")
     common.add_argument("--cache-dir", default=None, help="Override $H3_OUTPUT_DIR/audio_prep cache directory")
-    common.add_argument("--target-rms-dbfs", type=float, default=-17.5)
+    common.add_argument("--target-rms-dbfs", type=float, default=-17.5, help="Active-gated target RMS for mix (<Audio 1>)")
+    common.add_argument("--vocal-target-rms-dbfs", type=float, default=-16.0, help="Active-gated target RMS for isolated vocals")
+    common.add_argument("--vocal-peak-percentile", type=float, default=99.99, help="Soft peak percentile for isolated vocals (slice_exact_32k still caps <=0.95)")
     common.add_argument("--max-gain-db", type=float, default=16.0)
     common.add_argument("--force", action="store_true", help="Re-run separation/conditioning even if cached")
 

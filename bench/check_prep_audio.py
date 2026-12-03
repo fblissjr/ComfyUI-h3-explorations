@@ -289,6 +289,15 @@ def check_bs1770_relative_gate_and_gain_caps() -> None:
     gain_fl, _ = ap.compute_track_gain_db(floor, sr, target_rms_dbfs=-17.5, max_gain_db=16.0)
     assert gain_fl <= 0.0, gain_fl
 
+    # 4. Vocal soft-peak percentile (99.99) ignores isolated 2-sample climax spike while keeping hard +6 dBFS cap.
+    voc_spike = np.stack([tone, tone], axis=0) * 5.0  # ~ -18 dBFS active RMS
+    voc_spike = np.tile(voc_spike, (1, 2))  # 8 s
+    voc_spike[:, 1000:1002] = 1.35  # +2.6 dBFS isolated shout transient
+    g_strict, _ = ap.compute_track_gain_db(voc_spike, sr, target_rms_dbfs=-16.0, peak_percentile=100.0)
+    g_soft, st_soft = ap.compute_track_gain_db(voc_spike, sr, target_rms_dbfs=-16.0, peak_percentile=99.99)
+    assert g_strict < -3.0, g_strict
+    assert g_soft > 0.5 and st_soft["conditioned_peak_dbfs"] <= 6.05, (g_soft, st_soft)
+
 
 def check_valleys_window_ranking_and_chroma_key() -> None:
     sr = 44100
@@ -489,6 +498,19 @@ def check_slicing_high_shelf_and_cli() -> None:
         # Switching stem_index invalidates cache!
         r4 = ap.prepare_track(short_wav, cache_root=cache_dir, separator="roformer", device="cpu", roformer_ckpt=ckpt_b, stem_index=1)
         assert r4["reused_cache"] is False and r4["separation"]["stem_index"] == 1
+
+        assert mf["recommended_source_gain_db"] == 0.0
+        assert mf["slices"]["ref1_short_mix"]["comfy_rel"]
+        assert mf["slices"]["src_melody_guide"]["comfy_rel"]
+
+        # Verify missing conditioning keys in legacy track_analysis.json trigger a cache miss (no silent stale reuse).
+        r4_meta = Path(r4["cache_dir"]) / "track_analysis.json"
+        legacy = json.loads(r4_meta.read_text())
+        legacy["conditioning"].pop("vocal_target_rms_dbfs", None)
+        legacy["conditioning"].pop("vocal_peak_percentile", None)
+        r4_meta.write_text(json.dumps(legacy))
+        r5 = ap.prepare_track(short_wav, cache_root=cache_dir, separator="roformer", device="cpu", roformer_ckpt=ckpt_b, stem_index=1)
+        assert r5["reused_cache"] is False, "expected cache miss when vocal_target_rms_dbfs/vocal_peak_percentile are missing"
 
         # Negative control: refuse pitch-shifting or high-shelving <Audio 1>.
         try:

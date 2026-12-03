@@ -563,6 +563,44 @@ def check_cover_sdedit_and_sampler_guards() -> None:
     }
     assert {f["code"]: f["level"] for f in pt._audit_samplers(g_pika_dc_s1)}.get("pika_banned_on_covers") == "FAIL"
 
+    # 6d. Negative control: 1-pass unrouted dual-<Audio> Pika cover -> FAIL; single-<Audio 1> non-cover Pika preview -> clean!
+    g_pika_dual_ref = {
+        "1": {"class_type": "UNETLoader", "inputs": {"unet_name": "minimax_h3_ref2va.safetensors"}},
+        "2": {"class_type": "MiniMaxH3LoRABranch", "inputs": {"model": ["1", 0], "lora_name": "pika_h3_ref2va.safetensors", "strength": 1.0}},
+        "10a": {"class_type": "LoadAudio", "inputs": {"audio": "ref1.wav"}},
+        "10b": {"class_type": "LoadAudio", "inputs": {"audio": "src.wav"}},
+        "11a": {"class_type": "MiniMaxH3AppendRefAudio", "inputs": {"audio": ["10a", 0]}},
+        "11b": {"class_type": "MiniMaxH3AppendRefAudio", "inputs": {"references": ["11a", 0], "audio": ["10b", 0]}},
+        "12": {"class_type": "MiniMaxH3ReferenceConditioning", "inputs": {"references": ["11b", 0], "width": 1024, "height": 768, "length": 192}},
+        "16": {"class_type": "ManualSigmas", "inputs": {"sigmas": "1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0"}},
+        "17": {"class_type": "BasicGuider", "inputs": {"model": ["2", 0], "conditioning": ["12", 0]}},
+        "18": {"class_type": "SamplerCustomAdvanced", "inputs": {"guider": ["17", 0], "sigmas": ["16", 0], "latent_image": ["12", 1]}},
+    }
+    assert {f["code"]: f["level"] for f in pt._audit_samplers(g_pika_dual_ref)}.get("pika_banned_on_covers") == "FAIL"
+
+    g_pika_single_ref = json.loads(json.dumps(g_pika_dual_ref))
+    g_pika_single_ref["12"]["inputs"]["references"] = ["11a", 0]
+    assert pt._audit_samplers(g_pika_single_ref) == [], pt._audit_samplers(g_pika_single_ref)
+
+    # 6e. Negative control: Pass-1 Pika feeding Pass-2 Base cover (AudioRefineMask + <Audio 1>) -> FAIL on Pass-1 sampler!
+    g_pika_p1_to_p2_cov = {
+        "1": {"class_type": "UNETLoader", "inputs": {"unet_name": "minimax_h3_ref2va.safetensors"}},
+        "2": {"class_type": "MiniMaxH3LoRABranch", "inputs": {"model": ["1", 0], "lora_name": "pika_h3_ref2va.safetensors", "strength": 1.0}},
+        "3": {"class_type": "MiniMaxH3ReferenceConditioning", "inputs": {"width": 1024, "height": 768, "length": 192}},
+        "4": {"class_type": "ManualSigmas", "inputs": {"sigmas": "1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0"}},
+        "5": {"class_type": "BasicGuider", "inputs": {"model": ["2", 0], "conditioning": ["3", 0]}},
+        "10": {"class_type": "SamplerCustomAdvanced", "inputs": {"guider": ["5", 0], "sigmas": ["4", 0], "latent_image": ["3", 1]}},
+        "20": {"class_type": "LoadAudio", "inputs": {"audio": "ref1.wav"}},
+        "21": {"class_type": "MiniMaxH3AppendRefAudio", "inputs": {"audio": ["20", 0]}},
+        "22": {"class_type": "MiniMaxH3ReferenceConditioning", "inputs": {"references": ["21", 0], "width": 1024, "height": 768, "length": 192}},
+        "83": {"class_type": "MiniMaxH3AudioRefineMask", "inputs": {"latent": ["10", 0], "video_mask": 0.0, "audio_mask": 1.0}},
+        "84": {"class_type": "BasicScheduler", "inputs": {"model": ["1", 0], "scheduler": "simple", "steps": 16, "denoise": 1.0}},
+        "86": {"class_type": "BasicGuider", "inputs": {"model": ["1", 0], "conditioning": ["22", 0]}},
+        "87": {"class_type": "SamplerCustomAdvanced", "inputs": {"guider": ["86", 0], "sigmas": ["84", 0], "latent_image": ["83", 0]}},
+    }
+    f_p1p2 = pt._audit_samplers(g_pika_p1_to_p2_cov)
+    assert any(f["code"] == "pika_banned_on_covers" and f["level"] == "FAIL" and "#10" in f["actual"] for f in f_p1p2), f_p1p2
+
     # 7. Regime-A AudioRefRouter (all 4 gains == 1.0) + preserve_lip_sync -> WARN only, zero FAIL (matches check_h3_cover)
     g_reg_a = json.loads(json.dumps(g_conflict))
     for gk in ("melody_gain_early", "melody_gain_late", "timbre_gain_early", "timbre_gain_late"):

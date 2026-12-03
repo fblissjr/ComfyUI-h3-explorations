@@ -540,8 +540,8 @@ def _trace_sampler_sigmas(graph: dict[str, Any], sigmas_link: Any) -> dict[str, 
     }
 
 
-def _trace_sampler_latent_lineage(graph: dict[str, Any], latent_link: Any) -> dict[str, bool]:
-    """Trace *this* sampler's `latent_image` for cover mask/channel nodes and upstream Stage-1 sampler."""
+def _trace_sampler_latent_lineage(graph: dict[str, Any], latent_link: Any) -> dict[str, Any]:
+    """Trace *this* sampler's `latent_image` for cover mask/channel nodes and upstream Stage-1 samplers."""
     queue: list[tuple[str, int]] = []
     start = _as_link(latent_link)
     if start is not None:
@@ -550,7 +550,7 @@ def _trace_sampler_latent_lineage(graph: dict[str, Any], latent_link: Any) -> di
     has_refine = False
     has_freeze_channel = False
     has_unfreeze = False
-    has_upstream_sampler = False
+    upstream_sampler_ids: set[str] = set()
     while queue:
         nid, _slot = queue.pop(0)
         if nid in seen:
@@ -567,9 +567,9 @@ def _trace_sampler_latent_lineage(graph: dict[str, Any], latent_link: Any) -> di
         elif cls == "MiniMaxH3UnfreezeAudioChannel":
             has_unfreeze = True
         # Stop at previous sampler boundary so Pass 1 does not leak into Pass 2 or vice versa,
-        # while recording that an upstream Stage-1 sampler exists for SplitSigmas continuation checks.
+        # while recording upstream sampler IDs for SplitSigmas continuation & Pass-1->Pass-2 cover checks.
         if cls in ("SamplerCustomAdvanced", "KSampler", "KSamplerAdvanced"):
-            has_upstream_sampler = True
+            upstream_sampler_ids.add(nid)
             continue
         if cls == "LoadLatent":
             continue
@@ -582,18 +582,20 @@ def _trace_sampler_latent_lineage(graph: dict[str, Any], latent_link: Any) -> di
         "has_refine": has_refine,
         "has_freeze_channel": has_freeze_channel,
         "has_unfreeze": has_unfreeze,
-        "has_upstream_sampler": has_upstream_sampler,
+        "has_upstream_sampler": bool(upstream_sampler_ids),
+        "upstream_sampler_ids": upstream_sampler_ids,
     }
 
 
-def _trace_cond_has_ref_audio(graph: dict[str, Any], cond_links: list[Any]) -> bool:
-    """True when *this* sampler's conditioning chain carries `<Audio N>` reference clips."""
+def _trace_cond_ref_audio_count(graph: dict[str, Any], cond_links: list[Any]) -> int:
+    """Count `<Audio N>` reference clips wired into *this* sampler's conditioning chain."""
     queue: list[tuple[str, int]] = []
     for cl in cond_links:
         lnk = _as_link(cl)
         if lnk is not None:
             queue.append(lnk)
     seen: set[str] = set()
+    count = 0
     while queue:
         nid, _slot = queue.pop(0)
         if nid in seen:
@@ -605,10 +607,9 @@ def _trace_cond_has_ref_audio(graph: dict[str, Any], cond_links: list[Any]) -> b
         cls = str(node.get("class_type") or "")
         ins = node.get("inputs") or {}
         if cls == "MiniMaxH3AppendRefAudio":
-            return True
-        if cls == "MiniMaxH3ReferenceToVideo":
-            if any(k.startswith("ref_audios.") and v is not None for k, v in ins.items()):
-                return True
+            count += 1
+        elif cls == "MiniMaxH3ReferenceToVideo":
+            count += sum(1 for k, v in ins.items() if k.startswith("ref_audios.") and v is not None)
         for key in (
             "conditioning",
             "positive",
@@ -622,12 +623,13 @@ def _trace_cond_has_ref_audio(graph: dict[str, Any], cond_links: list[Any]) -> b
             nxt = _as_link(ins.get(key))
             if nxt is not None and nxt[0] not in seen:
                 queue.append(nxt)
-    return False
+    return count
 
 
 def _audit_samplers(graph: dict[str, Any]) -> list[dict[str, str]]:
-    """Per-sampler guards against banned cover Audio SDEdit, truncated Pika sigmas, and router conflicts."""
+    """Per-sampler guards against banned cover Audio SDEdit, cover Pika, truncated Pika sigmas, and router conflicts."""
     findings: list[dict[str, str]] = []
+    samplers: list[dict[str, Any]] = []
     for sid, snode in sorted(graph.items()):
         if not isinstance(snode, dict):
             continue
@@ -661,11 +663,42 @@ def _audit_samplers(graph: dict[str, Any]) -> list[dict[str, str]]:
 
         m_info = _trace_sampler_model_chain(graph, model_link)
         lat_info = _trace_sampler_latent_lineage(graph, latent_link)
+        ref_audio_count = _trace_cond_ref_audio_count(graph, cond_links)
+        has_ref_audio = ref_audio_count >= 1
+        is_direct_cover = (
+            bool(m_info["audio_ref_routers"])
+            or lat_info["has_freeze_channel"]
+            or lat_info["has_unfreeze"]
+            or (lat_info["has_refine"] and has_ref_audio)
+            or ref_audio_count >= 2
+        )
+        samplers.append({
+            "sid": sid,
+            "scls": scls,
+            "m_info": m_info,
+            "lat_info": lat_info,
+            "sig_info": sig_info,
+            "ref_audio_count": ref_audio_count,
+            "has_ref_audio": has_ref_audio,
+            "is_direct_cover": is_direct_cover,
+        })
+
+    # Propagate cover membership backwards from Pass-2/Stage-2 cover samplers to any upstream Pass-1 sampler
+    # in the same graph (so Pass-1 Pika feeding a Pass-2 cover pass is caught while non-cover Pika stays clean).
+    cover_upstream_ids: set[str] = set()
+    for s in samplers:
+        if s["is_direct_cover"]:
+            cover_upstream_ids.update(s["lat_info"]["upstream_sampler_ids"])
+
+    for s in samplers:
+        sid = s["sid"]
+        scls = s["scls"]
+        m_info = s["m_info"]
+        lat_info = s["lat_info"]
+        sig_info = s["sig_info"]
         has_refine = lat_info["has_refine"]
-        has_freeze_channel = lat_info["has_freeze_channel"]
-        has_unfreeze = lat_info["has_unfreeze"]
         has_upstream_sampler = lat_info["has_upstream_sampler"]
-        has_ref_audio = _trace_cond_has_ref_audio(graph, cond_links)
+        has_ref_audio = s["has_ref_audio"]
 
         denoise = sig_info["denoise"]
         sigma_0 = sig_info["sigma_0"]
@@ -697,23 +730,18 @@ def _audit_samplers(graph: dict[str, Any]) -> list[dict[str, str]]:
                 ),
             })
 
-        # 1b. Distilled / Pika consistency LoRA on music covers (regardless of sigma_0) -> FAIL
-        is_cover_sampler = (
-            bool(m_info["audio_ref_routers"])
-            or has_freeze_channel
-            or has_unfreeze
-            or (has_refine and has_ref_audio)
-        )
+        # 1b. Distilled / Pika consistency LoRA on music covers (regardless of sigma_0; non-cover Pika stays allowed) -> FAIL
+        is_cover_sampler = s["is_direct_cover"] or (sid in cover_upstream_ids)
         if m_info["distill_loras"] and is_cover_sampler:
             loras_s = ", ".join(dict.fromkeys(m_info["distill_loras"]))
             findings.append({
                 "level": "FAIL",
                 "code": "pika_banned_on_covers",
                 "actual": f"{scls}#{sid} (lora={loras_s})",
-                "expected": "Undistilled Base-28 (no Pika/distill LoRA) on Pure-H3 covers",
+                "expected": "Undistilled Base (16-step euler; higher steps optional) on Pure-H3 covers",
                 "message": (
                     f"{scls}#{sid}: distilled/Pika LoRA ({loras_s}) is banned on music cover passes "
-                    "even at sigma_0=1.0 (docs/core/h3_fundamentals.md §4); use undistilled Base-28"
+                    "even at sigma_0=1.0 (docs/core/h3_fundamentals.md §4); use undistilled Base (16-step euler)"
                 ),
             })
 
@@ -723,11 +751,11 @@ def _audit_samplers(graph: dict[str, Any]) -> list[dict[str, str]]:
                 "level": "FAIL",
                 "code": "cover_audio_sdedit_banned",
                 "actual": f"{scls}#{sid} (AudioRefineMask + <Audio N> + {sched_actual})",
-                "expected": "denoise=1.0 (sigma_0=1.0) on Base-28 covers",
+                "expected": "denoise=1.0 (sigma_0=1.0) on undistilled Base covers",
                 "message": (
                     f"{scls}#{sid}: partial-denoise Audio SDEdit ({sched_actual}) on MiniMaxH3AudioRefineMask "
                     "with <Audio N> refs is banned (docs/cross_modal_reinterpretation.md §1); "
-                    "use Base-28 at denoise=1.0 via MiniMaxH3AudioRefRouter or dual_channel_cover.py"
+                    "use undistilled Base (16-step euler) at denoise=1.0 via MiniMaxH3AudioRefRouter or dual_channel_cover.py"
                 ),
             })
 
