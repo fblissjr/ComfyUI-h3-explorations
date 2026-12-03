@@ -17,12 +17,17 @@ Claims, i.e. what breaks if a case is deleted:
 - grid: on H3's real tokenizer every planned row has a clean tail, rows of one format share their
   first token and their tail length, every thought stands beside a neutral row at each of its
   (layer, arm) cells, and the trained layer is planned once per row.
+- census: on a toy causal encoder with the real tokenizer and the real depth, encoding the planned
+  rows and measuring them reports no problem; an encoder that is not causal, a capture that read one
+  layer twice, and a trained layer that is not the encoder's output are each reported. The census has
+  not run on the card through this check: loading the real encoder is the part left out.
 """
 
 from __future__ import annotations
 
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 BENCH_DIR = Path(__file__).resolve().parent
 REPO_DIR = BENCH_DIR.parent
@@ -214,6 +219,68 @@ def grid_refuses_a_broken_one() -> None:
     refused(lambda: encoder_lens.build_rows(ok, merging), "merged")
 
 
+class _ToyLayer(torch.nn.Module):
+    """Causal: a row becomes a mix of itself and the mean of the rows up to and including it."""
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        n = x.shape[1]
+        upto = x.cumsum(dim=1) / torch.arange(1, n + 1, dtype=x.dtype).view(1, n, 1)
+        return (0.5 * x + 0.5 * upto) * 1.02 + 0.01
+
+
+class _ToyClip:
+    """The three things the census asks of a clip, over H3's real tokenizer and a toy encoder."""
+
+    def __init__(self, depth: int, causal: bool = True) -> None:
+        from comfy.text_encoders.minimax import MiniMaxH3Tokenizer
+
+        self._tok, self._causal = MiniMaxH3Tokenizer(), causal
+        self._layers = torch.nn.ModuleList(_ToyLayer() for _ in range(depth))
+        model = SimpleNamespace(layers=self._layers)
+        self.cond_stage_model = SimpleNamespace(qwen3vl_32b=SimpleNamespace(transformer=SimpleNamespace(model=model)))
+
+    def tokenize(self, text: str) -> dict:
+        return self._tok.tokenize_with_weights(text)
+
+    def encode_from_tokens_scheduled(self, tokens: dict) -> list:
+        ids = [entry[0] for entry in tokens[encoder_lens.TOKENIZER_KEY][0]]
+        x = torch.stack([torch.randn(8, generator=torch.Generator().manual_seed(i)) for i in ids]).unsqueeze(0)
+        if not self._causal:
+            x = x + x.mean(dim=1, keepdim=True)  # every row, row 0 included, now sees the whole prompt
+        for layer in self._layers:
+            x = layer(x)
+        return [[x, {"pooled_output": None, h3_lens.TOKEN_TAGS_KEY: torch.ones(len(ids), dtype=torch.long)}]]
+
+
+def census_on_a_toy_encoder() -> str:
+    from comfy.text_encoders.llama import Qwen3VL_32BConfig
+
+    depth = int(Qwen3VL_32BConfig().num_hidden_layers)
+    rows, trained, states = encoder_lens.encode_rows(_ToyClip(depth))
+    report = encoder_lens.measure(rows, trained, states)
+    assert report["problems"] == [], report["problems"]
+    assert report["depth"] == depth and report["layers"][-1] == depth
+    assert all(r["tap_max_abs_diff"] == 0.0 for r in report["rows"]), "the trained layer's hook is not the output"
+    assert set(report["row0_across_rows"]) == set(encoder_lens.FORMATS)
+    for fmt, by_layer in report["row0_across_rows"].items():
+        assert all(v["max_abs_diff"] == 0.0 for v in by_layer.values()), f"{fmt}: row 0 moved on a causal encoder"
+    assert all(set(r["layers"]) == {str(layer) for layer in report["layers"]} for r in report["rows"])
+
+    blind = encoder_lens.measure(*encoder_lens.encode_rows(_ToyClip(depth, causal=False)))
+    assert any("not causal" in p for p in blind["problems"]), "an encoder whose row 0 sees the prompt passed"
+
+    who = (rows[1]["key"], rows[1]["format"])
+    low, high = report["layers"][0], report["layers"][1]
+    stuck = {k: dict(v) for k, v in states.items()}
+    stuck[who][low] = stuck[who][high]
+    assert any("same tensor" in p for p in encoder_lens.measure(rows, trained, stuck)["problems"])
+
+    moved = dict(trained)
+    moved[who] = [[trained[who][0][0] * 1.5, trained[who][0][1]]]
+    assert any("not the encoder's output" in p for p in encoder_lens.measure(rows, moved, states)["problems"])
+    return f"{len(rows)} rows through {depth} toy layers"
+
+
 if __name__ == "__main__":
     case("layer names convert and refuse out of range", layer_names)
     case("tail span: clean suffix found, merged boundary refused", tail_span_synthetic)
@@ -223,4 +290,5 @@ if __name__ == "__main__":
     case("capture reads the asked layer and removes its hooks", capture_reads_the_layer)
     case("grid on H3's tokenizer: clean tails, shared first token, neutral beside every cell", grid_on_the_real_tokenizer)
     case("grid refuses a different first token, a missing neutral, a merged tail", grid_refuses_a_broken_one)
+    case("census on a toy causal encoder: clean when right, each break reported", census_on_a_toy_encoder)
     sys.exit(finish())
