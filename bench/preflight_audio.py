@@ -534,6 +534,8 @@ def _record_row(
     require_dual_clock: bool,
     require_five_clock: bool,
     resample_margin_applied: bool,
+    explicit_duration: bool = True,
+    cap_to_target_duration: bool = True,
 ) -> None:
     path = resolve_media_path(source_spec)
     if path is None:
@@ -583,6 +585,8 @@ def _record_row(
             require_dual_clock=require_dual_clock,
             require_five_clock=require_five_clock,
             resample_margin_ok=margin_ok,
+            explicit_duration=explicit_duration,
+            cap_to_target_duration=cap_to_target_duration,
         )
     )
     local_findings.extend(ar.evaluate_health(metrics))
@@ -793,6 +797,8 @@ def audit_graph_dict(raw: dict[str, Any], *, target_label: str = "<graph>") -> d
                         require_dual_clock=bool(freeze_sources or len(traces) >= 2),
                         require_five_clock=bool(same_as_freeze or has_ref_router_a2 or role == "ref_audio_2"),
                         resample_margin_applied=margin_ok or not tr["has_trim"],
+                        explicit_duration=bool(tr["has_trim"]),
+                        cap_to_target_duration=True,
                     )
                 else:
                     findings.append(ar.AudioFinding("WARN", "unresolved_source", f"{role} ({tag}): could not trace audio source"))
@@ -828,6 +834,8 @@ def audit_graph_dict(raw: dict[str, Any], *, target_label: str = "<graph>") -> d
                         require_dual_clock=bool(freeze_sources),
                         require_five_clock=False,
                         resample_margin_applied=True,
+                        explicit_duration=bool(tr["has_trim"]),
+                        cap_to_target_duration=(node.get("class_type") != "MiniMaxH3ReferenceToVideo"),
                     )
 
     # Check GuideLatent audio & SoundCues

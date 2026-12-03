@@ -288,6 +288,66 @@ def check_preflight_cli_raw_and_graph() -> None:
         )
         assert r_miss.returncode == 2
 
+        # Negative control 4: SGLang target-duration cap on standalone <Audio N>
+        # 4a) Explicit TrimAudioDuration(9.25s) on 192f (8.000s) -> FAIL ref_audio_exceeds_target_duration
+        wav_long = tmp / "ref_10p5s.wav"
+        _write_wav(wav_long, _noise_signal(dur_s=10.5, sr=32000, rms_db=-17.5, seed=19), sr=32000)
+        g_trunc_fail = {
+            "20": {"class_type": "LoadAudio", "inputs": {"audio": str(wav_long)}},
+            "21": {"class_type": "TrimAudioDuration", "inputs": {"audio": ["20", 0], "start_index": 0.0, "duration": 9.25}},
+            "22": {"class_type": "MiniMaxH3AppendRefAudio", "inputs": {"audio": ["21", 0]}},
+            "30": {"class_type": "MiniMaxH3EncodeReferences", "inputs": {"references": ["22", 0], "width": 1024, "height": 768, "length": 192}},
+            "60": {"class_type": "MiniMaxH3DecodeAudio", "inputs": {"audio_vae": ["4", 0], "samples": ["40", 0], "level": "clip_guard"}},
+        }
+        p_trunc_fail = tmp / "trunc_fail.json"
+        p_trunc_fail.write_text(json.dumps(g_trunc_fail))
+        r_tf = subprocess.run(
+            [sys.executable, str(PREFLIGHT_SCRIPT), "--graph", str(p_trunc_fail), "--fail-on-error"],
+            capture_output=True,
+            text=True,
+        )
+        assert r_tf.returncode == 1 and "ref_audio_exceeds_target_duration" in r_tf.stdout, r_tf.stdout
+
+        # 4b) Explicit 8.05s (target + 0.05 resample margin) on 192f -> clean (no truncation error)
+        g_trunc_margin = json.loads(json.dumps(g_trunc_fail))
+        g_trunc_margin["21"]["inputs"]["duration"] = 8.05
+        p_trunc_margin = tmp / "trunc_margin.json"
+        p_trunc_margin.write_text(json.dumps(g_trunc_margin))
+        r_tm = subprocess.run(
+            [sys.executable, str(PREFLIGHT_SCRIPT), "--graph", str(p_trunc_margin), "--fail-on-error"],
+            capture_output=True,
+            text=True,
+        )
+        assert r_tm.returncode == 0 and "ref_audio_exceeds_target_duration" not in r_tm.stdout, r_tm.stdout
+
+        # 4c) Untrimmed LoadAudio(10.5s) on 192f -> WARN ref_audio_exceeds_target_duration (exit 0 under --fail-on-error)
+        g_trunc_warn = {
+            "20": {"class_type": "LoadAudio", "inputs": {"audio": str(wav_long)}},
+            "22": {"class_type": "MiniMaxH3AppendRefAudio", "inputs": {"audio": ["20", 0]}},
+            "30": {"class_type": "MiniMaxH3EncodeReferences", "inputs": {"references": ["22", 0], "width": 1024, "height": 768, "length": 192}},
+            "60": {"class_type": "MiniMaxH3DecodeAudio", "inputs": {"audio_vae": ["4", 0], "samples": ["40", 0], "level": "clip_guard"}},
+        }
+        p_trunc_warn = tmp / "trunc_warn.json"
+        p_trunc_warn.write_text(json.dumps(g_trunc_warn))
+        r_tw = subprocess.run(
+            [sys.executable, str(PREFLIGHT_SCRIPT), "--graph", str(p_trunc_warn), "--fail-on-error"],
+            capture_output=True,
+            text=True,
+        )
+        assert r_tw.returncode == 0 and "ref_audio_exceeds_target_duration" in r_tw.stdout, r_tw.stdout
+
+        # 4d) Direct audit_timing check: core MiniMaxH3ReferenceToVideo (cap_to_target_duration=False) skips target cap
+        f_nocap = ar.audit_timing(
+            role="ref_audio_1",
+            length=192,
+            start_s=0.0,
+            duration_s=9.25,
+            source_duration_s=10.5,
+            explicit_duration=True,
+            cap_to_target_duration=False,
+        )
+        assert all(f.code != "ref_audio_exceeds_target_duration" for f in f_nocap), f_nocap
+
 
 def check_video_and_canvas_rules() -> None:
     bootstrap(cpu=True)

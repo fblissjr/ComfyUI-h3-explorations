@@ -267,6 +267,8 @@ def audit_timing(
     require_dual_clock: bool = True,
     require_five_clock: bool = False,
     resample_margin_ok: bool = True,
+    explicit_duration: bool = True,
+    cap_to_target_duration: bool = True,
 ) -> list[AudioFinding]:
     """Audit frame grid, start/duration alignment, EOF bounds, and `Ref2VA` 15.0 s audio budget."""
     findings: list[AudioFinding] = []
@@ -367,6 +369,34 @@ def audit_timing(
                 "budget_ok",
                 f"{role}: total Ref2VA <Audio> refs {total_ref:.3f}s <= {REF2VA_MAX_AUDIO_SECONDS:.1f}s ({REF2VA_MAX_AUDIO_SECONDS - total_ref:.3f}s headroom)",
             ))
+
+    if (
+        cap_to_target_duration
+        and role in ("ref_audio_1", "ref_audio_2")
+        and length is not None
+        and not _rules.is_single_frame(int(length))
+    ):
+        target_dur = int(length) / float(VIDEO_FPS)
+        limit_s = target_dur + RESAMPLE_MARGIN_SECONDS + 1e-3
+        if explicit_duration and duration_s is not None:
+            if float(duration_s) > limit_s:
+                findings.append(AudioFinding(
+                    "FAIL",
+                    "ref_audio_exceeds_target_duration",
+                    f"{role}: explicit duration {float(duration_s):.3f}s exceeds target clip {target_dur:.3f}s "
+                    f"({int(length)}f @ {VIDEO_FPS} fps); MiniMaxH3EncodeReferences (SGLang parity) "
+                    f"truncates standalone <Audio N> at {target_dur:.3f}s",
+                ))
+        elif (not explicit_duration) and source_duration_s is not None:
+            avail_s = max(0.0, float(source_duration_s) - float(start_s))
+            if avail_s > limit_s:
+                findings.append(AudioFinding(
+                    "WARN",
+                    "ref_audio_exceeds_target_duration",
+                    f"{role}: untrimmed source ({avail_s:.3f}s from {float(start_s):.3f}s) exceeds target clip "
+                    f"{target_dur:.3f}s ({int(length)}f @ {VIDEO_FPS} fps); MiniMaxH3EncodeReferences "
+                    f"(SGLang parity) truncates standalone <Audio N> at {target_dur:.3f}s",
+                ))
 
     return findings
 
@@ -692,7 +722,7 @@ def render_rules_markdown() -> str:
             ", ".join(str(x) for x in DUAL_CLOCK_FRAMES)
         ),
         f"- **Off-grid standalone (`17n + 5` up to `362`):** valid **only** for standalone single-window clips with no seam (`frames % 3 != 0` rounds `audio_t` by `±1/3` token = `±8.33 ms` = `±267` samples at `{c.sample_rate:,} Hz`).",
-        f"- **Ref2VA total audio budget (`REF2VA_MAX_AUDIO_SECONDS`):** `sum(ref_audio_durations) <= {c.ref2va_max_audio_s:.1f} s` (`<= 3` `<Audio>` clips per `coderef/MiniMax-H3/README.md`; for `243f = 10.125 s`, `<Audio 1> <= 4.875 s`, so `4.750 s + 10.125 s = 14.875 s` leaves `{0.125:.3f} s` headroom).",
+        f"- **Ref2VA total audio budget (`REF2VA_MAX_AUDIO_SECONDS`):** `sum(ref_audio_durations) <= {c.ref2va_max_audio_s:.1f} s` (`<= 3` `<Audio>` clips per `coderef/MiniMax-H3/README.md`; for `243f = 10.125 s`, `<Audio 1> <= 4.875 s`, so `4.750 s + 10.125 s = 14.875 s` leaves `{0.125:.3f} s` headroom). Matching SGLang (`max_duration_seconds = frame_count / fps`), `reference_conditioning.py::_prepare_audio` also caps each standalone `<Audio N>` at `frame_count / {c.video_fps}` (`8.000 s` at `192f`), so preflight fails explicit trims and warns on untrimmed sources longer than the target clip.",
         f"- **Pre-resample margin (`RESAMPLE_MARGIN_SECONDS`):** non-`32 kHz` sources must pass `target_duration + {c.resample_margin_s:.2f} s` into the Hann-windowed sinc resampler (`comfy.audio.resample`) and trim post-resample to `round(duration * 32000)` (`reference_conditioning.py::_encode_ref_audio_aligned`).",
         "",
         "### Canonical `39 + 51m` Dual-Clock Table (`h3_audio_rules.py::DUAL_CLOCK_FRAMES`)",

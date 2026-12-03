@@ -532,6 +532,73 @@ def check_slicing_high_shelf_and_cli() -> None:
         assert mf["slices"]["ref1_short_mix"]["comfy_rel"]
         assert mf["slices"]["src_melody_guide"]["comfy_rel"]
 
+        # Verify cover-pack refuses --ref1-long-dur > target clip duration (SGLang cap) and auto-caps default on 141f.
+        r_over = subprocess.run(
+            [
+                sys.executable,
+                str(BENCH_DIR / "prep_audio.py"),
+                "cover-pack",
+                "--source",
+                str(src_wav),
+                "--target",
+                str(tgt_wav),
+                "--job",
+                "test_over_long",
+                "--length",
+                "192",
+                "--ref1-long-dur",
+                "9.25",
+                "--separator",
+                "none",
+                "--cache-dir",
+                str(cache_dir),
+                "--out-dir",
+                str(tmp / "pack_over"),
+            ],
+            capture_output=True,
+            text=True,
+        )
+        assert r_over.returncode != 0 and "exceeds target clip 8.000s" in (r_over.stderr + r_over.stdout), (
+            r_over.returncode,
+            r_over.stdout,
+            r_over.stderr,
+        )
+
+        out_141 = tmp / "pack_141"
+        r_141 = subprocess.run(
+            [
+                sys.executable,
+                str(BENCH_DIR / "prep_audio.py"),
+                "cover-pack",
+                "--source",
+                str(src_wav),
+                "--target",
+                str(tgt_wav),
+                "--job",
+                "test_141",
+                "--length",
+                "141",
+                "--source-start",
+                "0.25",
+                "--ref1-start",
+                "0.25",
+                "--ref1-dur",
+                "4.50",
+                "--separator",
+                "none",
+                "--cache-dir",
+                str(cache_dir),
+                "--out-dir",
+                str(out_141),
+            ],
+            capture_output=True,
+            text=True,
+        )
+        assert r_141.returncode == 0, r_141.stdout + "\n" + r_141.stderr
+        mf_141 = json.loads((out_141 / "manifest.json").read_text())
+        # 141f = 5.875s -> auto ref1_long_dur snaps down to 5.75s = 184,000 samples @ 32 kHz
+        assert mf_141["slices"]["ref1_long_mix"]["samples_32k"] == 184000, mf_141["slices"]["ref1_long_mix"]
+
         # Verify missing conditioning keys in legacy track_analysis.json trigger a cache miss (no silent stale reuse).
         r4_meta = Path(r4["cache_dir"]) / "track_analysis.json"
         legacy = json.loads(r4_meta.read_text())

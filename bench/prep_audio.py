@@ -247,11 +247,27 @@ def cmd_cover_pack(args: argparse.Namespace) -> int:
         raise SystemExit(f"--length {length} must sit on H3's 39 + 51m dual-clock grid: {ar.DUAL_CLOCK_FRAMES}")
     win_dur = float(length) / float(ar.VIDEO_FPS)
     ref1_short_dur = float(args.ref1_dur)
+    if ref1_short_dur > win_dur + 1e-9:
+        raise SystemExit(
+            f"ref1_dur ({ref1_short_dur:.3f}s) exceeds target clip {win_dur:.3f}s ({length}f @ 24 fps); "
+            f"MiniMaxH3EncodeReferences (SGLang parity) truncates standalone <Audio 1> at {win_dur:.3f}s"
+        )
     if ref1_short_dur + win_dur > ar.REF2VA_MAX_AUDIO_SECONDS + 1e-9:
         raise SystemExit(
             f"ref1_dur ({ref1_short_dur:.3f}s) + window ({win_dur:.3f}s) exceeds "
             f"Ref2VA {ar.REF2VA_MAX_AUDIO_SECONDS:.1f}s budget"
         )
+    max_long_5c = int((win_dur + 1e-9) / ap.FIVE_CLOCK_STEP_S) * ap.FIVE_CLOCK_STEP_S
+    if args.ref1_long_dur is None:
+        ref1_long_dur = round(min(8.00, max_long_5c), 4)
+    else:
+        ref1_long_dur = float(args.ref1_long_dur)
+        if ref1_long_dur > win_dur + 1e-9:
+            raise SystemExit(
+                f"ref1_long_dur ({ref1_long_dur:.3f}s) exceeds target clip {win_dur:.3f}s ({length}f @ 24 fps); "
+                f"MiniMaxH3EncodeReferences (SGLang parity) truncates standalone <Audio 1> at {win_dur:.3f}s "
+                f"(use <= {max_long_5c:.2f}s on the 0.250s grid)"
+            )
 
     cache_root = Path(args.cache_dir) if args.cache_dir else None
     rf_kw = _roformer_kwargs(args)
@@ -290,7 +306,6 @@ def cmd_cover_pack(args: argparse.Namespace) -> int:
     src_cache = Path(src_rep["cache_dir"])
     tgt_cache = Path(tgt_rep["cache_dir"])
     tgt_dur_s = float(tgt_rep["ingest"]["duration_s"])
-    ref1_long_dur = float(args.ref1_long_dur)
 
     ref1_stem = str(getattr(args, "ref1_stem", "mix") or "mix")
     ref1_pool_key = "candidate_ref1_vocal_windows" if ref1_stem == "vocals" else "candidate_ref1_windows"
@@ -642,7 +657,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_cp.add_argument("--ref1-start", type=float, default=None, help="0.250s-aligned start for short <Audio 1>")
     p_cp.add_argument("--ref1-dur", type=float, default=4.50, help="Short <Audio 1> duration (2-pass AudioRefRouter)")
     p_cp.add_argument("--ref1-long-start", type=float, default=None, help="0.250s-aligned start for long <Audio 1>")
-    p_cp.add_argument("--ref1-long-dur", type=float, default=8.00, help="Long <Audio 1> duration (1-pass dual_channel)")
+    p_cp.add_argument("--ref1-long-dur", type=float, default=None, help="Long <Audio 1> duration (default: min(8.00s, target_duration) on 0.250s grid; 0=skip)")
     p_cp.add_argument("--ref1-stem", choices=("mix", "vocals"), default="mix", help="Which <Audio 1> ranker/hint stem to prefer ('mix' default; emits both mix & vocals slices when separated)")
     p_cp.add_argument("--pitch-shift-st", default="auto", help="Semitone shift on discarded source guide ('auto' or number)")
     p_cp.add_argument("--shift-formant", action="store_true")
