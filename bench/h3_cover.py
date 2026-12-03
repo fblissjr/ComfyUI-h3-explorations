@@ -43,7 +43,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -84,28 +83,6 @@ def default_unfreeze_step(steps: int = DEFAULT_STEPS) -> int:
         raise ValueError(f"steps must be >= 2, got {steps!r}")
     # 10/16 -> q=0.375, sigma_a=0.643; 17/28 -> q=0.393, sigma_a=0.660
     return max(1, min(s - 1, int(round(s * 17.0 / 28.0))))
-
-
-def _pictures_phrase(n: int) -> str:
-    if n < 1:
-        raise ValueError(f"at least one reference image is required, got {n}")
-    labels = [f"<Picture {i}>" for i in range(1, n + 1)]
-    if len(labels) == 1:
-        return labels[0]
-    if len(labels) == 2:
-        return f"{labels[0]} and {labels[1]}"
-    return ", ".join(labels[:-1]) + f", and {labels[-1]}"
-
-
-def _format_lyric_text(text: str) -> str:
-    """Normalize lyric text inside `<d>[Lang] ...`: strip trailing comma and ensure terminal punctuation."""
-    s = text.strip()
-    if not s:
-        return ""
-    s = s.rstrip(",;:")
-    if s[-1] not in ".!?":
-        s += "."
-    return s
 
 
 def validate_cover_timing(
@@ -154,222 +131,40 @@ def validate_cover_timing(
     return target_dur
 
 
-def build_cover_prompt(
+def load_and_validate_prompt(
+    prompt_file: str | Path,
     *,
-    pass_kind: str,
     n_pictures: int,
-    subject_desc: str,
-    scene_desc: str,
-    shot1_visual: str,
-    shot2_visual: str | None = None,
-    lyrics_shot1: str = "",
-    lyrics_shot2: str = "",
-    language: str = "English",
-    length: int = DEFAULT_LENGTH,
-    include_audio2: bool = True,
-    style_opening: str = "The target video is in a cinematic live performance style.",
-    non_diegetic_music: str = "N/A",
-    no_lyrics: bool = False,
-    closing_action: str = "",
+    n_audios: int,
+    length: int,
+    label: str = "prompt",
 ) -> str:
-    """Build a minimal `ref2va` prompt verified by `validate_h3_prompt_mechanics`."""
-    if pass_kind not in ("pass1", "pass2", "1pass"):
-        raise ValueError(f"pass_kind must be 'pass1', 'pass2', or '1pass', got {pass_kind!r}")
-    has_shot2_vis = bool(shot2_visual and shot2_visual.strip())
-    if pass_kind != "pass1" and not no_lyrics and lyrics_shot2.strip() and not has_shot2_vis:
-        raise ValueError("lyrics_shot2 requires shot2_visual so Pass 1 and Pass 2 share the same shot count")
-    use_audio_refs = pass_kind != "pass1"
-    use_a2 = bool(use_audio_refs and include_audio2)
-    pics = _pictures_phrase(n_pictures)
-    multi_shot = has_shot2_vis
-    appears = "[Shot 1], [Shot 2]" if multi_shot else "[Shot 1]"
-    closing = _format_lyric_text(closing_action)
-
-    subj_lines = [f"<Subject 1> is {subject_desc.strip()} from {pics}."]
-    if use_audio_refs:
-        subj_lines.append(
-            "<Audio 1> is the voice-timbre and acoustic accompaniment reference for <Subject 1> (S1)."
-        )
-        if use_a2:
-            subj_lines.append(
-                "<Audio 2> is the vocal melody, lyric phrasing, and rhythm reference sung by <Subject 1> (S1)."
-            )
-
-    if not use_audio_refs:
-        summary = f"[reference generation] <Subject 1> performs in {scene_desc.strip()}."
-    elif use_a2:
-        summary = (
-            f"[reference generation + audio reference] <Subject 1> sings in {scene_desc.strip()}, "
-            "using <Audio 1>'s voice timbre and acoustic style to perform <Audio 2>'s vocal melody and lyric phrasing."
-        )
-    else:
-        summary = (
-            f"[reference generation + audio reference] <Subject 1> sings in {scene_desc.strip()}, "
-            "following <Audio 1>'s voice and musical style."
-        )
-
-    ret_lines = [
-        f"<Subject 1> (appears in {appears}): fully_preserved - "
-        f"<Subject 1>'s appearance from {pics} is retained."
-    ]
-    if use_audio_refs:
-        ret_lines.append(
-            "<Audio 1>: reference - <Subject 1> follows <Audio 1>'s voice timbre "
-            "and acoustic accompaniment style without copying the original signal."
-        )
-        if use_a2:
-            ret_lines.append(
-                "<Audio 2>: reference - <Subject 1> follows <Audio 2>'s vocal melody, "
-                "lyric phrasing, and rhythmic delivery without copying the original signal."
-            )
-
-    style_line = style_opening.strip().rstrip(".") + "."
-    s1_vis = shot1_visual.strip().rstrip(".")
-    if not use_audio_refs:
-        l1 = _format_lyric_text(lyrics_shot1) if not no_lyrics else ""
-        if l1:
-            shots = [f"[Shot 1] <Subject 1> (S1) {s1_vis}: <d>[{language}] {l1}</d>"]
-            if multi_shot:
-                s2_vis = (shot2_visual or "").strip().rstrip(".")
-                l2 = _format_lyric_text(lyrics_shot2)
-                if l2:
-                    shots.append(
-                        f"[Shot 2] The shot cuts as <Subject 1> (S1) {s2_vis}. "
-                        f"Continuing seamlessly across the cut: <d>[{language}] {l2}</d>"
-                    )
-                else:
-                    shots.append(
-                        f"[Shot 2] The shot cuts as <Subject 1> {s2_vis} with lips gently closed as the last note rings out."
-                    )
-        elif no_lyrics:
-            shots = [
-                f"[Shot 1] <Subject 1> (S1) {s1_vis}, singing earnestly as his lips follow the vocal line and rest still between phrases."
-            ]
-            if multi_shot:
-                s2_vis = (shot2_visual or "").strip().rstrip(".")
-                shots.append(
-                    f"[Shot 2] The shot cuts as <Subject 1> (S1) {s2_vis}, continuing to sing cleanly with natural lip articulation."
-                )
-        else:
-            shots = [f"[Shot 1] <Subject 1> {s1_vis}."]
-            if multi_shot:
-                s2_vis = (shot2_visual or "").strip().rstrip(".")
-                shots.append(f"[Shot 2] The shot cuts as <Subject 1> {s2_vis}.")
-        if closing:
-            shots[-1] = shots[-1] + " " + closing
-    else:
-        if use_a2:
-            cue1 = "Using the voice timbre and acoustic style referenced from <Audio 1> while singing the vocal melody and lyric phrasing from <Audio 2>"
-        else:
-            cue1 = "Matching <Audio 1>'s voice and musical style"
-        if no_lyrics:
-            shots = [
-                f"[Shot 1] <Subject 1> (S1) {s1_vis}. "
-                f"{cue1}, <Subject 1> (S1) sings the vocal line cleanly with natural lip articulation and rests still between phrases."
-            ]
-            if multi_shot:
-                s2_vis = (shot2_visual or "").strip().rstrip(".")
-                shots.append(
-                    f"[Shot 2] The shot cuts as <Subject 1> (S1) {s2_vis}, continuing to sing seamlessly across the cut."
-                )
-        else:
-            l1 = _format_lyric_text(lyrics_shot1)
-            if not l1:
-                raise ValueError(f"lyrics_shot1 must be non-empty for {pass_kind}")
-            shots = [
-                f"[Shot 1] <Subject 1> (S1) {s1_vis}. "
-                f"{cue1}: <d>[{language}] {l1}</d>"
-            ]
-            if multi_shot:
-                s2_vis = (shot2_visual or "").strip().rstrip(".")
-                l2 = _format_lyric_text(lyrics_shot2)
-                if l2:
-                    shots.append(
-                        f"[Shot 2] The shot cuts as <Subject 1> (S1) {s2_vis}. "
-                        f"Continuing seamlessly across the cut: "
-                        f"<d>[{language}] {l2}</d>"
-                    )
-                else:
-                    shots.append(
-                        f"[Shot 2] The shot cuts as <Subject 1> {s2_vis} with lips gently closed as the last note rings out."
-                    )
-        if closing:
-            shots[-1] = shots[-1] + " " + closing
-
-    prompt = "\n\n".join([
-        "subject_definitions:\n" + "\n".join(subj_lines),
-        "summary:\n" + summary,
-        "retention_analysis:\n" + "\n".join(ret_lines),
-        f"detailed_description:\n{style_line}\n" + " ".join(shots),
-        "overall_soundscape:\nNatural ambient atmosphere continues throughout the video.",
-        f"non_diegetic_music:\n{non_diegetic_music.strip() or 'N/A'}",
-    ])
-
-    pic_labels = tuple(f"<Picture {i}>" for i in range(1, n_pictures + 1))
-    if not use_audio_refs:
-        aud_labels: tuple[str, ...] = ()
-    elif use_a2:
-        aud_labels = ("<Audio 1>", "<Audio 2>")
-    else:
-        aud_labels = ("<Audio 1>",)
+    """Read an author-crafted 6-section `ref2va` prompt file and validate it against `h3_prompt_contract`."""
+    p = Path(os.path.expandvars(str(prompt_file))).expanduser()
+    if not p.is_file():
+        raise FileNotFoundError(f"{label} file not found: {p}")
+    text = p.read_text(encoding="utf-8").strip()
+    if not text:
+        raise ValueError(f"{label} file is empty: {p}")
+    if int(n_pictures) < 1:
+        raise ValueError(f"at least one reference image is required, got {n_pictures}")
+    pic_labels = tuple(f"<Picture {i}>" for i in range(1, int(n_pictures) + 1))
+    aud_labels = tuple(f"<Audio {i}>" for i in range(1, int(n_audios) + 1))
     manifest = MediaManifest(
         labels=pic_labels + aud_labels,
         pictures=pic_labels,
         audios=aud_labels,
         standalone_audios=aud_labels,
     )
-    fails, _warns = validate_h3_prompt_mechanics(
-        prompt, mode="ref2va", manifest=manifest, length=length, enforce_min_words=False
+    fails, warns = validate_h3_prompt_mechanics(
+        text, mode="ref2va", manifest=manifest, length=int(length), enforce_min_words=False
     )
+    if warns:
+        for w in warns:
+            print(f"WARNING ({label} {p.name}): {w}", file=sys.stderr)
     if fails:
-        raise ValueError(f"built {pass_kind} prompt failed contract: {fails}")
-    return prompt
-
-
-def build_dual_channel_prompt(
-    *,
-    n_pictures: int,
-    lyrics_shot1: str = "",
-    language: str = "English",
-    length: int = DEFAULT_LENGTH,
-    no_lyrics: bool = False,
-) -> str:
-    """Build the minimal 6-section `<Picture 1..N> + <Audio 1>` prompt for `--mode dual_channel`."""
-    pics = _pictures_phrase(n_pictures)
-    l1 = _format_lyric_text(lyrics_shot1) if not no_lyrics else ""
-    if not no_lyrics and not l1:
-        raise ValueError("lyrics_shot1 must be non-empty unless no_lyrics=True")
-    shot_line = (
-        f"[Shot 1] <Subject 1> (S1) sings: <d>[{language}] {l1}</d>"
-        if l1
-        else "[Shot 1] <Subject 1> (S1) sings earnestly with lips following every phrase."
-    )
-    prompt = "\n\n".join([
-        "subject_definitions:\n"
-        f"<Subject 1> is the singer from {pics}.\n"
-        "<Audio 1> is the voice and music reference for <Subject 1> (S1).",
-        "summary:\n"
-        "[reference generation + audio reference] <Subject 1> sings, following <Audio 1>.",
-        "retention_analysis:\n"
-        f"<Subject 1> (appears in [Shot 1]): fully_preserved - <Subject 1>'s appearance from {pics} is retained.\n"
-        "<Audio 1>: reference - <Subject 1> follows <Audio 1>.",
-        f"detailed_description:\n{shot_line}",
-        "overall_soundscape:\nNatural ambient atmosphere continues throughout the shot.",
-        "non_diegetic_music:\nN/A",
-    ])
-    pic_labels = tuple(f"<Picture {i}>" for i in range(1, n_pictures + 1))
-    manifest = MediaManifest(
-        labels=pic_labels + ("<Audio 1>",),
-        pictures=pic_labels,
-        audios=("<Audio 1>",),
-        standalone_audios=("<Audio 1>",),
-    )
-    fails, _warns = validate_h3_prompt_mechanics(
-        prompt, mode="ref2va", manifest=manifest, length=length, enforce_min_words=False
-    )
-    if fails:
-        raise ValueError(f"built dual_channel prompt failed contract: {fails}")
-    return prompt
+        raise ValueError(f"{label} ({p}) failed H3 ref2va prompt contract: {fails}")
+    return text
 
 
 def _base_backbone_and_refs(
@@ -1157,21 +952,6 @@ def build_audio_chain_manifest(
     }
 
 
-_LYRICS_D_RE = re.compile(r"^\s*<d>\s*(?:\[([^\]]+)\]\s*)?(.*?)\s*</d>\s*$", re.S)
-
-
-def _strip_lyrics_d(lyrics_d: str) -> tuple[str | None, str]:
-    """Unwrap `<d>[Language] text</d>` into `(language_or_none, plain_text)`."""
-    raw = str(lyrics_d or "").strip()
-    if not raw:
-        return None, ""
-    m = _LYRICS_D_RE.match(raw)
-    if m:
-        lang = (m.group(1) or "").strip() or None
-        return lang, (m.group(2) or "").strip()
-    return None, raw
-
-
 def _slice_comfy_rel(
     item: dict[str, Any],
     *,
@@ -1263,7 +1043,6 @@ def load_cover_pack(
         pass2_audio = melody_audio
 
     length_val = int(window.get("length_frames") or DEFAULT_LENGTH)
-    lang, lyrics_plain = _strip_lyrics_d(str(data.get("lyrics_d") or ""))
     rec_gain = float(data.get("recommended_source_gain_db", 0.0))
 
     return {
@@ -1278,8 +1057,6 @@ def load_cover_pack(
         "pass2_source_audio": pass2_audio,
         "pass2_source_start_s": 0.0,
         "source_gain_db": rec_gain,
-        "language": lang,
-        "lyrics_shot1": lyrics_plain,
     }
 
 
@@ -1317,11 +1094,6 @@ def resolve_cli_cover_args(args: argparse.Namespace) -> argparse.Namespace:
     args.pass2_source_start_s = _pick("pass2_source_start_s", "pass2_source_start_s", args.source_start_s)
     args.source_gain_db = float(_pick("source_gain_db", "source_gain_db", DEFAULT_BARE_SOURCE_GAIN_DB))
 
-    if not getattr(args, "language", None):
-        args.language = (pack.get("language") if pack else None) or "English"
-    if not (getattr(args, "lyrics_shot1", "") or "").strip() and pack and pack.get("lyrics_shot1"):
-        args.lyrics_shot1 = str(pack["lyrics_shot1"])
-
     missing = [
         flag
         for flag, val in (
@@ -1336,6 +1108,27 @@ def resolve_cli_cover_args(args: argparse.Namespace) -> argparse.Namespace:
         raise ValueError(
             f"Missing required audio flags ({', '.join(missing)}); pass them explicitly or provide --cover-pack <manifest.json>"
         )
+
+    # Enforce explicit author-crafted prompt files (no hardcoded boilerplate prompt generation).
+    if args.mode in ("dual_channel", "1pass"):
+        if not getattr(args, "prompt_file", None):
+            raise ValueError(
+                f"--prompt-file <path.txt> is required for --mode {args.mode} "
+                "(write a real 6-section ref2va prompt via docs/prompting/prompting.md)"
+            )
+    else:
+        if not getattr(args, "pass2_prompt_file", None) and getattr(args, "prompt_file", None):
+            args.pass2_prompt_file = args.prompt_file
+        if not getattr(args, "pass2_prompt_file", None):
+            raise ValueError(
+                "--pass2-prompt-file <path.txt> (or --prompt-file) is required for --mode 2pass "
+                "(write a real 6-section ref2va prompt via docs/prompting/prompting.md)"
+            )
+        if not getattr(args, "pass1_latent", "") and not getattr(args, "pass1_prompt_file", None):
+            raise ValueError(
+                "--pass1-prompt-file <path.txt> is required for --mode 2pass when --pass1-latent is not supplied"
+            )
+
     args.ref_audio_start_s = float(args.ref_audio_start_s)
     args.source_start_s = float(args.source_start_s)
     args.pass2_source_start_s = float(args.pass2_source_start_s)
@@ -1456,16 +1249,9 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--source-start-s", type=float, default=None, help="Multiple of 0.250 s start offset in source_audio (optional with --cover-pack).")
     p.add_argument("--pass2-source-audio", default=None, help="Optional Pass-2 <Audio 2> override in 2pass mode (defaults to --source-audio, or src_melody_guide with --cover-pack).")
     p.add_argument("--pass2-source-start-s", type=float, default=None, help="Optional start offset (s) for --pass2-source-audio (defaults to --source-start-s).")
-    p.add_argument("--subject-desc", default="", help="Concise <Subject 1> visual description (required for 1pass/2pass).")
-    p.add_argument("--scene-desc", default="", help="Concise performance setting description (required for 1pass/2pass).")
-    p.add_argument("--shot1-visual", default="", help="Visual action for [Shot 1] (required for 1pass/2pass).")
-    p.add_argument("--shot2-visual", default="", help="Optional visual action for [Shot 2].")
-    p.add_argument("--lyrics-shot1", default="", help="Lyrics for [Shot 1] (optional when --cover-pack supplies lyrics_d or --no-lyrics is set).")
-    p.add_argument("--lyrics-shot2", default="", help="Optional lyrics for [Shot 2].")
-    p.add_argument("--no-lyrics", action="store_true", help="Omit <d> lyric blocks cleanly in both Pass 1 and Pass 2.")
-    p.add_argument("--closing-action", default="", help="Optional closing visual sentence after the final sung line.")
-    p.add_argument("--language", default=None, help="Spoken/sung language tag inside <d>[Lang] ... (default: from --cover-pack or English).")
-    p.add_argument("--non-diegetic-music", default="N/A")
+    p.add_argument("--prompt-file", default=None, help="Path to an author-crafted 6-section ref2va prompt .txt file (for dual_channel / 1pass, or Pass-2 fallback).")
+    p.add_argument("--pass1-prompt-file", default=None, help="Path to Pass-1 6-section ref2va prompt .txt file (<Picture 1..N> only, with verbatim <d> lyrics; required for 2pass unless --pass1-latent is supplied).")
+    p.add_argument("--pass2-prompt-file", default=None, help="Path to Pass-2 6-section ref2va prompt .txt file (matching wired <Picture> and <Audio> refs; required for 2pass).")
     p.add_argument("--length", type=int, default=None, help=f"Dual-clock 39+51m frame count (default: from --cover-pack or {DEFAULT_LENGTH}).")
     p.add_argument("--width", type=int, default=DEFAULT_WIDTH)
     p.add_argument("--height", type=int, default=DEFAULT_HEIGHT)
@@ -1510,15 +1296,27 @@ def _run_preflight_graphs(paths: list[Path], out_json: Path | None = None) -> No
     import preflight_audio  # noqa: E402
     import preflight_transform  # noqa: E402
 
+    hard_fails: list[str] = []
     for p in paths:
         raw = json.loads(p.read_text())
-        print(preflight_transform.format_transform_report(preflight_transform.inspect_graph(raw, label=str(p))), flush=True)
+        rep = preflight_transform.inspect_graph(raw, label=str(p))
+        print(preflight_transform.format_transform_report(rep), flush=True)
+        for bucket in (
+            rep.get("video_findings") or [],
+            rep.get("sampling_findings") or [],
+            (rep.get("audio_report") or {}).get("findings") or [],
+        ):
+            for f in bucket:
+                if f.get("level") == "FAIL":
+                    hard_fails.append(f"{p.name}: [{f.get('code')}] {f.get('message')}")
     if out_json is not None:
         argv = []
         for p in paths:
             argv.extend(["--graph", str(p)])
         argv.extend(["--json", str(out_json)])
         preflight_audio.run_preflight(argv)
+    if hard_fails:
+        raise RuntimeError("Preflight FAIL aborted cover submission:\n  " + "\n  ".join(hard_fails))
 
 
 def _run_preflight_output(audio_path: Path, *, length: int, out_json: Path | None = None, muxed_path: Path | None = None) -> None:
@@ -1570,10 +1368,40 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
     _warn_bare_dual_channel_level(args)
-    if args.mode != "dual_channel" and not (args.subject_desc.strip() and args.scene_desc.strip() and args.shot1_visual.strip()):
-        raise ValueError("--subject-desc, --scene-desc, and --shot1-visual are required for 1pass/2pass")
-    if not args.no_lyrics and not args.lyrics_shot1.strip():
-        raise ValueError("--lyrics-shot1 is required unless --no-lyrics is set (or --cover-pack supplies lyrics_d)")
+
+    n_pics = len(args.ref_images)
+    p1_prompt: str | None = None
+    p2_prompt: str | None = None
+    dc_prompt: str | None = None
+    p1p_prompt: str | None = None
+
+    if args.mode == "dual_channel":
+        dc_prompt = load_and_validate_prompt(
+            args.prompt_file, n_pictures=n_pics, n_audios=1, length=args.length, label="dual_channel prompt"
+        )
+        has_lyrics = "<d>" in dc_prompt
+    elif args.mode == "1pass":
+        p1p_prompt = load_and_validate_prompt(
+            args.prompt_file,
+            n_pictures=n_pics,
+            n_audios=(2 if include_audio2 else 1),
+            length=args.length,
+            label="1pass prompt",
+        )
+        has_lyrics = "<d>" in p1p_prompt
+    else:
+        if args.pass1_prompt_file:
+            p1_prompt = load_and_validate_prompt(
+                args.pass1_prompt_file, n_pictures=n_pics, n_audios=0, length=args.length, label="pass1 prompt"
+            )
+        p2_prompt = load_and_validate_prompt(
+            args.pass2_prompt_file,
+            n_pictures=n_pics,
+            n_audios=(2 if include_audio2 else 1),
+            length=args.length,
+            label="pass2 prompt",
+        )
+        has_lyrics = "<d>" in p2_prompt
 
     manifest = build_audio_chain_manifest(
         mode=args.mode,
@@ -1596,7 +1424,7 @@ def main(argv: list[str] | None = None) -> int:
         melody_clean_level=args.melody_clean_level,
         use_sol=use_sol,
         attention_backend=args.attention_backend,
-        no_lyrics=bool(args.no_lyrics),
+        no_lyrics=(not has_lyrics),
         pass1_query_router=bool(args.pass1_query_router),
         pass1_audio_key_gain=float(args.pass1_audio_key_gain),
         pass1_audio_value_gain=float(args.pass1_audio_value_gain),
@@ -1615,13 +1443,7 @@ def main(argv: list[str] | None = None) -> int:
     print("AUDIO CHAIN MANIFEST:\n" + json.dumps(manifest, indent=2), flush=True)
 
     if args.mode == "dual_channel":
-        dc_prompt = build_dual_channel_prompt(
-            n_pictures=len(args.ref_images),
-            lyrics_shot1=args.lyrics_shot1,
-            language=args.language,
-            length=args.length,
-            no_lyrics=bool(args.no_lyrics),
-        )
+        assert dc_prompt is not None
         (job_dir / "prompts.json").write_text(
             json.dumps({"dual_channel": dc_prompt}, indent=2) + "\n", encoding="utf-8"
         )
@@ -1667,22 +1489,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.mode == "1pass":
-        p1p_prompt = build_cover_prompt(
-            pass_kind="1pass",
-            n_pictures=len(args.ref_images),
-            subject_desc=args.subject_desc,
-            scene_desc=args.scene_desc,
-            shot1_visual=args.shot1_visual,
-            shot2_visual=args.shot2_visual or None,
-            lyrics_shot1=args.lyrics_shot1,
-            lyrics_shot2=args.lyrics_shot2,
-            language=args.language,
-            length=args.length,
-            include_audio2=include_audio2,
-            non_diegetic_music=args.non_diegetic_music,
-            no_lyrics=bool(args.no_lyrics),
-            closing_action=args.closing_action,
-        )
+        assert p1p_prompt is not None
         (job_dir / "prompts.json").write_text(
             json.dumps({"1pass": p1p_prompt}, indent=2) + "\n", encoding="utf-8"
         )
@@ -1727,69 +1534,48 @@ def main(argv: list[str] | None = None) -> int:
         aud_item = outs["96_save"]["audio"][0]
         cover_flac = _output_path(aud_item, comfy_out)
         print(f"READY cover_audio: {cover_flac}")
-        if not args.skip_audio_preflight:
-            _run_preflight_output(cover_flac, length=args.length, out_json=job_dir / "audio_preflight_out.json")
         gifs = outs.get("97_vhs", {}).get("gifs") or []
-        if gifs:
-            print(f"READY cover_1pass_mp4: {_output_path(gifs[0], comfy_out)}")
+        cover_mp4 = _output_path(gifs[0], comfy_out) if gifs else None
+        if cover_mp4 is not None:
+            print(f"READY cover_1pass_mp4: {cover_mp4}")
+        if not args.skip_audio_preflight:
+            _run_preflight_output(cover_flac, length=args.length, out_json=job_dir / "audio_preflight_out.json", muxed_path=cover_mp4)
         return 0
 
-    p1_prompt = build_cover_prompt(
-        pass_kind="pass1",
-        n_pictures=len(args.ref_images),
-        subject_desc=args.subject_desc,
-        scene_desc=args.scene_desc,
-        shot1_visual=args.shot1_visual,
-        shot2_visual=args.shot2_visual or None,
-        lyrics_shot1=args.lyrics_shot1,
-        lyrics_shot2=args.lyrics_shot2,
-        language=args.language,
-        length=args.length,
-        non_diegetic_music=args.non_diegetic_music,
-        no_lyrics=bool(args.no_lyrics),
-        closing_action=args.closing_action,
-    )
-    p2_prompt = build_cover_prompt(
-        pass_kind="pass2",
-        n_pictures=len(args.ref_images),
-        subject_desc=args.subject_desc,
-        scene_desc=args.scene_desc,
-        shot1_visual=args.shot1_visual,
-        shot2_visual=args.shot2_visual or None,
-        lyrics_shot1=args.lyrics_shot1,
-        lyrics_shot2=args.lyrics_shot2,
-        language=args.language,
-        length=args.length,
-        include_audio2=include_audio2,
-        non_diegetic_music=args.non_diegetic_music,
-        no_lyrics=bool(args.no_lyrics),
-        closing_action=args.closing_action,
-    )
+    assert p2_prompt is not None
+    saved_prompts: dict[str, str] = {"pass2": p2_prompt}
+    if p1_prompt is not None:
+        saved_prompts["pass1"] = p1_prompt
     (job_dir / "prompts.json").write_text(
-        json.dumps({"pass1": p1_prompt, "pass2": p2_prompt}, indent=2) + "\n",
+        json.dumps(saved_prompts, indent=2) + "\n",
         encoding="utf-8",
     )
 
-    p1_graph = build_pass1_graph(
-        ref_images=args.ref_images,
-        source_audio=args.source_audio,
-        source_start_s=args.source_start_s,
-        prompt=p1_prompt,
-        prefix=prefix,
-        width=args.width,
-        height=args.height,
-        length=args.length,
-        seed=args.seed,
-        steps=args.steps,
-        use_sol=use_sol,
-        attention_backend=args.attention_backend,
-        source_volume_db=args.source_volume_db,
-        pass1_query_router=bool(args.pass1_query_router),
-        pass1_audio_key_gain=float(args.pass1_audio_key_gain),
-        pass1_audio_value_gain=float(args.pass1_audio_value_gain),
-    )
-    p1_path = job_dir / "pass1_graph.json"
-    p1_path.write_text(json.dumps(p1_graph, indent=2) + "\n", encoding="utf-8")
+    preflight_paths: list[Path] = []
+    p1_graph: dict[str, Any] | None = None
+    p1_path: Path | None = None
+    if p1_prompt is not None:
+        p1_graph = build_pass1_graph(
+            ref_images=args.ref_images,
+            source_audio=args.source_audio,
+            source_start_s=args.source_start_s,
+            prompt=p1_prompt,
+            prefix=prefix,
+            width=args.width,
+            height=args.height,
+            length=args.length,
+            seed=args.seed,
+            steps=args.steps,
+            use_sol=use_sol,
+            attention_backend=args.attention_backend,
+            source_volume_db=args.source_volume_db,
+            pass1_query_router=bool(args.pass1_query_router),
+            pass1_audio_key_gain=float(args.pass1_audio_key_gain),
+            pass1_audio_value_gain=float(args.pass1_audio_value_gain),
+        )
+        p1_path = job_dir / "pass1_graph.json"
+        p1_path.write_text(json.dumps(p1_graph, indent=2) + "\n", encoding="utf-8")
+        preflight_paths.append(p1_path)
 
     p1_latent_arg = args.pass1_latent or f"{prefix}/pass1_video_00001_.latent [output]"
     p2_graph = build_pass2_graph(
@@ -1825,14 +1611,17 @@ def main(argv: list[str] | None = None) -> int:
     )
     p2_path = job_dir / "pass2_graph.json"
     p2_path.write_text(json.dumps(p2_graph, indent=2) + "\n", encoding="utf-8")
+    preflight_paths.append(p2_path)
     if not args.skip_audio_preflight:
-        _run_preflight_graphs([p1_path, p2_path], out_json=job_dir / "audio_preflight_in.json")
+        _run_preflight_graphs(preflight_paths, out_json=job_dir / "audio_preflight_in.json")
     if args.dry_run:
-        print(f"DRY RUN wrote {p1_path} and {p2_path}")
+        wrote = " and ".join(str(p) for p in preflight_paths)
+        print(f"DRY RUN wrote {wrote}")
         return 0
 
     pass1_video_mp4 = Path(args.pass1_video) if args.pass1_video else None
     if not args.pass1_latent:
+        assert p1_graph is not None
         h1, _ = _submit_and_wait(args.server, p1_graph, "pass1")
         outs1 = h1.get("outputs", {})
         p1_latent_arg = _annotated_output(outs1["93_savev"]["latents"][0])

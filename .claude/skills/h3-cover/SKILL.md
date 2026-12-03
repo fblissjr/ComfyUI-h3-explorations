@@ -53,12 +53,20 @@ inspection, opening pre-roll, natural-mix `<Audio 1>` chorus-vs-verse energy
 matching (never a dry isolated vocal stem in `<Audio 1>`), and `<Audio 2>` /
 discarded Stage-1 guide vocal-stem vs. `AudioEqualizer3Band` choices.
 
-**Writing the Pass-1 and Pass-2 prompts.** `docs/prompting/06_singing_text_markers_and_audio.md`,
-`docs/prompting/09_references_ref2va.md`, and `docs/cross_modal_reinterpretation.md`
-§4.1–§4.3 own `(S1)` speaker attribution, `<d>[Language] ...</d>` placement in
-both passes, single-shot framing, and avoiding adjective-bloat pitch collapse.
-See `docs/research/2026-12-01_cover_transformation_trace_and_gap_map.md` for the
-end-to-end RoPE, mask, and `<d>` showdown trace.
+**Writing the Pass-1, Pass-2, and dual-channel prompts (and locking lip-sync).**
+Never use boilerplate prompt templates — `bench/h3_cover.py` requires real
+authored `.txt` prompt files (`--prompt-file`, `--pass1-prompt-file`,
+`--pass2-prompt-file`, validated by `bench/h3_cover.py::load_and_validate_prompt`).
+Follow `docs/prompting/prompting.md` (the `h3-prompt` skill),
+`docs/prompting/06_singing_text_markers_and_audio.md`,
+`docs/prompting/09_references_ref2va.md`, and
+`docs/cross_modal_reinterpretation.md` §4.1–§4.3 (including the **Verified
+Lip-Sync Recipe** in §4.2: `39 + 51m` dual-clock + isolated vocal in Pass-1
+`FreezeAudio` + verbatim `<d>[Language] ...</d>` and `(S1)` in both passes +
+single `[Shot 1]` + `QueryRouter` OFF on Pass 2 + undistilled Base `denoise=1.0`;
+never describe both `<Audio 1>` and `<Audio 2>` as competing vocal references
+for `(S1)`). See `docs/research/2026-12-01_cover_transformation_trace_and_gap_map.md`
+for the end-to-end RoPE, mask, and `<d>` showdown trace.
 
 **Building graphs and running preflight.** `bench/prep_audio.py` prepares
 cached `32 kHz` float32 stems and emits typed `manifest.json` packs

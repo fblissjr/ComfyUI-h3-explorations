@@ -65,128 +65,109 @@ def check_timing_and_budget() -> None:
     assert abs(dur294 - 12.25) < 1e-9
 
 
-def check_fun_minimal_prompts() -> None:
-    # Refusing lyrics_shot2 without shot2_visual prevents Pass-1 vs Pass-2 shot desync
-    _assert_raises(
-        cov.build_cover_prompt,
-        pass_kind="pass2",
-        n_pictures=2,
-        subject_desc="a female singer",
-        scene_desc="an amber-lit lounge",
-        shot1_visual="sings cleanly at the mic",
-        lyrics_shot1="Line one goes here,",
-        lyrics_shot2="line two closes out.",
-        length=243,
-    )
-    for pk in ("pass1", "pass2", "1pass"):
-        p = cov.build_cover_prompt(
-            pass_kind=pk,
-            n_pictures=2,
-            subject_desc="a female singer",
-            scene_desc="an amber-lit lounge",
-            shot1_visual="sings cleanly at the mic",
-            shot2_visual="sways gently under the spotlight",
-            lyrics_shot1="Line one goes here,",
-            lyrics_shot2="line two closes out",
-            length=243,
-        )
-        assert "overall_soundscape:\nNatural ambient atmosphere continues throughout the video." in p
-        assert "non_diegetic_music:\nN/A" in p
-        assert "The target video is in a cinematic live performance style.\n[Shot 1]" in p
-        assert "<|lyrics_start|>" not in p and "<|lyrics_end|>" not in p
-        ret = p.split("retention_analysis:", 1)[1].split("detailed_description:", 1)[0]
-        assert "(S1)" not in ret
-        assert "Line one goes here." in p and "line two closes out." in p
-        assert "<d>[English]" in p
-        assert p.count("(S1)") == (2 if pk == "pass1" else 4)
-        if pk == "pass1":
-            assert "<Audio " not in p
-        else:
-            assert "<Audio 1>" in p and "<Audio 2>" in p
-            assert "sung by <Subject 1> (S1)" in p
+_SAMPLE_PASS1_PROMPT = """subject_definitions:
+<Subject 1> is the woman with shoulder-length auburn hair in a cream knit sweater from <Picture 1> and <Picture 2>.
 
-    for pk in ("pass1", "pass2", "1pass"):
-        p_nl = cov.build_cover_prompt(
-            pass_kind=pk,
-            n_pictures=2,
-            subject_desc="a female singer",
-            scene_desc="an amber-lit lounge",
-            shot1_visual="sings cleanly at the mic",
-            closing_action="Her lips close softly.",
-            no_lyrics=True,
-            length=243,
-        )
-        assert "<d>" not in p_nl and "(S1)" in p_nl and "Her lips close softly." in p_nl
-        if pk != "pass1":
-            assert "sung by <Subject 1> (S1)" in p_nl
-        st = {"class_type": "MiniMaxH3PromptOnReferences", "inputs": {"prompt": p_nl, "length": 243}}
-        # grade via full synthetic graph check below; verify no <d> markers here
-        assert "<|lyrics_start|>" not in p_nl
+summary:
+[reference generation] <Subject 1> sings in a small wood-paneled studio lit by warm amber floor lamps.
 
-    p_no_a2 = cov.build_cover_prompt(
-        pass_kind="pass2",
-        n_pictures=2,
-        subject_desc="a female singer",
-        scene_desc="an amber-lit lounge",
-        shot1_visual="sings cleanly at the mic",
-        shot2_visual="holds the final note",
-        lyrics_shot1="Line one goes here.",
-        lyrics_shot2="Line two closes out.",
-        include_audio2=False,
-        length=243,
-    )
-    assert "<Audio 1>" in p_no_a2 and "<Audio 2>" not in p_no_a2
+retention_analysis:
+<Subject 1> (appears in [Shot 1]): fully_preserved - <Subject 1>'s face, hair, and sweater from <Picture 1> and <Picture 2> are retained.
+
+detailed_description:
+The target video is shot on warm 35mm film in a dim amber-lit recording room.
+[Shot 1] A steady medium shot frames <Subject 1> standing at a condenser microphone in the wood-paneled studio. <Subject 1> (S1) sings in a clear breathy voice: <d>[English] Whoa, let the river bend and call out my name.</d> Her lips close softly after the final word.
+
+overall_soundscape:
+Quiet wooden studio room tone with soft vocal presence continues throughout the shot.
+
+non_diegetic_music:
+N/A
+"""
+
+_SAMPLE_PASS2_TWO_AUDIO_PROMPT = """subject_definitions:
+<Subject 1> is the woman with shoulder-length auburn hair in a cream knit sweater from <Picture 1> and <Picture 2>.
+<Audio 1> is the target vocal timbre reference for <Subject 1> (S1).
+<Audio 2> is the melodic contour and rhythmic phrasing guide for the song.
+
+summary:
+[reference generation + audio reference] <Subject 1> sings in a small wood-paneled studio lit by warm amber floor lamps, using <Audio 1>'s vocal timbre while following the melodic phrasing of <Audio 2>.
+
+retention_analysis:
+<Subject 1> (appears in [Shot 1]): fully_preserved - <Subject 1>'s face, hair, and sweater from <Picture 1> and <Picture 2> are retained.
+<Audio 1>: reference - <Subject 1> adopts <Audio 1>'s vocal timbre.
+<Audio 2>: reference - the sung line follows <Audio 2>'s melodic contour and phrasing.
+
+detailed_description:
+The target video is shot on warm 35mm film in a dim amber-lit recording room.
+[Shot 1] A steady medium shot frames <Subject 1> standing at a condenser microphone in the wood-paneled studio. <Subject 1> (S1) sings in the vocal timbre referenced from <Audio 1> along the melodic contour of <Audio 2>: <d>[English] Whoa, let the river bend and call out my name.</d> Her lips close softly after the final word.
+
+overall_soundscape:
+Quiet wooden studio room tone with warm close-mic vocal acoustics continues throughout the shot.
+
+non_diegetic_music:
+N/A
+"""
+
+_SAMPLE_SINGLE_AUDIO_PROMPT = """subject_definitions:
+<Subject 1> is the woman with shoulder-length auburn hair in a cream knit sweater from <Picture 1> and <Picture 2>.
+<Audio 1> is the target vocal timbre and musical world reference for <Subject 1> (S1).
+
+summary:
+[reference generation + audio reference] <Subject 1> sings in a small wood-paneled studio lit by warm amber floor lamps, using <Audio 1>'s voice and musical feel.
+
+retention_analysis:
+<Subject 1> (appears in [Shot 1]): fully_preserved - <Subject 1>'s face, hair, and sweater from <Picture 1> and <Picture 2> are retained.
+<Audio 1>: reference - <Subject 1> adopts <Audio 1>'s vocal timbre and musical feel.
+
+detailed_description:
+The target video is shot on warm 35mm film in a dim amber-lit recording room.
+[Shot 1] A steady medium shot frames <Subject 1> standing at a condenser microphone in the wood-paneled studio. <Subject 1> (S1) sings in the voice referenced from <Audio 1>: <d>[English] Whoa, let the river bend and call out my name.</d> Her lips close softly after the final word.
+
+overall_soundscape:
+Quiet wooden studio room tone with warm close-mic vocal acoustics continues throughout the shot.
+
+non_diegetic_music:
+N/A
+"""
+
+
+def check_prompt_file_validation_and_no_boilerplate() -> None:
+    import tempfile
+
+    # Hardcoded boilerplate prompt builders must stay deleted so cover runs always use real authored prompts.
+    assert not hasattr(cov, "build_cover_prompt")
+    assert not hasattr(cov, "build_dual_channel_prompt")
+
+    with tempfile.TemporaryDirectory() as td:
+        p1 = Path(td) / "p1.txt"
+        p2 = Path(td) / "p2.txt"
+        p_dc = Path(td) / "p_dc.txt"
+        p_bad = Path(td) / "p_bad.txt"
+        p1.write_text(_SAMPLE_PASS1_PROMPT, encoding="utf-8")
+        p2.write_text(_SAMPLE_PASS2_TWO_AUDIO_PROMPT, encoding="utf-8")
+        p_dc.write_text(_SAMPLE_SINGLE_AUDIO_PROMPT, encoding="utf-8")
+        p_bad.write_text("just a loose unformatted prompt with no sections", encoding="utf-8")
+
+        txt1 = cov.load_and_validate_prompt(p1, n_pictures=2, n_audios=0, length=243, label="pass1")
+        assert "<d>[English]" in txt1 and "<Audio " not in txt1
+        txt2 = cov.load_and_validate_prompt(p2, n_pictures=2, n_audios=2, length=243, label="pass2")
+        assert "<Audio 1>" in txt2 and "<Audio 2>" in txt2
+        txtdc = cov.load_and_validate_prompt(p_dc, n_pictures=2, n_audios=1, length=243, label="dc")
+        assert "<Audio 1>" in txtdc and "<Audio 2>" not in txtdc
+
+        # Unformatted prompt or ref-count mismatch must fail contract validation.
+        _assert_raises(cov.load_and_validate_prompt, p_bad, n_pictures=2, n_audios=1, length=243)
+        _assert_raises(cov.load_and_validate_prompt, p1, n_pictures=2, n_audios=1, length=243)
+        _assert_raises(cov.load_and_validate_prompt, p_dc, n_pictures=2, n_audios=2, length=243)
 
 
 def check_graphs_and_preflight() -> None:
-    p1_txt = cov.build_cover_prompt(
-        pass_kind="pass1",
-        n_pictures=2,
-        subject_desc="a female singer",
-        scene_desc="an amber-lit lounge",
-        shot1_visual="sings at the mic",
-        shot2_visual="holds the final note",
-    )
-    p1_294_txt = cov.build_cover_prompt(
-        pass_kind="pass1",
-        n_pictures=2,
-        subject_desc="a female singer",
-        scene_desc="an amber-lit lounge",
-        shot1_visual="sings at the mic",
-        shot2_visual="holds the final note",
-        length=294,
-    )
-    p2_txt = cov.build_cover_prompt(
-        pass_kind="pass2",
-        n_pictures=2,
-        subject_desc="a female singer",
-        scene_desc="an amber-lit lounge",
-        shot1_visual="sings at the mic",
-        shot2_visual="holds the final note",
-        lyrics_shot1="Whoa, let the river bend,",
-        lyrics_shot2="call out my name.",
-    )
-    p2_no_a2_txt = cov.build_cover_prompt(
-        pass_kind="pass2",
-        n_pictures=2,
-        subject_desc="a female singer",
-        scene_desc="an amber-lit lounge",
-        shot1_visual="sings at the mic",
-        shot2_visual="holds the final note",
-        lyrics_shot1="Whoa, let the river bend.",
-        lyrics_shot2="Call out my name.",
-        include_audio2=False,
-    )
-    p1p_txt = cov.build_cover_prompt(
-        pass_kind="1pass",
-        n_pictures=2,
-        subject_desc="a female singer",
-        scene_desc="an amber-lit lounge",
-        shot1_visual="sings at the mic",
-        shot2_visual="holds the final note",
-        lyrics_shot1="Whoa, let the river bend.",
-        lyrics_shot2="Call out my name.",
-    )
+    p1_txt = _SAMPLE_PASS1_PROMPT
+    p1_294_txt = _SAMPLE_PASS1_PROMPT
+    p2_txt = _SAMPLE_PASS2_TWO_AUDIO_PROMPT
+    p2_no_a2_txt = _SAMPLE_SINGLE_AUDIO_PROMPT
+    p1p_txt = _SAMPLE_PASS2_TWO_AUDIO_PROMPT
 
     g1 = cov.build_pass1_graph(
         ref_images=["a.jpg", "b.jpg"],
@@ -395,22 +376,8 @@ def check_graphs_and_preflight() -> None:
     assert manifest_dense["sol_attention"] is None
 
     # Pass 1 query router + AudioAttentionGain wiring & Pass 2 preserve_lip_sync + collision guard
-    p1_nl = cov.build_cover_prompt(
-        pass_kind="pass1",
-        n_pictures=2,
-        subject_desc="a female singer",
-        scene_desc="an amber-lit lounge",
-        shot1_visual="sings at the mic",
-        no_lyrics=True,
-    )
-    p2_nl = cov.build_cover_prompt(
-        pass_kind="pass2",
-        n_pictures=2,
-        subject_desc="a female singer",
-        scene_desc="an amber-lit lounge",
-        shot1_visual="sings at the mic",
-        no_lyrics=True,
-    )
+    p1_nl = _SAMPLE_PASS1_PROMPT
+    p2_nl = _SAMPLE_PASS2_TWO_AUDIO_PROMPT
     g1_qr_ag = cov.build_pass1_graph(
         ref_images=["a.jpg", "b.jpg"],
         source_audio="src.mp3",
@@ -493,11 +460,7 @@ def check_graphs_and_preflight() -> None:
         price_lines = pg.price(carriers[0], g)
         assert price_lines, f"{name} preflight price returned empty"
 
-    p_dc = cov.build_dual_channel_prompt(
-        n_pictures=2,
-        lyrics_shot1="Whoa, let the river bend.",
-        length=243,
-    )
+    p_dc = _SAMPLE_SINGLE_AUDIO_PROMPT
     assert "<Audio 1>" in p_dc and "<Audio 2>" not in p_dc and "<d>[English]" in p_dc
     assert cov.default_unfreeze_step(16) == 10
     assert cov.default_unfreeze_step(28) == 17
@@ -581,21 +544,30 @@ def check_cover_pack_and_cli_parse() -> None:
             assert exc.code == 0, f"unexpected --help exit code: {exc.code}"
     help_txt = buf.getvalue()
     assert "--cover-pack" in help_txt and "--pass2-source-audio" in help_txt
+    assert "--prompt-file" in help_txt and "--pass1-prompt-file" in help_txt and "--pass2-prompt-file" in help_txt
     assert "--pass1-pika" not in help_txt
+    assert "--subject-desc" not in help_txt and "--lyrics-shot1" not in help_txt
 
-    # 2. --pass1-pika must be rejected by CLI parser.
-    try:
-        with contextlib.redirect_stderr(io.StringIO()):
-            cov._parse_args(["--job-subdir", "x", "--ref-images", "a.png", "--pass1-pika"])
-        raise AssertionError("--pass1-pika unexpectedly accepted")
-    except SystemExit as exc:
-        assert exc.code != 0
+    # 2. Removed flags (--pass1-pika, --subject-desc) must be rejected by CLI parser.
+    for bad_flag in (["--pass1-pika"], ["--subject-desc", "x"]):
+        try:
+            with contextlib.redirect_stderr(io.StringIO()):
+                cov._parse_args(["--job-subdir", "x", "--ref-images", "a.png", *bad_flag])
+            raise AssertionError(f"{bad_flag} unexpectedly accepted")
+        except SystemExit as exc:
+            assert exc.code != 0
 
-    # 3. --cover-pack auto-wiring across 2pass, dual_channel, --use-melody-shelf, and explicit CLI overrides.
+    # 3. --cover-pack auto-wiring across 2pass, dual_channel, --use-melody-shelf, prompt files, and explicit CLI overrides.
     with tempfile.TemporaryDirectory() as td:
         pack_dir = Path(td) / "bjork_pack_192f"
         pack_dir.mkdir(parents=True)
         manifest_path = pack_dir / "manifest.json"
+        p1_file = pack_dir / "p1.txt"
+        p2_file = pack_dir / "p2.txt"
+        dc_file = pack_dir / "dc.txt"
+        p1_file.write_text(_SAMPLE_PASS1_PROMPT, encoding="utf-8")
+        p2_file.write_text(_SAMPLE_PASS2_TWO_AUDIO_PROMPT, encoding="utf-8")
+        dc_file.write_text(_SAMPLE_SINGLE_AUDIO_PROMPT, encoding="utf-8")
         manifest_data = {
             "job": "bjork_pack_192f",
             "window": {
@@ -616,12 +588,32 @@ def check_cover_pack_and_cli_parse() -> None:
         }
         manifest_path.write_text(json.dumps(manifest_data), encoding="utf-8")
 
-        # 2pass inherits ref1_short_mix, Pass-1 unshifted 0st, Pass-2 key-matched guide, 16 steps, 0 dB gain, lyrics
+        # Missing prompt files must be rejected cleanly.
+        _assert_raises(
+            cov.resolve_cli_cover_args,
+            cov._parse_args([
+                "--job-subdir", "no_prompt", "--mode", "2pass",
+                "--cover-pack", str(manifest_path),
+                "--ref-images", "bjork.png",
+            ]),
+        )
+        _assert_raises(
+            cov.resolve_cli_cover_args,
+            cov._parse_args([
+                "--job-subdir", "no_dc_prompt", "--mode", "dual_channel",
+                "--cover-pack", str(manifest_path),
+                "--ref-images", "bjork.png",
+            ]),
+        )
+
+        # 2pass inherits ref1_short_mix, Pass-1 unshifted 0st, Pass-2 key-matched guide, 16 steps, 0 dB gain
         a_2p = cov.resolve_cli_cover_args(
             cov._parse_args([
                 "--job-subdir", "t2p", "--mode", "2pass",
                 "--cover-pack", str(manifest_path),
                 "--ref-images", "bjork.png",
+                "--pass1-prompt-file", str(p1_file),
+                "--pass2-prompt-file", str(p2_file),
             ])
         )
         assert a_2p.length == 192 and a_2p.steps == 16
@@ -629,7 +621,18 @@ def check_cover_pack_and_cli_parse() -> None:
         assert a_2p.source_audio == "bjork_pack_192f/src_voc_0st.wav"
         assert a_2p.pass2_source_audio == "bjork_pack_192f/src_voc_m3st.wav"
         assert a_2p.source_gain_db == 0.0
-        assert a_2p.language == "English" and a_2p.lyrics_shot1 == "And now that I am leaving."
+
+        # 2pass with --pass1-latent may omit --pass1-prompt-file and use --prompt-file for Pass 2
+        a_p2only = cov.resolve_cli_cover_args(
+            cov._parse_args([
+                "--job-subdir", "tp2", "--mode", "2pass",
+                "--cover-pack", str(manifest_path),
+                "--ref-images", "bjork.png",
+                "--pass1-latent", "Video/x/pass1_video_00001_.latent [output]",
+                "--prompt-file", str(p2_file),
+            ])
+        )
+        assert a_p2only.pass1_prompt_file is None and a_p2only.pass2_prompt_file == str(p2_file)
 
         # dual_channel inherits ref1_long_mix, melody guide, 0 dB gain, and proportional unfreeze_step=10 at 16 steps
         a_dc = cov.resolve_cli_cover_args(
@@ -637,6 +640,7 @@ def check_cover_pack_and_cli_parse() -> None:
                 "--job-subdir", "tdc", "--mode", "dual_channel",
                 "--cover-pack", str(manifest_path),
                 "--ref-images", "bjork.png",
+                "--prompt-file", str(dc_file),
                 "--use-melody-shelf",
             ])
         )
@@ -650,6 +654,7 @@ def check_cover_pack_and_cli_parse() -> None:
                 "--job-subdir", "tovr", "--mode", "dual_channel",
                 "--cover-pack", str(manifest_path),
                 "--ref-images", "bjork.png",
+                "--prompt-file", str(dc_file),
                 "--steps", "28",
                 "--source-gain-db", "-4.0",
                 "--ref-audio", "custom_ref.wav",
@@ -658,28 +663,30 @@ def check_cover_pack_and_cli_parse() -> None:
         assert a_ovr.steps == 28 and a_ovr.unfreeze_step == 17
         assert a_ovr.source_gain_db == -4.0 and a_ovr.ref_audio == "custom_ref.wav"
 
-    # 4. Bare CLI without --cover-pack refuses missing audio flags and defaults source_gain_db to -10.0 when provided
-    _assert_raises(
-        cov.resolve_cli_cover_args,
-        cov._parse_args(["--job-subdir", "bare_bad", "--ref-images", "a.png"]),
-    )
-    a_bare = cov.resolve_cli_cover_args(
-        cov._parse_args([
-            "--job-subdir", "bare_ok", "--mode", "2pass", "--ref-images", "a.png",
-            "--ref-audio", "ref.wav", "--ref-audio-start-s", "0.0",
-            "--source-audio", "p1.wav", "--source-start-s", "0.0",
-            "--pass2-source-audio", "p2.wav", "--pass2-source-start-s", "2.0",
-        ])
-    )
-    assert a_bare.source_audio == "p1.wav" and a_bare.pass2_source_audio == "p2.wav"
-    assert a_bare.source_start_s == 0.0 and a_bare.pass2_source_start_s == 2.0
-    assert a_bare.source_gain_db == -10.0 and a_bare.steps == 16
+        # 4. Bare CLI without --cover-pack refuses missing audio flags and defaults source_gain_db to -10.0 when provided
+        _assert_raises(
+            cov.resolve_cli_cover_args,
+            cov._parse_args(["--job-subdir", "bare_bad", "--ref-images", "a.png", "--prompt-file", str(p2_file)]),
+        )
+        a_bare = cov.resolve_cli_cover_args(
+            cov._parse_args([
+                "--job-subdir", "bare_ok", "--mode", "2pass", "--ref-images", "a.png",
+                "--ref-audio", "ref.wav", "--ref-audio-start-s", "0.0",
+                "--source-audio", "p1.wav", "--source-start-s", "0.0",
+                "--pass2-source-audio", "p2.wav", "--pass2-source-start-s", "2.0",
+                "--pass1-prompt-file", str(p1_file),
+                "--pass2-prompt-file", str(p2_file),
+            ])
+        )
+        assert a_bare.source_audio == "p1.wav" and a_bare.pass2_source_audio == "p2.wav"
+        assert a_bare.source_start_s == 0.0 and a_bare.pass2_source_start_s == 2.0
+        assert a_bare.source_gain_db == -10.0 and a_bare.steps == 16
 
 
 def main() -> int:
     for fn in (
         check_timing_and_budget,
-        check_fun_minimal_prompts,
+        check_prompt_file_validation_and_no_boilerplate,
         check_graphs_and_preflight,
         check_cover_pack_and_cli_parse,
     ):
