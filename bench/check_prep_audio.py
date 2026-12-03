@@ -321,10 +321,25 @@ def check_valleys_window_ranking_and_chroma_key() -> None:
     assert len(valleys["valleys"]) >= 2 and len(valleys["phrases"]) >= 2, valleys
 
     # Auto <Audio 1> ranker must pick inside [12.0..24.0s] where BOTH vocals and inst play, NOT the a cappella 2.35..9.70s span!
-    ref1 = ap.rank_ref1_windows(voc, inst, sr, durations=(4.50, 8.00), top_k=3)
+    ref1 = ap.rank_ref1_windows(voc, inst, sr, durations=(4.50, 8.00), top_k=3, mode="mix")
     best_45 = ref1["4.50s"][0]
-    assert 11.5 <= best_45["start_s"] <= 19.5, best_45
+    assert 11.5 <= best_45["start_s"] <= 20.0, best_45
     assert best_45["inst_continuity"] >= 0.90 and best_45["voiced_ratio"] >= 0.90, best_45
+    assert "honk_1_3k_vs_3_8k_db" in best_45 and "edge_clean" in best_45, best_45
+
+    # Vocal-only <Audio 1> ranker must ignore inst_continuity AND penalize 1–3 kHz honk in favor of balanced voice!
+    honk_voc = np.zeros((2, int(20.0 * sr)), dtype=np.float32)
+    t20 = np.arange(honk_voc.shape[1], dtype=np.float64) / float(sr)
+    # Section A (2.25..6.25 s): pure 2 kHz honk (+30 dB 1–3k vs 3–8k)
+    honk_sig = (0.18 * np.sin(2.0 * math.pi * 2000.0 * t20)).astype(np.float32)
+    # Section B (11.25..15.25 s): balanced 1.8 kHz + 4.5 kHz air (~0 dB 1–3k vs 3–8k) with clean breath margins!
+    clean_sig = (0.12 * np.sin(2.0 * math.pi * 1800.0 * t20) + 0.12 * np.sin(2.0 * math.pi * 4500.0 * t20)).astype(np.float32)
+    honk_voc[:, int(2.25 * sr) : int(6.25 * sr)] = honk_sig[int(2.25 * sr) : int(6.25 * sr)]
+    honk_voc[:, int(11.25 * sr) : int(15.25 * sr)] = clean_sig[int(11.25 * sr) : int(15.25 * sr)]
+    ref1_v = ap.rank_ref1_windows(honk_voc, None, sr, durations=(4.50,), top_k=2, mode="vocals")
+    best_v = ref1_v["4.50s"][0]
+    assert 10.5 <= best_v["start_s"] <= 11.5, ref1_v["4.50s"]
+    assert best_v["honk_1_3k_vs_3_8k_db"] < 3.0 and best_v["edge_clean"] >= 0.80, best_v
 
     # Auto 192f source ranker must surface the 2.00s window (0.35s pre-roll + 0.30s clean tail rest).
     srcw = ap.rank_source_windows(voc, inst, sr, lengths=(192,), top_k=4)
@@ -452,17 +467,21 @@ def check_slicing_high_shelf_and_cli() -> None:
         assert "dual_channel_flags" in mf["h3_cover_hints"] and "two_pass_flags" in mf["h3_cover_hints"]
         assert "tempo_advisory" in mf
 
-        # Verify RubberBand pitch shift preserves pre-shift window RMS cleanly without quiet_input drop.
-        src_rep = ap.prepare_track(src_wav, cache_root=cache_dir, separator="none")
+        # Verify RubberBand pitch shift preserves pre-shift window RMS cleanly on a harmonic vocal-like signal (and guards peak <= -1.0 dBFS).
+        harm_wav = tmp / "harm_voc.wav"
+        harm = _make_chord_track((261.6256, 329.6276, 391.9954), dur_s=8.0, sr=44100, amp=0.08)
+        ap.write_wav_f32(harm_wav, harm, 44100)
+        harm_rep = ap.prepare_track(harm_wav, cache_root=cache_dir, separator="none")
         s_0st = ap.export_h3_slice(
-            src_rep, stem="mix", start_s=0.25, duration_s=4.00, out_wav=tmp / "mix_0st.wav", role="ref_audio_2", pitch_shift_st=0.0
+            harm_rep, stem="mix", start_s=0.25, duration_s=4.00, out_wav=tmp / "harm_0st.wav", role="ref_audio_2", pitch_shift_st=0.0
         )
         s_m3 = ap.export_h3_slice(
-            src_rep, stem="mix", start_s=0.25, duration_s=4.00, out_wav=tmp / "mix_m3.wav", role="ref_audio_2", pitch_shift_st=-3.0
+            harm_rep, stem="mix", start_s=0.25, duration_s=4.00, out_wav=tmp / "harm_m3.wav", role="ref_audio_2", pitch_shift_st=-3.0
         )
         rms_diff = abs(float(s_m3["preflight"]["rms_dbfs"]) - float(s_0st["preflight"]["rms_dbfs"]))
         assert rms_diff <= 0.45, (s_0st["preflight"]["rms_dbfs"], s_m3["preflight"]["rms_dbfs"], s_m3["rms_match_gain_db"])
         assert float(s_m3["preflight"]["peak_dbfs"]) <= -0.40, s_m3["preflight"]
+        src_rep = ap.prepare_track(src_wav, cache_root=cache_dir, separator="none")
 
         # Verify checkpoint-aware and stem_index-aware cache invalidation using tiny 2-stem BSRoformer checkpoints.
         from vendor.mel_band_roformer import BSRoformer
@@ -489,9 +508,19 @@ def check_slicing_high_shelf_and_cli() -> None:
         r1 = ap.prepare_track(short_wav, cache_root=cache_dir, separator="roformer", device="cpu", roformer_ckpt=ckpt_a, stem_index=0)
         assert r1["reused_cache"] is False and r1["separation"]["arch"] == "bsroformer"
         assert r1["separation"]["checkpoint"] == "tiny_bs_a.pt" and r1["separation"]["stem_index"] == 0
-        # Calling again with separator='melband' alias & same ckpt+stem hits cache!
+        # Calling again with separator='melband' alias & same ckpt+stem hits cache AND returns expanded (unscrubbed) masters paths!
         r2 = ap.prepare_track(short_wav, cache_root=cache_dir, separator="melband", device="cpu", roformer_ckpt=ckpt_a, stem_index=0)
         assert r2["reused_cache"] is True
+        assert "$" not in r2["masters"]["mix_32k"] and Path(r2["masters"]["mix_32k"]).is_file(), r2["masters"]
+        assert "$" not in r2["masters"]["vocals_32k"] and Path(r2["masters"]["vocals_32k"]).is_file(), r2["masters"]
+        # Verify 48 kHz source resamples mix_32k cleanly without double resampling & exact 32 kHz duration parity.
+        wav_48k = tmp / "src_48k.wav"
+        t48 = np.arange(48000 * 2, dtype=np.float64) / 48000.0
+        s48 = (0.15 * np.sin(2.0 * math.pi * 440.0 * t48)).astype(np.float32)
+        ap.write_wav_f32(wav_48k, np.stack([s48, s48], axis=0), 48000)
+        r48 = ap.prepare_track(wav_48k, cache_root=cache_dir, separator="none")
+        w32_48, sr_48_out = ap.read_wav_f32(Path(r48["masters"]["mix_32k"]))
+        assert sr_48_out == 32000 and w32_48.shape == (2, 64000), (sr_48_out, w32_48.shape)
         # Switching checkpoint filename invalidates cache!
         r3 = ap.prepare_track(short_wav, cache_root=cache_dir, separator="roformer", device="cpu", roformer_ckpt=ckpt_b, stem_index=0)
         assert r3["reused_cache"] is False and r3["separation"]["checkpoint"] == "tiny_bs_b.pt"

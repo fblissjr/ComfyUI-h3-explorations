@@ -15,11 +15,12 @@ Handles:
    - Auto `39 + 51m` (`192f = 8.000 s`, `243f = 10.125 s`) source cover window ranking with
      `0.250–0.500 s` pre-roll and clean breath-gap endings.
    - Narrow-bin STFT chroma key/tonic + spectral-flux BPM estimation on separated `44.1 kHz` stems.
-4. Single `44.1 -> 32.0 kHz` bandlimited sinc resample (`audio_resample.resample`), exact integer
-   `32 kHz` (`hop = 800`) slicing (supporting odd `39 + 51m` lengths like `243f = 324,000` samples),
-   optional `rubberband` `channels=together:pitchq=quality` key-shift at `44.1 kHz` on discarded
-   source melody guides only, opt-in `--melody-high-shelf-hz` formant roll-off, and automatic
-   `bench/preflight_audio.py` validation.
+4. Direct `raw_native -> 32.0 kHz` bandlimited sinc resample for `mix_32k` (avoiding double
+   resampling on `48 kHz` sources; RoFormer stems separate at `44.1 kHz` then resample once to
+   `32.0 kHz`), exact integer `32 kHz` (`hop = 800`) slicing (supporting odd `39 + 51m` lengths
+   like `243f = 324,000` samples), optional `rubberband` `channels=together:pitchq=quality`
+   key-shift at `44.1 kHz` on discarded source melody guides only, opt-in `--melody-high-shelf-hz`
+   formant roll-off, and automatic `bench/preflight_audio.py` validation.
 """
 
 from __future__ import annotations
@@ -1227,26 +1228,62 @@ def detect_breath_valleys(
     }
 
 
+def _band_power_cumsum(stereo_2d: np.ndarray, sr: int) -> tuple[float, np.ndarray, np.ndarray]:
+    """Return `(frame_hop_s, csum_1_3k, csum_3_8k)` from one vectorized STFT for O(1) window honk queries."""
+    mono = to_stereo_2d(stereo_2d).mean(axis=0).astype(np.float64)
+    n_fft = 2048
+    hop = 1024
+    if mono.size < n_fft:
+        mono = np.pad(mono, (0, n_fft - mono.size))
+    freqs, _, Z = sp_signal.stft(mono, fs=sr, nperseg=n_fft, noverlap=n_fft - hop, window="hann")
+    pwr = np.abs(Z) ** 2
+    m_mid = (freqs >= 1000.0) & (freqs < 3000.0)
+    m_air = (freqs >= 3000.0) & (freqs <= 8000.0)
+    p_mid = np.sum(pwr[m_mid], axis=0)
+    p_air = np.sum(pwr[m_air], axis=0)
+    return (
+        float(hop) / float(sr),
+        np.concatenate([[0.0], np.cumsum(p_mid)]),
+        np.concatenate([[0.0], np.cumsum(p_air)]),
+    )
+
+
 def rank_ref1_windows(
     vocals_gained: np.ndarray,
-    inst_gained: np.ndarray,
+    inst_gained: np.ndarray | None,
     sr: int,
     *,
     durations: tuple[float, ...] = (4.50, 4.75, 8.00, 10.00),
     top_k: int = 5,
+    mode: str = "mix",
 ) -> dict[str, list[dict[str, float]]]:
-    """Rank `0.250 s`-aligned `<Audio 1>` natural-mix windows where BOTH vocals and band are active."""
+    """Rank `0.250 s`-aligned `<Audio 1>` windows for `mode='mix'` (voice+band) or `mode='vocals'` (solo voice).
+
+    Penalizes `1–3 kHz` honk excess (`1–3k - 3–8k dB`) and mid-word chops at window start/end
+    so `<Audio 1>` prefers balanced, phrase-complete spans over honky climaxes or clipped words.
+    """
+    if mode not in ("mix", "vocals"):
+        raise ValueError(f"Unsupported rank_ref1_windows mode {mode!r}; expected 'mix' or 'vocals'")
     hop_s = 0.010
     _, v_db = compute_rms_envelope_db(vocals_gained, sr, hop_s=hop_s, win_s=0.025)
-    _, i_db = compute_rms_envelope_db(inst_gained, sr, hop_s=hop_s, win_s=0.100)
-    n_env = min(len(v_db), len(i_db))
-    v_db = v_db[:n_env]
-    i_db = i_db[:n_env]
+    if inst_gained is not None:
+        _, i_db = compute_rms_envelope_db(inst_gained, sr, hop_s=hop_s, win_s=0.100)
+        n_env = min(len(v_db), len(i_db))
+        v_db = v_db[:n_env]
+        i_db = i_db[:n_env]
+        i_active = measure_gated_rms_dbfs(inst_gained, sr)["active_rms_dbfs"]
+        i_floor = max(-34.0, i_active - 12.0)
+    else:
+        i_db = np.full_like(v_db, -120.0)
+        n_env = len(v_db)
+        i_active = -120.0
+        i_floor = -34.0
 
     v_active = measure_gated_rms_dbfs(vocals_gained, sr)["active_rms_dbfs"]
-    i_active = measure_gated_rms_dbfs(inst_gained, sr)["active_rms_dbfs"]
     v_floor = max(-42.0, v_active - 16.0)
-    i_floor = max(-34.0, i_active - 12.0)
+    honk_sig = vocals_gained if (mode == "vocals" or inst_gained is None) else (vocals_gained + inst_gained)
+    stft_hop_s, csum_mid, csum_air = _band_power_cumsum(honk_sig, sr)
+    n_stft = len(csum_mid) - 1
 
     dur_total = vocals_gained.shape[1] / float(sr)
     step_frames = int(round(FIVE_CLOCK_STEP_S / hop_s))  # 25 frames = 0.250 s
@@ -1266,24 +1303,46 @@ def rank_ref1_windows(
             v_seg = v_db[f0:f1]
             i_seg = i_db[f0:f1]
             voiced_ratio = float(np.mean(v_seg > v_floor))
-            inst_ratio = float(np.mean(i_seg > i_floor))
+            inst_ratio = float(np.mean(i_seg > i_floor)) if inst_gained is not None else 0.0
             v_p = 10.0 * math.log10(max(float(np.mean(10.0 ** (v_seg / 10.0))), 1e-12))
-            i_p = 10.0 * math.log10(max(float(np.mean(10.0 ** (i_seg / 10.0))), 1e-12))
-            # Edge cleanliness: lower vocal energy in first/last 60 ms reduces clipped consonants.
-            edge_v = 0.5 * (float(np.mean(v_seg[:6])) + float(np.mean(v_seg[-6:])))
-            edge_bonus = max(0.0, min(1.0, (v_active - edge_v) / 20.0))
-            # Score: require BOTH vocal presence and continuous band (blocks dead-booth / solo breaks).
+            i_p = 10.0 * math.log10(max(float(np.mean(10.0 ** (i_seg / 10.0))), 1e-12)) if inst_gained is not None else -120.0
+
+            # Phrase-boundary cleanliness: reward quiet breath gaps at both start (100 ms) and end (150 ms).
+            start_v = float(np.mean(v_seg[: min(10, len(v_seg))]))
+            end_v = float(np.mean(v_seg[-min(15, len(v_seg)) :]))
+            start_clean = max(0.0, min(1.0, (v_active - start_v) / 18.0))
+            end_clean = max(0.0, min(1.0, (v_active - end_v) / 18.0))
+            edge_clean = 0.45 * start_clean + 0.55 * end_clean
+
+            # Spectral honk metric: 1–3 kHz minus 3–8 kHz dB (<= 3.5 dB ideal, >= 9.5 dB heavily penalized).
+            s0 = min(n_stft - 1, max(0, int(round(st_s / stft_hop_s))))
+            s1 = min(n_stft, max(s0 + 1, int(round((st_s + dur) / stft_hop_s))))
+            mid_e = float(csum_mid[s1] - csum_mid[s0])
+            air_e = float(csum_air[s1] - csum_air[s0])
+            honk_db = 10.0 * math.log10(max(mid_e, 1e-12) / max(air_e, 1e-12))
+            honk_score = max(0.0, min(1.0, (9.5 - honk_db) / 6.0))
+
             v_balance = max(0.0, min(1.0, (v_p - (v_active - 10.0)) / 12.0))
-            i_balance = max(0.0, min(1.0, (i_p - (i_active - 10.0)) / 12.0))
-            score = (
-                0.40 * min(voiced_ratio, 0.90) / 0.90
-                + 0.35 * inst_ratio
-                + 0.12 * v_balance
-                + 0.08 * i_balance
-                + 0.05 * edge_bonus
-            )
-            if voiced_ratio < 0.45 or inst_ratio < 0.65:
-                score *= 0.4
+            if mode == "vocals":
+                score = (
+                    0.34 * min(voiced_ratio, 0.90) / 0.90
+                    + 0.28 * honk_score
+                    + 0.28 * edge_clean
+                    + 0.10 * v_balance
+                )
+                if voiced_ratio < 0.45:
+                    score *= 0.4
+            else:
+                score = (
+                    0.25 * min(voiced_ratio, 0.90) / 0.90
+                    + 0.23 * inst_ratio
+                    + 0.22 * honk_score
+                    + 0.22 * edge_clean
+                    + 0.08 * v_balance
+                )
+                if voiced_ratio < 0.45 or inst_ratio < 0.65:
+                    score *= 0.4
+
             cands.append({
                 "start_s": st_s,
                 "duration_s": round(dur, 3),
@@ -1291,6 +1350,8 @@ def rank_ref1_windows(
                 "score": round(score, 4),
                 "voiced_ratio": round(voiced_ratio, 3),
                 "inst_continuity": round(inst_ratio, 3),
+                "edge_clean": round(edge_clean, 3),
+                "honk_1_3k_vs_3_8k_db": round(honk_db, 2),
                 "vocal_rms_dbfs": round(v_p, 2),
                 "inst_rms_dbfs": round(i_p, 2),
             })
@@ -1877,12 +1938,22 @@ def prepare_track(
             and roformer_match
             and cond_match
             and (separator == "none" or (voc_32k_p.is_file() and inst_32k_p.is_file() and voc_44k_p.is_file()))
+            and (separator == "none" or "candidate_ref1_vocal_windows" in cached)
         ):
             cached["cache_dir"] = str(root)
             cached["reused_cache"] = True
+            has_stems = voc_44k_p.is_file() and inst_44k_p.is_file()
+            cached["masters"] = {
+                "mix_44k": str(mix_44k_p),
+                "vocals_44k": str(voc_44k_p) if has_stems else None,
+                "inst_44k": str(inst_44k_p) if has_stems else None,
+                "mix_32k": str(mix_32k_p),
+                "vocals_32k": str(voc_32k_p) if has_stems else None,
+                "inst_32k": str(inst_32k_p) if has_stems else None,
+            }
             return cached
 
-    # Stage 1: Lossless float32 decode + single resample to 44.1 kHz if needed
+    # Stage 1: Lossless float32 decode + resample to 44.1 kHz only for RoFormer separation when needed
     raw_native, ingest_meta = decode_audio_f32(src_path)
     src_sr = int(ingest_meta["src_sample_rate"])
     mix_44k_raw = resample_stereo_f32(raw_native, src_sr, STEM_SR) if src_sr != STEM_SR else raw_native
@@ -1898,13 +1969,16 @@ def prepare_track(
         batch_size=batch_size,
     )
 
-    # Stage 3 & 4: Track-wide BS.1770 relative active gating + single scalar gain (zero per-window pumping)
+    # Stage 3 & 4: Track-wide BS.1770 relative active gating + single scalar gain (zero per-window pumping).
+    # Condition `mix_32k` directly from `raw_native` so `48 kHz` sources resample ONCE (`48 -> 32 kHz`),
+    # never twice (`48 -> 44.1 -> 32 kHz`).
     mix_gain_db, mix_gain_stats = compute_track_gain_db(
-        mix_44k_raw, STEM_SR, target_rms_dbfs=target_rms_dbfs, max_gain_db=max_gain_db, peak_ceiling_dbfs=peak_ceiling_dbfs
+        raw_native, src_sr, target_rms_dbfs=target_rms_dbfs, max_gain_db=max_gain_db, peak_ceiling_dbfs=peak_ceiling_dbfs
     )
-    mix_44k_cond = apply_dc_and_gain(mix_44k_raw, mix_gain_db)
+    mix_native_cond = apply_dc_and_gain(raw_native, mix_gain_db)
+    mix_44k_cond = apply_dc_and_gain(mix_44k_raw, mix_gain_db) if src_sr != STEM_SR else mix_native_cond
     write_wav_f32(mix_44k_p, mix_44k_cond, STEM_SR)
-    mix_32k = resample_stereo_f32(mix_44k_cond, STEM_SR, H3_SR)
+    mix_32k = resample_stereo_f32(mix_native_cond, src_sr, H3_SR) if src_sr != H3_SR else mix_native_cond
     write_wav_f32(mix_32k_p, mix_32k, H3_SR)
 
     voc_gain_stats: dict[str, float] | None = None
@@ -1938,8 +2012,13 @@ def prepare_track(
     key_bpm = estimate_key_and_bpm(inst_44k_cond, voc_44k_cond, mix_44k_cond, sr=STEM_SR)
     valleys_info = detect_breath_valleys(voc_44k_cond, STEM_SR) if voc_44k_cond is not None else None
     ref1_ranks = (
-        rank_ref1_windows(voc_44k_cond, inst_44k_cond, STEM_SR)
+        rank_ref1_windows(voc_44k_cond, inst_44k_cond, STEM_SR, mode="mix")
         if (voc_44k_cond is not None and inst_44k_cond is not None)
+        else {}
+    )
+    ref1_vocal_ranks = (
+        rank_ref1_windows(voc_44k_cond, None, STEM_SR, mode="vocals")
+        if voc_44k_cond is not None
         else {}
     )
     src_ranks = (
@@ -1982,6 +2061,7 @@ def prepare_track(
             "phrases": valleys_info["phrases"],
         } if valleys_info else None,
         "candidate_ref1_windows": ref1_ranks,
+        "candidate_ref1_vocal_windows": ref1_vocal_ranks,
         "candidate_source_windows": src_ranks,
     }
     meta_path.write_text(json.dumps(scrub_obj(report), indent=2) + "\n")

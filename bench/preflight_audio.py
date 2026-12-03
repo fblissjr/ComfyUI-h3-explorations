@@ -704,6 +704,11 @@ def audit_graph_dict(raw: dict[str, Any], *, target_label: str = "<graph>") -> d
                 ))
             if trace["source_name"]:
                 freeze_sources.add(trace["source_name"])
+                eff_vol_db = float(trace["volume_db"])
+                if cls == "MiniMaxH3FreezeAudioChannel":
+                    raw_gdb = ins.get("gain_db", -10.0)
+                    if isinstance(raw_gdb, (int, float)):
+                        eff_vol_db += float(raw_gdb)
                 _record_row(
                     rows,
                     findings,
@@ -712,7 +717,7 @@ def audit_graph_dict(raw: dict[str, Any], *, target_label: str = "<graph>") -> d
                     start_s=st_s,
                     duration_s=trace["trim_duration_s"] or dur,
                     length=n_len,
-                    volume_db=trace["volume_db"],
+                    volume_db=eff_vol_db,
                     channel_mode="freeze_audio",
                     other_ref_durs=[],
                     require_dual_clock=True,

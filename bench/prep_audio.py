@@ -6,8 +6,9 @@ lossless `float32`, separates full tracks once at `44.1 kHz` via vendored `MelBa
 `BSRoformer` (auto-detected from weights, exact linear complement `inst = mix - vocals`), applies
 ITU-R BS.1770 relative active loudness gating with a single track-wide scalar gain, measures STFT
 chroma key/tonic + BPM, detects `10 ms` vocal breath valleys (`>= 250 ms`), ranks `<Audio 1>`
-natural-mix and `39 + 51m` cover windows, resamples once to `32,000 Hz`, and emits
-`bench/preflight_audio.py`-verified slices + `manifest.json`.
+mix/vocal (honk- and phrase-edge-aware) and `39 + 51m` cover windows, resamples `mix` directly to
+`32,000 Hz` (stems once `44.1 -> 32.0 kHz`), and emits `bench/preflight_audio.py`-verified slices +
+`manifest.json`.
 
 Usage:
   <comfy venv python> bench/prep_audio.py analyze imissedyou.mp4 --compare humanbehavior.mp4
@@ -87,10 +88,22 @@ def _print_track_summary(rep: dict[str, Any]) -> None:
         rows = ref1.get(dur_k) or []
         if rows:
             top_s = " | ".join(
-                f"{r['start_s']:.2f}s (sc={r['score']:.3f}, v={r['voiced_ratio']:.2f}, i={r['inst_continuity']:.2f}, vRMS={r['vocal_rms_dbfs']:.1f})"
+                f"{r['start_s']:.2f}s (sc={r['score']:.3f}, v={r['voiced_ratio']:.2f}, i={r['inst_continuity']:.2f}, "
+                f"edge={r.get('edge_clean', 0):.2f}, honk={r.get('honk_1_3k_vs_3_8k_db', 0):+.1f}dB)"
                 for r in rows[:3]
             )
-            print(f"  Top <A1> {dur_k:6}: {top_s}")
+            print(f"  Top <A1>mix {dur_k:6}: {top_s}")
+
+    ref1_voc = rep.get("candidate_ref1_vocal_windows") or {}
+    for dur_k in ("4.50s", "4.75s", "8.00s", "10.00s"):
+        rows = ref1_voc.get(dur_k) or []
+        if rows:
+            top_s = " | ".join(
+                f"{r['start_s']:.2f}s (sc={r['score']:.3f}, v={r['voiced_ratio']:.2f}, "
+                f"edge={r.get('edge_clean', 0):.2f}, honk={r.get('honk_1_3k_vs_3_8k_db', 0):+.1f}dB, vRMS={r['vocal_rms_dbfs']:.1f})"
+                for r in rows[:3]
+            )
+            print(f"  Top <A1>voc {dur_k:6}: {top_s}")
 
     srcw = rep.get("candidate_source_windows") or {}
     for lk in ("192f", "243f"):
@@ -279,17 +292,28 @@ def cmd_cover_pack(args: argparse.Namespace) -> int:
     tgt_dur_s = float(tgt_rep["ingest"]["duration_s"])
     ref1_long_dur = float(args.ref1_long_dur)
 
+    ref1_stem = str(getattr(args, "ref1_stem", "mix") or "mix")
+    ref1_pool_key = "candidate_ref1_vocal_windows" if ref1_stem == "vocals" else "candidate_ref1_windows"
+    ref1_pool = tgt_rep.get(ref1_pool_key) or tgt_rep.get("candidate_ref1_windows") or {}
+
     def _best_nested_short_start(long_start: float, long_dur: float, short_dur: float) -> float:
         if short_dur >= long_dur - 1e-6:
             return long_start
         tv_p = tgt_cache / "vocals_44k_f32.wav"
         ti_p = tgt_cache / "inst_44k_f32.wav"
-        if tv_p.is_file() and ti_p.is_file():
+        if tv_p.is_file() and (ref1_stem == "vocals" or ti_p.is_file()):
             tv_all, sr_tv = ap.read_wav_f32(tv_p)
-            ti_all, _ = ap.read_wav_f32(ti_p)
+            ti_all = ap.read_wav_f32(ti_p)[0] if (ref1_stem != "vocals" and ti_p.is_file()) else None
             a = int(round(long_start * sr_tv))
             b = min(int(tv_all.shape[1]), int(round((long_start + long_dur) * sr_tv)))
-            sub_ranks = ap.rank_ref1_windows(tv_all[:, a:b], ti_all[:, a:b], sr_tv, durations=(short_dur,), top_k=1)
+            sub_ranks = ap.rank_ref1_windows(
+                tv_all[:, a:b],
+                ti_all[:, a:b] if ti_all is not None else None,
+                sr_tv,
+                durations=(short_dur,),
+                top_k=1,
+                mode=ref1_stem,
+            )
             rows = sub_ranks.get(f"{short_dur:.2f}s") or []
             if rows:
                 return round(long_start + float(rows[0]["start_s"]), 4)
@@ -309,12 +333,12 @@ def cmd_cover_pack(args: argparse.Namespace) -> int:
         ref1_long_start = float(args.ref1_long_start)
         ref1_short_start = _best_nested_short_start(ref1_long_start, ref1_long_dur, ref1_short_dur)
     else:
-        cands_r1l = (tgt_rep.get("candidate_ref1_windows") or {}).get(f"{ref1_long_dur:.2f}s") or []
+        cands_r1l = ref1_pool.get(f"{ref1_long_dur:.2f}s") or []
         if cands_r1l and ref1_long_dur >= ref1_short_dur:
             ref1_long_start = float(cands_r1l[0]["start_s"])
             ref1_short_start = _best_nested_short_start(ref1_long_start, ref1_long_dur, ref1_short_dur)
         else:
-            cands_r1 = (tgt_rep.get("candidate_ref1_windows") or {}).get(f"{ref1_short_dur:.2f}s") or []
+            cands_r1 = ref1_pool.get(f"{ref1_short_dur:.2f}s") or []
             ref1_short_start = float(cands_r1[0]["start_s"]) if cands_r1 else 0.0
             ref1_long_start = ref1_short_start
 
@@ -380,6 +404,28 @@ def cmd_cover_pack(args: argparse.Namespace) -> int:
             role="ref_audio_1",
             length=length,
         )
+    # 2b. Target <Audio 1> isolated vocals — short & long (enables 1-variable mix vs. vocal-only <Audio 1> A/B)
+    if tgt_rep["masters"].get("vocals_32k"):
+        emitted["ref1_short_vocals"] = ap.export_h3_slice(
+            tgt_rep,
+            stem="vocals",
+            start_s=ref1_short_start,
+            duration_s=ref1_short_dur,
+            out_wav=out_dir / f"ref1_{tgt_rep['slug']}_vocals_{ref1_short_start:g}s_{ref1_short_dur:.2f}s_32k.wav",
+            role="ref_audio_1",
+            length=length,
+            other_ref_durs=[win_dur],
+        )
+        if ref1_long_dur > 0 and ref1_long_dur <= ar.REF2VA_MAX_AUDIO_SECONDS:
+            emitted["ref1_long_vocals"] = ap.export_h3_slice(
+                tgt_rep,
+                stem="vocals",
+                start_s=ref1_long_start,
+                duration_s=ref1_long_dur,
+                out_wav=out_dir / f"ref1_{tgt_rep['slug']}_vocals_{ref1_long_start:g}s_{ref1_long_dur:.2f}s_32k.wav",
+                role="ref_audio_1",
+                length=length,
+            )
     # 3. Source full-bandwidth isolated vocals (0.0 st) -> Pass-1 FreezeAudio kinematic lip visemes + unshifted guide
     if src_rep["masters"].get("vocals_32k"):
         emitted["src_vocals_0st"] = ap.export_h3_slice(
@@ -454,10 +500,13 @@ def cmd_cover_pack(args: argparse.Namespace) -> int:
 
     preferred_guide = _comfy_rel("src_vocals_key_matched") or _comfy_rel("src_vocals_0st") or _comfy_rel("src_mix_0st")
     pass1_guide = _comfy_rel("src_vocals_0st") or _comfy_rel("src_mix_0st")
-    ref1_short_rel = _comfy_rel("ref1_short_mix")
-    ref1_long_rel = _comfy_rel("ref1_long_mix") or ref1_short_rel
+    ref1_short_key = "ref1_short_vocals" if (ref1_stem == "vocals" and "ref1_short_vocals" in emitted) else "ref1_short_mix"
+    ref1_long_key = "ref1_long_vocals" if (ref1_stem == "vocals" and "ref1_long_vocals" in emitted) else "ref1_long_mix"
+    ref1_short_rel = _comfy_rel(ref1_short_key)
+    ref1_long_rel = _comfy_rel(ref1_long_key) or ref1_short_rel
     h3_cover_hints = {
         "recommended_source_gain_db": 0.0,
+        "ref1_stem": ref1_stem,
         "dual_channel_flags": (
             f"--mode dual_channel --length {length} --source-gain-db 0.0 "
             f"--ref-audio {ref1_long_rel} --ref-audio-start-s 0.0 --ref-audio-dur-s {ref1_long_dur:.2f} "
@@ -480,6 +529,7 @@ def cmd_cover_pack(args: argparse.Namespace) -> int:
         "job": job_slug,
         "out_dir": str(out_dir),
         "recommended_source_gain_db": 0.0,
+        "ref1_stem": ref1_stem,
         "window": {
             "length_frames": length,
             "duration_s": round(win_dur, 4),
@@ -593,6 +643,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_cp.add_argument("--ref1-dur", type=float, default=4.50, help="Short <Audio 1> duration (2-pass AudioRefRouter)")
     p_cp.add_argument("--ref1-long-start", type=float, default=None, help="0.250s-aligned start for long <Audio 1>")
     p_cp.add_argument("--ref1-long-dur", type=float, default=8.00, help="Long <Audio 1> duration (1-pass dual_channel)")
+    p_cp.add_argument("--ref1-stem", choices=("mix", "vocals"), default="mix", help="Which <Audio 1> ranker/hint stem to prefer ('mix' default; emits both mix & vocals slices when separated)")
     p_cp.add_argument("--pitch-shift-st", default="auto", help="Semitone shift on discarded source guide ('auto' or number)")
     p_cp.add_argument("--shift-formant", action="store_true")
     p_cp.add_argument("--melody-high-shelf-hz", type=float, default=0.0, help="Opt-in high-shelf cutoff Hz (0=off)")

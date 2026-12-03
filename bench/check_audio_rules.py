@@ -389,6 +389,48 @@ def check_transform_preflight_and_runner_hook() -> None:
             "2": {"class_type": "MiniMaxH3AppendRefVideo", "inputs": {"frames": ["1", 0], "video_info": ["1", 3]}},
             "3": {"class_type": "MiniMaxH3EncodeReferences", "inputs": {"references": ["2", 0], "width": 1024, "height": 768, "length": 243}},
         }
+
+        # Verify MiniMaxH3FreezeAudioChannel.gain_db is accounted for by preflight_audio.audit_graph
+        wav_hot = tmp / "hot_master.wav"
+        _write_wav(wav_hot, _noise_signal(dur_s=9.0, rms_db=-10.0, seed=41), sr=32000, channels=2)
+        g_dc_gain = {
+            "1": {"class_type": "LoadAudio", "inputs": {"audio": str(wav_hot)}},
+            "2": {
+                "class_type": "MiniMaxH3FreezeAudioChannel",
+                "inputs": {"audio": ["1", 0], "start_seconds": 0.0, "gain_db": -10.0, "frozen_channel": "left"},
+            },
+            "3": {"class_type": "MiniMaxH3ReferenceConditioning", "inputs": {"width": 1024, "height": 768, "length": 192}},
+        }
+        import preflight_audio as _pa
+        import preflight_transform as _pt
+
+        rep_dc = _pa.audit_graph_dict(g_dc_gain, target_label="dc_gain_test")
+        assert rep_dc["rows"] and -21.0 <= rep_dc["rows"][0]["rms_dbfs"] <= -18.5, rep_dc["rows"]
+
+        # Verify MiniMaxH3AppendRefImage DynamicCombo keys (size_policy.dit_short_edge & qwen_view.qwen_view='shared'|'separate')
+        from PIL import Image
+
+        img_p = tmp / "ref_pic.png"
+        Image.fromarray(np.full((1280, 1280, 3), 120, dtype=np.uint8)).save(img_p)
+        g_img_pol = {
+            "1": {"class_type": "LoadImage", "inputs": {"image": str(img_p)}},
+            "2": {
+                "class_type": "MiniMaxH3AppendRefImage",
+                "inputs": {
+                    "image": ["1", 0],
+                    "size_policy.size_policy": "max",
+                    "size_policy.dit_short_edge": 1024,
+                    "qwen_view.qwen_view": "shared",
+                },
+            },
+            "3": {"class_type": "MiniMaxH3EncodeReferences", "inputs": {"references": ["2", 0], "width": 1024, "height": 768, "length": 192}},
+        }
+        tx_pol = _pt.inspect_graph(g_img_pol, label="img_pol_test")
+        assert tx_pol["visual_inputs"] and "VAE+Qwen 1024x1024" in tx_pol["visual_inputs"][0]["h3_transform"], tx_pol["visual_inputs"]
+        g_img_pol["2"]["inputs"]["qwen_view.qwen_view"] = "separate"
+        g_img_pol["2"]["inputs"]["qwen_view.qwen_short_edge"] = 384
+        tx_pol_sep = _pt.inspect_graph(g_img_pol, label="img_pol_sep")
+        assert "384" in tx_pol_sep["visual_inputs"][0]["h3_transform"], tx_pol_sep["visual_inputs"]
         g_ok_vid_path = tmp / "ref_video_resampled.json"
         g_ok_vid_path.write_text(json.dumps(g_ok_vid))
         r_ok = subprocess.run([sys.executable, str(TRANSFORM_SCRIPT), str(g_ok_vid_path)], capture_output=True, text=True, env=no_path_env)

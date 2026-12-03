@@ -971,11 +971,24 @@ def inspect_graph(raw: dict[str, Any], *, label: str = "<graph>") -> dict[str, A
                     eins = enode.get("inputs") or {}
                     if kind == "image":
                         img_idx += 1
+                        qv_mode = eins.get("qwen_view.qwen_view", eins.get("qwen_view", "separate"))
+                        if isinstance(qv_mode, dict):
+                            qv_mode = qv_mode.get("qwen_view", "separate")
+                        if qv_mode == "shared":
+                            qwen_se = 0
+                        else:
+                            qwen_se = eins.get(
+                                "qwen_view.qwen_short_edge",
+                                eins.get("qwen_short_edge", h3_rules.REF_QWEN_SHORT_EDGE),
+                            )
                         pol = {
                             "size_policy": eins.get("size_policy.size_policy", eins.get("size_policy", "max")),
-                            "short_edge": eins.get("size_policy.short_edge", eins.get("short_edge", 2048)),
+                            "short_edge": eins.get(
+                                "size_policy.dit_short_edge",
+                                eins.get("size_policy.short_edge", eins.get("short_edge", 2048)),
+                            ),
                             "allow_upscale": eins.get("size_policy.allow_upscale", eins.get("allow_upscale", False)),
-                            "qwen_short_edge": eins.get("qwen_short_edge", h3_rules.REF_QWEN_SHORT_EDGE),
+                            "qwen_short_edge": qwen_se,
                         }
                         tr = _trace_visual_source(raw, eins.get("image"))
                         _add_visual_input(role=f"<Picture {img_idx}> ref", traced=tr, is_image_still=True, resampled_to_24fps=True, policy=pol)
