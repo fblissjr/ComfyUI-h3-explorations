@@ -718,6 +718,52 @@ def check_cover_pack_and_cli_parse() -> None:
         )
         assert a_mix_ovr.ref_audio == "bjork_pack_192f/ref1_4.50s.wav" and a_mix_ovr.ref_audio_dur_s == 4.5
 
+        # 6. 3-ref split: --use-inst-ref3 auto-wires src_inst_ref3 as <Audio 3> and validates <= 15.0 s total
+        manifest_3ref = json.loads(manifest_voc_path.read_text(encoding="utf-8"))
+        manifest_3ref["slices"]["src_inst_ref3"] = {
+            "name": "src_inst_2.50s.wav", "duration_s": 2.5, "comfy_rel": "bjork_pack_192f/src_inst_2.50s.wav",
+        }
+        manifest_3ref_path = pack_dir / "manifest_3ref.json"
+        manifest_3ref_path.write_text(json.dumps(manifest_3ref), encoding="utf-8")
+        a_3ref = cov.resolve_cli_cover_args(
+            cov._parse_args([
+                "--job-subdir", "t3ref", "--mode", "2pass",
+                "--cover-pack", str(manifest_3ref_path), "--use-inst-ref3",
+                "--ref-images", "bjork.png",
+                "--pass1-prompt-file", str(p1_file), "--pass2-prompt-file", str(p2_file),
+            ])
+        )
+        assert a_3ref.ref_audio_3 == "bjork_pack_192f/src_inst_2.50s.wav" and a_3ref.ref_audio_3_dur_s == 2.5
+        g_3ref = cov.build_pass2_graph(
+            ref_images=["a.jpg"],
+            ref_audio=a_3ref.ref_audio,
+            ref_audio_start_s=0.0,
+            ref_audio_dur_s=4.5,
+            source_audio="bjork_pack_192f/src_voc_0st.wav",
+            source_start_s=0.0,
+            pass1_video_latent="Video/x/pass1_video_00001_.latent [output]",
+            prompt=_SAMPLE_PASS2_TWO_AUDIO_PROMPT,
+            prefix="Video/t3ref",
+            length=192,
+            ref_audio_3=a_3ref.ref_audio_3,
+            ref_audio_3_start_s=0.0,
+            ref_audio_3_dur_s=2.5,
+        )
+        assert g_3ref["33_ref3"]["inputs"]["audio"] == "bjork_pack_192f/src_inst_2.50s.wav"
+        assert g_3ref["52_ref3"]["inputs"]["references"] == ["52_ref2", 0]
+        assert g_3ref["132"]["inputs"]["references"] == ["52_ref3", 0]
+        # Over 15.0 s with 3rd ref (4.5 + 8.0 + 2.75 = 15.25 s) or < 2.0 s per-clip min must fail
+        _assert_raises(
+            cov.validate_cover_timing,
+            length=192, source_start_s=0.0, ref_audio_start_s=0.0, ref_audio_dur_s=4.5,
+            ref_audio_3_start_s=0.0, ref_audio_3_dur_s=2.75,
+        )
+        _assert_raises(
+            cov.validate_cover_timing,
+            length=192, source_start_s=0.0, ref_audio_start_s=0.0, ref_audio_dur_s=4.5,
+            ref_audio_3_start_s=0.0, ref_audio_3_dur_s=1.75,
+        )
+
 
 def main() -> int:
     for fn in (

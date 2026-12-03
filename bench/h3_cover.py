@@ -92,6 +92,8 @@ def validate_cover_timing(
     ref_audio_start_s: float,
     ref_audio_dur_s: float,
     check_audio_budget: bool = True,
+    ref_audio_3_start_s: float | None = None,
+    ref_audio_3_dur_s: float | None = None,
 ) -> float:
     """Enforce H3 dual-clock length, 0.250 s source/ref grid, 24 fps ref start, and <=15 s cap."""
     valid_lengths = h3_rules.chain_lengths()
@@ -126,12 +128,35 @@ def validate_cover_timing(
             f"ref_audio_dur_s ({dur:.3f} s) exceeds target duration ({target_dur:.3f} s for length={length}); "
             "upstream SGLang and MiniMaxH3EncodeReferences cap every reference audio to frame_count / 24 fps"
         )
+    dur3 = 0.0
+    if ref_audio_3_dur_s is not None:
+        ref3_s = 0.0 if ref_audio_3_start_s is None else float(ref_audio_3_start_s)
+        if ref3_s < 0.0:
+            raise ValueError(f"ref_audio_3_start_s must be >= 0, got {ref_audio_3_start_s!r}")
+        if not h3_audio_rules.is_frame_aligned(ref3_s):
+            raise ValueError(
+                f"ref_audio_3_start_s={ref3_s} must land on a 24 fps frame boundary (multiple of 1/24 s)"
+            )
+        dur3 = float(ref_audio_3_dur_s)
+        if dur3 < 2.0 - 1e-9:
+            raise ValueError(
+                f"ref_audio_3_dur_s ({dur3:.3f} s) must be >= 2.0 s (MiniMax H3 Ref2VA per-clip minimum)"
+            )
+        if not h3_audio_rules.is_five_clock_aligned(dur3):
+            raise ValueError(
+                f"ref_audio_3_dur_s={dur3} must be a multiple of {h3_audio_rules.FIVE_CLOCK_STEP_SECONDS:.3f} s"
+            )
+        if dur3 > target_dur + 1e-9:
+            raise ValueError(
+                f"ref_audio_3_dur_s ({dur3:.3f} s) exceeds target duration ({target_dur:.3f} s for length={length})"
+            )
     if check_audio_budget:
-        total = dur + target_dur
+        total = dur + target_dur + dur3
         if total > MAX_REF2VA_AUDIO_SECONDS + 1e-9:
             raise ValueError(
-                f"ref_audio_dur_s ({dur:.3f} s) + target ({target_dur:.3f} s) = {total:.3f} s "
-                f"exceeds Ref2VA's {MAX_REF2VA_AUDIO_SECONDS:.1f} s audio budget"
+                f"total Ref2VA audio refs ({dur:.3f} + {target_dur:.3f}"
+                + (f" + {dur3:.3f}" if dur3 > 0 else "")
+                + f" = {total:.3f} s) exceeds Ref2VA's {MAX_REF2VA_AUDIO_SECONDS:.1f} s audio budget"
             )
     return target_dur
 
@@ -470,15 +495,24 @@ def build_pass2_graph(
     attention_backend: str = "comfy kitchen attention",
     ref1_volume_db: int = 0,
     ref2_volume_db: int = 0,
+    ref_audio_3: str | None = None,
+    ref_audio_3_start_s: float = 0.0,
+    ref_audio_3_dur_s: float = 2.50,
+    ref3_volume_db: int = 0,
     preserve_lip_sync: bool = False,
 ) -> dict[str, Any]:
     """Pass 2: Pure Base native cover audio refinement over frozen Pass-1 video."""
+    has_ref3 = bool(ref_audio_3)
+    if has_ref3 and not include_audio2:
+        raise ValueError("ref_audio_3 requires include_audio2=True (3-ref split: <Audio 1> voice, <Audio 2> dropped melody, <Audio 3> kept inst)")
     target_dur = validate_cover_timing(
         length=length,
         source_start_s=source_start_s,
         ref_audio_start_s=ref_audio_start_s,
         ref_audio_dur_s=ref_audio_dur_s,
         check_audio_budget=include_audio2,
+        ref_audio_3_start_s=(ref_audio_3_start_s if has_ref3 else None),
+        ref_audio_3_dur_s=(ref_audio_3_dur_s if has_ref3 else None),
     )
     # Give torchaudio sinc resampling a 50 ms trailing margin; MiniMaxH3EncodeReferences caps at exact target_dur.
     src_trim_dur = round(target_dur + h3_audio_rules.RESAMPLE_MARGIN_SECONDS, 4)
@@ -487,6 +521,9 @@ def build_pass2_graph(
     ]
     if include_audio2:
         ref_audios.append((source_audio, source_start_s, src_trim_dur, int(ref2_volume_db)))
+    if has_ref3:
+        assert ref_audio_3 is not None
+        ref_audios.append((ref_audio_3, float(ref_audio_3_start_s), float(ref_audio_3_dur_s), int(ref3_volume_db)))
     eff_use_router = bool(use_router and include_audio2)
     if preserve_lip_sync and eff_use_router:
         gains = (melody_gain_early, melody_gain_late, timbre_gain_early, timbre_gain_late)
@@ -824,6 +861,9 @@ def build_audio_chain_manifest(
     pass2_source_audio: str | None = None,
     pass2_source_start_s: float | None = None,
     cover_pack: str | None = None,
+    ref_audio_3: str | None = None,
+    ref_audio_3_start_s: float = 0.0,
+    ref_audio_3_dur_s: float = 2.50,
 ) -> dict[str, Any]:
     """Explicit upfront manifest of every component touching audio and why."""
     target_dur = int(length) / VIDEO_FPS
@@ -866,6 +906,14 @@ def build_audio_chain_manifest(
             "trim": f"TrimAudioDuration(start={eff_p2_start}, dur={round(target_dur + 0.05, 4)})",
             "encode": f"MiniMaxH3EncodeReferences: single sinc resample -> 32kHz, post-resample cap {target_dur:.3f}s ({length}f), hop=800 pad",
         })
+        if ref_audio_3:
+            inputs.append({
+                "role": "<Audio 3> kept instrumental bed ref (0 -> 100%)",
+                "file": ref_audio_3,
+                "loader": "LoadAudio (float32 native sr)",
+                "trim": f"TrimAudioDuration(start={ref_audio_3_start_s}, dur={ref_audio_3_dur_s})",
+                "encode": "MiniMaxH3EncodeReferences: single sinc resample -> 32kHz, DC>0.01 check, clip>1.0->0.999, hop=800 pad",
+            })
     if mode == "2pass":
         latent_mask: Any = {
             "node": "MiniMaxH3AudioRefineMask",
@@ -1074,6 +1122,9 @@ def load_cover_pack(
         pass2_audio = melody_audio
 
     rec_gain = float(data.get("recommended_source_gain_db", 0.0))
+    inst3_entry = slices.get("src_inst_ref3") if isinstance(slices.get("src_inst_ref3"), dict) else None
+    inst3_audio = _rel("src_inst_ref3")
+    inst3_dur = float(inst3_entry.get("duration_s")) if (inst3_entry and inst3_entry.get("duration_s") is not None) else None
 
     return {
         "manifest_path": str(mp),
@@ -1086,6 +1137,9 @@ def load_cover_pack(
         "source_start_s": 0.0,
         "pass2_source_audio": pass2_audio,
         "pass2_source_start_s": 0.0,
+        "ref_audio_3": inst3_audio,
+        "ref_audio_3_start_s": 0.0,
+        "ref_audio_3_dur_s": inst3_dur,
         "source_gain_db": rec_gain,
     }
 
@@ -1123,6 +1177,19 @@ def resolve_cli_cover_args(args: argparse.Namespace) -> argparse.Namespace:
     args.source_start_s = _pick("source_start_s", "source_start_s", None)
     args.pass2_source_audio = _pick("pass2_source_audio", "pass2_source_audio", args.source_audio)
     args.pass2_source_start_s = _pick("pass2_source_start_s", "pass2_source_start_s", args.source_start_s)
+    if getattr(args, "ref_audio_3", None) is None and getattr(args, "use_inst_ref3", False) and pack is not None:
+        args.ref_audio_3 = pack.get("ref_audio_3")
+        if getattr(args, "ref_audio_3_start_s", None) is None:
+            args.ref_audio_3_start_s = pack.get("ref_audio_3_start_s", 0.0)
+        if getattr(args, "ref_audio_3_dur_s", None) is None:
+            args.ref_audio_3_dur_s = pack.get("ref_audio_3_dur_s", 2.50)
+    if getattr(args, "ref_audio_3", None):
+        args.ref_audio_3_start_s = float(0.0 if getattr(args, "ref_audio_3_start_s", None) is None else args.ref_audio_3_start_s)
+        args.ref_audio_3_dur_s = float(2.50 if getattr(args, "ref_audio_3_dur_s", None) is None else args.ref_audio_3_dur_s)
+    else:
+        args.ref_audio_3 = None
+        args.ref_audio_3_start_s = 0.0
+        args.ref_audio_3_dur_s = 2.50
     args.source_gain_db = float(_pick("source_gain_db", "source_gain_db", DEFAULT_BARE_SOURCE_GAIN_DB))
 
     missing = [
@@ -1269,6 +1336,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--mode", choices=["2pass", "1pass", "dual_channel"], default="2pass", help="2pass, 1pass, or dual_channel unfreeze.")
     p.add_argument("--cover-pack", default=None, help="Optional prep_audio.py cover-pack manifest.json (or dir) auto-wiring ref/source/length/0 dB gain/lyrics.")
     p.add_argument("--ref1-stem", choices=["auto", "mix", "vocals"], default="auto", help="Which <Audio 1> stem to read from --cover-pack ('auto' honors manifest ref1_stem else 'mix').")
+    p.add_argument("--use-inst-ref3", action="store_true", help="When --cover-pack contains src_inst_ref3, wire it as <Audio 3> (kept 0->100%% under Regime A while <Audio 2> drops).")
     p.add_argument("--use-melody-shelf", action="store_true", help="When --cover-pack contains src_vocals_melody_shelf, select it for Pass-2 <Audio 2> / Stage-1 guide.")
     p.add_argument("--unfreeze-step", type=int, default=None, help="SplitSigmas step where dual_channel unfreezes (default: scaled ~sigma_a 0.64..0.66, e.g. 10 at 16 steps, 17 at 28 steps).")
     p.add_argument("--source-gain-db", type=float, default=None, help="Gain (dB) on frozen channel in dual_channel mode (default: 0.0 with --cover-pack; -10.0 on bare raw masters).")
@@ -1281,6 +1349,9 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--source-start-s", type=float, default=None, help="Multiple of 0.250 s start offset in source_audio (optional with --cover-pack).")
     p.add_argument("--pass2-source-audio", default=None, help="Optional Pass-2 <Audio 2> override in 2pass mode (defaults to --source-audio, or src_melody_guide with --cover-pack).")
     p.add_argument("--pass2-source-start-s", type=float, default=None, help="Optional start offset (s) for --pass2-source-audio (defaults to --source-start-s).")
+    p.add_argument("--ref-audio-3", default=None, help="Optional 3rd <Audio 3> reference (e.g. kept instrumental bed in 3-ref 2pass Regime A; <= 15.0 s total with <Audio 1> + <Audio 2>).")
+    p.add_argument("--ref-audio-3-start-s", type=float, default=None, help="24 fps frame-aligned start offset in --ref-audio-3 (default: 0.0).")
+    p.add_argument("--ref-audio-3-dur-s", type=float, default=None, help="0.250 s-aligned duration of --ref-audio-3 (>= 2.0 s, <= target duration; default: 2.50 or from --cover-pack).")
     p.add_argument("--prompt-file", default=None, help="Path to an author-crafted 6-section ref2va prompt .txt file (for dual_channel / 1pass, or Pass-2 fallback).")
     p.add_argument("--pass1-prompt-file", default=None, help="Path to Pass-1 6-section ref2va prompt .txt file (<Picture 1..N> only, with verbatim <d> lyrics; required for 2pass unless --pass1-latent is supplied).")
     p.add_argument("--pass2-prompt-file", default=None, help="Path to Pass-2 6-section ref2va prompt .txt file (matching wired <Picture> and <Audio> refs; required for 2pass).")
@@ -1315,6 +1386,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--source-volume-db", type=int, default=0, help="Optional float32 AudioAdjustVolume gain (dB) on Pass-1 FreezeAudio.")
     p.add_argument("--ref1-volume-db", type=int, default=0, help="Optional float32 AudioAdjustVolume gain (dB) on <Audio 1>.")
     p.add_argument("--ref2-volume-db", type=int, default=0, help="Optional float32 AudioAdjustVolume gain (dB) on <Audio 2>.")
+    p.add_argument("--ref3-volume-db", type=int, default=0, help="Optional float32 AudioAdjustVolume gain (dB) on <Audio 3>.")
     p.add_argument("--skip-audio-preflight", action="store_true", help="Skip automatic bench/preflight_audio.py check.")
     p.add_argument("--server", default=DEFAULT_SERVER)
     p.add_argument("--dry-run", action="store_true", help="Write graphs & prompts without calling ComfyUI.")
@@ -1426,10 +1498,11 @@ def main(argv: list[str] | None = None) -> int:
             p1_prompt = load_and_validate_prompt(
                 args.pass1_prompt_file, n_pictures=n_pics, n_audios=0, length=args.length, label="pass1 prompt"
             )
+        p2_n_audios = 3 if (include_audio2 and args.ref_audio_3) else (2 if include_audio2 else 1)
         p2_prompt = load_and_validate_prompt(
             args.pass2_prompt_file,
             n_pictures=n_pics,
-            n_audios=(2 if include_audio2 else 1),
+            n_audios=p2_n_audios,
             length=args.length,
             label="pass2 prompt",
         )
@@ -1468,6 +1541,9 @@ def main(argv: list[str] | None = None) -> int:
         pass2_source_audio=args.pass2_source_audio,
         pass2_source_start_s=args.pass2_source_start_s,
         cover_pack=args.cover_pack,
+        ref_audio_3=args.ref_audio_3,
+        ref_audio_3_start_s=args.ref_audio_3_start_s,
+        ref_audio_3_dur_s=args.ref_audio_3_dur_s,
     )
     (job_dir / "audio_chain_manifest.json").write_text(
         json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
@@ -1639,6 +1715,10 @@ def main(argv: list[str] | None = None) -> int:
         attention_backend=args.attention_backend,
         ref1_volume_db=args.ref1_volume_db,
         ref2_volume_db=args.ref2_volume_db,
+        ref_audio_3=args.ref_audio_3,
+        ref_audio_3_start_s=args.ref_audio_3_start_s,
+        ref_audio_3_dur_s=args.ref_audio_3_dur_s,
+        ref3_volume_db=args.ref3_volume_db,
         preserve_lip_sync=bool(args.preserve_lip_sync),
     )
     p2_path = job_dir / "pass2_graph.json"
