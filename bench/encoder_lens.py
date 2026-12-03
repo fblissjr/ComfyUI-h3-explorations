@@ -36,10 +36,11 @@ column drawn from the label closing each seed's layers. Heads sit outside the ti
 drawn on them; a picture not drawn yet is an empty frame. Sheets go under
 `$H3_OUTPUT_DIR/Image/<run>/sheets/`.
 
-The owner ran `preflight` and `a` on the card on 2026-12-03 (`data/h3_lens_2026-12-03/`); `b` has not
-run (written 2026-12-03). `bench/check_h3_lens.py` runs the job list, the graph guard and the
-conditioning each job is handed, on a toy encoder; loading the DiT, sampling, decoding and saving are
-the parts no check reaches.
+All three stages ran on the card on 2026-12-03 (`data/h3_lens_2026-12-03/`), `preflight` and `a` by
+the owner. `bench/check_h3_lens.py` runs the job list, the graph guard and the conditioning each job
+is handed, on a toy encoder; loading the DiT, sampling, decoding and saving are the parts no check
+reaches. Stage b's first-seed `ok` cells came out as stage a's pictures of the same cells, and its two
+seeds as different pictures, which is the only evidence that the seed a job names is the seed drawn.
 
 The grids
     A row is a thought in a prompt format with a tail; a column is a layer; an arm is a format, a tail
@@ -102,9 +103,10 @@ SEED = 730451892
 SEED_B = 1618033988
 
 #: Tails by name. `ok` is vlens's neutral tail (`coderef/sauers/vlens/vlens/depth.py::TAIL`); at the
-#: top layers stage `a` lettered it onto a poster in every row. The others are stage `b`'s, reasoned
-#: and not yet drawn: `quiet` is an instruction with no word to reply, `photo` is a caption with
-#: nothing in it, and `photo_of_it` is that caption pointing back at the thought.
+#: top layers stage `a` lettered it onto a poster in every row. The others are stage `b`'s: `quiet` is
+#: an instruction with no word to reply, `photo` is a caption with nothing in it, and `photo_of_it` is
+#: that caption pointing back at the thought. What each drew is in
+#: `data/results/records/2026-12-03_h3_lens_depth_sweep.md`.
 TAILS = {
     "ok": " Don't name it or describe it. Just reply OK.",
     "quiet": " Keep it to yourself.",
