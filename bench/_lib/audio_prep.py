@@ -1139,6 +1139,47 @@ def estimate_key_and_bpm(
     }
 
 
+def estimate_window_chroma_shift(
+    src_seg_44k: np.ndarray,
+    tgt_seg_44k: np.ndarray,
+    *,
+    sr: int = STEM_SR,
+    max_abs_st: int = 5,
+    shift_penalty: float = 0.004,
+) -> dict[str, Any]:
+    """Rank semitone shifts by direct circular STFT chroma overlap between exact source and target slices.
+
+    Superior to full-song major/minor K-S tonic subtraction on modal/chromatic tracks because it
+    aligns the actual pitch classes sung in the source window directly onto the exact `<Audio 1>`
+    reference slice, with a mild preference (`shift_penalty * |k|`) for smaller shifts.
+    """
+    c_src = _stft_chroma(src_seg_44k, sr)
+    c_tgt = _stft_chroma(tgt_seg_44k, sr)
+    rows: list[dict[str, Any]] = []
+    lim = max(0, min(6, int(max_abs_st)))
+    for k in range(-lim, lim + 1):
+        ov = float(np.dot(np.roll(c_src, k), c_tgt))
+        adj = ov - float(shift_penalty) * abs(k)
+        rows.append({"shift_st": k, "overlap": round(ov, 4), "adjusted": round(adj, 4)})
+    rows.sort(key=lambda r: r["adjusted"], reverse=True)
+    best = rows[0]
+    zero_ov = next(r["overlap"] for r in rows if r["shift_st"] == 0)
+    return {
+        "recommended_st": int(best["shift_st"]),
+        "best_overlap": best["overlap"],
+        "zero_shift_overlap": zero_ov,
+        "top5": rows[:5],
+        "src_window_top_notes": [
+            (n, round(float(v), 3))
+            for n, v in sorted(zip(_NOTE_NAMES, c_src), key=lambda kv: -kv[1])[:5]
+        ],
+        "tgt_window_top_notes": [
+            (n, round(float(v), 3))
+            for n, v in sorted(zip(_NOTE_NAMES, c_tgt), key=lambda kv: -kv[1])[:5]
+        ],
+    }
+
+
 def recommended_semitone_shifts(src_key: dict[str, Any], tgt_key: dict[str, Any]) -> dict[str, Any]:
     """Return shortest circular semitone deltas (`[-6, +6]`) aligning source tonic & relative major/minor."""
     s_pc = int(src_key.get("tonic_pc", 0))

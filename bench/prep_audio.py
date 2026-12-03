@@ -221,12 +221,6 @@ def cmd_cover_pack(args: argparse.Namespace) -> int:
         force=args.force,
     )
 
-    key_shift = ap.recommended_semitone_shifts(src_rep["musical"]["consensus"], tgt_rep["musical"]["consensus"])
-    if args.pitch_shift_st == "auto":
-        shift_st = float(key_shift["recommended_st"])
-    else:
-        shift_st = float(args.pitch_shift_st)
-
     # Pick explicit or top-ranked start timestamps (always 0.250 s aligned).
     if args.source_start is not None:
         src_start = float(args.source_start)
@@ -240,10 +234,7 @@ def cmd_cover_pack(args: argparse.Namespace) -> int:
         ref1_short_start = float(args.ref1_start)
     else:
         cands_r1 = (tgt_rep.get("candidate_ref1_windows") or {}).get(f"{ref1_short_dur:.2f}s") or []
-        if not cands_r1:
-            ref1_short_start = 0.0
-        else:
-            ref1_short_start = float(cands_r1[0]["start_s"])
+        ref1_short_start = float(cands_r1[0]["start_s"]) if cands_r1 else 0.0
 
     ref1_long_dur = float(args.ref1_long_dur)
     if args.ref1_long_start is not None:
@@ -251,6 +242,23 @@ def cmd_cover_pack(args: argparse.Namespace) -> int:
     else:
         cands_r1l = (tgt_rep.get("candidate_ref1_windows") or {}).get(f"{ref1_long_dur:.2f}s") or []
         ref1_long_start = float(cands_r1l[0]["start_s"]) if cands_r1l else ref1_short_start
+
+    # Compute BOTH full-song K-S key shift AND exact window-to-window chroma overlap shift!
+    key_shift = ap.recommended_semitone_shifts(src_rep["musical"]["consensus"], tgt_rep["musical"]["consensus"])
+    src_cache = Path(src_rep["cache_dir"])
+    tgt_cache = Path(tgt_rep["cache_dir"])
+    src_44k_path = (src_cache / "vocals_44k_f32.wav") if (src_cache / "vocals_44k_f32.wav").is_file() else (src_cache / "mix_44k_f32.wav")
+    tgt_44k_path = tgt_cache / "mix_44k_f32.wav"
+    s44, sr_s = ap.read_wav_f32(src_44k_path)
+    t44, sr_t = ap.read_wav_f32(tgt_44k_path)
+    src_seg_44k = s44[:, int(round(src_start * sr_s)) : int(round((src_start + win_dur) * sr_s))]
+    tgt_seg_44k = t44[:, int(round(ref1_short_start * sr_t)) : int(round((ref1_short_start + ref1_short_dur) * sr_t))]
+    window_shift = ap.estimate_window_chroma_shift(src_seg_44k, tgt_seg_44k, sr=sr_s)
+
+    if args.pitch_shift_st == "auto":
+        shift_st = float(window_shift["recommended_st"])
+    else:
+        shift_st = float(args.pitch_shift_st)
 
     job_slug = ap.slugify(args.job)
     out_dir = Path(args.out_dir) if args.out_dir else (ap.default_input_dir() / job_slug)
@@ -367,6 +375,7 @@ def cmd_cover_pack(args: argparse.Namespace) -> int:
             "bpm": tgt_rep["musical"]["bpm"],
         },
         "key_alignment": key_shift,
+        "window_chroma_alignment": window_shift,
         "applied_pitch_shift_st": shift_st,
         "lyrics_d": lyrics_d,
         "slices": emitted,
@@ -381,7 +390,8 @@ def cmd_cover_pack(args: argparse.Namespace) -> int:
     )
     print(
         f"  Target ({tgt_rep['slug']}): {tgt_rep['musical']['consensus']['key']} @ {tgt_rep['musical']['bpm']} BPM | "
-        f"shift={shift_st:+.1f} st ({key_shift['reason']})"
+        f"window_chroma_shift={window_shift['recommended_st']:+d} st (ov={window_shift['best_overlap']:.4f} vs 0st={window_shift['zero_shift_overlap']:.4f}) | "
+        f"applied={shift_st:+.1f} st"
     )
     any_fail = False
     for key, info in emitted.items():

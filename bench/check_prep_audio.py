@@ -178,6 +178,12 @@ def check_valleys_window_ranking_and_chroma_key() -> None:
     assert shifts["direct_tonic_st"] == -4 and shifts["relative_scale_st"] == -1, shifts
     assert shifts["recommended_st"] == -1, shifts
 
+    # Direct window-to-window chroma shift: Bb minor triad -> G minor triad must select -3 st cleanly!
+    bbm_sig = _make_chord_track((233.0819, 277.1826, 349.2282), dur_s=4.0, sr=sr, amp=0.09)
+    gm_sig = _make_chord_track((195.9977, 233.0819, 293.6648), dur_s=4.0, sr=sr, amp=0.09)
+    wshift = ap.estimate_window_chroma_shift(bbm_sig, gm_sig, sr=sr)
+    assert wshift["recommended_st"] == -3 and wshift["best_overlap"] > 0.95, wshift
+
 
 def check_slicing_high_shelf_and_cli() -> None:
     sr32 = 32000
