@@ -7,7 +7,7 @@ Tinkering and research hub for the MiniMax H3 ecosystem (`MiniMax-H3`, Pika H3 F
 **Start here:** [LLM Wiki](docs/README.md) · [What Works Right Now](docs/what_works.md) · [Agent Rules](AGENTS.md) · [Vision](VISION.md) · [Pending Handoffs](docs/handoffs/README.md)
 
 ### Selected Research Findings (Plain English)
-- **Asymmetric Bidirectional AV Circuits (`0.36%` forward vs. `0.32%` reverse):** Across H3's `50 × 56 = 2,800` attention heads, total **Sight → Sound** (`Q_aud → K_vid`) mass is front-loaded (`51.95%` in `B00–B14`, mostly a visual ambience sponge), while **`10` causal lip/foley heads** (`DEFAULT_LIP_SYNC_HEADS` across `B05–B36`, shipped in [`MiniMaxH3QueryRouter`](steering/query_router.py) `preserve_lip_sync`) let you seal the other `99.64%` (`-45.2 dB` ambience silence with tight lips). In reverse, total **Sound → Sight** (`Q_vid → K_aud`) mass concentrates mid-stack (`73.57%` in `B15–B34`, led by `B27–B28` global broadcasters), while **`9` causal articulation heads** (`ARTIC_9` across `B22–B41`, shipped in [`MiniMaxH3ArticulationRouter`](steering/lse_surgery.py)) carry phoneme lip-sync and drum strikes (`+1.06%` on Base-28 + `MiniMaxH3Sol` polyphonic covers). Only **1 head (`B23 H50`)** is shared (`r = +0.031` across all `2,800` heads; [diagram](docs/assets/h3_bidirectional_av_circuits.svg) · [`docs/self_attention.md`](docs/self_attention.md)).
+- **Asymmetric Bidirectional AV Circuits (`0.36%` forward vs. `0.32%` reverse):** Across H3's `50 × 56 = 2,800` attention heads, total **Sight → Sound** (`Q_aud → K_vid`) mass is front-loaded (`51.95%` in `B00–B14`, mostly a visual ambience sponge), while **`10` causal lip/foley heads** (`DEFAULT_LIP_SYNC_HEADS` across `B05–B36`, shipped in [`MiniMaxH3QueryRouter`](steering/query_router.py) `preserve_lip_sync`) let you seal the other `99.64%` (`-45.2 dB` ambience silence with tight lips on speech-only redubs without music `<Audio N>` refs; off on Pass-2 music covers). In reverse, total **Sound → Sight** (`Q_vid → K_aud`) mass concentrates mid-stack (`73.57%` in `B15–B34`, led by `B27–B28` global broadcasters), while **`9` causal articulation heads** (`ARTIC_9` across `B22–B41`, shipped in [`MiniMaxH3ArticulationRouter`](steering/lse_surgery.py)) carry phoneme lip-sync and drum strikes (`+1.06%` runtime overhead on Base-28 + `MiniMaxH3Sol` polyphonic covers; quality A/B open). Only **1 head (`B23 H50`)** is shared (`r = +0.031` across all `2,800` heads; [diagram](docs/assets/h3_bidirectional_av_circuits.svg) · [`docs/self_attention.md`](docs/self_attention.md)).
 - **Zero-Rewrite Continuous Clause Knobs (`0× → 16×`):** Scaling attention logits by `±log(m)` on DiT `Q_vid / Q_aud → K_txt` via positive-convex LSE ([`MiniMaxH3ClauseVolume`](steering/lse_surgery.py), `2.99×` rotated SageAttention LSE kernel) turns any prompt clause from exact deletion (`0×`, `-57 dBFS` dry alley) to intense boost (`16×`, `-36 dBFS` monsoon), supports video-only deletion, and ramps intensity mid-clip in one pass.
 - **Cross-Model Steering & Vision-Tower Bridge:** H3 couples a `50`-layer `Qwen3-VL-32B` encoder (`78.1%` depth) to a `50`-block joint AV DiT — enabling zero-data Procrustes steering transfer (*Plato's Key*) onto `MiniMax-H3-Image` and pure `sdclip.visual` (`use_vae=False`) concept talismans ([`docs/universal_transformation_engine.md`](docs/universal_transformation_engine.md)).
 
@@ -206,7 +206,7 @@ with none is a helper the others import.
 | `.claude/` | 2 | [below](#claude) |
 | `.gemini/` | 8 | [below](#gemini) |
 | `assets/` | 1 | [below](#assets) |
-| `bench/` | 914 | [`bench/README.md`](bench/README.md) and [`bench/results/README.md`](bench/results/README.md) for the records |
+| `bench/` | 917 | [`bench/README.md`](bench/README.md) and [`bench/results/README.md`](bench/results/README.md) for the records |
 | `changelog.d/` | | [`changelog.d/README.md`](changelog.d/README.md), one file per changelog entry; not listed and not counted |
 | `contact_sheets/` | 1 | [below](#contact_sheets) |
 | `data/` | 1 | [below](#data) |
@@ -216,7 +216,7 @@ with none is a helper the others import.
 | `sparse_tables/` | 1 | [below](#sparse_tables) |
 | `standalone/` | 4 | [below](#standalone) |
 | `steering/` | 15 | [below](#steering) |
-| `vendor/` | 9 | [below](#vendor) |
+| `vendor/` | 14 | [below](#vendor) |
 | `vendor_config/` | 8 | [below](#vendor_config) |
 | `vendor_guides/` | 19 | [below](#vendor_guides) |
 | `web/` | 3 | [below](#web) |
@@ -226,7 +226,7 @@ with none is a helper the others import.
 
 | file | what it says |
 |---|---|
-| [`skills/h3-cover/SKILL.md`](.claude/skills/h3-cover/SKILL.md) | Route any music cover, voice/style audio reinterpretation, or 2-pass AV cover work in this repo -- "make a cover", "have <person> sing <song>", "why does this cover sound like karaoke or off-key", "how should AudioRefRouter be configured", ... |
+| [`skills/h3-cover/SKILL.md`](.claude/skills/h3-cover/SKILL.md) | Route any music cover, voice/style audio reinterpretation, 1-pass dual-channel unfreeze, or 2-pass AV cover work in this repo -- "make a cover", "have <person> sing <song>", "why does this cover sound like karaoke or off-key", "how should ... |
 | [`skills/h3-prompt/SKILL.md`](.claude/skills/h3-prompt/SKILL.md) | Route any work on an H3 prompt in this repo -- "write a prompt", "edit this prompt", "improve this scene", "adapt it", "convert this t2v prompt to ref2va", "why did this render badly", "is this prompt correct", "what should the speaker ... |
 
 ## .gemini/
@@ -328,6 +328,11 @@ with none is a helper the others import.
 | file | what it says |
 |---|---|
 | [`README.md`](vendor/README.md) | vendor/: third-party code and text under their own licences |
+| [`mel_band_roformer/LICENSE`](vendor/mel_band_roformer/LICENSE) | MIT License (mel_band_roformer.py — Phil Wang / lucidrains, KimberleyJensen) |
+| [`mel_band_roformer/README.md`](vendor/mel_band_roformer/README.md) | vendor/mel_band_roformer: Standalone Mel-Band RoFormer PyTorch Model |
+| [`mel_band_roformer/__init__.py`](vendor/mel_band_roformer/__init__.py) | Vendored MelBandRoformer PyTorch architecture (MIT) + numpy Mel filterbank (ISC). |
+| [`mel_band_roformer/mel_band_roformer.py`](vendor/mel_band_roformer/mel_band_roformer.py) | (no docstring) |
+| [`mel_band_roformer/mel_converter.py`](vendor/mel_band_roformer/mel_converter.py) | (no docstring) |
 | [`meta_moge2/LICENSE`](vendor/meta_moge2/LICENSE) | FAIR Noncommercial Research License |
 | [`meta_moge2/README.md`](vendor/meta_moge2/README.md) | vendor/meta_moge2: HyDen MoGe-2 metric-point loader and geometry |
 | [`meta_moge2/hyden_moge2.py`](vendor/meta_moge2/hyden_moge2.py) | HyDen MoGe-2 (DINOv2 ViT-L/14 + MobileNetV2 CNN_Large) metric 3D point and depth model. |

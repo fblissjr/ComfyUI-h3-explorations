@@ -8,14 +8,14 @@ this file is only a way to find a script by what it says it does.
 
 | group | scripts |
 |---|---|
-| [`check_*`](#check) | 191 |
+| [`check_*`](#check) | 192 |
 | [`measure_*`](#measure) | 33 |
 | [`analyze_*`](#analyze) | 13 |
 | [`grade_*`](#grade) | 10 |
 | [`compare_*`](#compare) | 10 |
 | [`build_*`](#build) | 12 |
 | [`probe_*`](#probe) | 16 |
-| [the rest](#the-rest) | 198 |
+| [the rest](#the-rest) | 199 |
 
 ## check
 
@@ -134,6 +134,7 @@ this file is only a way to find a script by what it says it does.
 | [`check_pipeline_telemetry.py`](check_pipeline_telemetry.py) | Controls for `pipeline_telemetry.py` and `bench/telemetry_report.py`. |
 | [`check_plate_restore.py`](check_plate_restore.py) | A masked render split across two samplers ends on the clean plate, and resumes where it stopped. |
 | [`check_pose_along_shot.py`](check_pose_along_shot.py) | `bench/pose_along_shot.py` with the model replaced by a function whose answer is known: everything round the model. |
+| [`check_prep_audio.py`](check_prep_audio.py) | Offline CPU checks for `bench/_lib/audio_prep.py`, `bench/prep_audio.py`, and `vendor/mel_band_roformer/`. |
 | [`check_preview_gate.py`](check_preview_gate.py) | Offline unit check for `bench/run_with_preview_gate.py`. |
 | [`check_probe_h3_sensors.py`](check_probe_h3_sensors.py) | Offline CPU verification for `bench/probe_h3_sensors.py` (4-sensor read-only calibration probe). |
 | [`check_prompt_bank.py`](check_prompt_bank.py) | The prompt bank's gate, where the sweep can see it. |
@@ -445,6 +446,7 @@ this file is only a way to find a script by what it says it does.
 | [`preflight_audio.py`](preflight_audio.py) | Pre-queue Audio Preflight for MiniMax H3 raw media files and API graphs. |
 | [`preflight_graph.py`](preflight_graph.py) | Grade a graph's prompt and price its sequence, BEFORE you press Queue. |
 | [`preflight_transform.py`](preflight_transform.py) | Unified Non-Blocking Any-to-Any Transformation Preflight for MiniMax H3. |
+| [`prep_audio.py`](prep_audio.py) | Pure-H3 audio preparation CLI (`$H3_INPUT_DIR` -> `32 kHz` `pcm_f32le` H3 slices). |
 | [`prepare_hf_first_frame_encoder_arms.py`](prepare_hf_first_frame_encoder_arms.py) | Prepare controlled I2VA/FL2VA encoder arms from the shipped HF workflow. |
 | [`price_reference_settings.py`](price_reference_settings.py) | Price a list of reference stills under a list of append-node settings. |
 | [`profile_block_ops.py`](profile_block_ops.py) | Every non-attention op of one H3 DiT block, timed alone, at a ref2va length. |
@@ -563,6 +565,7 @@ Arm manifests and the like; a manifest's line is its own `what`.
 | file | what it says |
 |---|---|
 | [`__init__.py`](_lib/__init__.py) | The things a `bench/` check kept writing for itself. |
+| [`audio_prep.py`](_lib/audio_prep.py) | Pure-H3 deterministic audio preparation library (`$H3_INPUT_DIR` -> `32 kHz` `pcm_f32le` slices). |
 | [`code_stamp.py`](_lib/code_stamp.py) | Code-version stamps and upstream-mtime checks for derived lane files. |
 | [`comfy_client.py`](_lib/comfy_client.py) | Minimal stdlib HTTP client for a live ComfyUI (`:8188`) API server. |
 | [`face_lines_fixture.py`](_lib/face_lines_fixture.py) | A whole face made of points whose every line is known by construction, for the checks of the tools that draw it. |

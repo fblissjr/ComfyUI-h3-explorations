@@ -323,6 +323,7 @@ Full per-check history, 2026-08-23 amendments, and `"claims block"` notes are sh
 | `check_h3_audio_vae.py` | `MiniMaxH3DecodeAudio` unity-gain DAC decode & chunking ([detail](checks/index_15.md)) | `comfy`, `torch`; no CUDA | no |
 | `preflight_audio.py` | **not a gate -- a preflight report.** Audits raw slices & API graphs against `h3_audio_rules.py` ([detail](checks/index_15.md)) | `h3_audio_rules`, `ffprobe`/`ffmpeg`, `numpy`; no CUDA | no |
 | `check_audio_rules.py` | `h3_audio_rules.py` SSOT, `h3_audio_rules.md` drift (`--check`/`--write`), synthetic health bands & `preflight_audio.py` ([detail](checks/index_15.md)) | `bench/_lib`, `numpy`, `ffprobe`/`ffmpeg`; no CUDA | no |
+| `check_prep_audio.py` | `bench/_lib/audio_prep.py`, `bench/prep_audio.py`, & vendored `vendor/mel_band_roformer/`: fixed OLA, exact residual, BS.1770 gating, breath valleys, STFT chroma key, `32 kHz` `39+51m` slicing & `<Audio 1>` guards | `bench/_lib`, `vendor/mel_band_roformer`, `torch`, `scipy`, `numpy`; no CUDA | no |
 
 ## What is deliberately not checked
 
