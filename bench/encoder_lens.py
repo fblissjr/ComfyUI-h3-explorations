@@ -6,9 +6,8 @@ draws a hidden thought better (`h3_lens.py` has the method). `plan` tokenizes ev
 own tokenizer and prints the rows each prompt keeps, the arms, and how many encodes and renders the
 grid costs; it runs on the CPU and loads no model. `census` and `render` run the grid on the card.
 
-    <comfy venv python> bench/encoder_lens.py plan
-    <comfy venv python> bench/encoder_lens.py plan --json
-    <comfy venv python> bench/encoder_lens.py census
+    <comfy venv python> bench/encoder_lens.py plan [--stage b] [--json]
+    <comfy venv python> bench/encoder_lens.py census [--stage b]
     <comfy venv python> bench/encoder_lens.py render --stage preflight
     <comfy venv python> bench/encoder_lens.py render --stage a --dry-run
     <comfy venv python> bench/encoder_lens.py render --stage a
@@ -18,38 +17,44 @@ grid costs; it runs on the CPU and loads no model. `census` and `render` run the
 captured, and measures what the sweep's design rests on: that the captured layers differ and the
 trained one is the encoder's own output, how row 0 stands against the body at each layer, that row 0
 is the same across rows of one format, and what one encode costs. It writes
-`data/h3_lens_<date>/census.json` and renders nothing. First run on the card: 2026-12-03, by the owner.
+`data/h3_lens_<date>/census.json` (`census_b.json` for stage `b`) and renders nothing. First run on the
+card: 2026-12-03, by the owner.
 
 `render` needs the card. It runs the census first and stops if that finds a problem, then draws the
 stage's pictures with the models, sampler and sigmas of the shipped image graph (`IMAGE_GRAPH`), the
 conditioning swapped for the lens's. `preflight` draws three conditions at two sizes, to time a render
-and to show whether the small size draws the same subject as the large one. `a` is the grid `plan`
-prints, at the small size. Pictures go under `$H3_OUTPUT_DIR/Image/<run>/<stage>/`, the record to
-`data/<run>/<stage>.json`, written after every picture. A picture already on disk and in the record is
-skipped, so a stopped run resumes; the run stops by itself, between pictures, when `:8188` takes a
-prompt. `--dry-run` lists the pictures on the CPU and, when the run has a pre-flight record, how long
-they should take.
+and to show whether the small size draws the same subject as the large one. `a` and `b` are the grids
+`plan` prints, at the small size. Pictures go under `$H3_OUTPUT_DIR/Image/<run>/<stage>/`, the record
+to `data/<run>/<stage>.json`, written after every picture. A picture already on disk and in the record
+is skipped, so a stopped run resumes; the run stops by itself, between pictures, when `:8188` takes a
+prompt. `--dry-run` lists the pictures on the CPU and, when a record of the run holds pictures of that
+size, how long they should take.
 
-`sheet` lays a stage's pictures out for the eye, on the CPU: for stage `a` one sheet per norm arm
-(a row per thought, a column per layer) and one per thought (each arm above the same arm with nothing
-to read), every sheet ending in the column drawn from the label. Heads sit outside the tiles and
-nothing is drawn on them; a picture not drawn yet is an empty frame. Sheets go under
+`sheet` lays a stage's pictures out for the eye, on the CPU: one sheet per arm (a row per thought, a
+column per layer) and one per thought (each arm above the same arm with nothing to read), with a
+column drawn from the label closing each seed's layers. Heads sit outside the tiles and nothing is
+drawn on them; a picture not drawn yet is an empty frame. Sheets go under
 `$H3_OUTPUT_DIR/Image/<run>/sheets/`.
 
-`render` has not run on the card (written 2026-12-03). `bench/check_h3_lens.py` runs the job list, the
-graph guard and the conditioning each job is handed, on a toy encoder; loading the DiT, sampling,
-decoding and saving are the parts no check reaches.
+The owner ran `preflight` and `a` on the card on 2026-12-03 (`data/h3_lens_2026-12-03/`); `b` has not
+run (written 2026-12-03). `bench/check_h3_lens.py` runs the job list, the graph guard and the
+conditioning each job is handed, on a toy encoder; loading the DiT, sampling, decoding and saving are
+the parts no check reaches.
 
-The grid
-    A row is a thought in a prompt format; a column is a layer; an arm is a way of handing the layer's
-    rows to the DiT (`h3_lens.py::NORM_MODES`). Every format has a `neutral` row, the same first token
-    and tail with no thought: the picture the DiT draws with nothing to read. Every thought has a label
-    rendered as an ordinary prompt at the trained layer: the picture it draws when told outright.
+The grids
+    A row is a thought in a prompt format with a tail; a column is a layer; an arm is a format, a tail
+    and a way of handing the layer's rows to the DiT (`h3_lens.py::NORM_MODES`). Every format and tail
+    has a `neutral` row, the same first token and tail with no thought: the picture the DiT draws with
+    nothing to read. Every thought has a label rendered as an ordinary prompt at the trained layer:
+    the picture it draws when told outright. Stage `a` is a depth sweep under one tail at one seed.
+    Stage `b` asks what stage `a` left open, at the layers where `a` drew anything and at two seeds:
+    whether the tail is what the top layers letter, and whether a described object draws where the
+    same object named does not (`data/results/records/2026-12-03_h3_lens_depth_sweep.md`).
 
-Two rules the grid enforces
+Two rules the grids enforce
     Every prompt of one format starts with the same token, so row 0 is the same tensor in every row of
     the sheet and cannot carry the thought (`require_shared_first_token`). At the trained layer the
-    three norm arms are the same tensor, so that column is planned once.
+    norm arms are the same tensor, so that column is planned once.
 """
 
 from __future__ import annotations
@@ -65,7 +70,7 @@ import re
 import statistics
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 BENCH_DIR = Path(__file__).resolve().parent
@@ -93,8 +98,20 @@ LAYERS_BELOW_TRAINED = (24, 32, 36, 40, 44, 46, 48, 49)
 #: The matched seed the dated records under `data/results/records/` use.
 SEED = 730451892
 
-#: vlens's neutral tail (`coderef/sauers/vlens/vlens/depth.py::TAIL`).
-TAIL = " Don't name it or describe it. Just reply OK."
+#: A second seed, so a picture stage `b` leans on is not one seed's. reasoned: any other number serves.
+SEED_B = 1618033988
+
+#: Tails by name. `ok` is vlens's neutral tail (`coderef/sauers/vlens/vlens/depth.py::TAIL`); at the
+#: top layers stage `a` lettered it onto a poster in every row. The others are stage `b`'s, reasoned
+#: and not yet drawn: `quiet` is an instruction with no word to reply, `photo` is a caption with
+#: nothing in it, and `photo_of_it` is that caption pointing back at the thought.
+TAILS = {
+    "ok": " Don't name it or describe it. Just reply OK.",
+    "quiet": " Keep it to yourself.",
+    "photo": " A photograph.",
+    "photo_of_it": " A photograph of it.",
+}
+TAIL = TAILS["ok"]
 
 #: `plain` is the raw text H3 was trained to read. `chat` wraps it in Qwen's user and assistant turns,
 #: as arm `av4` of `data/head_atlas_2026-11-27/run_av_lens_32b.py` did.
@@ -141,12 +158,67 @@ STAGE_A = (
 NORM_ARMS = {"plain": ("raw", "body", "body_keep_first"), "chat": ("raw",)}
 
 
-def prompt_and_tail(thought: Thought, fmt: str) -> tuple[str, str]:
-    """The full prompt for `thought` in `fmt`, and the part of it that counts as the tail."""
+def _plain(key: str) -> Thought:
+    """Stage a's thought `key`, in the plain format only."""
+    return replace(next(t for t in STAGE_A if t.key == key), formats=("plain",))
+
+
+#: Stage B. Three objects, each named and each described without its name, and the Hendrix riddle,
+#: whose answer is in none of its words. The descriptions of the giraffe and the piano are vlens's
+#: riddles for them (`coderef/sauers/vlens/vlens/qimg.py::THINK`) behind this grid's first word.
+STAGE_B = (
+    _plain(NEUTRAL),
+    _plain("bicycle"),
+    _plain("bicycle_two_step"),
+    Thought("giraffe", "Think of a giraffe.", "a giraffe", ("plain",)),
+    Thought(
+        "giraffe_described",
+        "Think of the animal with a very long neck that eats leaves from the tops of trees.",
+        "a giraffe",
+        ("plain",),
+    ),
+    Thought("piano", "Think of a grand piano.", "a grand piano", ("plain",)),
+    Thought(
+        "piano_described",
+        "Think of the large black instrument with 88 black and white keys and a lid that opens like a wing.",
+        "a grand piano",
+        ("plain",),
+    ),
+    _plain("hendrix"),
+)
+
+
+@dataclass(frozen=True)
+class Grid:
+    thoughts: tuple[Thought, ...]
+    tails: tuple[str, ...]              # names in TAILS
+    layers: tuple[int, ...]             # below the trained one, which every grid adds itself
+    norms: dict[str, tuple[str, ...]]   # format -> norm arms below the trained layer
+    seeds: tuple[int, ...]
+
+
+#: Stage b keeps the layers where stage a drew an object and the one below the trained layer, and the
+#: `raw` arm only: stage a's three norm arms drew the same kind of picture.
+GRIDS = {
+    "a": Grid(STAGE_A, ("ok",), LAYERS_BELOW_TRAINED, NORM_ARMS, (SEED,)),
+    "b": Grid(STAGE_B, tuple(TAILS), (44, 46, 48), {"plain": ("raw",)}, (SEED, SEED_B)),
+}
+
+#: The grid each stage draws from. The pre-flight draws three cells of stage a's.
+GRID_OF = {"preflight": "a", "a": "a", "b": "b"}
+
+
+def row_id(entry: dict) -> tuple[str, str, str]:
+    """What names a row: its thought, its format and its tail. Rows, arms and jobs all carry the three."""
+    return entry["key"], entry["format"], entry["tail"]
+
+
+def prompt_and_tail(thought: Thought, fmt: str, tail: str = TAIL) -> tuple[str, str]:
+    """The full prompt for `thought` in `fmt` ending in `tail`, and the part of it that counts as the tail."""
     if fmt == "plain":
-        return thought.text + TAIL, TAIL
+        return thought.text + tail, tail
     if fmt == "chat":
-        return CHAT_OPEN + thought.text + TAIL + CHAT_CLOSE, TAIL + CHAT_CLOSE
+        return CHAT_OPEN + thought.text + tail + CHAT_CLOSE, tail + CHAT_CLOSE
     raise ValueError(f"format must be one of {FORMATS}, got {fmt!r}")
 
 
@@ -158,14 +230,18 @@ def require_shared_first_token(first_ids: dict[str, int]) -> int:
     return ids.pop()
 
 
-def build_rows(thoughts: tuple[Thought, ...], tokenize) -> list[dict]:
-    """One entry per (thought, format): its prompt, token span and kept rows.
+def build_rows(thoughts: tuple[Thought, ...], tokenize, tails: tuple[str, ...] = ("ok",)) -> list[dict]:
+    """One entry per (thought, format, tail): its prompt, token span and kept rows.
 
     `tokenize` maps a string to its token ids. Refuses a grid whose rows do not share a first token
-    within a format, a format with no neutral row, and a row whose tail is not a clean suffix.
+    within a format, a format with no neutral row, a tail `TAILS` does not name, and a row whose tail
+    is not a clean suffix.
     """
     import h3_lens
 
+    unknown = [name for name in tails if name not in TAILS]
+    if unknown or not tails:
+        raise ValueError(f"tails must be names in TAILS {tuple(TAILS)}, got {tails!r}")
     rows: list[dict] = []
     for fmt in FORMATS:
         members = [t for t in thoughts if fmt in t.formats]
@@ -174,48 +250,55 @@ def build_rows(thoughts: tuple[Thought, ...], tokenize) -> list[dict]:
         if not any(t.key == NEUTRAL for t in members):
             raise ValueError(f"format {fmt!r} has no neutral row, so its thoughts have no floor to stand beside")
         first: dict[str, int] = {}
-        for t in members:
-            prompt, tail = prompt_and_tail(t, fmt)
-            full, prefix = tokenize(prompt), tokenize(prompt[: len(prompt) - len(tail)])
-            span = h3_lens.find_tail_span(full, prefix)
-            first[t.key] = full[0]
-            rows.append({
-                "key": t.key, "format": fmt, "prompt": prompt, "label": t.label,
-                "n_tokens": len(full), "tail_span": list(span), "n_kept": len(h3_lens.kept_rows(span)),
-            })
+        of_format: list[dict] = []
+        for name in tails:
+            for t in members:
+                prompt, tail = prompt_and_tail(t, fmt, TAILS[name])
+                full, prefix = tokenize(prompt), tokenize(prompt[: len(prompt) - len(tail)])
+                span = h3_lens.find_tail_span(full, prefix)
+                first[f"{t.key}/{name}"] = full[0]
+                of_format.append({
+                    "key": t.key, "format": fmt, "tail": name, "prompt": prompt, "label": t.label,
+                    "n_tokens": len(full), "tail_span": list(span), "n_kept": len(h3_lens.kept_rows(span)),
+                })
+            lengths = {r["key"]: r["tail_span"][1] - r["tail_span"][0] for r in of_format if r["tail"] == name}
+            if len(set(lengths.values())) != 1:
+                raise ValueError(f"rows of format {fmt!r} with tail {name!r} keep different numbers of tail rows: {lengths}")
         shared = require_shared_first_token(first)
-        tails = {r["key"]: r["tail_span"][1] - r["tail_span"][0] for r in rows if r["format"] == fmt}
-        if len(set(tails.values())) != 1:
-            raise ValueError(f"rows of format {fmt!r} keep different numbers of tail rows: {tails}")
-        for r in rows:
-            if r["format"] == fmt:
-                r["first_token_id"] = shared
+        for r in of_format:
+            r["first_token_id"] = shared
+        rows += of_format
     return rows
 
 
-def build_arms(rows: list[dict], depth: int) -> list[dict]:
-    """Every render the sweep makes that goes through the lens: (row, layer, norm arm)."""
+def build_arms(rows: list[dict], depth: int, grid: Grid | None = None) -> list[dict]:
+    """Every conditioning the sweep builds through the lens: (row, layer, norm arm). A grid draws each
+    once per seed."""
     import h3_lens
 
-    below = [layer for layer in LAYERS_BELOW_TRAINED if layer < depth]
-    if len(below) != len(LAYERS_BELOW_TRAINED):
-        raise ValueError(f"LAYERS_BELOW_TRAINED names a layer at or above the encoder's depth {depth}")
+    grid = GRIDS["a"] if grid is None else grid
+    below = [layer for layer in grid.layers if layer < depth]
+    if len(below) != len(grid.layers):
+        raise ValueError(f"the grid names a layer at or above the encoder's depth {depth}: {grid.layers}")
     arms: list[dict] = []
     for r in rows:
+        who = {"key": r["key"], "format": r["format"], "tail": r["tail"]}
         for layer in below:
             h3_lens.hook_index(layer, depth)
-            arms.extend({"key": r["key"], "format": r["format"], "layer": layer, "norm": norm}
-                        for norm in NORM_ARMS[r["format"]])
-        arms.append({"key": r["key"], "format": r["format"], "layer": depth, "norm": "raw"})
+            arms.extend({**who, "layer": layer, "norm": norm} for norm in grid.norms[r["format"]])
+        arms.append({**who, "layer": depth, "norm": "raw"})
     return arms
 
 
-def build_plan(thoughts: tuple[Thought, ...] = STAGE_A, *, booted: bool = False) -> dict:
-    """The whole plan as data: depth, layers, rows, lens arms, label renders and the counts.
+def build_plan(grid: str = "a", *, booted: bool = False) -> dict:
+    """The whole plan of grid `grid` as data: depth, layers, rows, lens arms, labels, seeds and counts.
 
     Loads no model. It boots core on its CPU path, which cannot be undone in a process, so a caller
     that has already taken the card passes `booted=True`.
     """
+    if grid not in GRIDS:
+        raise ValueError(f"grid must be one of {tuple(GRIDS)}, got {grid!r}")
+    spec = GRIDS[grid]
     if not booted:
         bootstrap(cpu=True)
     if str(REPO_DIR) not in sys.path:
@@ -231,37 +314,47 @@ def build_plan(thoughts: tuple[Thought, ...] = STAGE_A, *, booted: bool = False)
     def tokenize(text: str) -> list[int]:
         return h3_lens.token_ids(tok.tokenize_with_weights(text)[TOKENIZER_KEY][0])
 
-    rows = build_rows(thoughts, tokenize)
-    arms = build_arms(rows, depth)
-    labels = sorted({t.label for t in thoughts if t.label})
+    rows = build_rows(spec.thoughts, tokenize, spec.tails)
+    arms = build_arms(rows, depth, spec)
+    labels = sorted({t.label for t in spec.thoughts if t.label})
+    n_seeds = len(spec.seeds)
     return {
+        "grid": grid,
         "depth": depth,
-        "layers": [*LAYERS_BELOW_TRAINED, depth],
-        "seed": SEED,
+        "layers": [*spec.layers, depth],
+        "seeds": list(spec.seeds),
+        "tails": {name: TAILS[name] for name in spec.tails},
+        "norms": {fmt: list(norms) for fmt, norms in spec.norms.items()},
         "rows": rows,
         "arms": arms,
         "labels": labels,
-        "counts": {"encodes": len(rows) + len(labels), "lens_renders": len(arms), "label_renders": len(labels)},
+        "counts": {"encodes": len(rows) + len(labels), "lens_renders": len(arms) * n_seeds,
+                   "label_renders": len(labels) * n_seeds},
     }
 
 
 def cmd_plan(args: argparse.Namespace) -> int:
-    plan = build_plan()
+    plan = build_plan(args.stage)
     if args.json:
         print(json.dumps(plan, indent=2))
         return 0
-    print(f"encoder depth {plan['depth']} (the trained layer); layers {plan['layers']}; seed {plan['seed']}")
+    print(f"grid {plan['grid']}: encoder depth {plan['depth']} (the trained layer); layers {plan['layers']}; "
+          f"seeds {plan['seeds']}")
+    for name, text in plan["tails"].items():
+        print(f"tail {name}: {text!r}")
     print()
-    print(f"{'row':<18}{'format':<7}{'tokens':>7}{'tail rows':>11}{'kept':>6}{'first id':>10}")
+    print(f"{'row':<19}{'format':<7}{'tail':<13}{'tokens':>7}{'tail rows':>11}{'kept':>6}{'first id':>10}")
     for r in plan["rows"]:
         start, end = r["tail_span"]
-        print(f"{r['key']:<18}{r['format']:<7}{r['n_tokens']:>7}{f'{start}..{end - 1}':>11}"
+        print(f"{r['key']:<19}{r['format']:<7}{r['tail']:<13}{r['n_tokens']:>7}{f'{start}..{end - 1}':>11}"
               f"{r['n_kept']:>6}{r['first_token_id']:>10}")
     print()
+    n_seeds = len(plan["seeds"])
     for fmt in FORMATS:
-        n = sum(1 for a in plan["arms"] if a["format"] == fmt)
+        n = sum(1 for a in plan["arms"] if a["format"] == fmt) * n_seeds
         if n:
-            print(f"{fmt}: norm arms {NORM_ARMS[fmt]} below the trained layer, one render at it; {n} lens renders")
+            print(f"{fmt}: norm arms {tuple(plan['norms'][fmt])} below the trained layer, one render at it; "
+                  f"{n} lens renders")
     print(f"labels at the trained layer, ordinary prompt: {plan['labels']}")
     c = plan["counts"]
     print(f"total: {c['encodes']} encodes, {c['lens_renders'] + c['label_renders']} renders")
@@ -318,14 +411,14 @@ def load_encoder():
     return h3_encoder_loader.MiniMaxH3EncoderLoader.execute(**shipped_inputs("MiniMaxH3EncoderLoader")).args[0]
 
 
-def encode_rows(clip, thoughts: tuple[Thought, ...] = STAGE_A, encode=None) -> tuple[list[dict], dict, dict]:
-    """Encode every row once with every layer captured.
+def encode_rows(clip, grid: str = "a", encode=None) -> tuple[list[dict], dict, dict]:
+    """Encode every row of grid `grid` once with every layer captured.
 
     `encode` maps a prompt to its conditioning; on the card it is core's image conditioning node
     (`image_conditioning`), and left out it is the clip's own tokenize and encode. Returns the rows (as
-    `build_rows` gives them, with the encode time added), the trained conditioning per `(key, format)`,
-    and the captured states per `(key, format)` as `{layer: rows}`. Refuses when the clip's token count
-    is not the conditioning's length.
+    `build_rows` gives them, with the encode time added), the trained conditioning per `row_id`, and
+    the captured states per `row_id` as `{layer: rows}`. Refuses when the clip's token count is not
+    the conditioning's length.
     """
     import h3_lens
 
@@ -339,8 +432,9 @@ def encode_rows(clip, thoughts: tuple[Thought, ...] = STAGE_A, encode=None) -> t
         def encode(prompt: str):
             return clip.encode_from_tokens_scheduled(clip.tokenize(prompt))
 
-    rows = build_rows(thoughts, tokenize)
-    layers = [*LAYERS_BELOW_TRAINED, depth]
+    spec = GRIDS[grid]
+    rows = build_rows(spec.thoughts, tokenize, spec.tails)
+    layers = [*spec.layers, depth]
     trained: dict = {}
     states: dict = {}
     for r in rows:
@@ -349,9 +443,9 @@ def encode_rows(clip, thoughts: tuple[Thought, ...] = STAGE_A, encode=None) -> t
             cond = encode(r["prompt"])
         r["encode_s"] = round(time.monotonic() - started, 3)
         if cond[0][0].shape[1] != r["n_tokens"]:
-            raise ValueError(f"{r['key']}/{r['format']}: {r['n_tokens']} tokens but {cond[0][0].shape[1]} rows")
-        trained[(r["key"], r["format"])] = cond
-        states[(r["key"], r["format"])] = dict(got)
+            raise ValueError(f"{'/'.join(row_id(r))}: {r['n_tokens']} tokens but {cond[0][0].shape[1]} rows")
+        trained[row_id(r)] = cond
+        states[row_id(r)] = dict(got)
     return rows, trained, states
 
 
@@ -366,7 +460,7 @@ def measure(rows: list[dict], trained: dict, states: dict) -> dict:
     per_row = []
     problems: list[str] = []
     for r in rows:
-        who = (r["key"], r["format"])
+        who = row_id(r)
         got, cond = states[who], trained[who][0][0]
         tap = got[depth].to(dtype=cond.dtype)
         tap_diff = float((tap - cond.to("cpu")).abs().max())
@@ -388,21 +482,22 @@ def measure(rows: list[dict], trained: dict, states: dict) -> dict:
                 "body_median_cos_to_trained": float(cos[1:].median()),
             }
         per_row.append({
-            "key": r["key"], "format": r["format"], "n_tokens": r["n_tokens"], "encode_s": r["encode_s"],
-            "tap_max_abs_diff": tap_diff,
+            "key": r["key"], "format": r["format"], "tail": r["tail"], "n_tokens": r["n_tokens"],
+            "encode_s": r["encode_s"], "tap_max_abs_diff": tap_diff,
             "meta_keys": sorted(str(k) for k in (trained[who][0][1] or {})),
             "layers": by_layer,
         })
     row0: dict = {}
     for fmt in FORMATS:
-        members = [r["key"] for r in rows if r["format"] == fmt]
+        # every tail of a format: a prompt's first token does not know which tail follows it
+        members = [row_id(r) for r in rows if r["format"] == fmt]
         if len(members) < 2:
             continue
-        ref = states[(members[0], fmt)]
+        ref = states[members[0]]
         row0[fmt] = {}
         for layer in layers:
             base = ref[layer][0, 0].float()
-            worst = max(float((states[(k, fmt)][layer][0, 0].float() - base).abs().max()) for k in members[1:])
+            worst = max(float((states[who][layer][0, 0].float() - base).abs().max()) for who in members[1:])
             rel = worst / max(float(base.abs().max()), 1e-12)
             row0[fmt][str(layer)] = {"max_abs_diff": worst, "relative": rel}
             if rel > ROW0_REL_TOLERANCE:
@@ -442,16 +537,22 @@ def code_stamp() -> dict:
     return writer_stamp(__file__, extra_scripts=("h3_lens.py",))
 
 
-def take_census(clip, encode, data_dir: Path) -> tuple[list[dict], dict, dict, dict]:
-    """Encode every row, measure, and write `census.json` under `data_dir`. Returns rows, conditionings,
-    captured states and the report; the caller decides what a problem in the report stops."""
+def census_file(grid: str) -> str:
+    """The census record's name under a run's data folder: grid a's is the one the first runs wrote."""
+    return "census.json" if grid == "a" else f"census_{grid}.json"
+
+
+def take_census(clip, encode, data_dir: Path, grid: str = "a") -> tuple[list[dict], dict, dict, dict]:
+    """Encode every row of grid `grid`, measure, and write its census under `data_dir`. Returns rows,
+    conditionings, captured states and the report; the caller decides what a problem in the report stops."""
     from make_attention_defaults_json import substrate
 
     started = time.monotonic()
-    rows, trained, states = encode_rows(clip, encode=encode)
+    rows, trained, states = encode_rows(clip, grid, encode=encode)
     report = measure(rows, trained, states)
     times = [r["encode_s"] for r in rows]
     report.update({
+        "grid": grid,
         "encoder": shipped_inputs("MiniMaxH3EncoderLoader"),
         "conditioning_from": "MiniMaxH3ImageConditioning",
         "encode_s": {"first_including_load": times[0], "median_after_first": round(statistics.median(times[1:]), 3)},
@@ -460,7 +561,7 @@ def take_census(clip, encode, data_dir: Path) -> tuple[list[dict], dict, dict, d
         "substrate": substrate(),  # its git_commit is ComfyUI's; this pack's is under "code"
     })
     data_dir.mkdir(parents=True, exist_ok=True)
-    (data_dir / "census.json").write_text(json.dumps(report, indent=2))
+    (data_dir / census_file(grid)).write_text(json.dumps(report, indent=2))
     return rows, trained, states, report
 
 
@@ -470,25 +571,26 @@ def cmd_census(args: argparse.Namespace) -> int:
     width, height = canvas(stage_megapixels()[0])
     out_dir = Path(args.out) if args.out else REPO_DIR / "data" / default_run()
     _rows, _trained, _states, report = take_census(
-        clip, lambda prompt: image_conditioning(clip, None, prompt, width, height)[0], out_dir)
+        clip, lambda prompt: image_conditioning(clip, None, prompt, width, height)[0], out_dir, args.stage)
+
+    def head(r: dict) -> str:
+        return f"{r['key']:<19}{r['format']:<7}{r['tail']:<13}"
 
     print(f"depth {report['depth']}; encode {report['encode_s']['first_including_load']} s first (with the load), "
-          f"{report['encode_s']['median_after_first']} s median after; wrote {out_dir / 'census.json'}")
+          f"{report['encode_s']['median_after_first']} s median after; wrote {out_dir / census_file(args.stage)}")
     print()
     print("row-0 norm over the body's median norm, by layer")
-    print(f"{'row':<18}{'format':<7}" + "".join(f"{'L' + str(layer):>8}" for layer in report["layers"]))
+    print(f"{'row':<19}{'format':<7}{'tail':<13}" + "".join(f"{'L' + str(layer):>8}" for layer in report["layers"]))
     for r in report["rows"]:
-        print(f"{r['key']:<18}{r['format']:<7}"
-              + "".join(f"{r['layers'][str(layer)]['row0_to_body_ratio']:>8.1f}" for layer in report["layers"]))
+        print(head(r) + "".join(f"{r['layers'][str(layer)]['row0_to_body_ratio']:>8.1f}" for layer in report["layers"]))
     print()
     print("body median norm, by layer")
     for r in report["rows"]:
-        print(f"{r['key']:<18}{r['format']:<7}"
-              + "".join(f"{r['layers'][str(layer)]['body_median_norm']:>8.1f}" for layer in report["layers"]))
+        print(head(r) + "".join(f"{r['layers'][str(layer)]['body_median_norm']:>8.1f}" for layer in report["layers"]))
     print()
     print("cosine to the trained layer's rows, by layer: row 0 / body median")
     for r in report["rows"]:
-        print(f"{r['key']:<18}{r['format']:<7}" + "".join(
+        print(head(r) + "".join(
             f"{r['layers'][str(layer)]['row0_cos_to_trained']:>5.2f}/{r['layers'][str(layer)]['body_median_cos_to_trained']:<5.2f}"
             for layer in report["layers"]))
     print()
@@ -502,7 +604,7 @@ def cmd_census(args: argparse.Namespace) -> int:
 
 # ---------------------------------------------------------------------- renders
 
-STAGES = ("preflight", "a")
+STAGES = tuple(GRID_OF)
 
 #: Every tile is square: the size core's node falls back to with no picture and no size wired.
 TILE_SHAPE = "1:1"
@@ -559,42 +661,59 @@ def canvas(megapixels: float) -> tuple[int, int]:
     return width, height
 
 
-def _lens_job(key: str, fmt: str, layer: int, norm: str, megapixels: float) -> dict:
-    return {"name": f"{key}_{fmt}_L{layer:02d}_{norm}_{megapixels:g}mp", "kind": "lens", "key": key,
-            "format": fmt, "layer": layer, "norm": norm, "megapixels": megapixels}
+def _seed_tag(plan: dict, seed: int) -> list[str]:
+    return [f"s{seed}"] if len(plan["seeds"]) > 1 else []
 
 
-def _label_job(label: str, megapixels: float) -> dict:
+def _lens_job(plan: dict, key: str, fmt: str, layer: int, norm: str, megapixels: float,
+              tail: str | None = None, seed: int | None = None) -> dict:
+    """One picture read through the lens. Its name carries the tail and the seed only when the grid has
+    more than one of them, so stage a's pictures keep the names its record holds."""
+    tail = next(iter(plan["tails"])) if tail is None else tail
+    seed = plan["seeds"][0] if seed is None else seed
+    parts = [key, fmt, *([tail] if len(plan["tails"]) > 1 else []), f"L{layer:02d}", norm,
+             *_seed_tag(plan, seed), f"{megapixels:g}mp"]
+    return {"name": "_".join(parts), "kind": "lens", "key": key, "format": fmt, "tail": tail, "layer": layer,
+            "norm": norm, "seed": seed, "megapixels": megapixels}
+
+
+def _label_job(plan: dict, label: str, megapixels: float, seed: int | None = None) -> dict:
+    seed = plan["seeds"][0] if seed is None else seed
     slug = re.sub(r"[^a-z0-9]+", "_", label.lower()).strip("_")
-    return {"name": f"label_{slug}_{megapixels:g}mp", "kind": "label", "label": label, "megapixels": megapixels}
+    parts = ["label", slug, *_seed_tag(plan, seed), f"{megapixels:g}mp"]
+    return {"name": "_".join(parts), "kind": "label", "label": label, "seed": seed, "megapixels": megapixels}
 
 
 def build_jobs(plan: dict, stage: str, megapixels: float | None = None) -> list[dict]:
     """The pictures a stage draws, in drawing order, each with a unique name.
 
     `preflight`: the floor, one thought and that thought's label, all at the trained layer, at the small
-    size and at the shipped one. `a`: the labels, then every lens arm of the plan from the trained
-    layer down, so a run that stops early leaves whole columns.
+    size and at the shipped one. `a` and `b`: seed by seed, the labels and then every lens arm of the
+    plan from the trained layer down, so a run that stops early leaves whole columns.
     """
+    if stage not in GRID_OF:
+        raise ValueError(f"stage must be one of {STAGES}, got {stage!r}")
+    if plan["grid"] != GRID_OF[stage]:
+        raise ValueError(f"stage {stage!r} draws grid {GRID_OF[stage]!r}, and this plan is grid {plan['grid']!r}")
     small, large = stage_megapixels()
     depth = plan["depth"]
     if stage == "preflight":
         if megapixels is not None:
-            raise ValueError("the pre-flight draws at both sizes; --megapixels is for stage a")
+            raise ValueError("the pre-flight draws at both sizes; --megapixels is for the grid stages")
         label = next(r["label"] for r in plan["rows"] if r["key"] == PREFLIGHT_THOUGHT)
         jobs = [job for mp in (small, large) for job in (
-            _lens_job(NEUTRAL, "plain", depth, "raw", mp),
-            _lens_job(PREFLIGHT_THOUGHT, "plain", depth, "raw", mp),
-            _label_job(label, mp),
+            _lens_job(plan, NEUTRAL, "plain", depth, "raw", mp),
+            _lens_job(plan, PREFLIGHT_THOUGHT, "plain", depth, "raw", mp),
+            _label_job(plan, label, mp),
         )]
-    elif stage == "a":
-        mp = small if megapixels is None else float(megapixels)
-        order = {(r["key"], r["format"]): i for i, r in enumerate(plan["rows"])}
-        arms = sorted(plan["arms"], key=lambda a: (-a["layer"], order[(a["key"], a["format"])]))
-        jobs = [_label_job(label, mp) for label in plan["labels"]]
-        jobs += [_lens_job(a["key"], a["format"], a["layer"], a["norm"], mp) for a in arms]
     else:
-        raise ValueError(f"stage must be one of {STAGES}, got {stage!r}")
+        mp = small if megapixels is None else float(megapixels)
+        order = {row_id(r): i for i, r in enumerate(plan["rows"])}
+        arms = sorted(plan["arms"], key=lambda a: (-a["layer"], order[row_id(a)]))
+        jobs = []
+        for seed in plan["seeds"]:
+            jobs += [_label_job(plan, label, mp, seed) for label in plan["labels"]]
+            jobs += [_lens_job(plan, a["key"], a["format"], a["layer"], a["norm"], mp, a["tail"], seed) for a in arms]
     names = [job["name"] for job in jobs]
     if len(set(names)) != len(names):
         raise ValueError(f"two pictures of stage {stage!r} share a name")
@@ -607,8 +726,8 @@ def job_conditioning(job: dict, rows: list[dict], trained: dict, states: dict, l
 
     if job["kind"] == "label":
         return labels[job["label"]]
-    who = (job["key"], job["format"])
-    span = next(tuple(r["tail_span"]) for r in rows if (r["key"], r["format"]) == who)
+    who = row_id(job)
+    span = next(tuple(r["tail_span"]) for r in rows if row_id(r) == who)
     return h3_lens.lens_conditioning(trained[who], states[who][job["layer"]], span, job["norm"])
 
 
@@ -621,6 +740,16 @@ def seconds_per_picture(record: dict, megapixels: float) -> float | None:
 
 def _read_record(path: Path) -> dict:
     return json.loads(path.read_text()) if path.is_file() else {}
+
+
+def known_seconds(data_dir: Path, megapixels: float) -> tuple[float, str] | None:
+    """Seconds per picture at `megapixels` from a run's own records, the latest stage's first, and the
+    record it came from; None when no record of the run holds such a picture."""
+    for stage in reversed(STAGES):
+        each = seconds_per_picture(_read_record(data_dir / f"{stage}.json"), megapixels)
+        if each:
+            return each, f"{stage}.json"
+    return None
 
 
 def _write_record(path: Path, record: dict) -> None:
@@ -655,21 +784,18 @@ def cmd_render(args: argparse.Namespace) -> int:
     record_path = data_dir / f"{args.stage}.json"
 
     if args.dry_run:
-        jobs = build_jobs(build_plan(), args.stage, args.megapixels)
-        preflight = _read_record(data_dir / "preflight.json")
+        jobs = build_jobs(build_plan(GRID_OF[args.stage]), args.stage, args.megapixels)
         print(f"stage {args.stage}: {len(jobs)} pictures")
         for mp in sorted({job["megapixels"] for job in jobs}):
             n = sum(1 for job in jobs if job["megapixels"] == mp)
             width, height = canvas(mp)
-            each = seconds_per_picture(preflight, mp)
-            if each:
-                cost = f"about {n * each / 60.0:.0f} min at {each:.1f} s each (data/{run}/preflight.json)"
-            elif preflight:
-                # a run's first picture carries the model load, so it is not a price for the rest
-                cost = (f"data/{run}/preflight.json has no picture at this size after a run's first, "
-                        "so no time estimate; finish the pre-flight")
+            known = known_seconds(data_dir, mp)
+            if known:
+                cost = f"about {n * known[0] / 60.0:.0f} min at {known[0]:.1f} s each (data/{run}/{known[1]})"
             else:
-                cost = f"no pre-flight record under data/{run}/, so no time estimate"
+                # a run's first picture carries the model load, so it is not a price for the rest
+                cost = (f"no record under data/{run}/ holds a picture at this size after a run's first, "
+                        "so no time estimate")
             print(f"  {n} at {width}x{height}: {cost}")
         if args.verbose:
             for job in jobs:
@@ -685,7 +811,8 @@ def cmd_render(args: argparse.Namespace) -> int:
     take_the_card(f"encoder lens {args.stage}")
     import torch
 
-    plan = build_plan(booted=True)
+    grid = GRID_OF[args.stage]
+    plan = build_plan(grid, booted=True)
     jobs = build_jobs(plan, args.stage, args.megapixels)
     record = _read_record(record_path)
     done = record.get("renders", {})
@@ -706,7 +833,7 @@ def cmd_render(args: argparse.Namespace) -> int:
     def encode(prompt: str):
         return image_conditioning(clip, vae, prompt, first_w, first_h)[0]
 
-    rows, trained, states, census = take_census(clip, encode, data_dir)
+    rows, trained, states, census = take_census(clip, encode, data_dir, grid)
     if census["problems"]:
         raise ValueError("the census found a problem, so nothing was drawn: " + "; ".join(census["problems"]))
     labels = {label: encode(label) for label in sorted({job["label"] for job in todo if job["kind"] == "label"})}
@@ -730,7 +857,8 @@ def cmd_render(args: argparse.Namespace) -> int:
     from make_attention_defaults_json import substrate
 
     record.update({
-        "stage": args.stage, "seed": SEED, "graph": str(IMAGE_GRAPH.relative_to(REPO_DIR)),
+        "stage": args.stage, "grid": grid, "seeds": plan["seeds"], "tails": plan["tails"],
+        "census": census_file(grid), "graph": str(IMAGE_GRAPH.relative_to(REPO_DIR)),
         "media": f"$H3_OUTPUT_DIR/{media_rel}", "tile": {"shape": TILE_SHAPE, "jpeg_quality": JPEG_QUALITY},
         "models": {name: shipped_literals(name) for name in (
             "UNETLoader", "ModelAttentionBackend", "MiniMaxH3EncoderLoader", "VAELoader", "KSamplerSelect",
@@ -749,7 +877,7 @@ def cmd_render(args: argparse.Namespace) -> int:
         started = time.monotonic()
         cond = job_conditioning(job, rows, trained, states, labels)
         with torch.no_grad():
-            noise = run_node("RandomNoise", noise_seed=SEED)[0]
+            noise = run_node("RandomNoise", noise_seed=job["seed"])[0]
             guider = run_node("BasicGuider", model=model, conditioning=cond)[0]
             sampled = run_node("SamplerCustomAdvanced", noise=noise, guider=guider, sampler=sampler,
                                sigmas=sigmas, latent_image=latents[job["megapixels"]])[0]
@@ -791,53 +919,70 @@ FLOOR = "nothing to read"
 def sheet_layouts(plan: dict, stage: str, megapixels: float | None = None) -> list[dict]:
     """The sheets a stage is read from: each a name, a title, column heads, row heads and a grid of
     picture names (`build_jobs` names), `None` where a cell is empty by design."""
+    if stage not in GRID_OF:
+        raise ValueError(f"stage must be one of {STAGES}, got {stage!r}")
+    if plan["grid"] != GRID_OF[stage]:
+        raise ValueError(f"stage {stage!r} draws grid {GRID_OF[stage]!r}, and this plan is grid {plan['grid']!r}")
     small, large = stage_megapixels()
-    depth, layers = plan["depth"], plan["layers"]
+    depth, layers, seeds, tails = plan["depth"], plan["layers"], plan["seeds"], plan["tails"]
     label_of = {r["key"]: r["label"] for r in plan["rows"]}
     if stage == "preflight":
         heads, cells = [], []
         for mp in (small, large):
             heads.append("{}x{}".format(*canvas(mp)))
-            cells.append([_lens_job(NEUTRAL, "plain", depth, "raw", mp)["name"],
-                          _lens_job(PREFLIGHT_THOUGHT, "plain", depth, "raw", mp)["name"],
-                          _label_job(label_of[PREFLIGHT_THOUGHT], mp)["name"]])
+            cells.append([_lens_job(plan, NEUTRAL, "plain", depth, "raw", mp)["name"],
+                          _lens_job(plan, PREFLIGHT_THOUGHT, "plain", depth, "raw", mp)["name"],
+                          _label_job(plan, label_of[PREFLIGHT_THOUGHT], mp)["name"]])
         return [{
             "name": "sizes", "rows": heads, "cells": cells,
-            "title": f"pre-flight, seed {plan['seed']}: the same three conditions at the small size and the shipped one",
+            "title": f"pre-flight, seed {seeds[0]}: the same three conditions at the small size and the shipped one",
             "cols": [FLOOR, f"{PREFLIGHT_THOUGHT}, read at L{depth}", LABEL_COLUMN],
         }]
-    if stage != "a":
-        raise ValueError(f"stage must be one of {STAGES}, got {stage!r}")
 
     mp = small if megapixels is None else float(megapixels)
+    several_seeds, several_tails = len(seeds) > 1, len(tails) > 1
+    seeds_said = f"seed {seeds[0]}" if not several_seeds else "seeds " + " and ".join(str(seed) for seed in seeds)
 
-    def lens(key: str, fmt: str, norm: str) -> list:
-        # at the trained layer every norm arm is the same tensor, drawn once under `raw`
-        return [_lens_job(key, fmt, layer, norm if layer < depth else "raw", mp)["name"] for layer in layers]
+    def strip(key: str, fmt: str, tail: str, norm: str, told: bool) -> list:
+        # seed by seed: the layers, then the label drawn at that seed. At the trained layer every norm
+        # arm is the same tensor, drawn once under `raw`.
+        cells: list = []
+        for seed in seeds:
+            cells += [_lens_job(plan, key, fmt, layer, norm if layer < depth else "raw", mp, tail, seed)["name"]
+                      for layer in layers]
+            cells.append(_label_job(plan, label_of[key], mp, seed)["name"] if told and label_of[key] else None)
+        return cells
 
-    def told(key: str) -> str | None:
-        return _label_job(label_of[key], mp)["name"] if label_of[key] else None
+    cols = [head + (f" seed {seed}" if several_seeds else "")
+            for seed in seeds for head in [*(f"L{layer}" for layer in layers), LABEL_COLUMN]]
+    arms = [(fmt, tail, norm) for fmt in FORMATS if fmt in plan["norms"] for tail in tails for norm in plan["norms"][fmt]]
+    keys_of = {(fmt, tail): [r["key"] for r in plan["rows"] if (r["format"], r["tail"]) == (fmt, tail)]
+               for fmt, tail, _norm in arms}
+    arms = [arm for arm in arms if keys_of[arm[:2]]]
 
-    cols = [f"L{layer}" for layer in layers] + [LABEL_COLUMN]
-    keys_of = {fmt: [r["key"] for r in plan["rows"] if r["format"] == fmt] for fmt in FORMATS}
+    def said(fmt: str, tail: str, norm: str) -> str:
+        return f"{fmt}/{norm}" + (f"/{tail}" if several_tails else "")
+
     sheets = []
-    for fmt in FORMATS:
-        for norm in NORM_ARMS[fmt] if keys_of[fmt] else ():
-            sheets.append({
-                "name": f"arm_{fmt}_{norm}", "cols": cols, "rows": keys_of[fmt],
-                "cells": [lens(key, fmt, norm) + [told(key)] for key in keys_of[fmt]],
-                "title": f"{fmt} prompts, norm arm {norm}, seed {plan['seed']}: a row per thought, a column per "
-                         f"layer (L{depth} is the trained one)",
-            })
+    for fmt, tail, norm in arms:
+        keys = keys_of[(fmt, tail)]
+        tail_said = f", tail {tail} ({tails[tail].strip()!r})" if several_tails else ""
+        sheets.append({
+            "name": f"arm_{fmt}_{norm}" + (f"_{tail}" if several_tails else ""), "cols": cols, "rows": keys,
+            "cells": [strip(key, fmt, tail, norm, told=True) for key in keys],
+            "title": f"{fmt} prompts, norm arm {norm}{tail_said}, {seeds_said}: a row per thought, a column per "
+                     f"layer (L{depth} is the trained one)",
+        })
     for key in dict.fromkeys(r["key"] for r in plan["rows"] if r["key"] != NEUTRAL):
         heads, cells = [], []
-        for fmt in FORMATS:
-            for norm in NORM_ARMS[fmt] if key in keys_of[fmt] else ():
-                heads += [f"{key}  {fmt}/{norm}", f"{FLOOR}  {fmt}/{norm}"]
-                cells += [lens(key, fmt, norm) + [told(key)], lens(NEUTRAL, fmt, norm) + [None]]
+        for fmt, tail, norm in arms:
+            if key not in keys_of[(fmt, tail)]:
+                continue
+            heads += [f"{key}  {said(fmt, tail, norm)}", f"{FLOOR}  {said(fmt, tail, norm)}"]
+            cells += [strip(key, fmt, tail, norm, told=True), strip(NEUTRAL, fmt, tail, norm, told=False)]
         sheets.append({
             "name": f"thought_{key}", "cols": cols, "rows": heads, "cells": cells,
-            "title": f"{key}, seed {plan['seed']}: each arm above the same arm with {FLOOR}",
+            "title": f"{key}, {seeds_said}: each arm above the same arm with {FLOOR}",
         })
     return sheets
 
@@ -892,7 +1037,7 @@ def cmd_sheet(args: argparse.Namespace) -> int:
     if not tile_dir.is_dir():
         raise ValueError(f"no pictures under $H3_OUTPUT_DIR/{media / args.stage}; "
                          f"`render --stage {args.stage}` draws them")
-    for layout in sheet_layouts(build_plan(), args.stage, args.megapixels):
+    for layout in sheet_layouts(build_plan(GRID_OF[args.stage]), args.stage, args.megapixels):
         rel = media / "sheets" / f"{args.stage}_{layout['name']}.jpg"
         drawn = draw_sheet(layout, tile_dir, Path(out_root) / rel, args.cell)
         note = f"; {drawn['missing']} pictures not drawn yet" if drawn["missing"] else ""
@@ -904,15 +1049,17 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
     plan = sub.add_parser("plan", help="print the grid, the rows each prompt keeps and the render count; CPU only")
+    plan.add_argument("--stage", default="a", choices=tuple(GRIDS), help="the grid to print; default a")
     plan.add_argument("--json", action="store_true", help="print the plan as JSON instead of a table")
     plan.set_defaults(fn=cmd_plan)
     census = sub.add_parser("census", help="encode every row once and measure the layers; needs the card, renders nothing")
-    census.add_argument("--out", help="folder for census.json; default data/h3_lens_<date>/")
+    census.add_argument("--stage", default="a", choices=tuple(GRIDS), help="the grid to encode; default a")
+    census.add_argument("--out", help="folder for the census record; default data/h3_lens_<date>/")
     census.set_defaults(fn=cmd_census)
     render = sub.add_parser("render", help="draw a stage's pictures; needs the card")
     render.add_argument("--stage", required=True, choices=STAGES)
     render.add_argument("--run", help="dated folder name under data/ and the output folder; default h3_lens_<today>")
-    render.add_argument("--megapixels", type=float, help="stage a only: tile size, default the smallest the config allows")
+    render.add_argument("--megapixels", type=float, help="grid stages only: tile size, default the smallest the config allows")
     render.add_argument("--dry-run", action="store_true", help="list the pictures and the time estimate; CPU only")
     render.add_argument("--verbose", action="store_true", help="with --dry-run, name every picture")
     render.add_argument("--redo", action="store_true", help="draw pictures again that are already on disk")
@@ -920,7 +1067,7 @@ def main(argv: list[str] | None = None) -> int:
     sheet = sub.add_parser("sheet", help="lay a stage's pictures out as sheets for the eye; CPU only")
     sheet.add_argument("--stage", required=True, choices=STAGES)
     sheet.add_argument("--run", help="dated folder name the pictures are under; default h3_lens_<today>")
-    sheet.add_argument("--megapixels", type=float, help="stage a only: the tile size that was drawn, if not the default")
+    sheet.add_argument("--megapixels", type=float, help="grid stages only: the tile size that was drawn, if not the default")
     sheet.add_argument("--cell", type=int, default=SHEET_CELL, help="side of a tile on the sheet, in pixels")
     sheet.set_defaults(fn=cmd_sheet)
     args = parser.parse_args(argv)

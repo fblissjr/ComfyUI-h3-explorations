@@ -14,26 +14,32 @@ Claims, i.e. what breaks if a case is deleted:
   and at the trained layer every mode gives the same conditioning.
 - capture: a hook reads the layer it was asked for, comes off afterwards also on an error, and a layer
   that ran twice or never is refused.
-- grid: on H3's real tokenizer every planned row has a clean tail, rows of one format share their
-  first token and their tail length, every thought stands beside a neutral row at each of its
-  (layer, arm) cells, and the trained layer is planned once per row.
+- grid: on H3's real tokenizer every planned row of every grid has a clean tail, rows of one format
+  share their first token and rows of one tail their tail length, every thought stands beside a
+  neutral row at each of its (tail, layer, arm) cells, and the trained layer is planned once per row.
+  A tail no one named is refused.
 - census: on a toy causal encoder with the real tokenizer and the real depth, encoding the planned
   rows and measuring them reports no problem; an encoder that is not causal, a capture that read one
   layer twice, and a trained layer that is not the encoder's output are each reported; at the trained
   layer every row's cosine to itself is one. Loading the real encoder is the part this leaves out.
-- jobs: stage `a` draws exactly the plan's arms and labels, labels first and the trained layer before
-  any lower one, under unique names at one size; the pre-flight draws three conditions at two sizes.
+- jobs: a grid stage draws exactly the plan's arms and labels once per seed, each seed's labels first
+  and its trained layer before any lower one, under unique names at one size; stage `a` keeps the
+  names its record on disk holds and stage `b` names the tail and the seed of every picture; the
+  pre-flight draws three conditions at two sizes; a plan of another grid is refused.
 - job conditioning: on the toy encoder a lens job is handed the kept rows of the layer it names, the
-  trained layer's job is the ordinary conditioning sliced, `body` restores the trained body size, and
-  a label job is handed the label's own conditioning.
+  trained layer's job is the ordinary conditioning sliced, `body` restores the trained body size, a
+  label job is handed the label's own conditioning, and of two tails behind one thought each job
+  gets its own tail's rows.
 - graph guard: the shipped image graph is the one `render` wires; a graph with a node added, repeated
   or removed is refused. Deleting this lets a LoRA or a sampling node join the shipped graph while
   the lens goes on drawing without it.
-- time estimate: the median leaves out a run's first picture and pictures of another size.
+- time estimate: the median leaves out a run's first picture and pictures of another size, and is
+  read from the latest stage's record that has one.
 - sheets: every picture of a stage is on a sheet and no sheet names a picture the stage does not
   draw; on stand-in tiles of known colours each tile lands in the cell its row and column heads
-  name, a picture not on disk is counted and leaves an empty frame, and a cell empty by design stays
-  background. Deleting this lets a sheet show one layer's picture under another layer's head.
+  name (thought, format, norm arm, tail, layer and seed), a picture not on disk is counted and leaves
+  an empty frame, and a cell empty by design stays background. Deleting this lets a sheet show one
+  layer's, tail's or seed's picture under another's head.
 
 Loading the DiT, sampling, decoding and saving are not reached by any case here.
 """
@@ -43,6 +49,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -202,23 +209,34 @@ def capture_reads_the_layer() -> None:
 
 
 def grid_on_the_real_tokenizer() -> str:
-    plan = encoder_lens.build_plan()
-    depth, rows, arms = plan["depth"], plan["rows"], plan["arms"]
-    assert plan["layers"][-1] == depth and all(1 <= layer < depth for layer in plan["layers"][:-1])
-    for fmt in encoder_lens.FORMATS:
-        members = [r for r in rows if r["format"] == fmt]
-        assert members, f"no row in format {fmt}"
-        assert len({r["first_token_id"] for r in members}) == 1
-        assert len({r["n_kept"] for r in members}) == 1, f"{fmt}: rows keep different numbers of rows"
-    cells = {(a["key"], a["format"], a["layer"], a["norm"]) for a in arms}
-    assert len(cells) == len(arms), "an arm is planned twice"
-    for key, fmt, layer, norm in cells:
-        assert (encoder_lens.NEUTRAL, fmt, layer, norm) in cells, f"{key}/{fmt} L{layer} {norm} has no neutral beside it"
-    for r in rows:
-        at_trained = [a for a in arms if (a["key"], a["format"], a["layer"]) == (r["key"], r["format"], depth)]
-        assert len(at_trained) == 1, f"{r['key']}/{r['format']}: the trained layer is planned {len(at_trained)} times"
-    assert plan["counts"]["lens_renders"] == len(arms)
-    return f"{len(rows)} rows, depth {depth}"
+    said = []
+    for grid in encoder_lens.GRIDS:
+        plan = encoder_lens.build_plan(grid)
+        depth, rows, arms = plan["depth"], plan["rows"], plan["arms"]
+        assert plan["layers"][-1] == depth and all(1 <= layer < depth for layer in plan["layers"][:-1])
+        assert len(plan["seeds"]) == len(set(plan["seeds"])) >= 1
+        seen = set()
+        for fmt in encoder_lens.FORMATS:
+            members = [r for r in rows if r["format"] == fmt]
+            assert len({r["first_token_id"] for r in members}) <= 1, f"{grid}/{fmt}: rows start with different tokens"
+            for tail in plan["tails"]:
+                same_tail = [r for r in members if r["tail"] == tail]
+                assert len({r["n_kept"] for r in same_tail}) <= 1, f"{grid}/{fmt}/{tail}: rows keep different numbers of rows"
+                seen.update(encoder_lens.row_id(r) for r in same_tail)
+        assert len(seen) == len(rows), f"grid {grid}: a row is planned twice or has a tail the plan does not list"
+        cells = {(*encoder_lens.row_id(a), a["layer"], a["norm"]) for a in arms}
+        assert len(cells) == len(arms), "an arm is planned twice"
+        for key, fmt, tail, layer, norm in cells:
+            assert (encoder_lens.NEUTRAL, fmt, tail, layer, norm) in cells, f"{key}/{fmt}/{tail} L{layer} {norm} has no neutral beside it"
+        for r in rows:
+            at_trained = [a for a in arms if (*encoder_lens.row_id(a), a["layer"]) == (*encoder_lens.row_id(r), depth)]
+            assert len(at_trained) == 1, f"{'/'.join(encoder_lens.row_id(r))}: the trained layer is planned {len(at_trained)} times"
+        assert plan["counts"]["lens_renders"] == len(arms) * len(plan["seeds"])
+        assert plan["counts"]["label_renders"] == len(plan["labels"]) * len(plan["seeds"])
+        said.append(f"{grid}: {len(rows)} rows")
+    both = encoder_lens.build_plan("b")
+    assert len(both["tails"]) > 1 and len(both["seeds"]) > 1, "stage b no longer varies the tail and the seed"
+    return ", ".join(said) + f", depth {depth}"
 
 
 def grid_refuses_a_broken_one() -> None:
@@ -236,6 +254,13 @@ def grid_refuses_a_broken_one() -> None:
         return [ord(c) for c in text.replace(". Don", "\x01")]
 
     refused(lambda: encoder_lens.build_rows(ok, merging), "merged")
+    refused(lambda: encoder_lens.build_rows(ok, tokenize, ("ok", "no_such_tail")), "TAILS")
+    refused(lambda: encoder_lens.build_rows(ok, tokenize, ()), "TAILS")
+    two = encoder_lens.build_rows(ok, tokenize, ("ok", "photo"))
+    assert [encoder_lens.row_id(r) for r in two] == [
+        (encoder_lens.NEUTRAL, "plain", "ok"), ("a", "plain", "ok"), (encoder_lens.NEUTRAL, "plain", "photo"), ("a", "plain", "photo")]
+    assert two[0]["n_kept"] != two[2]["n_kept"], "two tails of different length keep the same number of rows"
+    assert all(r["prompt"].endswith(encoder_lens.TAILS[r["tail"]]) for r in two)
 
 
 class _ToyLayer(torch.nn.Module):
@@ -275,6 +300,11 @@ def census_on_a_toy_encoder() -> str:
     from comfy.text_encoders.llama import Qwen3VL_32BConfig
 
     depth = int(Qwen3VL_32BConfig().num_hidden_layers)
+    wide = encoder_lens.measure(*encoder_lens.encode_rows(_ToyClip(depth), "b"))
+    assert wide["problems"] == [], wide["problems"]
+    assert {r["tail"] for r in wide["rows"]} == set(encoder_lens.GRIDS["b"].tails)
+    assert all(v["max_abs_diff"] == 0.0 for v in wide["row0_across_rows"]["plain"].values()), "row 0 moved with the tail"
+
     rows, trained, states = encoder_lens.encode_rows(_ToyClip(depth))
     report = encoder_lens.measure(rows, trained, states)
     assert report["problems"] == [], report["problems"]
@@ -292,7 +322,7 @@ def census_on_a_toy_encoder() -> str:
     blind = encoder_lens.measure(*encoder_lens.encode_rows(_ToyClip(depth, causal=False)))
     assert any("not causal" in p for p in blind["problems"]), "an encoder whose row 0 sees the prompt passed"
 
-    who = (rows[1]["key"], rows[1]["format"])
+    who = encoder_lens.row_id(rows[1])
     low, high = report["layers"][0], report["layers"][1]
     stuck = {k: dict(v) for k, v in states.items()}
     stuck[who][low] = stuck[who][high]
@@ -305,34 +335,55 @@ def census_on_a_toy_encoder() -> str:
 
 
 def jobs_follow_the_plan() -> str:
-    plan = encoder_lens.build_plan(booted=True)
     small, large = encoder_lens.stage_megapixels()
     assert small < large
     for mp in (small, large):
         width, height = encoder_lens.canvas(mp)
         assert width == height and width % 32 == 0, (mp, width, height)
 
-    jobs = encoder_lens.build_jobs(plan, "a")
-    counts = plan["counts"]
-    assert len(jobs) == counts["lens_renders"] + counts["label_renders"]
-    assert len({j["name"] for j in jobs}) == len(jobs)
-    assert {j["megapixels"] for j in jobs} == {small}
-    n_labels = counts["label_renders"]
-    assert all(j["kind"] == "label" for j in jobs[:n_labels]) and all(j["kind"] == "lens" for j in jobs[n_labels:])
-    layers = [j["layer"] for j in jobs[n_labels:]]
-    assert layers == sorted(layers, reverse=True) and layers[0] == plan["depth"], "lower layers are drawn before the trained one"
-    lens = {(j["key"], j["format"], j["layer"], j["norm"]) for j in jobs[n_labels:]}
-    assert lens == {(a["key"], a["format"], a["layer"], a["norm"]) for a in plan["arms"]}
-    assert {j["megapixels"] for j in encoder_lens.build_jobs(plan, "a", 9.0)} == {9.0}
+    plans = {grid: encoder_lens.build_plan(grid, booted=True) for grid in encoder_lens.GRIDS}
+    said = []
+    for stage, plan in plans.items():
+        jobs = encoder_lens.build_jobs(plan, stage)
+        counts, seeds = plan["counts"], plan["seeds"]
+        assert len(jobs) == counts["lens_renders"] + counts["label_renders"]
+        assert len({j["name"] for j in jobs}) == len(jobs)
+        assert {j["megapixels"] for j in jobs} == {small}
+        assert [s for s in dict.fromkeys(j["seed"] for j in jobs)] == seeds, "the seeds are not drawn one after the other"
+        per_seed = len(jobs) // len(seeds)
+        for n, seed in enumerate(seeds):
+            mine = jobs[n * per_seed:(n + 1) * per_seed]
+            assert {j["seed"] for j in mine} == {seed}
+            n_labels = len(plan["labels"])
+            assert all(j["kind"] == "label" for j in mine[:n_labels]) and all(j["kind"] == "lens" for j in mine[n_labels:])
+            assert {j["label"] for j in mine[:n_labels]} == set(plan["labels"])
+            layers = [j["layer"] for j in mine[n_labels:]]
+            assert layers == sorted(layers, reverse=True) and layers[0] == plan["depth"], "lower layers are drawn before the trained one"
+            lens = {(*encoder_lens.row_id(j), j["layer"], j["norm"]) for j in mine[n_labels:]}
+            assert lens == {(*encoder_lens.row_id(a), a["layer"], a["norm"]) for a in plan["arms"]}
+        assert {j["megapixels"] for j in encoder_lens.build_jobs(plan, stage, 9.0)} == {9.0}
+        said.append(f"stage {stage} {len(jobs)} pictures")
 
-    pre = encoder_lens.build_jobs(plan, "preflight")
+    # stage a's names are the ones its record on disk holds: no tail, no seed
+    names_a = {j["name"] for j in encoder_lens.build_jobs(plans["a"], "a")}
+    assert {f"hendrix_plain_L44_body_{small:g}mp", f"neutral_chat_L50_raw_{small:g}mp", f"label_a_bicycle_{small:g}mp"} <= names_a
+    # stage b's names say which tail and which seed, so no two of its pictures can be taken for one
+    for j in encoder_lens.build_jobs(plans["b"], "b"):
+        assert f"_s{j['seed']}_" in j["name"], j["name"]
+        if j["kind"] == "lens":
+            assert j["name"].startswith(f"{j['key']}_{j['format']}_{j['tail']}_L{j['layer']}_{j['norm']}_"), j["name"]
+
+    pre = encoder_lens.build_jobs(plans["a"], "preflight")
     assert [j["megapixels"] for j in pre] == [small] * 3 + [large] * 3
     assert [j["kind"] for j in pre[:3]] == ["lens", "lens", "label"]
-    assert {j["layer"] for j in pre if j["kind"] == "lens"} == {plan["depth"]}
+    assert {j["layer"] for j in pre if j["kind"] == "lens"} == {plans["a"]["depth"]}
     assert pre[0]["key"] == encoder_lens.NEUTRAL and pre[1]["key"] == encoder_lens.PREFLIGHT_THOUGHT
-    refused(lambda: encoder_lens.build_jobs(plan, "preflight", 4.0), "both sizes")
-    refused(lambda: encoder_lens.build_jobs(plan, "b"), "stage must be")
-    return f"stage a {len(jobs)} pictures, pre-flight {len(pre)}"
+    assert {j["seed"] for j in pre} == {encoder_lens.SEED}
+    refused(lambda: encoder_lens.build_jobs(plans["a"], "preflight", 4.0), "both sizes")
+    refused(lambda: encoder_lens.build_jobs(plans["a"], "z"), "stage must be")
+    refused(lambda: encoder_lens.build_jobs(plans["a"], "b"), "this plan is grid 'a'")
+    refused(lambda: encoder_lens.build_jobs(plans["b"], "preflight"), "this plan is grid 'b'")
+    return ", ".join(said) + f", pre-flight {len(pre)}"
 
 
 def job_conditioning_on_a_toy_encoder() -> None:
@@ -340,14 +391,14 @@ def job_conditioning_on_a_toy_encoder() -> None:
 
     depth = int(Qwen3VL_32BConfig().num_hidden_layers)
     rows, trained, states = encoder_lens.encode_rows(_ToyClip(depth))
-    who = ("hendrix", "plain")
-    row = next(r for r in rows if (r["key"], r["format"]) == who)
+    who = ("hendrix", "plain", "ok")
+    row = next(r for r in rows if encoder_lens.row_id(r) == who)
     kept = h3_lens.kept_rows(tuple(row["tail_span"]))
     low = encoder_lens.LAYERS_BELOW_TRAINED[0]
     label = [[torch.full((1, 3, 8), 7.0), {}]]
 
     def job(layer: int, norm: str) -> dict:
-        return {"kind": "lens", "key": who[0], "format": who[1], "layer": layer, "norm": norm}
+        return {"kind": "lens", "key": who[0], "format": who[1], "tail": who[2], "layer": layer, "norm": norm}
 
     def drawn(layer: int, norm: str) -> torch.Tensor:
         return encoder_lens.job_conditioning(job(layer, norm), rows, trained, states, {})[0][0]
@@ -356,8 +407,8 @@ def job_conditioning_on_a_toy_encoder() -> None:
     assert torch.equal(drawn(low, "raw"), states[who][low][:, kept]), "a lens job did not get the layer it names"
     assert not torch.equal(drawn(low, "raw"), drawn(depth, "raw"))
     theirs = encoder_lens.job_conditioning({**job(low, "raw"), "key": "lighthouse"}, rows, trained, states, {})[0][0]
-    assert torch.equal(theirs, states[("lighthouse", "plain")][low][:, h3_lens.kept_rows(tuple(
-        next(r for r in rows if (r["key"], r["format"]) == ("lighthouse", "plain"))["tail_span"]))])
+    assert torch.equal(theirs, states[("lighthouse", "plain", "ok")][low][:, h3_lens.kept_rows(tuple(
+        next(r for r in rows if encoder_lens.row_id(r) == ("lighthouse", "plain", "ok"))["tail_span"]))])
     assert not torch.equal(theirs[:, 1], drawn(low, "raw")[:, 1]), "two thoughts were handed the same rows"
     scale = h3_lens.norm_scale(states[who][low], trained[who][0][0])
     assert abs(scale - 1.0) > 1e-3, "the toy layers do not differ in size, so the norm arms are not exercised"
@@ -366,6 +417,19 @@ def job_conditioning_on_a_toy_encoder() -> None:
     assert torch.equal(keep[:, 0], drawn(low, "raw")[:, 0]) and torch.equal(keep[:, 1:], body[:, 1:])
     got = encoder_lens.job_conditioning({"kind": "label", "label": "a thing"}, rows, trained, states, {"a thing": label})
     assert got is label
+
+    # two tails behind one thought: each job is handed its own tail's rows of its own encode
+    rows_b, trained_b, states_b = encoder_lens.encode_rows(_ToyClip(depth), "b")
+    layer_b = encoder_lens.GRIDS["b"].layers[0]
+    handed = {}
+    for tail in ("ok", "photo"):
+        mine = ("bicycle", "plain", tail)
+        span = tuple(next(r for r in rows_b if encoder_lens.row_id(r) == mine)["tail_span"])
+        handed[tail] = encoder_lens.job_conditioning(
+            {"kind": "lens", "key": mine[0], "format": mine[1], "tail": tail, "layer": layer_b, "norm": "raw"},
+            rows_b, trained_b, states_b, {})[0][0]
+        assert torch.equal(handed[tail], states_b[mine][layer_b][:, h3_lens.kept_rows(span)]), f"tail {tail} got another row's states"
+    assert handed["ok"].shape[1] != handed["photo"].shape[1], "two tails of different length were handed the same rows"
 
 
 def graph_guard() -> None:
@@ -394,6 +458,14 @@ def time_estimate() -> None:
     assert encoder_lens.seconds_per_picture(record, 16.0) == 70.0
     assert encoder_lens.seconds_per_picture(record, 9.0) is None
     assert encoder_lens.seconds_per_picture({}, 4.0) is None
+    with tempfile.TemporaryDirectory(prefix="h3_lens_time_") as tmp:
+        folder = Path(tmp)
+        assert encoder_lens.known_seconds(folder, 4.0) is None
+        (folder / "preflight.json").write_text(json.dumps(record))
+        assert encoder_lens.known_seconds(folder, 4.0) == (12.0, "preflight.json")
+        (folder / "a.json").write_text(json.dumps({"renders": {"x": {"megapixels": 4.0, "wall_s": 5.0}}}))
+        assert encoder_lens.known_seconds(folder, 4.0) == (5.0, "a.json"), "a later stage's record was passed over"
+        assert encoder_lens.known_seconds(folder, 16.0) == (70.0, "preflight.json")
 
 
 def _colour(name: str) -> tuple[int, int, int]:
@@ -408,12 +480,15 @@ def _near(a: tuple, b: tuple, tolerance: int = 10) -> bool:
 def sheets_place_every_tile() -> str:
     from PIL import Image
 
-    plan = encoder_lens.build_plan(booted=True)
-    cell, paper = 24, (24, 24, 24)
+    plans = {grid: encoder_lens.build_plan(grid, booted=True) for grid in encoder_lens.GRIDS}
+    # a cell this wide keeps a stand-in tile's centre clear of its neighbours' colours in the sheet's JPEG
+    cell, paper = 48, (24, 24, 24)
     n_sheets = 0
     for stage in encoder_lens.STAGES:
+        plan = plans[encoder_lens.GRID_OF[stage]]
         names = {j["name"] for j in encoder_lens.build_jobs(plan, stage)}
         layouts = encoder_lens.sheet_layouts(plan, stage)
+        assert len({lay["name"] for lay in layouts}) == len(layouts), f"stage {stage}: two sheets share a name"
         on_sheets = {name for lay in layouts for row in lay["cells"] for name in row if name is not None}
         assert on_sheets == names, f"stage {stage}: {sorted(names ^ on_sheets)[:4]} are drawn but not shown, or shown but not drawn"
         assert all(len(lay["cells"]) == len(lay["rows"]) and all(len(row) == len(lay["cols"]) for row in lay["cells"])
@@ -438,24 +513,41 @@ def sheets_place_every_tile() -> str:
                             want = paper if name is None or name == absent else _colour(name)
                             assert _near(seen, want), f"{lay['name']} row {lay['rows'][r]!r} col {lay['cols'][c]!r}: {seen} is not {name}"
                 n_sheets += 1
-        # the heads say what the cell holds
+        if stage == "preflight":
+            continue
+        # the heads say what the cell holds: the thought and the arm in the row head (or, on an arm
+        # sheet, the arm in the sheet's title), the layer and the seed in the column head
+        seeds, tails, depth = plan["seeds"], plan["tails"], plan["depth"]
+        label_of = {r["key"]: r["label"] for r in plan["rows"]}
         for lay in layouts:
             for r, row in enumerate(lay["cells"]):
+                thought, _, arm = lay["rows"][r].partition("  ")
+                key = encoder_lens.NEUTRAL if thought == encoder_lens.FLOOR else thought
+                if not arm:
+                    fmt, norm = re.match(r"(\w+) prompts, norm arm (\w+)", lay["title"]).groups()
+                    tail = re.search(r", tail (\w+) \(", lay["title"])
+                    arm = f"{fmt}/{norm}" + (f"/{tail.group(1)}" if tail else "")
+                fmt, norm, *rest = arm.split("/")
+                assert bool(rest) == (len(tails) > 1), f"{lay['name']}: the arm {arm!r} names a tail only when the grid has several"
+                tail = rest[0] if rest else next(iter(tails))
+                if rest:
+                    assert tails[tail].strip() in lay["title"] or "  " in lay["rows"][r], f"{lay['name']}: the title does not quote tail {tail}"
                 for c, name in enumerate(row):
-                    head = lay["cols"][c]
-                    if name is None or stage != "a":
+                    if name is None:
                         continue
-                    assert (head == encoder_lens.LABEL_COLUMN) == name.startswith("label_"), (head, name)
-                    if head != encoder_lens.LABEL_COLUMN:
-                        assert f"_{head}_" in name, f"{name} sits under {head}"
-                        thought = lay["rows"][r].split("  ")[0]
-                        key = encoder_lens.NEUTRAL if thought == encoder_lens.FLOOR else thought
-                        assert name.startswith(f"{key}_plain_") or name.startswith(f"{key}_chat_"), f"{name} sits beside {lay['rows'][r]!r}"
-                        # the arm: named in the row head of a thought sheet, in the sheet's name otherwise
-                        arm = lay["rows"][r].split("  ")[1] if "  " in lay["rows"][r] else lay["name"].removeprefix("arm_").replace("_", "/", 1)
-                        fmt, norm = arm.split("/")
-                        drawn_as = norm if head != f"L{plan['depth']}" else "raw"
-                        assert name.startswith(f"{key}_{fmt}_{head}_{drawn_as}_"), f"{name} sits in the {arm} row under {head}"
+                    head, _, seed_said = lay["cols"][c].partition(" seed ")
+                    assert bool(seed_said) == (len(seeds) > 1), f"{lay['name']}: {lay['cols'][c]!r} names a seed only when the grid has several"
+                    seed = int(seed_said) if seed_said else seeds[0]
+                    seed_part = f"s{seed}_" if seed_said else ""
+                    if head == encoder_lens.LABEL_COLUMN:
+                        slug = re.sub(r"[^a-z0-9]+", "_", label_of[key].lower()).strip("_")
+                        assert name.startswith(f"label_{slug}_{seed_part}"), f"{name} sits under {lay['cols'][c]!r} beside {lay['rows'][r]!r}"
+                        continue
+                    assert not name.startswith("label_"), f"{name} sits under {lay['cols'][c]!r}"
+                    drawn_as = norm if head != f"L{depth}" else "raw"
+                    tail_part = f"{tail}_" if rest else ""
+                    assert name.startswith(f"{key}_{fmt}_{tail_part}{head}_{drawn_as}_{seed_part}"), (
+                        f"{name} sits in the {arm} row of {lay['rows'][r]!r} under {lay['cols'][c]!r}")
     return f"{n_sheets} sheets"
 
 
@@ -469,9 +561,9 @@ if __name__ == "__main__":
     case("grid on H3's tokenizer: clean tails, shared first token, neutral beside every cell", grid_on_the_real_tokenizer)
     case("grid refuses a different first token, a missing neutral, a merged tail", grid_refuses_a_broken_one)
     case("census on a toy causal encoder: clean when right, each break reported", census_on_a_toy_encoder)
-    case("jobs: stage a is the plan, labels first, trained layer first; pre-flight is two sizes", jobs_follow_the_plan)
+    case("jobs: each grid stage is its plan per seed, labels first, trained layer first; names; pre-flight", jobs_follow_the_plan)
     case("job conditioning on a toy encoder: the named layer, the norm arm, the label", job_conditioning_on_a_toy_encoder)
     case("graph guard: the shipped graph passes; a node added, repeated or removed is refused", graph_guard)
-    case("time estimate leaves out the first picture and other sizes", time_estimate)
+    case("time estimate leaves out the first picture and other sizes, latest record first", time_estimate)
     case("sheets: every picture shown once drawn, each tile under the heads that name it", sheets_place_every_tile)
     sys.exit(finish())
