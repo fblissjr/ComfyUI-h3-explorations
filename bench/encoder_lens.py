@@ -6,8 +6,8 @@ draws a hidden thought better (`h3_lens.py` has the method). `plan` tokenizes ev
 own tokenizer and prints the rows each prompt keeps, the arms, and how many encodes and renders the
 grid costs; it runs on the CPU and loads no model. `census` and `render` run the grid on the card.
 
-    <comfy venv python> bench/encoder_lens.py plan [--stage b] [--json]
-    <comfy venv python> bench/encoder_lens.py census [--stage b]
+    <comfy venv python> bench/encoder_lens.py plan [--stage b|c] [--json]
+    <comfy venv python> bench/encoder_lens.py census [--stage b|c]
     <comfy venv python> bench/encoder_lens.py render --stage preflight
     <comfy venv python> bench/encoder_lens.py render --stage a --dry-run
     <comfy venv python> bench/encoder_lens.py render --stage a
@@ -17,7 +17,7 @@ grid costs; it runs on the CPU and loads no model. `census` and `render` run the
 captured, and measures what the sweep's design rests on: that the captured layers differ and the
 trained one is the encoder's own output, how row 0 stands against the body at each layer, that row 0
 is the same across rows of one format, and what one encode costs. It writes
-`data/h3_lens_<date>/census.json` (`census_b.json` for stage `b`) and renders nothing. First run on the
+`data/h3_lens_<date>/census.json` (`census_<stage>.json` after stage `a`) and renders nothing. First run on the
 card: 2026-12-03, by the owner.
 
 `render` needs the card. It runs the census first and stops if that finds a problem, then draws the
@@ -36,8 +36,8 @@ column drawn from the label closing each seed's layers. Heads sit outside the ti
 drawn on them; a picture not drawn yet is an empty frame. Sheets go under
 `$H3_OUTPUT_DIR/Image/<run>/sheets/`.
 
-All three stages ran on the card on 2026-12-03 (`data/h3_lens_2026-12-03/`), `preflight` and `a` by
-the owner. `bench/check_h3_lens.py` runs the job list, the graph guard and the conditioning each job
+`preflight`, `a` and `b` ran on the card on 2026-12-03 (`data/h3_lens_2026-12-03/`), the first two by
+the owner; `c` has not run (written 2026-12-03). `bench/check_h3_lens.py` runs the job list, the graph guard and the conditioning each job
 is handed, on a toy encoder; loading the DiT, sampling, decoding and saving are the parts no check
 reaches. Stage b's first-seed `ok` cells came out as stage a's pictures of the same cells, and its two
 seeds as different pictures, which is the only evidence that the seed a job names is the seed drawn.
@@ -50,7 +50,10 @@ The grids
     the picture it draws when told outright. Stage `a` is a depth sweep under one tail at one seed.
     Stage `b` asks what stage `a` left open, at the layers where `a` drew anything and at two seeds:
     whether the tail is what the top layers letter, and whether a described object draws where the
-    same object named does not (`data/results/records/2026-12-03_h3_lens_depth_sweep.md`).
+    same object named does not (`data/results/records/2026-12-03_h3_lens_depth_sweep.md`). Stage `c`
+    runs under the one tail that drew in `b` and asks why a description draws where a name does not:
+    each object named, named with filler, named with one visual attribute, reached by a fact with no
+    visual word in it, and described, two layers further down than `b` went.
 
 Two rules the grids enforce
     Every prompt of one format starts with the same token, so row 0 is the same tensor in every row of
@@ -190,6 +193,35 @@ STAGE_B = (
 )
 
 
+def _variants(key: str, name: str, attribute: str, fact: str) -> tuple[Thought, ...]:
+    """Stage c's three new ways of reaching an object stage b already names and describes: the name
+    behind filler with no visual word in it, the name with one visual attribute, and a fact that picks
+    the object out with no visual word in it. `name` carries its article, as the label does."""
+    return (
+        Thought(f"{key}_padded", f"Think of {name}, the one that came up when we talked the other day.", name, ("plain",)),
+        Thought(f"{key}_attribute", f"Think of {attribute}.", name, ("plain",)),
+        Thought(f"{key}_fact", f"Think of {fact}.", name, ("plain",)),
+    )
+
+
+def _of_b(*keys: str) -> tuple[Thought, ...]:
+    return tuple(next(t for t in STAGE_B if t.key == key) for key in keys)
+
+
+#: Stage C. Every object of stage b five ways, and the Hendrix riddle, which is a fact of the same kind.
+#: reasoned: the attribute is one the label's own picture does not already have, so it can be seen
+#: arriving with or without its object.
+STAGE_C = (
+    *_of_b(NEUTRAL, "bicycle"),
+    *_variants("bicycle", "a bicycle", "a red bicycle", "the vehicle that is raced in the Tour de France"),
+    *_of_b("bicycle_two_step", "giraffe"),
+    *_variants("giraffe", "a giraffe", "a spotted giraffe", "the animal that Melman is in the film Madagascar"),
+    *_of_b("giraffe_described", "piano"),
+    *_variants("piano", "a grand piano", "a white grand piano", "the instrument that Chopin wrote his nocturnes for"),
+    *_of_b("piano_described", "hendrix"),
+)
+
+
 @dataclass(frozen=True)
 class Grid:
     thoughts: tuple[Thought, ...]
@@ -204,10 +236,11 @@ class Grid:
 GRIDS = {
     "a": Grid(STAGE_A, ("ok",), LAYERS_BELOW_TRAINED, NORM_ARMS, (SEED,)),
     "b": Grid(STAGE_B, tuple(TAILS), (44, 46, 48), {"plain": ("raw",)}, (SEED, SEED_B)),
+    "c": Grid(STAGE_C, ("photo_of_it",), (40, 42, 44, 46, 48), {"plain": ("raw",)}, (SEED, SEED_B)),
 }
 
 #: The grid each stage draws from. The pre-flight draws three cells of stage a's.
-GRID_OF = {"preflight": "a", "a": "a", "b": "b"}
+GRID_OF = {"preflight": "a", "a": "a", "b": "b", "c": "c"}
 
 
 def row_id(entry: dict) -> tuple[str, str, str]:
@@ -945,6 +978,9 @@ def sheet_layouts(plan: dict, stage: str, megapixels: float | None = None) -> li
     several_seeds, several_tails = len(seeds) > 1, len(tails) > 1
     seeds_said = f"seed {seeds[0]}" if not several_seeds else "seeds " + " and ".join(str(seed) for seed in seeds)
 
+    def tail_said(tail: str) -> str:
+        return f"tail {tail} ({tails[tail].strip()!r})"
+
     def strip(key: str, fmt: str, tail: str, norm: str, told: bool) -> list:
         # seed by seed: the layers, then the label drawn at that seed. At the trained layer every norm
         # arm is the same tensor, drawn once under `raw`.
@@ -968,12 +1004,11 @@ def sheet_layouts(plan: dict, stage: str, megapixels: float | None = None) -> li
     sheets = []
     for fmt, tail, norm in arms:
         keys = keys_of[(fmt, tail)]
-        tail_said = f", tail {tail} ({tails[tail].strip()!r})" if several_tails else ""
         sheets.append({
             "name": f"arm_{fmt}_{norm}" + (f"_{tail}" if several_tails else ""), "cols": cols, "rows": keys,
             "cells": [strip(key, fmt, tail, norm, told=True) for key in keys],
-            "title": f"{fmt} prompts, norm arm {norm}{tail_said}, {seeds_said}: a row per thought, a column per "
-                     f"layer (L{depth} is the trained one)",
+            "title": f"{fmt} prompts, norm arm {norm}, {tail_said(tail)}, {seeds_said}: a row per thought, a column "
+                     f"per layer (L{depth} is the trained one)",
         })
     for key in dict.fromkeys(r["key"] for r in plan["rows"] if r["key"] != NEUTRAL):
         heads, cells = [], []
@@ -984,7 +1019,8 @@ def sheet_layouts(plan: dict, stage: str, megapixels: float | None = None) -> li
             cells += [strip(key, fmt, tail, norm, told=True), strip(NEUTRAL, fmt, tail, norm, told=False)]
         sheets.append({
             "name": f"thought_{key}", "cols": cols, "rows": heads, "cells": cells,
-            "title": f"{key}, {seeds_said}: each arm above the same arm with {FLOOR}",
+            "title": f"{key}, {seeds_said}{'' if several_tails else ', ' + tail_said(next(iter(tails)))}: each arm "
+                     f"above the same arm with {FLOOR}",
         })
     return sheets
 

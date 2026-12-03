@@ -383,6 +383,13 @@ def jobs_follow_the_plan() -> str:
     refused(lambda: encoder_lens.build_jobs(plans["a"], "z"), "stage must be")
     refused(lambda: encoder_lens.build_jobs(plans["a"], "b"), "this plan is grid 'a'")
     refused(lambda: encoder_lens.build_jobs(plans["b"], "preflight"), "this plan is grid 'b'")
+    # stage c draws under one tail that is not the first in TAILS, and every job says which
+    assert {j["tail"] for j in encoder_lens.build_jobs(plans["c"], "c") if j["kind"] == "lens"} == {"photo_of_it"}
+    labelled = {r["key"]: r["label"] for r in plans["c"]["rows"]}
+    for key, label in labelled.items():
+        base = key.split("_")[0]
+        if base in ("bicycle", "giraffe", "piano"):
+            assert label == labelled[base], f"{key} is not labelled as the object it is a way of reaching"
     return ", ".join(said) + f", pre-flight {len(pre)}"
 
 
@@ -523,15 +530,19 @@ def sheets_place_every_tile() -> str:
             for r, row in enumerate(lay["cells"]):
                 thought, _, arm = lay["rows"][r].partition("  ")
                 key = encoder_lens.NEUTRAL if thought == encoder_lens.FLOOR else thought
-                if not arm:
+                titled = re.search(r", tail (\w+) \(", lay["title"])
+                if arm:  # a thought sheet: the row head names the arm, and the tail too when the grid has several
+                    fmt, norm, *rest = arm.split("/")
+                    assert bool(rest) == (len(tails) > 1), f"{lay['name']}: the arm {arm!r} names a tail only when the grid has several"
+                    assert bool(titled) == (len(tails) == 1), f"{lay['name']}: a one-tail grid's title names its tail, no other does"
+                    tail = rest[0] if rest else titled.group(1)
+                else:  # an arm sheet: the title names the arm and always the tail
                     fmt, norm = re.match(r"(\w+) prompts, norm arm (\w+)", lay["title"]).groups()
-                    tail = re.search(r", tail (\w+) \(", lay["title"])
-                    arm = f"{fmt}/{norm}" + (f"/{tail.group(1)}" if tail else "")
-                fmt, norm, *rest = arm.split("/")
-                assert bool(rest) == (len(tails) > 1), f"{lay['name']}: the arm {arm!r} names a tail only when the grid has several"
-                tail = rest[0] if rest else next(iter(tails))
-                if rest:
-                    assert tails[tail].strip() in lay["title"] or "  " in lay["rows"][r], f"{lay['name']}: the title does not quote tail {tail}"
+                    arm, tail = f"{fmt}/{norm}/{titled.group(1)}", titled.group(1)
+                assert tail in tails, f"{lay['name']}: tail {tail!r} is not one the grid draws"
+                if titled:
+                    assert repr(tails[titled.group(1)].strip()) in lay["title"], f"{lay['name']}: the title does not quote tail {tail}"
+                rest = [tail] if len(tails) > 1 else []
                 for c, name in enumerate(row):
                     if name is None:
                         continue
