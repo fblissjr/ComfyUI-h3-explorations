@@ -30,6 +30,7 @@ Nothing here imports torch or ComfyUI.
 
 from __future__ import annotations
 
+import errno
 import fcntl
 import json
 import os
@@ -38,7 +39,7 @@ import tempfile
 import urllib.request
 from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
-from typing import Callable, Generator
+from typing import Any, Callable, Generator
 
 #: A peer below this is a desktop compositor or an idle context, not a job. inherited from the check in
 #: `bench/control_vector/talisman.py` that this replaces.
@@ -50,6 +51,9 @@ DEFAULT_COMFY_URL = "http://127.0.0.1:8188"
 LOCK_ENV = "H3_GPU_LOCK"
 LOCK_NAME = ".h3_gpu_job.lock"
 
+#: What `flock` reports when another process holds the lock, by filesystem.
+CONTENTION_ERRNOS = frozenset({errno.EWOULDBLOCK, errno.EAGAIN, errno.EACCES})
+
 
 class Refused(RuntimeError):
     """The card is not free for this job. The message says who holds it."""
@@ -57,9 +61,9 @@ class Refused(RuntimeError):
 
 # ------------------------------------------------------------------ peers
 
-def parse_compute_apps(text: str) -> list[dict[str, object]]:
+def parse_compute_apps(text: str) -> list[dict[str, Any]]:
     """Rows of `nvidia-smi --query-compute-apps=pid,process_name,used_memory --format=csv,noheader,nounits`."""
-    apps: list[dict[str, object]] = []
+    apps: list[dict[str, Any]] = []
     for line in text.splitlines():
         parts = [p.strip() for p in line.split(",")]
         if len(parts) < 3:
@@ -71,7 +75,7 @@ def parse_compute_apps(text: str) -> list[dict[str, object]]:
     return apps
 
 
-def _compute_apps() -> list[dict[str, object]]:
+def _compute_apps() -> list[dict[str, Any]]:
     try:
         out = subprocess.run(
             ["nvidia-smi", "--query-compute-apps=pid,process_name,used_memory", "--format=csv,noheader,nounits"],
@@ -97,15 +101,15 @@ def is_comfy_server(cmdline: str) -> bool:
 def peer_jobs(
     limit_mb: float = PEER_LIMIT_MB,
     *,
-    apps: list[dict[str, object]] | None = None,
+    apps: list[dict[str, Any]] | None = None,
     my_pid: int | None = None,
     cmdline_of: Callable[[int], str] = _cmdline,
-) -> list[dict[str, object]]:
+) -> list[dict[str, Any]]:
     """Processes on the card that are not this one, not the ComfyUI server, and hold more than `limit_mb`."""
     me = os.getpid() if my_pid is None else my_pid
     peers = []
     for app in _compute_apps() if apps is None else apps:
-        pid, mem = int(app["pid"]), float(app["mem_mb"])  # type: ignore[arg-type]
+        pid, mem = int(app["pid"]), float(app["mem_mb"])
         if pid == me or mem <= limit_mb:
             continue
         if is_comfy_server(cmdline_of(pid) or str(app["name"])):
@@ -120,7 +124,7 @@ def refuse_if_peers(limit_mb: float = PEER_LIMIT_MB) -> None:
     if peers:
         first = peers[0]
         raise Refused(
-            f"Another CUDA job is active on the GPU (pid={first['pid']}, mem={float(first['mem_mb']):.0f} MiB); "  # type: ignore[arg-type]
+            f"Another CUDA job is active on the GPU (pid={first['pid']}, mem={float(first['mem_mb']):.0f} MiB); "
             "refusing to collide (pass --allow-shared-gpu only if intentional)."
         )
 
@@ -199,9 +203,18 @@ def job_lock(job: str, *, path: Path | None = None) -> Generator[Path, None, Non
     try:
         try:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError as exc:
+        except OSError as exc:
+            # Any failure here means the lock was not taken, so the job must not start. A held lock
+            # is EWOULDBLOCK on a local disk; a network mount turns flock into a byte-range lock and
+            # reports the same conflict as EACCES, and not every time (seen on the CIFS output mount,
+            # 2026-12-03). fcntl(2) allows either for a conflict.
+            if exc.errno in CONTENTION_ERRNOS:
+                raise Refused(
+                    f"another GPU job holds {target}; {job} will not start beside it. Wait for it to finish."
+                ) from exc
             raise Refused(
-                f"another GPU job holds {target}; {job} will not start beside it. Wait for it to finish."
+                f"cannot take the GPU job lock {target}: {exc.strerror}; {job} will not start without it. "
+                f"Set ${LOCK_ENV} to a file on a local disk."
             ) from exc
         try:
             yield target

@@ -9,6 +9,8 @@ Claims, i.e. what breaks if a case is deleted:
   answer is not treated as busy.
 - lock: a second job is refused while the first holds the lock, in this process and from another one,
   and the lock is free again once the holder leaves, also when it leaves by an error.
+- lock errors: a held lock reported as EACCES, which is what a network mount gives, refuses like any
+  other held lock, and an error that is not a held lock still refuses instead of crashing.
 - lock path: `$H3_GPU_LOCK` wins, then the output folder, then the system temp folder.
 
 No card and no server are touched: the peer and queue cases feed the gate its inputs.
@@ -93,6 +95,33 @@ def lock_excludes() -> None:
         gpu_gate._held.pop(kept.absolute()).__exit__(None, None, None)
 
 
+def lock_errors_all_refuse() -> None:
+    """A network mount reports a held lock as EACCES, not EWOULDBLOCK; neither may escape as a crash."""
+    import errno
+
+    real = gpu_gate.fcntl.flock
+
+    def failing(code: int):
+        def flock(fd: int, op: int) -> None:
+            if op & gpu_gate.fcntl.LOCK_UN:
+                return real(fd, op)
+            raise OSError(code, os.strerror(code))
+        return flock
+
+    with tempfile.TemporaryDirectory(prefix="h3_gpu_gate_") as tmp:
+        path = Path(tmp) / "job.lock"
+        try:
+            for code in (errno.EACCES, errno.EAGAIN):
+                gpu_gate.fcntl.flock = failing(code)
+                refused(lambda: gpu_gate.job_lock("held", path=path).__enter__(), "another GPU job", "held")
+            gpu_gate.fcntl.flock = failing(errno.ENOLCK)
+            refused(lambda: gpu_gate.job_lock("no locks", path=path).__enter__(), "cannot take", gpu_gate.LOCK_ENV)
+        finally:
+            gpu_gate.fcntl.flock = real
+        with gpu_gate.job_lock("after", path=path):
+            pass
+
+
 def lock_path_order() -> None:
     saved = {k: os.environ.get(k) for k in (gpu_gate.LOCK_ENV, "H3_OUTPUT_DIR")}
     try:
@@ -116,5 +145,6 @@ if __name__ == "__main__":
     case("peers: not this process, not the server, above the limit", peers_are_filtered)
     case("server: busy refuses, idle passes, down is not busy", server_states)
     case("lock: a second job is refused until the first leaves", lock_excludes)
+    case("lock: every way the lock can fail to be taken is a refusal", lock_errors_all_refuse)
     case("lock path: the named file, then the output folder, then temp", lock_path_order)
     sys.exit(finish())
