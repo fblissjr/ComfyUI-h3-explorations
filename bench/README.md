@@ -11,7 +11,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | lane | `--lane` | scripts | checks | scope |
 |---|---|---|---|---|
 | [Audio & Covers](#audio--covers) | `audio` | 30 | 11 | Audio prep, music covers, audio freeze/refine, sound cues, loudness, lip-sync & voice spans. |
-| [Steering & Control Vectors](#steering--control-vectors) | `steering` | 30 | 14 | Control vectors, LSE surgery, QueryRouter, edit guidance, encoder lens, live policy & sensors. |
+| [Steering & Control Vectors](#steering--control-vectors) | `steering` | 32 | 15 | Control vectors, LSE surgery, QueryRouter, edit guidance, encoder lens, live policy & sensors. |
 | [Attention, Sol & Quantization](#attention-sol--quantization) | `attention` | 106 | 26 | Sol-Attn, SageAttention, VSA, channel balance, LoRA/checkpoint quant, activation captures & DiT math. |
 | [Images (H3-Image & P-H3-Image)](#images-h3-image--p-h3-image) | `image` | 7 | 3 | MiniMax-H3-Image and P-H3-Image weights, VAE conversion/tiles, studio & image workflows. |
 | [Prompting, Workflows & Preflight](#prompting-workflows--preflight) | `prompting` | 61 | 31 | Prompt grading/bank/catalogue, preflight, Ref2VA contracts, markers, Qwen grids & graph/widget checks. |
@@ -76,6 +76,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [`check_spatial_query_router.py`](check_spatial_query_router.py) | Offline CPU verification for `MiniMaxH3SpatialQueryRouter` (`steering/spatial_query_router.py`). |
 | [`check_steering_parity.py`](check_steering_parity.py) | Fast CPU parity gate across tracked control-vector TOMLs, retired packs, active bank, and lexicon. |
 | [`check_steering_v2.py`](check_steering_v2.py) | Offline CPU verification gate (`0 GB` VRAM) for the clean-slate `steering/` v2 package. |
+| [`check_video_lens.py`](check_video_lens.py) | Check the part of the video-model lens runner (`bench/video_lens.py`) that needs no card. |
 | [`control_vector_lexicon.py`](control_vector_lexicon.py) | Label each built control vector two ways and print them side by side: by J-Lens, and by a word table made from cached rows. |
 | [`control_vector_pooling.py`](control_vector_pooling.py) | Compare ways of pooling a pair's rows into a direction, from the row cache, with no encoding. |
 | [`control_vector_readout_score.py`](control_vector_readout_score.py) | Score control-vector readouts blind: can a judge who sees only a readout pick the vector's concept? |
@@ -92,6 +93,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [`stamp_vector_routing.py`](stamp_vector_routing.py) | Stamp `[routing]` (and optional `[provenance]`) from `prompt_bank/control_vectors/*.toml` into control-vector `.safetensors` `__metadata__` on CPU (`0` GPU needed, bit-exact tensors). |
 | [`test_lse_surgery.py`](test_lse_surgery.py) | CPU-only mathematical parity & contract tests for `steering/lse_surgery.py`. |
 | [`verify_pole_a_erasure.py`](verify_pole_a_erasure.py) | Reproducible CPU mathematical verification for Clamped Pole-A Subspace Erasure. |
+| [`video_lens.py`](video_lens.py) | The encoder lens on a video model: the first run sampled again, then two tails on two seeds. |
 
 ## Attention, Sol & Quantization
 
