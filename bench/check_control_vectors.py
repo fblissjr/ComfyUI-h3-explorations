@@ -7345,6 +7345,63 @@ def _check_nov15_steer_prose_and_ph3_family() -> list[str]:
         if _h_cv._resolve_requested_families("both") != ["fl2va", "ref2va"]:
             errs.append(f"_resolve_requested_families('both') must remain ['fl2va', 'ref2va'], got {_h_cv._resolve_requested_families('both')!r}")
 
+        # --- Every vector command's encoder load takes the shared GPU job lock first (`helpers._load_clip`) ---
+        import os as _os_lock
+
+        from _lib import gpu_gate as _gate
+
+        _loads: list[str] = []
+
+        class _LoaderStandIn:
+            @staticmethod
+            def execute(encoder_name, device):
+                _loads.append(device)
+                return (SimpleNamespace(),)
+
+        _saved_lock = (_os_lock.environ.get(_gate.LOCK_ENV), torch.cuda.is_available, _h_cv._free_idle_comfy_vram, _h_cv.cv_nodes._repo)
+        with tempfile.TemporaryDirectory(prefix="h3_cv_lock_") as _lock_tmp:
+            _lock_a, _lock_b = Path(_lock_tmp) / "a.lock", Path(_lock_tmp) / "b.lock"
+            try:
+                _os_lock.environ[_gate.LOCK_ENV] = str(_lock_a)
+                torch.cuda.is_available = lambda: True
+                _h_cv._free_idle_comfy_vram = lambda *a, **k: False
+                _h_cv.cv_nodes._repo = lambda name: SimpleNamespace(MiniMaxH3EncoderLoader=_LoaderStandIn)
+                with _gate.job_lock("another job", path=_lock_a):
+                    try:
+                        _h_cv._load_clip("enc", device="default")
+                        errs.append("_load_clip on the card loaded the encoder while another GPU job held the lock")
+                    except _gate.Refused as _exc:
+                        if "another GPU job" not in str(_exc):
+                            errs.append(f"_load_clip's refusal does not say another job holds the lock: {_exc}")
+                    if _loads:
+                        errs.append(f"_load_clip loaded the encoder before it was refused: {_loads}")
+                    _h_cv._load_clip("enc", device="cpu")
+                    if _loads != ["cpu"]:
+                        errs.append(f"_load_clip(device='cpu') must load without the GPU lock, got {_loads}")
+                _h_cv._load_clip("enc", device="default")
+                if _loads[-1:] != ["default"] or _lock_a.absolute() not in _gate._held:
+                    errs.append("_load_clip on the card must hold the GPU job lock once it has loaded")
+                try:
+                    _gate.job_lock("second", path=_lock_a).__enter__()
+                    errs.append("a second job took the GPU lock while a vector command held it")
+                except _gate.Refused:
+                    pass
+                _os_lock.environ[_gate.LOCK_ENV] = str(_lock_b)
+                torch.cuda.is_available = lambda: False
+                _h_cv._load_clip("enc", device="default")
+                if _lock_b.absolute() in _gate._held:
+                    errs.append("_load_clip took the GPU job lock on a machine with no card")
+            finally:
+                for _p in (_lock_a, _lock_b):
+                    _holder = _gate._held.pop(_p.absolute(), None)
+                    if _holder is not None:
+                        _holder.__exit__(None, None, None)
+                torch.cuda.is_available, _h_cv._free_idle_comfy_vram, _h_cv.cv_nodes._repo = _saved_lock[1:]
+                if _saved_lock[0] is None:
+                    _os_lock.environ.pop(_gate.LOCK_ENV, None)
+                else:
+                    _os_lock.environ[_gate.LOCK_ENV] = _saved_lock[0]
+
         g_er = torch.Generator(device="cpu").manual_seed(20261120)
         a_sp1 = torch.randn((12, cv.POST_REFINER_DIM), generator=g_er, dtype=torch.float32)
         b_sp1 = a_sp1[:10] + 2.0 * torch.randn((1, cv.POST_REFINER_DIM), generator=g_er, dtype=torch.float32)
@@ -8740,6 +8797,17 @@ def _check_nov15_steer_prose_and_ph3_family() -> list[str]:
 
 def main() -> int:
     all_errs: list[str] = []
+
+    # The cases below run vector commands in this process, and a command's encoder load takes the GPU
+    # job lock (`bench/control_vector/helpers.py::_load_clip`). None of them encodes on the card, so
+    # the check keeps a lock file of its own: it is not refused while a real job holds the machine's
+    # lock, and it does not hold that lock against one.
+    import os
+
+    from _lib import gpu_gate
+
+    own_lock = tempfile.TemporaryDirectory(prefix="h3_cv_check_lock_")
+    os.environ[gpu_gate.LOCK_ENV] = str(Path(own_lock.name) / "job.lock")
 
     try:
         c1_errs, tok = check_tokenizer_constants()

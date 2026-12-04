@@ -914,8 +914,11 @@ def dispatch(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    from _lib import gpu_gate
+
     try:
         return int(dispatch(args) or 0)
-    except (ValueError, FileExistsError, FileNotFoundError) as exc:
+    except (ValueError, FileExistsError, FileNotFoundError, gpu_gate.Refused) as exc:
+        # `Refused`: another GPU job holds the shared lock, or a peer is on the card. One line, not a traceback.
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2

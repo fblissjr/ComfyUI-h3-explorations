@@ -98,8 +98,26 @@ def _free_idle_comfy_vram(min_free_gib: float = 18.0) -> bool:
         return False
 
 
+def _hold_gpu_job_lock() -> None:
+    """One GPU job outside the `:8188` queue at a time.
+
+    Takes the lock every such job shares (`bench/_lib/gpu_gate.py::hold_job_lock`, as
+    `talisman.py` and `bench/encoder_lens.py` do) and keeps it until this process exits. While
+    another job holds it this raises `gpu_gate.Refused` at once, before anything is loaded.
+    """
+    import sys
+
+    from _lib import gpu_gate
+
+    gpu_gate.hold_job_lock(" ".join(["control vectors", *sys.argv[1:2]]))
+
+
 def _load_clip(encoder_name: str, device: str = "default") -> Any:
+    """Load H3's text encoder for a vector command. On the card, the shared job lock comes first:
+    every build, rebuild, make, grade and readout loads its encoder through here."""
     if str(device).lower() != "cpu":
+        if torch.cuda.is_available():
+            _hold_gpu_job_lock()
         _free_idle_comfy_vram()
     enc_loader_mod = cv_nodes._repo("h3_encoder_loader")
 
