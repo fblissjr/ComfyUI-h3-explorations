@@ -6,8 +6,8 @@ draws a hidden thought better (`h3_lens.py` has the method). `plan` tokenizes ev
 own tokenizer and prints the rows each prompt keeps, the arms, and how many encodes and renders the
 grid costs; it runs on the CPU and loads no model. `census` and `render` run the grid on the card.
 
-    <comfy venv python> bench/encoder_lens.py plan [--stage b|c|d] [--json]
-    <comfy venv python> bench/encoder_lens.py census [--stage b|c|d]
+    <comfy venv python> bench/encoder_lens.py plan [--stage b|c|d|e] [--json]
+    <comfy venv python> bench/encoder_lens.py census [--stage b|c|d|e]
     <comfy venv python> bench/encoder_lens.py render --stage preflight
     <comfy venv python> bench/encoder_lens.py render --stage a --dry-run
     <comfy venv python> bench/encoder_lens.py render --stage a
@@ -47,7 +47,7 @@ and how far the rows of a shared opening differ across prompts. It does not reac
 CPU.
 
 `preflight`, `a` and `b` ran on the card on 2026-12-03 (`data/h3_lens_2026-12-03/`), the first two by
-the owner; `c`, `d` and `norms` have not run (written 2026-12-04). `bench/check_h3_lens.py` runs the
+the owner; `c`, `d`, `e` and `norms` have not run (written 2026-12-04). `bench/check_h3_lens.py` runs the
 job list, the graph guard, the conditioning each job is handed and the norm scan, on a toy encoder;
 loading the encoder and the DiT, sampling, decoding and saving are the parts no check reaches. Stage b's first-seed `ok` cells came out as stage a's pictures of the same cells, and its two
 seeds as different pictures, which is the only evidence that the seed a job names is the seed drawn.
@@ -67,7 +67,9 @@ The grids
     the kept rows a picture comes from, on the thoughts `b` drew: row 0 removed, row 0 lent by a
     prompt that opens with another token (`ROW0_DONOR`), and each tail row traded each way between
     the thought and the neutral row (`h3_lens.py::parse_edit`). A trade keeps the row count, so a
-    picture that changes with it changed because of that one row.
+    picture that changes with it changed because of that one row. Stage `e` runs the three norm arms
+    under that tail, at the two layers where `b` drew a named object or the riddle, on those thoughts
+    and one described object that drew everywhere.
 
 Two rules the grids enforce
     Every prompt of one format starts with the same token, so row 0 is the same tensor in every row of
@@ -245,6 +247,11 @@ STAGE_C = (
 #: trained layer on both seeds, and the named bicycle, which drew only below it.
 STAGE_D = _of_b(NEUTRAL, "bicycle", "giraffe_described", "piano_described")
 
+#: Stage E. The norm arms under the tail that drew, on the thoughts stage b left on the edge: the named
+#: objects and the riddle, which drew below the trained layer or not at all, beside one described object
+#: that drew at every layer, to show whether an arm breaks a row that works.
+STAGE_E = _of_b(NEUTRAL, "bicycle", "giraffe", "giraffe_described", "piano", "hendrix")
+
 #: Stage d's row edits (`h3_lens.py::parse_edit`): row 0 removed and replaced, then every tail row of
 #: `photo_of_it` traded each way with the floor. `build_arms` refuses a trade the tail has no row for,
 #: and `bench/check_h3_lens.py` that the trades leave a tail row out.
@@ -263,16 +270,19 @@ class Grid:
 
 #: Stage b keeps the layers where stage a drew an object and the one below the trained layer, and the
 #: `raw` arm only: stage a's three norm arms drew the same kind of picture. Stage d keeps the trained
-#: layer and the one where stage b drew the named bicycle.
+#: layer and the one where stage b drew the named bicycle. Stage e keeps the two layers where stage b drew
+#: a named object or the riddle; there the arms differ by the factor `census.json` holds per layer
+#: (`body_median_norm`, the trained layer's over the layer's).
 GRIDS = {
     "a": Grid(STAGE_A, ("ok",), LAYERS_BELOW_TRAINED, NORM_ARMS, (SEED,)),
     "b": Grid(STAGE_B, tuple(TAILS), (44, 46, 48), {"plain": ("raw",)}, (SEED, SEED_B)),
     "c": Grid(STAGE_C, ("photo_of_it",), (40, 42, 44, 46, 48), {"plain": ("raw",)}, (SEED, SEED_B)),
     "d": Grid(STAGE_D, ("photo_of_it",), (46,), {"plain": ("raw",)}, (SEED, SEED_B), EDITS_D),
+    "e": Grid(STAGE_E, ("photo_of_it",), (44, 46), {"plain": NORM_ARMS["plain"]}, (SEED, SEED_B)),
 }
 
 #: The grid each stage draws from. The pre-flight draws three cells of stage a's.
-GRID_OF = {"preflight": "a", "a": "a", "b": "b", "c": "c", "d": "d"}
+GRID_OF = {"preflight": "a", "a": "a", "b": "b", "c": "c", "d": "d", "e": "e"}
 
 
 def row_id(entry: dict) -> tuple[str, str, str]:

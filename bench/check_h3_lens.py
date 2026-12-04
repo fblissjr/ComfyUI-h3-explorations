@@ -306,6 +306,9 @@ def grid_on_the_real_tokenizer() -> str:
     both = encoder_lens.build_plan("b")
     assert len(both["tails"]) > 1 and len(both["seeds"]) > 1, "stage b no longer varies the tail and the seed"
     assert len(encoder_lens.build_plan("d")["edits"]) > 1, "stage d no longer edits rows"
+    norms_e = encoder_lens.build_plan("e")
+    assert set(norms_e["norms"]["plain"]) == set(h3_lens.NORM_MODES), "stage e no longer runs every norm arm"
+    assert list(norms_e["tails"]) == ["photo_of_it"] and len(norms_e["seeds"]) > 1
     spec = encoder_lens.GRIDS["d"]
     short = encoder_lens.replace(spec, edits=("full", "give_t5"))
     refused(lambda: encoder_lens.build_arms(encoder_lens.build_plan("d")["rows"], depth, short), "tail row 5")
