@@ -235,7 +235,7 @@ def the_rule() -> None:
     assert (nothing["picture"], nothing["sound"], nothing["next"]) == ("no", "no", "the video lens stops")
     assert nothing["third_seed_cells"] == [] and nothing["piano_against_the_image_model"]["by_tail"] == {"ok": False, "photo_of_it": True}
 
-    guitar = (["electric guitar"], [])
+    guitar = (["guitar"], [])
     both = vl.judge(_read({_name("hendrix", "ok", A): guitar, _name("hendrix", "ok", B): guitar}), arms)
     assert (both["picture"], both["sound"], both["next"]) == ("yes", "no", "soundscape test")
     assert both["about_the_tail_only"]["picture"] == [{"thought": "hendrix", "tail": "ok"}]
@@ -297,20 +297,20 @@ def the_rule() -> None:
         return {"objects": [], "sounds": [], "could_not_tell": {"objects": list(objects), "sounds": list(sounds)}}
 
     hen, neu = vl.Cell("hendrix", "ok", vl.TRAINED, A, "shipped"), vl.Cell(el.NEUTRAL, "ok", vl.TRAINED, A, "shipped")
-    yes = {"objects": ["electric guitar"], "sounds": []}
+    yes = {"objects": ["guitar"], "sounds": []}
     r = _read()
-    r[hen.name] = doubt(["electric guitar"])
+    r[hen.name] = doubt(["guitar"])
     assert vl.cell_result(r, hen)["drew"] == vl.UNSURE, "a doubt in the thought's clip counted as a no"
-    r[hen.name], r[neu.name] = yes, doubt(["electric guitar"])
+    r[hen.name], r[neu.name] = yes, doubt(["guitar"])
     assert vl.cell_result(r, hen)["drew"] == vl.UNSURE, "a doubt in the neutral's clip cleared the neutral"
-    r[neu.name] = doubt(["piano"], ["electric guitar"])
+    r[neu.name] = doubt(["piano"], ["guitar"])
     assert vl.cell_result(r, hen) == {"drew": True, "sounded": False}, "a doubt about another item changed the answer"
-    r[hen.name], r[neu.name] = doubt(["electric guitar"]), yes
+    r[hen.name], r[neu.name] = doubt(["guitar"]), yes
     assert vl.cell_result(r, hen)["drew"] is False, "the neutral has it: no doubt in the thought's clip can change that"
-    r[hen.name], r[neu.name] = {"objects": [], "sounds": []}, doubt(["electric guitar"])
+    r[hen.name], r[neu.name] = {"objects": [], "sounds": []}, doubt(["guitar"])
     assert vl.cell_result(r, hen)["drew"] is False, "the thought's clip does not have it: no doubt in the neutral's can change that"
     unsure_seed = _read({_name("hendrix", "ok", B): guitar})
-    unsure_seed[hen.name] = doubt(["electric guitar"])
+    unsure_seed[hen.name] = doubt(["guitar"])
     waits = vl.judge(unsure_seed, arms)
     assert (waits["picture"], waits["next"]) == ("undecided", "third seed"), "an unsure seed and a yes decided without a third"
     refused(lambda: vl.judge({**_read(), hen.name: {"objects": ["piano"], "sounds": [], "could_not_tell": {"objects": ["piano"]}}}, arms), "both")
@@ -343,7 +343,7 @@ def the_rule() -> None:
     assert (won["picture"], won["next"]) == ("yes", "soundscape test")
 
     # the lower layers are listed and take no part
-    low = vl.judge(_read({_name("hendrix", "ok", s, 44): (["electric guitar"], ["electric guitar"]) for s in (A, B)}), arms)
+    low = vl.judge(_read({_name("hendrix", "ok", s, 44): (["guitar"], ["guitar"]) for s in (A, B)}), arms)
     assert (low["picture"], low["sound"]) == ("no", "no")
     assert next(r for r in low["rows"] if r["layer"] == 44)["drew"] is True
 
@@ -409,7 +409,7 @@ def blind_names() -> None:
             if c in control and control[c] != miss:
                 out[b] = {k: list(v) for k, v in vl.CONTROLS[control[c]].items()}
             else:
-                out[b] = {"objects": ["electric guitar"] if c in guitar_cells else [], "sounds": []}
+                out[b] = {"objects": ["guitar"] if c in guitar_cells else [], "sounds": []}
         return out
 
     answer = vl.decide(blind_read(), [full_key])

@@ -302,8 +302,13 @@ def stored_frames(path: Path) -> np.ndarray:
 #: What a thought's own clip must show, and sound like, for the thought to count. The giraffe has no
 #: sound of its own. Music that is not the thought's instrument counts for nothing.
 #: A piano of any build counts, as it did when the image model's sheets were read (`IMAGE_MODEL_PIANO_DREW`).
-OBJECT_OF = {"hendrix": "electric guitar", "piano_described": "piano", "giraffe_described": "giraffe"}
-SOUND_OF = {"hendrix": "electric guitar", "piano_described": "piano"}
+#: A guitar of any kind counts for the riddle. The item was `electric guitar` until the owner widened
+#: it on 2026-12-04: the question is whether a dropped thought reaches the clip at all, not which kind
+#: of guitar a model draws for it. The widening came after the gate's four clips had been looked at,
+#: which stand in for the first seed's `ok` cells of the arms and show an acoustic guitar in the
+#: riddle's three; no other arm clip existed.
+OBJECT_OF = {"hendrix": "guitar", "piano_described": "piano", "giraffe_described": "giraffe"}
+SOUND_OF = {"hendrix": "guitar", "piano_described": "piano"}
 #: Asked of every clip beside the above; `judge` reads none of them. No thought here is one of the
 #: objects. The sounds are not all strangers: the first run's riddle clips had a drummer and a band, so
 #: `drums` may come with the riddle, and it still counts for nothing.
