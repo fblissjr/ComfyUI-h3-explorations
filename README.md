@@ -222,7 +222,7 @@ with none is a helper the others import.
 | `vendor_config/` | 8 | [below](#vendor_config) |
 | `vendor_guides/` | 19 | [below](#vendor_guides) |
 | `web/` | 3 | [below](#web) |
-| `workflows/` | 146 | [`workflows/README.md`](workflows/README.md) |
+| `workflows/` | 136 | [`workflows/README.md`](workflows/README.md) |
 
 ## .claude/
 

@@ -429,4 +429,34 @@ WHY: check retired 2026-12-01 to archive/bench/check_echo_edit.py
 PATH: check_echo_edit.py
 WHY: same file, linked by relative filename in historical 2026-11-28 cover docs
 
+PATH: workflows/image/h3_p_h3_image_t2i_api.json
+WHY: P-H3-Image workflow retired 2026-12-04 on the owner's word (VAE retained as IMAGE_GRAPH_VAE)
+
+PATH: workflows/image/h3_p_h3_image_edit_api.json
+WHY: P-H3-Image workflow retired 2026-12-04 on the owner's word
+
+PATH: workflows/image/h3_p_h3_image_lora_t2i_api.json
+WHY: P-H3-Image workflow retired 2026-12-04 on the owner's word
+
+PATH: workflows/image/h3_p_h3_image_lora_edit_api.json
+WHY: P-H3-Image workflow retired 2026-12-04 on the owner's word
+
+PATH: workflows/image/h3_probe_p_h3_image_t2i_te4b_api.json
+WHY: P-H3-Image 4B probe workflow retired 2026-12-04 on the owner's word
+
+PATH: workflows/image/h3_probe_p_h3_image_edit_te4b_api.json
+WHY: P-H3-Image 4B probe workflow retired 2026-12-04 on the owner's word
+
+PATH: workflows/image/h3_p_h3_image_t2i_control_vector_api.json
+WHY: P-H3-Image control-vector workflow retired 2026-12-04 on the owner's word
+
+PATH: workflows/image/h3_p_h3_image_edit_control_vector_api.json
+WHY: P-H3-Image control-vector workflow retired 2026-12-04 on the owner's word
+
+PATH: workflows/image/h3_preview_p_h3_image_t2i_api.json
+WHY: P-H3-Image preview companion retired 2026-12-04 on the owner's word
+
+PATH: workflows/image/h3_preview_p_h3_image_edit_api.json
+WHY: P-H3-Image preview companion retired 2026-12-04 on the owner's word
+
 ```

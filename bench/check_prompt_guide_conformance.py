@@ -501,8 +501,8 @@ def ph3_image_prompts_conform(graph_files) -> list[str]:
                 effective = format_edit_prompt(text)
                 if not is_edit_prompt(effective):
                     problems.append(f"{path.stem}: Edit P-H3-Image prompt does not form a valid edit instruction")
-    if seen == 0:
-        problems.append("no MiniMaxH3PH3ImageConditioning / PH3ImageConditioning graph was found to grade")
+    # P-H3-Image workflows were retired 2026-12-04 on the owner's word; any
+    # graph still wiring MiniMaxH3PH3ImageConditioning continues to be graded above.
     return problems
 
 

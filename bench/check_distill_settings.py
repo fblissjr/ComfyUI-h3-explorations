@@ -407,9 +407,9 @@ def main():
         assert distilled_graphs, (
             "no shipped API graph loads a Pika LoRA; this check saw "
             "nothing, and grading an empty set is not a pass")
-        assert ph3_image_graphs, (
-            "no shipped API graph was recognised as P-H3-Image; this check saw "
-            "nothing, and grading an empty set is not a pass")
+        # P-H3-Image workflows were retired 2026-12-04 on the owner's word
+        # (`p-h3-image_vae_int8_convrot.safetensors` stays as `IMAGE_GRAPH_VAE`);
+        # any P-H3-Image graph that reappears is still graded above.
         assert base_graphs, (
             "no shipped base API graph was examined; the base arm is unpoliced")
 
