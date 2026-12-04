@@ -30,8 +30,10 @@ Each line names the record's item.
 
 ## The copy of row 0, rendered (record items F, V and M)
 
-- **After each checkpoint's text refiner** the copy is an ordinary-sized row, and so is row 0; its direction stays row 0's, in a prompt and among a picture's rows alike (F1, F2, V2, V3). `docs/steering.md` gives row 0 a larger share after the refiner; that figure was taken with LoRAs applied and is not reconciled with this one.
-- **Rendered at a matched seed** on two bank prompts through the shipped text-to-video graph, in process (`data/h3_lens_2026-12-03/run_copy_row_render.py`): swapping the copy for an ordinary row changes the render about as much as the same swap on an ordinary row, and the shots and cuts hold in every arm (M2, M3). A repeat of one arm is identical (M1). Clips are under `$H3_OUTPUT_DIR/Video/h3_lens_2026-12-03/copy_row/`. **The owner has not looked or listened.**
+- **After each checkpoint's text refiner** the copy is an ordinary-sized row, and so is row 0; its direction stays row 0's, in a prompt and among a picture's rows alike (F1, F2, V2, V3). `docs/steering.md` gives row 0 a larger share after the refiner; that figure is not reconciled with this one.
+- **Rendered at a matched seed** on two bank prompts through the shipped text-to-video graph, in process (`data/h3_lens_2026-12-03/run_copy_row_render.py`): swapping the copy for an ordinary row changes the render about as much as the same swap on an ordinary row; every arm has the same number of cuts, within a few frames, and a voice where each line is written (M2 to M4). The one line that moved by about a second is in a control arm. A repeat of one arm is identical (M1). Clips are under `$H3_OUTPUT_DIR/Video/h3_lens_2026-12-03/copy_row/`. **The owner has not looked or listened.**
+- **With the rendered graph's LoRA attached** the refiner result above is unchanged (F6), so the LoRA is not what separates it from `docs/steering.md`'s figure (F7).
+- **A blind read by Gemini is requested** (`data/h3_lens_2026-12-03/gemini_copy_row_review_request.md`): letter-named copies under `$H3_OUTPUT_DIR/Video/h3_lens_2026-12-03/copy_row_blind/`, the key and a measured yardstick beside the request. Its read goes to `data/results/records/2026-12-04_copy_row_clips_gemini_read.md`.
 
 ## Next step
 
