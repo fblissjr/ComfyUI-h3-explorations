@@ -47,7 +47,7 @@ and how far the rows of a shared opening differ across prompts. It does not reac
 CPU.
 
 `preflight`, `a` and `b` ran on the card on 2026-12-03 (`data/h3_lens_2026-12-03/`), the first two by
-the owner; `c`, `d`, `e` and `norms` have not run (written 2026-12-04). `bench/check_h3_lens.py` runs the
+the owner; `c`, `d`, `e` and `norms` ran there on 2026-12-04. `bench/check_h3_lens.py` runs the
 job list, the graph guard, the conditioning each job is handed and the norm scan, on a toy encoder;
 loading the encoder and the DiT, sampling, decoding and saving are the parts no check reaches. Stage b's first-seed `ok` cells came out as stage a's pictures of the same cells, and its two
 seeds as different pictures, which is the only evidence that the seed a job names is the seed drawn.
