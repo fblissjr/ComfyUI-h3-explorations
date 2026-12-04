@@ -24,6 +24,12 @@ Norms
     A layer below the trained one has rows of a different size from the rows the DiT was trained on.
     `match_rows` offers the three ways to hand them over (`NORM_MODES`). It measures on the whole
     sequence, before slicing, so the median is not taken over the tail alone.
+
+Row edits
+    A row edit changes the kept rows to ask which of them the picture comes from (`parse_edit`). It
+    either removes or replaces row 0, or trades one tail row between a thought's rows and the rows of
+    the same prompt with no thought in it, which this module calls the floor. A trade leaves the row
+    count and every other row alone, so a picture that changes with it changed because of that row.
 """
 
 from __future__ import annotations
@@ -217,6 +223,81 @@ def lens_conditioning(trained: list[Any], layer_rows: torch.Tensor, span: tuple[
     rows = match_rows(layer_rows.to(device=t.device, dtype=t.dtype), t, mode)
     meta = trained[0][1] if len(trained[0]) > 1 else {}
     return slice_conditioning([[rows, meta]], span)
+
+
+# ------------------------------------------------------------------ row edits
+
+#: The row edits. `full`: the kept rows as they are. `no_row0`: the tail rows without row 0.
+#: `row0_donor`: row 0 replaced by another prompt's row 0 (`with_row0`, before slicing). `give_t<i>`:
+#: the floor's rows with tail row `i` taken from the thought. `take_t<i>`: the thought's rows with tail
+#: row `i` taken from the floor. Tail rows count from 0 at the first row after the thought.
+EDIT_FULL, EDIT_NO_ROW0, EDIT_ROW0_DONOR = "full", "no_row0", "row0_donor"
+EDIT_GIVE, EDIT_TAKE = "give_t", "take_t"
+
+
+def parse_edit(edit: str) -> tuple[str, int | None]:
+    """A row edit's kind and, for a trade, the tail row it trades."""
+    if edit in (EDIT_FULL, EDIT_NO_ROW0, EDIT_ROW0_DONOR):
+        return edit, None
+    for kind in (EDIT_GIVE, EDIT_TAKE):
+        index = edit[len(kind):] if isinstance(edit, str) and edit.startswith(kind) else ""
+        if index.isdecimal():
+            return kind, int(index)
+    raise ValueError(
+        f"a row edit is {EDIT_FULL}, {EDIT_NO_ROW0}, {EDIT_ROW0_DONOR}, {EDIT_GIVE}<i> or {EDIT_TAKE}<i>, got {edit!r}")
+
+
+def needs_floor(edit: str) -> bool:
+    """Whether the edit trades a row with the floor, so it means nothing on the floor itself."""
+    return parse_edit(edit)[0] in (EDIT_GIVE, EDIT_TAKE)
+
+
+def with_row0(layer_rows: torch.Tensor, donor_rows: torch.Tensor) -> torch.Tensor:
+    """`layer_rows` with its row 0 replaced by `donor_rows`' row 0, never in place.
+
+    Both are one layer's whole sequence, for two prompts. This runs before `lens_conditioning`, so the
+    norm arm treats the donor's row 0 as it would have treated the prompt's own.
+    """
+    own, donor = _rows(layer_rows), _rows(donor_rows)
+    if own.shape[2] != donor.shape[2]:
+        raise ValueError(f"the donor's rows are {donor.shape[2]} wide and the prompt's {own.shape[2]}")
+    out = own.clone()
+    out[:, 0] = donor[:, 0].to(device=own.device, dtype=own.dtype)
+    return out
+
+
+def edit_rows(own: list[Any], edit: str, floor: list[Any] | None = None) -> list[Any]:
+    """A lens conditioning (`lens_conditioning`) with one row edit applied, never in place.
+
+    `floor` is the lens conditioning of the same prompt with no thought in it, for the same tail, layer
+    and norm arm; a trade needs it and refuses without it. `row0_donor` is refused here: it is applied
+    before slicing, by `with_row0`.
+    """
+    kind, index = parse_edit(edit)
+    if kind == EDIT_ROW0_DONOR:
+        raise ValueError(f"{EDIT_ROW0_DONOR} is applied before slicing, by with_row0, not here")
+    if not isinstance(own, list) or len(own) != 1:
+        raise ValueError("a row edit takes a conditioning with exactly one entry")
+    t = _rows(own[0][0])
+    meta = dict(own[0][1]) if len(own[0]) > 1 and isinstance(own[0][1], dict) else {}
+    if kind == EDIT_FULL:
+        return [[t.clone(), meta]]
+    if kind == EDIT_NO_ROW0:
+        out = _rows(t[:, 1:].clone())
+        meta[TOKEN_TAGS_KEY] = torch.ones(out.shape[1], dtype=torch.long)
+        return [[out, meta]]
+    if not isinstance(floor, list) or len(floor) != 1:
+        raise ValueError(f"{edit} trades a row with the floor, and no floor was given")
+    f = _rows(floor[0][0])
+    if f.shape != t.shape:
+        raise ValueError(f"the floor keeps rows {tuple(f.shape)} and the thought {tuple(t.shape)}; they are not one tail")
+    row = 1 + index
+    if row >= t.shape[1]:
+        raise ValueError(f"{edit} names tail row {index}, and the tail has {t.shape[1] - 1} rows")
+    base, other = (f, t) if kind == EDIT_GIVE else (t, f)
+    out = base.clone()
+    out[:, row] = other[:, row].to(device=base.device, dtype=base.dtype)
+    return [[out, meta]]
 
 
 # ------------------------------------------------------------------ capture

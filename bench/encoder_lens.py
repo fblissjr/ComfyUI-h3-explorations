@@ -6,12 +6,13 @@ draws a hidden thought better (`h3_lens.py` has the method). `plan` tokenizes ev
 own tokenizer and prints the rows each prompt keeps, the arms, and how many encodes and renders the
 grid costs; it runs on the CPU and loads no model. `census` and `render` run the grid on the card.
 
-    <comfy venv python> bench/encoder_lens.py plan [--stage b|c] [--json]
-    <comfy venv python> bench/encoder_lens.py census [--stage b|c]
+    <comfy venv python> bench/encoder_lens.py plan [--stage b|c|d] [--json]
+    <comfy venv python> bench/encoder_lens.py census [--stage b|c|d]
     <comfy venv python> bench/encoder_lens.py render --stage preflight
     <comfy venv python> bench/encoder_lens.py render --stage a --dry-run
     <comfy venv python> bench/encoder_lens.py render --stage a
     <comfy venv python> bench/encoder_lens.py sheet --stage a
+    <comfy venv python> bench/encoder_lens.py norms [--dry-run]
 
 `census` needs the card. It loads the encoder in this process, encodes every row once with every layer
 captured, and measures what the sweep's design rests on: that the captured layers differ and the
@@ -32,14 +33,23 @@ size, how long they should take.
 
 `sheet` lays a stage's pictures out for the eye, on the CPU: one sheet per arm (a row per thought, a
 column per layer) and one per thought (each arm above the same arm with nothing to read), with a
-column drawn from the label closing each seed's layers. Heads sit outside the tiles and nothing is
-drawn on them; a picture not drawn yet is an empty frame. Sheets go under
+column drawn from the label closing each seed's layers. A stage with row edits gets one sheet per arm
+and seed instead: a row per thought and layer, a column per edit. Heads sit outside the tiles and
+nothing is drawn on them; a picture not drawn yet is an empty frame. Sheets go under
 `$H3_OUTPUT_DIR/Image/<run>/sheets/`.
 
+`norms` needs the card and draws nothing. It encodes every distinct prompt of the shipped graphs once,
+as text, and writes each row's norm at a few layers to `data/<run>/row_norms.json`, with the row's
+token and the fixed string of H3's prompt format it lies in (a section header, a shot, speech,
+speaker or reference tag). It prints, per kind of row, the norm against the prompt's own body median,
+and how far the rows of a shared opening differ across prompts. It does not reach the DiT's
+`TokenRefiner`, so it says nothing about a row's size after it. `--dry-run` lists the prompts on the
+CPU.
+
 `preflight`, `a` and `b` ran on the card on 2026-12-03 (`data/h3_lens_2026-12-03/`), the first two by
-the owner; `c` has not run (written 2026-12-03). `bench/check_h3_lens.py` runs the job list, the graph guard and the conditioning each job
-is handed, on a toy encoder; loading the DiT, sampling, decoding and saving are the parts no check
-reaches. Stage b's first-seed `ok` cells came out as stage a's pictures of the same cells, and its two
+the owner; `c`, `d` and `norms` have not run (written 2026-12-04). `bench/check_h3_lens.py` runs the
+job list, the graph guard, the conditioning each job is handed and the norm scan, on a toy encoder;
+loading the encoder and the DiT, sampling, decoding and saving are the parts no check reaches. Stage b's first-seed `ok` cells came out as stage a's pictures of the same cells, and its two
 seeds as different pictures, which is the only evidence that the seed a job names is the seed drawn.
 
 The grids
@@ -53,7 +63,11 @@ The grids
     same object named does not (`data/results/records/2026-12-03_h3_lens_depth_sweep.md`). Stage `c`
     runs under the one tail that drew in `b` and asks why a description draws where a name does not:
     each object named, named with filler, named with one visual attribute, reached by a fact with no
-    visual word in it, and described, two layers further down than `b` went.
+    visual word in it, and described, two layers further down than `b` went. Stage `d` asks which of
+    the kept rows a picture comes from, on the thoughts `b` drew: row 0 removed, row 0 lent by a
+    prompt that opens with another token (`ROW0_DONOR`), and each tail row traded each way between
+    the thought and the neutral row (`h3_lens.py::parse_edit`). A trade keeps the row count, so a
+    picture that changes with it changed because of that one row.
 
 Two rules the grids enforce
     Every prompt of one format starts with the same token, so row 0 is the same tensor in every row of
@@ -126,6 +140,11 @@ CHAT_CLOSE = "<|im_end|>\n<|im_start|>assistant\nOK."
 
 TOKENIZER_KEY = "qwen3vl_32b"
 NEUTRAL = "neutral"
+
+#: A prompt that lends its row 0 to the `row0_donor` edit. Its first token must not be the grid's own.
+#: reasoned: the shipped image prompt opens with this word (`workflows/image/h3_image_t2i_api.json`), so
+#: it is a row 0 the image model was trained to read, which the grids' "Think" may not be.
+ROW0_DONOR = "The image."
 
 
 @dataclass(frozen=True)
@@ -222,6 +241,16 @@ STAGE_C = (
 )
 
 
+#: Stage D. The thoughts stage b drew under `photo_of_it`: two described objects, which drew at the
+#: trained layer on both seeds, and the named bicycle, which drew only below it.
+STAGE_D = _of_b(NEUTRAL, "bicycle", "giraffe_described", "piano_described")
+
+#: Stage d's row edits (`h3_lens.py::parse_edit`): row 0 removed and replaced, then every tail row of
+#: `photo_of_it` traded each way with the floor. `build_arms` refuses a trade the tail has no row for,
+#: and `bench/check_h3_lens.py` that the trades leave a tail row out.
+EDITS_D = ("full", "no_row0", "row0_donor", *(f"give_t{i}" for i in range(5)), *(f"take_t{i}" for i in range(5)))
+
+
 @dataclass(frozen=True)
 class Grid:
     thoughts: tuple[Thought, ...]
@@ -229,18 +258,21 @@ class Grid:
     layers: tuple[int, ...]             # below the trained one, which every grid adds itself
     norms: dict[str, tuple[str, ...]]   # format -> norm arms below the trained layer
     seeds: tuple[int, ...]
+    edits: tuple[str, ...] = ("full",)  # row edits; a trade with the floor is not drawn on the floor
 
 
 #: Stage b keeps the layers where stage a drew an object and the one below the trained layer, and the
-#: `raw` arm only: stage a's three norm arms drew the same kind of picture.
+#: `raw` arm only: stage a's three norm arms drew the same kind of picture. Stage d keeps the trained
+#: layer and the one where stage b drew the named bicycle.
 GRIDS = {
     "a": Grid(STAGE_A, ("ok",), LAYERS_BELOW_TRAINED, NORM_ARMS, (SEED,)),
     "b": Grid(STAGE_B, tuple(TAILS), (44, 46, 48), {"plain": ("raw",)}, (SEED, SEED_B)),
     "c": Grid(STAGE_C, ("photo_of_it",), (40, 42, 44, 46, 48), {"plain": ("raw",)}, (SEED, SEED_B)),
+    "d": Grid(STAGE_D, ("photo_of_it",), (46,), {"plain": ("raw",)}, (SEED, SEED_B), EDITS_D),
 }
 
 #: The grid each stage draws from. The pre-flight draws three cells of stage a's.
-GRID_OF = {"preflight": "a", "a": "a", "b": "b", "c": "c"}
+GRID_OF = {"preflight": "a", "a": "a", "b": "b", "c": "c", "d": "d"}
 
 
 def row_id(entry: dict) -> tuple[str, str, str]:
@@ -307,22 +339,40 @@ def build_rows(thoughts: tuple[Thought, ...], tokenize, tails: tuple[str, ...] =
 
 
 def build_arms(rows: list[dict], depth: int, grid: Grid | None = None) -> list[dict]:
-    """Every conditioning the sweep builds through the lens: (row, layer, norm arm). A grid draws each
-    once per seed."""
+    """Every conditioning the sweep builds through the lens: (row, layer, norm arm, row edit). A grid
+    draws each once per seed. The floor is not drawn under an edit that trades a row with the floor."""
     import h3_lens
 
     grid = GRIDS["a"] if grid is None else grid
     below = [layer for layer in grid.layers if layer < depth]
     if len(below) != len(grid.layers):
         raise ValueError(f"the grid names a layer at or above the encoder's depth {depth}: {grid.layers}")
+    if not grid.edits or len(set(grid.edits)) != len(grid.edits):
+        raise ValueError(f"a grid's row edits are one or more, each once, got {grid.edits!r}")
     arms: list[dict] = []
     for r in rows:
         who = {"key": r["key"], "format": r["format"], "tail": r["tail"]}
+        edits = []
+        for edit in grid.edits:
+            _kind, index = h3_lens.parse_edit(edit)
+            if index is not None and index >= r["n_kept"] - 1:
+                raise ValueError(f"{edit} names tail row {index}, and tail {r['tail']!r} has {r['n_kept'] - 1} rows")
+            if not (r["key"] == NEUTRAL and h3_lens.needs_floor(edit)):
+                edits.append(edit)
         for layer in below:
             h3_lens.hook_index(layer, depth)
-            arms.extend({**who, "layer": layer, "norm": norm} for norm in grid.norms[r["format"]])
-        arms.append({**who, "layer": depth, "norm": "raw"})
+            arms.extend({**who, "layer": layer, "norm": norm, "edit": edit}
+                        for norm in grid.norms[r["format"]] for edit in edits)
+        arms.extend({**who, "layer": depth, "norm": "raw", "edit": edit} for edit in edits)
     return arms
+
+
+def piece_decoder():
+    """Maps a token id of H3's tokenizer to the text it stands for."""
+    from comfy.text_encoders.minimax import MiniMaxH3Tokenizer
+
+    inner = getattr(MiniMaxH3Tokenizer(), TOKENIZER_KEY).tokenizer
+    return lambda token_id: inner.decode([token_id])
 
 
 def build_plan(grid: str = "a", *, booted: bool = False) -> dict:
@@ -353,13 +403,28 @@ def build_plan(grid: str = "a", *, booted: bool = False) -> dict:
     arms = build_arms(rows, depth, spec)
     labels = sorted({t.label for t in spec.thoughts if t.label})
     n_seeds = len(spec.seeds)
+    decode = piece_decoder()
+    tail_pieces = {}
+    for name in spec.tails:
+        floor = next(r for r in rows if r["key"] == NEUTRAL and r["tail"] == name)
+        start, end = floor["tail_span"]
+        tail_pieces[name] = [decode(i) for i in tokenize(floor["prompt"])[start:end]]
+    donor = None
+    if any(h3_lens.parse_edit(edit)[0] == h3_lens.EDIT_ROW0_DONOR for edit in spec.edits):
+        first = tokenize(ROW0_DONOR)[0]
+        if first in {r["first_token_id"] for r in rows}:
+            raise ValueError(f"the row-0 donor {ROW0_DONOR!r} starts with the grid's own first token, so it lends nothing")
+        donor = {"prompt": ROW0_DONOR, "first_token_id": first, "first_piece": decode(first)}
     return {
         "grid": grid,
         "depth": depth,
         "layers": [*spec.layers, depth],
         "seeds": list(spec.seeds),
         "tails": {name: TAILS[name] for name in spec.tails},
+        "tail_pieces": tail_pieces,
         "norms": {fmt: list(norms) for fmt, norms in spec.norms.items()},
+        "edits": list(spec.edits),
+        "donor": donor,
         "rows": rows,
         "arms": arms,
         "labels": labels,
@@ -390,6 +455,11 @@ def cmd_plan(args: argparse.Namespace) -> int:
         if n:
             print(f"{fmt}: norm arms {tuple(plan['norms'][fmt])} below the trained layer, one render at it; "
                   f"{n} lens renders")
+    if len(plan["edits"]) > 1:
+        for name, pieces in plan["tail_pieces"].items():
+            print(f"tail {name} rows: " + ", ".join(f"t{i} {piece!r}" for i, piece in enumerate(pieces)))
+        lent = f"; row 0 lent by {plan['donor']['prompt']!r} ({plan['donor']['first_piece']!r})" if plan["donor"] else ""
+        print(f"row edits {tuple(plan['edits'])}, a trade with the floor not drawn on the floor{lent}")
     print(f"labels at the trained layer, ordinary prompt: {plan['labels']}")
     c = plan["counts"]
     print(f"total: {c['encodes']} encodes, {c['lens_renders'] + c['label_renders']} renders")
@@ -637,6 +707,228 @@ def cmd_census(args: argparse.Namespace) -> int:
     return 1 if report["problems"] else 0
 
 
+# ---------------------------------------------------------------------- per-row norms
+
+#: Layers the norm scan reads below the trained one. reasoned: the lowest layer the census read and the
+#: two where stage b drew a named object.
+SCAN_LAYERS_BELOW = (24, 44, 46)
+
+#: Rows of a prompt's opening the scan compares across prompts that open alike.
+SCAN_OPENING_ROWS = 16
+
+#: Where the scan's prompts come from: the shipped graphs, not the stamped copies under `bench/`.
+SCAN_GRAPH_GLOBS = ("*.json", "daily/*.json", "image/*.json")
+
+#: A shorter string under a graph's `prompt` input is a widget value, not a prompt.
+SCAN_MIN_CHARS = 40
+
+PROSE = "prose"
+
+
+def scan_prompts(limit: int | None = None) -> list[dict]:
+    """Every distinct prompt of the shipped graphs, each with the first graph that carries it."""
+    seen: dict[str, str] = {}
+    for pattern in SCAN_GRAPH_GLOBS:
+        for path in sorted((REPO_DIR / "workflows").glob(pattern)):
+            graph = json.loads(path.read_text())
+            for node in graph.values() if isinstance(graph, dict) else ():
+                text = node.get("inputs", {}).get("prompt") if isinstance(node, dict) else None
+                if isinstance(text, str) and len(text) >= SCAN_MIN_CHARS:
+                    seen.setdefault(text, str(path.relative_to(REPO_DIR)))
+    prompts = [{"graph": graph, "prompt": text} for text, graph in seen.items()]
+    return prompts[:limit] if limit else prompts
+
+
+def _marks() -> list[tuple[str, re.Pattern]]:
+    """The fixed strings of H3's prompt formats, each with the class its rows are reported under."""
+    import h3_prompt_contract as contract
+
+    sections = dict.fromkeys((*contract.BASE_SECTIONS, *contract.REF2VA_SECTIONS))
+    return [
+        *((f"header {name}", re.compile(rf"(?m)^{name}:")) for name in sections),
+        ("shot tag", re.compile(r"\[Shot \d+\]")),
+        ("speech open", re.compile(r"<d>")),
+        ("speech close", re.compile(r"</d>")),
+        ("language tag", re.compile(r"(?<=<d>)\[[A-Za-z ]+\]")),
+        ("speaker tag", re.compile(r"\(S\d+\)")),
+        ("reference tag", re.compile(r"<(?:Picture|Audio|Video|Subject) \d+>")),
+        ("timecode", re.compile(r"\bAt \d\d:\d\d\.\d{3},")),
+    ]
+
+
+def token_classes(prompt: str, pieces: list[str]) -> list[str] | None:
+    """The class of each token: the fixed string it lies in, a line break, a sentence end, or prose.
+
+    `None` when the pieces do not spell the prompt back, which is how a character split across two
+    tokens shows; the classes would then sit on the wrong rows.
+    """
+    if "".join(pieces) != prompt:
+        return None
+    at_char = [PROSE] * len(prompt)
+    for name, pattern in _marks():
+        for found in pattern.finditer(prompt):
+            at_char[found.start():found.end()] = [name] * (found.end() - found.start())
+    classes, at = [], 0
+    for piece in pieces:
+        cls = next((c for c in at_char[at:at + len(piece)] if c != PROSE), PROSE)
+        if cls == PROSE and piece and not piece.strip() and "\n" in piece:
+            cls = "line break"
+        elif cls == PROSE and piece.strip() in (".", "!", "?"):
+            cls = "sentence end"
+        classes.append(cls)
+        at += len(piece)
+    return classes
+
+
+def shared_openings(heads: list[tuple[list[int], object]]) -> list[dict]:
+    """How far rows differ across prompts that open with the same tokens.
+
+    `heads` holds each prompt's ids and its first rows at one layer. Prompts are grouped by first token;
+    within a group, row `r` is compared across the prompts whose ids match the group's first prompt up
+    to and including `r`. On a causal encoder such rows are one computation, so the difference is noise.
+    """
+    groups: dict[int, list[int]] = {}
+    for n, (ids, _rows) in enumerate(heads):
+        groups.setdefault(ids[0], []).append(n)
+    report = []
+    for first, members in groups.items():
+        if len(members) < 2:
+            continue
+        ref_ids, ref_rows = heads[members[0]]
+        by_row = []
+        for r in range(min(SCAN_OPENING_ROWS, len(ref_ids))):
+            alike = [m for m in members[1:] if heads[m][0][: r + 1] == ref_ids[: r + 1]]
+            if not alike:
+                break
+            base = ref_rows[r].float()
+            worst = max(float((heads[m][1][r].float() - base).abs().max()) for m in alike)
+            by_row.append({"row": r, "prompts": len(alike) + 1,
+                           "relative_diff": worst / max(float(base.abs().max()), 1e-12)})
+        report.append({"first_token_id": first, "prompts": len(members), "rows": by_row})
+    return report
+
+
+def scan_rows(clip, prompts: list[dict], layers_below: tuple[int, ...] = SCAN_LAYERS_BELOW) -> dict:
+    """Encode each prompt once and keep every row's norm at each layer, with its token and class.
+
+    Text only: a reference prompt is encoded without the labels and pictures that precede it in use.
+    """
+    import torch
+
+    import h3_lens
+
+    modules = h3_lens.encoder_layers(clip)
+    depth = len(modules)
+    layers = [*(layer for layer in layers_below if layer < depth), depth]
+    decode = piece_decoder()
+    entries, heads = [], []
+    for item in prompts:
+        tokens = clip.tokenize(item["prompt"])
+        ids = h3_lens.token_ids(tokens[TOKENIZER_KEY][0])
+        with h3_lens.capture_layers(modules, layers) as got:
+            cond = clip.encode_from_tokens_scheduled(tokens)
+        if cond[0][0].shape[1] != len(ids):
+            raise ValueError(f"{item['graph']}: {len(ids)} tokens but {cond[0][0].shape[1]} rows")
+        pieces = [decode(i) for i in ids]
+        entries.append({
+            "graph": item["graph"], "n_tokens": len(ids), "pieces": pieces,
+            "classes": token_classes(item["prompt"], pieces),
+            "norms": {str(layer): [round(float(v), 3) for v in torch.linalg.vector_norm(got[layer][0].double(), dim=-1)]
+                      for layer in layers},
+        })
+        heads.append((ids, got[depth][0, :SCAN_OPENING_ROWS].clone()))
+    return {"depth": depth, "layers": layers, "prompts": entries, "shared_openings": shared_openings(heads)}
+
+
+def summarize_scan(scan: dict, layer: int, top: int = 12) -> dict:
+    """At one layer: each token class's norm against its own prompt's body median, and the largest rows
+    after row 0. Pure; reads the scan's numbers only."""
+    by_class: dict[str, list[float]] = {}
+    in_prompts: dict[str, set] = {}
+    largest = []
+    row0 = []
+    unclassed = 0
+    for n, entry in enumerate(scan["prompts"]):
+        norms = entry["norms"][str(layer)]
+        body = statistics.median(norms[1:])
+        row0.append(norms[0] / body)
+        if entry["classes"] is None:
+            unclassed += 1
+        for r in range(1, len(norms)):
+            ratio = norms[r] / body
+            cls = entry["classes"][r] if entry["classes"] else PROSE
+            by_class.setdefault(cls, []).append(ratio)
+            in_prompts.setdefault(cls, set()).add(n)
+            largest.append((ratio, entry["graph"], r, entry["pieces"][r], cls))
+    largest.sort(reverse=True)
+    return {
+        "layer": layer,
+        "row0_over_body_median": {"min": min(row0), "median": statistics.median(row0), "max": max(row0)},
+        "classes": {cls: {"rows": len(v), "prompts": len(in_prompts[cls]), "min": min(v),
+                          "median": statistics.median(v), "max": max(v)}
+                    for cls, v in sorted(by_class.items())},
+        "largest_after_row0": [{"over_body_median": ratio, "graph": graph, "row": r, "piece": piece, "class": cls}
+                               for ratio, graph, r, piece, cls in largest[:top]],
+        "prompts_without_classes": unclassed,
+    }
+
+
+def cmd_norms(args: argparse.Namespace) -> int:
+    run = args.run or default_run()
+    out_path = REPO_DIR / "data" / run / "row_norms.json"
+    if args.dry_run:
+        bootstrap(cpu=True)
+        if str(REPO_DIR) not in sys.path:
+            sys.path.append(str(REPO_DIR))
+        from comfy.text_encoders.minimax import MiniMaxH3Tokenizer
+
+        tok = MiniMaxH3Tokenizer()
+        prompts = scan_prompts(args.limit)
+        print(f"{len(prompts)} prompts, one encode each, no picture")
+        for item in prompts:
+            n = len(tok.tokenize_with_weights(item["prompt"])[TOKENIZER_KEY][0])
+            print(f"  {n:>5} tokens  {item['graph']}")
+        return 0
+
+    take_the_card("encoder lens norms")
+    from make_attention_defaults_json import substrate
+
+    prompts = scan_prompts(args.limit)
+    started = time.monotonic()
+    scan = scan_rows(load_encoder(), prompts)
+    _unload_all()
+    scan.update({
+        "summary": {str(layer): summarize_scan(scan, layer) for layer in scan["layers"]},
+        "encoder": shipped_inputs("MiniMaxH3EncoderLoader"),
+        "text_only": "a reference prompt is encoded without the labels and pictures that precede it in use",
+        "wall_s": round(time.monotonic() - started, 1), "code": code_stamp(), "substrate": substrate(),
+    })
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(scan, indent=1))
+
+    top = scan["summary"][str(scan["depth"])]
+    r0 = top["row0_over_body_median"]
+    print(f"{len(prompts)} prompts at layer {scan['depth']}; wrote {out_path.relative_to(REPO_DIR)}")
+    print(f"row 0 over its prompt's body median: {r0['min']:.1f} to {r0['max']:.1f}, median {r0['median']:.1f}")
+    print()
+    print(f"{'class':<42}{'rows':>6}{'prompts':>9}{'min':>8}{'median':>8}{'max':>8}   norm over the prompt's body median")
+    for cls, v in top["classes"].items():
+        print(f"{cls:<42}{v['rows']:>6}{v['prompts']:>9}{v['min']:>8.2f}{v['median']:>8.2f}{v['max']:>8.2f}")
+    print()
+    print("largest rows after row 0")
+    for item in top["largest_after_row0"]:
+        print(f"  {item['over_body_median']:>7.2f}  row {item['row']:>4} {item['piece']!r:<18} {item['class']:<28} {item['graph']}")
+    print()
+    for group in scan["shared_openings"]:
+        if group["rows"]:
+            worst = max(row["relative_diff"] for row in group["rows"])
+            print(f"{group['prompts']} prompts open with token {group['first_token_id']}: {len(group['rows'])} shared rows "
+                  f"differ by at most {worst:.2g} of their size")
+    if top["prompts_without_classes"]:
+        print(f"{top['prompts_without_classes']} prompts have a character split across tokens; their rows count as prose")
+    return 0
+
+
 # ---------------------------------------------------------------------- renders
 
 STAGES = tuple(GRID_OF)
@@ -701,15 +993,15 @@ def _seed_tag(plan: dict, seed: int) -> list[str]:
 
 
 def _lens_job(plan: dict, key: str, fmt: str, layer: int, norm: str, megapixels: float,
-              tail: str | None = None, seed: int | None = None) -> dict:
-    """One picture read through the lens. Its name carries the tail and the seed only when the grid has
-    more than one of them, so stage a's pictures keep the names its record holds."""
+              tail: str | None = None, seed: int | None = None, edit: str = "full") -> dict:
+    """One picture read through the lens. Its name carries the tail, the row edit and the seed only when
+    the grid has more than one of them, so stage a's pictures keep the names its record holds."""
     tail = next(iter(plan["tails"])) if tail is None else tail
     seed = plan["seeds"][0] if seed is None else seed
     parts = [key, fmt, *([tail] if len(plan["tails"]) > 1 else []), f"L{layer:02d}", norm,
-             *_seed_tag(plan, seed), f"{megapixels:g}mp"]
+             *([edit] if len(plan["edits"]) > 1 else []), *_seed_tag(plan, seed), f"{megapixels:g}mp"]
     return {"name": "_".join(parts), "kind": "lens", "key": key, "format": fmt, "tail": tail, "layer": layer,
-            "norm": norm, "seed": seed, "megapixels": megapixels}
+            "norm": norm, "edit": edit, "seed": seed, "megapixels": megapixels}
 
 
 def _label_job(plan: dict, label: str, megapixels: float, seed: int | None = None) -> dict:
@@ -748,22 +1040,64 @@ def build_jobs(plan: dict, stage: str, megapixels: float | None = None) -> list[
         jobs = []
         for seed in plan["seeds"]:
             jobs += [_label_job(plan, label, mp, seed) for label in plan["labels"]]
-            jobs += [_lens_job(plan, a["key"], a["format"], a["layer"], a["norm"], mp, a["tail"], seed) for a in arms]
+            jobs += [_lens_job(plan, a["key"], a["format"], a["layer"], a["norm"], mp, a["tail"], seed, a["edit"])
+                     for a in arms]
     names = [job["name"] for job in jobs]
     if len(set(names)) != len(names):
         raise ValueError(f"two pictures of stage {stage!r} share a name")
     return jobs
 
 
-def job_conditioning(job: dict, rows: list[dict], trained: dict, states: dict, labels: dict) -> list:
-    """The conditioning one picture is drawn from: a label's own, or a row read through the lens."""
+def job_conditioning(job: dict, rows: list[dict], trained: dict, states: dict, labels: dict,
+                     donor: dict | None = None) -> list:
+    """The conditioning one picture is drawn from: a label's own, or a row read through the lens and
+    then edited as the job says. `donor` is the row-0 donor's captured states, `{layer: rows}`."""
     import h3_lens
 
     if job["kind"] == "label":
         return labels[job["label"]]
+    edit = job.get("edit", "full")
+    kind, _index = h3_lens.parse_edit(edit)
+
+    def lens(who: tuple, row0_from=None) -> list:
+        span = next(tuple(r["tail_span"]) for r in rows if row_id(r) == who)
+        layer_rows = states[who][job["layer"]]
+        if row0_from is not None:
+            layer_rows = h3_lens.with_row0(layer_rows, row0_from)
+        return h3_lens.lens_conditioning(trained[who], layer_rows, span, job["norm"])
+
     who = row_id(job)
-    span = next(tuple(r["tail_span"]) for r in rows if row_id(r) == who)
-    return h3_lens.lens_conditioning(trained[who], states[who][job["layer"]], span, job["norm"])
+    if kind == h3_lens.EDIT_ROW0_DONOR:
+        if not donor or job["layer"] not in donor:
+            raise ValueError(f"{job.get('name', who)}: the row-0 donor was not encoded at layer {job['layer']}")
+        return lens(who, donor[job["layer"]])
+    floor = lens((NEUTRAL, job["format"], job["tail"])) if h3_lens.needs_floor(edit) else None
+    return h3_lens.edit_rows(lens(who), edit, floor)
+
+
+def encode_donor(clip, encode, plan: dict, states: dict) -> tuple[dict | None, dict | None]:
+    """The row-0 donor's captured states, and how its row 0 stands against the grid's own at each layer.
+
+    Returns `(None, None)` for a plan with no donor. The comparison is a result in itself: a cosine of
+    one and a size ratio of one would mean row 0 is the same whatever token opens the prompt.
+    """
+    import torch
+
+    import h3_lens
+
+    if not plan.get("donor"):
+        return None, None
+    with h3_lens.capture_layers(h3_lens.encoder_layers(clip), plan["layers"]) as got:
+        encode(plan["donor"]["prompt"])
+    own = next(iter(states.values()))
+    report = {}
+    for layer in plan["layers"]:
+        mine, theirs = own[layer][0, 0].double(), got[layer][0, 0].double()
+        report[str(layer)] = {
+            "cos_to_grid_row0": float(torch.nn.functional.cosine_similarity(mine, theirs, dim=0)),
+            "norm_over_grid_row0": float(theirs.norm() / mine.norm()),
+        }
+    return dict(got), report
 
 
 def seconds_per_picture(record: dict, megapixels: float) -> float | None:
@@ -872,14 +1206,19 @@ def cmd_render(args: argparse.Namespace) -> int:
     if census["problems"]:
         raise ValueError("the census found a problem, so nothing was drawn: " + "; ".join(census["problems"]))
     labels = {label: encode(label) for label in sorted({job["label"] for job in todo if job["kind"] == "label"})}
+    donor, donor_report = encode_donor(clip, encode, plan, states)
     latents = {mp: image_conditioning(clip, vae, plan["labels"][0], width, height)[1]
                for mp, (width, height) in sizes.items()}
     for job in todo:
         # every picture's conditioning is built once here, so a row the lens cannot slice stops the run
         # before the encoder is dropped and the DiT loaded, not at its turn in the loop
-        job_conditioning(job, rows, trained, states, labels)
+        job_conditioning(job, rows, trained, states, labels, donor)
     print(f"encoded {len(rows)} rows and {len(labels)} labels; census clean; {len(todo)} conditionings build",
           flush=True)
+    if donor_report:
+        top = donor_report[str(plan["depth"])]
+        print(f"row 0 lent by {plan['donor']['prompt']!r}: cosine {top['cos_to_grid_row0']:.4f} to the grid's own "
+              f"at the trained layer, {top['norm_over_grid_row0']:.3f} of its size", flush=True)
     del clip
     _unload_all()
 
@@ -900,6 +1239,10 @@ def cmd_render(args: argparse.Namespace) -> int:
             "ManualSigmas")},
         "rows": rows, "code": code_stamp(), "substrate": substrate(),
     })
+    if len(plan["edits"]) > 1:
+        record["edits"], record["tail_pieces"] = plan["edits"], plan["tail_pieces"]
+    if plan["donor"]:
+        record["donor"] = {**plan["donor"], "row0_by_layer": donor_report}
     record.setdefault("renders", {})
 
     # 3. one picture per job
@@ -910,7 +1253,7 @@ def cmd_render(args: argparse.Namespace) -> int:
             stopped = f":8188 took a prompt (running, pending = {queue}); stopped to leave it the card"
             break
         started = time.monotonic()
-        cond = job_conditioning(job, rows, trained, states, labels)
+        cond = job_conditioning(job, rows, trained, states, labels, donor)
         with torch.no_grad():
             noise = run_node("RandomNoise", noise_seed=job["seed"])[0]
             guider = run_node("BasicGuider", model=model, conditioning=cond)[0]
@@ -1001,6 +1344,10 @@ def sheet_layouts(plan: dict, stage: str, megapixels: float | None = None) -> li
     def said(fmt: str, tail: str, norm: str) -> str:
         return f"{fmt}/{norm}" + (f"/{tail}" if several_tails else "")
 
+    if len(plan["edits"]) > 1:
+        return [_edit_sheet(plan, mp, fmt, tail, norm, seed, keys_of[(fmt, tail)], tail_said(tail))
+                for fmt, tail, norm in arms for seed in seeds]
+
     sheets = []
     for fmt, tail, norm in arms:
         keys = keys_of[(fmt, tail)]
@@ -1023,6 +1370,44 @@ def sheet_layouts(plan: dict, stage: str, megapixels: float | None = None) -> li
                      f"above the same arm with {FLOOR}",
         })
     return sheets
+
+
+def edit_head(plan: dict, edit: str, tail: str) -> str:
+    """A row edit's column head: its name, then the text of the token whose row it touches."""
+    import h3_lens
+
+    kind, index = h3_lens.parse_edit(edit)
+    if kind == h3_lens.EDIT_ROW0_DONOR:
+        return f"{edit} {plan['donor']['first_piece']!r}"
+    return edit if index is None else f"{edit} {plan['tail_pieces'][tail][index]!r}"
+
+
+def _edit_sheet(plan: dict, mp: float, fmt: str, tail: str, norm: str, seed: int, keys: list[str],
+                tail_said: str) -> dict:
+    """One arm at one seed of a grid with row edits: a row per thought and layer, a column per edit.
+    The floor has no picture under a trade, and a thought's label closes its first row."""
+    import h3_lens
+
+    depth, edits = plan["depth"], plan["edits"]
+    label_of = {r["key"]: r["label"] for r in plan["rows"]}
+    heads, cells = [], []
+    for key in keys:
+        for n, layer in enumerate(reversed(plan["layers"])):
+            heads.append(f"{FLOOR if key == NEUTRAL else key}  L{layer}")
+            row: list = [
+                None if key == NEUTRAL and h3_lens.needs_floor(edit) else
+                _lens_job(plan, key, fmt, layer, norm if layer < depth else "raw", mp, tail, seed, edit)["name"]
+                for edit in edits]
+            row.append(_label_job(plan, label_of[key], mp, seed)["name"] if n == 0 and label_of[key] else None)
+            cells.append(row)
+    several_tails, several_seeds = len(plan["tails"]) > 1, len(plan["seeds"]) > 1
+    return {
+        "name": f"edits_{fmt}_{norm}" + (f"_{tail}" if several_tails else "") + (f"_s{seed}" if several_seeds else ""),
+        "cols": [*(edit_head(plan, edit, tail) for edit in edits), LABEL_COLUMN], "rows": heads, "cells": cells,
+        "title": f"{fmt} prompts, norm arm {norm}, {tail_said}, seed {seed}: a row per thought and layer, a column per "
+                 f"row edit. give: the rows of {FLOOR}, with that one tail row from the thought. take: the thought's "
+                 f"rows, with that one tail row from {FLOOR}.",
+    }
 
 
 def draw_sheet(layout: dict, tile_dir: Path, out_path: Path, cell: int = SHEET_CELL) -> dict:
@@ -1108,6 +1493,11 @@ def main(argv: list[str] | None = None) -> int:
     sheet.add_argument("--megapixels", type=float, help="grid stages only: the tile size that was drawn, if not the default")
     sheet.add_argument("--cell", type=int, default=SHEET_CELL, help="side of a tile on the sheet, in pixels")
     sheet.set_defaults(fn=cmd_sheet)
+    norms = sub.add_parser("norms", help="encode the shipped graphs' prompts and keep every row's norm; needs the card, renders nothing")
+    norms.add_argument("--run", help="dated folder name under data/; default h3_lens_<today>")
+    norms.add_argument("--limit", type=int, help="read only the first N prompts")
+    norms.add_argument("--dry-run", action="store_true", help="list the prompts and their token counts; CPU only")
+    norms.set_defaults(fn=cmd_norms)
     args = parser.parse_args(argv)
     try:
         return int(args.fn(args))
