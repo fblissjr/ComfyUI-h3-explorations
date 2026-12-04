@@ -1,15 +1,15 @@
-# Encoder lens: Stages A to E and the norm scan are drawn; structured video prompts with references are next
+# Encoder lens: the image-model work is drawn, the picture lens drew nothing, and the mid-prompt copies of row 0 are next
 
-Written 2026-12-03 by the session that owns the pack side of the interpret lab (Phases 0 to 2 of the gitignored `internal/2026-12-03_interpret_lab_plan.md`). Rewritten 2026-12-04 after Stages C, D and E and the norm scan ran on the card in one session.
+Written 2026-12-03 by the session that owns the pack side of the interpret lab (Phases 0 to 2 of the gitignored `internal/2026-12-03_interpret_lab_plan.md`). Rewritten 2026-12-04 after Stages C, D and E, the norm scans and the picture lens ran on the card.
 
 The joint handoff [`2026-12-03_interpret_lab_and_encoder_lens.md`](2026-12-03_interpret_lab_and_encoder_lens.md), written by the session that owns `app/`, covers the app side.
 
 ## Where it stands
 
-- **Drawn and read:** the pre-flight and Stages A to E of [`bench/encoder_lens.py`](../../bench/encoder_lens.py) (`::GRIDS`), and its `norms` scan. Run data is under `data/h3_lens_2026-12-03/`; pictures and sheets under `$H3_OUTPUT_DIR/Image/h3_lens_2026-12-03/`.
-- **What they show** is in two untracked records: `data/results/records/2026-12-03_h3_lens_depth_sweep.md` (Stages A and B) and `data/results/records/2026-12-04_h3_lens_stage_c_d_e_and_row_norms.md` (Stages C, D, E, the scan and a probe of its outsized rows). Both are the agent's read of the sheets; the owner's eye has not judged them.
-- **Everything drawn so far is the image model on short prose prompts.** No stage used H3's structured prompt format, a video model, a first frame or a reference. The norm scan read the shipped graphs' structured prompts as text, with no label or picture in front of them.
-- **Nothing is running.**
+- **Drawn and read:** the pre-flight and Stages A to E of [`bench/encoder_lens.py`](../../bench/encoder_lens.py) (`::GRIDS`), its `norms` scan, and the picture lens [`bench/picture_lens.py`](../../bench/picture_lens.py). Run data is under `data/h3_lens_2026-12-03/`; pictures and sheets under `$H3_OUTPUT_DIR/Image/h3_lens_2026-12-03/`.
+- **What they show** is in two untracked records: `data/results/records/2026-12-03_h3_lens_depth_sweep.md` (Stages A and B) and `data/results/records/2026-12-04_h3_lens_stage_c_d_e_and_row_norms.md` (everything since). Both are the agent's read of the sheets; the owner's eye has not judged them.
+- **Every picture drawn so far is the image model on short prose prompts.** No stage drew from H3's structured prompt format or on a video model. Three encoder-only measurements did read the structured format: the norm scan of the shipped graphs' prompts as text, the same scan with first frames and references wired (`data/h3_lens_2026-12-03/run_wired_norms.py`), and a scan of the prompt bank's text-to-video prompts (`data/h3_lens_2026-12-03/run_pointer_rows.py`).
+- **Nothing is running.** `comfyui.service` was found stopped on 2026-12-04 (`comfy status`); this session did not stop it and did not start it.
 
 ## What the 2026-12-04 record settles for the node (Phase 2)
 
@@ -21,13 +21,23 @@ Each line names the record's item.
 - **Layer:** the trained layer by default. No layer below it is better in general (C6, C7, E2).
 - **Row 0:** kept. The object survives without it and the picture changes (D5); which opening token made it hardly matters (D6).
 
-## Next step: the structured format, on the video models, with references
+## What the encoder-only measurements settle (record items in brackets)
+
+- **Row 0 with a picture wired** is the first piece of the first label, and it is the same row 0 as a text-only prompt's (W1). A prompt's own first token is then an ordinary row (W2).
+- **Copies of row 0** are rows as large as row 0 that point the same way, switched on between layer 40 and layer 44. With a picture wired they sit among the vision rows of every input scanned, and no prompt row is one (W4 to W7). In a text-only prompt they sit on a piece of a repeated tag, in six shipped prompts (N5 to N8) and in four of the prompt bank's text-to-video prompts as queued (K2).
+- **The picture lens drew no object** from the rows after a picture, on three pictures, three tails, two layers and two seeds (P1), though those rows had read the picture (P2).
+- **The pointing row after a picture** is moved less than after a sentence and not the same way, under the image model's label and the video models' (R1 to R5). The encoder is shared, so a video model's picture lens would be handed rows like these.
+
+## Next step: what the DiT does with a copy of row 0 in a text-to-video prompt
 
 The owner's direction on 2026-12-04: test H3's real prompt structure ([`vendor_guides/base_en.md`](../../vendor_guides/base_en.md), [`vendor_guides/ref_en.md`](../../vendor_guides/ref_en.md), the prompt bank), on video and multimodal work, with a first frame (`fl2va`) and with reference pictures, video and audio (`ref2va`).
 
-1. **The norm scan with the inputs wired, as queued.** Encoder only, no render. The 2026-12-04 scan found row 0 outsized whatever its token, the fixed headers ordinary, and in six shipped prompts one more row that is a copy of row 0, on a piece of a repeated tag (record items N1 to N8). With a first frame or a reference wired the label and the vision rows come first, so row 0 and every later row differ from what the scan read. Build the conditioning through the shipped nodes with each graph's own inputs, then repeat the scan and the probe.
-2. **Stage D's row trades on a structured prompt, on a video model.** Which rows of a real prompt carry what: the rows of a `<Picture N>` or `<Subject N>` mention, the rows of `overall_soundscape:`, the vision rows against the text rows after them. Every render prompt is hand-written against the vendor guides and graded (`bench/grade_prompt_text.py`), and every input is looked at or listened to first.
-3. **The picture lens.** `bench/picture_lens.py` is untracked and unfinished: it calls `h3_lens.slice_after_picture` and `encoder_lens.draw_jobs`, which do not exist yet. It keeps row 0 and the tail rows after a picture and drops the picture's own rows. The earlier try (`data/head_atlas_2026-11-27/run_sauers_joy_encoder_probe.py`, `j1a`/`j1b`) used a tail ending "Just reply OK." and a cosine that included row 0, so it does not show the tail rows were alike.
+1. **The copy of row 0, as queued.** K2 names four bank prompts that reach a video model with one. Render one of them twice at a matched seed: as written, and with that one row replaced by an ordinary-sized row. The edit is on the conditioning, so the prompt text is the same on both sides. The owner's eye and ear judge the pair. Nothing in the pack edits a video conditioning's row and renders it in one process yet; that is the work.
+2. **Whether a clause span can land on one.** No shipped graph that holds a copy wires `MiniMaxH3ClauseVolume` or a self-mask node. Whether a user-chosen clause can is open, and so is what the refiner does to the row.
+3. **The first video-model lens run again**, before any lens default goes on a video graph (see "Also open"). The tail, the `' it'` row, `body_keep_first` and the trained layer were all picked on the image model.
+4. **The soundscape rows with the visual section dropped**, on a video model. The kept rows must be the same text in the test prompt and its neutral twin, as the tail was in Stages A to E, or the model draws from the soundscape's own words.
+
+Not next: single-row trades inside a full structured prompt. The source rows stay in, so a trade mostly shows a row carrying its own content (`docs/self_attention.md`, the ClauseVolume runs). And a video-model picture lens: R5 says the rows are like the image model's, which drew nothing.
 
 ## Also open
 
@@ -37,9 +47,10 @@ The owner's direction on 2026-12-04: test H3's real prompt structure ([`vendor_g
 - **Stage C left one confound:** the padded rows mention the object a second time, so length and a second mention are not separated (record item C4).
 - **The shared job lock on the vector-build commands.** [`bench/control_vector/build_cmd.py`](../../bench/control_vector/build_cmd.py) does not take `bench/_lib/gpu_gate.py::hold_job_lock`; `bench/control_vector/talisman.py` and `bench/encoder_lens.py` do.
 - **The lens node and its workflow** need `comfy restart`, on the owner's go. The Encoder Lens tab in `app/` waits on the node's schema in `GET /object_info`.
+- **The picture lens read one pointer.** Its tails point with "it". H3's reference prompts point with `<Picture 1>` and then describe the subject in words; a description draws by itself (Stage C), so that format would not test the picture.
 
 ## Not decided
 
 - The plan's proposed decisions (its section 2) and its questions for the owner (section 8) are unratified.
 - Whether the tail that draws counts as a hidden thought in vlens's sense. The 2026-12-03 record's "What Stage B does not show" says why it may not.
-- What the DiT does with a second copy of row 0 in the middle of a prompt. Nothing has been drawn from a prompt that holds one.
+- What the DiT does with a copy of row 0 after row 0, in a prompt or among a picture's rows. Nothing has been drawn from a conditioning that holds one with that row changed.

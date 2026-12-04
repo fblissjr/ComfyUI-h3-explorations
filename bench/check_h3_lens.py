@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the encoder lens (`h3_lens.py`) and the CPU half of its sweep tool (`bench/encoder_lens.py`).
+"""Check the encoder lens (`h3_lens.py`) and the CPU half of its two tools (`bench/encoder_lens.py`, `bench/picture_lens.py`).
 
 Claims, i.e. what breaks if a case is deleted:
 
@@ -82,6 +82,7 @@ import torch  # noqa: E402
 
 import encoder_lens  # noqa: E402
 import h3_lens  # noqa: E402
+import picture_lens  # noqa: E402
 
 DEPTH = 6  # a toy encoder; the real depth is read from the config in the grid case
 
@@ -763,6 +764,149 @@ def norm_scan_on_a_toy_encoder() -> str:
     return f"{len(prompts)} prompts, {len(summary['classes'])} token classes"
 
 
+def _picture_cond(n_label: int = 2, n_picture: int = 4, n_tail: int = 3, seed: int = 0) -> list:
+    n = n_label + n_picture + 1 + n_tail  # label, picture rows, the marker that closes them, tail
+    tags = torch.ones(n, dtype=torch.long)
+    tags[n_label:n_label + n_picture] = 0
+    return [[_rows(n, seed), {"pooled_output": None, h3_lens.TOKEN_TAGS_KEY: tags}]]
+
+
+def slice_after_a_picture() -> None:
+    cond = _picture_cond()
+    t = cond[0][0]
+    out = h3_lens.slice_after_picture(cond, 3)
+    assert torch.equal(out[0][0], t[:, [0, 7, 8, 9]]), "row 0 and the last three rows, in order"
+    assert out[0][1][h3_lens.TOKEN_TAGS_KEY].tolist() == [1, 1, 1, 1] and out[0][1]["pooled_output"] is None
+    out[0][0].zero_()
+    assert float(t.abs().sum()) > 0 and cond[0][1][h3_lens.TOKEN_TAGS_KEY].numel() == 10, "never in place"
+    assert torch.equal(h3_lens.slice_after_picture(cond, 4)[0][0], t[:, [0, 6, 7, 8, 9]]), "the marker's row is text"
+    refused(lambda: h3_lens.slice_after_picture(cond, 5), "not all text")       # reaches a picture row
+    text_only = [[t, {h3_lens.TOKEN_TAGS_KEY: torch.ones(10, dtype=torch.long)}]]
+    refused(lambda: h3_lens.slice_after_picture(text_only, 3), "no picture row")
+    refused(lambda: h3_lens.slice_after_picture([[t, {}]], 3), "no token tags")
+    first = _picture_cond(n_label=0)
+    refused(lambda: h3_lens.slice_after_picture(first, 3), "not all text")      # row 0 is a picture row
+    with_copy = [[t, {**cond[0][1], "minimax_refs": [{"kind": "image"}]}]]
+    refused(lambda: h3_lens.slice_after_picture(with_copy, 3), "minimax_refs")
+    long_key = [[t, {**cond[0][1], "mask": torch.ones(10)}]]
+    refused(lambda: h3_lens.slice_after_picture(long_key, 3), "as long as the sequence")
+    refused(lambda: h3_lens.slice_after_picture(cond, 0), "positive integer")
+
+
+def picture_lens_on_a_toy_encoder() -> str:
+    import numpy as np
+
+    # the scramble keeps each channel's values and loses the picture
+    rng = np.random.default_rng(7)
+    img = rng.integers(0, 60, size=(32, 32, 3), dtype=np.uint8)
+    img[8:20, 10:22] = (230, 40, 90)
+    scrambled = picture_lens.phase_scramble(img)
+    assert scrambled.shape == img.shape and scrambled.dtype == img.dtype
+    for c in range(3):
+        assert np.array_equal(np.sort(scrambled[:, :, c].ravel()), np.sort(img[:, :, c].ravel())), "values kept"
+    assert int((scrambled[8:20, 10:22] == (230, 40, 90)).all(axis=-1).sum()) < 72, "the block is broken up"
+    assert np.array_equal(scrambled, picture_lens.phase_scramble(img))
+    assert not np.array_equal(scrambled, picture_lens.phase_scramble(img, seed=picture_lens.SCRAMBLE_SEED + 1))
+
+    # rows and jobs
+    rows = picture_lens.build_rows(lambda text: text.split())
+    tails, pictures = picture_lens.TAILS, picture_lens.PICTURES
+    assert len(rows) == len(tails) * (2 * len(pictures) + 1)
+    for tail in tails:
+        mine = [r for r in rows if r["tail"] == tail]
+        assert [r["kind"] for r in mine] == ["picture", "scrambled"] * len(pictures) + ["grey"]
+        assert all(r["text"] == tails[tail] and not r["text"].startswith(" ") for r in mine)
+        assert all(b["key"] == a["key"] + picture_lens.SCRAMBLED and b["of"] == a["key"] for a, b in zip(mine[0:-1:2], mine[1:-1:2]))
+    refused(lambda: picture_lens.build_rows(lambda text: [text]), "at least two rows")
+    refused(lambda: picture_lens.build_jobs(rows, min(picture_lens.LAYERS_BELOW), 4.0), "at or above")
+
+    # a toy encoder over a toy tokenization: label, picture rows read from the picture, marker, tail
+    below = DEPTH - 2
+    saved = picture_lens.LAYERS_BELOW
+    picture_lens.LAYERS_BELOW = (below,)
+    try:
+        jobs = picture_lens.build_jobs(rows, DEPTH, 4.0)
+        assert len(jobs) == len(picture_lens.SEEDS) * 2 * len(rows) and len({j["name"] for j in jobs}) == len(jobs)
+        assert [j["layer"] for j in jobs[:2 * len(rows)]] == [DEPTH] * len(rows) + [below] * len(rows), "trained first"
+        assert {j["seed"] for j in jobs[:2 * len(rows)]} == {picture_lens.SEEDS[0]}, "seed by seed"
+        assert all(j["norm"] == picture_lens.NORM and picture_lens.NORM in j["name"] for j in jobs)
+        modules = torch.nn.ModuleList(_ToyLayer() for _ in range(DEPTH))
+        images = {r["key"]: torch.full((1, 4, 4, 3), float(i % 7) / 7.0) for i, r in enumerate(rows)}
+
+        def make_encode(row0_reads_picture: bool = False):
+            def encode(text: str, image: torch.Tensor) -> list:
+                words = text.split()
+                gen = lambda i: torch.randn(8, generator=torch.Generator().manual_seed(i))  # noqa: E731
+                label = [gen(1) * 40.0, gen(2)]
+                if row0_reads_picture:
+                    label[0] = label[0] + image.mean()
+                patches = [gen(10 + k) + image.mean() * (k + 1) for k in range(4)]
+                tail = [gen(100 + sum(map(ord, w))) for w in words]
+                x = torch.stack([*label, *patches, gen(3), *tail]).unsqueeze(0)
+                for layer in modules:
+                    x = layer(x)
+                tags = torch.ones(x.shape[1], dtype=torch.long)
+                tags[2:6] = 0
+                return [[x, {"pooled_output": None, h3_lens.TOKEN_TAGS_KEY: tags}]]
+            return encode
+
+        wanted = [below, DEPTH]
+        trained, kept = picture_lens.encode_rows(rows, images, modules, wanted, make_encode())
+        r0 = rows[0]
+        assert r0["n_tokens"] == 7 + r0["n_tail"] and r0["n_picture_rows"] == 4
+        who = picture_lens.row_id(r0)
+        with h3_lens.capture_layers(modules, wanted) as got:
+            whole = make_encode()(r0["text"], images[r0["key"]])[0][0]
+        index = [0, *range(whole.shape[1] - r0["n_tail"], whole.shape[1])]
+        assert torch.equal(kept[who][below], got[below][:, index]) and torch.equal(trained[who][0][0], whole[:, index])
+        report = picture_lens.measure(rows, trained, kept)
+        assert report["problems"] == [] and report["depth"] == DEPTH, report["problems"]
+        assert len(report["tail_difference"]) == 2 * len(pictures) * len(tails)
+        assert all(v > 0 for item in report["tail_difference"] for v in item["by_layer"].values()), "a tail has read its picture"
+        same = {key: images[rows[0]["key"]] for key in images}
+        report_same = picture_lens.measure(rows, *picture_lens.encode_rows(rows, same, modules, wanted, make_encode()))
+        assert all(v == 0 for item in report_same["tail_difference"] for v in item["by_layer"].values()), "one picture, no difference"
+        leaky = picture_lens.measure(rows, *picture_lens.encode_rows(rows, images, modules, wanted, make_encode(True)))
+        assert any("row 0 differs" in problem for problem in leaky["problems"])
+        moved = {k: {layer: v + (1.0 if layer == DEPTH else 0.0) for layer, v in d.items()} for k, d in kept.items()}
+        assert any("not the encoder's output" in problem for problem in picture_lens.measure(rows, trained, moved)["problems"])
+
+        # the conditioning a job is handed: its own picture and tail, the layer it names, the norm arm
+        for job in (jobs[1], jobs[len(rows) + 1]):
+            cond = picture_lens.job_conditioning(job, trained, kept)
+            who = picture_lens.row_id(job)
+            n_tail = next(r["n_tail"] for r in rows if picture_lens.row_id(r) == who)
+            expect = h3_lens.match_rows(kept[who][job["layer"]], trained[who][0][0], picture_lens.NORM)
+            assert cond[0][0].shape[1] == 1 + n_tail and torch.equal(cond[0][0], expect)
+            assert torch.equal(cond[0][0][:, 0], kept[who][job["layer"]][:, 0]), "row 0 is the layer's own"
+            assert cond[0][1][h3_lens.TOKEN_TAGS_KEY].tolist() == [1] * (1 + n_tail)
+            if job["layer"] == DEPTH:
+                assert torch.equal(cond[0][0], trained[who][0][0])
+            else:
+                assert not torch.equal(cond[0][0], trained[who][0][0])
+                body = torch.linalg.vector_norm(cond[0][0][0, 1:].double(), dim=-1).median()
+                target = torch.linalg.vector_norm(trained[who][0][0][0, 1:].double(), dim=-1).median()
+                assert abs(float(body / target) - 1.0) < 1e-5, "the tail rows are brought to the trained layer's size"
+
+        # sheets: every picture once, under the heads that name it, beside the picture the encoder was given
+        layouts = picture_lens.sheet_layouts(rows, DEPTH, 4.0)
+        assert [lay["name"] for lay in layouts] == [f"pictures_{tail}" for tail in tails]
+        shown = [name for lay in layouts for line in lay["cells"] for name in line[1:]]
+        assert sorted(shown) == sorted(j["name"] for j in jobs), "every picture is on exactly one sheet"
+        by_name = {j["name"]: j for j in jobs}
+        for lay in layouts:
+            tail = lay["name"].removeprefix("pictures_")
+            assert lay["cols"][0] == picture_lens.GIVEN and len(lay["cols"]) == 1 + 2 * len(picture_lens.SEEDS)
+            for key, line in zip(lay["rows"], lay["cells"]):
+                assert line[0] == picture_lens.given_name(key)
+                for head, name in zip(lay["cols"][1:], line[1:]):
+                    job = by_name[name]
+                    assert (job["key"], job["tail"]) == (key, tail) and head == f"L{job['layer']} seed {job['seed']}"
+    finally:
+        picture_lens.LAYERS_BELOW = saved
+    return f"{len(rows)} rows, {len(jobs)} jobs, {len(layouts)} sheets"
+
+
 if __name__ == "__main__":
     case("layer names convert and refuse out of range", layer_names)
     case("tail span: clean suffix found, merged boundary refused", tail_span_synthetic)
@@ -780,4 +924,6 @@ if __name__ == "__main__":
     case("time estimate leaves out the first picture and other sizes, latest record first", time_estimate)
     case("sheets: every picture shown once drawn, each tile under the heads that name it", sheets_place_every_tile)
     case("norm scan on a toy encoder: every row measured, tokens classed, shared openings equal", norm_scan_on_a_toy_encoder)
+    case("slice after a picture: row 0 and the tail kept, picture rows and copies refused", slice_after_a_picture)
+    case("picture lens on a toy encoder: scramble, rows, jobs, measurement, conditioning, sheets", picture_lens_on_a_toy_encoder)
     sys.exit(finish())

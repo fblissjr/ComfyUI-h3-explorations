@@ -1156,6 +1156,51 @@ def _save_tile(image, path: Path) -> None:
     os.replace(part, path)
 
 
+def draw_jobs(todo: list[dict], conditioning_of, *, vae, latents: dict, sizes: dict, media_dir: Path, record: dict,
+              record_path: Path) -> str:
+    """Draw one picture per job with the shipped graph's model, sampler and sigmas.
+
+    `conditioning_of(job)` gives the conditioning a job is drawn from. Each picture is saved and written
+    into `record["renders"]` before the next starts, and the loop stops when `:8188` takes a prompt.
+    Returns why it stopped early, or "" when every job was drawn.
+    """
+    import torch
+
+    unet = run_node("UNETLoader", **shipped_literals("UNETLoader"))[0]
+    model = run_node("ModelAttentionBackend", model=unet, **shipped_literals("ModelAttentionBackend"))[0]
+    sampler = run_node("KSamplerSelect", **shipped_literals("KSamplerSelect"))[0]
+    sigmas = run_node("ManualSigmas", **shipped_literals("ManualSigmas"))[0]
+    stopped = ""
+    for n, job in enumerate(todo):
+        queue = gpu_gate.server_queue()
+        if queue and sum(queue):
+            stopped = f":8188 took a prompt (running, pending = {queue}); stopped to leave it the card"
+            break
+        started = time.monotonic()
+        cond = conditioning_of(job)
+        with torch.no_grad():
+            noise = run_node("RandomNoise", noise_seed=job["seed"])[0]
+            guider = run_node("BasicGuider", model=model, conditioning=cond)[0]
+            sampled = run_node("SamplerCustomAdvanced", noise=noise, guider=guider, sampler=sampler,
+                               sigmas=sigmas, latent_image=latents[job["megapixels"]])[0]
+            sample_s = time.monotonic() - started
+            image = run_node("VAEDecode", samples=sampled, vae=vae)[0]
+        width, height = sizes[job["megapixels"]]
+        if tuple(image.shape[1:3]) != (height, width):
+            raise ValueError(f"{job['name']}: decoded {tuple(image.shape)} for a {width}x{height} canvas")
+        _save_tile(image, media_dir / f"{job['name']}.jpg")
+        wall_s = time.monotonic() - started
+        record["renders"][job["name"]] = {
+            **job, "file": f"{job['name']}.jpg", "width": width, "height": height,
+            "rows_drawn": int(cond[0][0].shape[1]), "sample_s": round(sample_s, 2), "wall_s": round(wall_s, 2),
+            "first_of_run": n == 0, "at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
+        }
+        _write_record(record_path, record)
+        print(f"[{n + 1}/{len(todo)}] {job['name']}: {wall_s:.1f} s ({sample_s:.1f} s sampling)", flush=True)
+        del sampled, image, guider, cond
+    return stopped
+
+
 def cmd_render(args: argparse.Namespace) -> int:
     require_known_graph()
     run = args.run or default_run()
@@ -1232,12 +1277,6 @@ def cmd_render(args: argparse.Namespace) -> int:
     del clip
     _unload_all()
 
-    # 2. the shipped graph's model, sampler and sigmas
-    unet = run_node("UNETLoader", **shipped_literals("UNETLoader"))[0]
-    model = run_node("ModelAttentionBackend", model=unet, **shipped_literals("ModelAttentionBackend"))[0]
-    sampler = run_node("KSamplerSelect", **shipped_literals("KSamplerSelect"))[0]
-    sigmas = run_node("ManualSigmas", **shipped_literals("ManualSigmas"))[0]
-
     from make_attention_defaults_json import substrate
 
     record.update({
@@ -1255,35 +1294,9 @@ def cmd_render(args: argparse.Namespace) -> int:
         record["donor"] = {**plan["donor"], "row0_by_layer": donor_report}
     record.setdefault("renders", {})
 
-    # 3. one picture per job
-    stopped = ""
-    for n, job in enumerate(todo):
-        queue = gpu_gate.server_queue()
-        if queue and sum(queue):
-            stopped = f":8188 took a prompt (running, pending = {queue}); stopped to leave it the card"
-            break
-        started = time.monotonic()
-        cond = job_conditioning(job, rows, trained, states, labels, donor)
-        with torch.no_grad():
-            noise = run_node("RandomNoise", noise_seed=job["seed"])[0]
-            guider = run_node("BasicGuider", model=model, conditioning=cond)[0]
-            sampled = run_node("SamplerCustomAdvanced", noise=noise, guider=guider, sampler=sampler,
-                               sigmas=sigmas, latent_image=latents[job["megapixels"]])[0]
-            sample_s = time.monotonic() - started
-            image = run_node("VAEDecode", samples=sampled, vae=vae)[0]
-        width, height = sizes[job["megapixels"]]
-        if tuple(image.shape[1:3]) != (height, width):
-            raise ValueError(f"{job['name']}: decoded {tuple(image.shape)} for a {width}x{height} canvas")
-        _save_tile(image, media_dir / f"{job['name']}.jpg")
-        wall_s = time.monotonic() - started
-        record["renders"][job["name"]] = {
-            **job, "file": f"{job['name']}.jpg", "width": width, "height": height,
-            "rows_drawn": int(cond[0][0].shape[1]), "sample_s": round(sample_s, 2), "wall_s": round(wall_s, 2),
-            "first_of_run": n == 0, "at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
-        }
-        _write_record(record_path, record)
-        print(f"[{n + 1}/{len(todo)}] {job['name']}: {wall_s:.1f} s ({sample_s:.1f} s sampling)", flush=True)
-        del sampled, image, guider, cond
+    # 2. the shipped graph's model, sampler and sigmas, one picture per job
+    stopped = draw_jobs(todo, lambda job: job_conditioning(job, rows, trained, states, labels, donor), vae=vae,
+                        latents=latents, sizes=sizes, media_dir=media_dir, record=record, record_path=record_path)
 
     drawn = sum(1 for job in jobs if job["name"] in record["renders"])
     print(f"{drawn}/{len(jobs)} pictures of stage {args.stage} are drawn; record {record_path.relative_to(REPO_DIR)}; "

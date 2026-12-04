@@ -211,6 +211,47 @@ def slice_conditioning(conditioning: list[Any], span: tuple[int, int]) -> list[A
     return out
 
 
+def slice_after_picture(conditioning: list[Any], n_tail: int) -> list[Any]:
+    """Keep row 0 and the last `n_tail` rows of a conditioning that holds a picture, tags rebuilt.
+
+    The rows between them go: the label, the picture's own rows and the markers round them. What is
+    left is row 0, which came before the picture, and text that came after it and so has read it.
+    Refuses a conditioning with no picture row, kept rows that are not all text after the last
+    picture row, a VAE copy of the picture or any other reference, and any other tensor as long as
+    the sequence.
+    """
+    if not isinstance(conditioning, list) or not conditioning:
+        raise ValueError("conditioning must be a non-empty list")
+    if isinstance(n_tail, bool) or not isinstance(n_tail, int) or n_tail < 1:
+        raise ValueError(f"n_tail must be a positive integer, got {n_tail!r}")
+    out: list[Any] = []
+    for entry in conditioning:
+        t = _rows(entry[0])
+        meta = dict(entry[1]) if len(entry) > 1 and isinstance(entry[1], dict) else {}
+        n = t.shape[1]
+        tags = meta.get(TOKEN_TAGS_KEY)
+        if tags is None:
+            raise ValueError("the conditioning has no token tags, so its picture rows cannot be told from text")
+        flat = torch.as_tensor(tags).flatten()
+        if flat.numel() != n:
+            raise ValueError(f"the conditioning has {n} rows but {flat.numel()} token tags")
+        picture = (flat == 0).nonzero().flatten()
+        if picture.numel() == 0:
+            raise ValueError("the conditioning holds no picture row; slice_conditioning reads a text-only prompt")
+        if int(flat[0]) == 0 or n - n_tail <= int(picture.max()):
+            raise ValueError(f"row 0 and the last {n_tail} rows are not all text with the picture between them")
+        carried = [k for k in REFERENCE_KEYS if meta.get(k) is not None]
+        if carried:
+            raise ValueError(f"the picture lens drops every copy of the picture; this conditioning carries {carried}")
+        rows = [0, *range(n - n_tail, n)]
+        for key, value in meta.items():
+            if key != TOKEN_TAGS_KEY and isinstance(value, torch.Tensor) and n in value.shape and n != len(rows):
+                raise ValueError(f"conditioning key {key!r} is as long as the sequence and cannot be sliced here")
+        meta[TOKEN_TAGS_KEY] = torch.ones(len(rows), dtype=torch.long)
+        out.append([t[:, rows].clone(), meta])
+    return out
+
+
 def lens_conditioning(trained: list[Any], layer_rows: torch.Tensor, span: tuple[int, int], mode: str) -> list[Any]:
     """The conditioning the DiT draws: `layer_rows` in place of the trained rows, matched, then sliced.
 

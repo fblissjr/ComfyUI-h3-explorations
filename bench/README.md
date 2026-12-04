@@ -16,7 +16,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [Images (H3-Image & P-H3-Image)](#images-h3-image--p-h3-image) | `image` | 7 | 3 | MiniMax-H3-Image and P-H3-Image weights, VAE conversion/tiles, studio & image workflows. |
 | [Prompting, Workflows & Preflight](#prompting-workflows--preflight) | `prompting` | 61 | 31 | Prompt grading/bank/catalogue, preflight, Ref2VA contracts, markers, Qwen grids & graph/widget checks. |
 | [Studio & Director](#studio--director) | `studio` | 11 | 6 | Spatial Director, director studio, MoGe-2 depth, depth beat masks, Heylook presets & film runners. |
-| [Repo Hygiene, Evaluation & Ops](#repo-hygiene-evaluation--ops) | `ops` | 64 | 19 | Doc links, inventory, commits, indexes, blind panels/evals, GPU gate, telemetry & environment. |
+| [Repo Hygiene, Evaluation & Ops](#repo-hygiene-evaluation--ops) | `ops` | 65 | 19 | Doc links, inventory, commits, indexes, blind panels/evals, GPU gate, telemetry & environment. |
 | [Masked V2V (Parked)](#masked-v2v-parked) | `masked_v2v` | 182 | 86 | Parked masked video-to-video lane: SAM 3/Sapiens2 tracking, delivery tables, cast/shots/review pages & lane_db. |
 
 ## Audio & Covers
@@ -66,7 +66,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [`check_control_vector_readout_score.py`](check_control_vector_readout_score.py) | Check that `bench/control_vector_readout_score.py` builds blind judge packets that leak nothing and counts answers as it says. |
 | [`check_control_vectors.py`](check_control_vectors.py) | Check the pure math, span masks, pair-file refusals, and vector I/O of H3 control vectors. |
 | [`check_edit_guidance.py`](check_edit_guidance.py) | Check the edit-guidance nodes: the prompt edit's refusals and the guider's arithmetic. |
-| [`check_h3_lens.py`](check_h3_lens.py) | Check the encoder lens (`h3_lens.py`) and the CPU half of its sweep tool (`bench/encoder_lens.py`). |
+| [`check_h3_lens.py`](check_h3_lens.py) | Check the encoder lens (`h3_lens.py`) and the CPU half of its two tools (`bench/encoder_lens.py`, `bench/picture_lens.py`). |
 | [`check_index_steering_renders.py`](check_index_steering_renders.py) | CPU-only verification for `bench/index_steering_renders.py`. |
 | [`check_live_policy.py`](check_live_policy.py) | Offline CPU verification gate for Beat 3B `steering/live_policy.py` (`H3LivePolicy` & `MiniMaxH3SelfMaskRouter`). |
 | [`check_lse_surgery.py`](check_lse_surgery.py) | Run every `test_*` function of `bench/test_lse_surgery.py` as a check, one case each. |
@@ -360,6 +360,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [`measure_clip_tone.py`](measure_clip_tone.py) | The tone of a rendered clip: how bright, how contrasty, how saturated, how hazy. |
 | [`measure_pair_alignment.py`](measure_pair_alignment.py) | Is a pair of clips the same take or two takes? Per-frame picture distance and audio envelope correlation. |
 | [`o1_lossless_blocking.py`](o1_lossless_blocking.py) | O1's own test: is dark-region blocking the model's or the video encoder's? |
+| [`picture_lens.py`](picture_lens.py) | Draw what the text rows after a picture carry of it: the encoder lens with a picture as the thought. |
 | [`quality_metrics.py`](quality_metrics.py) | Rank two renders of the same brief: pixel metrics, no model deps. |
 | [`record_render_substrate.py`](record_render_substrate.py) | What each render RAN UNDER, so a time or memory number can be checked. |
 | [`render_postmortem_html.py`](render_postmortem_html.py) | Render a postmortem markdown file to the self-contained HTML the plugin specifies. |
