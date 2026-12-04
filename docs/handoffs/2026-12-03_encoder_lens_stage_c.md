@@ -28,16 +28,21 @@ Each line names the record's item.
 - **The picture lens drew no object** from the rows after a picture, on three pictures, three tails, two layers and two seeds (P1), though those rows had read the picture (P2).
 - **The pointing row after a picture** is moved less than after a sentence and not the same way, under the image model's label and the video models' (R1 to R5). The encoder is shared, so a video model's picture lens would be handed rows like these.
 
-## Next step: what the DiT does with a copy of row 0 in a text-to-video prompt
+## The copy of row 0, rendered (record items F, V and M)
+
+- **After each checkpoint's text refiner** the copy is an ordinary-sized row, and so is row 0; its direction stays row 0's, in a prompt and among a picture's rows alike (F1, F2, V2, V3). `docs/steering.md` gives row 0 a larger share after the refiner; that figure was taken with LoRAs applied and is not reconciled with this one.
+- **Rendered at a matched seed** on two bank prompts through the shipped text-to-video graph, in process (`data/h3_lens_2026-12-03/run_copy_row_render.py`): swapping the copy for an ordinary row changes the render about as much as the same swap on an ordinary row, and the shots and cuts hold in every arm (M2, M3). A repeat of one arm is identical (M1). Clips are under `$H3_OUTPUT_DIR/Video/h3_lens_2026-12-03/copy_row/`. **The owner has not looked or listened.**
+
+## Next step
 
 The owner's direction on 2026-12-04: test H3's real prompt structure ([`vendor_guides/base_en.md`](../../vendor_guides/base_en.md), [`vendor_guides/ref_en.md`](../../vendor_guides/ref_en.md), the prompt bank), on video and multimodal work, with a first frame (`fl2va`) and with reference pictures, video and audio (`ref2va`).
 
-1. **The copy of row 0, as queued.** K2 names four bank prompts that reach a video model with one. Render one of them twice at a matched seed: as written, and with that one row replaced by an ordinary-sized row. The edit is on the conditioning, so the prompt text is the same on both sides. The owner's eye and ear judge the pair. Nothing in the pack edits a video conditioning's row and renders it in one process yet; that is the work.
-2. **Whether a clause span can land on one.** No shipped graph that holds a copy wires `MiniMaxH3ClauseVolume` or a self-mask node. Whether a user-chosen clause can is open, and so is what the refiner does to the row.
-3. **The first video-model lens run again**, before any lens default goes on a video graph (see "Also open"). The tail, the `' it'` row, `body_keep_first` and the trained layer were all picked on the image model.
+1. **The owner's eye and ear on the copy-row clips.** If the copy changes nothing they can see or hear beyond what any one-row edit does, the mid-prompt copy is a curiosity for rendering and a pooling hazard only (item 3).
+2. **One video draw path in `bench/`.** `run_copy_row_render.py` runs a shipped video graph node by node with one conditioning edited. The first video-model lens run again (see "Also open") and the soundscape test below need the same path; lift it beside `bench/encoder_lens.py::draw_jobs` with checks before the second use.
+3. **A screen for copies of row 0 in encoder-side pooling.** `steering/extract.py::_encoder_rows_mask` clears row 0 alone. A mean over rows taken before the refiner is dominated by a copy's size (V4). No saved vector's pooling is known to include one; the control-vector pair prompts as built have not been scanned.
 4. **The soundscape rows with the visual section dropped**, on a video model. The kept rows must be the same text in the test prompt and its neutral twin, as the tail was in Stages A to E, or the model draws from the soundscape's own words.
 
-Not next: single-row trades inside a full structured prompt. The source rows stay in, so a trade mostly shows a row carrying its own content (`docs/self_attention.md`, the ClauseVolume runs). And a video-model picture lens: R5 says the rows are like the image model's, which drew nothing.
+Not next: single-row trades inside a full structured prompt. The source rows stay in, so a trade mostly shows a row carrying its own content (`docs/self_attention.md`, the ClauseVolume runs), and M2 says any one-row edit moves a render. And a video-model picture lens: R5 says the rows are like the image model's, which drew nothing.
 
 ## Also open
 
