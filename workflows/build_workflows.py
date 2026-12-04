@@ -126,7 +126,7 @@ from h3_config import (  # noqa: E402
     PH3_IMAGE_CANVAS_8MP, PH3_IMAGE_GENERATE_MEGAPIXELS, PH3_IMAGE_DELIVER_MEGAPIXELS, PH3_IMAGE_T2I_SHAPE,
     PH3_IMAGE_T2I_MAX_NEW_TOKENS, PH3_IMAGE_EDIT_MAX_NEW_TOKENS,
     H3_IMAGE_UNET, H3_IMAGE_UNET_BF16, H3_IMAGE_ENCODER, H3_IMAGE_REFERENCES, H3_IMAGE_VAE, H3_IMAGE_SAMPLER, H3_IMAGE_MANUAL_SIGMAS,
-    H3_IMAGE_MEGAPIXELS, H3_IMAGE_DELIVER_MEGAPIXELS, H3_IMAGE_ASPECT_OF_PICTURE,
+    H3_IMAGE_MEGAPIXELS, H3_IMAGE_DELIVER_MEGAPIXELS, H3_IMAGE_MIN_GENERATION_MEGAPIXELS, H3_IMAGE_ASPECT_OF_PICTURE,
     GUIDE_LATENT_NODE, GUIDE_CHARACTER_SWAP_LORA, GUIDE_TASK_LORAS,
     SOUND_GUIDE_ISLANDS, SOUND_GUIDE_AUDIO_RELEASE_END, SOUND_GUIDE_EDIT_GUIDANCE,
     SOUND_CUES_NODE, SOUND_CUES_DEFAULTS, SPRITE_TRAJECTORY_NODE, SPRITE_TRAJECTORY_DEFAULTS,
@@ -4245,6 +4245,14 @@ H3_IMAGE_EDIT_INSTRUCTION = (_H3_IMAGE_EXAMPLES / "instruction.edit.txt").read_t
 H3_IMAGE_EDIT_PICTURE = "h3_image_reference1.png"
 #: The shape the vendor's expander chose for the text-to-image case (`revised_size.t2i.txt`).
 H3_IMAGE_T2I_SHAPE = "4:3"
+#: The shipped encoder-lens graph (`h3_image_lens`). The thought describes an object without naming it,
+#: and the tail points back at it; the image model is handed the tail's rows and row 0, never the
+#: thought's. The tail, layer and norm are `MiniMaxH3EncoderLens`'s own defaults. The size, shape and
+#: seed are the ones the lens was measured at: stage b of `bench/encoder_lens.py` drew this thought
+#: under this tail at this layer as a giraffe on both of its seeds (an agent's read of the sheets).
+H3_IMAGE_LENS_THOUGHT = "Think of the animal with a very long neck that eats leaves from the tops of trees."
+H3_IMAGE_LENS = dict(tail="A photograph of it.", layer=50, norm="body_keep_first")
+H3_IMAGE_LENS_SEED = 730451892
 #: The seeds the release's own scripts send (`request.t2i.json`, `edit.py`), so a render of a
 #: default graph can be laid beside the picture on the model card.
 H3_IMAGE_T2I_SEED = 42
@@ -4288,8 +4296,14 @@ def build_h3_image_api(
     edit_guidance: dict | None = None,
     spatial_query_router: dict | None = None,
     self_mask_router: dict | None = None,
+    encoder_lens: dict | None = None,
 ) -> dict:
     """Build an API-format workflow for MiniMax-H3-Image: text to image, or an edit of one or more pictures.
+
+    With `encoder_lens` (text to image only), node 5 is `MiniMaxH3EncoderLens` in place of core's
+    conditioning node: `prompt` is the thought the encoder reads, and the DiT is handed row 0 and the
+    rows of `encoder_lens["tail"]` from `encoder_lens["layer"]`, matched as `encoder_lens["norm"]` says.
+    The node gives the same two outputs in the same order, so nothing after it changes.
 
     The chain is the diffusers pipeline's (`coderef/diffusers/src/diffusers/modular_pipelines/minimax_h3_image/`)
     on core's nodes, and differs from Comfy-Org's shipped templates in four places:
@@ -4440,6 +4454,18 @@ def build_h3_image_api(
         cond_inputs["prompt"] = ["14", 0]
         g["4"]["inputs"]["shape_from_expander"] = ["14", 1]
     g["5"] = {"class_type": "MiniMaxH3ImageConditioning", "inputs": cond_inputs}
+    if encoder_lens is not None:
+        others = [name for name, value in (("an edit", is_edit), ("heylook", heylook), ("control_vector", control_vector),
+                                           ("edit_guidance", edit_guidance), ("spatial_query_router", spatial_query_router),
+                                           ("self_mask_router", self_mask_router)) if value]
+        if others:
+            raise SystemExit(f"encoder_lens is wired alone on text to image; this graph also asks for {others}")
+        if set(encoder_lens) != {"tail", "layer", "norm"}:
+            raise SystemExit(f"encoder_lens takes tail, layer and norm; got {sorted(encoder_lens)}")
+        g["5"] = {"class_type": "MiniMaxH3EncoderLens",
+                  "inputs": {"clip": ["2", 0], "thought": resolved_prompt, "tail": encoder_lens["tail"],
+                             "width": ["4", 0], "height": ["4", 1],
+                             "layer": encoder_lens["layer"], "norm": encoder_lens["norm"]}}
     if is_edit:
         # An edit's pictures go through this pack's nodes, prepared as the release's servers prepare
         # them (`H3_IMAGE_REFERENCES`). Text to image has no pictures and keeps core's node.
@@ -7662,6 +7688,11 @@ def main():
         ("h3_image_t2i.json", "h3-image-t2i", "h3img_t2i", H3_IMAGE_T2I_PROMPT,
          dict(single_frame=True, out_prefix="Image/h3_image_t2i"),
          "text -> 16 MP image on MiniMax-H3-Image (int8 file, the six-step grid as written, size from megapixels and a shape)"),
+        ("h3_image_lens.json", "h3-image-lens", "h3img_t2i", H3_IMAGE_LENS_THOUGHT,
+         dict(single_frame=True, encoder_lens=H3_IMAGE_LENS, megapixels=H3_IMAGE_MIN_GENERATION_MEGAPIXELS,
+              generate_megapixels=H3_IMAGE_MIN_GENERATION_MEGAPIXELS, shape="1:1", seed=H3_IMAGE_LENS_SEED,
+              out_prefix="Image/h3_image_lens"),
+         "thought + tail -> 4 MP image on MiniMax-H3-Image from row 0 and the tail's rows of one encoder layer (MiniMaxH3EncoderLens; the thought's own rows never reach the DiT)"),
         ("h3_image_edit.json", "h3-image-edit", "h3img_edit", H3_IMAGE_EDIT_PROMPT,
          dict(single_frame=True, out_prefix="Image/h3_image_edit"),
          "picture + text -> 16 MP edited image at the picture's shape on MiniMax-H3-Image (the picture as <Picture 1>, read at its own size)"),

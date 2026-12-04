@@ -304,10 +304,11 @@ DECLARED: dict[tuple[str, str], tuple] = {
     # SageChainAssert's five rows went when the node left every generated
     # graph (2026-09-17); a row for a widget no graph carries is stale.
     ("MiniMaxH3ImageSize", "generate_megapixels"):
-        ("ARM", "the generation size per model: the node default (16, "
-                "`H3_IMAGE_MEGAPIXELS`) on MiniMax-H3-Image, 8 on P-H3-Image "
-                "(`PH3_IMAGE_GENERATE_MEGAPIXELS`, Pruna's 'works best at 8', 2912x2912 at 1:1). "
-                "Added 2026-11-14 when P-H3-Image took the node."),
+        ("ARM", "the generation size per graph: the node default (`H3_IMAGE_MEGAPIXELS`) on every "
+                "MiniMax-H3-Image graph but the encoder lens (`h3_image_lens`), which generates at "
+                "`H3_IMAGE_MIN_GENERATION_MEGAPIXELS` and keeps that size, the size every lens stage of "
+                "`bench/encoder_lens.py` was drawn at (`stage_megapixels`). The row was added 2026-11-14 "
+                "for P-H3-Image's own size, which left with its graphs (520a5c7a, 2026-12-04)."),
     ("MiniMaxH3ImageSize", "shape"):
         ("ARM", "the shape of the picture each MiniMax-H3-Image graph makes, against "
                 "the node default '1:1': 'same as the picture' on the edit graphs, "

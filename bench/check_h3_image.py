@@ -917,16 +917,28 @@ def graphs() -> None:
         core = [n["inputs"] for n in g.values() if n["class_type"] == "MiniMaxH3ImageConditioning"]
         encode = [n["inputs"] for n in g.values() if n["class_type"] == "MiniMaxH3EncodeImageReferences"]
         prompts = [n["inputs"] for n in g.values() if n["class_type"] == "MiniMaxH3PromptOnImageReferences"]
+        # The encoder lens (`build_h3_image_api(encoder_lens=...)`) stands in for core's node on text
+        # to image, and stands alone: the DiT is handed the lens's rows and nothing else.
+        lens = [n["inputs"] for n in g.values() if n["class_type"] == "MiniMaxH3EncoderLens"]
         allowed_conds = ((2, 0, 0), (0, 1, 2)) if "MiniMaxH3SpatialQueryRouter" in kinds else ((1, 0, 0), (0, 1, 1))
-        ok &= (len(core), len(encode), len(prompts)) in allowed_conds
+        if lens:
+            ok &= len(lens) == 1 and (len(core), len(encode), len(prompts)) == (0, 0, 0)
+        else:
+            ok &= (len(core), len(encode), len(prompts)) in allowed_conds
         if not ok:
-            report(False, f"the shipped graph {path.name}", "neither core's conditioning node alone nor this pack's pair")
+            report(False, f"the shipped graph {path.name}",
+                   "neither core's conditioning node alone, this pack's pair, nor the encoder lens alone")
             continue
-        sized, cond = (core[0], core[0]) if core else (encode[0], prompts[0])
+        sized, cond = (lens[0], lens[0]) if lens else (core[0], core[0]) if core else (encode[0], prompts[0])
         size = next(n for n in g.values() if n["class_type"] == "MiniMaxH3ImageSize")["inputs"]
         ok &= isinstance(sized["width"], list) and isinstance(sized["height"], list)
-        ok &= (size.get("megapixels") == h3_config.H3_IMAGE_DELIVER_MEGAPIXELS
-               and size.get("generate_megapixels") == h3_config.H3_IMAGE_MEGAPIXELS)
+        if lens:
+            # the lens graph keeps the size it generates, the small one every lens stage was drawn at
+            ok &= (size.get("megapixels") == size.get("generate_megapixels")
+                   == h3_config.H3_IMAGE_MIN_GENERATION_MEGAPIXELS)
+        else:
+            ok &= (size.get("megapixels") == h3_config.H3_IMAGE_DELIVER_MEGAPIXELS
+                   and size.get("generate_megapixels") == h3_config.H3_IMAGE_MEGAPIXELS)
         pictures = [v for k, v in sized.items() if k.startswith("images.")]
         if pictures:
             ok &= all(g[src[0]]["class_type"] == "LoadImage" for src in pictures)
@@ -936,13 +948,15 @@ def graphs() -> None:
             ok &= all(sized.get(k) == v for k, v in h3_config.H3_IMAGE_REFERENCES.items())
             ok &= len(noise) == 1 and cond.get("noise") == [noise[0], 0]
         else:
-            ok &= bool(core) and size["shape"] in h3_config.H3_IMAGE_ASPECTS
+            ok &= bool(core or lens) and size["shape"] in h3_config.H3_IMAGE_ASPECTS
         expanders = [(nid, n["inputs"]) for nid, n in g.items() if n["class_type"] == "MiniMaxH3ImagePromptExpander"]
         if expanders:
             exp_id, exp_in = expanders[0]
             ok &= len(expanders) == 1
             ok &= cond["prompt"] == [exp_id, 0] and size.get("shape_from_expander") == [exp_id, 1]
             ok &= exp_in.get("base_url") == "" and exp_in.get("model") == ""
+        elif lens:
+            ok &= all(isinstance(cond.get(k), str) and bool(cond[k].strip()) for k in ("thought", "tail"))
         else:
             ok &= isinstance(cond["prompt"], str) and bool(cond["prompt"].strip())
         vaedec = [(nid, n["inputs"]) for nid, n in g.items() if n["class_type"] == "VAEDecode"]
