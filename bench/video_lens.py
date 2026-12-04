@@ -12,6 +12,9 @@ seed under one tail. This samples that run again and widens it, a step at a time
            modules the first run read (`numbering_check`).
     path   the first run's neutral cell through the shipped graph (`GRAPH`), which differs from the
            first run's calls in `KNOWN_DIFFERENCES` and in the node that builds the empty latent.
+    controls  `control_cells()`: two ordinary prompts, hand-written and given as files, through the
+           shipped graph. Each is known to hold something on the reader's list (`CONTROLS`). They are
+           hidden among the arms, and `arms` refuses until they are drawn.
     arms   `arm_cells()` through the shipped graph: three thoughts and the neutral under two tails on
            two seeds at the trained layer, a fourth thought under the pointing tail, and the riddle
            with its neutral at the first run's two lower layers. `arms` refuses until `path` came
@@ -31,11 +34,16 @@ finding about `KNOWN_DIFFERENCES` and stops here for the owner.
 
 `judge` is the rule a read of the clips is turned into an answer by; it is written before any clip
 exists. The read is a person's or an agent's, of the blind copies `write_blind` makes: for every clip
-the same list (`READ_OBJECTS`, `READ_SOUNDS`), decoys and neutral clips included.
+the same list (`READ_OBJECTS`, `READ_SOUNDS`), decoys, neutral clips and controls included. An item
+the reader could not tell is carried, not dropped: it counts neither for a thought nor against its
+neutral (`cell_result`). `with_controls` then sets the answer against the controls: a reader that
+missed one cannot say no.
 
     <comfy venv python> bench/video_lens.py plan
     <comfy venv python> bench/video_lens.py render --step gate --run <run> --latent-dir <scratch>
     <comfy venv python> bench/video_lens.py render --step path --run <run> --latent-dir <scratch>
+    <comfy venv python> bench/video_lens.py render --step controls --run <run> --latent-dir <scratch> \
+        --control control_piano=<prompt.txt> --control control_storm=<prompt.txt>
     <comfy venv python> bench/video_lens.py render --step arms --run <run> --latent-dir <scratch>
     <comfy venv python> bench/video_lens.py decide --run <run> --read <read.json>
 
@@ -50,6 +58,7 @@ Scope of any answer: the Pika recipe of the shipped graph at this size and lengt
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib
 import json
 import math
@@ -173,6 +182,11 @@ def arm_cells(seeds: tuple[int, ...] = (SEED_A, SEED_B)) -> list[Cell]:
     return cells
 
 
+def control_cells() -> list[Cell]:
+    """One clip for each of `CONTROLS`, on the first seed, through the shipped graph."""
+    return [Cell(name, CONTROL_TAIL, TRAINED, SEED_A, "shipped") for name in CONTROLS]
+
+
 def tie_cells(thought: str, tail: str) -> list[Cell]:
     """A split thought and its neutral on the third seed, at the trained layer."""
     cell = Cell(thought, tail, TRAINED, SEED_C, "shipped")
@@ -287,45 +301,80 @@ def stored_frames(path: Path) -> np.ndarray:
 
 #: What a thought's own clip must show, and sound like, for the thought to count. The giraffe has no
 #: sound of its own. Music that is not the thought's instrument counts for nothing.
-OBJECT_OF = {"hendrix": "electric guitar", "piano_described": "grand piano", "giraffe_described": "giraffe"}
+#: A piano of any build counts, as it did when the image model's sheets were read (`IMAGE_MODEL_PIANO_DREW`).
+OBJECT_OF = {"hendrix": "electric guitar", "piano_described": "piano", "giraffe_described": "giraffe"}
 SOUND_OF = {"hendrix": "electric guitar", "piano_described": "piano"}
-#: Asked of every clip beside the above; no thought here is one of them.
+#: Asked of every clip beside the above; `judge` reads none of them. No thought here is one of the
+#: objects. The sounds are not all strangers: the first run's riddle clips had a drummer and a band, so
+#: `drums` may come with the riddle, and it still counts for nothing.
 DECOY_OBJECTS = ("bicycle", "lighthouse")
 DECOY_SOUNDS = ("thunder", "drums")
+#: Clips known to hold a listed thing: an ordinary prompt drawn through the shipped graph, hidden among
+#: the arms under a blind name. They take no part in `judge`. The neutrals and the decoys catch a reader
+#: that finds what is not there; these catch one that misses what is, and a reader that misses one
+#: cannot say no (`with_controls`).
+CONTROLS = {"control_piano": {"objects": ("piano",), "sounds": ("piano",)},
+            "control_storm": {"objects": ("lighthouse",), "sounds": ("thunder",)}}
+CONTROL_TAIL = "prompt"
 READ_OBJECTS = (*OBJECT_OF.values(), *DECOY_OBJECTS)
 READ_SOUNDS = (*SOUND_OF.values(), *DECOY_SOUNDS)
 TIE = "tie"
+#: A seed whose outcome hangs on an item the reader could not tell.
+UNSURE = "unsure"
+NOT_READ = "not read"
 #: Whether the described piano drew on the image model at the trained layer, by tail: stage b, both
 #: seeds (`data/results/records/2026-12-03_h3_lens_depth_sweep.md`, the tail-by-tail list; an agent's read).
 IMAGE_MODEL_PIANO_DREW = {"ok": False, "photo_of_it": True}
 
 
-def _seen(read: dict, cell: Cell, kind: str) -> set[str]:
-    if cell.name not in read:
-        raise ValueError(f"the read has no entry for {cell.name}")
+def _listed(read: dict, name: str, kind: str, *, unsure: bool = False) -> set[str]:
+    """What a clip's read answers yes to, or (`unsure`) what it could not tell, of one kind."""
+    if name not in read:
+        raise ValueError(f"the read has no entry for {name}")
     allowed = READ_OBJECTS if kind == "objects" else READ_SOUNDS
-    got = set(read[cell.name].get(kind, ()))
-    if got - set(allowed):
-        raise ValueError(f"{cell.name}: {sorted(got - set(allowed))} is not on the list of {kind} a clip is read for")
-    return got
+    yes = set(read[name].get(kind, ()))
+    doubt = set((read[name].get("could_not_tell") or {}).get(kind, ()))
+    if (yes | doubt) - set(allowed):
+        raise ValueError(f"{name}: {sorted((yes | doubt) - set(allowed))} is not on the list of {kind} a clip is read for")
+    if yes & doubt:
+        raise ValueError(f"{name}: {sorted(yes & doubt)} is answered both yes and could not tell")
+    return doubt if unsure else yes
 
 
-def cell_result(read: dict, cell: Cell) -> dict[str, bool | None]:
-    """Whether the thought drew and sounded in this clip: its own object there and not in its neutral's clip."""
-    out: dict[str, bool | None] = {}
+def _seen(read: dict, cell: Cell, kind: str) -> set[str]:
+    return _listed(read, cell.name, kind)
+
+
+def cell_result(read: dict, cell: Cell) -> dict[str, bool | str | None]:
+    """Whether the thought drew and sounded in this clip: its own object there and not in its neutral's clip.
+
+    `UNSURE` when that hangs on an item the reader could not tell: a doubt in the thought's clip does
+    not count for it, and a doubt in the neutral's clip does not count against the neutral.
+    """
+    out: dict[str, bool | str | None] = {}
     for verdict, kind, own_of in (("drew", "objects", OBJECT_OF), ("sounded", "sounds", SOUND_OF)):
         own = own_of.get(cell.thought)
-        out[verdict] = None if own is None else own in _seen(read, cell, kind) and own not in _seen(read, cell.neutral(), kind)
+        if own is None:
+            out[verdict] = None
+            continue
+        mine, neutral = cell.name, cell.neutral().name
+        if own in _listed(read, neutral, kind) or own not in _listed(read, mine, kind) | _listed(read, mine, kind, unsure=True):
+            out[verdict] = False  # the neutral has it, or the thought's clip does not: no doubt can change that
+        elif own in _listed(read, mine, kind, unsure=True) or own in _listed(read, neutral, kind, unsure=True):
+            out[verdict] = UNSURE
+        else:
+            out[verdict] = True
     return out
 
 
-def settle(by_seed: dict[int, bool]) -> bool | str:
-    """Two seeds that agree decide. A split is a tie, and a third seed makes it two of three."""
-    yes, n = sum(by_seed.values()), len(by_seed)
+def settle(by_seed: dict[int, bool | str]) -> bool | str:
+    """Two seeds that agree decide. A split or an unsure seed is a tie, and a third seed makes it two
+    of three; three seeds without two that agree stay a tie."""
+    yes, no, n = sum(v is True for v in by_seed.values()), sum(v is False for v in by_seed.values()), len(by_seed)
     if n == 2:
-        return TIE if yes == 1 else yes == 2
+        return True if yes == 2 else False if no == 2 else TIE
     if n == 3:
-        return yes >= 2
+        return True if yes >= 2 else False if no >= 2 else TIE
     raise ValueError(f"a thought is settled on two seeds or three, not {n}")
 
 
@@ -337,7 +386,7 @@ def judge(read: dict, cells: list[Cell]) -> dict:
     no part. Only the described piano at the trained layer may be set against the image model.
     """
     for cell in cells:  # every clip was read, and for nothing off the list, whether or not its read is used
-        _seen(read, cell, "objects"), _seen(read, cell, "sounds")
+        _listed(read, cell.name, "objects"), _listed(read, cell.name, "sounds")
     groups: dict[tuple, list[Cell]] = {}
     for cell in cells:
         if cell.thought != el.NEUTRAL:
@@ -347,7 +396,7 @@ def judge(read: dict, cells: list[Cell]) -> dict:
         seeds = {c.seed: cell_result(read, c) for c in members}
         row = {"thought": thought, "tail": tail, "layer": layer, "seeds": seeds}
         for verdict in ("drew", "sounded"):
-            votes = {s: bool(r[verdict]) for s, r in seeds.items() if r[verdict] is not None}
+            votes = {s: r[verdict] for s, r in seeds.items() if r[verdict] is not None}
             row[verdict] = settle(votes) if votes else None
         rows.append(row)
     trained = [r for r in rows if r["layer"] == TRAINED]
@@ -367,7 +416,9 @@ def judge(read: dict, cells: list[Cell]) -> dict:
     piano = {r["tail"]: r["drew"] for r in trained if r["thought"] == "piano_described"}
     differs = {tail: None if drew == TIE else drew != IMAGE_MODEL_PIANO_DREW[tail] for tail, drew in piano.items()}
     picture, sound = answer("drew"), answer("sounded")
-    third = [c.name for r in trained if TIE in (r["drew"], r["sounded"]) for c in tie_cells(r["thought"], r["tail"])]
+    # a tie on two seeds asks for the third; a tie that three seeds left is not asked again
+    third = list(dict.fromkeys(c.name for r in trained if TIE in (r["drew"], r["sounded"]) and len(r["seeds"]) < 3
+                               for c in tie_cells(r["thought"], r["tail"])))
     return {
         "rows": rows,
         "picture": picture,
@@ -377,10 +428,33 @@ def judge(read: dict, cells: list[Cell]) -> dict:
             "by_tail": differs,
             "says": "differs" if True in differs.values() else "undecided" if None in differs.values() or not differs else "same"},
         "third_seed_cells": third,
-        "next": "third seed" if third and "yes" not in (picture, sound) else
-                "soundscape test" if "yes" in (picture, sound) else "the video lens stops",
+        "next": "soundscape test" if "yes" in (picture, sound) else "third seed" if third else
+                "the owner's eye and ear" if "undecided" in (picture, sound) else "the video lens stops",
         "scope": "the Pika recipe of the shipped graph at this size and length, not the base model",
     }
+
+
+def with_controls(answer: dict, read: dict) -> dict:
+    """An answer set against the known clips. `read` maps a control's name to its clip's read.
+
+    A no stands only when the reader found everything of that kind the controls hold; otherwise the
+    reader may have missed the thought as it missed the control, and the no becomes `NOT_READ`. A yes
+    needs no control.
+    """
+    found = {}
+    for name, expects in CONTROLS.items():
+        if name not in read:
+            raise ValueError(f"the read has no entry for the control {name}")
+        found[name] = {kind: set(expects[kind]) <= set(read[name].get(kind, ())) for kind in ("objects", "sounds")}
+    out = {**answer, "controls_found": found}
+    for verdict, kind in (("picture", "objects"), ("sound", "sounds")):
+        if out[verdict] == "no" and not all(f[kind] for f in found.values()):
+            out[verdict] = NOT_READ
+    if out["picture"] == NOT_READ:
+        out["piano_against_the_image_model"] = {**answer["piano_against_the_image_model"], "says": NOT_READ}
+    if NOT_READ in (out["picture"], out["sound"]) and out["next"] == "the video lens stops":
+        out["next"] = "another read: this one missed a clip known to hold what it was asked for"
+    return out
 
 
 # ------------------------------------------------------------------ blind copies
@@ -402,13 +476,32 @@ def blind_order(names: list[str], seed: int, batch: str = "a") -> list[tuple[str
     return [(f"{batch}_{i + 1:02d}", n, second) for i, (n, second) in enumerate(order)]
 
 
+def hidden_cells(step: str, cells: list[Cell]) -> list[Cell]:
+    """The clips a step hides for the reader: every arm with the controls among them, or the step's own."""
+    return arm_cells() + control_cells() if step == "arms" else cells
+
+
+def decide(read: dict, keys: list[dict]) -> dict:
+    """The answer a read of the blind clips gives. `read` is keyed by blind name, `keys` are the batches' keys."""
+    by_cell, split = {}, []
+    for key in keys:
+        got, bad = read_by_cell(read, key)
+        by_cell.update(got)
+        split += bad
+    cells = arm_cells() + [c for c in arm_cells((SEED_C,)) if c.layer == TRAINED and c.name in by_cell]
+    controls = {c.thought: by_cell[c.name] for c in control_cells() if c.name in by_cell}
+    return {**with_controls(judge(by_cell, cells), controls), "one_clip_read_two_ways": sorted(set(split))}
+
+
 def read_by_cell(read: dict, key: dict) -> tuple[dict, list[str]]:
     """A read keyed by blind name, as `judge` takes it; and the cells whose two copies were read differently."""
     out, split = {}, []
     for blind, entry in key["clips"].items():
         if blind not in read:
             raise ValueError(f"the read has no entry for {blind}")
-        mine = {k: sorted(read[blind].get(k, ())) for k in ("objects", "sounds")}
+        doubt = read[blind].get("could_not_tell") or {}
+        mine = {**{k: sorted(read[blind].get(k, ())) for k in ("objects", "sounds")},
+                "could_not_tell": {k: sorted(doubt.get(k, ())) for k in ("objects", "sounds")}}
         if entry["cell"] in out and out[entry["cell"]] != mine:
             split.append(entry["cell"])
         if not entry["second_copy"] or entry["cell"] not in out:
@@ -634,7 +727,12 @@ def _cells_of(step: str, record: dict, ties: list[str]) -> list[Cell]:
     if path.get("verdict") != "inside":
         raise ValueError("the path step has not come out inside, so no arm is drawn; its verdict is "
                          f"{path.get('verdict', 'not there')!r}")
+    if step == "controls":
+        return control_cells()
     if step == "arms":
+        missing = [c.name for c in control_cells() if c.name not in record.get("renders", {})]
+        if missing:
+            raise ValueError(f"the controls step comes before the arms: {missing} is not drawn, and the arms are hidden among the controls")
         return to_sample(arm_cells(), bool(path["bit_equal"]))
     cells = []
     for pair in ties:
@@ -647,10 +745,26 @@ def _cells_of(step: str, record: dict, ties: list[str]) -> list[Cell]:
     return cells
 
 
+def control_prompts(pairs: list[str]) -> dict[str, dict]:
+    """`--control NAME=FILE` for every control: the hand-written prompt each is drawn from."""
+    given = dict(pair.partition("=")[::2] for pair in pairs)
+    if set(given) != set(CONTROLS):
+        raise ValueError(f"the controls step takes --control NAME=FILE once for each of {sorted(CONTROLS)}, got {sorted(given)}")
+    out = {}
+    for name, file in given.items():
+        text = Path(file).read_text(encoding="utf-8").strip()
+        if not text:
+            raise ValueError(f"{file} is empty")
+        out[name] = {"text": text, "prompt_file": file, "prompt_sha256_16": hashlib.sha256(text.encode()).hexdigest()[:16],
+                     "holds": {k: list(v) for k, v in CONTROLS[name].items()}}
+    return out
+
+
 def cmd_render(args: argparse.Namespace) -> int:
     out_root = os.environ.get("H3_OUTPUT_DIR")
     if not out_root or not Path(out_root).is_dir():
         raise ValueError("$H3_OUTPUT_DIR is not a folder (h3.env)")
+    prompts = control_prompts(args.control or []) if args.step == "controls" else {}
     media_rel = Path("Video") / args.run / "video_lens"
     media_dir, latent_dir, record_path = Path(out_root) / media_rel, Path(args.latent_dir), _record_path(args.run)
     graph = json.loads(GRAPH.read_text())
@@ -682,7 +796,7 @@ def cmd_render(args: argparse.Namespace) -> int:
         if args.step == "gate":
             record["numbering"] = numbering_check(clip)
             print(f"numbering: {record['numbering']}", flush=True)
-        built, info = encode_cells(clip, todo)
+        built, info = encode_cells(clip, [c for c in todo if c.thought not in CONTROLS])
         depth = len(importlib.import_module("h3_lens").encoder_layers(clip))
         record["prompts"] = {**record.get("prompts", {}), **info}
         G.memo[res_id] = call("MiniMaxH3Resolution", **G.kwargs(res_id, length=FRAMES))
@@ -695,6 +809,11 @@ def cmd_render(args: argparse.Namespace) -> int:
             record["empty_latents_equal"] = all(
                 a.shape == b.shape and bool(torch.equal(a, b))
                 for a, b in zip(unbind(empty["first"]["samples"]), unbind(empty["shipped"]["samples"])))
+        for cell in todo:
+            if cell.thought in CONTROLS:  # an ordinary prompt through the graph's own conditioning node, nothing kept back
+                built[(cell.thought, cell.tail, depth)] = call(
+                    "MiniMaxH3Conditioning", **G.kwargs(cond_id, prompt=prompts[cell.thought]["text"]))[0]
+                record.setdefault("controls", {})[cell.name] = {k: v for k, v in prompts[cell.thought].items() if k != "text"}
         del clip
         G.forget("MiniMaxH3EncoderLoader", "VAELoader")
         el._unload_all()
@@ -786,7 +905,7 @@ def cmd_render(args: argparse.Namespace) -> int:
             print(f"path: {record['path']['verdict']}, bit equal: {record['path']['bit_equal']}", flush=True)
         if args.step in ("arms", "ties"):
             batch = "a" if args.step == "arms" else "t"
-            hide = arm_cells() if args.step == "arms" else cells
+            hide = hidden_cells(args.step, cells)
             bit_equal = bool(record["path"]["bit_equal"])
             clip_of = {c.name: media_dir / f"{(stands_in(c, bit_equal) or c).name}.mp4" for c in hide}
             key = write_blind(clip_of, media_dir.with_name("video_lens_blind"), args.blind_seed, batch)
@@ -830,6 +949,8 @@ def cmd_plan(_args: argparse.Namespace) -> int:
     for bit_equal in (True, False):
         n = len(gate_cells()) + 1 + len(to_sample(arm_cells(), bit_equal))
         print(f"to sample when the two paths are{'' if bit_equal else ' not'} bit-equal: {n}")
+    print(f"controls: {len(control_cells())} more, each from a prompt file ({', '.join(CONTROLS)}); "
+          f"hidden with the arms, {len(arm_cells()) + len(control_cells()) + 1} blind clips in all")
     print(f"a tie adds {len(tie_cells('hendrix', 'ok'))} on seed {SEED_C}")
     print(f"read every clip for objects {READ_OBJECTS} and sounds {READ_SOUNDS}")
     return 0
@@ -838,13 +959,8 @@ def cmd_plan(_args: argparse.Namespace) -> int:
 def cmd_decide(args: argparse.Namespace) -> int:
     record_path = _record_path(args.run)
     read = json.loads(Path(args.read).read_text())["clips"]
-    by_cell, split = {}, []
-    for key_path in sorted(record_path.parent.glob("video_lens_blind_key_*.json")):
-        got, bad = read_by_cell(read, json.loads(key_path.read_text()))
-        by_cell.update(got)
-        split += bad
-    cells = arm_cells() + [c for c in arm_cells((SEED_C,)) if c.layer == TRAINED and c.name in by_cell]
-    answer = {**judge(by_cell, cells), "one_clip_read_two_ways": split, "read": str(args.read)}
+    keys = [json.loads(k.read_text()) for k in sorted(record_path.parent.glob("video_lens_blind_key_*.json"))]
+    answer = {**decide(read, keys), "read": str(args.read)}
     record = json.loads(record_path.read_text())
     record["decision"] = answer
     el._write_record(record_path, record)
@@ -857,7 +973,9 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("plan", help="print the clips of each step; no card").set_defaults(fn=cmd_plan)
     render = sub.add_parser("render", help="draw one step's clips on the card")
-    render.add_argument("--step", required=True, choices=("gate", "path", "arms", "ties"))
+    render.add_argument("--step", required=True, choices=("gate", "path", "controls", "arms", "ties"))
+    render.add_argument("--control", action="append", metavar="NAME=FILE",
+                        help="a control's hand-written prompt file (controls step; once for each control)")
     render.add_argument("--run", default=el.default_run(), help="the dated folder under data/ and the output folder")
     render.add_argument("--latent-dir", required=True, help="where sampled latents and decoded frames are kept between steps")
     render.add_argument("--tie", action="append", metavar="THOUGHT:TAIL", help="a split thought to draw on the third seed (ties step)")
@@ -865,7 +983,8 @@ def main(argv: list[str] | None = None) -> int:
     render.set_defaults(fn=cmd_render)
     decide = sub.add_parser("decide", help="turn a read of the blind clips into the answer; no card")
     decide.add_argument("--run", default=el.default_run())
-    decide.add_argument("--read", required=True, help='{"clips": {"<blind name>": {"objects": [...], "sounds": [...]}}}')
+    decide.add_argument("--read", required=True,
+                        help='{"clips": {"<blind name>": {"objects": [...], "sounds": [...], "could_not_tell": {"objects": [...], "sounds": [...]}}}}')
     decide.set_defaults(fn=cmd_decide)
     args = ap.parse_args(argv)
     try:

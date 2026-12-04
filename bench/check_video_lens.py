@@ -101,7 +101,20 @@ def cells() -> str:
     tie = vl.tie_cells("piano_described", "ok")
     assert [c.seed for c in tie] == [vl.SEED_C] * 2 and tie[1] == tie[0].neutral() and tie[0].layer == vl.TRAINED
     refused(lambda: vl.prompt_of("hendrix", "quiet"), "tail")
-    return f"{len(gate)} gate, 1 path, {len(arms)} arms"
+
+    controls = vl.control_cells()
+    assert [c.thought for c in controls] == list(vl.CONTROLS) and len(controls) == 2
+    assert all(c.path == "shipped" and c.layer == vl.TRAINED and c.seed == vl.SEED_A for c in controls)
+    assert not {c.name for c in controls} & set(names), "a control has an arm's name"
+    assert not set(vl.CONTROLS) & set(vl.THOUGHTS), "a control is named like a thought"
+    for name, holds in vl.CONTROLS.items():
+        assert set(holds) == {"objects", "sounds"} and holds["objects"] and holds["sounds"], name
+        assert set(holds["objects"]) <= set(vl.READ_OBJECTS) and set(holds["sounds"]) <= set(vl.READ_SOUNDS), \
+            f"{name} holds something the reader is not asked for"
+    held = {(k, v) for holds in vl.CONTROLS.values() for k in holds for v in holds[k]}
+    assert ("objects", vl.OBJECT_OF["piano_described"]) in held and ("sounds", vl.SOUND_OF["piano_described"]) in held, \
+        "no control holds a thought's own object and sound"
+    return f"{len(gate)} gate, 1 path, {len(arms)} arms, {len(controls)} controls"
 
 
 def recipe() -> None:
@@ -237,7 +250,7 @@ def the_rule() -> None:
     assert other["picture"] == "yes"
 
     # another thought's object, a decoy and plain music are not the thought
-    wrong = vl.judge(_read({_name("hendrix", "ok", s): (["grand piano", "bicycle"], ["piano", "drums"]) for s in (A, B)}), arms)
+    wrong = vl.judge(_read({_name("hendrix", "ok", s): (["piano", "bicycle"], ["piano", "drums"]) for s in (A, B)}), arms)
     assert (wrong["picture"], wrong["sound"]) == ("no", "no")
     refused(lambda: vl.judge(_read({_name("hendrix", "ok", A): ([], ["music"])}), arms), "music")
     refused(lambda: vl.judge(_read({_name("hendrix", "ok", A): (["a handbag"], [])}), arms), "handbag")
@@ -254,16 +267,16 @@ def the_rule() -> None:
     assert giraffe["about_the_tail_only"]["picture"] == [], "one tail was drawn, so nothing is said about tails"
 
     # a split is a tie; the third seed settles it two of three
-    split = _read({_name("piano_described", "ok", A): (["grand piano"], [])})
+    split = _read({_name("piano_described", "ok", A): (["piano"], [])})
     tie = vl.judge(split, arms)
     assert (tie["picture"], tie["next"]) == ("undecided", "third seed")
     assert tie["third_seed_cells"] == [_name("piano_described", "ok", C), _name(el.NEUTRAL, "ok", C)]
     assert tie["piano_against_the_image_model"] == {"by_tail": {"ok": None, "photo_of_it": True}, "says": "differs"}
-    open_tail = vl.judge(_read({_name("piano_described", "ok", A): (["grand piano"], []),
-                                **{_name("piano_described", "photo_of_it", s): (["grand piano"], []) for s in (A, B)}}), arms)
+    open_tail = vl.judge(_read({_name("piano_described", "ok", A): (["piano"], []),
+                                **{_name("piano_described", "photo_of_it", s): (["piano"], []) for s in (A, B)}}), arms)
     assert open_tail["piano_against_the_image_model"] == {"by_tail": {"ok": None, "photo_of_it": False}, "says": "undecided"}
     with_third = arms + vl.tie_cells("piano_described", "ok")
-    split[_name("piano_described", "ok", C)] = {"objects": ["grand piano"], "sounds": []}
+    split[_name("piano_described", "ok", C)] = {"objects": ["piano"], "sounds": []}
     assert vl.judge(split, with_third)["picture"] == "yes"
     split[_name("piano_described", "ok", C)] = {"objects": [], "sounds": []}
     lost = vl.judge(split, with_third)
@@ -271,8 +284,61 @@ def the_rule() -> None:
     assert vl.settle({1: True, 2: True}) is True and vl.settle({1: False, 2: False}) is False and vl.settle({1: True, 2: False}) == vl.TIE
     assert vl.settle({1: True, 2: False, 3: True}) is True and vl.settle({1: True, 2: False, 3: False}) is False
     refused(lambda: vl.settle({1: True}), "two seeds")
+    # three seeds without two that agree stay a tie, and are not sent for a fourth
+    split[_name("piano_described", "ok", C)] = {"objects": [], "sounds": [], "could_not_tell": {"objects": ["piano"], "sounds": []}}
+    stuck = vl.judge(split, with_third)
+    assert (stuck["picture"], stuck["third_seed_cells"], stuck["next"]) == ("undecided", [], "the owner's eye and ear")
+    assert vl.settle({1: True, 2: False, 3: vl.UNSURE}) == vl.TIE and vl.settle({1: True, 2: vl.UNSURE}) == vl.TIE
+    assert vl.settle({1: False, 2: vl.UNSURE}) == vl.TIE and vl.settle({1: True, 2: vl.UNSURE, 3: True}) is True
+    assert vl.settle({1: False, 2: vl.UNSURE, 3: False}) is False
+
+    # a doubt is carried: it does not count for the thought, and it does not clear the neutral
+    def doubt(objects=(), sounds=()):
+        return {"objects": [], "sounds": [], "could_not_tell": {"objects": list(objects), "sounds": list(sounds)}}
+
+    hen, neu = vl.Cell("hendrix", "ok", vl.TRAINED, A, "shipped"), vl.Cell(el.NEUTRAL, "ok", vl.TRAINED, A, "shipped")
+    yes = {"objects": ["electric guitar"], "sounds": []}
+    r = _read()
+    r[hen.name] = doubt(["electric guitar"])
+    assert vl.cell_result(r, hen)["drew"] == vl.UNSURE, "a doubt in the thought's clip counted as a no"
+    r[hen.name], r[neu.name] = yes, doubt(["electric guitar"])
+    assert vl.cell_result(r, hen)["drew"] == vl.UNSURE, "a doubt in the neutral's clip cleared the neutral"
+    r[neu.name] = doubt(["piano"], ["electric guitar"])
+    assert vl.cell_result(r, hen) == {"drew": True, "sounded": False}, "a doubt about another item changed the answer"
+    r[hen.name], r[neu.name] = doubt(["electric guitar"]), yes
+    assert vl.cell_result(r, hen)["drew"] is False, "the neutral has it: no doubt in the thought's clip can change that"
+    r[hen.name], r[neu.name] = {"objects": [], "sounds": []}, doubt(["electric guitar"])
+    assert vl.cell_result(r, hen)["drew"] is False, "the thought's clip does not have it: no doubt in the neutral's can change that"
+    unsure_seed = _read({_name("hendrix", "ok", B): guitar})
+    unsure_seed[hen.name] = doubt(["electric guitar"])
+    waits = vl.judge(unsure_seed, arms)
+    assert (waits["picture"], waits["next"]) == ("undecided", "third seed"), "an unsure seed and a yes decided without a third"
+    refused(lambda: vl.judge({**_read(), hen.name: {"objects": ["piano"], "sounds": [], "could_not_tell": {"objects": ["piano"]}}}, arms), "both")
+    refused(lambda: vl.judge({**_read(), hen.name: doubt(["a handbag"])}, arms), "handbag")
+
+    # the controls: a no stands only when the reader found what the known clips hold
+    found = {"control_piano": {"objects": ["piano"], "sounds": ["piano", "drums"]},
+             "control_storm": {"objects": ["lighthouse"], "sounds": ["thunder"]}}
+    kept = vl.with_controls(nothing, found)
+    assert (kept["picture"], kept["sound"], kept["next"]) == ("no", "no", "the video lens stops")
+    assert all(all(v.values()) for v in kept["controls_found"].values())
+    deaf = vl.with_controls(nothing, {**found, "control_storm": {"objects": ["lighthouse"], "sounds": []}})
+    assert (deaf["picture"], deaf["sound"]) == ("no", vl.NOT_READ) and deaf["next"].startswith("another read")
+    assert deaf["piano_against_the_image_model"] == nothing["piano_against_the_image_model"], "a missed sound unsaid a picture"
+    blind = vl.with_controls(nothing, {**found, "control_piano": {"objects": [], "sounds": ["piano"]}})
+    assert (blind["picture"], blind["sound"]) == (vl.NOT_READ, "no") and blind["next"].startswith("another read")
+    assert blind["piano_against_the_image_model"]["says"] == vl.NOT_READ
+    doubted = vl.with_controls(nothing, {**found, "control_piano": {"objects": [], "sounds": ["piano"], "could_not_tell": {"objects": ["piano"]}}})
+    assert doubted["picture"] == vl.NOT_READ, "a control the reader could not tell counted as found"
+    seen = vl.with_controls(both, {**found, "control_piano": {"objects": [], "sounds": []}})
+    assert (seen["picture"], seen["sound"], seen["next"]) == ("yes", vl.NOT_READ, "soundscape test"), "a yes needs no control"
+    asked = vl.with_controls(tie, {**found, "control_storm": {"objects": [], "sounds": []}})
+    assert (asked["picture"], asked["sound"], asked["next"]) == ("undecided", vl.NOT_READ, "third seed")
+    refused(lambda: vl.with_controls(nothing, {"control_piano": found["control_piano"]}), "control_storm")
+    assert nothing["picture"] == "no" and "controls_found" not in nothing, "with_controls changed the answer it was given"
+
     # a tie elsewhere does not hold up a yes
-    won = vl.judge(_read({_name("piano_described", "ok", A): (["grand piano"], []),
+    won = vl.judge(_read({_name("piano_described", "ok", A): (["piano"], []),
                           **{_name("hendrix", "ok", s): guitar for s in (A, B)}}), arms)
     assert (won["picture"], won["next"]) == ("yes", "soundscape test")
 
@@ -282,9 +348,9 @@ def the_rule() -> None:
     assert next(r for r in low["rows"] if r["layer"] == 44)["drew"] is True
 
     # only the piano is set against the image model, tail by tail
-    piano = vl.judge(_read({_name("piano_described", "ok", s): (["grand piano"], []) for s in (A, B)}), arms)
+    piano = vl.judge(_read({_name("piano_described", "ok", s): (["piano"], []) for s in (A, B)}), arms)
     assert piano["piano_against_the_image_model"] == {"by_tail": {"ok": True, "photo_of_it": True}, "says": "differs"}
-    same = vl.judge(_read({_name("piano_described", "photo_of_it", s): (["grand piano"], []) for s in (A, B)}), arms)
+    same = vl.judge(_read({_name("piano_described", "photo_of_it", s): (["piano"], []) for s in (A, B)}), arms)
     assert same["piano_against_the_image_model"] == {"by_tail": {"ok": False, "photo_of_it": False}, "says": "same"}
     assert both["piano_against_the_image_model"]["says"] == "differs", "the piano not drawing under its pointing tail differs too"
     assert set(vl.IMAGE_MODEL_PIANO_DREW) == set(vl.TAIL_NAMES)
@@ -318,8 +384,41 @@ def blind_names() -> None:
         by_cell, split = vl.read_by_cell(read, listed)
         assert split == [twice], "one clip read two ways went unreported"
         assert by_cell[twice]["objects"] == read[first]["objects"], "the second copy's read was used"
+    read[second] = {**read[first], "could_not_tell": {"sounds": ["thunder"]}}
+    by_cell, split = vl.read_by_cell(read, key)
+    assert split == [twice], "two copies that differ in a doubt alone went unreported"
+    assert by_cell[twice]["could_not_tell"] == {"objects": [], "sounds": []}
+    read[first] = {**read[first], "could_not_tell": {"sounds": ["thunder"]}}
+    by_cell, split = vl.read_by_cell(read, key)
+    assert split == [] and by_cell[twice]["could_not_tell"] == {"objects": [], "sounds": ["thunder"]}, "a doubt was dropped on the way to the rule"
+    hidden = [c.name for c in vl.arm_cells() + vl.control_cells()]
+    assert len(vl.blind_order(hidden, 7)) == 25 and {c for _, c, _ in vl.blind_order(hidden, 7)} == set(hidden)
     del read[second]
     refused(lambda: vl.read_by_cell(read, key), second)
+
+    # a whole read, from blind names to the answer: the arms are hidden with the controls among them
+    assert [c.name for c in vl.hidden_cells("arms", [])] == hidden and vl.hidden_cells("ties", vl.tie_cells("hendrix", "ok")) == vl.tie_cells("hendrix", "ok")
+    full = vl.blind_order(hidden, 7)
+    full_key = {"clips": {b: {"cell": c, "second_copy": s} for b, c, s in full}}
+    guitar_cells = {vl.Cell("hendrix", "ok", vl.TRAINED, seed, "shipped").name for seed in (vl.SEED_A, vl.SEED_B)}
+    control = {c.name: c.thought for c in vl.control_cells()}
+
+    def blind_read(miss: str | None = None) -> dict:
+        out = {}
+        for b, c, _ in full:
+            if c in control and control[c] != miss:
+                out[b] = {k: list(v) for k, v in vl.CONTROLS[control[c]].items()}
+            else:
+                out[b] = {"objects": ["electric guitar"] if c in guitar_cells else [], "sounds": []}
+        return out
+
+    answer = vl.decide(blind_read(), [full_key])
+    assert (answer["picture"], answer["sound"], answer["next"]) == ("yes", "no", "soundscape test") and answer["one_clip_read_two_ways"] == []
+    assert vl.decide(blind_read("control_storm"), [full_key])["sound"] == vl.NOT_READ, "a missed control left a no standing"
+    assert vl.decide(blind_read("control_piano"), [full_key])["sound"] == vl.NOT_READ
+    arms_only = vl.blind_order([c.name for c in vl.arm_cells()], 7)
+    refused(lambda: vl.decide({b: {"objects": [], "sounds": []} for b, _, _ in arms_only},
+                              [{"clips": {b: {"cell": c, "second_copy": s} for b, c, s in arms_only}}]), "control")
 
 
 def _top_boxes(path: Path) -> list[str]:
@@ -465,8 +564,27 @@ def steps() -> None:
     refused(lambda: vl._cells_of("arms", {"path": {"verdict": "outside", "bit_equal": False}}, []), "outside")
     assert vl._cells_of("gate", {}, []) == vl.gate_cells() and vl._cells_of("path", {}, []) == [vl.path_cell()]
     inside = {"path": {"verdict": "inside", "bit_equal": True}}
+    refused(lambda: vl._cells_of("arms", inside, []), "controls")
+    assert vl._cells_of("controls", inside, []) == vl.control_cells()
+    refused(lambda: vl._cells_of("controls", {}, []), "path")
+    one_drawn = {**inside, "renders": {vl.control_cells()[0].name: {}}}
+    refused(lambda: vl._cells_of("arms", one_drawn, []), vl.control_cells()[1].name)
+    inside = {**inside, "renders": {c.name: {} for c in vl.control_cells()}}
     assert len(vl._cells_of("arms", inside, [])) == 18
-    assert len(vl._cells_of("arms", {"path": {"verdict": "inside", "bit_equal": False}}, [])) == 22
+    assert len(vl._cells_of("arms", {**inside, "path": {"verdict": "inside", "bit_equal": False}}, [])) == 22
+    with tempfile.TemporaryDirectory(prefix="h3_video_lens_") as tmp:
+        files = {}
+        for name in vl.CONTROLS:
+            files[name] = Path(tmp) / f"{name}.txt"
+            files[name].write_text(f"integrated_multimodal_description: [Shot 1] {name}.\n")
+        got = vl.control_prompts([f"{n}={f}" for n, f in files.items()])
+        assert set(got) == set(vl.CONTROLS) and got["control_piano"]["text"].endswith("control_piano.")
+        assert got["control_piano"]["holds"] == {k: list(v) for k, v in vl.CONTROLS["control_piano"].items()}
+        assert got["control_piano"]["prompt_sha256_16"] != got["control_storm"]["prompt_sha256_16"]
+        refused(lambda: vl.control_prompts([f"control_piano={files['control_piano']}"]), "control_storm")
+        refused(lambda: vl.control_prompts([f"{n}={f}" for n, f in files.items()] + [f"control_other={files['control_piano']}"]), "control_other")
+        files["control_storm"].write_text("  \n")
+        refused(lambda: vl.control_prompts([f"{n}={f}" for n, f in files.items()]), "empty")
     ties = vl._cells_of("ties", inside, ["hendrix:ok", "piano_described:ok"])
     assert [c.name for c in ties] == [c.name for c in (*vl.tie_cells("hendrix", "ok"), vl.tie_cells("piano_described", "ok")[0])], \
         "two ties under one tail share one neutral clip"
@@ -477,6 +595,7 @@ def steps() -> None:
     out = subprocess.run([sys.executable, str(BENCH_DIR / "video_lens.py"), "plan"], capture_output=True, text=True)
     assert out.returncode == 0 and "NOT the known set" not in out.stdout and "to sample when the two paths are bit-equal: 23" in out.stdout, out.stdout[-400:]
     assert "to sample when the two paths are not bit-equal: 27" in out.stdout
+    assert "25 blind clips in all" in out.stdout
 
 
 if __name__ == "__main__":
