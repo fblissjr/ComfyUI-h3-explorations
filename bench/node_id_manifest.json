@@ -440,6 +440,22 @@
       "report"
     ]
   },
+  "MiniMaxH3EncoderLens": {
+    "inputs": [
+      "clip",
+      "thought",
+      "tail",
+      "width",
+      "height",
+      "layer",
+      "norm"
+    ],
+    "node_id": "MiniMaxH3EncoderLens",
+    "outputs": [
+      "positive",
+      "Output"
+    ]
+  },
   "MiniMaxH3EncoderLoader": {
     "inputs": [
       "encoder_name",

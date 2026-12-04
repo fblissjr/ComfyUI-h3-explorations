@@ -6,8 +6,9 @@ the picture shows of the thought reached those rows through the encoder alone, b
 it. The first run on H3 is `data/head_atlas_2026-11-27/run_av_lens_32b.py`; this module is the part of it
 that every later run needs, written once and checked (`bench/check_h3_lens.py`).
 
-Everything here is a pure function of tensors and token ids. Nothing loads a model, and nothing is
-registered as a node.
+Everything here is a pure function of tensors and token ids, except `read`, which runs one encode on
+a clip it is handed. Nothing loads a model, and nothing is registered as a node: the node is
+`h3_lens_nodes.py::MiniMaxH3EncoderLens`, and it calls `read`.
 
 Three ways to name a layer
     `layer` in this module is always the 1-based layer whose OUTPUT is meant, so `layer == depth` is the
@@ -46,6 +47,13 @@ import torch
 NORM_MODES = ("raw", "body", "body_keep_first")
 
 TOKEN_TAGS_KEY = "minimax_token_tags"
+
+#: Where H3's encoder keeps its tokens in a tokenized prompt (`clip.tokenize(text)`).
+TOKENIZER_KEY = "qwen3vl_32b"
+
+#: How far the last layer's captured rows may sit from the conditioning the clip returned, as a share
+#: of the conditioning's largest value, before `read` refuses to call that layer the trained one.
+TAP_REL_TOLERANCE = 1e-3
 
 #: Conditioning keys that mean the prompt carried pictures, references or masks. The lens reads a
 #: text-only prompt, so it refuses these instead of guessing how to slice them.
@@ -388,3 +396,68 @@ def encoder_layers(clip: Any) -> Sequence[torch.nn.Module]:
         return clip.cond_stage_model.qwen3vl_32b.transformer.model.layers
     except AttributeError as exc:
         raise ValueError(f"this clip is not H3's encoder: {exc}") from exc
+
+
+# ------------------------------------------------------------------ one read
+
+def join_thought_and_tail(thought: str, tail: str) -> tuple[str, str]:
+    """The prompt the encoder reads, and the part of it that comes before the tail.
+
+    One space joins the two whatever blank space either brought to the join, so a tail typed with or
+    without a leading space is the same tail. Refuses an empty thought and an empty tail.
+    """
+    if not isinstance(thought, str) or not isinstance(tail, str):
+        raise ValueError("the thought and the tail are text")
+    head, end = thought.rstrip(), tail.strip()
+    if not head:
+        raise ValueError("the thought is empty, so nothing would come before the tail")
+    if not end:
+        raise ValueError("the tail is empty, so there would be no rows to draw")
+    return f"{head} {end}", head
+
+
+def _clip_ids(clip: Any, text: str) -> tuple[Any, list[int]]:
+    tokens = clip.tokenize(text)
+    try:
+        entries = tokens[TOKENIZER_KEY][0]
+    except (KeyError, IndexError, TypeError) as exc:
+        raise ValueError(f"this clip does not tokenize as H3's encoder: {exc!r}") from exc
+    return tokens, token_ids(entries)
+
+
+def read(clip: Any, thought: str, tail: str, layer: int, mode: str) -> tuple[list[Any], dict[str, Any]]:
+    """Encode `thought` followed by `tail` once, and read `layer` through the lens.
+
+    Returns the conditioning the DiT draws (`lens_conditioning`: row 0 and the tail's rows of `layer`,
+    handed over as `mode` says) and what the read kept: the prompt, the tail span, the layer and the
+    encoder's depth. `clip` is a loaded H3 encoder.
+
+    Refuses a tail that is not a clean suffix (`find_tail_span`), a layer outside the encoder, an
+    encode whose row count is not the prompt's token count, and a clip whose last layer is not the
+    state it returns: `layer` counts from that state, so without it no layer number would mean what
+    this module says it means.
+    """
+    if mode not in NORM_MODES:
+        raise ValueError(f"norm mode must be one of {NORM_MODES}, got {mode!r}")
+    modules = encoder_layers(clip)
+    depth = len(modules)
+    layer = _layer(layer, depth)
+    prompt, head = join_thought_and_tail(thought, tail)
+    tokens, full_ids = _clip_ids(clip, prompt)
+    span = find_tail_span(full_ids, _clip_ids(clip, head)[1])
+    with capture_layers(modules, (layer, depth)) as got:
+        trained = clip.encode_from_tokens_scheduled(tokens)
+    if not isinstance(trained, list) or len(trained) != 1:
+        raise ValueError("the lens takes a conditioning with exactly one entry")
+    rows = _rows(trained[0][0])
+    if rows.shape[1] != span[1]:
+        raise ValueError(f"the prompt is {span[1]} tokens but the encoder returned {rows.shape[1]} rows")
+    tap = got[depth].to(dtype=rows.dtype)
+    off, size = float((tap - rows.detach().to("cpu")).abs().max()), float(rows.abs().max())
+    if off > TAP_REL_TOLERANCE * size:
+        raise ValueError(
+            f"layer {depth}'s output is not the state this clip returns (largest difference {off:.4g} "
+            f"against a largest value of {size:.4g}), so its layers cannot be counted from the trained one"
+        )
+    conditioning = lens_conditioning(trained, got[layer], span, mode)
+    return conditioning, {"prompt": prompt, "tail_span": span, "layer": layer, "depth": depth}
