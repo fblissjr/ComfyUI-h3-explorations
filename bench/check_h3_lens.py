@@ -52,8 +52,20 @@ Claims, i.e. what breaks if a case is deleted:
   classed by the fixed string it lies in, also when its text starts before it; pieces that do not
   spell the prompt give no classes; rows of a shared opening are equal on a causal encoder and not on
   one that is not; the summary's ratios are against each prompt's own body median.
+- read: `h3_lens.read` joins a thought and a tail with one space whatever either brought to the join,
+  and on the toy encoder hands back, for each layer and norm mode, exactly the conditioning the bench
+  tool builds for the same prompt. The trained layer is the ordinary conditioning sliced and a lower
+  layer is not; row 0 is the same after another thought and the tail's rows are not. An empty thought
+  or tail, a layer outside the encoder, an unknown mode, a tail that merges into the thought, a
+  picture in the prompt, and a clip whose returned state is not its last layer are refused.
+  Deleting this lets the node draw other rows, or another layer, than its inputs name.
+- node: `MiniMaxH3EncoderLens` has the inputs the manifest records in that order, the two outputs
+  of core's image conditioning node in its order, the encoder's depth as its default and largest
+  layer, a tail and norm mode that are the ones the stages picked, and no canvas side that can be 0.
+  Run on the toy encoder it returns `read`'s conditioning and the empty latent core makes, and core
+  still makes that latent the way this node copies it.
 
-Loading the DiT, sampling, decoding and saving are not reached by any case here.
+Loading the real encoder and the DiT, sampling, decoding and saving are not reached by any case here.
 """
 
 from __future__ import annotations
@@ -907,6 +919,141 @@ def picture_lens_on_a_toy_encoder() -> str:
     return f"{len(rows)} rows, {len(jobs)} jobs, {len(layouts)} sheets"
 
 
+def read_on_a_toy_encoder() -> str:
+    key, tags = encoder_lens.TOKENIZER_KEY, h3_lens.TOKEN_TAGS_KEY
+    assert h3_lens.TOKENIZER_KEY == key, "the node and the bench tool read different tokenizer keys"
+    clip = _ToyClip(DEPTH)
+    thought, tail = "Think of a bicycle.", encoder_lens.TAILS["photo_of_it"]
+
+    # the join: the bench tool's prompt, whatever blank space either side brought
+    prompt, head = h3_lens.join_thought_and_tail(thought, tail)
+    assert (prompt, head) == (thought + tail, thought), "the node's prompt is not the bench tool's"
+    for a, b in ((thought + "  \n", tail.strip()), (thought, "  " + tail.strip() + " \n")):
+        assert h3_lens.join_thought_and_tail(a, b) == (prompt, head)
+    refused(lambda: h3_lens.join_thought_and_tail("  ", tail), "thought is empty")
+    refused(lambda: h3_lens.join_thought_and_tail(thought, " \n"), "tail is empty")
+    refused(lambda: h3_lens.join_thought_and_tail(thought, None), "are text")
+
+    # what a read must equal, built the way `encoder_lens.encode_rows` and `job_conditioning` build a tile
+    def ids(text: str) -> list[int]:
+        return h3_lens.token_ids(clip.tokenize(text)[key][0])
+
+    span = h3_lens.find_tail_span(ids(prompt), ids(thought))
+    n_tail = span[1] - span[0]
+    assert n_tail == len(ids(prompt)) - len(ids(thought)) >= 2
+    with h3_lens.capture_layers(h3_lens.encoder_layers(clip), range(1, DEPTH + 1)) as got:
+        trained = clip.encode_from_tokens_scheduled(clip.tokenize(prompt))
+    rows = h3_lens.kept_rows(span)
+    reads = 0
+    for layer in (2, DEPTH - 1, DEPTH):
+        for mode in h3_lens.NORM_MODES:
+            cond, kept = h3_lens.read(clip, thought, tail, layer, mode)
+            expect = h3_lens.lens_conditioning(trained, got[layer], span, mode)
+            assert torch.equal(cond[0][0], expect[0][0]), f"layer {layer} {mode}: not the bench tool's conditioning"
+            assert cond[0][0].shape[1] == 1 + n_tail and cond[0][1][tags].tolist() == [1] * (1 + n_tail)
+            assert kept == {"prompt": prompt, "tail_span": span, "layer": layer, "depth": DEPTH}
+            reads += 1
+    top = h3_lens.read(clip, thought, tail, DEPTH, "raw")[0][0][0]
+    assert torch.equal(top, trained[0][0][:, rows]), "the trained layer is not the ordinary conditioning sliced"
+    for mode in h3_lens.NORM_MODES:
+        assert torch.equal(h3_lens.read(clip, thought, tail, DEPTH, mode)[0][0][0], top)
+    low = h3_lens.read(clip, thought, tail, 2, "raw")[0][0][0]
+    assert torch.equal(low, got[2][:, rows]) and not torch.equal(low, top), "a lower layer read as the trained one"
+    assert not torch.equal(h3_lens.read(clip, thought, tail, 2, "body")[0][0][0], low), "body left a lower layer's rows alone"
+    assert trained[0][0].shape[1] == span[1], "the read wrote to the clip's conditioning"
+
+    # the encoder is causal: row 0 does not know the thought, the tail's rows do
+    other = h3_lens.read(clip, "Think of a giraffe.", tail, DEPTH, "raw")[0][0][0]
+    assert other.shape == top.shape and torch.equal(other[:, 0], top[:, 0]) and not torch.equal(other[:, 1:], top[:, 1:])
+
+    refused(lambda: h3_lens.read(clip, thought, tail, 0, "raw"), "outside")
+    refused(lambda: h3_lens.read(clip, thought, tail, DEPTH + 1, "raw"), "outside")
+    refused(lambda: h3_lens.read(clip, thought, tail, True, "raw"), "must be an int")
+    refused(lambda: h3_lens.read(clip, thought, tail, DEPTH, "loud"), "norm mode")
+    refused(lambda: h3_lens.read(clip, " ", tail, DEPTH, "raw"), "thought is empty")
+    refused(lambda: h3_lens.read(SimpleNamespace(), thought, tail, DEPTH, "raw"), "not H3's encoder")
+
+    class _Merging(_ToyClip):  # the thought's last token is another token once the tail follows it
+        def tokenize(self, text: str) -> dict:
+            out = copy.deepcopy(super().tokenize(text))
+            if text != thought:
+                entries, at = out[key][0], len(ids(thought)) - 1
+                entries[at] = (entries[at][0] + 1, *entries[at][1:])
+            return out
+
+    refused(lambda: h3_lens.read(_Merging(DEPTH), thought, tail, DEPTH, "raw"), "merged")
+
+    class _WithPicture(_ToyClip):  # a picture is an entry whose first item is not a token id
+        def tokenize(self, text: str) -> dict:
+            out = copy.deepcopy(super().tokenize(text))
+            out[key][0].insert(1, ({"type": "image"}, 1.0))
+            return out
+
+    refused(lambda: h3_lens.read(_WithPicture(DEPTH), thought, tail, DEPTH, "raw"), "non-text token")
+
+    class _Normed(_ToyClip):  # what it returns is not its last layer's output
+        def encode_from_tokens_scheduled(self, tokens: dict) -> list:
+            out = super().encode_from_tokens_scheduled(tokens)
+            return [[out[0][0] * 1.5, out[0][1]]]
+
+    refused(lambda: h3_lens.read(_Normed(DEPTH), thought, tail, 2, "raw"), "cannot be counted")
+
+    class _TwoEntries(_ToyClip):
+        def encode_from_tokens_scheduled(self, tokens: dict) -> list:
+            return super().encode_from_tokens_scheduled(tokens) * 2
+
+    refused(lambda: h3_lens.read(_TwoEntries(DEPTH), thought, tail, DEPTH, "raw"), "exactly one entry")
+    return f"{reads} reads equal the bench tool's, {n_tail} tail rows"
+
+
+def lens_node_stands_in_for_core() -> str:
+    import inspect
+
+    import comfy_extras.nodes_minimax_h3 as core
+    from comfy.text_encoders.llama import Qwen3VL_32BConfig
+
+    import h3_lens_nodes
+
+    depth = int(Qwen3VL_32BConfig().num_hidden_layers)
+    node = h3_lens_nodes.MiniMaxH3EncoderLens
+    schema, core_schema = node.define_schema(), core.MiniMaxH3ImageConditioning.define_schema()
+    manifest = json.loads((BENCH_DIR / "node_id_manifest.json").read_text())["MiniMaxH3EncoderLens"]
+    assert schema.node_id == manifest["node_id"] == "MiniMaxH3EncoderLens"
+    assert [i.id for i in schema.inputs] == manifest["inputs"] == ["clip", "thought", "tail", "width", "height", "layer", "norm"]
+    assert not any(i.optional for i in schema.inputs), "an optional input would not be in every saved graph"
+
+    # the two outputs of the node it replaces, in its order, so the image graph changes one class
+    assert [type(o) for o in schema.outputs] == [type(o) for o in core_schema.outputs]
+    assert [o.display_name for o in schema.outputs] == [o.display_name for o in core_schema.outputs]
+    assert len(schema.outputs) == 2
+
+    by = {i.id: i for i in schema.inputs}
+    assert by["layer"].default == by["layer"].max == depth == h3_lens_nodes.TRAINED_LAYER and by["layer"].min == 1
+    assert list(by["norm"].options) == list(h3_lens.NORM_MODES) and by["norm"].default == "body_keep_first"
+    assert " " + by["tail"].default == encoder_lens.TAILS["photo_of_it"], "the default tail is not the one stage b picked"
+    for side in ("width", "height"):
+        w = by[side]
+        assert w.min == w.step == core.CANVAS_MULTIPLE and w.default == core.IMAGE_SIZE, f"{side}: 0 or an off-grid side can be typed"
+
+    thought = "Think of the two-wheeled vehicle a person pedals."
+    clip = _ToyClip(depth)
+    out = node.execute(clip, thought, by["tail"].default, 2048, 1536, by["layer"].default, by["norm"].default)
+    cond, latent = out.args
+    expect, kept = h3_lens.read(clip, thought, encoder_lens.TAILS["photo_of_it"], depth, "body_keep_first")
+    assert torch.equal(cond[0][0], expect[0][0]) and kept["prompt"] == thought + encoder_lens.TAILS["photo_of_it"]
+    lower = node.execute(clip, thought, by["tail"].default, 2048, 1536, depth - 6, "raw").args[0]
+    assert lower[0][0].shape == cond[0][0].shape and not torch.equal(lower[0][0], cond[0][0]), "the layer input changed nothing"
+
+    samples = latent["samples"]
+    assert tuple(samples.shape) == (1, 24, 1, 1536 // 16, 2048 // 16) and not bool(samples.any())
+    assert set(latent) == {"samples"}
+    made = "torch.zeros([1, 24, 1, height // 16, width // 16]"
+    assert made in inspect.getsource(core.MiniMaxH3ImageConditioning.execute), "core makes its empty latent another way now"
+    assert made in inspect.getsource(h3_lens_nodes.empty_image_latent)
+    refused(lambda: node.execute(clip, thought, " ", 2048, 2048, depth, "raw"), "tail is empty")
+    return f"{len(schema.inputs)} inputs, layer 1..{depth}, latent {tuple(samples.shape)}"
+
+
 if __name__ == "__main__":
     case("layer names convert and refuse out of range", layer_names)
     case("tail span: clean suffix found, merged boundary refused", tail_span_synthetic)
@@ -926,4 +1073,6 @@ if __name__ == "__main__":
     case("norm scan on a toy encoder: every row measured, tokens classed, shared openings equal", norm_scan_on_a_toy_encoder)
     case("slice after a picture: row 0 and the tail kept, picture rows and copies refused", slice_after_a_picture)
     case("picture lens on a toy encoder: scramble, rows, jobs, measurement, conditioning, sheets", picture_lens_on_a_toy_encoder)
+    case("read on a toy encoder: the bench tool's conditioning per layer and mode; bad inputs refused", read_on_a_toy_encoder)
+    case("lens node: core's two outputs, the manifest's inputs, read's conditioning, core's empty latent", lens_node_stands_in_for_core)
     sys.exit(finish())

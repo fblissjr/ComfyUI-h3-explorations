@@ -86,6 +86,7 @@ with none is a helper the others import.
 | [`h3_image_nodes.py`](h3_image_nodes.py) | `MiniMaxH3ImageSize`, `MiniMaxH3ImagePromptExpander`, `MiniMaxH3ImageDownscale` | MiniMax-H3-Image: canvas size (`MiniMaxH3ImageSize`) and local `heylook` prompt expander (`MiniMaxH3ImagePromptExpander`). |
 | [`h3_layout.py`](h3_layout.py) |  | MiniMax-H3's packed layout, read from what core publishes. |
 | [`h3_lens.py`](h3_lens.py) |  | Encoder lens: draw one layer of H3's text encoder with H3's own DiT. |
+| [`h3_lens_nodes.py`](h3_lens_nodes.py) | `MiniMaxH3EncoderLens` | MiniMax H3 Encoder Lens: draw one layer of H3's text encoder with MiniMax-H3-Image. |
 | [`h3_pair_compiler.py`](h3_pair_compiler.py) |  | Thin backward-compatibility shim aliasing `bench/control_vector/pair_compiler.py`. |
 | [`h3_prompt_contract.py`](h3_prompt_contract.py) |  | Shared pure-stdlib H3 prompt contract for all generation modes and multimodal references. |
 | [`h3_prompt_edit.py`](h3_prompt_edit.py) |  | Apply `old wording -> new wording` edits to an H3 prompt: plain text code, no model libraries. |
