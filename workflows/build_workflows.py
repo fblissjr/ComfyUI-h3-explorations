@@ -2650,6 +2650,7 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
                 "enable_temporal_ramp": bool(clause_volume.get("enable_temporal_ramp", False)),
                 "ramp_end_gain": float(clause_volume.get("ramp_end_gain", 16.0)),
                 "backend": str(clause_volume.get("backend", "auto")),
+                "seal_ramp_qtxt": bool(clause_volume.get("seal_ramp_qtxt", False)),
             },
         }
         model_src = ["151", 0]

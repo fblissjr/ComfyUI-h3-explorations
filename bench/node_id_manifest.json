@@ -284,7 +284,8 @@
       "audio_gain",
       "enable_temporal_ramp",
       "ramp_end_gain",
-      "backend"
+      "backend",
+      "seal_ramp_qtxt"
     ],
     "node_id": "MiniMaxH3ClauseVolume",
     "outputs": [

@@ -342,6 +342,7 @@ def test_locate_clause_token_span_and_node_contracts() -> None:
     assert [i.id for i in s_cl.inputs] == [
         "model", "clip", "prompt", "target_phrases", "video_gain",
         "audio_gain", "enable_temporal_ramp", "ramp_end_gain", "backend",
+        "seal_ramp_qtxt",
     ]
 
     class _FakeModel:
@@ -614,7 +615,7 @@ def test_head_map_refused_where_it_does_not_fit() -> None:
 
 
 def test_clause_volume_q1_late_half_qtxt_seal() -> None:
-    """Verify Sweep 3 `q1` late-half `Q_txt` temporal-horizon seal auto-enables on growing ramps (<1e-12 fp64)."""
+    """Verify opt-in Sweep 3 `q1` temporal-horizon seal and clamped midpoint split (<1e-12 fp64)."""
     g = torch.Generator().manual_seed(303)
     # Segments: text [0, 10), cond [10, 14), stereo audio [14, 34) (2x10), video [34, 54) (5x2x2)
     tx_seg = (0, 10)
@@ -628,49 +629,78 @@ def test_clause_volume_q1_late_half_qtxt_seal() -> None:
     k = torch.randn((1, 4, seq, 16), generator=g, dtype=torch.float64)
     v = torch.randn((1, 4, seq, 16), generator=g, dtype=torch.float64)
 
-    # 1. Auto-enabled (`seal_qtxt_late_half=None`) on growing ramp 0.0 -> 8.0
+    t_vi = (torch.arange(5, dtype=torch.float64) / 4.0).repeat_interleave(4)
+    t_au_1 = torch.arange(10, dtype=torch.float64) / 9.0
+    t_au = torch.cat([t_au_1, t_au_1], dim=0)
+
+    def _ref_for(r_start: float, r_end: float, vid_cut: int | None, aud_cut: int | None) -> torch.Tensor:
+        lm_vi = _build_log_m_curve(t_vi, 0.0, 8.0, r_start, r_end, dtype=torch.float64)
+        lm_au = _build_log_m_curve(t_au, 0.0, 8.0, r_start, r_end, dtype=torch.float64)
+        bias = torch.zeros((1, 4, seq, seq), dtype=torch.float64)
+        bias[:, :, vi_seg[0]:vi_seg[1], clause] = lm_vi.view(1, 1, -1, 1)
+        bias[:, :, au_seg[0]:au_seg[1], clause] = lm_au.view(1, 1, -1, 1)
+        if vid_cut is not None:
+            bias[:, :, tx_seg[0]:tx_seg[1], vi_seg[0] + vid_cut * 4 : vi_seg[1]] = float("-inf")
+        if aud_cut is not None:
+            bias[:, :, tx_seg[0]:tx_seg[1], au_seg[0] + aud_cut : au_seg[0] + 10] = float("-inf")
+            bias[:, :, tx_seg[0]:tx_seg[1], au_seg[0] + 10 + aud_cut : au_seg[1]] = float("-inf")
+        return _ref_biased_sdpa(q, k, v, bias)
+
+    # 1. Default (`seal_qtxt_late_half=False`) leaves Q_txt unmasked
+    got_default = apply_clause_volume_block_bhnd(
+        q, k, v,
+        tx_seg=tx_seg, au_seg=au_seg, vi_seg=vi_seg, video_thw=video_thw,
+        clause_rel_indices=clause, vid_gain=0.0, aud_gain=0.0,
+        ramp_end_gain=8.0, ramp_start_frac=0.22, ramp_end_frac=0.82, backend="exact",
+    )
+    assert float((got_default - _ref_for(0.22, 0.82, None, None)).abs().max()) < 1e-12
+
+    # 2. Opt-in (`seal_qtxt_late_half=True`) at default 0.22..0.82 -> split_frac=0.52 (vid_cut=3, aud_cut=5)
     got_q1 = apply_clause_volume_block_bhnd(
         q, k, v,
         tx_seg=tx_seg, au_seg=au_seg, vi_seg=vi_seg, video_thw=video_thw,
         clause_rel_indices=clause, vid_gain=0.0, aud_gain=0.0,
         ramp_end_gain=8.0, ramp_start_frac=0.22, ramp_end_frac=0.82,
-        seal_qtxt_late_half=None, backend="exact",
+        seal_qtxt_late_half=True, backend="exact",
     )
-    t_vi = (torch.arange(5, dtype=torch.float64) / 4.0).repeat_interleave(4)
-    t_au_1 = torch.arange(10, dtype=torch.float64) / 9.0
-    t_au = torch.cat([t_au_1, t_au_1], dim=0)
-    lm_vi = _build_log_m_curve(t_vi, 0.0, 8.0, 0.22, 0.82, dtype=torch.float64)
-    lm_au = _build_log_m_curve(t_au, 0.0, 8.0, 0.22, 0.82, dtype=torch.float64)
+    assert float((got_q1 - _ref_for(0.22, 0.82, 3, 5)).abs().max()) < 1e-12
+    assert float((got_q1[:, :, tx_seg[0]:tx_seg[1]] - got_default[:, :, tx_seg[0]:tx_seg[1]]).abs().max()) > 1e-3
+    assert float((got_q1[:, :, au_seg[0]:] - got_default[:, :, au_seg[0]:]).abs().max()) < 1e-12
 
-    bias_q1 = torch.zeros((1, 4, seq, seq), dtype=torch.float64)
-    bias_q1[:, :, vi_seg[0]:vi_seg[1], clause] = lm_vi.view(1, 1, -1, 1)
-    bias_q1[:, :, au_seg[0]:au_seg[1], clause] = lm_au.view(1, 1, -1, 1)
-    # Late-half video: t >= 5 // 2 = 2 -> rows [34 + 2*4 : 54] = [42 : 54]
-    bias_q1[:, :, tx_seg[0]:tx_seg[1], vi_seg[0] + 8 : vi_seg[1]] = float("-inf")
-    # Late-half stereo audio: au_t=10, half=5 -> L [19:24], R [29:34]
-    bias_q1[:, :, tx_seg[0]:tx_seg[1], au_seg[0] + 5 : au_seg[0] + 10] = float("-inf")
-    bias_q1[:, :, tx_seg[0]:tx_seg[1], au_seg[0] + 15 : au_seg[1]] = float("-inf")
-    want_q1 = _ref_biased_sdpa(q, k, v, bias_q1)
-    assert float((got_q1 - want_q1).abs().max()) < 1e-12
-
-    # 2. Explicit `seal_qtxt_late_half=False` leaves Q_txt unmasked (differs strictly from q1)
-    got_unsealed = apply_clause_volume_block_bhnd(
+    # 3. Custom late ramp window (0.60..1.00 -> split_frac=0.80 -> vid_cut=4, aud_cut=8)
+    got_late = apply_clause_volume_block_bhnd(
         q, k, v,
         tx_seg=tx_seg, au_seg=au_seg, vi_seg=vi_seg, video_thw=video_thw,
         clause_rel_indices=clause, vid_gain=0.0, aud_gain=0.0,
-        ramp_end_gain=8.0, ramp_start_frac=0.22, ramp_end_frac=0.82,
-        seal_qtxt_late_half=False, backend="exact",
+        ramp_end_gain=8.0, ramp_start_frac=0.60, ramp_end_frac=1.00,
+        seal_qtxt_late_half=True, backend="exact",
     )
-    assert float((got_q1[:, :, tx_seg[0]:tx_seg[1]] - got_unsealed[:, :, tx_seg[0]:tx_seg[1]]).abs().max()) > 1e-3
-    # Non-text rows match identically
-    assert float((got_q1[:, :, au_seg[0]:] - got_unsealed[:, :, au_seg[0]:]).abs().max()) < 1e-12
+    assert float((got_late - _ref_for(0.60, 1.00, 4, 8)).abs().max()) < 1e-12
 
-    # 3. Single-frame image (`vt=1`, `au_seg=None`) is a clean no-op for q1 seal
+    # 4. Extreme fractions clamp strictly to [1, vt-1] and [1, au_t-1]
+    got_low = apply_clause_volume_block_bhnd(
+        q, k, v,
+        tx_seg=tx_seg, au_seg=au_seg, vi_seg=vi_seg, video_thw=video_thw,
+        clause_rel_indices=clause, vid_gain=0.0, aud_gain=0.0,
+        ramp_end_gain=8.0, ramp_start_frac=0.0, ramp_end_frac=0.0,
+        seal_qtxt_late_half=True, backend="exact",
+    )
+    assert float((got_low - _ref_for(0.0, 0.0, 1, 1)).abs().max()) < 1e-12
+    got_high = apply_clause_volume_block_bhnd(
+        q, k, v,
+        tx_seg=tx_seg, au_seg=au_seg, vi_seg=vi_seg, video_thw=video_thw,
+        clause_rel_indices=clause, vid_gain=0.0, aud_gain=0.0,
+        ramp_end_gain=8.0, ramp_start_frac=1.0, ramp_end_frac=1.0,
+        seal_qtxt_late_half=True, backend="exact",
+    )
+    assert float((got_high - _ref_for(1.0, 1.0, 4, 9)).abs().max()) < 1e-12
+
+    # 5. Single-frame image (`vt=1`, `au_seg=None`) is a clean no-op
     img_vi = (10, 14)
     q_img = torch.randn((1, 4, 14, 16), generator=g, dtype=torch.float64)
     k_img = torch.randn((1, 4, 14, 16), generator=g, dtype=torch.float64)
     v_img = torch.randn((1, 4, 14, 16), generator=g, dtype=torch.float64)
-    got_img_auto = apply_clause_volume_block_bhnd(
+    got_img_on = apply_clause_volume_block_bhnd(
         q_img, k_img, v_img,
         tx_seg=(0, 10), au_seg=None, vi_seg=img_vi, video_thw=(1, 2, 2),
         clause_rel_indices=clause, vid_gain=0.0, aud_gain=0.0,
@@ -682,7 +712,7 @@ def test_clause_volume_q1_late_half_qtxt_seal() -> None:
         clause_rel_indices=clause, vid_gain=0.0, aud_gain=0.0,
         ramp_end_gain=8.0, seal_qtxt_late_half=False, backend="exact",
     )
-    assert float((got_img_auto - got_img_off).abs().max()) < 1e-12
+    assert float((got_img_on - got_img_off).abs().max()) < 1e-12
 
 
 def main() -> int:

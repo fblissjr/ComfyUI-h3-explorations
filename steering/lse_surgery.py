@@ -456,13 +456,15 @@ def _seal_qtxt_late_half_bhnd(
     vi_seg: tuple[int, int],
     au_seg: tuple[int, int] | None,
     video_thw: tuple[int, int, int] | None,
+    split_frac: float = 0.5,
     scale: float | None = None,
     h_chunk: int = 8,
 ) -> torch.Tensor:
-    """Seal `Q_txt -> K_vid(t >= vt // 2)` and `Q_txt -> K_aud(t >= au_t // 2)` (Sweep 3 `q1`).
+    """Seal `Q_txt -> K_vid(t >= vid_cut)` and `Q_txt -> K_aud(t >= aud_cut)` (Sweep 3 `q1`).
 
     Stops late-clip storm/event tokens from leaking backward into neutral scene text tokens via
-    the text scratchpad during growing temporal ramps, leaving non-text rows untouched.
+    the text scratchpad during temporal ramps, leaving non-text rows untouched. `split_frac` is
+    derived from the ramp midpoint and clamped to `[1, T - 1]` so extreme bounds never seal 0% or 100%.
     """
     b, nh, seq_len, hd = qh.shape
     tx_a, tx_b = tx_seg
@@ -470,23 +472,26 @@ def _seal_qtxt_late_half_bhnd(
     if tx_b <= tx_a:
         return base_out_bhnd
 
+    sf = float(split_frac)
     blocked: list[int] = []
     if video_thw is not None and int(video_thw[0]) >= 2:
         vt = int(video_thw[0])
         n_vi = vi_b - vi_a
         if n_vi > 0 and n_vi % vt == 0:
             f_rows = n_vi // vt
-            blocked.extend(range(vi_a + (vt // 2) * f_rows, vi_b))
+            vid_cut = max(1, min(vt - 1, int(round(sf * vt))))
+            blocked.extend(range(vi_a + vid_cut * f_rows, vi_b))
     if au_seg is not None:
         au_a, au_b = au_seg
         n_au = au_b - au_a
         if n_au >= 4 and n_au % 2 == 0:
             au_t = n_au // 2
-            half = au_t // 2
-            blocked.extend(range(au_a + half, au_a + au_t))
-            blocked.extend(range(au_a + au_t + half, au_b))
+            aud_cut = max(1, min(au_t - 1, int(round(sf * au_t))))
+            blocked.extend(range(au_a + aud_cut, au_a + au_t))
+            blocked.extend(range(au_a + au_t + aud_cut, au_b))
         elif n_au >= 2:
-            blocked.extend(range(au_a + (n_au // 2), au_b))
+            aud_cut = max(1, min(n_au - 1, int(round(sf * n_au))))
+            blocked.extend(range(au_a + aud_cut, au_b))
 
     if not blocked:
         return base_out_bhnd
@@ -536,7 +541,7 @@ def apply_clause_volume_block_bhnd(
     ramp_start_frac: float = 0.22,
     ramp_end_frac: float = 0.82,
     seal_txt_on_mute: bool = True,
-    seal_qtxt_late_half: bool | None = None,
+    seal_qtxt_late_half: bool = False,
     backend: str = "auto",
     scale: float | None = None,
     sage_bundle: tuple[Any, dict[str, Any]] | None = None,
@@ -600,16 +605,12 @@ def apply_clause_volume_block_bhnd(
         scale=scale,
         sage_bundle=sage_bundle,
     )
-    do_qtxt_seal = (
-        (
-            ramp_end_gain is not None
-            and float(ramp_end_gain) >= 0.0
-            and float(ramp_end_gain) > max(float(vid_gain), float(aud_gain))
+    if bool(seal_qtxt_late_half):
+        split_frac = (
+            0.5 * (float(ramp_start_frac) + float(ramp_end_frac))
+            if (ramp_end_gain is not None and float(ramp_end_gain) >= 0.0)
+            else 0.5
         )
-        if seal_qtxt_late_half is None
-        else bool(seal_qtxt_late_half)
-    )
-    if do_qtxt_seal:
         out = _seal_qtxt_late_half_bhnd(
             qh,
             kh,
@@ -619,6 +620,7 @@ def apply_clause_volume_block_bhnd(
             vi_seg=vi_seg,
             au_seg=au_seg,
             video_thw=video_thw,
+            split_frac=split_frac,
             scale=scale,
         )
     return out
@@ -933,7 +935,7 @@ def attach_clause_volume_knob(
     ramp_start_frac: float = 0.22,
     ramp_end_frac: float = 0.82,
     seal_txt_on_mute: bool = True,
-    seal_qtxt_late_half: bool | None = None,
+    seal_qtxt_late_half: bool = False,
     backend: str = "auto",
 ):
     """Attach positive-convex LSE `±log(m)` clause volume / ramp surgery to a cloned H3 model."""
@@ -999,7 +1001,7 @@ def attach_clause_volume_knob(
                 ramp_start_frac=float(ramp_start_frac),
                 ramp_end_frac=float(ramp_end_frac),
                 seal_txt_on_mute=bool(seal_txt_on_mute),
-                seal_qtxt_late_half=seal_qtxt_late_half,
+                seal_qtxt_late_half=bool(seal_qtxt_late_half),
                 backend=backend,
                 scale=kw.get("scale"),
                 sage_bundle=sage_bundle,
@@ -1100,8 +1102,8 @@ class MiniMaxH3ClauseVolume(io.ComfyNode):
                 "Zero-rewrite continuous volume knob (0x exact deletion -> 16x intensification) and optional "
                 "single-pass temporal ramp on any target phrase(s) in an H3 prompt via positive-convex Sage/Flash LSE "
                 "scaling on DiT `Q_vid / Q_aud -> K_txt`. Supports independent video_gain and audio_gain for cross-modal "
-                "deletion, and automatically seals late-half `Q_txt -> K_vid/K_aud(t >= half)` on growing temporal ramps "
-                "(calibrated sweet spot: ramp_end_gain=8.0) so late storm/event tokens do not leak backward into early frames."
+                "deletion, plus an opt-in Sweep 3 `q1` temporal-horizon seal (`seal_ramp_qtxt=True`, calibrated sweet "
+                "spot `ramp_end_gain=8.0` for single-shot storm/ambience ramps)."
             ),
             inputs=[
                 io.Model.Input("model", tooltip="MiniMax H3 model."),
@@ -1140,13 +1142,18 @@ class MiniMaxH3ClauseVolume(io.ComfyNode):
                     min=0.0,
                     max=32.0,
                     step=0.25,
-                    tooltip="Ending multiplier m at the tail of the clip when enable_temporal_ramp=True (calibrated sweet spot with automatic Q_txt temporal-horizon seal: 8.0).",
+                    tooltip="Ending multiplier m at the tail of the clip when enable_temporal_ramp=True (calibrated sweet spot with seal_ramp_qtxt=True on single-shot ramps: 8.0).",
                 ),
                 io.Combo.Input(
                     "backend",
                     options=["auto", "sage", "flash"],
                     default="auto",
                     tooltip="auto prefers sm89 sage-fork rotated INT8/FP8 return_lse=True (~28s) and falls back to PyTorch FlashAttention.",
+                ),
+                io.Boolean.Input(
+                    "seal_ramp_qtxt",
+                    default=False,
+                    tooltip="Opt-in Sweep 3 q1 temporal-horizon seal on ramps: blocks Q_txt -> K_vid/K_aud past the ramp midpoint so late storm/event tokens do not bleed into early frames (single-shot ramps; leave False on multi-shot or late-dialogue prompts).",
                 ),
             ],
             outputs=[
@@ -1167,11 +1174,13 @@ class MiniMaxH3ClauseVolume(io.ComfyNode):
         enable_temporal_ramp: bool = False,
         ramp_end_gain: float = 16.0,
         backend: str = "auto",
+        seal_ramp_qtxt: bool = False,
     ) -> io.NodeOutput:
         phrases = [ln.strip() for ln in str(target_phrases or "").splitlines() if ln.strip()]
         if not phrases:
             return io.NodeOutput(model.clone() if hasattr(model, "clone") else model, "MiniMaxH3ClauseVolume: no target_phrases (pass-through)")
         indices, pieces, prompt_len = locate_clause_token_span(clip, prompt, phrases)
+        use_qtxt_seal = bool(enable_temporal_ramp) and bool(seal_ramp_qtxt)
         patched = attach_clause_volume_knob(
             model,
             clause_indices=indices,
@@ -1179,11 +1188,13 @@ class MiniMaxH3ClauseVolume(io.ComfyNode):
             vid_gain=float(video_gain),
             aud_gain=float(audio_gain),
             ramp_end_gain=float(ramp_end_gain) if bool(enable_temporal_ramp) else None,
+            seal_qtxt_late_half=use_qtxt_seal,
             backend=backend,
         )
         rep = (
             f"MiniMaxH3ClauseVolume: {len(indices)}/{prompt_len} token(s) {pieces!r} | "
             f"vid={float(video_gain):.2f}x aud={float(audio_gain):.2f}x "
-            f"ramp={'->' + f'{float(ramp_end_gain):.2f}x' if enable_temporal_ramp else 'off'} backend={backend}"
+            f"ramp={'->' + f'{float(ramp_end_gain):.2f}x' if enable_temporal_ramp else 'off'} "
+            f"qtxt_seal={'on' if use_qtxt_seal else 'off'} backend={backend}"
         )
         return io.NodeOutput(patched, rep)

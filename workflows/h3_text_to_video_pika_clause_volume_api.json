@@ -235,7 +235,8 @@
       "audio_gain": 4.0,
       "enable_temporal_ramp": false,
       "ramp_end_gain": 16.0,
-      "backend": "auto"
+      "backend": "auto",
+      "seal_ramp_qtxt": false
     }
   },
   "26": {
