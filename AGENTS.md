@@ -29,6 +29,11 @@ This file keeps only rules that have prevented a real mistake, and points at the
 - **Handoffs** are `docs/handoffs/<YYYY-MM-DD>_<slug>.md`, one file each. List the folder at session start; the session that absorbs one deletes it in that commit ([`docs/handoffs/README.md`](docs/handoffs/README.md)). Keep the open-research rows on the root [`README.md`](README.md) current.
 - **Time is US Central.** Read timestamps from the clock or the file, never estimate them.
 - **Keep it simple.** Simplest fix first, no bookkeeping inputs on nodes, and on an open decision a recommendation with one line of why. Delete a rule that adds friction without preventing a real bug.
+- **Applied-first & anti-drift stop rules** ([`docs/research/postmortems/2026-12-05_encoder_lens_drift_postmortem.md`](docs/research/postmortems/2026-12-05_encoder_lens_drift_postmortem.md)):
+  1. **Utility gate before rigor gate:** Never gate an applied test behind a toy-prompt proof — run 1–2 real H3 prompts/scenes first, and add multi-seed or control grids only after the owner sees something worth shipping.
+  2. **First-null stop for unplanned anomalies:** Cap side curiosities at 1 impact check; on the first null signal, log 2 lines and return to the active goal (no peer audits or extra renders to prove a null).
+  3. **No blind-review harnesses for exploratory checks:** Hand the owner 2–3 clickable matched-seed clips/sheets for a 20-second eye/ear call; reserve blind protocols strictly for close ship-or-not default A/Bs.
+  4. **Price decision value & promote 1 spec:** Before a reviewer flags a loophole or extra control, name which ship/kill decision it changes (drop if none); brainstorm lists stay notes until 1 concrete *"test X on real scene Y vs. baseline, ship or kill"* step is promoted into the active handoff.
 - **`agy` (Gemini):** each shell call is a fresh subshell, so set `PY` and source `h3.env` in every call. Inspect media per [`.gemini/skills/video-understanding/SKILL.md`](.gemini/skills/video-understanding/SKILL.md).
 
 ## Where to start

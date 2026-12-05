@@ -78,6 +78,8 @@ For active nodes and recipes, start at [`../steering.md`](../steering.md) and [`
 | [`postmortems/2026-10-18_24fps_joined_cut.md`](postmortems/2026-10-18_24fps_joined_cut.md) | Why the joined cut was `23.976 fps` and why H3 requires exact `24.0 fps` |
 | [`postmortems/2026-10-18_mom_kitchen_flicker.md`](postmortems/2026-10-18_mom_kitchen_flicker.md) | Why `second_hfp_0604h` fixed the second subject's kitchen flicker (`604–1009`) |
 | [`postmortems/2026-11-28_span_music-cover-audio-2026-11-27-28.md`](postmortems/2026-11-28_span_music-cover-audio-2026-11-27-28.md) | Postmortem (`2026-11-27..28`): cover-song audio compression whiplash, ComfyUI core & `ffmpeg` bugs fixed, `YIN`/`timbre_sim_b` & BigVGAN backprop falsifications, and the native 3-pass AV + `ref_audio_2` resolution |
+| [`postmortems/2026-12-05_encoder_lens_drift_postmortem.md`](postmortems/2026-12-05_encoder_lens_drift_postmortem.md) | Postmortem (`2026-12-04`): how encoder-lens work drifted into row-0 copy chasing and a 1,003-line toy-riddle blind-review courtroom (`bench/video_lens.py`), owner `2026-12-05` eye/ear closure, and the 4 anti-drift guardrails added to [`AGENTS.md`](../../AGENTS.md) |
+| [`postmortems/2026-12-05_encoder_lens_drift_diagram.html`](postmortems/2026-12-05_encoder_lens_drift_diagram.html) | Interactive offline 3-tab HTML visual diagram for the `2026-12-04` encoder-lens drift postmortem (clickable swimlane, 3 causal trap loops, and applied-first prevention loop) |
 
 ## Sparse Attention & VSA (`sparse/`, `vsa/`)
 

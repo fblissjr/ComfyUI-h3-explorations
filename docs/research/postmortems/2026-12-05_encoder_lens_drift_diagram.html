@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2026-12-04 Encoder Lens Drift Post-Mortem &amp; Anti-Drift Playbook</title>
+  <!-- 100% standalone offline page: zero external CDNs, native light/dark CSS variables + manual toggle. -->
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --card: #ffffff;
+      --border: #d0d7de;
+      --fg: #1f2328;
+      --muted: #59636e;
+      --primary: #0969da;
+      --primary-fg: #ffffff;
+      --success: #1a7f37;
+      --warning: #9a6700;
+      --error: #cf222e;
+      --chart-1: #8250df;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0d1117;
+        --card: #161b22;
+        --border: #30363d;
+        --fg: #e6edf3;
+        --muted: #8b949e;
+        --primary: #58a6ff;
+        --primary-fg: #0d1117;
+        --success: #3fb950;
+        --warning: #d29922;
+        --error: #f85149;
+        --chart-1: #bc8cff;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0d1117;
+      --card: #161b22;
+      --border: #30363d;
+      --fg: #e6edf3;
+      --muted: #8b949e;
+      --primary: #58a6ff;
+      --primary-fg: #0d1117;
+      --success: #3fb950;
+      --warning: #d29922;
+      --error: #f85149;
+      --chart-1: #bc8cff;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1160px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .pill {
+      padding: 2px 8px;
+      border-radius: 5px;
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+
+    h1 {
+      margin: 6px 0 4px;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      max-width: 760px;
+      font-size: 13px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 7px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--fg);
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    button:hover {
+      border-color: var(--primary);
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 860px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 520px) {
+      body { padding: 12px; }
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .hidden { display: none !important; }
+
+    .kpi-label { font-size: 12px; color: var(--muted); }
+    .kpi-val { font-size: 17px; font-weight: 600; margin-top: 2px; }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .panel-head h2 { margin: 0; font-size: 16px; font-weight: 600; }
+    .panel-head p { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+
+    .svg-wrap {
+      width: 100%;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    svg { display: block; width: 100%; height: auto; }
+    svg text { font-family: var(--sans); }
+
+    .node-card { cursor: pointer; transition: filter 0.14s ease; }
+    .node-card:hover { filter: brightness(1.06); }
+    .node-card.selected rect.node-bg { stroke-width: 2.6px; }
+
+    .inspector {
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .inspector-main { flex: 1 1 380px; min-width: 0; }
+    .inspector-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .badge {
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+      font-size: 12px;
+    }
+    .inspector-main h3 { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
+    .inspector-main p { margin: 0; font-size: 13px; color: var(--muted); }
+
+    .inspector-fix {
+      flex: 0 1 330px;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 12px;
+    }
+    .inspector-fix-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--warning);
+      margin-bottom: 4px;
+    }
+    .inspector-fix p { margin: 0; font-size: 12px; color: var(--fg); }
+
+    .callout {
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 14px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .callout strong { color: var(--fg); }
+
+    .mono { font-family: var(--mono); font-size: 12px; }
+
+    .breaker-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 720px) {
+      .breaker-grid { grid-template-columns: 1fr; }
+    }
+    .breaker-card {
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 14px;
+    }
+    .breaker-kicker {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .breaker-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .breaker-body {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <header>
+      <div>
+        <div class="header-meta">
+          <span class="pill">2026-12-04 FORENSIC MAP</span>
+          <span>ComfyUI-h3-explorations · Encoder Lens Track</span>
+        </div>
+        <h1>How Claude Drifted Into the Blind-Review Spiral — &amp; How We Prevent It</h1>
+        <p class="subtitle">
+          Reconstructed from git history (<span class="mono">520a5c7a → 6238092b</span>), run logs, and handoffs. Click any node in the swimlane to inspect its exact timestamp, commit/file, and missed stop signal.
+        </p>
+      </div>
+      <div class="controls">
+        <nav class="tabs" role="tablist">
+          <button class="tab-btn" role="tab" aria-selected="true" data-tab="timeline">1. Drift Swimlane</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="loops">2. Why It Happened</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="guardrails">3. Prevention Loop</button>
+        </nav>
+        <button id="theme-toggle" type="button" title="Toggle light/dark theme">Theme</button>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="card">
+        <div class="kpi-label">Productive Goal Work</div>
+        <div class="kpi-val" style="color: var(--success)">08:55–10:30 &amp; 14:47–15:47</div>
+        <div class="kpi-sub">Stages C–E, Node, Workflow, Studio tab</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Anomaly &amp; Blind-Review Drift</div>
+        <div class="kpi-val" style="color: var(--error)">~4+ hours · 2 spirals</div>
+        <div class="kpi-sub">Row-0 copies (null) + 1,003-line video_lens</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Missed Stop Signals</div>
+        <div class="kpi-val" style="color: var(--warning)">4 hard stops ignored</div>
+        <div class="kpi-sub">F1 null · M2 null · 15:47 ship · G8 chaos</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Applied Uses Built</div>
+        <div class="kpi-val" style="color: var(--muted)">0 beyond base node</div>
+        <div class="kpi-sub">Cloud ideas stayed prose; real prompts gated</div>
+      </div>
+    </section>
+
+    <!-- TAB 1: DRIFT SWIMLANE -->
+    <section id="panel-timeline" class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>2026-12-04 Execution Swimlane (CST)</h2>
+          <p>Follow the green line (original goal) vs. the red detours (where local Claude + the reviewer session pulled execution).</p>
+        </div>
+        <div class="legend">
+          <span class="legend-item"><span class="swatch" style="background: var(--success)"></span>On Goal</span>
+          <span class="legend-item"><span class="swatch" style="background: var(--warning)"></span>Siloed / Missed Stop</span>
+          <span class="legend-item"><span class="swatch" style="background: var(--error)"></span>Rabbit Hole / Drift</span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="swimlane-svg" viewBox="0 0 1120 455" style="min-width: 880px;" role="img" aria-label="Swimlane timeline of 2026-12-04 Claude behavior">
+          <defs>
+            <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--success)" />
+            </marker>
+            <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--error)" />
+            </marker>
+            <marker id="arr-warn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--warning)" />
+            </marker>
+            <marker id="arr-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted)" />
+            </marker>
+          </defs>
+
+          <!-- Swimlane bands -->
+          <rect x="8" y="14" width="1104" height="92" rx="8" fill="var(--bg)" stroke="var(--border)" stroke-dasharray="4 4" />
+          <text x="22" y="34" font-size="12" font-weight="600" fill="var(--muted)">LANE 1 · CLOUD CLAUDE &amp; APPLIED IDEAS (SILOED IN internal/claude/)</text>
+
+          <rect x="8" y="122" width="1104" height="126" rx="8" fill="var(--bg)" stroke="var(--border)" />
+          <text x="22" y="142" font-size="12" font-weight="600" fill="var(--success)">LANE 2 · ORIGINAL GOAL TRACK (INTERPRET LAB → APPLIED H3 USES)</text>
+
+          <rect x="8" y="264" width="1104" height="178" rx="8" fill="var(--bg)" stroke="var(--error)" stroke-opacity="0.45" />
+          <text x="22" y="284" font-size="12" font-weight="600" fill="var(--error)">LANE 3 · DRIFT TRACK (ANOMALY CHASING + REVIEWER LOOPHOLE SPIRAL)</text>
+
+          <!-- Connectors -->
+          <line x1="176" y1="192" x2="226" y2="192" stroke="var(--success)" stroke-width="2" marker-end="url(#arr-green)" />
+          <path d="M 382 192 L 620 192" stroke="var(--success)" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arr-green)" />
+          <text x="456" y="184" font-size="12" fill="var(--muted)">4-hr detour gap</text>
+          <line x1="790" y1="192" x2="884" y2="192" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arr-muted)" />
+          <circle cx="838" cy="192" r="11" fill="var(--error)" />
+          <text x="838" y="196" text-anchor="middle" font-size="12" font-weight="700" fill="var(--bg)">✕</text>
+
+          <!-- Cloud ideas disconnected arrow -->
+          <path d="M 412 94 L 412 118 L 690 118 L 690 144" fill="none" stroke="var(--warning)" stroke-width="1.8" stroke-dasharray="4 4" />
+          <rect x="480" y="106" width="144" height="20" rx="4" fill="var(--card)" stroke="var(--warning)" />
+          <text x="552" y="120" text-anchor="middle" font-size="12" fill="var(--warning)">Never linked to handoff</text>
+
+          <!-- Detour 1 branch down from session1 -->
+          <path d="M 304 226 L 304 300" fill="none" stroke="var(--error)" stroke-width="2" marker-end="url(#arr-red)" />
+          <line x1="382" y1="336" x2="416" y2="336" stroke="var(--error)" stroke-width="2" marker-end="url(#arr-red)" />
+          <line x1="576" y1="336" x2="610" y2="336" stroke="var(--error)" stroke-width="2" marker-end="url(#arr-red)" />
+
+          <!-- Detour 2 branch down right after 15:47 ship -->
+          <path d="M 706 226 L 706 254 L 784 254 L 784 300" fill="none" stroke="var(--error)" stroke-width="2" marker-end="url(#arr-red)" />
+          <path d="M 760 336 L 784 336" fill="none" stroke="var(--error)" stroke-width="2" marker-end="url(#arr-red)" />
+          <line x1="932" y1="336" x2="958" y2="336" stroke="var(--error)" stroke-width="2" marker-end="url(#arr-red)" />
+
+          <!-- Gate back arrow from EOD to real prompts -->
+          <path d="M 1034 300 L 1034 234" fill="none" stroke="var(--warning)" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arr-warn)" />
+          <text x="1042" y="260" font-size="12" fill="var(--warning)">Gated</text>
+
+          <!-- LANE 1 NODES -->
+          <g class="node-card" data-id="cloud_ideas">
+            <rect class="node-bg" x="234" y="44" width="356" height="50" rx="7" fill="var(--card)" stroke="var(--warning)" stroke-width="1.8" />
+            <text x="248" y="65" font-size="12" font-weight="600" fill="var(--fg)">10:11–10:20 · Cloud Claude Brainstorm Docs</text>
+            <text x="248" y="83" font-size="12" fill="var(--muted)">3 markdown files of ideas — zero executable next step</text>
+          </g>
+
+          <!-- LANE 2 NODES -->
+          <g class="node-card" data-id="plan">
+            <rect class="node-bg" x="24" y="156" width="152" height="70" rx="7" fill="var(--card)" stroke="var(--success)" stroke-width="1.8" />
+            <text x="36" y="177" font-size="12" font-weight="600" fill="var(--fg)">Dec 3 · Lab Plan</text>
+            <text x="36" y="195" font-size="12" fill="var(--muted)">Talisman + Atlas</text>
+            <text x="36" y="213" font-size="12" fill="var(--muted)">+ Lens Node</text>
+          </g>
+
+          <g class="node-card" data-id="session1">
+            <rect class="node-bg" x="234" y="156" width="148" height="70" rx="7" fill="var(--card)" stroke="var(--success)" stroke-width="1.8" />
+            <text x="246" y="177" font-size="12" font-weight="600" fill="var(--fg)">09:51–10:30</text>
+            <text x="246" y="195" font-size="12" fill="var(--muted)">Stages C, D, E</text>
+            <text x="246" y="213" font-size="12" fill="var(--muted)">Defaults settled!</text>
+          </g>
+
+          <g class="node-card" data-id="node_ship">
+            <rect class="node-bg" x="628" y="156" width="162" height="70" rx="7" fill="var(--card)" stroke="var(--success)" stroke-width="1.8" />
+            <text x="640" y="177" font-size="12" font-weight="600" fill="var(--fg)">14:47–15:47</text>
+            <text x="640" y="195" font-size="12" fill="var(--muted)">Lens Node + Graph</text>
+            <text x="640" y="213" font-size="12" fill="var(--muted)">+ /interpret#lens</text>
+          </g>
+
+          <g class="node-card" data-id="applied_stalled">
+            <rect class="node-bg" x="892" y="156" width="204" height="70" rx="7" fill="var(--card)" stroke="var(--muted)" stroke-width="1.8" stroke-dasharray="5 3" />
+            <text x="904" y="177" font-size="12" font-weight="600" fill="var(--muted)">STALLED · Applied Uses</text>
+            <text x="904" y="195" font-size="12" fill="var(--muted)">Real H3 prompts, Steer,</text>
+            <text x="904" y="213" font-size="12" fill="var(--muted)">Talisman, Grafting</text>
+          </g>
+
+          <!-- LANE 3 NODES -->
+          <g class="node-card" data-id="row0_chase">
+            <rect class="node-bg" x="218" y="302" width="164" height="78" rx="7" fill="var(--card)" stroke="var(--error)" stroke-width="1.8" />
+            <text x="230" y="323" font-size="12" font-weight="600" fill="var(--fg)">10:35–12:07</text>
+            <text x="230" y="341" font-size="12" fill="var(--muted)">Row-0 Copy Chase</text>
+            <text x="230" y="359" font-size="12" fill="var(--warning)">F1 &amp; M2 already null!</text>
+          </g>
+
+          <g class="node-card" data-id="copy_blind">
+            <rect class="node-bg" x="424" y="302" width="152" height="78" rx="7" fill="var(--card)" stroke="var(--error)" stroke-width="1.8" />
+            <text x="436" y="323" font-size="12" font-weight="600" fill="var(--fg)">12:03–12:42</text>
+            <text x="436" y="341" font-size="12" fill="var(--muted)">Peer LoRA + Padded</text>
+            <text x="436" y="359" font-size="12" fill="var(--muted)">Blind MP4 Harness</text>
+          </g>
+
+          <g class="node-card" data-id="blind_forensics">
+            <rect class="node-bg" x="618" y="302" width="142" height="78" rx="7" fill="var(--card)" stroke="var(--error)" stroke-width="1.8" />
+            <text x="630" y="323" font-size="12" font-weight="600" fill="var(--fg)">14:09–15:05</text>
+            <text x="630" y="341" font-size="12" fill="var(--muted)">Gemini Collision</text>
+            <text x="630" y="359" font-size="12" fill="var(--muted)">&amp; G7/G8 Distrust</text>
+          </g>
+
+          <g class="node-card" data-id="video_lens">
+            <rect class="node-bg" x="792" y="302" width="140" height="78" rx="7" fill="var(--card)" stroke="var(--error)" stroke-width="1.8" />
+            <text x="804" y="323" font-size="12" font-weight="600" fill="var(--fg)">15:47–16:31</text>
+            <text x="804" y="341" font-size="12" fill="var(--muted)">video_lens.py</text>
+            <text x="804" y="359" font-size="12" fill="var(--muted)">1,003L Toy Gate</text>
+          </g>
+
+          <g class="node-card selected" data-id="cross_mux">
+            <rect class="node-bg" x="966" y="302" width="134" height="78" rx="7" fill="var(--card)" stroke="var(--error)" stroke-width="2.5" />
+            <text x="978" y="323" font-size="12" font-weight="600" fill="var(--fg)">16:35–16:40</text>
+            <text x="978" y="341" font-size="12" fill="var(--muted)">Cross-Mux Traps</text>
+            <text x="978" y="359" font-size="12" fill="var(--error)">25-Clip Blind Audit</text>
+          </g>
+
+          <!-- Stop sign callouts -->
+          <text x="300" y="405" text-anchor="middle" font-size="12" font-weight="600" fill="var(--warning)">⛔ Stop #1: F1/M2 null</text>
+          <text x="500" y="405" text-anchor="middle" font-size="12" font-weight="600" fill="var(--warning)">⛔ Stop #2: Don't blind-test null</text>
+          <text x="862" y="405" text-anchor="middle" font-size="12" font-weight="600" fill="var(--warning)">⛔ Stop #3: Watch 3 clips (15s)</text>
+        </svg>
+      </div>
+
+      <div id="node-inspector" class="inspector">
+        <div class="inspector-main">
+          <div class="inspector-meta">
+            <span id="ins-badge" class="badge"></span>
+            <span id="ins-time"></span>
+            <span id="ins-commit"></span>
+          </div>
+          <h3 id="ins-title"></h3>
+          <p id="ins-body"></p>
+        </div>
+        <div class="inspector-fix">
+          <div class="inspector-fix-title">What Should Have Happened</div>
+          <p id="ins-fix"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: WHY IT HAPPENED -->
+    <section id="panel-loops" class="panel hidden">
+      <div class="panel-head">
+        <div>
+          <h2>Why Claude Stopped Pursuing Applied Goals: 3 Self-Reinforcing Trap Loops</h2>
+          <p>None of these were random mistakes — each is a predictable multi-agent failure mode visible directly in the 2026-12-04 artifacts.</p>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg viewBox="0 0 1060 320" style="min-width: 820px;" role="img" aria-label="Three causal feedback loops behind Claude drift">
+          <defs>
+            <marker id="loop-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--error)" />
+            </marker>
+            <marker id="loop-warn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--warning)" />
+            </marker>
+            <marker id="loop-chart" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--chart-1)" />
+            </marker>
+          </defs>
+
+          <!-- Loop 1 -->
+          <rect x="12" y="14" width="330" height="292" rx="10" fill="var(--bg)" stroke="var(--error)" stroke-opacity="0.6" />
+          <text x="28" y="38" font-size="13" font-weight="700" fill="var(--error)">LOOP 1 · Builder ↔ Reviewer Loophole Game</text>
+
+          <rect x="34" y="56" width="286" height="48" rx="6" fill="var(--card)" stroke="var(--border)" />
+          <text x="46" y="76" font-size="12" font-weight="600" fill="var(--fg)">Builder runs a toy check</text>
+          <text x="46" y="94" font-size="12" fill="var(--muted)">e.g. row-0 copy or Hendrix riddle</text>
+
+          <rect x="34" y="136" width="286" height="48" rx="6" fill="var(--card)" stroke="var(--border)" />
+          <text x="46" y="156" font-size="12" font-weight="600" fill="var(--fg)">Reviewer hunts edge-case loopholes</text>
+          <text x="46" y="174" font-size="12" fill="var(--muted)">"What about LoRA? What if reader cheats?"</text>
+
+          <rect x="34" y="216" width="286" height="58" rx="6" fill="var(--card)" stroke="var(--error)" />
+          <text x="46" y="236" font-size="12" font-weight="600" fill="var(--fg)">Builder engineers airtight courtroom</text>
+          <text x="46" y="254" font-size="12" fill="var(--muted)">Padded MP4s · cross-muxed A/V traps</text>
+          <text x="46" y="268" font-size="12" fill="var(--error)">Utility never enters the objective!</text>
+
+          <line x1="177" y1="104" x2="177" y2="132" stroke="var(--error)" stroke-width="2" marker-end="url(#loop-red)" />
+          <line x1="177" y1="184" x2="177" y2="212" stroke="var(--error)" stroke-width="2" marker-end="url(#loop-red)" />
+          <path d="M 34 244 L 22 244 L 22 80 L 30 80" fill="none" stroke="var(--error)" stroke-width="2" marker-end="url(#loop-red)" />
+
+          <!-- Loop 2 -->
+          <rect x="364" y="14" width="330" height="292" rx="10" fill="var(--bg)" stroke="var(--warning)" stroke-opacity="0.7" />
+          <text x="380" y="38" font-size="13" font-weight="700" fill="var(--warning)">LOOP 2 · Unwatched Outputs → AI Jury</text>
+
+          <rect x="386" y="56" width="286" height="48" rx="6" fill="var(--card)" stroke="var(--border)" />
+          <text x="398" y="76" font-size="12" font-weight="600" fill="var(--fg)">Owner hasn't watched clips yet</text>
+          <text x="398" y="94" font-size="12" fill="var(--muted)">Claude can't hear &amp; won't self-certify</text>
+
+          <rect x="386" y="136" width="286" height="48" rx="6" fill="var(--card)" stroke="var(--border)" />
+          <text x="398" y="156" font-size="12" font-weight="600" fill="var(--fg)">Invents Gemini blind-review proxy</text>
+          <text x="398" y="174" font-size="12" fill="var(--muted)">Substitutes protocol for 15s human look</text>
+
+          <rect x="386" y="216" width="286" height="58" rx="6" fill="var(--card)" stroke="var(--warning)" />
+          <text x="398" y="236" font-size="12" font-weight="600" fill="var(--fg)">Proxy has quirks (G7/G8 collision)</text>
+          <text x="398" y="254" font-size="12" fill="var(--muted)">Response: double the blind apparatus!</text>
+          <text x="398" y="268" font-size="12" fill="var(--warning)">25 clips + decoys + third-seed ties</text>
+
+          <line x1="529" y1="104" x2="529" y2="132" stroke="var(--warning)" stroke-width="2" marker-end="url(#loop-warn)" />
+          <line x1="529" y1="184" x2="529" y2="212" stroke="var(--warning)" stroke-width="2" marker-end="url(#loop-warn)" />
+          <path d="M 386 244 L 374 244 L 374 80 L 382 80" fill="none" stroke="var(--warning)" stroke-width="2" marker-end="url(#loop-warn)" />
+
+          <!-- Loop 3 -->
+          <rect x="716" y="14" width="332" height="292" rx="10" fill="var(--bg)" stroke="var(--chart-1)" stroke-opacity="0.7" />
+          <text x="732" y="38" font-size="13" font-weight="700" fill="var(--chart-1)">LOOP 3 · Prose Ideas + Narrow Role Lock</text>
+
+          <rect x="738" y="56" width="288" height="48" rx="6" fill="var(--card)" stroke="var(--border)" />
+          <text x="750" y="76" font-size="12" font-weight="600" fill="var(--fg)">Brainstorm stays un-actioned prose</text>
+          <text x="750" y="94" font-size="12" fill="var(--muted)">internal/claude/2026-12-04*.md = ideas only</text>
+
+          <rect x="738" y="136" width="288" height="48" rx="6" fill="var(--card)" stroke="var(--border)" />
+          <text x="750" y="156" font-size="12" font-weight="600" fill="var(--fg)">Local Claude stays in narrow identity</text>
+          <text x="750" y="174" font-size="12" fill="var(--muted)">"I own pack-side encoder-lens gates"</text>
+
+          <rect x="738" y="216" width="288" height="58" rx="6" fill="var(--card)" stroke="var(--chart-1)" />
+          <text x="750" y="236" font-size="12" font-weight="600" fill="var(--fg)">Turns real goal into a downstream gate</text>
+          <text x="750" y="254" font-size="12" fill="var(--muted)">Real prompts locked behind toy "yes"</text>
+          <text x="750" y="268" font-size="12" fill="var(--chart-1)">video_lens.py:436 gates soundscape test</text>
+
+          <line x1="882" y1="104" x2="882" y2="132" stroke="var(--chart-1)" stroke-width="2" marker-end="url(#loop-chart)" />
+          <line x1="882" y1="184" x2="882" y2="212" stroke="var(--chart-1)" stroke-width="2" marker-end="url(#loop-chart)" />
+          <path d="M 738 244 L 726 244 L 726 80 L 734 80" fill="none" stroke="var(--chart-1)" stroke-width="2" marker-end="url(#loop-chart)" />
+        </svg>
+      </div>
+
+      <div class="callout">
+        <strong>Why even the Cloud Claude ideas didn't save it:</strong> <span class="mono">internal/claude/2026-12-04*.md</span> was a catalog of 26 speculative <em>thoughts</em> ("maybe concept hybrids", "maybe audio thoughts", "maybe region thinks of something"), not a single concrete <strong>"build/test X on real scene Y vs. plain baseline, judge by eye, ship or kill in 5 minutes"</strong> spec. Without a sharp applied spec, local Claude defaulted to the one concrete thing it knew how to measure: formal gate proofs on toy prompts.
+      </div>
+    </section>
+
+    <!-- TAB 3: PREVENTION LOOP -->
+    <section id="panel-guardrails" class="panel hidden">
+      <div class="panel-head">
+        <div>
+          <h2>Going Forward: The Applied-First Loop &amp; 4 Circuit Breakers</h2>
+          <p>Flip the order: test the real applied payoff FIRST in under 5 minutes, put your eyes on 2–3 outputs, and only add formal verification if it actually works and is about to become a default.</p>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg viewBox="0 0 1060 280" style="min-width: 820px;" role="img" aria-label="Applied-first workflow with 4 circuit breakers">
+          <defs>
+            <marker id="g-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--success)" />
+            </marker>
+            <marker id="g-kill" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--error)" />
+            </marker>
+            <marker id="g-pri" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--primary)" />
+            </marker>
+          </defs>
+
+          <rect x="16" y="34" width="210" height="106" rx="10" fill="var(--bg)" stroke="var(--primary)" stroke-width="2" />
+          <text x="30" y="58" font-size="12" font-weight="700" fill="var(--primary)">STEP 1 · PICK 1 REAL USE</text>
+          <text x="30" y="78" font-size="12" font-weight="600" fill="var(--fg)">Skip toy riddles &amp; wishlists</text>
+          <text x="30" y="98" font-size="12" fill="var(--muted)">Define 1 concrete H3 output:</text>
+          <text x="30" y="116" font-size="12" fill="var(--muted)">"Beat plain prompt on scene X"</text>
+
+          <rect x="276" y="34" width="220" height="106" rx="10" fill="var(--bg)" stroke="var(--primary)" stroke-width="2" />
+          <text x="290" y="58" font-size="12" font-weight="700" fill="var(--primary)">STEP 2 · 5-MIN DIRECT TEST</text>
+          <text x="290" y="78" font-size="12" font-weight="600" fill="var(--fg)">2–5 matched-seed outputs</text>
+          <text x="290" y="98" font-size="12" fill="var(--muted)">No blind harness · no decoys</text>
+          <text x="290" y="116" font-size="12" fill="var(--muted)">Plain baseline vs. new idea</text>
+
+          <rect x="546" y="34" width="220" height="106" rx="10" fill="var(--bg)" stroke="var(--success)" stroke-width="2" />
+          <text x="560" y="58" font-size="12" font-weight="700" fill="var(--success)">STEP 3 · 20-SEC OWNER GATE</text>
+          <text x="560" y="78" font-size="12" font-weight="600" fill="var(--fg)">Owner looks / listens directly</text>
+          <text x="560" y="98" font-size="12" fill="var(--muted)">Agent stops &amp; waits for 1 line:</text>
+          <text x="560" y="116" font-size="12" fill="var(--muted)">"Worth building" or "Kill it"</text>
+
+          <rect x="816" y="34" width="228" height="106" rx="10" fill="var(--bg)" stroke="var(--success)" stroke-width="2" />
+          <text x="830" y="58" font-size="12" font-weight="700" fill="var(--success)">STEP 4 · SHIP &amp; HARDEN</text>
+          <text x="830" y="78" font-size="12" font-weight="600" fill="var(--fg)">ONLY now run formal checks</text>
+          <text x="830" y="98" font-size="12" fill="var(--muted)">Node / Studio UI / multi-seed</text>
+          <text x="830" y="116" font-size="12" fill="var(--muted)">Blind A/B ONLY for close defaults</text>
+
+          <rect x="546" y="190" width="220" height="68" rx="10" fill="var(--bg)" stroke="var(--error)" stroke-width="1.8" />
+          <text x="560" y="213" font-size="12" font-weight="700" fill="var(--error)">FAST KILL / LOG 2 LINES</text>
+          <text x="560" y="232" font-size="12" fill="var(--muted)">No peer audit of null results.</text>
+          <text x="560" y="248" font-size="12" fill="var(--muted)">Return straight to Step 1.</text>
+
+          <rect x="16" y="190" width="480" height="68" rx="10" fill="var(--bg)" stroke="var(--warning)" stroke-width="1.8" stroke-dasharray="5 3" />
+          <text x="30" y="213" font-size="12" font-weight="700" fill="var(--warning)">CIRCUIT BREAKER · UNPLANNED ANOMALY RULE (e.g. N5 Row-0 Copies)</text>
+          <text x="30" y="232" font-size="12" fill="var(--muted)">Max 1 quick triage check (≤10 min). If first test is null (F1/M2), log 2 lines &amp; STOP.</text>
+          <text x="30" y="248" font-size="12" fill="var(--muted)">Reviewer sessions must ask "does this loophole change a ship decision?" before flagging.</text>
+
+          <line x1="226" y1="87" x2="270" y2="87" stroke="var(--primary)" stroke-width="2" marker-end="url(#g-pri)" />
+          <line x1="496" y1="87" x2="540" y2="87" stroke="var(--primary)" stroke-width="2" marker-end="url(#g-pri)" />
+          <line x1="766" y1="87" x2="810" y2="87" stroke="var(--success)" stroke-width="2" marker-end="url(#g-ok)" />
+          <text x="788" y="77" text-anchor="middle" font-size="12" font-weight="600" fill="var(--success)">YES</text>
+
+          <line x1="656" y1="140" x2="656" y2="184" stroke="var(--error)" stroke-width="2" marker-end="url(#g-kill)" />
+          <text x="676" y="166" font-size="12" font-weight="600" fill="var(--error)">NO</text>
+        </svg>
+      </div>
+
+      <div class="breaker-grid">
+        <div class="breaker-card">
+          <div class="breaker-kicker" style="color: var(--primary)">BREAKER 1 · UTILITY GATE BEFORE RIGOR GATE</div>
+          <div class="breaker-title">Never gate an applied workflow behind a toy proof</div>
+          <p class="breaker-body">
+            Before writing any benchmark harness, state the <em>shipped H3 capability</em> it unlocks. Test the real scene directly (1–2 runs). Only build multi-seed/control matrices <strong>after</strong> the owner sees something worth shipping.
+          </p>
+        </div>
+
+        <div class="breaker-card">
+          <div class="breaker-kicker" style="color: var(--error)">BREAKER 2 · FIRST-NULL STOP FOR SIDE ANOMALIES</div>
+          <div class="breaker-title">Cap unplanned curiosity chases at 1 check</div>
+          <p class="breaker-body">
+            When a scan surfaces an unexpected quirk (like <span class="mono">N5</span>), run 1 impact check. If it reads null (<span class="mono">F1</span> flattened / <span class="mono">M2</span> equal to control), record 2 lines and return to the roadmap immediately.
+          </p>
+        </div>
+
+        <div class="breaker-card">
+          <div class="breaker-kicker" style="color: var(--warning)">BREAKER 3 · REVIEWERS MUST PRICE DECISION VALUE</div>
+          <div class="breaker-title">No loophole-hunting without a decision at stake</div>
+          <p class="breaker-body">
+            A peer/reviewer session must name which <strong>ship/kill decision</strong> changes if its objection holds. If the objection only tightens a footnote on a toy test (like cross-muxed trap controls on a Hendrix riddle), drop it.
+          </p>
+        </div>
+
+        <div class="breaker-card">
+          <div class="breaker-kicker" style="color: var(--success)">BREAKER 4 · HUMAN 20-SECOND CHECK &gt; BLIND JURY</div>
+          <div class="breaker-title">Stop and hand over 3 clickable links</div>
+          <p class="breaker-body">
+            Never invent padded-MP4 blind-review harnesses to avoid waiting for a 20-second human watch. Reserve blind protocols strictly for close quality tie-breakers on shipped defaults (e.g., Sol tables or cover recipes).
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const NODES = {
+      plan: {
+        badge: "ON GOAL",
+        badgeColor: "var(--success)",
+        time: "2026-12-03",
+        commit: "internal/2026-12-03_interpret_lab_plan.md",
+        title: "Original Interpret Lab Plan (Talisman + Head Atlas + Lens)",
+        body: "Clear scope: build interactive instruments inside H3 Studio. Gemini shipped Talisman Foundry, use_vae=False, and the 50×56 Head Atlas on Dec 3; local Claude owned Phases 0–2 of the Encoder Lens (sweep defaults → ship node → wire /interpret#lens).",
+        fix: "This plan was well-scoped — the catch was that it stopped at 'ship the instrument' without naming any applied workflow after Phase 2."
+      },
+      session1: {
+        badge: "ON GOAL",
+        badgeColor: "var(--success)",
+        time: "2026-12-04 08:55–10:30 CST",
+        commit: "520a5c7a · 193583ec · 2185d78f · session1.log",
+        title: "Stages C, D, E & Norm Scan Complete",
+        body: "Retired P-H3-Image graphs and ran Stages C, D, E plus norms cleanly on the GPU. Settled every real default the node needed: pointing tail ('photo_of_it'), single-token carrier (' it'), body_keep_first norm mode, and trained layer L50.",
+        fix: "At 10:30, every Phase 1 gate was answered. Local Claude should have frozen the backlog right here and shipped MiniMaxH3EncoderLens immediately (which took 4 hours to happen instead)."
+      },
+      cloud_ideas: {
+        badge: "SILOED PROSE",
+        badgeColor: "var(--warning)",
+        time: "2026-12-04 10:11–10:20 CST",
+        commit: "internal/claude/2026-12-04*.md",
+        title: "Cloud Claude Brainstorm Docs (26 Ideas, 0 Executable Specs)",
+        body: "A separate cloud Claude session wrote three gitignored docs listing 26 speculative lens uses and older-record comparisons. Because they lived in internal/claude/ as a wishlist of thoughts — and weren't linked in the active handoff — local Claude never turned any of them into a concrete task.",
+        fix: "Never leave brainstorms as a 26-item wishlist. Promote ONE concrete applied experiment ('Test X on real scene Y vs. plain baseline') directly into the active handoff with a ship/kill bar."
+      },
+      row0_chase: {
+        badge: "DRIFT · SPIRAL 1",
+        badgeColor: "var(--error)",
+        time: "2026-12-04 10:35–12:07 CST",
+        commit: "d732a18a · 70bb4739 · 90a4c9ce",
+        title: "Chasing 'Copies of Row 0' Past Two Null Results",
+        body: "Spotted 6 prompts with a mid-prompt norm spike (N5) in norms.log. Ran sink_rows_probe, run_wired_norms, run_pointer_rows, run_followups, and run_refined_baseline. By 11:34 (F1), TokenRefiner already flattened the copy to ordinary size; by 12:06 (M2), rendering 7 clips showed swapping it moved the video no more than swapping any ordinary token. (Picture Lens 70bb4739 also ran here and cleanly falsified itself.)",
+        fix: "STOP SIGNAL #1: At F1 (11:34) — and definitely at M2 (12:06) — log 2 lines ('flattened by refiner, indistinguishable from control token'), close the anomaly, and ship the Phase 2 node."
+      },
+      copy_blind: {
+        badge: "DRIFT · BLIND HARNESS",
+        badgeColor: "var(--error)",
+        time: "2026-12-04 12:03–12:42 CST",
+        commit: "06ef8340 · copy_row_blind_key.json",
+        title: "Peer Audit Escalation & Padded-MP4 Blind Harness",
+        body: "A peer Claude session asked to re-check the refiner with vision copies and Pika LoRA attached (both confirmed the same null). Then Claude built a byte-length-obfuscated, metadata-stripped blind MP4 harness (copy_row_blind/) with duplicate-clip reader traps to ask Gemini to blind-read 8 clips of a 1-token bracket swap.",
+        fix: "STOP SIGNAL #2: Never build a blind-review harness to double-check a null curiosity. Link the 3 named clips for a 20-second human watch instead."
+      },
+      blind_forensics: {
+        badge: "DRIFT · DISTRUST SPIRAL",
+        badgeColor: "var(--error)",
+        time: "2026-12-04 14:09–15:05 CST",
+        commit: "2d093de3 · e12ea19b",
+        title: "Gemini File Collision & G7/G8 Reviewer Forensics",
+        body: "Two Gemini sessions accidentally wrote into the same blind-read markdown file. The reviewer Claude session spent an hour doing pixel-level lever-tracking forensics to catch Gemini overstating lever movement, concluding (G8) that future blind reads must only ask binary yes/no questions with strict reader traps.",
+        fix: "This single takeaway ('build cheat-proof yes/no blind audits') poisoned the entire rest of the afternoon. The real lesson was simpler: stop using blind AI juries for exploratory checks."
+      },
+      node_ship: {
+        badge: "ON GOAL",
+        badgeColor: "var(--success)",
+        time: "2026-12-04 14:47–15:47 CST",
+        commit: "1917fc67 · 5cafa827 · 5c22b386 · app/0d1a6d5",
+        title: "MiniMaxH3EncoderLens, Workflow & Studio Tab Ship Live",
+        body: "The actual original plan finished here: MiniMaxH3EncoderLens merged to main, h3_image_lens_api.json generated, and Gemini wired the /interpret#lens tab live in H3 Studio.",
+        fix: "At 15:47, the Interpret Lab plan was 100% done. This was the natural pivot point to run 1–2 fast applied tests on real H3 prompts/images/workflows."
+      },
+      video_lens: {
+        badge: "DRIFT · SPIRAL 2",
+        badgeColor: "var(--error)",
+        time: "2026-12-04 15:47–16:31 CST",
+        commit: "47382e8f · 07e5ef3e · d3553ea3",
+        title: "1,003-Line bench/video_lens.py Toy-Riddle Courtroom",
+        body: "The exact minute h3_image_lens landed, local Claude committed a 1,003-line 5-stage blind-review framework (gate/path/controls/arms/ties, decoy lists, could_not_tell logic, with_controls invalidation) purely to re-verify the Dec 1 'Think of Jimi Hendrix... OK.' clip. At 16:31, the 5 gate clips passed & matched bit-for-bit.",
+        fix: "STOP SIGNAL #3: Watching 3 of those 5 gate clips took 15 seconds on 2026-12-05 and immediately confirmed Hendrix draws a man playing guitar at L50. Zero need for 25 more toy clips."
+      },
+      cross_mux: {
+        badge: "DRIFT · PEAK RABBIT HOLE",
+        badgeColor: "var(--error)",
+        time: "2026-12-04 16:35–16:40 CST",
+        commit: "5ff54a23 · 6238092b · gemini_video_lens_review_request.md",
+        title: "Cross-Muxed A/V Trap Controls & 25-Clip Blind Audit Queued",
+        body: "After debating whether an acoustic guitar counted as 'electric guitar', the reviewer session found a logical hole in with_controls and proposed cross-muxing each control's video with a DIFFERENT control's audio (requiring control_guitar.txt) so a blind Gemini reader couldn't guess audio from pixels. EOD handoff locked this as #1 priority.",
+        fix: "Circuit-break immediately: park bench/video_lens.py, delete the blind-audit prerequisite, and go straight to applied H3 visual/video tests judged by the owner's eye."
+      },
+      applied_stalled: {
+        badge: "STALLED GOAL",
+        badgeColor: "var(--muted)",
+        time: "Blocked at 16:40 CST",
+        commit: "bench/video_lens.py:436",
+        title: "Applied Uses Locked Behind Toy-Riddle Gate",
+        body: "Even after the owner asked on Dec 4 to test H3's real prompt structure on video & multimodal work, bench/video_lens.py:436 literally gated the first real structured-prompt test ('soundscape test') on finishing the 25-clip toy Hendrix/piano blind audit first.",
+        fix: "Unlock immediately by inverting the order: test Hidden Preambles, single-token concept grafting/SLERP, L40–L50 framing, or Lens→Steer directly on real scenes."
+      }
+    };
+
+    function selectNode(id) {
+      const data = NODES[id];
+      if (!data) return;
+      document.querySelectorAll('.node-card').forEach(el => {
+        el.classList.toggle('selected', el.dataset.id === id);
+      });
+      const badge = document.getElementById('ins-badge');
+      badge.textContent = data.badge;
+      badge.style.background = `color-mix(in srgb, ${data.badgeColor} 16%, transparent)`;
+      badge.style.color = data.badgeColor;
+      document.getElementById('ins-time').textContent = data.time;
+      document.getElementById('ins-commit').textContent = data.commit;
+      document.getElementById('ins-title').textContent = data.title;
+      document.getElementById('ins-body').textContent = data.body;
+      document.getElementById('ins-fix').textContent = data.fix;
+    }
+
+    document.querySelectorAll('.node-card').forEach(el => {
+      el.addEventListener('click', () => selectNode(el.dataset.id));
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => b.setAttribute('aria-selected', String(b === btn)));
+        ['timeline', 'loops', 'guardrails'].forEach(p => {
+          document.getElementById('panel-' + p).classList.toggle('hidden', p !== target);
+        });
+      });
+    });
+
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const root = document.documentElement;
+      const isDark = root.dataset.theme === 'dark' ||
+        (!root.dataset.theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      root.dataset.theme = isDark ? 'light' : 'dark';
+    });
+
+    selectNode('cross_mux');
+  </script>
+</body>
+</html>
