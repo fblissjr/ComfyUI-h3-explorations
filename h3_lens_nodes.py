@@ -30,7 +30,7 @@ if _COMFY_ROOT is not None and str(_COMFY_ROOT) not in sys.path:
 import comfy.model_management
 from comfy.text_encoders.llama import Qwen3VL_32BConfig
 from comfy_api.latest import io
-from comfy_extras.nodes_minimax_h3 import CANVAS_MULTIPLE, IMAGE_SIZE
+from comfy_extras.nodes_minimax_h3 import CANVAS_MULTIPLE, IMAGE_SIZE, _av_latent, _empty_av_latent
 
 try:
     from . import h3_lens
@@ -232,3 +232,70 @@ class MiniMaxH3LensBlend(io.ComfyNode):
         return io.NodeOutput(
             h3_lens.slerp_conditioning(conditioning_a, conditioning_b, alpha, keep_row0=keep_row0)
         )
+
+
+EMPTY_LATENT_MODES = ("image", "av", "av_single_frame")
+
+
+class MiniMaxH3EmptyLatent(io.ComfyNode):
+    """Create an empty H3 image or joint audio-video latent without running Qwen3-VL-32B."""
+
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="MiniMaxH3EmptyLatent",
+            display_name="MiniMax H3 Empty Latent",
+            category="model/conditioning/minimax",
+            description=(
+                "Creates an empty MiniMax-H3-Image latent (24-channel) or joint MiniMax-H3 audio-video "
+                "NestedTensor latent without running Qwen3-VL-32B, for pairing with MiniMaxH3HiddenPreamble "
+                "or MiniMaxH3LensBlend so text encoding runs only once."
+            ),
+            inputs=[
+                io.Combo.Input(
+                    "mode",
+                    options=list(EMPTY_LATENT_MODES),
+                    default="image",
+                    tooltip=(
+                        "image: 24-ch MiniMax-H3-Image latent. av: joint video+audio NestedTensor latent "
+                        "of `length` frames. av_single_frame: 1-frame AV latent with 2 audio steps."
+                    ),
+                ),
+                io.Int.Input(
+                    "width",
+                    default=IMAGE_SIZE,
+                    min=CANVAS_MULTIPLE,
+                    max=MAX_SIDE,
+                    step=CANVAS_MULTIPLE,
+                    tooltip="Canvas width in pixels (multiple of 32).",
+                ),
+                io.Int.Input(
+                    "height",
+                    default=IMAGE_SIZE,
+                    min=CANVAS_MULTIPLE,
+                    max=MAX_SIDE,
+                    step=CANVAS_MULTIPLE,
+                    tooltip="Canvas height in pixels (multiple of 32).",
+                ),
+                io.Int.Input(
+                    "length",
+                    default=90,
+                    min=1,
+                    max=362,
+                    step=1,
+                    tooltip="Frame count for mode='av' (ignored when mode is 'image' or 'av_single_frame').",
+                ),
+            ],
+            outputs=[io.Latent.Output(display_name="latent")],
+        )
+
+    @classmethod
+    def execute(cls, mode: str, width: int, height: int, length: int) -> io.NodeOutput:
+        if mode == "image":
+            return io.NodeOutput(empty_image_latent(int(width), int(height)))
+        if mode == "av_single_frame":
+            return io.NodeOutput(_av_latent(int(width), int(height), 1, 2))
+        if mode == "av":
+            latent, _frame_count = _empty_av_latent(int(width), int(height), int(length))
+            return io.NodeOutput(latent)
+        raise ValueError(f"mode must be one of {EMPTY_LATENT_MODES}, got {mode!r}")

@@ -389,6 +389,18 @@
       "Output"
     ]
   },
+  "MiniMaxH3EmptyLatent": {
+    "inputs": [
+      "mode",
+      "width",
+      "height",
+      "length"
+    ],
+    "node_id": "MiniMaxH3EmptyLatent",
+    "outputs": [
+      "latent"
+    ]
+  },
   "MiniMaxH3EncodeImageReferences": {
     "inputs": [
       "clip",

@@ -1135,7 +1135,21 @@ def applied_primitives() -> str:
     assert torch.allclose(out_lb_all[0][0], b_t, atol=1e-5)
     refused(lambda: lb_node.execute(ca, short_b, 0.5, True), "do not match")
 
-    return "read_layer, hidden_preamble, slerp_conditioning, scale_row0, drop_row0, HiddenPreamble & LensBlend nodes ok"
+    # MiniMaxH3EmptyLatent schema + execution across image / av / av_single_frame
+    el_node = h3_lens_nodes.MiniMaxH3EmptyLatent
+    el_schema = el_node.define_schema()
+    assert el_schema.node_id == manifest["MiniMaxH3EmptyLatent"]["node_id"] == "MiniMaxH3EmptyLatent"
+    assert [i.id for i in el_schema.inputs] == manifest["MiniMaxH3EmptyLatent"]["inputs"]
+    img_lat = el_node.execute("image", 1024, 768, 90).args[0]["samples"]
+    assert tuple(img_lat.shape) == (1, 24, 1, 768 // 16, 1024 // 16)
+    av_lat = el_node.execute("av", 640, 384, 39).args[0]["samples"]
+    assert getattr(av_lat, "is_nested", False) and len(av_lat.unbind()) == 2
+    sf_lat = el_node.execute("av_single_frame", 640, 384, 39).args[0]["samples"]
+    assert getattr(sf_lat, "is_nested", False) and len(sf_lat.unbind()) == 2
+    assert int(sf_lat.unbind()[0].shape[2]) == 1 and int(sf_lat.unbind()[1].shape[-1]) == 2
+    refused(lambda: el_node.execute("unknown", 1024, 768, 90), "mode must be one of")
+
+    return "read_layer, hidden_preamble, slerp_conditioning, scale_row0, drop_row0, HiddenPreamble, LensBlend & EmptyLatent ok"
 
 
 if __name__ == "__main__":

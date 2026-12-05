@@ -47,6 +47,7 @@ from .h3_image_nodes import (
     MiniMaxH3ImageSize,
 )
 from .h3_lens_nodes import (
+    MiniMaxH3EmptyLatent,
     MiniMaxH3EncoderLens,
     MiniMaxH3HiddenPreamble,
     MiniMaxH3LensBlend,
@@ -149,6 +150,7 @@ class H3ExplorationsExtension(ComfyExtension):
             MiniMaxH3EncoderLens,  # One encoder layer's tail rows, in place of the image conditioning node
             MiniMaxH3HiddenPreamble,  # Drop preamble rows before DiT (image, video, SpatialQueryRouter) + layer/row0 dials
             MiniMaxH3LensBlend,  # Row-wise SLERP hybrid blend of matching-shape lens conditionings
+            MiniMaxH3EmptyLatent,  # Zero-encode empty H3 image or AV latent for HiddenPreamble / LensBlend
             MiniMaxH3ImagePromptExpander,  # Local heylook SSE prompt/aspect expander (image)
             MiniMaxH3EncodeImageReferences,  # 16-still Qwen/VAE prefix cache (H3-Image edits)
             MiniMaxH3PromptOnImageReferences,  # Prompt compiler on cached H3-Image references
