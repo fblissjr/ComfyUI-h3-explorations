@@ -123,3 +123,112 @@ class MiniMaxH3EncoderLens(io.ComfyNode):
     def execute(cls, clip, thought, tail, width, height, layer, norm) -> io.NodeOutput:
         conditioning, _kept = h3_lens.read(clip, thought, tail, layer, norm)
         return io.NodeOutput(conditioning, empty_image_latent(width, height))
+
+
+class MiniMaxH3HiddenPreamble(io.ComfyNode):
+    """Prepend an invisible preamble before a real image or video prompt, then drop the preamble rows before the DiT."""
+
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="MiniMaxH3HiddenPreamble",
+            display_name="MiniMax H3 Hidden Preamble",
+            category="model/conditioning/minimax",
+            description=(
+                "Prepends an invisible art-direction, style, or object preamble before a real H3 prompt inside "
+                "Qwen3-VL-32B, then drops the preamble rows before the DiT (keeping row 0 and the real prompt rows). "
+                "Works with MiniMax-H3-Image, MiniMax-H3 video, and MiniMaxH3SpatialQueryRouter region_conditioning. "
+                "When preamble is left blank, encodes prompt unsliced at the chosen layer and norm (composition/variant dial)."
+            ),
+            inputs=[
+                io.Clip.Input("clip", tooltip="H3's text encoder, from MiniMax H3 Encoder Loader."),
+                io.String.Input(
+                    "preamble",
+                    multiline=True,
+                    default="",
+                    tooltip=(
+                        "Invisible brief read by Qwen3-VL-32B and dropped before the DiT (e.g. an artistic medium "
+                        "or object description). Reference it from prompt with a pointer such as 'in that style' or 'at it'. "
+                        "Leave blank to encode prompt unsliced at the chosen layer."
+                    ),
+                ),
+                io.String.Input(
+                    "prompt",
+                    multiline=True,
+                    tooltip="The real image or video prompt kept and handed to the DiT.",
+                ),
+                io.Int.Input(
+                    "layer",
+                    default=TRAINED_LAYER,
+                    min=1,
+                    max=TRAINED_LAYER,
+                    tooltip=(
+                        "1-based encoder layer to read (default is the trained layer). Lower layers such as 40-48 "
+                        "under body_keep_first act as a clean design/framing variation dial on unsliced prompts."
+                    ),
+                ),
+                io.Combo.Input(
+                    "norm",
+                    options=list(h3_lens.NORM_MODES),
+                    default=DEFAULT_NORM,
+                    tooltip="Row norm matching for layers below the trained layer (body_keep_first recommended).",
+                ),
+                io.Boolean.Input(
+                    "drop_row0",
+                    default=False,
+                    tooltip="Remove row 0 (the opening attention sink) as a zero-seed-change composition/variant reshuffle.",
+                ),
+            ],
+            outputs=[io.Conditioning.Output(display_name="positive")],
+        )
+
+    @classmethod
+    def execute(cls, clip, preamble, prompt, layer, norm, drop_row0) -> io.NodeOutput:
+        if isinstance(preamble, str) and preamble.strip():
+            cond, _info = h3_lens.hidden_preamble(clip, preamble, prompt, layer=layer, mode=norm)
+        else:
+            cond, _info = h3_lens.read_layer(clip, prompt, layer, norm)
+        if drop_row0:
+            cond = h3_lens.drop_row0(cond)
+        return io.NodeOutput(cond)
+
+
+class MiniMaxH3LensBlend(io.ComfyNode):
+    """Row-wise spherical linear interpolation (SLERP) between two matching-shape lens conditionings."""
+
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="MiniMaxH3LensBlend",
+            display_name="MiniMax H3 Lens Blend (SLERP)",
+            category="model/conditioning/minimax",
+            description=(
+                "Spherical linear interpolation (SLERP) with linearly interpolated norms across two matching-shape "
+                "lens conditionings (e.g. two MiniMaxH3EncoderLens outputs using the same tail) for zero-training "
+                "concept hybrids."
+            ),
+            inputs=[
+                io.Conditioning.Input("conditioning_a", tooltip="First lens conditioning (alpha = 0.0)."),
+                io.Conditioning.Input("conditioning_b", tooltip="Second lens conditioning of the same token length (alpha = 1.0)."),
+                io.Float.Input(
+                    "alpha",
+                    default=0.5,
+                    min=0.0,
+                    max=1.0,
+                    step=0.05,
+                    tooltip="Interpolation weight from conditioning_a (0.0) to conditioning_b (1.0).",
+                ),
+                io.Boolean.Input(
+                    "keep_row0",
+                    default=True,
+                    tooltip="Keep row 0 unchanged from conditioning_a while SLERPing the content/tail rows.",
+                ),
+            ],
+            outputs=[io.Conditioning.Output(display_name="positive")],
+        )
+
+    @classmethod
+    def execute(cls, conditioning_a, conditioning_b, alpha, keep_row0) -> io.NodeOutput:
+        return io.NodeOutput(
+            h3_lens.slerp_conditioning(conditioning_a, conditioning_b, alpha, keep_row0=keep_row0)
+        )

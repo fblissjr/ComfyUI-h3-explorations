@@ -1054,6 +1054,90 @@ def lens_node_stands_in_for_core() -> str:
     return f"{len(schema.inputs)} inputs, layer 1..{depth}, latent {tuple(samples.shape)}"
 
 
+def applied_primitives() -> str:
+    from comfy.text_encoders.llama import Qwen3VL_32BConfig
+
+    depth = int(Qwen3VL_32BConfig().num_hidden_layers)
+    clip = _ToyClip(depth)
+
+    # hidden_preamble on a full real prompt
+    pre = "The visual medium is 1970s Japanese woodblock printmaking."
+    pr = "A solitary red fox walking across a snowy bridge in that style."
+    hp_cond, hp_info = h3_lens.hidden_preamble(clip, pre, pr)
+    read_cond, read_info = h3_lens.read(clip, pre, pr, depth, "body_keep_first")
+    assert torch.equal(hp_cond[0][0], read_cond[0][0]) and hp_info == read_info
+
+    # slerp_conditioning endpoints, midpoint norm, collinearity, immutability, refusals
+    a_t = torch.tensor([[[10.0, 0.0, 0.0], [3.0, 0.0, 0.0], [0.0, 4.0, 0.0]]])
+    b_t = torch.tensor([[[20.0, 0.0, 0.0], [0.0, 5.0, 0.0], [0.0, 8.0, 0.0]]])
+    ca = [[a_t.clone(), {h3_lens.TOKEN_TAGS_KEY: torch.ones(3, dtype=torch.long)}]]
+    cb = [[b_t.clone(), {h3_lens.TOKEN_TAGS_KEY: torch.ones(3, dtype=torch.long)}]]
+    s0 = h3_lens.slerp_conditioning(ca, cb, 0.0)
+    s1 = h3_lens.slerp_conditioning(ca, cb, 1.0)
+    sm = h3_lens.slerp_conditioning(ca, cb, 0.5)
+    assert torch.allclose(s0[0][0], a_t, atol=1e-5)
+    assert torch.allclose(s1[0][0][0, 0], a_t[0, 0], atol=1e-5)  # row 0 kept from ca
+    assert torch.allclose(s1[0][0][0, 1:], b_t[0, 1:], atol=1e-5)
+    # Orthogonal row 1: midpoint norm = (3+5)/2 = 4.0, equal x/y components
+    assert abs(float(sm[0][0][0, 1].norm()) - 4.0) < 1e-5
+    assert abs(float(sm[0][0][0, 1, 0]) - float(sm[0][0][0, 1, 1])) < 1e-5
+    # Collinear row 2: midpoint norm = (4+8)/2 = 6.0, no NaN
+    assert torch.isfinite(sm[0][0]).all() and abs(float(sm[0][0][0, 2].norm()) - 6.0) < 1e-5
+    assert torch.equal(ca[0][0], a_t) and torch.equal(cb[0][0], b_t)  # immutable
+    refused(lambda: h3_lens.slerp_conditioning(ca, cb, -0.1), "0.0, 1.0")
+    refused(lambda: h3_lens.slerp_conditioning(ca, cb, 1.1), "0.0, 1.0")
+    refused(lambda: h3_lens.slerp_conditioning(ca, cb, True), "alpha")
+    short_b = [[b_t[:, :2].clone(), {}]]
+    refused(lambda: h3_lens.slerp_conditioning(ca, short_b, 0.5), "do not match")
+
+    # scale_row0 & drop_row0
+    sc = h3_lens.scale_row0(ca, 0.25)
+    assert torch.allclose(sc[0][0][0, 0], a_t[0, 0] * 0.25)
+    assert torch.equal(sc[0][0][0, 1:], a_t[0, 1:])
+    assert torch.equal(ca[0][0], a_t)  # immutable
+    refused(lambda: h3_lens.scale_row0(ca, -1.0), "finite float")
+    refused(lambda: h3_lens.scale_row0(ca, float("nan")), "finite float")
+    dr = h3_lens.drop_row0(ca)
+    assert dr[0][0].shape == (1, 2, 3) and torch.equal(dr[0][0], a_t[:, 1:])
+    assert dr[0][1][h3_lens.TOKEN_TAGS_KEY].numel() == 2
+
+    # read_layer unsliced
+    rl_cond, rl_info = h3_lens.read_layer(clip, pr, depth - 6, "body_keep_first")
+    rl_top, _ = h3_lens.read_layer(clip, pr, depth, "body_keep_first")
+    assert rl_cond[0][0].shape == rl_top[0][0].shape and not torch.equal(rl_cond[0][0], rl_top[0][0])
+    assert rl_info["layer"] == depth - 6 and rl_info["depth"] == depth
+    refused(lambda: h3_lens.read_layer(clip, "   ", depth, "raw"), "prompt is empty")
+
+    # MiniMaxH3HiddenPreamble & MiniMaxH3LensBlend schemas + execution
+    import h3_lens_nodes
+
+    manifest = json.loads((BENCH_DIR / "node_id_manifest.json").read_text())
+    hp_node = h3_lens_nodes.MiniMaxH3HiddenPreamble
+    hp_schema = hp_node.define_schema()
+    assert hp_schema.node_id == manifest["MiniMaxH3HiddenPreamble"]["node_id"] == "MiniMaxH3HiddenPreamble"
+    assert [i.id for i in hp_schema.inputs] == manifest["MiniMaxH3HiddenPreamble"]["inputs"]
+    out_hp = hp_node.execute(clip, pre, pr, depth, "body_keep_first", False).args[0]
+    assert torch.equal(out_hp[0][0], hp_cond[0][0])
+    out_unsliced = hp_node.execute(clip, "", pr, depth - 6, "body_keep_first", False).args[0]
+    assert torch.equal(out_unsliced[0][0], rl_cond[0][0])
+    out_dropped = hp_node.execute(clip, pre, pr, depth, "body_keep_first", True).args[0]
+    assert out_dropped[0][0].shape[1] == hp_cond[0][0].shape[1] - 1
+    assert torch.equal(out_dropped[0][0], hp_cond[0][0][:, 1:])
+    refused(lambda: hp_node.execute(clip, "", "  ", depth, "body_keep_first", False), "prompt is empty")
+
+    lb_node = h3_lens_nodes.MiniMaxH3LensBlend
+    lb_schema = lb_node.define_schema()
+    assert lb_schema.node_id == manifest["MiniMaxH3LensBlend"]["node_id"] == "MiniMaxH3LensBlend"
+    assert [i.id for i in lb_schema.inputs] == manifest["MiniMaxH3LensBlend"]["inputs"]
+    out_lb = lb_node.execute(ca, cb, 0.5, True).args[0]
+    assert torch.allclose(out_lb[0][0], sm[0][0], atol=1e-5)
+    out_lb_all = lb_node.execute(ca, cb, 1.0, False).args[0]
+    assert torch.allclose(out_lb_all[0][0], b_t, atol=1e-5)
+    refused(lambda: lb_node.execute(ca, short_b, 0.5, True), "do not match")
+
+    return "read_layer, hidden_preamble, slerp_conditioning, scale_row0, drop_row0, HiddenPreamble & LensBlend nodes ok"
+
+
 if __name__ == "__main__":
     case("layer names convert and refuse out of range", layer_names)
     case("tail span: clean suffix found, merged boundary refused", tail_span_synthetic)
@@ -1075,4 +1159,5 @@ if __name__ == "__main__":
     case("picture lens on a toy encoder: scramble, rows, jobs, measurement, conditioning, sheets", picture_lens_on_a_toy_encoder)
     case("read on a toy encoder: the bench tool's conditioning per layer and mode; bad inputs refused", read_on_a_toy_encoder)
     case("lens node: core's two outputs, the manifest's inputs, read's conditioning, core's empty latent", lens_node_stands_in_for_core)
+    case("applied primitives: hidden_preamble, slerp_conditioning, scale_row0, drop_row0", applied_primitives)
     sys.exit(finish())

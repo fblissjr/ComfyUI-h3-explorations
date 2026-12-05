@@ -46,7 +46,11 @@ from .h3_image_nodes import (
     MiniMaxH3ImagePromptExpander,
     MiniMaxH3ImageSize,
 )
-from .h3_lens_nodes import MiniMaxH3EncoderLens
+from .h3_lens_nodes import (
+    MiniMaxH3EncoderLens,
+    MiniMaxH3HiddenPreamble,
+    MiniMaxH3LensBlend,
+)
 from .h3_prompt_expander import MiniMaxH3PromptExpander
 from .lora_branch import MiniMaxH3LoRABranch
 from .masked_prompt import MiniMaxH3MaskedPrompt
@@ -143,6 +147,8 @@ class H3ExplorationsExtension(ComfyExtension):
             MiniMaxH3ImageSize,  # 4 MP+ generation sizing for H3-Image / P-H3-Image
             MiniMaxH3ImageDownscale,  # Aspect-preserving post-decode Lanczos shrink
             MiniMaxH3EncoderLens,  # One encoder layer's tail rows, in place of the image conditioning node
+            MiniMaxH3HiddenPreamble,  # Drop preamble rows before DiT (image, video, SpatialQueryRouter) + layer/row0 dials
+            MiniMaxH3LensBlend,  # Row-wise SLERP hybrid blend of matching-shape lens conditionings
             MiniMaxH3ImagePromptExpander,  # Local heylook SSE prompt/aspect expander (image)
             MiniMaxH3EncodeImageReferences,  # 16-still Qwen/VAE prefix cache (H3-Image edits)
             MiniMaxH3PromptOnImageReferences,  # Prompt compiler on cached H3-Image references

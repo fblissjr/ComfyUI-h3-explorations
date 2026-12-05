@@ -461,3 +461,134 @@ def read(clip: Any, thought: str, tail: str, layer: int, mode: str) -> tuple[lis
         )
     conditioning = lens_conditioning(trained, got[layer], span, mode)
     return conditioning, {"prompt": prompt, "tail_span": span, "layer": layer, "depth": depth}
+
+
+def read_layer(clip: Any, prompt: str, layer: int, mode: str) -> tuple[list[Any], dict[str, Any]]:
+    """Encode an unsliced text-only `prompt` once and return all rows at `layer` matched by `mode`.
+
+    At `layer == depth` every norm mode returns the trained state unchanged. Refuses empty prompts,
+    non-text tokens, reference keys, and clips whose last layer does not match the returned state.
+    """
+    if mode not in NORM_MODES:
+        raise ValueError(f"norm mode must be one of {NORM_MODES}, got {mode!r}")
+    if not isinstance(prompt, str) or not prompt.strip():
+        raise ValueError("the prompt is empty")
+    modules = encoder_layers(clip)
+    depth = len(modules)
+    layer = _layer(layer, depth)
+    text = prompt.strip()
+    tokens, full_ids = _clip_ids(clip, text)
+    with capture_layers(modules, (layer, depth)) as got:
+        trained = clip.encode_from_tokens_scheduled(tokens)
+    if not isinstance(trained, list) or len(trained) != 1:
+        raise ValueError("the lens takes a conditioning with exactly one entry")
+    rows = _rows(trained[0][0])
+    if rows.shape[1] != len(full_ids):
+        raise ValueError(f"the prompt is {len(full_ids)} tokens but the encoder returned {rows.shape[1]} rows")
+    meta = dict(trained[0][1]) if len(trained[0]) > 1 and isinstance(trained[0][1], dict) else {}
+    carried = [k for k in REFERENCE_KEYS if meta.get(k) is not None]
+    if carried:
+        raise ValueError(f"the lens reads a text-only prompt; this conditioning carries {carried}")
+    tap = got[depth].to(dtype=rows.dtype)
+    off, size = float((tap - rows.detach().to("cpu")).abs().max()), float(rows.abs().max())
+    if off > TAP_REL_TOLERANCE * size:
+        raise ValueError(
+            f"layer {depth}'s output is not the state this clip returns (largest difference {off:.4g} "
+            f"against a largest value of {size:.4g}), so its layers cannot be counted from the trained one"
+        )
+    matched = match_rows(got[layer].to(device=rows.device, dtype=rows.dtype), rows, mode)
+    meta[TOKEN_TAGS_KEY] = torch.ones(matched.shape[1], dtype=torch.long)
+    return [[matched, meta]], {"prompt": text, "layer": layer, "depth": depth}
+
+
+# ------------------------------------------------------------------ applied primitives
+
+def _slerp_vec(u: torch.Tensor, v: torch.Tensor, alpha: float) -> torch.Tensor:
+    """Spherical linear interpolation between two 1D vectors with linearly interpolated norm."""
+    u64 = u.detach().to(dtype=torch.float64)
+    v64 = v.detach().to(dtype=torch.float64)
+    un, vn = u64.norm(), v64.norm()
+    if float(un) <= 0.0 or float(vn) <= 0.0:
+        return ((1.0 - alpha) * u64 + alpha * v64).to(device=u.device, dtype=u.dtype)
+    uh, vh = u64 / un, v64 / vn
+    dot = torch.clamp((uh * vh).sum(), -1.0, 1.0)
+    omega = torch.acos(dot)
+    if float(omega.abs()) < 1e-6:
+        oh = (1.0 - alpha) * uh + alpha * vh
+        oh = oh / oh.norm().clamp(min=1e-12)
+    else:
+        sin_o = torch.sin(omega)
+        oh = (torch.sin((1.0 - alpha) * omega) * uh + torch.sin(alpha * omega) * vh) / sin_o
+    target_n = (1.0 - alpha) * un + alpha * vn
+    return (oh * target_n).to(device=u.device, dtype=u.dtype)
+
+
+def slerp_conditioning(
+    cond_a: list[Any], cond_b: list[Any], alpha: float, *, keep_row0: bool = True
+) -> list[Any]:
+    """Row-wise SLERP between two matching-shape lens conditionings, never in place.
+
+    `alpha` in `[0.0, 1.0]`: `0.0` returns `cond_a`'s rows, `1.0` returns `cond_b`'s rows (with row 0
+    kept from `cond_a` when `keep_row0=True`).
+    """
+    if isinstance(alpha, bool) or not isinstance(alpha, (int, float)):
+        raise ValueError(f"alpha must be a float in [0.0, 1.0], got {alpha!r}")
+    a = float(alpha)
+    if not (0.0 <= a <= 1.0):
+        raise ValueError(f"alpha must be in [0.0, 1.0], got {alpha!r}")
+    if not isinstance(cond_a, list) or len(cond_a) != 1 or not isinstance(cond_b, list) or len(cond_b) != 1:
+        raise ValueError("slerp_conditioning takes two single-entry conditionings")
+    ta = _rows(cond_a[0][0])
+    tb = _rows(cond_b[0][0])
+    if ta.shape != tb.shape:
+        raise ValueError(f"conditioning shapes {tuple(ta.shape)} and {tuple(tb.shape)} do not match")
+    meta = dict(cond_a[0][1]) if len(cond_a[0]) > 1 and isinstance(cond_a[0][1], dict) else {}
+    if TOKEN_TAGS_KEY in meta and isinstance(meta[TOKEN_TAGS_KEY], torch.Tensor):
+        meta[TOKEN_TAGS_KEY] = meta[TOKEN_TAGS_KEY].clone()
+    out = ta.clone()
+    start = 1 if keep_row0 else 0
+    for idx in range(start, ta.shape[1]):
+        out[0, idx] = _slerp_vec(ta[0, idx], tb[0, idx].to(device=ta.device, dtype=ta.dtype), a)
+    return [[out, meta]]
+
+
+def scale_row0(conditioning: list[Any], scale: float) -> list[Any]:
+    """Scale row 0 of a single-entry conditioning by `scale >= 0.0`, never in place."""
+    if isinstance(scale, bool) or not isinstance(scale, (int, float)):
+        raise ValueError(f"scale must be a finite float >= 0.0, got {scale!r}")
+    s = float(scale)
+    if not (s >= 0.0 and torch.isfinite(torch.tensor(s))):
+        raise ValueError(f"scale must be a finite float >= 0.0, got {scale!r}")
+    if not isinstance(conditioning, list) or len(conditioning) != 1:
+        raise ValueError("scale_row0 takes a conditioning with exactly one entry")
+    t = _rows(conditioning[0][0])
+    meta = dict(conditioning[0][1]) if len(conditioning[0]) > 1 and isinstance(conditioning[0][1], dict) else {}
+    if TOKEN_TAGS_KEY in meta and isinstance(meta[TOKEN_TAGS_KEY], torch.Tensor):
+        meta[TOKEN_TAGS_KEY] = meta[TOKEN_TAGS_KEY].clone()
+    out = t.clone()
+    out[:, 0] = (out[:, 0].to(dtype=torch.float64) * s).to(dtype=out.dtype)
+    return [[out, meta]]
+
+
+def drop_row0(conditioning: list[Any]) -> list[Any]:
+    """Remove row 0 from a single-entry conditioning and rebuild token tags, never in place."""
+    return edit_rows(conditioning, EDIT_NO_ROW0)
+
+
+def hidden_preamble(
+    clip: Any,
+    preamble: str,
+    prompt: str,
+    *,
+    layer: int | None = None,
+    mode: str = "body_keep_first",
+) -> tuple[list[Any], dict[str, Any]]:
+    """Encode `preamble` followed by `prompt`, then drop the preamble rows before the DiT.
+
+    Keeps row 0 and the real `prompt` rows at `layer` (defaulting to the trained layer). Usable for
+    both image and video text prompts when `prompt` refers back to `preamble` (e.g. "in that style",
+    "at it").
+    """
+    depth = len(encoder_layers(clip))
+    target_layer = depth if layer is None else layer
+    return read(clip, preamble, prompt, target_layer, mode)

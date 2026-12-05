@@ -567,6 +567,20 @@
       "edited_positive"
     ]
   },
+  "MiniMaxH3HiddenPreamble": {
+    "inputs": [
+      "clip",
+      "preamble",
+      "prompt",
+      "layer",
+      "norm",
+      "drop_row0"
+    ],
+    "node_id": "MiniMaxH3HiddenPreamble",
+    "outputs": [
+      "positive"
+    ]
+  },
   "MiniMaxH3ImageDownscale": {
     "inputs": [
       "images",
@@ -636,6 +650,18 @@
     "node_id": "MiniMaxH3LayerNormMatch",
     "outputs": [
       "conditioning"
+    ]
+  },
+  "MiniMaxH3LensBlend": {
+    "inputs": [
+      "conditioning_a",
+      "conditioning_b",
+      "alpha",
+      "keep_row0"
+    ],
+    "node_id": "MiniMaxH3LensBlend",
+    "outputs": [
+      "positive"
     ]
   },
   "MiniMaxH3LoRABranch": {
