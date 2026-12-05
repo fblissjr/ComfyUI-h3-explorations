@@ -446,6 +446,79 @@ def _build_log_m_curve(
     return out
 
 
+def _seal_qtxt_late_half_bhnd(
+    qh: torch.Tensor,
+    kh: torch.Tensor,
+    vh: torch.Tensor,
+    *,
+    base_out_bhnd: torch.Tensor,
+    tx_seg: tuple[int, int],
+    vi_seg: tuple[int, int],
+    au_seg: tuple[int, int] | None,
+    video_thw: tuple[int, int, int] | None,
+    scale: float | None = None,
+    h_chunk: int = 8,
+) -> torch.Tensor:
+    """Seal `Q_txt -> K_vid(t >= vt // 2)` and `Q_txt -> K_aud(t >= au_t // 2)` (Sweep 3 `q1`).
+
+    Stops late-clip storm/event tokens from leaking backward into neutral scene text tokens via
+    the text scratchpad during growing temporal ramps, leaving non-text rows untouched.
+    """
+    b, nh, seq_len, hd = qh.shape
+    tx_a, tx_b = tx_seg
+    vi_a, vi_b = vi_seg
+    if tx_b <= tx_a:
+        return base_out_bhnd
+
+    blocked: list[int] = []
+    if video_thw is not None and int(video_thw[0]) >= 2:
+        vt = int(video_thw[0])
+        n_vi = vi_b - vi_a
+        if n_vi > 0 and n_vi % vt == 0:
+            f_rows = n_vi // vt
+            blocked.extend(range(vi_a + (vt // 2) * f_rows, vi_b))
+    if au_seg is not None:
+        au_a, au_b = au_seg
+        n_au = au_b - au_a
+        if n_au >= 4 and n_au % 2 == 0:
+            au_t = n_au // 2
+            half = au_t // 2
+            blocked.extend(range(au_a + half, au_a + au_t))
+            blocked.extend(range(au_a + au_t + half, au_b))
+        elif n_au >= 2:
+            blocked.extend(range(au_a + (n_au // 2), au_b))
+
+    if not blocked:
+        return base_out_bhnd
+
+    blocked_set = {k for k in blocked if 0 <= k < seq_len}
+    keep_keys = [k for k in range(seq_len) if k not in blocked_set]
+    if not keep_keys:
+        return base_out_bhnd
+
+    dev = qh.device
+    work_dtype = torch.float64 if qh.dtype == torch.float64 else torch.float32
+    sc = float(scale) if scale is not None else (1.0 / math.sqrt(float(hd)))
+    keep_t = torch.tensor(keep_keys, device=dev, dtype=torch.long)
+
+    out_bhnd = base_out_bhnd.clone()
+    for bi in range(b):
+        q_tx = qh[bi, :, tx_a:tx_b, :]  # [H, N_txt, D]
+        k_keep = kh[bi].index_select(1, keep_t)  # [H, N_keep, D]
+        v_keep = vh[bi].index_select(1, keep_t)  # [H, N_keep, D]
+        chunks = []
+        for h0 in range(0, nh, h_chunk):
+            h1 = min(nh, h0 + h_chunk)
+            qc = q_tx[h0:h1].to(work_dtype)
+            kc = k_keep[h0:h1].to(work_dtype)
+            vc = v_keep[h0:h1].to(work_dtype)
+            attn = torch.softmax(torch.bmm(qc, kc.transpose(1, 2)) * sc, dim=-1)
+            chunks.append(torch.bmm(attn, vc).to(base_out_bhnd.dtype))
+            del qc, kc, vc, attn
+        out_bhnd[bi, :, tx_a:tx_b, :] = torch.cat(chunks, dim=0)
+    return out_bhnd
+
+
 def apply_clause_volume_block_bhnd(
     qh: torch.Tensor,
     kh: torch.Tensor,
@@ -463,6 +536,7 @@ def apply_clause_volume_block_bhnd(
     ramp_start_frac: float = 0.22,
     ramp_end_frac: float = 0.82,
     seal_txt_on_mute: bool = True,
+    seal_qtxt_late_half: bool | None = None,
     backend: str = "auto",
     scale: float | None = None,
     sage_bundle: tuple[Any, dict[str, Any]] | None = None,
@@ -516,7 +590,7 @@ def apply_clause_volume_block_bhnd(
     if seal_txt_on_mute and no_ramp and float(vid_gain) <= 0.0 and (au_seg is None or float(aud_gain) <= 0.0):
         log_m_all[tx_a:tx_b] = float("-inf")
 
-    return apply_subset_gain_bhnd(
+    out = apply_subset_gain_bhnd(
         qh,
         kh,
         vh,
@@ -526,6 +600,28 @@ def apply_clause_volume_block_bhnd(
         scale=scale,
         sage_bundle=sage_bundle,
     )
+    do_qtxt_seal = (
+        (
+            ramp_end_gain is not None
+            and float(ramp_end_gain) >= 0.0
+            and float(ramp_end_gain) > max(float(vid_gain), float(aud_gain))
+        )
+        if seal_qtxt_late_half is None
+        else bool(seal_qtxt_late_half)
+    )
+    if do_qtxt_seal:
+        out = _seal_qtxt_late_half_bhnd(
+            qh,
+            kh,
+            vh,
+            base_out_bhnd=out,
+            tx_seg=tx_seg,
+            vi_seg=vi_seg,
+            au_seg=au_seg,
+            video_thw=video_thw,
+            scale=scale,
+        )
+    return out
 
 
 def locate_clause_token_span(clip: Any, prompt: str, phrases: Sequence[str]) -> tuple[list[int], list[str], int]:
@@ -837,6 +933,7 @@ def attach_clause_volume_knob(
     ramp_start_frac: float = 0.22,
     ramp_end_frac: float = 0.82,
     seal_txt_on_mute: bool = True,
+    seal_qtxt_late_half: bool | None = None,
     backend: str = "auto",
 ):
     """Attach positive-convex LSE `±log(m)` clause volume / ramp surgery to a cloned H3 model."""
@@ -852,6 +949,9 @@ def attach_clause_volume_knob(
 
     def _wrapper(executor, x, timestep, context, transformer_options, **kwargs):
         to = dict(transformer_options or {})
+        cond_or_uncond = to.get("cond_or_uncond")
+        if isinstance(cond_or_uncond, (list, tuple)) and cond_or_uncond and 0 not in cond_or_uncond:
+            return executor(x, timestep, context, to, **kwargs)
         prev_override = to.get("optimized_attention_override")
 
         def _override(
@@ -899,6 +999,7 @@ def attach_clause_volume_knob(
                 ramp_start_frac=float(ramp_start_frac),
                 ramp_end_frac=float(ramp_end_frac),
                 seal_txt_on_mute=bool(seal_txt_on_mute),
+                seal_qtxt_late_half=seal_qtxt_late_half,
                 backend=backend,
                 scale=kw.get("scale"),
                 sage_bundle=sage_bundle,
@@ -998,7 +1099,9 @@ class MiniMaxH3ClauseVolume(io.ComfyNode):
             description=(
                 "Zero-rewrite continuous volume knob (0x exact deletion -> 16x intensification) and optional "
                 "single-pass temporal ramp on any target phrase(s) in an H3 prompt via positive-convex Sage/Flash LSE "
-                "scaling on DiT `Q_vid / Q_aud -> K_txt`. Supports independent video_gain and audio_gain for cross-modal deletion."
+                "scaling on DiT `Q_vid / Q_aud -> K_txt`. Supports independent video_gain and audio_gain for cross-modal "
+                "deletion, and automatically seals late-half `Q_txt -> K_vid/K_aud(t >= half)` on growing temporal ramps "
+                "(calibrated sweet spot: ramp_end_gain=8.0) so late storm/event tokens do not leak backward into early frames."
             ),
             inputs=[
                 io.Model.Input("model", tooltip="MiniMax H3 model."),
@@ -1037,7 +1140,7 @@ class MiniMaxH3ClauseVolume(io.ComfyNode):
                     min=0.0,
                     max=32.0,
                     step=0.25,
-                    tooltip="Ending multiplier m at the tail of the clip when enable_temporal_ramp=True.",
+                    tooltip="Ending multiplier m at the tail of the clip when enable_temporal_ramp=True (calibrated sweet spot with automatic Q_txt temporal-horizon seal: 8.0).",
                 ),
                 io.Combo.Input(
                     "backend",

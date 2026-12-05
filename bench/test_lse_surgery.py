@@ -163,12 +163,13 @@ def test_clause_volume_temporal_ramp_and_cross_modal() -> None:
     want_c1 = _ref_biased_sdpa(q, k, v, bias_c1)
     assert float((got_c1 - want_c1).abs().max()) < 1e-12
 
-    # 3. Single-pass temporal ramp (c5): 0.0 -> 16.0 across video (5x2x2) & stereo audio (2x10)
+    # 3. Single-pass temporal ramp (c5, unsealed): 0.0 -> 16.0 across video (5x2x2) & stereo audio (2x10)
     got_c5 = apply_clause_volume_block_bhnd(
         q, k, v,
         tx_seg=tx_seg, au_seg=au_seg, vi_seg=vi_seg, video_thw=video_thw,
         clause_rel_indices=clause, vid_gain=0.0, aud_gain=0.0,
-        ramp_end_gain=16.0, ramp_start_frac=0.22, ramp_end_frac=0.82, backend="exact",
+        ramp_end_gain=16.0, ramp_start_frac=0.22, ramp_end_frac=0.82,
+        seal_qtxt_late_half=False, backend="exact",
     )
     t_vi = (torch.arange(5, dtype=torch.float64) / 4.0).repeat_interleave(4)
     t_au_1 = torch.arange(10, dtype=torch.float64) / 9.0
@@ -612,6 +613,78 @@ def test_head_map_refused_where_it_does_not_fit() -> None:
     )
 
 
+def test_clause_volume_q1_late_half_qtxt_seal() -> None:
+    """Verify Sweep 3 `q1` late-half `Q_txt` temporal-horizon seal auto-enables on growing ramps (<1e-12 fp64)."""
+    g = torch.Generator().manual_seed(303)
+    # Segments: text [0, 10), cond [10, 14), stereo audio [14, 34) (2x10), video [34, 54) (5x2x2)
+    tx_seg = (0, 10)
+    au_seg = (14, 34)
+    vi_seg = (34, 54)
+    seq = 54
+    video_thw = (5, 2, 2)
+    clause = [2, 3, 4]
+
+    q = torch.randn((1, 4, seq, 16), generator=g, dtype=torch.float64)
+    k = torch.randn((1, 4, seq, 16), generator=g, dtype=torch.float64)
+    v = torch.randn((1, 4, seq, 16), generator=g, dtype=torch.float64)
+
+    # 1. Auto-enabled (`seal_qtxt_late_half=None`) on growing ramp 0.0 -> 8.0
+    got_q1 = apply_clause_volume_block_bhnd(
+        q, k, v,
+        tx_seg=tx_seg, au_seg=au_seg, vi_seg=vi_seg, video_thw=video_thw,
+        clause_rel_indices=clause, vid_gain=0.0, aud_gain=0.0,
+        ramp_end_gain=8.0, ramp_start_frac=0.22, ramp_end_frac=0.82,
+        seal_qtxt_late_half=None, backend="exact",
+    )
+    t_vi = (torch.arange(5, dtype=torch.float64) / 4.0).repeat_interleave(4)
+    t_au_1 = torch.arange(10, dtype=torch.float64) / 9.0
+    t_au = torch.cat([t_au_1, t_au_1], dim=0)
+    lm_vi = _build_log_m_curve(t_vi, 0.0, 8.0, 0.22, 0.82, dtype=torch.float64)
+    lm_au = _build_log_m_curve(t_au, 0.0, 8.0, 0.22, 0.82, dtype=torch.float64)
+
+    bias_q1 = torch.zeros((1, 4, seq, seq), dtype=torch.float64)
+    bias_q1[:, :, vi_seg[0]:vi_seg[1], clause] = lm_vi.view(1, 1, -1, 1)
+    bias_q1[:, :, au_seg[0]:au_seg[1], clause] = lm_au.view(1, 1, -1, 1)
+    # Late-half video: t >= 5 // 2 = 2 -> rows [34 + 2*4 : 54] = [42 : 54]
+    bias_q1[:, :, tx_seg[0]:tx_seg[1], vi_seg[0] + 8 : vi_seg[1]] = float("-inf")
+    # Late-half stereo audio: au_t=10, half=5 -> L [19:24], R [29:34]
+    bias_q1[:, :, tx_seg[0]:tx_seg[1], au_seg[0] + 5 : au_seg[0] + 10] = float("-inf")
+    bias_q1[:, :, tx_seg[0]:tx_seg[1], au_seg[0] + 15 : au_seg[1]] = float("-inf")
+    want_q1 = _ref_biased_sdpa(q, k, v, bias_q1)
+    assert float((got_q1 - want_q1).abs().max()) < 1e-12
+
+    # 2. Explicit `seal_qtxt_late_half=False` leaves Q_txt unmasked (differs strictly from q1)
+    got_unsealed = apply_clause_volume_block_bhnd(
+        q, k, v,
+        tx_seg=tx_seg, au_seg=au_seg, vi_seg=vi_seg, video_thw=video_thw,
+        clause_rel_indices=clause, vid_gain=0.0, aud_gain=0.0,
+        ramp_end_gain=8.0, ramp_start_frac=0.22, ramp_end_frac=0.82,
+        seal_qtxt_late_half=False, backend="exact",
+    )
+    assert float((got_q1[:, :, tx_seg[0]:tx_seg[1]] - got_unsealed[:, :, tx_seg[0]:tx_seg[1]]).abs().max()) > 1e-3
+    # Non-text rows match identically
+    assert float((got_q1[:, :, au_seg[0]:] - got_unsealed[:, :, au_seg[0]:]).abs().max()) < 1e-12
+
+    # 3. Single-frame image (`vt=1`, `au_seg=None`) is a clean no-op for q1 seal
+    img_vi = (10, 14)
+    q_img = torch.randn((1, 4, 14, 16), generator=g, dtype=torch.float64)
+    k_img = torch.randn((1, 4, 14, 16), generator=g, dtype=torch.float64)
+    v_img = torch.randn((1, 4, 14, 16), generator=g, dtype=torch.float64)
+    got_img_auto = apply_clause_volume_block_bhnd(
+        q_img, k_img, v_img,
+        tx_seg=(0, 10), au_seg=None, vi_seg=img_vi, video_thw=(1, 2, 2),
+        clause_rel_indices=clause, vid_gain=0.0, aud_gain=0.0,
+        ramp_end_gain=8.0, seal_qtxt_late_half=True, backend="exact",
+    )
+    got_img_off = apply_clause_volume_block_bhnd(
+        q_img, k_img, v_img,
+        tx_seg=(0, 10), au_seg=None, vi_seg=img_vi, video_thw=(1, 2, 2),
+        clause_rel_indices=clause, vid_gain=0.0, aud_gain=0.0,
+        ramp_end_gain=8.0, seal_qtxt_late_half=False, backend="exact",
+    )
+    assert float((got_img_auto - got_img_off).abs().max()) < 1e-12
+
+
 def main() -> int:
     tests = [
         test_subset_gain_exact_parity_fp64_and_fp32,
@@ -621,6 +694,7 @@ def main() -> int:
         test_artic9_modes_and_1hop_seal,
         test_locate_clause_token_span_and_node_contracts,
         test_head_map_refused_where_it_does_not_fit,
+        test_clause_volume_q1_late_half_qtxt_seal,
     ]
     for fn in tests:
         fn()

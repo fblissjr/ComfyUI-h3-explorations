@@ -9,14 +9,13 @@
 - **Raw Sweep 3 data & clips:** `data/head_atlas_2026-11-27/sweep3_qtxt_atlas.npz`, `sweep3_qtxt_deep_analysis.json`, `sweep3_causal_qtxt_ab_results.json`, and 12 MP4s under `$H3_OUTPUT_DIR/Video/sweep3_qtxt_atlas/` and `$H3_OUTPUT_DIR/Video/sweep3_qtxt_causal_ab/`.
 
 ## Pick Up Tomorrow (Ordered by Payoff)
-1. **Promote `q1`'s `Q_txt` Temporal-Horizon Seal into `MiniMaxH3ClauseVolume` (`steering/lse_surgery.py`, isolated worktree):**
-   - Sweep 3 `q1` (`seal Q_txt → K_vid(t ≥ half)` + `K_aud(t ≥ half)`) turned Kyoto `c5` from `+2.8 dB / +27%` into a smooth **`+36.0 dB` (`-71.2 → -35.2 dBFS`) / `+274%` visual** silent-clear-dusk → monsoon ramp (`+2.9 s`).
-   - Run a quick `ramp_end_gain ∈ {4.0, 6.0, 8.0}` calibration + held-out second scene (e.g., fog/fire/crowd swell) to eliminate `16×`'s bright `00:03` mist saturation, then expose it cleanly (append-only input or automatic when `enable_temporal_ramp=True` & `video_gain == 0.0`, preserving widget schema stability!).
-2. **Pass-1 `243f` `ref2va` Cover Lip-Inertia A/B (`bench/h3_cover.py`):**
-   - Test `MiniMaxH3ArticulationRouter(mode="boost_articulation", articulation_gain=2.5)` on `w01` Pass 1 (`00:00–00:01` `<Picture 2>` closed-lip inertia on `"Now he's"`; coordinate with [`2026-12-02_cover_dual_channel_unfreeze.md`](2026-12-02_cover_dual_channel_unfreeze.md)).
+*(Item 1 — `q1` `Q_txt` Temporal-Horizon Seal — calibrated at `ramp_end_gain = 8.0` and promoted into `MiniMaxH3ClauseVolume` on `2026-12-05`; see `data/results/records/2026-12-05_vision_gain_and_q1_ramp.md`.)*
+
+1. **Pass-1 `243f` `ref2va` Cover Lip-Inertia A/B (`bench/h3_cover.py`):**
+   - Test `MiniMaxH3ArticulationRouter(mode="boost_articulation", articulation_gain=2.5)` on `w01` Pass 1 (`00:00–00:01` `<Picture 2>` closed-lip inertia on `"Now he's"`; coordinate with [`2026-12-02_cover_dual_channel_unfreeze.md`](2026-12-02_cover_dual_channel_unfreeze.md)), plus optional `mute_articulation` on `data/h3_lens_2026-12-03/prompts/t2va_freight_elevator.txt` (Shot-2 off-screen lip-flap).
    - Note Sweep 3 already showed `Q_txt → K_ref_aud1` in `B38–B49` is minor (`1.0%` mass, `r2` `env_corr = 0.905`), so focus Pass-2 cover fixes on direct `Q_aud` (`AudioRefRouter` or `dual_channel_cover` — do **not** wire `preserve_lip_sync` on Pass-2 music covers with `<Audio N>` refs, as `0.88%` open video mass gets drowned out by `<Audio 1>` music tokens).
-3. **Query-vs-Key Causal Swaps & Optional Zero-ASR `B31 H17` Sensor:**
+2. **Query-vs-Key Causal Swaps & Optional Zero-ASR `B31 H17` Sensor:**
    - Adapt `coderef/sauers/attention_introspection/mechinterp/qk_all.py` across `B45 H43`, `DEFAULT_CONTRAST_HEADS`, `DEFAULT_LIP_SYNC_HEADS`, `ARTIC_9`, `B23 H50`, **`B26 H37`** (now confirmed 5-way super-hub), and the `570×` `17n`-lattice heads (`B03 H29`, `B01 H16`).
    - Optional: wire `B31 H17` (`r = +0.989` spoken / `+0.931` sung) as a `< 1 ms` read-only zero-ASR word-timing sensor in `bench/probe_h3_sensors.py` / `H3LivePolicy` (for word-triggered cuts or `ClauseVolume` cues!).
-4. **Live H3 Studio 2.0 Verification (5 min, with owner go):**
+3. **Live H3 Studio 2.0 Verification (5 min, with owner go):**
    - Restart live Studio (`comfy app h3-image restart`) to serve `app/` `136d996` and run one live browser + `:8188` smoke render toggling `MiniMaxH3ClauseVolume` (`0×` / `4×`) and `MiniMaxH3ArticulationRouter` (`boost_articulation` / `mute_articulation`).

@@ -1,6 +1,6 @@
 # Self-Attention in H3: Coupled VLM ↔ 5-Way Joint AV DiT Mechanics, Head Atlas & Surgical Routing
 
-Last updated: 2026-12-01.
+Last updated: 2026-12-05.
 
 MiniMax H3 is a **coupled two-halves multimodal transformation engine**. An autoregressive VLM encoder
 (**`Qwen3-VL-32B`**, truncated at layer `50 / 64 = 78.1%` depth with no final norm;
@@ -27,14 +27,17 @@ distributed**, and **completely freezing `Q_txt → K_vid` (`Sweep 3`) decouples
 `B00–B19` `Q_txt → K_vid` (`79–83%` mass) is how prompt tokens ground themselves onto the canvas.
 
 > [!IMPORTANT]
-> ### Living Frontier: Next Moves & Open Questions *(as of `2026-12-01`)*
-> *Maintenance rule for the next agent: **overwrite or delete entries as they resolve — never append**, so this stays a tight horizon above the fold rather than a changelog. Tomorrow's consumable pickup reminder lives in [`docs/handoffs/2026-12-01_self_attention_next_moves.md`](handoffs/2026-12-01_self_attention_next_moves.md) (delete when absorbed); broader multi-track backlog lives in [`docs/next_steps.md`](next_steps.md).*
+> ### Living Frontier: Next Moves & Open Questions *(as of `2026-12-05`)*
+> *Maintenance rule for the next agent: **overwrite or delete entries as they resolve — never append**, so this stays a tight horizon above the fold rather than a changelog. Consumable pickup reminder lives in [`docs/handoffs/2026-12-01_self_attention_next_moves.md`](handoffs/2026-12-01_self_attention_next_moves.md) (delete when absorbed); broader multi-track backlog lives in [`docs/next_steps.md`](next_steps.md).*
+>
+> **Recently closed (`2026-12-05`, `data/results/records/2026-12-05_vision_gain_and_q1_ramp.md`):**
+> - **Shipped:** Sweep 3 `q1` late-half `Q_txt` temporal-horizon seal (`Q_txt -> K_vid/K_aud(t >= half)`) promoted into [`MiniMaxH3ClauseVolume`](../steering/lse_surgery.py) (auto-enabled on growing temporal ramps, zero schema diff; calibrated sweet spot `ramp_end_gain = 8.0`: Kyoto `+18.6 dB / +249.3% d2` with `gt200 = 0.021` zero whiteout; held-out harbor storm `+70.7%` vs `+18.5%` stock `d2`).
+> - **Killed:** `±log(m)` LSE scaling on `tag == 0` Qwen vision tokens (`use_vae=False`) is binary off/on on neutral image prompts and fails to break `v1` Prose-Override on opposing image/video prompts up to `8×`.
 >
 > **What we'd run next (ordered by payoff):**
-> 1. **Promote Sweep 3 `q1`'s `Q_txt` temporal-horizon seal into `MiniMaxH3ClauseVolume` (`steering/lse_surgery.py`, isolated worktree):** Run a quick `ramp_end_gain ∈ {4.0, 6.0, 8.0}` calibration + held-out second scene (to tame `16×`'s bright `00:03` mist saturation while preserving `q1`'s `+36 dB` silent-dusk → storm ramp at `+2.9 s`), then ship it cleanly without disturbing node schema stability.
-> 2. **Pass-1 `243f` `ref2va` cover lip-inertia A/B (`bench/h3_cover.py`):** Test `MiniMaxH3ArticulationRouter(mode="boost_articulation", articulation_gain=2.5)` on `w01` Pass 1 (`00:00–00:01` `<Picture 2>` closed-lip inertia on `"Now he's"`) and fold `preserve_lip_sync` / `AudioRefRouter` cleanly (`Sweep 3` confirmed `Q_txt → K_ref_aud1` in `B38–B49` is minor at `1.0%` mass, so direct `Q_aud` is the right target).
-> 3. **Query-vs-Key causal swaps & optional zero-ASR `B31 H17` sensor:** Adapt `coderef/sauers/attention_introspection/mechinterp/qk_all.py` across `B45 H43`, `DEFAULT_CONTRAST_HEADS`, `DEFAULT_LIP_SYNC_HEADS`, `ARTIC_9`, `B23 H50`, **`B26 H37`** (now 5-way super-hub), and the `570×` `17n`-lattice heads (`B03 H29`, `B01 H16`); optionally expose `B31 H17` (`r = +0.989` spoken / `+0.931` sung) as a `< 1 ms` read-only word-timing sensor in `H3LivePolicy`.
-> 4. **H3 Studio 2.0 live smoke (`app/` `136d996`):** Restart live Studio (`comfy app h3-image restart`, with owner go) and verify `MiniMaxH3ClauseVolume` + `MiniMaxH3ArticulationRouter` disclosures end-to-end on `:8188`.
+> 1. **Pass-1 `243f` `ref2va` cover lip-inertia & off-screen lip-flap `ARTIC_9` gate:** Test `MiniMaxH3ArticulationRouter(mode="boost_articulation", articulation_gain=2.5)` on `w01` Pass 1 (`00:00–00:01` `<Picture 2>` closed-lip inertia on `"Now he's"`) and `mute_articulation` on `data/h3_lens_2026-12-03/prompts/t2va_freight_elevator.txt` (reproducible Shot-2 off-screen lip-flap).
+> 2. **Query-vs-Key causal swaps & optional zero-ASR `B31 H17` sensor:** Adapt `coderef/sauers/attention_introspection/mechinterp/qk_all.py` across `B45 H43`, `DEFAULT_CONTRAST_HEADS`, `DEFAULT_LIP_SYNC_HEADS`, `ARTIC_9`, `B23 H50`, **`B26 H37`** (now 5-way super-hub), and the `570×` `17n`-lattice heads (`B03 H29`, `B01 H16`); optionally expose `B31 H17` (`r = +0.989` spoken / `+0.931` sung) as a `< 1 ms` read-only word-timing sensor in `H3LivePolicy`.
+> 3. **H3 Studio 2.0 live smoke (`app/` `136d996`):** Restart live Studio (`comfy app h3-image restart`, with owner go) and verify `MiniMaxH3ClauseVolume` + `MiniMaxH3ArticulationRouter` disclosures end-to-end on `:8188`.
 >
 > **Open mechanistic questions:**
 > - **Why are cross-modal bridges sparse (`0.04–0.36%`) while intra-video & reference memory are redundantly distributed?** Is extreme head sparsity specific to *inter-stream translation* (`V↔A`, `V→T`, `<d>→A`) vs. *intra-stream spatiotemporal denoising*?
