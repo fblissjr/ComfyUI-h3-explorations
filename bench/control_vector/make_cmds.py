@@ -473,6 +473,14 @@ def cmd_make(args: argparse.Namespace) -> int:
         q_report["hold_conflict"] = hc_mk
         if hc_mk.get("warning"):
             print(f"  WARNING: {pair_set.name} ({family}): {hc_mk['warning']}", file=sys.stderr)
+    bank_dir_ortho = Path(_h.folder_paths.get_folder_paths(cv_nodes.CONTROL_VECTORS_FOLDER)[0]) / "bank"
+    ortho_dirs_mk = [d for d in (extra_hold_dir, bank_dir_ortho) if d is not None and d.is_dir()]
+    if ortho_dirs_mk:
+        bv_mk = cv.load_family_bank_vectors(ortho_dirs_mk, family=family)
+        bo_mk = cv.check_bank_orthogonality(final_vec, stem=(args.output_name or pair_set.name).strip(), bank_vectors=bv_mk)
+        q_report["bank_orthogonality"] = bo_mk
+        if bo_mk.get("warning"):
+            print(f"  WARNING: {(args.output_name or pair_set.name).strip()} ({family}): {bo_mk['warning']}", file=sys.stderr)
     raw_norm = float(torch.linalg.vector_norm(final_vec.to(dtype=torch.float64)).item())
     median_ref_row_norm = float(sum(c["median_row_norm"] for c in ref_censuses) / len(ref_censuses))
     median_enc_row_norm_ex0 = float(sum(c["median_row_norm_ex_row0"] for c in enc_censuses) / len(enc_censuses))
@@ -540,6 +548,11 @@ def cmd_make(args: argparse.Namespace) -> int:
             "frame": pair_set.frame,
             "prefix": prefix_meta,
             "pooling": args.pooling,
+            **(
+                {"erasure_contrastive_alpha": float(c_alpha_make)}
+                if "erasure.vr" in tensors_to_save
+                else {}
+            ),
         },
         "points": points_meta,
         "quality_report": q_report,
@@ -767,6 +780,7 @@ def cmd_make(args: argparse.Namespace) -> int:
                     prompt=tp_arg or None,
                     extra_dir=out_dir,
                 )
+            sib_bus_ds: dict[str, Any] | None = None
             if (
                 not bool(getattr(args, "no_bus_descaffold", False))
                 and routing_bus_make in ("audio", "motion")
@@ -782,11 +796,29 @@ def cmd_make(args: argparse.Namespace) -> int:
                     sib_tensors["erasure.vr"], sib_tensors["erasure.diag"], bus=routing_bus_make, look_basis=lb_sib
                 )
                 if ds_sib is not None:
-                    sib_tensors["erasure.vr"], sib_tensors["erasure.diag"], _, _ = ds_sib
+                    sib_tensors["erasure.vr"], sib_tensors["erasure.diag"], ov0_s, ov1_s = ds_sib
+                    sib_bus_ds = {"rank": int(lb_sib.shape[0]), "overlap_before": round(ov0_s, 4), "overlap_after": round(ov1_s, 6)}
             if "vector.encoder" in tensors_to_save:
                 sib_tensors["vector.encoder"] = tensors_to_save["vector.encoder"]
             sib_gen = torch.Generator(device="cpu").manual_seed(int(args.seed))
             sib_qrep = cv.quality_report(sib_a_mat, sib_b_mat, w_vec, generator=sib_gen)
+            if sib_bus_ds is not None:
+                sib_qrep["bus_descaffold"] = sib_bus_ds
+            if sib_pooled.hold_basis is not None or sib_applied_holds:
+                hc_sib = cv.check_hold_conflict(
+                    sib_pooled.raw_vec, sib_final_vec, b_side=pair_set.b_side, family=sib_fam, j_lens_mod=j_lens
+                )
+                sib_qrep["hold_conflict"] = hc_sib
+                if hc_sib.get("warning"):
+                    print(f"  WARNING: {stem} ({sib_fam}): {hc_sib['warning']}", file=sys.stderr)
+            bank_dir_sib_o = Path(_h.folder_paths.get_folder_paths(cv_nodes.CONTROL_VECTORS_FOLDER)[0]) / "bank"
+            sib_ortho_dirs = [d for d in (out_dir, bank_dir_sib_o) if d is not None and d.is_dir()]
+            if sib_ortho_dirs:
+                bv_sib = cv.load_family_bank_vectors(sib_ortho_dirs, family=sib_fam)
+                bo_sib = cv.check_bank_orthogonality(sib_final_vec, stem=stem, bank_vectors=bv_sib)
+                sib_qrep["bank_orthogonality"] = bo_sib
+                if bo_sib.get("warning"):
+                    print(f"  WARNING: {stem} ({sib_fam}): {bo_sib['warning']}", file=sys.stderr)
             if j_lens.bundle_available():
                 try:
                     sib_qrep["j_lens_readout"] = j_lens.decode_vector(

@@ -210,6 +210,39 @@ def make_control_vector_from_pairs(
     q_report = cv_mod.quality_report(a_mat, b_mat, w_vec, generator=gen)
     if bus_descaffold_info is not None:
         q_report["bus_descaffold"] = bus_descaffold_info
+    if pooled.hold_basis is not None:
+        try:
+            hc_node = cv_mod.check_hold_conflict(
+                pooled.raw_vec, final_vec, b_side=pair_set.b_side, family=family, j_lens_mod=jl_mod
+            )
+            q_report["hold_conflict"] = hc_node
+            if hc_node.get("warning"):
+                _nodes.logger.warning(
+                    "[h3] control vector %r (%s): %s",
+                    output_name.strip() or pair_set.name,
+                    family,
+                    hc_node["warning"],
+                )
+        except Exception:
+            pass
+    try:
+        default_bank_dir = Path(folder_paths.get_folder_paths(_nodes.CONTROL_VECTORS_FOLDER)[0]) / "bank"
+        ortho_dirs = [d for d in (target_dir, default_bank_dir) if d.is_dir()]
+        if ortho_dirs:
+            bv_node = cv_mod.load_family_bank_vectors(ortho_dirs, family=family)
+            bo_node = cv_mod.check_bank_orthogonality(
+                final_vec, stem=(output_name or pair_set.name).strip(), bank_vectors=bv_node
+            )
+            q_report["bank_orthogonality"] = bo_node
+            if bo_node.get("warning"):
+                _nodes.logger.warning(
+                    "[h3] control vector %r (%s): %s",
+                    (output_name or pair_set.name).strip(),
+                    family,
+                    bo_node["warning"],
+                )
+    except Exception:
+        pass
     if jl_mod is not None and jl_mod.bundle_available():
         try:
             jl_readout = jl_mod.decode_vector(
@@ -316,6 +349,11 @@ def make_control_vector_from_pairs(
             "frame": pair_set.frame,
             "prefix": prefix_meta,
             "pooling": pooling,
+            **(
+                {"erasure_contrastive_alpha": float(eff_c_alpha)}
+                if "erasure.vr" in tensors_to_save
+                else {}
+            ),
         },
         "points": points_meta,
         "quality_report": q_report,

@@ -1823,7 +1823,12 @@ def format_vector_sidecar_md(
         "",
         "## How It Was Built (`measured_under` & `provenance`)",
         f"- **Safetensors file**: `{safetensors_filename}`",
-        f"- **Pooling**: `{pooling}`",
+        f"- **Pooling**: `{pooling}`"
+        + (
+            f" | **Erasure Contrastive α**: `{measured['erasure_contrastive_alpha']:g}`"
+            if "erasure_contrastive_alpha" in measured
+            else ""
+        ),
         f"- **Family**: `{family}`",
         f"- **Mode**: `{mode}` | **Frame**: `{frame}` | **Prefix**: `{prefix_str}`",
         f"- **Created (UTC)**: `{prov.get('created_utc', 'unknown')}`",

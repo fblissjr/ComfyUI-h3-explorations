@@ -666,11 +666,97 @@ def test_stage5_steer_and_clause_volume_composition() -> list[str]:
             ea = float((out_so[:, :, au_seg[0]:au_seg[1], :] - ref_aud).abs().max().item())
             if ev > 1e-5 or ea > 1e-5:
                 errs.append(f"Steer(block_band) + ClauseVolume(4x/0.25x) diverged from exact ref: vid={ev:.2e}, aud={ea:.2e}")
+
+    # Also verify sparse ArticulationRouter (boost_articulation) + Steer(block_band) composition in BOTH orders
+    def _run_artic_combo(order: str) -> torch.Tensor:
+        rt = st_hooks.H3SteerRuntime(
+            dm=dm,
+            workspace=st_hooks.H3SteerStepWorkspace(),
+            mode=1,
+            main_ctx=main_txt,
+            shadow_a_init=shadow_txt,
+            shadow_b_init=None,
+            swap_blocks=frozenset({0}),
+            aud_split_blocks=frozenset(),
+            dual_shadow=False,
+            fork_b_at_block=None,
+            aud_uses_shadow_b=False,
+        )
+        rt.prepare_block(
+            0,
+            {
+                "layout": layout,
+                "img": x_full,
+                "mod_segments": mod_segs,
+                "t_emb": t_emb,
+                "rope_freqs": None,
+            },
+        )
+
+        class _DummyModelA:
+            def __init__(self) -> None:
+                self.wrappers: list[Any] = []
+                self.model = SimpleNamespace(diffusion_model=dm)
+
+            def clone(self):
+                m = _DummyModelA()
+                m.wrappers = list(self.wrappers)
+                return m
+
+            def add_wrapper_with_key(self, _slot, _key, fn):
+                self.wrappers.append(fn)
+
+        def _base_exec_a(_x, _t, _ctx, to, **_kw):
+            ov = to["optimized_attention_override"]
+            call_to = dict(to)
+            call_to["block_index"] = 0
+            call_to["minimax_h3_layout"] = layout
+            return ov(
+                lambda q, k, v, h, **kwa: st_lse.lse_attention_bhnd(q, k, v, backend="exact")[0],
+                q_base.clone(),
+                k_base.clone(),
+                v_base.clone(),
+                H,
+                skip_reshape=True,
+                skip_output_reshape=True,
+                transformer_options=call_to,
+            )
+
+        def _steer_wrap_a(executor, x, t, ctx, to, **kw):
+            to2 = dict(to or {})
+            to2["_h3_steer_runtime"] = rt
+            to2["optimized_attention_override"] = st_hooks.make_steer_attention_override(
+                to2.get("optimized_attention_override")
+            )
+            return executor(x, t, ctx, to2, **kw)
+
+        m = _DummyModelA()
+        if order == "steer_outer":
+            m = st_lse.attach_vid_to_aud_artic_surgery(
+                m, mode="boost_articulation", artic_gain=2.5, heads=[(0, 1)], backend="exact"
+            )
+            m.wrappers.append(_steer_wrap_a)
+        else:
+            m.wrappers.append(_steer_wrap_a)
+            m = st_lse.attach_vid_to_aud_artic_surgery(
+                m, mode="boost_articulation", artic_gain=2.5, heads=[(0, 1)], backend="exact"
+            )
+        fn = _base_exec_a
+        for w in m.wrappers:
+            prev = fn
+            fn = lambda x, t, c, to, _w=w, _p=prev, **kw: _w(_p, x, t, c, to, **kw)
+        return fn(None, None, main_txt, {})
+
+    art_so = _run_artic_combo("steer_outer")
+    art_ao = _run_artic_combo("artic_outer")
+    art_diff = float((art_so - art_ao).abs().max().item())
+    if art_diff > 1e-5:
+        errs.append(f"Steer(block_band) + ArticulationRouter(boost_articulation) order mismatch: max_diff={art_diff:.2e}")
     return errs
 
 
 def test_drop_row0_no_double_exclusion() -> list[str]:
-    """Verify h3_lens.drop_row0 marks _h3_row0_dropped so Steer does not also drop token 1."""
+    """Verify sectionless span_masks excludes row 0 when NOT dropped, and preserves row 0 after drop_row0 (including target_phrases & h_bar_mask)."""
     import h3_lens
 
     errs: list[str] = []
@@ -693,6 +779,21 @@ def test_drop_row0_no_double_exclusion() -> list[str]:
         metadata={},
         advisories=(),
     )
+    # 1. Undropped sectionless span_masks: row 0 MUST be excluded (False)!
+    row_mask_raw, _ = cv_nodes._resolve_inference_and_hbar_masks(
+        spec,
+        tags_raw=None,
+        tags_2d=torch.ones((1, len(ids)), dtype=torch.long),
+        payload={"h3_span_masks": sm},
+        L=len(ids),
+        device=torch.device("cpu"),
+    )
+    if bool(row_mask_raw[0].item()):
+        errs.append("MiniMaxH3Steer failed to exclude row 0 on undropped sectionless span_masks")
+    if not bool(row_mask_raw[1:].all().item()):
+        errs.append("MiniMaxH3Steer dropped prose rows beyond row 0 on undropped sectionless span_masks")
+
+    # 2. After h3_lens.drop_row0: new row 0 (original token 1 = 'brass') MUST remain True!
     L_drop = len(ids) - 1
     row_mask, _ = cv_nodes._resolve_inference_and_hbar_masks(
         spec,
@@ -704,6 +805,32 @@ def test_drop_row0_no_double_exclusion() -> list[str]:
     )
     if not bool(row_mask[0].item()):
         errs.append("MiniMaxH3Steer double-dropped new row 0 after h3_lens.drop_row0 already dropped it")
+
+    # 3. After h3_lens.drop_row0 + target_phrases starting at new row 0 ('brass clockmaker'): both steered & h_bar keep row 0!
+    spec_ph = cv_nodes._AppliedVectorSpec(
+        vector_name="v",
+        vector=torch.ones((cv.POST_REFINER_DIM,), dtype=torch.float32),
+        strength=1.0,
+        mode="add_norm_matched_erasure",
+        mask="scene_only",
+        start_percent=0.0,
+        end_percent=1.0,
+        metadata={},
+        advisories=(),
+        target_phrases="brass clockmaker",
+    )
+    rm_ph, hb_ph = cv_nodes._resolve_inference_and_hbar_masks(
+        spec_ph,
+        tags_raw=None,
+        tags_2d=torch.ones((1, L_drop), dtype=torch.long),
+        payload={"h3_span_masks": sliced},
+        L=L_drop,
+        device=torch.device("cpu"),
+    )
+    if not bool(rm_ph[0].item()):
+        errs.append("target_phrases double-dropped new row 0 after h3_lens.drop_row0")
+    if hb_ph is None or not bool(hb_ph[0].item()):
+        errs.append("h_bar_mask double-dropped new row 0 after h3_lens.drop_row0")
     return errs
 
 

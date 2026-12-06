@@ -842,6 +842,11 @@ def cmd_build(args: argparse.Namespace) -> int:
                     "frame": pair_set.frame,
                     "prefix": prefix_meta,
                     "pooling": pool_mode,
+                    **(
+                        {"erasure_contrastive_alpha": float(contrastive_alpha)}
+                        if "erasure.vr" in tensors_to_save
+                        else {}
+                    ),
                 },
                 "points": points_meta,
                 "quality_report": q_report,

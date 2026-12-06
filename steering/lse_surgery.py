@@ -882,8 +882,20 @@ def attach_vid_to_aud_artic_surgery(
                     )
                 # Peek containers and copy ONLY the 1-2 ARTIC_9 heads (~3.5% of QKV) BEFORE letting
                 # `prev_override.container_function` consume & free the full raw bf16 Q/K/V buffers!
+                # If `MiniMaxH3Steer` is active on this block, run its idempotent pre-attention seam
+                # first so `block_band` K_txt/V_txt swaps apply equally to ARTIC_9 heads and main attention.
                 k_probe = k if torch.is_tensor(k) else k.peek()
                 v_probe = v if torch.is_tensor(v) else v.peek()
+                steer_ran_sparse = False
+                if (
+                    skip_reshape
+                    and q_probe.ndim == 4
+                    and k_probe.ndim == 4
+                    and v_probe.ndim == 4
+                ):
+                    steer_ran_sparse = _steer_hooks.h3_steer_attn_seam_pre(
+                        q_probe, k_probe, v_probe, opts, seq_axis=2
+                    )
                 b = int(q_probe.shape[0])
                 hd = int(q_probe.shape[-1]) if (skip_reshape and q_probe.ndim == 4) else (int(q_probe.shape[-1]) // int(n_heads))
                 idx = torch.tensor(block_hs, device=q_probe.device, dtype=torch.long)
@@ -923,11 +935,25 @@ def attach_vid_to_aud_artic_surgery(
                         o_other, lse_other, o_sub, lse_sub, math.log(float(artic_gain))
                     )
                 out_bhnd[:, :, vi_a:vi_b, :].index_copy_(1, idx, patched_h)
+                if steer_ran_sparse:
+                    _steer_hooks.h3_steer_attn_seam_post(
+                        out_bhnd, opts, nhd=False, skip_output_reshape=True
+                    )
                 return _repack_out(out_bhnd, b, seq_len, skip_output_reshape)
 
             del q_probe
             qh, kh, vh, b = _unpack_qkv_bhnd(q, k, v, int(n_heads), skip_reshape)
             steer_ran = _steer_hooks.h3_steer_attn_seam_pre(qh, kh, vh, opts, seq_axis=2)
+            arr_rt = opts.get("_h3_audio_ref_router_rt") if isinstance(opts, dict) else None
+            arr_ran = (
+                bool(arr_rt.compute_pre_attention(qh, kh, vh, opts, seq_axis=2))
+                if (
+                    arr_rt is not None
+                    and getattr(arr_rt, "active", False)
+                    and getattr(arr_rt, "_pending_aud_bhnd", None) is None
+                )
+                else False
+            )
             out = apply_vid_to_aud_artic_block_bhnd(
                 qh,
                 kh,
@@ -948,6 +974,8 @@ def attach_vid_to_aud_artic_surgery(
                 _steer_hooks.h3_steer_attn_seam_post(
                     out, opts, nhd=False, skip_output_reshape=True
                 )
+            if arr_ran and arr_rt is not None:
+                arr_rt.splice_post_attention(out, nhd=False, skip_output_reshape=True)
             return _repack_out(out, b, seq_len, skip_output_reshape)
 
         if getattr(prev_override, "container_function", None) is not None:

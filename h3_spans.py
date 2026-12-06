@@ -658,7 +658,13 @@ def phrase_token_mask(
                 out_mask[k] = True
                 break
 
-    if prompt_start == 0 and L > 1 and bool(out_mask[0].item()) and bool(out_mask[1:].any()):
+    if (
+        prompt_start == 0
+        and L > 1
+        and not bool(getattr(scene_t, "_h3_row0_dropped", False))
+        and bool(out_mask[0].item())
+        and bool(out_mask[1:].any())
+    ):
         out_mask[0] = False
     return out_mask, matched
 

@@ -415,8 +415,19 @@ def _resolve_inference_and_hbar_masks(
                 base_mask = torch.zeros((L,), dtype=torch.bool, device=device)
         elif sp.mask == "soundscape_only":
             base_mask = torch.zeros((L,), dtype=torch.bool, device=device)
+        elif sp.mask in ("scene_only", "description_only", "look_only"):
+            base_mask = prose_rows
         else:
             base_mask = _spans.inference_mask(span_masks, sp.mask).to(device=device)
+            if (
+                L > 1
+                and int(tags_2d[0, 0].item()) != 0
+                and not bool(getattr(scene_t, "_h3_row0_dropped", False))
+                and bool(base_mask[0].item())
+                and bool(base_mask[1:].any())
+            ):
+                base_mask = base_mask.clone()
+                base_mask[0] = False
     else:
         base_mask = _spans.inference_mask(span_masks, sp.mask).to(device=device)
 
@@ -433,8 +444,13 @@ def _resolve_inference_and_hbar_masks(
         if base_mask is not None
         else (tags_2d[0] != 0).to(device=device)
     )
+    row0_dropped = bool(
+        isinstance(span_masks, Mapping)
+        and "scene" in span_masks
+        and getattr(span_masks["scene"], "_h3_row0_dropped", False)
+    )
     h_bar_mask = base_full.clone()
-    if L > 1 and int(tags_2d[0, 0].item()) != 0 and bool(h_bar_mask[1:].any()):
+    if L > 1 and int(tags_2d[0, 0].item()) != 0 and not row0_dropped and bool(h_bar_mask[1:].any()):
         h_bar_mask[0] = False
 
     steered = base_full.clone()
