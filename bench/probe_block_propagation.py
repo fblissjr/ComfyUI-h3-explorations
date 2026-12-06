@@ -148,7 +148,7 @@ def build_arm(base: dict, block: int | None, seed: int) -> tuple[dict, str]:
     # the model's output, and a VAE pass is minutes of wall time that only adds
     # another approximation between the thing measured and the number.
     sca = one("SamplerCustomAdvanced")
-    for cls in ("VAEDecode", "VAEDecodeAudio", "VHS_VideoCombine"):
+    for cls in ("VAEDecode", "VAEDecodeAudio", "MiniMaxH3DecodeAudio", "VHS_VideoCombine"):
         for k in [k for k, v in g.items() if v.get("class_type") == cls]:
             del g[k]
     tag = "baseline" if block is None else f"b{block:02d}"

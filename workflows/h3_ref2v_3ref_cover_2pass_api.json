@@ -45,7 +45,7 @@
         0
       ],
       "scheduler": "simple",
-      "steps": 28,
+      "steps": 16,
       "denoise": 1.0
     }
   },
@@ -485,7 +485,7 @@
         0
       ],
       "scheduler": "simple",
-      "steps": 28,
+      "steps": 16,
       "denoise": 1.0
     }
   },

@@ -1981,7 +1981,8 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
         # Both decoders read the same packed AV latent and each pulls out its
         # own half; this is not a mistake in the wiring.
         "11": {"class_type": "VAEDecode", "inputs": {"samples": ["10", 0], "vae": ["3", 0]}},
-        "12": {"class_type": "VAEDecodeAudio", "inputs": {"samples": ["10", 0], "vae": ["4", 0]}},
+        "12": {"class_type": "MiniMaxH3DecodeAudio",
+               "inputs": {"audio_vae": ["4", 0], "samples": ["10", 0], "level": "clip_guard"}},
         # VHS_VideoCombine instead of CreateVideo -> SaveVideo: one node, and
         # it muxes the audio itself. Node id 13; 14 is retired with SaveVideo.
         # The format sub-widgets (pix_fmt/crf/save_metadata/trim_to_audio) are
@@ -3252,7 +3253,7 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
         #   stereo audio from scratch (`denoise=1.0`), dropping ONLY <Audio 2>
         #   at 40% while keeping <Audio 1> (vocal timbre) and <Audio 3>
         #   (instrumental backing bed) intact with exact 3D MM-RoPE through
-        #   step 28. Free integer node ids 200-213.
+        #   the final step. Free integer node ids 200-213.
         if (single_frame or split_at or stamp or freeze_audio or freeze_windows
                 or freeze_song or audio_refine or dual_channel_cover):
             raise SystemExit(
@@ -4067,7 +4068,8 @@ def build_decode_saved_latent(video_latent: str, audio_latent: str, *,
         "104": {"class_type": "LoadLatent", "inputs": {"latent": video_latent}},
         "105": {"class_type": "LoadLatent", "inputs": {"latent": audio_latent}},
         "11": {"class_type": "VAEDecode", "inputs": {"samples": ["104", 0], "vae": ["3", 0]}},
-        "12": {"class_type": "VAEDecodeAudio", "inputs": {"samples": ["105", 0], "vae": ["4", 0]}},
+        "12": {"class_type": "MiniMaxH3DecodeAudio",
+               "inputs": {"audio_vae": ["4", 0], "samples": ["105", 0], "level": "clip_guard"}},
         "13": {"class_type": "VHS_VideoCombine",
                "inputs": {"images": ["11", 0], "audio": ["12", 0],
                           "frame_rate": FPS, "loop_count": 0,
@@ -7572,7 +7574,7 @@ def main():
               steps=DUAL_CHANNEL_COVER_DEFAULTS["steps"],
               dual_channel_cover=True,
               out_prefix="Video/h3_ref2v_dual_channel_cover"),
-         "2 reference stills + <Audio 1> voice/accompaniment ref + frozen single-channel guide audio -> 1-pass dual-channel audio unfreeze cover on Pure Base-28 (`MiniMaxH3FreezeAudioChannel` -> `SplitSigmas(step=20)` -> `MiniMaxH3UnfreezeAudioChannel` -> `MiniMaxH3DecodeAudio`; experimental/parked)"),
+         "2 reference stills + <Audio 1> voice/accompaniment ref + frozen single-channel guide audio -> 1-pass dual-channel audio unfreeze cover on Pure Base (`MiniMaxH3FreezeAudioChannel` -> `SplitSigmas(step=10)` -> `MiniMaxH3UnfreezeAudioChannel` -> `MiniMaxH3DecodeAudio`; experimental/parked)"),
         ("h3_ref2v_3ref_cover_2pass.json", "r2v-3ref-cover-2pass", "r2v",
          THREE_REF_COVER_REF2V_PROMPT,
          dict(ref_image_count=2, ref_audio=True,
@@ -7582,7 +7584,7 @@ def main():
               steps=THREE_REF_COVER_DEFAULTS["steps"],
               three_ref_cover=dict(pass1_prompt=THREE_REF_COVER_PASS1_PROMPT),
               out_prefix="Video/h3_ref2v_3ref_cover_2pass"),
-         "2-pass 3-audio-ref full-stereo cover on Pure Base-28 (`192f = 8.000s`, `39+51m`): Pass 1 freezes isolated source vocals (`MiniMaxH3FreezeAudio`) with `<Picture 1..2>` + verbatim `<d>` lyrics for lip-sync; Pass 2 freezes Pass-1 video (`MiniMaxH3AudioRefineMask(v=0,a=1)`) and denoises stereo audio from scratch (`denoise=1.0`) via `MiniMaxH3AudioRefRouter(melody_source='ref_audio_2', all gains=1.0, end=0.40)` over `<Audio 1>` isolated target vocal timbre (`4.50s`, `0->100%`), `<Audio 2>` source vocal melody guide (`8.00s`, dropped at `40%`), and `<Audio 3>` persistent instrumental backing bed (`2.50s`, `0->100%`) = `15.00s <= 15.0s` -> `MiniMaxH3DecodeAudio`"),
+         "2-pass 3-audio-ref full-stereo cover on Pure Base (`192f = 8.000s`, `39+51m`): Pass 1 freezes isolated source vocals (`MiniMaxH3FreezeAudio`) with `<Picture 1..2>` + verbatim `<d>` lyrics for lip-sync; Pass 2 freezes Pass-1 video (`MiniMaxH3AudioRefineMask(v=0,a=1)`) and denoises stereo audio from scratch (`denoise=1.0`) via `MiniMaxH3AudioRefRouter(melody_source='ref_audio_2', all gains=1.0, end=0.40)` over `<Audio 1>` isolated target vocal timbre (`4.50s`, `0->100%`), `<Audio 2>` source vocal melody guide (`8.00s`, dropped at `40%`), and `<Audio 3>` persistent instrumental backing bed (`2.50s`, `0->100%`) = `15.00s <= 15.0s` -> `MiniMaxH3DecodeAudio`"),
         # Plain H3 prompting at one frame on Pika (owner, 2026-11-10): a Pika
         # still is prompted as the video is, with no guide node and no
         # third-party LoRA. The one frame is the conditioning node's own

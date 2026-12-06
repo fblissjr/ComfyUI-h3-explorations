@@ -1149,6 +1149,32 @@ def applied_primitives() -> str:
     assert int(sf_lat.unbind()[0].shape[2]) == 1 and int(sf_lat.unbind()[1].shape[-1]) == 2
     refused(lambda: el_node.execute("unknown", 1024, 768, 90), "mode must be one of")
 
+    # Verify slice-preserving h3_span_masks + _h3_token_ids across read, read_layer, slerp_conditioning, drop_row0
+    sm_hp = hp_cond[0][1].get("h3_span_masks")
+    sm_rl = rl_cond[0][1].get("h3_span_masks")
+    assert isinstance(sm_hp, dict) and isinstance(sm_rl, dict), "read/read_layer did not attach h3_span_masks"
+    hp_ids = getattr(sm_hp["scene"], "_h3_token_ids", None)
+    rl_ids = getattr(sm_rl["scene"], "_h3_token_ids", None)
+    assert isinstance(hp_ids, tuple) and len(hp_ids) == int(hp_cond[0][0].shape[1])
+    assert isinstance(rl_ids, tuple) and len(rl_ids) == int(rl_cond[0][0].shape[1])
+    assert getattr(sm_hp["scene"], "_h3_tail_text", None) == pr
+    assert getattr(sm_rl["scene"], "_h3_tail_text", None) == pr
+
+    rl_drop = h3_lens.drop_row0(rl_cond)
+    sm_drop = rl_drop[0][1].get("h3_span_masks")
+    assert isinstance(sm_drop, dict)
+    assert int(sm_drop["scene"].numel()) == int(rl_drop[0][0].shape[1]) == len(rl_ids) - 1
+    assert getattr(sm_drop["scene"], "_h3_token_ids", None) == rl_ids[1:]
+    assert getattr(rl_drop[0][1][h3_lens.TOKEN_TAGS_KEY], "_h3_span_masks", None) is sm_drop
+    # Input remains unmodified
+    assert getattr(sm_rl["scene"], "_h3_token_ids", None) == rl_ids
+
+    rl_scaled = h3_lens.scale_row0(rl_cond, 0.5)
+    assert getattr(rl_scaled[0][1][h3_lens.TOKEN_TAGS_KEY], "_h3_span_masks", None) is sm_rl
+    rl_other, _ = h3_lens.read_layer(clip, pr, depth, "body_keep_first")
+    rl_slerp = h3_lens.slerp_conditioning(rl_cond, rl_other, 0.5, keep_row0=True)
+    assert getattr(rl_slerp[0][1][h3_lens.TOKEN_TAGS_KEY], "_h3_span_masks", None) is sm_rl
+
     return "read_layer, hidden_preamble, slerp_conditioning, scale_row0, drop_row0, HiddenPreamble, LensBlend & EmptyLatent ok"
 
 

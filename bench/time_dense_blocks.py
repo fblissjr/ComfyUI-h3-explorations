@@ -79,7 +79,7 @@ def build(base: dict, spec: str, steps: int, seed: int, tag: str) -> tuple[dict,
     g[sol]["inputs"]["end_percent"] = 0.74
 
     sca = one("SamplerCustomAdvanced")
-    for cls in ("VAEDecode", "VAEDecodeAudio", "VHS_VideoCombine"):
+    for cls in ("VAEDecode", "VAEDecodeAudio", "MiniMaxH3DecodeAudio", "VHS_VideoCombine"):
         for k in [k for k, v in g.items() if v.get("class_type") == cls]:
             del g[k]
     g["900"] = {"class_type": "LTXVSeparateAVLatent",

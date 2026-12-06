@@ -2175,22 +2175,38 @@ def attach_self_mask_router(
     def _resolve_token_pieces(context: torch.Tensor, kwargs: Mapping[str, Any]) -> list[str]:
         txt_len = int(context.shape[1])
         pieces = list(token_pieces) if token_pieces is not None else None
+        payload = kwargs.get("minimax_payload") or {}
+        sm = kwargs.get("h3_span_masks") or payload.get("h3_span_masks")
+        if sm is None and payload.get("text_token_tags") is not None:
+            sm = getattr(payload.get("text_token_tags"), "_h3_span_masks", None)
+        if pieces is None and isinstance(sm, dict) and "scene" in sm:
+            tok_ids = getattr(sm["scene"], "_h3_token_ids", None)
+            if isinstance(tok_ids, (tuple, list)) and len(tok_ids) == txt_len:
+                from .constants import import_repo_module
+
+                h3_spans = import_repo_module("h3_spans")
+                hf_tok = h3_spans.unwrap_hf_tokenizer(getattr(clip, "tokenizer", None) or clip)
+                if hf_tok is None:
+                    from comfy.text_encoders.minimax import MiniMaxH3Tokenizer
+
+                    hf_tok = h3_spans.unwrap_hf_tokenizer(MiniMaxH3Tokenizer())
+                if hf_tok is not None:
+                    id_list = [int(tid) for tid in tok_ids]
+                    if hasattr(hf_tok, "convert_ids_to_tokens"):
+                        pieces = [str(p or "") if tid > 0 else "<|vision|>" for tid, p in zip(id_list, hf_tok.convert_ids_to_tokens(id_list))]
+                    else:
+                        pieces = [hf_tok.decode([tid], skip_special_tokens=False) if tid > 0 else "<|vision|>" for tid in id_list]
         if pieces is None and clip is not None:
             prompt_eff = str(base_prompt or "").strip()
-            if not prompt_eff:
-                payload = kwargs.get("minimax_payload") or {}
-                sm = kwargs.get("h3_span_masks") or payload.get("h3_span_masks")
-                if sm is None and payload.get("text_token_tags") is not None:
-                    sm = getattr(payload.get("text_token_tags"), "_h3_span_masks", None)
-                if isinstance(sm, dict) and "scene" in sm:
-                    prompt_eff = str(getattr(sm["scene"], "_h3_tail_text", "") or "").strip()
+            if not prompt_eff and isinstance(sm, dict) and "scene" in sm:
+                prompt_eff = str(getattr(sm["scene"], "_h3_tail_text", "") or "").strip()
             if prompt_eff:
                 pieces = extract_aligned_token_pieces(clip, prompt_eff, txt_len)
         if pieces is None:
             raise ValueError(
                 "MiniMaxH3SelfMaskRouter(mask_source='text_phrase') needs either `noun_indices`, "
-                "`token_pieces`, or `clip` + `base_prompt` (or conditioning with `_h3_tail_text`) "
-                "to locate target_phrase token spans."
+                "`token_pieces`, length-matched `h3_span_masks._h3_token_ids`, or `clip` + `base_prompt` "
+                "(or conditioning with `_h3_tail_text`) to locate target_phrase token spans."
             )
         return pieces
 

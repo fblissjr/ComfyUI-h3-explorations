@@ -467,7 +467,7 @@ def check_graphs(problems) -> tuple[int, int]:
                     (classes[src[0]] == FREEZE and src[1] == 1) or (classes[src[0]] == WINDOW and src[1] in (2, 6)))
                 if not ok:
                     _fail(problems, f"{p.name}: muxer {mid} does not take a freeze node's track ({src})")
-            if "VAEDecodeAudio" in classes.values():
+            if "VAEDecodeAudio" in classes.values() or "MiniMaxH3DecodeAudio" in classes.values():
                 _fail(problems, f"{p.name}: an audio decoder is still present on a freeze graph")
         else:
             # Two-pass cover graph: Pass 1 freezes source vocals for lip-sync, Pass 2 reopens audio

@@ -37,6 +37,7 @@ from __future__ import annotations
 import functools
 import math
 from pathlib import Path
+from types import SimpleNamespace
 import sys
 import types
 
@@ -1511,6 +1512,67 @@ def main() -> int:
     )
     _expect_err(lambda: p_bad_c_head.run_step(ctx, layout_av, img, t_emb, mod_segs, sigma=1.0, denoised=packed_x0), "out of range")
     print("[ok] 16. Two-stage contrast_phrase + contrast_heads (isolation, support-gate spill block, flip, shared-word strip, refusals) verified")
+
+    # ------------------------------------------------------------------
+    # 17. SelfMaskRouter resolves phrase tokens from h3_span_masks._h3_token_ids
+    #     even after drop_row0 (N - 1) and with blank/stale base_prompt
+    # ------------------------------------------------------------------
+    import h3_lens
+    import h3_spans
+    from comfy.text_encoders.minimax import MiniMaxH3Tokenizer
+
+    real_tok = MiniMaxH3Tokenizer()
+    real_hf = real_tok.qwen3vl_32b.tokenizer
+    real_prompt = "A woman wearing a crimson scarf stands on a snowy stone bridge."
+    real_ids = [int(t[0]) for t in real_tok.tokenize_with_weights(real_prompt)["qwen3vl_32b"][0]]
+    real_decode = lambda seq_ids: real_hf.decode(list(seq_ids), skip_special_tokens=False)
+    sm_real = h3_spans.spans(real_ids, [1] * len(real_ids), real_decode)
+    sm_real_drop = h3_lens._slice_span_masks_drop_row0(sm_real)
+    full_pcs = lp.extract_aligned_token_pieces(SimpleNamespace(tokenizer=real_tok), real_prompt, len(real_ids))
+    want_scarf_full = lp.resolve_phrase_token_indices(full_pcs, "crimson scarf")
+    assert want_scarf_full, "expected crimson scarf tokens in real prompt"
+
+    p_span = _MiniPatcher(_MockDM(n_blocks=6, hidden=32, heads=4), latent_shapes=[v_shape, a_shape])
+    p_span_w, pol_span = lp.attach_self_mask_router(
+        p_span,
+        region_conditioning=reg_cond,
+        mask_source="text_phrase",
+        target_phrase="crimson scarf",
+        base_prompt="COMPLETELY DIFFERENT UNRELATED PROMPT",
+        clip=SimpleNamespace(tokenizer=real_tok),
+        isolation="early_0_24_shield",
+        harvest_heads=[2],
+        harvest_blocks=(2,),
+        softness=0.25,
+        threshold_z=1.0,
+    )
+    tx_len_drop = len(real_ids) - 1
+    ctx_drop = torch.randn((1, tx_len_drop, 32))
+    lay_drop = PackedLayout(text_len=tx_len_drop, latent_t=2, latent_h=8, latent_w=12, audio_t=10)
+    seg_drop = [(0, lay_drop.seq_len, 0)]
+    # Run step 0 with h3_span_masks=sm_real_drop in kwargs -> resolves shifted indices without base_prompt
+    dm_w_span = p_span_w.wrappers[WrappersMP.DIFFUSION_MODEL][lp.SELF_MASK_WRAPPER_KEY][0]
+    to_span = dict(p_span_w.model_options["transformer_options"])
+    to_span["sigmas"] = torch.tensor([1.0])
+    to_span["sample_sigmas"] = torch.tensor([1.0, 0.8, 0.0])
+    img_drop = torch.randn(lay_drop.seq_len, 32)
+    dm_w_span(
+        lambda x_, t_, c_, to_, **kw_: p_span_w.model.diffusion_model._forward(x_, t_, c_, to_, **kw_),
+        [torch.zeros(1), torch.zeros(1)],
+        torch.tensor([1000.0]),
+        ctx_drop,
+        to_span,
+        img=img_drop,
+        layout=lay_drop,
+        t_emb=t_emb,
+        mod_segments=seg_drop,
+        minimax_payload={"h3_span_masks": sm_real_drop},
+    )
+    assert pol_span.step_history and pol_span.step_history[0]["noun_indices"] == [i - 1 for i in want_scarf_full], (
+        pol_span.step_history,
+        want_scarf_full,
+    )
+    print("[ok] 17. SelfMaskRouter resolves shifted row indices from h3_span_masks._h3_token_ids after drop_row0")
 
     print("ALL H3 LivePolicy & SelfMaskRouter CPU checks passed!")
     return 0

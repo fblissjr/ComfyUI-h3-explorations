@@ -103,16 +103,17 @@
     }
   },
   "12": {
-    "class_type": "VAEDecodeAudio",
+    "class_type": "MiniMaxH3DecodeAudio",
     "inputs": {
+      "audio_vae": [
+        "4",
+        0
+      ],
       "samples": [
         "10",
         0
       ],
-      "vae": [
-        "4",
-        0
-      ]
+      "level": "clip_guard"
     }
   },
   "13": {

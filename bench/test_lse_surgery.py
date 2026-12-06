@@ -715,6 +715,104 @@ def test_clause_volume_q1_late_half_qtxt_seal() -> None:
     assert float((got_img_on - got_img_off).abs().max()) < 1e-12
 
 
+def test_clause_volume_resolves_from_span_masks_drop_row0_and_empty_prompt() -> None:
+    """Verify `attach_clause_volume_knob` reads `h3_span_masks._h3_token_ids` after drop_row0 & on empty prompt."""
+    import h3_lens
+    import h3_spans
+    from comfy.ldm.minimax.model import PackedLayout
+    from comfy.patcher_extension import WrappersMP
+    from comfy.text_encoders.minimax import MiniMaxH3Tokenizer
+    from steering.lse_surgery import resolve_clause_indices_from_span_masks
+
+    tok = MiniMaxH3Tokenizer()
+    hf_tok = tok.qwen3vl_32b.tokenizer
+    prompt = "A woman in a crimson velvet jacket walks past a stone archway."
+    ids = [int(t[0]) for t in tok.tokenize_with_weights(prompt)["qwen3vl_32b"][0]]
+    decode = lambda id_seq: hf_tok.decode(list(id_seq), skip_special_tokens=False)
+    sm_full = h3_spans.spans(ids, [1] * len(ids), decode)
+    sm_drop = h3_lens._slice_span_masks_drop_row0(sm_full)
+
+    # Full sequence vs drop_row0 sequence: drop_row0 indices are shifted by exactly -1
+    idx_full = resolve_clause_indices_from_span_masks(sm_full, ["crimson velvet jacket"], len(ids))
+    idx_drop = resolve_clause_indices_from_span_masks(sm_drop, ["crimson velvet jacket"], len(ids) - 1)
+    assert idx_full and idx_drop == [i - 1 for i in idx_full], (idx_full, idx_drop)
+
+    # MiniMaxH3ClauseVolume.execute with empty prompt="" attaches deferred wrapper and executes via h3_span_masks
+    class _ModelStub:
+        def __init__(self):
+            self.wrappers: dict = {}
+
+        def clone(self):
+            c = _ModelStub()
+            return c
+
+        def add_wrapper_with_key(self, kind, key, fn):
+            self.wrappers.setdefault(kind, {})[key] = fn
+
+    node_out = MiniMaxH3ClauseVolume.execute(
+        model=_ModelStub(),
+        clip=SimpleNamespace(tokenizer=tok),
+        prompt="",
+        target_phrases="crimson velvet jacket",
+        video_gain=0.0,
+        audio_gain=1.0,
+        enable_temporal_ramp=False,
+        ramp_end_gain=8.0,
+        backend="exact",
+        seal_ramp_qtxt=False,
+    )
+    patched = node_out.args[0]
+    wrapper = patched.wrappers[WrappersMP.DIFFUSION_MODEL]["h3_lse_clause_volume"]
+
+    tx_len = len(ids) - 1
+    vi_len = 8
+    au_len = 4
+    seq = tx_len + au_len + vi_len
+    layout = SimpleNamespace(
+        seq_len=seq,
+        segments=((0, tx_len, "text"), (tx_len, tx_len + au_len, "audio"), (tx_len + au_len, seq, "video")),
+        video_thw=(2, 2, 2),
+        signature=(1, 2, 4, 4),
+    )
+    g = torch.Generator().manual_seed(11)
+    q = torch.randn((1, 4, seq, 16), generator=g, dtype=torch.float64)
+    k = torch.randn((1, 4, seq, 16), generator=g, dtype=torch.float64)
+    v = torch.randn((1, 4, seq, 16), generator=g, dtype=torch.float64)
+    captured: dict[str, torch.Tensor] = {}
+
+    def _exec(x, timestep, context, to, **kw):
+        override = to["optimized_attention_override"]
+        out = override(
+            lambda *a, **kwa: None,
+            q,
+            k,
+            v,
+            4,
+            skip_reshape=True,
+            skip_output_reshape=True,
+            transformer_options={"block_index": 0, "minimax_h3_layout": layout},
+        )
+        captured["out"] = out
+        return out
+
+    wrapper(_exec, None, None, None, {"cond_or_uncond": [0]}, h3_span_masks=sm_drop)
+    expected = apply_clause_volume_block_bhnd(
+        q,
+        k,
+        v,
+        tx_seg=(0, tx_len),
+        au_seg=(tx_len, tx_len + au_len),
+        vi_seg=(tx_len + au_len, seq),
+        video_thw=(2, 2, 2),
+        clause_rel_indices=idx_drop,
+        prompt_token_len=None,
+        vid_gain=0.0,
+        aud_gain=1.0,
+        backend="exact",
+    )
+    assert float((captured["out"] - expected).abs().max()) < 1e-12
+
+
 def main() -> int:
     tests = [
         test_subset_gain_exact_parity_fp64_and_fp32,
@@ -725,6 +823,7 @@ def main() -> int:
         test_locate_clause_token_span_and_node_contracts,
         test_head_map_refused_where_it_does_not_fit,
         test_clause_volume_q1_late_half_qtxt_seal,
+        test_clause_volume_resolves_from_span_masks_drop_row0_and_empty_prompt,
     ]
     for fn in tests:
         fn()

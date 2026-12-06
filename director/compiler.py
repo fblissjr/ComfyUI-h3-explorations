@@ -2842,7 +2842,10 @@ def compile_audio_redub(
         },
     }
 
-    graph["12"] = {"class_type": "VAEDecodeAudio", "inputs": {"samples": ["87", 0], "vae": ["4", 0]}}
+    graph["12"] = {
+        "class_type": "MiniMaxH3DecodeAudio",
+        "inputs": {"audio_vae": ["4", 0], "samples": ["87", 0], "level": "clip_guard"},
+    }
 
     base_inputs = dict(base_combine.get("inputs") or {})
     base_inputs.update(
@@ -3133,7 +3136,10 @@ def compile_continue_shot(
         },
     }
     graph["11"] = {"class_type": "VAEDecode", "inputs": {"samples": ["10", 0], "vae": ["3", 0]}}
-    graph["12"] = {"class_type": "VAEDecodeAudio", "inputs": {"samples": ["10", 0], "vae": ["4", 0]}}
+    graph["12"] = {
+        "class_type": "MiniMaxH3DecodeAudio",
+        "inputs": {"audio_vae": ["4", 0], "samples": ["10", 0], "level": "clip_guard"},
+    }
 
     base_combine = copy.deepcopy(graph.get(HUD_COMBINE_NODE_ID) or {})
     base_inputs = dict(base_combine.get("inputs") or {})

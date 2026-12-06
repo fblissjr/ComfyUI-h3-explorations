@@ -30,6 +30,7 @@ from __future__ import annotations
 import functools
 import logging
 import math
+from collections.abc import Mapping
 from typing import Any, Sequence
 
 import torch
@@ -626,27 +627,38 @@ def apply_clause_volume_block_bhnd(
     return out
 
 
-def locate_clause_token_span(clip: Any, prompt: str, phrases: Sequence[str]) -> tuple[list[int], list[str], int]:
-    """Locate exact `Qwen3-VL-32B` token indices overlapping any phrase in `phrases`, plus prompt token length."""
+_FALLBACK_QWEN_HF_TOK: Any | None = None
+
+
+def _resolve_hf_tokenizer(clip: Any) -> Any | None:
+    """Resolve Qwen HF tokenizer from `clip`, falling back to cached CPU `MiniMaxH3Tokenizer`."""
+    global _FALLBACK_QWEN_HF_TOK
+    from .constants import import_repo_module
+
+    h3_spans = import_repo_module("h3_spans")
+    for cand in (clip, getattr(clip, "tokenizer", None)):
+        tok = h3_spans.unwrap_hf_tokenizer(cand)
+        if tok is not None:
+            return tok
+    if _FALLBACK_QWEN_HF_TOK is None:
+        from comfy.text_encoders.minimax import MiniMaxH3Tokenizer
+
+        _FALLBACK_QWEN_HF_TOK = h3_spans.unwrap_hf_tokenizer(MiniMaxH3Tokenizer())
+    return _FALLBACK_QWEN_HF_TOK
+
+
+def _match_phrases_in_pieces(pieces: Sequence[str], phrases: Sequence[str]) -> tuple[list[int], list[str]]:
+    """Locate 0-based token indices in `pieces` overlapping any case-insensitive substring in `phrases`."""
     cleaned = [str(p).strip() for p in phrases if str(p).strip()]
     if not cleaned:
-        return [], [], 0
-    tok_dict = clip.tokenize(prompt)
-    key = "qwen3vl_32b" if "qwen3vl_32b" in tok_dict else next(iter(tok_dict))
-    pairs = tok_dict[key][0]
-    ids = [int(t[0]) for t in pairs]
-    tok_container = getattr(clip.tokenizer, key, clip.tokenizer)
-    hf_tok = getattr(tok_container, "tokenizer", tok_container)
-
-    pieces = [hf_tok.decode([tid], skip_special_tokens=False) for tid in ids]
-    joined = "".join(pieces)
-    joined_low = joined.lower()
+        return [], []
     spans: list[tuple[int, int]] = []
     pos = 0
     for p in pieces:
         spans.append((pos, pos + len(p)))
         pos += len(p)
 
+    joined_low = "".join(pieces).lower()
     hit_ranges: list[tuple[int, int]] = []
     for sub in cleaned:
         start = 0
@@ -668,7 +680,44 @@ def locate_clause_token_span(clip: Any, prompt: str, phrases: Sequence[str]) -> 
         if any(not (b <= ra or a >= rb) for ra, rb in hit_ranges):
             selected.append(ti)
             selected_pieces.append(pieces[ti])
+    return selected, selected_pieces
+
+
+def locate_clause_token_span(clip: Any, prompt: str, phrases: Sequence[str]) -> tuple[list[int], list[str], int]:
+    """Locate exact `Qwen3-VL-32B` token indices overlapping any phrase in `phrases`, plus prompt token length."""
+    cleaned = [str(p).strip() for p in phrases if str(p).strip()]
+    if not cleaned:
+        return [], [], 0
+    tok_dict = clip.tokenize(prompt)
+    key = "qwen3vl_32b" if "qwen3vl_32b" in tok_dict else next(iter(tok_dict))
+    pairs = tok_dict[key][0]
+    ids = [int(t[0]) for t in pairs]
+    tok_container = getattr(clip.tokenizer, key, clip.tokenizer)
+    hf_tok = getattr(tok_container, "tokenizer", tok_container)
+    pieces = [hf_tok.decode([tid], skip_special_tokens=False) for tid in ids]
+    selected, selected_pieces = _match_phrases_in_pieces(pieces, cleaned)
     return selected, selected_pieces, len(ids)
+
+
+def resolve_clause_indices_from_span_masks(
+    span_masks: Any,
+    phrases: Sequence[str],
+    tx_len: int,
+    *,
+    clip: Any = None,
+) -> list[int] | None:
+    """Resolve exact 0-based row indices inside `tx_seg` directly from `h3_span_masks._h3_token_ids`."""
+    if not isinstance(span_masks, Mapping) or "scene" not in span_masks or tx_len <= 0:
+        return None
+    tok_ids = getattr(span_masks["scene"], "_h3_token_ids", None)
+    if not isinstance(tok_ids, (tuple, list)) or len(tok_ids) != int(tx_len):
+        return None
+    hf_tok = _resolve_hf_tokenizer(clip)
+    if hf_tok is None:
+        return None
+    pieces = [hf_tok.decode([int(tid)], skip_special_tokens=False) if int(tid) > 0 else "" for tid in tok_ids]
+    selected, _ = _match_phrases_in_pieces(pieces, phrases)
+    return selected
 
 
 def locate_clause_token_indices(clip: Any, prompt: str, phrases: Sequence[str]) -> tuple[list[int], list[str]]:
@@ -929,6 +978,8 @@ def attach_clause_volume_knob(
     *,
     clause_indices: Sequence[int],
     prompt_token_len: int | None = None,
+    phrases: Sequence[str] = (),
+    clip: Any = None,
     vid_gain: float = 1.0,
     aud_gain: float = 1.0,
     ramp_end_gain: float | None = None,
@@ -943,11 +994,15 @@ def attach_clause_volume_knob(
 
     m = model.clone() if hasattr(model, "clone") else model
     rel_idx = sorted({int(i) for i in clause_indices if int(i) >= 0})
+    cleaned_phrases = [str(p).strip() for p in (phrases or ()) if str(p).strip()]
     no_ramp = ramp_end_gain is None or float(ramp_end_gain) < 0.0
-    if not rel_idx or (no_ramp and abs(float(vid_gain) - 1.0) <= 1e-6 and abs(float(aud_gain) - 1.0) <= 1e-6):
+    if (not rel_idx and not cleaned_phrases) or (
+        no_ramp and abs(float(vid_gain) - 1.0) <= 1e-6 and abs(float(aud_gain) - 1.0) <= 1e-6
+    ):
         return m
 
     sage_bundle = _resolve_sage_fn() if backend in ("auto", "sage") else None
+    span_idx_cache: dict[tuple[int, int], list[int] | None] = {}
 
     def _wrapper(executor, x, timestep, context, transformer_options, **kwargs):
         to = dict(transformer_options or {})
@@ -955,6 +1010,10 @@ def attach_clause_volume_knob(
         if isinstance(cond_or_uncond, (list, tuple)) and cond_or_uncond and 0 not in cond_or_uncond:
             return executor(x, timestep, context, to, **kwargs)
         prev_override = to.get("optimized_attention_override")
+        payload = kwargs.get("minimax_payload") or {}
+        sm = kwargs.get("h3_span_masks") or payload.get("h3_span_masks")
+        if sm is None and payload.get("text_token_tags") is not None:
+            sm = getattr(payload.get("text_token_tags"), "_h3_span_masks", None)
 
         def _override(
             next_fn,
@@ -984,6 +1043,24 @@ def attach_clause_volume_knob(
                     skip_reshape, skip_output_reshape, kw,
                 )
             del q_probe
+            eff_rel_idx = rel_idx
+            eff_prompt_len = prompt_token_len
+            tx_len = int(tx_seg[1]) - int(tx_seg[0])
+            if cleaned_phrases and isinstance(sm, Mapping):
+                cache_key = (id(sm), tx_len)
+                if cache_key not in span_idx_cache:
+                    span_idx_cache[cache_key] = resolve_clause_indices_from_span_masks(
+                        sm, cleaned_phrases, tx_len, clip=clip
+                    )
+                exact_rel = span_idx_cache[cache_key]
+                if exact_rel is not None:
+                    eff_rel_idx = exact_rel
+                    eff_prompt_len = None
+            elif not eff_rel_idx and cleaned_phrases:
+                raise ValueError(
+                    "MiniMaxH3ClauseVolume: prompt is empty and conditioning carries no length-matched "
+                    "h3_span_masks._h3_token_ids to locate target_phrases"
+                )
             qh, kh, vh, b = _unpack_qkv_bhnd(q, k, v, int(n_heads), skip_reshape)
             out = apply_clause_volume_block_bhnd(
                 qh,
@@ -993,8 +1070,8 @@ def attach_clause_volume_knob(
                 au_seg=au_seg,
                 vi_seg=vi_seg,
                 video_thw=_infer_video_thw(layout, vi_seg),
-                clause_rel_indices=rel_idx,
-                prompt_token_len=prompt_token_len,
+                clause_rel_indices=eff_rel_idx,
+                prompt_token_len=eff_prompt_len,
                 vid_gain=float(vid_gain),
                 aud_gain=float(aud_gain),
                 ramp_end_gain=None if no_ramp else float(ramp_end_gain),
@@ -1179,12 +1256,19 @@ class MiniMaxH3ClauseVolume(io.ComfyNode):
         phrases = [ln.strip() for ln in str(target_phrases or "").splitlines() if ln.strip()]
         if not phrases:
             return io.NodeOutput(model.clone() if hasattr(model, "clone") else model, "MiniMaxH3ClauseVolume: no target_phrases (pass-through)")
-        indices, pieces, prompt_len = locate_clause_token_span(clip, prompt, phrases)
+        if str(prompt or "").strip():
+            indices, pieces, prompt_len = locate_clause_token_span(clip, prompt, phrases)
+            tok_summary = f"{len(indices)}/{prompt_len} token(s) {pieces!r}"
+        else:
+            indices, prompt_len = [], 0
+            tok_summary = f"deferred ({len(phrases)} phrase(s) from conditioning)"
         use_qtxt_seal = bool(enable_temporal_ramp) and bool(seal_ramp_qtxt)
         patched = attach_clause_volume_knob(
             model,
             clause_indices=indices,
-            prompt_token_len=prompt_len,
+            prompt_token_len=prompt_len if prompt_len > 0 else None,
+            phrases=phrases,
+            clip=clip,
             vid_gain=float(video_gain),
             aud_gain=float(audio_gain),
             ramp_end_gain=float(ramp_end_gain) if bool(enable_temporal_ramp) else None,
@@ -1192,7 +1276,7 @@ class MiniMaxH3ClauseVolume(io.ComfyNode):
             backend=backend,
         )
         rep = (
-            f"MiniMaxH3ClauseVolume: {len(indices)}/{prompt_len} token(s) {pieces!r} | "
+            f"MiniMaxH3ClauseVolume: {tok_summary} | "
             f"vid={float(video_gain):.2f}x aud={float(audio_gain):.2f}x "
             f"ramp={'->' + f'{float(ramp_end_gain):.2f}x' if enable_temporal_ramp else 'off'} "
             f"qtxt_seal={'on' if use_qtxt_seal else 'off'} backend={backend}"

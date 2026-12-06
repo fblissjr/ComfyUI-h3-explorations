@@ -859,7 +859,12 @@ def cmd_render(args: argparse.Namespace) -> int:
         from scipy.io import wavfile
 
         video_vae = G.run(G.link(G.one("VAEDecode"), "vae"))[0]
-        audio_vae = G.run(G.link(G.one("VAEDecodeAudio"), "vae"))[0]
+        dec_a_id = next((k for k, n in graph.items() if n.get("class_type") == "MiniMaxH3DecodeAudio"), None)
+        audio_vae = (
+            G.run(G.link(dec_a_id, "audio_vae"))[0]
+            if dec_a_id is not None
+            else G.run(G.link(G.one("VAEDecodeAudio"), "vae"))[0]
+        )
         fps = float(graph[G.one("VHS_VideoCombine")]["inputs"]["frame_rate"])
         for cell, out, sample_s, kept in sampled:
             with torch.no_grad():

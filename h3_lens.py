@@ -315,6 +315,125 @@ def with_row0(layer_rows: torch.Tensor, donor_rows: torch.Tensor) -> torch.Tenso
     return out
 
 
+def _unwrap_clip_hf_tokenizer(clip: Any) -> Any | None:
+    """Return the HuggingFace Qwen3-VL tokenizer when `clip` carries one, else `None`."""
+    try:
+        from . import h3_spans
+    except ImportError:
+        import h3_spans
+
+    for candidate in (clip, getattr(clip, "tokenizer", None), getattr(clip, "_tok", None)):
+        tok = h3_spans.unwrap_hf_tokenizer(candidate)
+        if tok is not None:
+            return tok
+    return None
+
+
+def _attach_lens_span_masks(
+    cond: list[Any],
+    clip: Any,
+    row_token_ids: Sequence[int],
+    *,
+    tail_text: str = "",
+) -> list[Any]:
+    """Attach exact row-aligned `h3_span_masks` + `_h3_token_ids` onto a lens conditioning."""
+    if not isinstance(cond, list) or len(cond) != 1:
+        return cond
+    hf_tok = _unwrap_clip_hf_tokenizer(clip)
+    if hf_tok is None:
+        return cond
+    rows_t = _rows(cond[0][0])
+    ids_list = [int(i) for i in row_token_ids]
+    if len(ids_list) != int(rows_t.shape[1]):
+        return cond
+    meta = dict(cond[0][1]) if len(cond[0]) > 1 and isinstance(cond[0][1], dict) else {}
+    tags_raw = meta.get(TOKEN_TAGS_KEY)
+    if isinstance(tags_raw, torch.Tensor) and int(tags_raw.numel()) == len(ids_list):
+        tags_t = tags_raw
+    else:
+        tags_t = torch.ones(len(ids_list), dtype=torch.long)
+        meta[TOKEN_TAGS_KEY] = tags_t
+
+    try:
+        from . import h3_spans
+    except ImportError:
+        import h3_spans
+
+    def _decode(ids: Sequence[int]) -> str:
+        return hf_tok.decode(list(ids), skip_special_tokens=False)
+
+    span_masks = h3_spans.spans(ids_list, tags_t.detach().to("cpu", dtype=torch.long).tolist(), _decode)
+    if tail_text and "scene" in span_masks:
+        setattr(span_masks["scene"], "_h3_tail_text", str(tail_text))
+    meta["h3_span_masks"] = span_masks
+    setattr(tags_t, "_h3_span_masks", span_masks)
+    mc = dict(meta.get("model_conds") or {})
+    try:
+        import comfy.conds
+
+        mc["h3_span_masks"] = comfy.conds.CONDConstant(span_masks)
+        if rows_t.ndim == 3 and int(rows_t.shape[-1]) == 5120:
+            pre_ctx = rows_t.detach().to(device="cpu").clone()
+            mc["h3_pre_refiner_ctx"] = comfy.conds.CONDConstant({"ctx": pre_ctx})
+            setattr(tags_t, "_h3_pre_refiner_ctx", pre_ctx)
+    except Exception:
+        pass
+    meta["model_conds"] = mc
+    cond[0] = [cond[0][0], meta]
+    return cond
+
+
+def _slice_span_masks_drop_row0(sm: dict[str, Any]) -> dict[str, Any]:
+    """Slice a `h3_span_masks` dict along dim 0 to drop row 0, preserving `_h3_token_ids` & attrs."""
+    out: dict[str, Any] = {}
+    for k, v in sm.items():
+        if isinstance(v, torch.Tensor) and v.ndim == 1 and int(v.shape[0]) >= 1:
+            nv = v[1:].clone()
+            if k == "scene":
+                for attr in ("_h3_look_mask", "_h3_description_mask", "_h3_soundscape_mask"):
+                    sub = getattr(v, attr, None)
+                    if isinstance(sub, torch.Tensor) and sub.ndim == 1 and int(sub.shape[0]) == int(v.shape[0]):
+                        setattr(nv, attr, sub[1:].clone())
+                tok_ids = getattr(v, "_h3_token_ids", None)
+                if isinstance(tok_ids, (tuple, list)) and len(tok_ids) == int(v.shape[0]):
+                    setattr(nv, "_h3_token_ids", tuple(int(i) for i in tok_ids[1:]))
+                tail_txt = getattr(v, "_h3_tail_text", None)
+                if isinstance(tail_txt, str):
+                    setattr(nv, "_h3_tail_text", tail_txt)
+            out[k] = nv
+        else:
+            out[k] = v
+    return out
+
+
+def _clone_meta_preserving_spans(meta_in: dict[str, Any], rows_t: torch.Tensor) -> dict[str, Any]:
+    """Copy conditioning metadata without mutating input tensors or losing `_h3_span_masks`."""
+    meta = dict(meta_in)
+    tags_raw = meta.get(TOKEN_TAGS_KEY)
+    sm = meta.get("h3_span_masks")
+    if isinstance(tags_raw, torch.Tensor):
+        if sm is None:
+            sm = getattr(tags_raw, "_h3_span_masks", None)
+        tags_copy = tags_raw.clone()
+        if isinstance(sm, dict):
+            setattr(tags_copy, "_h3_span_masks", sm)
+        meta[TOKEN_TAGS_KEY] = tags_copy
+    mc = dict(meta.get("model_conds") or {}) if isinstance(meta.get("model_conds"), dict) else {}
+    if mc:
+        try:
+            import comfy.conds
+
+            if rows_t.ndim == 3 and int(rows_t.shape[-1]) == 5120 and "h3_pre_refiner_ctx" in mc:
+                pre_ctx = rows_t.detach().to(device="cpu").clone()
+                mc["h3_pre_refiner_ctx"] = comfy.conds.CONDConstant({"ctx": pre_ctx})
+                if isinstance(meta.get(TOKEN_TAGS_KEY), torch.Tensor):
+                    setattr(meta[TOKEN_TAGS_KEY], "_h3_pre_refiner_ctx", pre_ctx)
+        except Exception:
+            pass
+        meta["model_conds"] = mc
+    return meta
+
+
 def edit_rows(own: list[Any], edit: str, floor: list[Any] | None = None) -> list[Any]:
     """A lens conditioning (`lens_conditioning`) with one row edit applied, never in place.
 
@@ -330,10 +449,30 @@ def edit_rows(own: list[Any], edit: str, floor: list[Any] | None = None) -> list
     t = _rows(own[0][0])
     meta = dict(own[0][1]) if len(own[0]) > 1 and isinstance(own[0][1], dict) else {}
     if kind == EDIT_FULL:
-        return [[t.clone(), meta]]
+        return [[t.clone(), _clone_meta_preserving_spans(meta, t)]]
     if kind == EDIT_NO_ROW0:
         out = _rows(t[:, 1:].clone())
-        meta[TOKEN_TAGS_KEY] = torch.ones(out.shape[1], dtype=torch.long)
+        tags_new = torch.ones(out.shape[1], dtype=torch.long)
+        sm = meta.get("h3_span_masks")
+        if sm is None and isinstance(meta.get(TOKEN_TAGS_KEY), torch.Tensor):
+            sm = getattr(meta[TOKEN_TAGS_KEY], "_h3_span_masks", None)
+        if isinstance(sm, dict):
+            sliced_sm = _slice_span_masks_drop_row0(sm)
+            meta["h3_span_masks"] = sliced_sm
+            setattr(tags_new, "_h3_span_masks", sliced_sm)
+            mc = dict(meta.get("model_conds") or {})
+            try:
+                import comfy.conds
+
+                mc["h3_span_masks"] = comfy.conds.CONDConstant(sliced_sm)
+                if out.ndim == 3 and int(out.shape[-1]) == 5120:
+                    pre_ctx = out.detach().to(device="cpu").clone()
+                    mc["h3_pre_refiner_ctx"] = comfy.conds.CONDConstant({"ctx": pre_ctx})
+                    setattr(tags_new, "_h3_pre_refiner_ctx", pre_ctx)
+            except Exception:
+                pass
+            meta["model_conds"] = mc
+        meta[TOKEN_TAGS_KEY] = tags_new
         return [[out, meta]]
     if not isinstance(floor, list) or len(floor) != 1:
         raise ValueError(f"{edit} trades a row with the floor, and no floor was given")
@@ -460,6 +599,8 @@ def read(clip: Any, thought: str, tail: str, layer: int, mode: str) -> tuple[lis
             f"against a largest value of {size:.4g}), so its layers cannot be counted from the trained one"
         )
     conditioning = lens_conditioning(trained, got[layer], span, mode)
+    kept_ids = [full_ids[i] for i in kept_rows(span)]
+    conditioning = _attach_lens_span_masks(conditioning, clip, kept_ids, tail_text=tail)
     return conditioning, {"prompt": prompt, "tail_span": span, "layer": layer, "depth": depth}
 
 
@@ -498,7 +639,8 @@ def read_layer(clip: Any, prompt: str, layer: int, mode: str) -> tuple[list[Any]
         )
     matched = match_rows(got[layer].to(device=rows.device, dtype=rows.dtype), rows, mode)
     meta[TOKEN_TAGS_KEY] = torch.ones(matched.shape[1], dtype=torch.long)
-    return [[matched, meta]], {"prompt": text, "layer": layer, "depth": depth}
+    out = _attach_lens_span_masks([[matched, meta]], clip, full_ids, tail_text=text)
+    return out, {"prompt": text, "layer": layer, "depth": depth}
 
 
 # ------------------------------------------------------------------ applied primitives
@@ -542,13 +684,12 @@ def slerp_conditioning(
     tb = _rows(cond_b[0][0])
     if ta.shape != tb.shape:
         raise ValueError(f"conditioning shapes {tuple(ta.shape)} and {tuple(tb.shape)} do not match")
-    meta = dict(cond_a[0][1]) if len(cond_a[0]) > 1 and isinstance(cond_a[0][1], dict) else {}
-    if TOKEN_TAGS_KEY in meta and isinstance(meta[TOKEN_TAGS_KEY], torch.Tensor):
-        meta[TOKEN_TAGS_KEY] = meta[TOKEN_TAGS_KEY].clone()
     out = ta.clone()
     start = 1 if keep_row0 else 0
     for idx in range(start, ta.shape[1]):
         out[0, idx] = _slerp_vec(ta[0, idx], tb[0, idx].to(device=ta.device, dtype=ta.dtype), a)
+    meta_in = dict(cond_a[0][1]) if len(cond_a[0]) > 1 and isinstance(cond_a[0][1], dict) else {}
+    meta = _clone_meta_preserving_spans(meta_in, out)
     return [[out, meta]]
 
 
@@ -562,11 +703,10 @@ def scale_row0(conditioning: list[Any], scale: float) -> list[Any]:
     if not isinstance(conditioning, list) or len(conditioning) != 1:
         raise ValueError("scale_row0 takes a conditioning with exactly one entry")
     t = _rows(conditioning[0][0])
-    meta = dict(conditioning[0][1]) if len(conditioning[0]) > 1 and isinstance(conditioning[0][1], dict) else {}
-    if TOKEN_TAGS_KEY in meta and isinstance(meta[TOKEN_TAGS_KEY], torch.Tensor):
-        meta[TOKEN_TAGS_KEY] = meta[TOKEN_TAGS_KEY].clone()
     out = t.clone()
     out[:, 0] = (out[:, 0].to(dtype=torch.float64) * s).to(dtype=out.dtype)
+    meta_in = dict(conditioning[0][1]) if len(conditioning[0]) > 1 and isinstance(conditioning[0][1], dict) else {}
+    meta = _clone_meta_preserving_spans(meta_in, out)
     return [[out, meta]]
 
 
