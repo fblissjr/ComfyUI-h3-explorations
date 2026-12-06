@@ -1198,6 +1198,42 @@ def applied_primitives() -> str:
     for sk, sv in secs_orig.items():
         assert int(secs_drop[sk].numel()) == orig_len - 1 and torch.equal(secs_drop[sk], sv[1:])
 
+    # read(thought, sectioned_tail): opening section header on row 1 (behind kept row 0) must still parse cleanly!
+    import h3_spans
+
+    hp_sec_cond, _ = h3_lens.read(clip, "The visual medium is 1970s Japanese woodblock printmaking.", sec_pr, depth, "body_keep_first")
+    hp_sec_sm = hp_sec_cond[0][1].get("h3_span_masks")
+    assert isinstance(hp_sec_sm, dict) and getattr(hp_sec_sm["scene"], "_h3_has_sections", False) is True
+    hp_desc = h3_spans.inference_mask(hp_sec_sm, "description_only")
+    hp_snd = h3_spans.inference_mask(hp_sec_sm, "soundscape_only")
+    assert not bool(hp_desc[0].item()) and int(hp_desc.sum().item()) > 0, "read(thought, sectioned_tail) lost description_only"
+    assert not bool(hp_snd[0].item()) and int(hp_snd.sum().item()) > 0, "read(thought, sectioned_tail) lost soundscape_only"
+
+    # edit_rows(no_row0) must slice model_conds.h3_pre_refiner_ctx even when h3_span_masks is absent;
+    # give_t0 / take_t0 must refresh model_conds.h3_pre_refiner_ctx to match the edited conditioning tensor!
+    import comfy.conds
+
+    g_pre = torch.Generator().manual_seed(71)
+    pre_a = torch.randn(1, 6, 5120, generator=g_pre)
+    pre_b = torch.randn(1, 6, 5120, generator=g_pre)
+    pre_b[:, 0] = pre_a[:, 0]
+    c_no_sm_a = [[pre_a.clone(), {
+        h3_lens.TOKEN_TAGS_KEY: torch.ones(6, dtype=torch.long),
+        "model_conds": {"h3_pre_refiner_ctx": comfy.conds.CONDConstant({"ctx": pre_a.clone()})},
+    }]]
+    c_no_sm_b = [[pre_b.clone(), {
+        h3_lens.TOKEN_TAGS_KEY: torch.ones(6, dtype=torch.long),
+        "model_conds": {"h3_pre_refiner_ctx": comfy.conds.CONDConstant({"ctx": pre_b.clone()})},
+    }]]
+    c_cut = h3_lens.edit_rows(c_no_sm_a, "no_row0")
+    cut_pre = c_cut[0][1]["model_conds"]["h3_pre_refiner_ctx"].cond["ctx"]
+    assert torch.equal(cut_pre, pre_a[:, 1:]), "no_row0 left stale model_conds.h3_pre_refiner_ctx without h3_span_masks"
+    assert torch.equal(getattr(c_cut[0][1][h3_lens.TOKEN_TAGS_KEY], "_h3_pre_refiner_ctx"), pre_a[:, 1:])
+    c_give = h3_lens.edit_rows(c_no_sm_a, "give_t0", c_no_sm_b)
+    c_take = h3_lens.edit_rows(c_no_sm_a, "take_t0", c_no_sm_b)
+    assert torch.equal(c_give[0][1]["model_conds"]["h3_pre_refiner_ctx"].cond["ctx"], c_give[0][0]), "give_t0 left stale h3_pre_refiner_ctx"
+    assert torch.equal(c_take[0][1]["model_conds"]["h3_pre_refiner_ctx"].cond["ctx"], c_take[0][0]), "take_t0 left stale h3_pre_refiner_ctx"
+
     return "read_layer, hidden_preamble, slerp_conditioning, scale_row0, drop_row0, HiddenPreamble, LensBlend & EmptyLatent ok"
 
 

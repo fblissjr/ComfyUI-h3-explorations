@@ -72,6 +72,23 @@ def test_row0_exclusion_sectionless() -> list[str]:
     )
     if m_img is None or bool(m_img[0].item()) or int(m_img.sum().item()) != L - 1:
         errs.append(f"is_h3_image fallback did not exclude row 0: {m_img}")
+
+    # Prefixed sectionless prompt (<Picture 1>: + 2 vision tokens ahead of prompt):
+    # first prompt token after prefix MUST NOT be wrongly dropped as row 0!
+    prefix_len = 5
+    pref_tags = torch.tensor([1, 1, 0, 0, 1] + [1] * L, dtype=torch.long)
+    sm_pref = h3_spans.span_masks_from_prompt(prompt, prefix_len + L, tags=pref_tags, tokenizer=tok)
+    if sm_pref is None:
+        errs.append("prefixed sectionless span_masks_from_prompt returned None")
+    else:
+        m_pref = h3_spans.inference_mask(sm_pref, "scene_only")
+        if bool(m_pref[:prefix_len].any()):
+            errs.append("prefixed sectionless scene_only leaked into prefix rows")
+        if not bool(m_pref[prefix_len].item()) or int(m_pref[prefix_len:].sum().item()) != L:
+            errs.append(
+                f"prefixed sectionless scene_only wrongly dropped first prompt token after prefix: "
+                f"first={bool(m_pref[prefix_len].item())}, sum={int(m_pref[prefix_len:].sum().item())}/{L}"
+            )
     return errs
 
 
@@ -415,7 +432,7 @@ def test_build_hygiene_gates_and_l49_cache() -> list[str]:
     q_mat, _ = torch.linalg.qr(torch.randn((D, 8), generator=gen, dtype=torch.float64))
     u0, u1 = q_mat[:, 0], q_mat[:, 1]
 
-    # 1. Hold-conflict alarm fires when norm loss > 5% and stays silent <= 5%
+    # 1. Hold-conflict alarm fires when norm loss > 5% OR J-Lens positive_words overlap target
     raw_v = (10.0 * u0 + 5.0 * u1).to(torch.float32)
     fin_bad = (10.0 * u0).to(torch.float32)  # ~10.6% norm loss
     fin_ok = (9.9 * u0 + 4.95 * u1).to(torch.float32)  # 1.0% norm loss
@@ -425,6 +442,22 @@ def test_build_hygiene_gates_and_l49_cache() -> list[str]:
         errs.append(f"check_hold_conflict missed >5% norm loss: {hc_bad}")
     if hc_ok["flagged"]:
         errs.append(f"check_hold_conflict false-positive on 1% loss: {hc_ok}")
+    # Verify real J-Lens dict format `positive_words: [{'word': ..., 'gain': ...}]` triggers overlap even at 1% norm loss!
+    mock_jlens = SimpleNamespace(
+        bundle_available=lambda: True,
+        decode_vector=lambda _v, space="post_refiner", family="fl2va", top_k=10: {
+            "positive_words": [
+                {"word": "thermal", "gain": 0.91},
+                {"word": "magenta", "gain": 0.84},
+                {"word": "glow", "gain": 0.62},
+            ]
+        },
+    )
+    hc_jl = cv.check_hold_conflict(raw_v, fin_ok, b_side="thermal magenta infrared", j_lens_mod=mock_jlens)
+    if not hc_jl["flagged"] or "thermal" not in hc_jl["overlap_words"] or "magenta" not in hc_jl["overlap_words"]:
+        errs.append(f"check_hold_conflict failed to parse J-Lens positive_words dicts: {hc_jl}")
+    if "thermal" not in hc_jl["removed_top_words"]:
+        errs.append(f"check_hold_conflict missing removed_top_words: {hc_jl}")
 
     # 2. Bank orthogonality alarm fires at |cos| > 0.55 and skips intentional _neutral sibling
     bank_vecs = {
@@ -436,12 +469,15 @@ def test_build_hygiene_gates_and_l49_cache() -> list[str]:
     if not bo["flagged"] or bo["nearest"][0]["stem"] != "peer_near":
         errs.append(f"check_bank_orthogonality failed to flag peer_near / skip _neutral: {bo}")
 
-    # 3. Cross-bus LookPC de-scaffolding drops audio overlap to 0.00% and leaves look untouched
+    # 3. Cross-bus LookPC de-scaffolding WITH non-orthogonal hold_basis preserves BOTH LookPC=0 AND holds=0!
     look_basis = q_mat[:, :4].T.to(torch.float32).contiguous()
+    # Build hold_basis H non-orthogonal to BOTH look_basis and aud_vr
+    h_vec = torch.nn.functional.normalize(0.5 * q_mat[:, 0] + 0.5 * q_mat[:, 4] + 0.7 * q_mat[:, 6], dim=-1)
+    hold_basis = h_vec.unsqueeze(0).to(torch.float32).contiguous()
     aud_vr = torch.stack([0.6 * q_mat[:, 0] + 0.8 * q_mat[:, 4], q_mat[:, 5]], dim=0).to(torch.float32)
     aud_diag = torch.tensor([0.9, 0.7], dtype=torch.float32)
-    res_look = cv.descaffold_bus_erasure(aud_vr, aud_diag, bus="look", look_basis=look_basis)
-    res_aud = cv.descaffold_bus_erasure(aud_vr, aud_diag, bus="audio", look_basis=look_basis)
+    res_look = cv.descaffold_bus_erasure(aud_vr, aud_diag, bus="look", look_basis=look_basis, hold_basis=hold_basis)
+    res_aud = cv.descaffold_bus_erasure(aud_vr, aud_diag, bus="audio", look_basis=look_basis, hold_basis=hold_basis)
     if res_look is not None:
         errs.append("descaffold_bus_erasure should return None for bus='look'")
     if res_aud is None or res_aud[2] < 0.15 or res_aud[3] > 1e-6:
@@ -449,8 +485,11 @@ def test_build_hygiene_gates_and_l49_cache() -> list[str]:
     else:
         vr1 = res_aud[0].double()
         gerr = float((vr1 @ vr1.T - torch.eye(vr1.shape[0], dtype=torch.float64)).abs().max().item())
+        herr = float((hold_basis.double() @ vr1.T).abs().max().item())
         if gerr > 1e-5:
             errs.append(f"descaffold_bus_erasure broke V_r orthonormality: gram_err={gerr:.2e}")
+        if herr > 1e-5:
+            errs.append(f"descaffold_bus_erasure broke V_r ⊥ holds.post_refiner: hold_err={herr:.2e}")
 
     # 4. L49 cache round-trip preserves enc_a/enc_b and _h3_token_ids
     ps = cv.PairSet(
@@ -755,6 +794,637 @@ def test_stage5_steer_and_clause_volume_composition() -> list[str]:
     return errs
 
 
+def test_stacked_rms_cap_and_per_spec_holds() -> list[str]:
+    """Verify max_stacked_rms ('smooth' knee + explicit cap) on 1D-only AND mixed stacks + per_spec_holds on 1D."""
+    errs: list[str] = []
+    gen = torch.Generator().manual_seed(202612069)
+    D = cv.POST_REFINER_DIM
+    L = 8
+    ctx = torch.randn((1, L, D), generator=gen, dtype=torch.float32) * 15.0
+    tags = torch.ones((1, L), dtype=torch.long)
+    q_mat, _ = torch.linalg.qr(torch.randn((D, 6), generator=gen, dtype=torch.float64))
+    v1 = (q_mat[:, 0] * 50.0).to(torch.float32)
+    v2 = (q_mat[:, 1] * 50.0).to(torch.float32)
+    v3 = (q_mat[:, 2] * 50.0).to(torch.float32)
+    h_hold = q_mat[:, 0].to(torch.float32)  # collinear with v1!
+    vr = q_mat[:, 3:5].T.to(torch.float32).contiguous()
+    diag = torch.tensor([0.9, 0.8], dtype=torch.float32)
+
+    def _shift_rms(out: torch.Tensor) -> float:
+        delta = (out[0] - ctx[0]).to(torch.float64)
+        return float(torch.linalg.vector_norm(delta, dim=-1).pow(2).mean().sqrt().item())
+
+    # 1. 3x 1D add_norm_matched with max_stacked_rms='smooth' (3 * 67.5 / sqrt(3) = 116.9 > 98.5 -> capped <= 98.5!)
+    out_3x1d_smooth = cv.apply_post_refiner(
+        ctx,
+        tags,
+        [(v1, 1.0, "add_norm_matched"), (v2, 1.0, "add_norm_matched"), (v3, 1.0, "add_norm_matched")],
+        max_stacked_rms="smooth",
+    )
+    rms_3x1d_smooth = _shift_rms(out_3x1d_smooth)
+    if rms_3x1d_smooth > 98.55 or rms_3x1d_smooth < 95.0:
+        errs.append(f"3x 1D smooth knee RMS out of [95.0, 98.55]: {rms_3x1d_smooth:.3f}")
+
+    # 2. 3x 1D add_norm_matched with explicit numeric cap 80.0
+    out_3x1d_cap = cv.apply_post_refiner(
+        ctx,
+        tags,
+        [(v1, 1.0, "add_norm_matched"), (v2, 1.0, "add_norm_matched"), (v3, 1.0, "add_norm_matched")],
+        max_stacked_rms=80.0,
+    )
+    rms_3x1d_cap = _shift_rms(out_3x1d_cap)
+    if rms_3x1d_cap > 80.05:
+        errs.append(f"3x 1D explicit max_stacked_rms=80.0 exceeded: {rms_3x1d_cap:.3f}")
+
+    # 3. Mixed 1 erasure + 1 1D add_norm_matched with explicit cap 80.0 AND 'smooth'
+    out_mix_1e_1d = cv.apply_post_refiner(
+        ctx,
+        tags,
+        [(v1, 1.0, "add_norm_matched_erasure"), (v2, 1.0, "add_norm_matched")],
+        erasure_specs=[(vr, diag, v1, (), None), None],
+        max_stacked_rms=80.0,
+    )
+    rms_mix_1e = _shift_rms(out_mix_1e_1d)
+    if rms_mix_1e > 80.05:
+        errs.append(f"1 erasure + 1 1D explicit max_stacked_rms=80.0 exceeded: {rms_mix_1e:.3f}")
+
+    # 4. Mixed 2 erasure (s=1.5 each) + 1 1D add_norm_matched (s=1.0): single-pass compression preserves 1.5:1 ratio!
+    out_mix_2e_1d = cv.apply_post_refiner(
+        ctx,
+        tags,
+        [
+            (v1, 1.5, "add_norm_matched_erasure"),
+            (v2, 1.5, "add_norm_matched_erasure"),
+            (v3, 1.0, "add_norm_matched"),
+        ],
+        erasure_specs=[(vr, diag, v1, (), None), (vr, diag, v2, (), None), None],
+        max_stacked_rms=80.0,
+    )
+    rms_mix_2e = _shift_rms(out_mix_2e_1d)
+    if rms_mix_2e > 80.05 or rms_mix_2e < 79.5:
+        errs.append(f"2 erasure + 1 1D cap=80.0 RMS out of range: {rms_mix_2e:.3f}")
+    d_mix = (out_mix_2e_1d[0] - ctx[0]).to(torch.float64)
+    p_v1 = float((d_mix @ q_mat[:, 0]).mean().item())
+    p_v3 = float((d_mix @ q_mat[:, 2]).mean().item())
+    ratio_13 = p_v1 / max(p_v3, 1e-9)
+    if abs(ratio_13 - 1.5) > 0.05:
+        errs.append(f"2 erasure (s=1.5) + 1 1D (s=1.0) double-compressed ratio distorted: {ratio_13:.3f} != 1.500")
+
+    # 4b. Negative-strength erasure (s < 0) with mu_d != vec must NOT alias positive peer in smooth knee!
+    out_neg_alias = cv.apply_post_refiner(
+        ctx,
+        tags,
+        [
+            (v1, -1.5, "add_norm_matched_erasure"),
+            (v2, 1.5, "add_norm_matched_erasure"),
+        ],
+        erasure_specs=[(vr, diag, v2, (), None), (vr, diag, v2, (), None)],
+        max_stacked_rms="smooth",
+    )
+    rms_neg_alias = _shift_rms(out_neg_alias)
+    if rms_neg_alias > 98.55:
+        errs.append(f"negative-strength erasure aliased peer mu_d and bypassed smooth knee: {rms_neg_alias:.3f}")
+
+    # 4c. max_stacked_rms=True (bool) must raise ValueError instead of silently capping to 1.0!
+    try:
+        cv.apply_post_refiner(
+            ctx,
+            tags,
+            [(v1, 1.0, "add_norm_matched"), (v2, 1.0, "add_norm_matched")],
+            max_stacked_rms=True,
+        )
+    except ValueError:
+        pass
+    else:
+        errs.append("max_stacked_rms=True (bool) did not raise ValueError")
+
+    # 5. per_spec_holds honored on 1D add_norm_matched entry (both shift AND token_focus < 1.0 aim)
+    v_mix = (0.6 * q_mat[:, 0] + 0.8 * q_mat[:, 1]).to(torch.float32) * 50.0
+    out_held = cv.apply_post_refiner(
+        ctx,
+        tags,
+        [(v_mix, 1.0, "add_norm_matched")],
+        erasure_specs=[(None, None, None, ((h_hold, 1.0),), None)],
+    )
+    delta_held = (out_held[0] - ctx[0]).to(torch.float64)
+    leak = float((delta_held @ q_mat[:, 0]).abs().max().item())
+    if leak > 1e-3:
+        errs.append(f"per_spec_holds on 1D add_norm_matched leaked held direction: max_dot={leak:.4f}")
+    # Mixed block token_focus < 1.0 aim must honor 1D per_spec_holds
+    v_pure_orth = (0.8 * q_mat[:, 1]).to(torch.float32) * 50.0
+    out_tf_held = cv.apply_post_refiner(
+        ctx,
+        tags,
+        [(v_mix, 1.0, "add_norm_matched"), (v3, 0.01, "add_norm_matched_erasure")],
+        erasure_specs=[(None, None, None, ((h_hold, 1.0),), None), (vr, diag, v3, (), None)],
+        token_focus=0.5,
+    )
+    out_tf_pure = cv.apply_post_refiner(
+        ctx,
+        tags,
+        [(v_pure_orth, 1.0, "add_norm_matched"), (v3, 0.01, "add_norm_matched_erasure")],
+        erasure_specs=[None, (vr, diag, v3, (), None)],
+        token_focus=0.5,
+    )
+    rows_tf_held = ((out_tf_held[0] - ctx[0]).abs().sum(dim=-1) > 1e-6)
+    rows_tf_pure = ((out_tf_pure[0] - ctx[0]).abs().sum(dim=-1) > 1e-6)
+    if not torch.equal(rows_tf_held, rows_tf_pure):
+        errs.append("mixed-block token_focus < 1.0 aim ignored 1D per_spec_holds")
+    return errs
+
+
+def test_stage5_hook_matrix_and_conflict_guards() -> list[str]:
+    """Verify full Stage-5 hook composition matrix (both wiring orders + container mode + positive controls) and explicit ValueError conflict guards."""
+    import audio_ref_router as arr
+    from steering import hooks as st_hooks
+    from steering import live_policy as st_lp
+    from steering import lse_surgery as st_lse
+    from steering import spatial_query_router as st_sqr
+
+    errs: list[str] = []
+    gen = torch.Generator().manual_seed(202612062)
+    B, H, HD = 1, 2, 16
+    D = H * HD
+    l_txt, l_ra1, l_ra2, l_aud, l_vid = 6, 2, 2, 4, 8
+    tx_seg = (0, l_txt)
+    ra1_seg = (l_txt, l_txt + l_ra1)
+    ra2_seg = (l_txt + l_ra1, l_txt + l_ra1 + l_ra2)
+    au_seg = (ra2_seg[1], ra2_seg[1] + l_aud)
+    vi_seg = (au_seg[1], au_seg[1] + l_vid)
+    S = vi_seg[1]
+    layout = SimpleNamespace(
+        seq_len=S,
+        segments=[
+            (tx_seg[0], tx_seg[1], "text"),
+            (ra1_seg[0], ra1_seg[1], "ref_audio"),
+            (ra2_seg[0], ra2_seg[1], "ref_audio"),
+            (au_seg[0], au_seg[1], "audio"),
+            (vi_seg[0], vi_seg[1], "video"),
+        ],
+        signature=(l_txt, 2, 4, 4, l_aud // 2),
+        video_thw=(2, 2, 2),
+    )
+    clause_rel = [2, 3]
+
+    class _MiniBlock:
+        def __init__(self) -> None:
+            self.norm1 = torch.nn.Identity()
+            self.norm2 = torch.nn.Identity()
+            self.mlp = torch.nn.Identity()
+            w = torch.randn((3 * D, D), generator=gen, dtype=torch.float32) * 0.25
+            self.attn = SimpleNamespace(
+                heads=H,
+                head_dim=HD,
+                qkv_proj=lambda x, _w=w: x @ _w.T,
+                q_norm=torch.nn.Identity(),
+                k_norm=torch.nn.Identity(),
+                out_proj=torch.nn.Identity(),
+            )
+            self.adaln_proj = lambda t: tuple(torch.zeros((3, D)) for _ in range(6))
+
+    dm = SimpleNamespace(blocks=[_MiniBlock(), _MiniBlock()])
+    q_base = torch.randn((B, H, S, HD), generator=gen, dtype=torch.float32)
+    k_base = torch.randn((B, H, S, HD), generator=gen, dtype=torch.float32)
+    v_base = torch.randn((B, H, S, HD), generator=gen, dtype=torch.float32)
+    main_txt = torch.randn((1, l_txt, D), generator=gen, dtype=torch.float32)
+    shadow_txt = torch.randn((1, l_txt, D), generator=gen, dtype=torch.float32)
+    x_full = torch.randn((S, D), generator=gen, dtype=torch.float32)
+    t_emb = torch.zeros((3, D), dtype=torch.float32)
+    mod_segs = [
+        (tx_seg[0], tx_seg[1], 1),
+        (ra1_seg[0], au_seg[1], 2),
+        (vi_seg[0], vi_seg[1], 0),
+    ]
+
+    class _Container:
+        def __init__(self, t: torch.Tensor) -> None:
+            self._t: torch.Tensor | None = t
+
+        def peek(self) -> torch.Tensor:
+            assert self._t is not None, "peek after take"
+            return self._t
+
+        def take(self) -> torch.Tensor:
+            assert self._t is not None, "double take on single-owner container"
+            out = self._t
+            self._t = None
+            return out
+
+    class _DummyModel:
+        def __init__(self) -> None:
+            self.wrappers: list = []
+            self.model = SimpleNamespace(diffusion_model=dm)
+            self.model_options: dict = {}
+
+        def clone(self):
+            m = _DummyModel()
+            m.wrappers = list(self.wrappers)
+            m.model_options = dict(self.model_options)
+            return m
+
+        def add_wrapper_with_key(self, _slot, _key, fn):
+            self.wrappers.append(fn)
+
+    def _make_base_exec(use_container: bool = False):
+        def _base_exec(_x, _t, _ctx, to, **_kw):
+            ov = to.get("optimized_attention_override")
+            call_to = dict(to)
+            call_to["block_index"] = 0
+            call_to["minimax_h3_layout"] = layout
+            q_in = _Container(q_base.clone()) if use_container else q_base.clone()
+            k_in = _Container(k_base.clone()) if use_container else k_base.clone()
+            v_in = _Container(v_base.clone()) if use_container else v_base.clone()
+
+            def _raw_fn(q, k, v, h, **kwa):
+                if not torch.is_tensor(q):
+                    q, k, v = q.take(), k.take(), v.take()
+                return st_lse.lse_attention_bhnd(q, k, v, backend="exact")[0]
+
+            if ov is None:
+                return _raw_fn(q_in, k_in, v_in, H, skip_reshape=True, skip_output_reshape=True, transformer_options=call_to)
+            if use_container and getattr(ov, "container_function", None) is not None:
+                return ov.container_function(
+                    q_in, k_in, v_in, H, skip_reshape=True, skip_output_reshape=True, transformer_options=call_to
+                )
+            return ov(
+                _raw_fn, q_in, k_in, v_in, H, skip_reshape=True, skip_output_reshape=True, transformer_options=call_to
+            )
+
+        return _base_exec
+
+    def _run_model(m: _DummyModel, *, init_to: dict | None = None, use_container: bool = False):
+        base_fn = _make_base_exec(use_container=use_container)
+        to0 = dict(init_to or {})
+        if use_container:
+            def _base_ov(fn, q, k, v, h, **kwa):
+                if not torch.is_tensor(q):
+                    q, k, v = q.take(), k.take(), v.take()
+                return st_lse.lse_attention_bhnd(q, k, v, backend="exact")[0]
+            _base_ov.container_function = lambda q, k, v, h, **kwa: _base_ov(None, q, k, v, h, **kwa)
+            to0["optimized_attention_override"] = _base_ov
+        fn = base_fn
+        for w in m.wrappers:
+            prev = fn
+            fn = lambda x, t, c, to, _w=w, _p=prev, **kw: _w(_p, x, t, c, to, **kw)
+        return fn(None, None, main_txt, to0)
+
+    def _add_arr(m: _DummyModel, mel_g: float = 0.2, tim_g: float = 2.0):
+        def _w(executor, x, t, ctx, to, **kw):
+            to2 = dict(to or {})
+            if to2.get("_h3_spatial_qr_rt") is not None:
+                raise ValueError("MiniMaxH3AudioRefRouter cannot share the same sampler step with MiniMaxH3SpatialQueryRouter")
+            rt_a = arr.H3AudioRefRouterRuntime(
+                melody_source="ref_audio_2",
+                split_block=25,
+                melody_gain_early=mel_g,
+                melody_gain_late=mel_g,
+                timbre_gain_early=tim_g,
+                timbre_gain_late=tim_g,
+            )
+            to2["_h3_audio_ref_router_rt"] = rt_a
+            to2["optimized_attention_override"] = arr.make_audio_ref_router_override(
+                to2.get("optimized_attention_override")
+            )
+            return executor(x, t, ctx, to2, **kw)
+
+        m.wrappers.append(_w)
+        return m
+
+    def _add_steer(
+        m: _DummyModel,
+        *,
+        mode_kind: str = "video_only",
+        aud_to_vid_gain: float = 1.0,
+        audio_channel: str = "both",
+    ):
+        def _w(executor, x, t, ctx, to, **kw):
+            to2 = dict(to or {})
+            swap_b = frozenset({0}) if mode_kind == "block_band" else frozenset()
+            aud_b = frozenset({0}) if (mode_kind == "video_only" or aud_to_vid_gain < 1.0) else frozenset()
+            rt_s = st_hooks.H3SteerRuntime(
+                dm=dm,
+                workspace=st_hooks.H3SteerStepWorkspace(),
+                mode=1,
+                main_ctx=main_txt,
+                shadow_a_init=main_txt if mode_kind == "none" else shadow_txt,
+                shadow_b_init=None,
+                swap_blocks=swap_b,
+                aud_split_blocks=aud_b,
+                dual_shadow=False,
+                fork_b_at_block=None,
+                aud_uses_shadow_b=False,
+                aud_to_vid_gain=aud_to_vid_gain,
+                audio_channel=audio_channel,
+            )
+            rt_s.prepare_block(0, {"layout": layout, "img": x_full, "mod_segments": mod_segs, "t_emb": t_emb, "rope_freqs": None})
+            to2["_h3_steer_runtime"] = rt_s
+            to2["optimized_attention_override"] = st_hooks.make_steer_attention_override(
+                to2.get("optimized_attention_override")
+            )
+            return executor(x, t, ctx, to2, **kw)
+
+        m.wrappers.append(_w)
+        return m
+
+    # 1. ClauseVolume <-> AudioRefRouter (both orders + container + positive controls!)
+    out_cv_only = _run_model(st_lse.attach_clause_volume_knob(_DummyModel(), clause_indices=clause_rel, vid_gain=3.0, aud_gain=0.25, backend="exact"))
+    out_arr_only = _run_model(_add_arr(_DummyModel()))
+    m_ca = _add_arr(st_lse.attach_clause_volume_knob(_DummyModel(), clause_indices=clause_rel, vid_gain=3.0, aud_gain=0.25, backend="exact"))
+    m_ac = st_lse.attach_clause_volume_knob(_add_arr(_DummyModel()), clause_indices=clause_rel, vid_gain=3.0, aud_gain=0.25, backend="exact")
+    out_ca = _run_model(m_ca)
+    out_ac = _run_model(m_ac)
+    out_ca_c = _run_model(m_ca, use_container=True)
+    if float((out_ca - out_ac).abs().max().item()) > 1e-5:
+        errs.append(f"ClauseVolume <-> AudioRefRouter order mismatch: {float((out_ca - out_ac).abs().max().item()):.2e}")
+    if float((out_ca - out_ca_c).abs().max().item()) > 1e-5:
+        errs.append(f"ClauseVolume <-> AudioRefRouter container mismatch: {float((out_ca - out_ca_c).abs().max().item()):.2e}")
+    # Positive controls: audio must differ from CV-only AND from ARR-only; video must match CV-only!
+    if float((out_ca[:, :, au_seg[0]:au_seg[1], :] - out_cv_only[:, :, au_seg[0]:au_seg[1], :]).abs().max().item()) < 1e-3:
+        errs.append("ClauseVolume <-> AudioRefRouter silently dropped AudioRefRouter on Q_aud")
+    if float((out_ca[:, :, au_seg[0]:au_seg[1], :] - out_arr_only[:, :, au_seg[0]:au_seg[1], :]).abs().max().item()) < 1e-3:
+        errs.append("ClauseVolume <-> AudioRefRouter silently dropped ClauseVolume on Q_aud")
+    if float((out_ca[:, :, vi_seg[0]:vi_seg[1], :] - out_cv_only[:, :, vi_seg[0]:vi_seg[1], :]).abs().max().item()) > 1e-5:
+        errs.append("ClauseVolume <-> AudioRefRouter mutated Q_vid away from ClauseVolume")
+
+    # 2. Steer(video_only & block_band) <-> AudioRefRouter (both orders + container + positive controls!)
+    for mk in ("video_only", "block_band"):
+        out_s_only = _run_model(_add_steer(_DummyModel(), mode_kind=mk))
+        m_sa = _add_arr(_add_steer(_DummyModel(), mode_kind=mk))
+        m_as = _add_steer(_add_arr(_DummyModel()), mode_kind=mk)
+        out_sa = _run_model(m_sa)
+        out_as = _run_model(m_as)
+        out_sa_c = _run_model(m_sa, use_container=True)
+        out_as_c = _run_model(m_as, use_container=True)
+        if float((out_sa - out_as).abs().max().item()) > 1e-5:
+            errs.append(f"Steer({mk}) <-> AudioRefRouter order mismatch: {float((out_sa - out_as).abs().max().item()):.2e}")
+        if float((out_sa - out_sa_c).abs().max().item()) > 1e-5 or float((out_as - out_as_c).abs().max().item()) > 1e-5:
+            errs.append(f"Steer({mk}) <-> AudioRefRouter container mismatch")
+        if float((out_sa[:, :, au_seg[0]:au_seg[1], :] - out_s_only[:, :, au_seg[0]:au_seg[1], :]).abs().max().item()) < 1e-3:
+            errs.append(f"Steer({mk}) <-> AudioRefRouter silently dropped AudioRefRouter")
+        if float((out_sa[:, :, au_seg[0]:au_seg[1], :] - out_arr_only[:, :, au_seg[0]:au_seg[1], :]).abs().max().item()) < 1e-3:
+            errs.append(f"Steer({mk}) <-> AudioRefRouter silently dropped Steer({mk}) on Q_aud")
+
+    # 3. QueryRouter(a2v=0.0, audio_channel='left') <-> ClauseVolume AND QueryRouter(a2v=0.0) <-> AudioRefRouter (both orders!)
+    out_qr_ch = _run_model(_add_steer(_DummyModel(), mode_kind="none", aud_to_vid_gain=0.0, audio_channel="left"))
+    m_qc = st_lse.attach_clause_volume_knob(
+        _add_steer(_DummyModel(), mode_kind="none", aud_to_vid_gain=0.0, audio_channel="left"),
+        clause_indices=clause_rel, vid_gain=2.0, aud_gain=0.25, backend="exact",
+    )
+    m_cq = _add_steer(
+        st_lse.attach_clause_volume_knob(_DummyModel(), clause_indices=clause_rel, vid_gain=2.0, aud_gain=0.25, backend="exact"),
+        mode_kind="none", aud_to_vid_gain=0.0, audio_channel="left",
+    )
+    out_qc, out_cq = _run_model(m_qc), _run_model(m_cq)
+    if float((out_qc - out_cq).abs().max().item()) > 1e-5:
+        errs.append(f"QueryRouter(left) <-> ClauseVolume order mismatch: {float((out_qc - out_cq).abs().max().item()):.2e}")
+    # Right channel (second half of au_seg = au_comp_spans) MUST still get ClauseVolume aud_gain=0.25!
+    au_mid = (au_seg[0] + au_seg[1]) // 2
+    if float((out_qc[:, :, au_mid:au_seg[1], :] - out_qr_ch[:, :, au_mid:au_seg[1], :]).abs().max().item()) < 1e-3:
+        errs.append("QueryRouter(left) <-> ClauseVolume silently dropped ClauseVolume on complementary right audio channel")
+
+    out_qr_a2v = _run_model(_add_steer(_DummyModel(), mode_kind="none", aud_to_vid_gain=0.0))
+    m_qa = _add_arr(_add_steer(_DummyModel(), mode_kind="none", aud_to_vid_gain=0.0))
+    m_aq = _add_steer(_add_arr(_DummyModel()), mode_kind="none", aud_to_vid_gain=0.0)
+    out_qa, out_aq = _run_model(m_qa), _run_model(m_aq)
+    if float((out_qa - out_aq).abs().max().item()) > 1e-5:
+        errs.append(f"QueryRouter(a2v=0) <-> AudioRefRouter order mismatch: {float((out_qa - out_aq).abs().max().item()):.2e}")
+    if float((out_qa[:, :, au_seg[0]:au_seg[1], :] - out_qr_a2v[:, :, au_seg[0]:au_seg[1], :]).abs().max().item()) < 1e-3:
+        errs.append("QueryRouter(a2v=0) <-> AudioRefRouter silently dropped AudioRefRouter")
+    if float((out_qa[:, :, au_seg[0]:au_seg[1], :] - out_arr_only[:, :, au_seg[0]:au_seg[1], :]).abs().max().item()) < 1e-3:
+        errs.append("QueryRouter(a2v=0) <-> AudioRefRouter silently dropped QueryRouter a2v=0 firewall")
+
+    # 3b. 3-way 2-block (block 0 & block 1) {Steer(video_only on blk 0), ClauseVolume, AudioRefRouter} across ALL 6 permutations:
+    # zero order diff AND zero duplicate ARR Q_aud SDPAs (arr_rt.stats['blocks_routed'] == 1, only block 1!).
+    import itertools
+
+    outs_3way: list[torch.Tensor] = []
+    for perm in itertools.permutations(("S", "C", "A")):
+        arr_rt_box: list = []
+
+        def _base_exec_2blk(_x, _t, _ctx, to, **_kw):
+            ov = to.get("optimized_attention_override")
+            outs_b = []
+            for blk_i in (0, 1):
+                call_to = dict(to)
+                call_to["block_index"] = blk_i
+                call_to["minimax_h3_layout"] = layout
+                rt_s = call_to.get("_h3_steer_runtime")
+                if rt_s is not None:
+                    rt_s.prepare_block(
+                        blk_i,
+                        {"layout": layout, "img": x_full, "mod_segments": mod_segs, "t_emb": t_emb, "rope_freqs": None},
+                    )
+                res_b = ov(
+                    lambda q, k, v, h, **kwa: st_lse.lse_attention_bhnd(q, k, v, backend="exact")[0],
+                    q_base.clone(),
+                    k_base.clone(),
+                    v_base.clone(),
+                    H,
+                    skip_reshape=True,
+                    skip_output_reshape=True,
+                    transformer_options=call_to,
+                )
+                outs_b.append(res_b)
+            return torch.cat(outs_b, dim=2)
+
+        m3 = _DummyModel()
+        for tag in perm:
+            if tag == "C":
+                m3 = st_lse.attach_clause_volume_knob(m3, clause_indices=clause_rel, vid_gain=2.5, aud_gain=0.25, backend="exact")
+            elif tag == "A":
+                def _w_a3(executor, x, t, ctx, to, _box=arr_rt_box, **kw):
+                    to2 = dict(to or {})
+                    rt_a = arr.H3AudioRefRouterRuntime(
+                        melody_source="ref_audio_2",
+                        split_block=1,
+                        melody_gain_early=0.2,
+                        melody_gain_late=0.0,
+                        timbre_gain_early=2.0,
+                        timbre_gain_late=1.5,
+                    )
+                    _box.append(rt_a)
+                    to2["_h3_audio_ref_router_rt"] = rt_a
+                    to2["optimized_attention_override"] = arr.make_audio_ref_router_override(
+                        to2.get("optimized_attention_override")
+                    )
+                    return executor(x, t, ctx, to2, **kw)
+                m3.wrappers.append(_w_a3)
+            else:
+                def _w_s3(executor, x, t, ctx, to, **kw):
+                    to2 = dict(to or {})
+                    rt_s = st_hooks.H3SteerRuntime(
+                        dm=dm,
+                        workspace=st_hooks.H3SteerStepWorkspace(),
+                        mode=1,
+                        main_ctx=main_txt,
+                        shadow_a_init=shadow_txt,
+                        shadow_b_init=None,
+                        swap_blocks=frozenset(),
+                        aud_split_blocks=frozenset({0}),
+                        dual_shadow=False,
+                        fork_b_at_block=None,
+                        aud_uses_shadow_b=False,
+                    )
+                    to2["_h3_steer_runtime"] = rt_s
+                    to2["optimized_attention_override"] = st_hooks.make_steer_attention_override(
+                        to2.get("optimized_attention_override")
+                    )
+                    return executor(x, t, ctx, to2, **kw)
+                m3.wrappers.append(_w_s3)
+
+        fn3 = _base_exec_2blk
+        for w in m3.wrappers:
+            prev = fn3
+            fn3 = lambda x, t, c, to, _w=w, _p=prev, **kw: _w(_p, x, t, c, to, **kw)
+        out3 = fn3(None, None, main_txt, {})
+        outs_3way.append(out3)
+        if not arr_rt_box or arr_rt_box[0].stats["blocks_routed"] != 1:
+            errs.append(
+                f"3-way perm={''.join(perm)} wasted duplicate ARR Q_aud SDPA: blocks_routed={arr_rt_box[0].stats['blocks_routed'] if arr_rt_box else None} != 1"
+            )
+    for idx_p, out_p in enumerate(outs_3way[1:], start=1):
+        d3 = float((out_p - outs_3way[0]).abs().max().item())
+        if d3 > 1e-5:
+            errs.append(f"3-way permutation {idx_p} diverged from perm 0: max_diff={d3:.2e}")
+
+    # 4. SelfMaskRouter Step-0 harvest <-> ClauseVolume & ArticulationRouter (dense + sparse) in BOTH orders (idempotent!)
+    for label, attach_fn in (
+        ("ClauseVolume", lambda m: st_lse.attach_clause_volume_knob(m, clause_indices=clause_rel, vid_gain=2.0, aud_gain=0.5, backend="exact")),
+        ("ArticDense", lambda m: st_lse.attach_vid_to_aud_artic_surgery(m, mode="preserve_articulation", heads=[(0, 1)], backend="exact")),
+        ("ArticSparse", lambda m: st_lse.attach_vid_to_aud_artic_surgery(m, mode="boost_articulation", artic_gain=2.0, heads=[(0, 1)], backend="exact")),
+    ):
+        for order in ("harvest_outer", "lse_outer"):
+            hv = st_lp._Step0HarvestState(mask_source="text_phrase", noun_indices=[2, 3], harvest_blocks=frozenset({0}))
+            hv.register_layout(layout)
+
+            def _hv_wrap(executor, x, t, ctx, to, _hv=hv, **kw):
+                to2 = dict(to or {})
+                to2["_h3_self_mask_harvest"] = _hv
+                to2["optimized_attention_override"] = st_lp._make_harvest_attn_override(
+                    to2.get("optimized_attention_override")
+                )
+                return executor(x, t, ctx, to2, **kw)
+
+            m = _DummyModel()
+            if order == "harvest_outer":
+                m = attach_fn(m)
+                m.wrappers.append(_hv_wrap)
+            else:
+                m.wrappers.append(_hv_wrap)
+                m = attach_fn(m)
+            _run_model(m)
+            if len(hv.maps_thw) != 1 or 0 not in hv._probed_blocks:
+                errs.append(f"SelfMask Step-0 harvest + {label} ({order}): expected 1 harvested map, got {len(hv.maps_thw)}")
+
+    # 5. Explicit ValueError conflict guards in BOTH wiring orders!
+    def _expect_conflict(label: str, m: _DummyModel, init_to: dict | None = None) -> None:
+        try:
+            _run_model(m, init_to=init_to)
+        except ValueError:
+            return
+        errs.append(f"conflict guard failed to raise ValueError for {label}")
+
+    # ClauseVolume <-> ArticulationRouter (both orders)
+    _expect_conflict(
+        "ClauseVolume outer + ArticulationRouter inner",
+        st_lse.attach_clause_volume_knob(
+            st_lse.attach_vid_to_aud_artic_surgery(_DummyModel(), mode="boost_articulation", artic_gain=2.0, heads=[(0, 1)], backend="exact"),
+            clause_indices=clause_rel, vid_gain=2.0, aud_gain=0.5, backend="exact",
+        ),
+    )
+    _expect_conflict(
+        "ArticulationRouter outer + ClauseVolume inner",
+        st_lse.attach_vid_to_aud_artic_surgery(
+            st_lse.attach_clause_volume_knob(_DummyModel(), clause_indices=clause_rel, vid_gain=2.0, aud_gain=0.5, backend="exact"),
+            mode="boost_articulation", artic_gain=2.0, heads=[(0, 1)], backend="exact",
+        ),
+    )
+    # SpatialQR <-> {ClauseVolume, ArticulationRouter, AudioRefRouter} (both directions via _h3_spatial_qr_rt and attach_spatial_query_router)
+    _expect_conflict(
+        "ClauseVolume with active _h3_spatial_qr_rt",
+        st_lse.attach_clause_volume_knob(_DummyModel(), clause_indices=clause_rel, vid_gain=2.0, aud_gain=0.5, backend="exact"),
+        init_to={"_h3_spatial_qr_rt": object()},
+    )
+    _expect_conflict(
+        "ArticulationRouter with active _h3_spatial_qr_rt",
+        st_lse.attach_vid_to_aud_artic_surgery(_DummyModel(), mode="boost_articulation", artic_gain=2.0, heads=[(0, 1)], backend="exact"),
+        init_to={"_h3_spatial_qr_rt": object()},
+    )
+    _expect_conflict(
+        "AudioRefRouter with active _h3_spatial_qr_rt",
+        _add_arr(_DummyModel()),
+        init_to={"_h3_spatial_qr_rt": object()},
+    )
+    # Verify real attach_spatial_query_router wrapper refuses when ClauseVolume/Artic/ARR already set in transformer_options
+    dm_sqr = SimpleNamespace(
+        blocks=[_MiniBlock(), _MiniBlock()],
+        condition_proj=torch.nn.Identity(),
+        token_refiner=torch.nn.Identity(),
+    )
+
+    class _SqrDummyModel:
+        def __init__(self) -> None:
+            self.wrappers: dict = {}
+            self.callbacks: dict = {}
+            self.model = SimpleNamespace(diffusion_model=dm_sqr)
+            self.model_options: dict = {"transformer_options": {}}
+
+        def clone(self):
+            c = _SqrDummyModel()
+            c.wrappers = {k: dict(v) for k, v in self.wrappers.items()}
+            c.model_options = {"transformer_options": dict(self.model_options.get("transformer_options", {}))}
+            return c
+
+        def add_wrapper_with_key(self, slot, key, fn):
+            self.wrappers.setdefault(slot, {})[key] = fn
+
+        def add_callback_with_key(self, slot, key, fn):
+            self.callbacks.setdefault(slot, {})[key] = fn
+
+        def set_model_patch_replace(self, patch, key, name, block_id):
+            self.model_options.setdefault("transformer_options", {}).setdefault("patches_replace", {}).setdefault(key, {})[(name, block_id)] = patch
+
+    from comfy.patcher_extension import WrappersMP
+
+    sqr_m = st_sqr.attach_spatial_query_router(
+        _SqrDummyModel(),
+        region_conditioning=[[torch.zeros((1, 4, D)), {"minimax_token_tags": torch.ones(4, dtype=torch.long)}]],
+    )
+    sqr_wrap = sqr_m.wrappers[WrappersMP.DIFFUSION_MODEL][st_sqr.SPATIAL_ROUTER_WRAPPER_KEY][0]
+    for conflict_key, conflict_val in (
+        ("_h3_clause_volume_cfg", {"aud_gain": 0.5}),
+        ("_h3_artic_router_active", True),
+        ("_h3_audio_ref_router_rt", object()),
+    ):
+        try:
+            sqr_wrap(lambda *a, **k: None, None, torch.tensor([0.5]), main_txt, {conflict_key: conflict_val})
+        except ValueError:
+            pass
+        else:
+            errs.append(f"SpatialQueryRouter wrapper failed to raise ValueError on {conflict_key}")
+
+    # Also verify real attach_self_mask_router Phase-2 (region_conditioning wired) refuses ClauseVolume/Artic/ARR!
+    smr_m, _smr_pol = st_lp.attach_self_mask_router(
+        _SqrDummyModel(),
+        region_conditioning=[[torch.zeros((1, 4, D)), {"minimax_token_tags": torch.ones(4, dtype=torch.long)}]],
+        noun_indices=[2],
+        harvest_blocks=(0,),
+    )
+    smr_wrap = smr_m.wrappers[WrappersMP.DIFFUSION_MODEL][st_lp.SELF_MASK_WRAPPER_KEY][0]
+    for conflict_key, conflict_val in (
+        ("_h3_clause_volume_cfg", {"aud_gain": 0.5}),
+        ("_h3_artic_router_active", True),
+        ("_h3_audio_ref_router_rt", object()),
+    ):
+        try:
+            smr_wrap(lambda *a, **k: None, None, torch.tensor([0.5]), main_txt, {conflict_key: conflict_val})
+        except ValueError:
+            pass
+        else:
+            errs.append(f"SelfMaskRouter Phase-2 wrapper failed to raise ValueError on {conflict_key}")
+    return errs
+
+
 def test_drop_row0_no_double_exclusion() -> list[str]:
     """Verify sectionless span_masks excludes row 0 when NOT dropped, and preserves row 0 after drop_row0 (including target_phrases & h_bar_mask)."""
     import h3_lens
@@ -844,6 +1514,8 @@ def main() -> int:
         ("refiner_auto_batch_runner", test_refiner_auto_batch_runner),
         ("build_hygiene_gates_and_l49_cache", test_build_hygiene_gates_and_l49_cache),
         ("stage5_steer_and_clause_volume_composition", test_stage5_steer_and_clause_volume_composition),
+        ("stacked_rms_cap_and_per_spec_holds", test_stacked_rms_cap_and_per_spec_holds),
+        ("stage5_hook_matrix_and_conflict_guards", test_stage5_hook_matrix_and_conflict_guards),
         ("drop_row0_no_double_exclusion", test_drop_row0_no_double_exclusion),
     ]
     total_errs = 0

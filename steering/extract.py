@@ -478,11 +478,14 @@ def descaffold_bus_erasure(
     *,
     bus: str,
     look_basis: torch.Tensor | None,
+    hold_basis: torch.Tensor | None = None,
     target_buses: Sequence[str] = ("audio", "motion"),
 ) -> tuple[torch.Tensor, torch.Tensor, float, float] | None:
-    """Project `Look`-bus visual PCs out of `audio`/`motion` `erasure.vr` with exact `V_r V_r^T = I_r`.
+    """Project `Look`-bus visual PCs (and optional `hold_basis`) out of `audio`/`motion` `erasure.vr`.
 
-    Returns `(vr_new, diag_new, overlap_before, overlap_after)` or `None` when not applicable.
+    When `hold_basis` is provided, projects orthogonal to `span(look_basis ∪ hold_basis)` in a single
+    SVD pass so the returned `(vr_new, diag_new)` satisfies BOTH `V_r V_r^T = I_r`, zero `LookPC16`
+    overlap, and `H @ V_r^T = 0`. Returns `(vr_new, diag_new, overlap_before, overlap_after)` or `None`.
     """
     b_low = str(bus or "").strip().lower()
     if b_low not in {str(x).strip().lower() for x in target_buses}:
@@ -490,7 +493,13 @@ def descaffold_bus_erasure(
     if look_basis is None or look_basis.numel() == 0:
         return None
     ov0 = erasure_basis_overlap_share(vr, diag, look_basis)
-    res = project_erasure_orthogonal_to_basis(vr, diag, look_basis)
+    orth_basis = look_basis
+    if hold_basis is not None and hold_basis.numel() > 0:
+        hb = hold_basis.detach().to(device=look_basis.device, dtype=look_basis.dtype)
+        if hb.ndim == 1:
+            hb = hb.unsqueeze(0)
+        orth_basis = torch.cat([look_basis, hb], dim=0)
+    res = project_erasure_orthogonal_to_basis(vr, diag, orth_basis)
     if res is None:
         return None
     vr1, dg1 = res
@@ -557,45 +566,60 @@ def check_hold_conflict(
     overlap_words: list[str] = []
     removed_top: list[str] = []
 
-    if n_rem > 1e-6 and j_lens_mod is not None and j_lens_mod.bundle_available():
-        try:
-            ro_raw = j_lens_mod.decode_vector(
-                raw_vec, space="post_refiner", family=family, top_k=10
-            )
-            ro_rem = j_lens_mod.decode_vector(
-                removed.to(dtype=torch.float32), space="post_refiner", family=family, top_k=10
-            )
-            raw_words = {
-                str(w).strip().lower()
-                for w, _sc in (ro_raw.get("top_positive") or ())
-                if len(str(w).strip()) >= 4 and str(w).strip().lower() not in _HOLD_CONTENT_STOPLIST
-            }
-            import re as _re
+    def _extract_jl_words(ro: Mapping[str, Any] | None) -> list[str]:
+        if not isinstance(ro, Mapping):
+            return []
+        raw_items = ro.get("positive_words")
+        if not raw_items:
+            raw_items = ro.get("top_positive") or ()
+        words_out: list[str] = []
+        for item in raw_items:
+            if isinstance(item, Mapping):
+                w = str(item.get("word", "")).strip().lower()
+            elif isinstance(item, (list, tuple)) and item:
+                w = str(item[0]).strip().lower()
+            else:
+                w = str(item).strip().lower()
+            if w:
+                words_out.append(w)
+        return words_out
 
-            b_words = {
-                w
-                for w in _re.findall(r"[a-z]{4,}", str(b_side or "").lower())
-                if w not in _HOLD_CONTENT_STOPLIST
-            }
-            rem_list = [str(w).strip().lower() for w, _sc in (ro_rem.get("top_positive") or ())]
-            removed_top = rem_list[:6]
-            target_words = raw_words | b_words
-            overlap_words = sorted(
-                w
-                for w in set(rem_list)
-                if len(w) >= 4
-                and w not in _HOLD_CONTENT_STOPLIST
-                and (
-                    w in target_words
-                    or any(
-                        (w == tw or w.startswith(tw[:5]) or tw.startswith(w[:5]))
-                        for tw in target_words
-                        if len(tw) >= 5
-                    )
+    if n_rem > 1e-6 and j_lens_mod is not None and j_lens_mod.bundle_available():
+        ro_raw = j_lens_mod.decode_vector(
+            raw_vec, space="post_refiner", family=family, top_k=10
+        )
+        ro_rem = j_lens_mod.decode_vector(
+            removed.to(dtype=torch.float32), space="post_refiner", family=family, top_k=10
+        )
+        raw_words = {
+            w
+            for w in _extract_jl_words(ro_raw)
+            if len(w) >= 4 and w not in _HOLD_CONTENT_STOPLIST
+        }
+        import re as _re
+
+        b_words = {
+            w
+            for w in _re.findall(r"[a-z]{4,}", str(b_side or "").lower())
+            if w not in _HOLD_CONTENT_STOPLIST
+        }
+        rem_list = _extract_jl_words(ro_rem)
+        removed_top = rem_list[:6]
+        target_words = raw_words | b_words
+        overlap_words = sorted(
+            w
+            for w in set(rem_list)
+            if len(w) >= 4
+            and w not in _HOLD_CONTENT_STOPLIST
+            and (
+                w in target_words
+                or any(
+                    (w == tw or w.startswith(tw[:5]) or tw.startswith(w[:5]))
+                    for tw in target_words
+                    if len(tw) >= 5
                 )
             )
-        except Exception:
-            pass
+        )
 
     reasons: list[str] = []
     if loss_pct > float(norm_loss_warn_pct):
@@ -1736,15 +1760,29 @@ def _validate_vector_payload(
     if not has_known_vector:
         raise ValueError("control vector must contain at least one 'vector.*' tensor")
 
-    if "vector.post_refiner" in tensors and "holds.post_refiner" in tensors:
-        v64 = tensors["vector.post_refiner"].detach().to(dtype=torch.float64)
+    if "holds.post_refiner" in tensors:
         b64 = tensors["holds.post_refiner"].detach().to(dtype=torch.float64)
-        v_norm = float(torch.linalg.vector_norm(v64).item())
-        dots = b64 @ v64
-        if float(dots.abs().max().item()) > 1e-4 * max(1.0, v_norm):
-            raise ValueError(
-                "tensor 'vector.post_refiner' is not orthogonal to 'holds.post_refiner'"
-            )
+        if "vector.post_refiner" in tensors:
+            v64 = tensors["vector.post_refiner"].detach().to(dtype=torch.float64)
+            v_norm = float(torch.linalg.vector_norm(v64).item())
+            dots = b64 @ v64
+            if float(dots.abs().max().item()) > 1e-4 * max(1.0, v_norm):
+                raise ValueError(
+                    "tensor 'vector.post_refiner' is not orthogonal to 'holds.post_refiner'"
+                )
+        if "erasure.mu_d" in tensors:
+            mu64 = tensors["erasure.mu_d"].detach().to(dtype=torch.float64)
+            mu_norm = float(torch.linalg.vector_norm(mu64).item())
+            if float((b64 @ mu64).abs().max().item()) > 1e-4 * max(1.0, mu_norm):
+                raise ValueError(
+                    "tensor 'erasure.mu_d' is not orthogonal to 'holds.post_refiner'"
+                )
+        if "erasure.vr" in tensors:
+            vr64 = tensors["erasure.vr"].detach().to(dtype=torch.float64)
+            if float((b64 @ vr64.T).abs().max().item()) > 1e-4:
+                raise ValueError(
+                    "tensor 'erasure.vr' is not orthogonal to 'holds.post_refiner'"
+                )
 
 
 def default_vector_filename(

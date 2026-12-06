@@ -307,6 +307,8 @@ def spans(
     token_ids: Sequence[int] | torch.Tensor,
     tags: Sequence[int] | torch.Tensor,
     decode: Callable[[Sequence[int]], str],
+    *,
+    prefix_len: int = 0,
 ) -> dict[str, torch.BoolTensor]:
     """Partition `0 .. L-1` into six mutually exclusive boolean masks:
     `vision`, `label`, `timestamp`, `dialogue`, `speaker`, and `scene`."""
@@ -525,7 +527,13 @@ def spans(
                             sound_mask[k] = True
                         break
 
-        if not has_sections and prompt_start == 0 and L > 1 and bool(steerable_scene_mask[1:].any()):
+        if (
+            not has_sections
+            and prompt_start == 0
+            and int(prefix_len) == 0
+            and L > 1
+            and bool(steerable_scene_mask[1:].any())
+        ):
             # Exclude row 0 (the opening Qwen3-VL attention sink) from sectionless prose steering
             # and erasure prompt-mean centering (`h_bar`), matching structured prompts whose row 0
             # sits inside the skipped section header.
@@ -905,11 +913,10 @@ def span_masks_from_prompt(
     def decode_fn(ids: Sequence[int]) -> str:
         return hf_tok.decode(list(ids), skip_special_tokens=False)
 
-    prompt_spans = spans(prompt_ids, prompt_tags, decode_fn)
+    prefix_len = total_length - L_prompt
+    prompt_spans = spans(prompt_ids, prompt_tags, decode_fn, prefix_len=prefix_len)
     if L_prompt == total_length:
         return prompt_spans
-
-    prefix_len = total_length - L_prompt
     if tags is not None:
         tags_list = _flat_int_list(tags, "tags")
         if len(tags_list) != total_length:

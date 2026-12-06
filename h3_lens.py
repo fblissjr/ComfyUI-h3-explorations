@@ -335,6 +335,7 @@ def _attach_lens_span_masks(
     row_token_ids: Sequence[int],
     *,
     tail_text: str = "",
+    has_kept_row0: bool = False,
 ) -> list[Any]:
     """Attach exact row-aligned `h3_span_masks` + `_h3_token_ids` onto a lens conditioning."""
     if not isinstance(cond, list) or len(cond) != 1:
@@ -362,9 +363,48 @@ def _attach_lens_span_masks(
     def _decode(ids: Sequence[int]) -> str:
         return hf_tok.decode(list(ids), skip_special_tokens=False)
 
-    span_masks = h3_spans.spans(ids_list, tags_t.detach().to("cpu", dtype=torch.long).tolist(), _decode)
-    if tail_text and "scene" in span_masks:
-        setattr(span_masks["scene"], "_h3_tail_text", str(tail_text))
+    tags_list = tags_t.detach().to("cpu", dtype=torch.long).tolist()
+    if has_kept_row0 and len(ids_list) > 1:
+        # Row 0 is the preserved attention sink from `thought` and rows 1..L-1 are `tail`.
+        # Parse `tail` starting at offset 0 (prefix_len=1) so opening section headers like
+        # `integrated_multimodal_description:` match at offset 0 and row 0 stays non-steerable.
+        tail_sm = h3_spans.spans(ids_list[1:], tags_list[1:], _decode, prefix_len=1)
+        z1 = torch.zeros(1, dtype=torch.bool)
+        span_masks: dict[str, Any] = {}
+        for k, v in tail_sm.items():
+            if isinstance(v, torch.Tensor) and v.ndim == 1:
+                cat_v = torch.cat([z1, v], dim=0)
+                if k == "scene":
+                    for attr in (
+                        "_h3_look_mask",
+                        "_h3_description_mask",
+                        "_h3_soundscape_mask",
+                        "_h3_steerable_scene_mask",
+                    ):
+                        sub = getattr(v, attr, None)
+                        if isinstance(sub, torch.Tensor) and sub.ndim == 1:
+                            setattr(cat_v, attr, torch.cat([z1, sub], dim=0))
+                    sec_m = getattr(v, "_h3_section_masks", None)
+                    if isinstance(sec_m, dict):
+                        setattr(
+                            cat_v,
+                            "_h3_section_masks",
+                            {
+                                sn: torch.cat([z1, sv], dim=0)
+                                for sn, sv in sec_m.items()
+                                if isinstance(sv, torch.Tensor) and sv.ndim == 1
+                            },
+                        )
+                    setattr(cat_v, "_h3_has_sections", bool(getattr(v, "_h3_has_sections", False)))
+                    setattr(cat_v, "_h3_tail_text", str(tail_text or getattr(v, "_h3_tail_text", "")))
+                    setattr(cat_v, "_h3_token_ids", tuple(ids_list))
+                span_masks[k] = cat_v
+            else:
+                span_masks[k] = v
+    else:
+        span_masks = h3_spans.spans(ids_list, tags_list, _decode)
+        if tail_text and "scene" in span_masks:
+            setattr(span_masks["scene"], "_h3_tail_text", str(tail_text))
     meta["h3_span_masks"] = span_masks
     setattr(tags_t, "_h3_span_masks", span_masks)
     mc = dict(meta.get("model_conds") or {})
@@ -478,21 +518,29 @@ def edit_rows(own: list[Any], edit: str, floor: list[Any] | None = None) -> list
         sm = meta.get("h3_span_masks")
         if sm is None and isinstance(meta.get(TOKEN_TAGS_KEY), torch.Tensor):
             sm = getattr(meta[TOKEN_TAGS_KEY], "_h3_span_masks", None)
+        mc = dict(meta.get("model_conds") or {})
         if isinstance(sm, dict):
             sliced_sm = _slice_span_masks_drop_row0(sm)
             meta["h3_span_masks"] = sliced_sm
             setattr(tags_new, "_h3_span_masks", sliced_sm)
-            mc = dict(meta.get("model_conds") or {})
             try:
                 import comfy.conds
 
                 mc["h3_span_masks"] = comfy.conds.CONDConstant(sliced_sm)
-                if out.ndim == 3 and int(out.shape[-1]) == 5120:
-                    pre_ctx = out.detach().to(device="cpu").clone()
-                    mc["h3_pre_refiner_ctx"] = comfy.conds.CONDConstant({"ctx": pre_ctx})
-                    setattr(tags_new, "_h3_pre_refiner_ctx", pre_ctx)
             except Exception:
                 pass
+        if out.ndim == 3 and int(out.shape[-1]) == 5120 and (
+            "h3_pre_refiner_ctx" in mc or isinstance(sm, dict)
+        ):
+            try:
+                import comfy.conds
+
+                pre_ctx = out.detach().to(device="cpu").clone()
+                mc["h3_pre_refiner_ctx"] = comfy.conds.CONDConstant({"ctx": pre_ctx})
+                setattr(tags_new, "_h3_pre_refiner_ctx", pre_ctx)
+            except Exception:
+                pass
+        if mc:
             meta["model_conds"] = mc
         meta[TOKEN_TAGS_KEY] = tags_new
         return [[out, meta]]
@@ -507,7 +555,7 @@ def edit_rows(own: list[Any], edit: str, floor: list[Any] | None = None) -> list
     base, other = (f, t) if kind == EDIT_GIVE else (t, f)
     out = base.clone()
     out[:, row] = other[:, row].to(device=base.device, dtype=base.dtype)
-    return [[out, meta]]
+    return [[out, _clone_meta_preserving_spans(meta, out)]]
 
 
 # ------------------------------------------------------------------ capture
@@ -622,7 +670,9 @@ def read(clip: Any, thought: str, tail: str, layer: int, mode: str) -> tuple[lis
         )
     conditioning = lens_conditioning(trained, got[layer], span, mode)
     kept_ids = [full_ids[i] for i in kept_rows(span)]
-    conditioning = _attach_lens_span_masks(conditioning, clip, kept_ids, tail_text=tail)
+    conditioning = _attach_lens_span_masks(
+        conditioning, clip, kept_ids, tail_text=tail, has_kept_row0=True
+    )
     return conditioning, {"prompt": prompt, "tail_span": span, "layer": layer, "depth": depth}
 
 

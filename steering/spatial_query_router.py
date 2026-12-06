@@ -1354,6 +1354,20 @@ def attach_spatial_query_router(
                 "(e.g. MiniMaxH3QueryRouter or hook-mode MiniMaxH3Steer); separate their start/end_percent windows "
                 "or use MiniMaxH3SpatialQueryRouter's audio_zone input."
             )
+        if isinstance(transformer_options, dict):
+            if transformer_options.get("_h3_clause_volume_cfg") is not None:
+                raise ValueError(
+                    "MiniMaxH3SpatialQueryRouter cannot share the same sampler step with MiniMaxH3ClauseVolume."
+                )
+            if transformer_options.get("_h3_artic_router_active"):
+                raise ValueError(
+                    "MiniMaxH3SpatialQueryRouter cannot share the same sampler step with MiniMaxH3ArticulationRouter."
+                )
+            if transformer_options.get("_h3_audio_ref_router_rt") is not None:
+                raise ValueError(
+                    "MiniMaxH3SpatialQueryRouter cannot share the same sampler step with MiniMaxH3AudioRefRouter; "
+                    "separate their start/end_percent windows."
+                )
         with _steer_hooks.pause_malloc_graph_ctx(), torch.no_grad():
             cache_key = (id(raw_b), str(context.device), str(context.dtype))
             ctx_b = ref_cache.get(cache_key)

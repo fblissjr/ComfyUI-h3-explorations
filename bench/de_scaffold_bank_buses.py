@@ -55,11 +55,13 @@ def de_scaffold_dir(
             if "erasure.vr" not in tensors or "erasure.diag" not in tensors:
                 continue
             bus = str((meta.get("routing") or {}).get("bus", "look")).strip().lower()
+            hb = tensors.get("holds.post_refiner")
             res = sext.descaffold_bus_erasure(
                 tensors["erasure.vr"],
                 tensors["erasure.diag"],
                 bus=bus,
                 look_basis=basis,
+                hold_basis=hb,
                 target_buses=target_buses,
             )
             if res is None:
@@ -67,6 +69,11 @@ def de_scaffold_dir(
             vr0 = tensors["erasure.vr"]
             dg0 = tensors["erasure.diag"]
             vr1, dg1, ov0, ov1 = res
+            hold_err0 = (
+                float((hb.double() @ vr0.double().T).abs().max().item())
+                if (hb is not None and hb.numel() > 0)
+                else 0.0
+            )
             gram_err = float((vr1.double() @ vr1.double().T - torch.eye(vr1.shape[0], dtype=torch.float64)).abs().max().item())
             row = {
                 "file": f.name,
@@ -80,9 +87,10 @@ def de_scaffold_dir(
                 "trace_before": round(float(dg0.sum().item()), 3),
                 "trace_after": round(float(dg1.sum().item()), 3),
                 "gram_err": round(gram_err, 9),
+                "hold_err_before": round(hold_err0, 6),
                 "applied": False,
             }
-            if apply and ov0 > 1e-4:
+            if apply and (ov0 > 1e-4 or hold_err0 > 1e-4):
                 tensors["erasure.vr"] = vr1
                 tensors["erasure.diag"] = dg1
                 qrep = meta.setdefault("quality_report", {})

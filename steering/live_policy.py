@@ -1665,6 +1665,7 @@ class _Step0HarvestState:
         self.audio_t = 0
         self.maps_thw: list[torch.Tensor] = []
         self.contrast_diff_maps: list[torch.Tensor] = []
+        self._probed_blocks: set[int] = set()
 
     def register_layout(self, layout: Any) -> None:
         segs = layout.segments
@@ -1688,6 +1689,8 @@ class _Step0HarvestState:
     def probe_block(self, block_index: int, q_p: torch.Tensor, k_p: torch.Tensor, scale: float | None) -> None:
         if self.mask_source == "audio_transients":
             return
+        if int(block_index) in self._probed_blocks:
+            return
         want_s1 = block_index in self.harvest_blocks
         c_heads = (
             self.contrast_heads_by_block.get(block_index)
@@ -1701,6 +1704,7 @@ class _Step0HarvestState:
             return
         if self.latent_t * self.patch_h * self.patch_w != (vb - va):
             return
+        self._probed_blocks.add(int(block_index))
         head_dim = int(q_p.shape[-1])
         scale_eff = float(scale) if scale is not None else (1.0 / math.sqrt(float(max(1, head_dim))))
 
@@ -2374,10 +2378,23 @@ def attach_self_mask_router(
 
         can_route_phase2 = (raw_b is not None) and (edit_pass not in ("original", "edited"))
 
-        if can_route_phase2 and isinstance(transformer_options, dict) and transformer_options.get("_h3_steer_runtime") is not None:
-            raise ValueError(
-                "MiniMaxH3SelfMaskRouter cannot share the same sampler step with an active 1x H3SteerRuntime"
-            )
+        if can_route_phase2 and isinstance(transformer_options, dict):
+            if transformer_options.get("_h3_steer_runtime") is not None:
+                raise ValueError(
+                    "MiniMaxH3SelfMaskRouter cannot share the same sampler step with an active 1x H3SteerRuntime"
+                )
+            if transformer_options.get("_h3_clause_volume_cfg") is not None:
+                raise ValueError(
+                    "MiniMaxH3SelfMaskRouter (Phase-2 SpatialQR) cannot share the same sampler step with MiniMaxH3ClauseVolume"
+                )
+            if transformer_options.get("_h3_artic_router_active"):
+                raise ValueError(
+                    "MiniMaxH3SelfMaskRouter (Phase-2 SpatialQR) cannot share the same sampler step with MiniMaxH3ArticulationRouter"
+                )
+            if transformer_options.get("_h3_audio_ref_router_rt") is not None:
+                raise ValueError(
+                    "MiniMaxH3SelfMaskRouter (Phase-2 SpatialQR) cannot share the same sampler step with MiniMaxH3AudioRefRouter"
+                )
 
         # Phase 1 (Step 0, or before a mask has been harvested): unmutated pass harvesting B35 + B40
         # (or capturing PackedLayout dims for post-CFG `audio_transients` burst synthesis).

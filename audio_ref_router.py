@@ -376,6 +376,7 @@ class H3AudioRefRouterRuntime:
         self._pending_au_spans: tuple[tuple[int, int], ...] = ()
         self._pending_heads: int = 0
         self._pending_head_dim: int = 0
+        self._handled_block: int | None = None
         self.stats: dict[str, int] = {
             "blocks_routed": 0,
             "blocks_early": 0,
@@ -388,6 +389,63 @@ class H3AudioRefRouterRuntime:
         if is_early:
             return self.melody_gain_early, self.timbre_gain_early, True
         return self.melody_gain_late, self.timbre_gain_late, False
+
+    def build_q_aud_bias(
+        self,
+        seq_len: int,
+        options: Any,
+        *,
+        device: torch.device,
+        dtype: torch.dtype,
+        txt_delta: int = 0,
+        tx_b: int = 0,
+    ) -> torch.Tensor | None:
+        """Build `[1, 1, 1, seq_len]` additive `Q_aud` logit bias for `H3SteerRuntime` composition."""
+        if not self.active or not isinstance(options, dict):
+            return None
+        base_seq_len = int(seq_len) - int(txt_delta)
+        blk = _h3layout.block_index(options, base_seq_len)
+        if blk is None:
+            return None
+        segs = _h3layout.segments(options, base_seq_len)
+        if not segs:
+            return None
+        mel_gain, tim_gain, _is_early = self.gains_for_block(blk)
+        if abs(mel_gain - 1.0) <= _GAIN_IDENTITY_EPS and abs(tim_gain - 1.0) <= _GAIN_IDENTITY_EPS:
+            return None
+        ref_aud_spans = [(a, b) for a, b, kind in segs if kind == "ref_audio" and b > a]
+        if self.melody_source == "cond_audio":
+            mel_spans = tuple((a, b) for a, b, kind in segs if kind == "cond_audio" and b > a)
+            tim_spans = (ref_aud_spans[0],) if len(ref_aud_spans) >= 1 else ()
+        elif self.melody_source == "ref_audio_1":
+            if self.melody_dropped:
+                mel_spans = ()
+                tim_spans = (ref_aud_spans[0],) if len(ref_aud_spans) >= 1 else ()
+            else:
+                mel_spans = (ref_aud_spans[0],) if len(ref_aud_spans) >= 2 else ()
+                tim_spans = (ref_aud_spans[1],) if len(ref_aud_spans) >= 2 else ()
+        else:
+            mel_spans = (
+                ()
+                if self.melody_dropped
+                else ((ref_aud_spans[1],) if len(ref_aud_spans) >= 2 else ())
+            )
+            tim_spans = (ref_aud_spans[0],) if len(ref_aud_spans) >= 1 else ()
+
+        def _shift(spans: Sequence[tuple[int, int]]) -> tuple[tuple[int, int], ...]:
+            if txt_delta == 0:
+                return tuple(spans)
+            return tuple((a + txt_delta if a >= tx_b else a, b + txt_delta if b >= tx_b else b) for a, b in spans)
+
+        return _build_q_aud_bias(
+            int(seq_len),
+            _shift(mel_spans),
+            mel_gain,
+            _shift(tim_spans),
+            tim_gain,
+            device=device,
+            dtype=dtype,
+        )
 
     def compute_pre_attention(
         self,
@@ -416,6 +474,10 @@ class H3AudioRefRouterRuntime:
         blk = _h3layout.block_index(options, seq_len)
         if blk is None:
             return False
+        if self._handled_block is not None:
+            if int(self._handled_block) == int(blk):
+                return False
+            self._handled_block = None
         segs = _h3layout.segments(options, seq_len)
         if not segs:
             return False
@@ -480,13 +542,27 @@ class H3AudioRefRouterRuntime:
             heads = int(q.shape[1])
             head_dim = int(q.shape[3])
 
-        aud_out = F.scaled_dot_product_attention(
+        tx_seg = next(((a, b) for a, b, kind in segs if kind == "text" and b > a), None)
+        cv_aud = (
+            _steer_hooks._resolve_clause_volume_for_audio(
+                options,
+                tx_seg=tx_seg,
+                au_spans=q_au_spans,
+                raw_au_spans=q_au_spans,
+                txt_delta=0,
+                k_len=seq_len,
+                device=k_bh.device,
+                dtype=k_bh.dtype,
+            )
+            if tx_seg is not None
+            else None
+        )
+        aud_out = _steer_hooks._run_aud_side_sdpa(
             q_aud,
             k_bh,
             v_bh,
-            attn_mask=bias,
-            dropout_p=0.0,
-            is_causal=False,
+            aud_bias=bias,
+            clause_audio=cv_aud,
         )
         self._pending_aud_bhnd = aud_out
         self._pending_au_spans = q_au_spans
@@ -603,12 +679,18 @@ def make_audio_ref_router_override(previous: Any = None):
             del q_p, k_p, v_p
             return _pass_through(q, k, v)
 
+        ran_steer = False
         ran_pre = False
         try:
             with _steer_hooks.pause_malloc_graph_ctx(), torch.no_grad():
+                ran_steer = _steer_hooks.h3_steer_attn_seam_pre(q_p, k_p, v_p, options, seq_axis=2)
                 ran_pre = rt.compute_pre_attention(q_p, k_p, v_p, options, seq_axis=2)
             del q_p, k_p, v_p
             out_main = _pass_through(q, k, v)
+            if ran_steer:
+                _steer_hooks.h3_steer_attn_seam_post(
+                    out_main, options, nhd=False, skip_output_reshape=bool(skip_output_reshape)
+                )
             if ran_pre:
                 with _steer_hooks.pause_malloc_graph_ctx(), torch.no_grad():
                     rt.splice_post_attention(
@@ -824,6 +906,11 @@ def _make_audio_ref_router_wrapper(
         )
         if not route_active:
             return executor(x, timestep, context, call_to, **call_kwargs)
+        if call_to.get("_h3_spatial_qr_rt") is not None:
+            raise ValueError(
+                "MiniMaxH3AudioRefRouter cannot share the same sampler step with MiniMaxH3SpatialQueryRouter; "
+                "separate their start/end_percent windows."
+            )
 
         rt = H3AudioRefRouterRuntime(
             melody_source=melody_source,
@@ -861,6 +948,7 @@ def _make_audio_ref_router_wrapper(
             return out
         finally:
             rt.active = False
+            rt._handled_block = None
             rt.reset_pending()
             call_to.pop("_h3_audio_ref_router_rt", None)
 

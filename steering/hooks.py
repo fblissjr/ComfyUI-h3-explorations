@@ -624,6 +624,17 @@ def _resolve_clause_volume_for_audio(
     return abs_clause, log_m_q
 
 
+def _merge_aud_biases(
+    b1: torch.Tensor | None,
+    b2: torch.Tensor | None,
+) -> torch.Tensor | None:
+    if b1 is None:
+        return b2
+    if b2 is None:
+        return b1
+    return (b1.to(dtype=torch.float32) + b2.to(dtype=torch.float32)).to(dtype=b1.dtype)
+
+
 def _run_aud_side_sdpa(
     q_aud: torch.Tensor,
     k_src: torch.Tensor,
@@ -1213,13 +1224,46 @@ class H3SteerRuntime:
                 else torch.cat([q_bh[:, :, a:b, :].to(dtype=k_dtype) for a, b in spans], dim=2)
             )
 
+        arr_rt = options.get("_h3_audio_ref_router_rt") if isinstance(options, dict) else None
+        if arr_rt is not None and not getattr(arr_rt, "active", False):
+            arr_rt = None
+
+        def _arr_bias(k_len_cur: int, txt_delta_cur: int) -> torch.Tensor | None:
+            if arr_rt is None or not hasattr(arr_rt, "build_q_aud_bias"):
+                return None
+            return arr_rt.build_q_aud_bias(
+                k_len_cur,
+                options,
+                device=k_bh.device,
+                dtype=k_dtype,
+                txt_delta=txt_delta_cur,
+                tx_b=tx_b,
+            )
+
         # Isolate non-target audio rows (`au_comp_spans`) from target `K_aud` while K_txt_main & V[ref_*] are intact.
         if (in_aud or in_aud_unswapped) and au_comp_spans and total_aud_comp > 0:
-            comp_bias = _build_aud_attn_bias(
-                k_len_main, (), au_spans, 0, tx_b, 1.0, k_bh.device, k_dtype
+            comp_bias = _merge_aud_biases(
+                _build_aud_attn_bias(
+                    k_len_main, (), au_spans, 0, tx_b, 1.0, k_bh.device, k_dtype
+                ),
+                _arr_bias(k_len_main, 0),
             )
-            attn_comp = F.scaled_dot_product_attention(
-                _extract_q_spans(au_comp_spans), k_bh, v_bh, attn_mask=comp_bias, dropout_p=0.0, is_causal=False
+            cv_comp = _resolve_clause_volume_for_audio(
+                options,
+                tx_seg=(tx_a, tx_b),
+                au_spans=au_comp_spans,
+                raw_au_spans=raw_au_spans,
+                txt_delta=0,
+                k_len=k_len_main,
+                device=k_bh.device,
+                dtype=k_dtype,
+            )
+            attn_comp = _run_aud_side_sdpa(
+                _extract_q_spans(au_comp_spans),
+                k_bh,
+                v_bh,
+                aud_bias=comp_bias,
+                clause_audio=cv_comp,
             )
             comp_buf = bufs.ensure_aud_comp_out(total_aud_comp, heads, head_dim, k_bh.device, attn_comp.dtype)
             comp_buf.copy_(attn_comp)
@@ -1233,17 +1277,20 @@ class H3SteerRuntime:
             q_aud_u = _extract_q_spans(au_spans)
             gain_u = 1.0 if self.aud_split_blocks else self.aud_to_vid_gain
             open_u = keep_heads_b if (gain_u < 1.0 - 1e-6) else None
-            aud_bias_u = _build_aud_attn_bias(
-                k_len_main,
-                vid_spans,
-                au_comp_spans,
-                0,
-                tx_b,
-                gain_u,
-                k_bh.device,
-                k_dtype,
-                heads=heads,
-                open_heads=open_u,
+            aud_bias_u = _merge_aud_biases(
+                _build_aud_attn_bias(
+                    k_len_main,
+                    vid_spans,
+                    au_comp_spans,
+                    0,
+                    tx_b,
+                    gain_u,
+                    k_bh.device,
+                    k_dtype,
+                    heads=heads,
+                    open_heads=open_u,
+                ),
+                _arr_bias(k_len_main, 0),
             )
             if open_u and aud_bias_u is not None and int(aud_bias_u.shape[1]) == heads:
                 used_keep_heads = True
@@ -1292,17 +1339,20 @@ class H3SteerRuntime:
             take_aud_b = in_aud and self.aud_uses_shadow_b
             txt_delta_b = l_txt_b - l_txt
             aud_bias_b = (
-                _build_aud_attn_bias(
-                    k_len_main + txt_delta_b,
-                    vid_spans,
-                    au_comp_spans,
-                    txt_delta_b,
-                    tx_b,
-                    self.aud_to_vid_gain,
-                    k_bh.device,
-                    k_dtype,
-                    heads=heads,
-                    open_heads=keep_heads_b,
+                _merge_aud_biases(
+                    _build_aud_attn_bias(
+                        k_len_main + txt_delta_b,
+                        vid_spans,
+                        au_comp_spans,
+                        txt_delta_b,
+                        tx_b,
+                        self.aud_to_vid_gain,
+                        k_bh.device,
+                        k_dtype,
+                        heads=heads,
+                        open_heads=keep_heads_b,
+                    ),
+                    _arr_bias(k_len_main + txt_delta_b, txt_delta_b),
                 )
                 if take_aud_b
                 else None
@@ -1414,17 +1464,20 @@ class H3SteerRuntime:
             aud_gain_a = self.aud_to_vid_gain if in_aud else 1.0
             txt_delta_a = l_txt_a - l_txt
             aud_bias_a = (
-                _build_aud_attn_bias(
-                    k_len_main + txt_delta_a,
-                    vid_spans,
-                    au_comp_spans,
-                    txt_delta_a,
-                    tx_b,
-                    aud_gain_a,
-                    k_bh.device,
-                    k_dtype,
-                    heads=heads,
-                    open_heads=keep_heads_b if in_aud else None,
+                _merge_aud_biases(
+                    _build_aud_attn_bias(
+                        k_len_main + txt_delta_a,
+                        vid_spans,
+                        au_comp_spans,
+                        txt_delta_a,
+                        tx_b,
+                        aud_gain_a,
+                        k_bh.device,
+                        k_dtype,
+                        heads=heads,
+                        open_heads=keep_heads_b if in_aud else None,
+                    ),
+                    _arr_bias(k_len_main + txt_delta_a, txt_delta_a),
                 )
                 if take_aud_a
                 else None
@@ -1537,6 +1590,10 @@ class H3SteerRuntime:
         elif in_swap and cur["need_a_kv"]:
             k_slice.copy_(bufs.k_a.to(dtype=k_dtype))
             v_slice.copy_(bufs.v_a.to(dtype=v_dtype))
+
+        if (cur["has_aud_splice"] or cur["has_aud_comp_splice"]) and arr_rt is not None:
+            arr_rt._handled_block = block_index
+            arr_rt.reset_pending()
 
         # Multimodal ref_img / ref_audio in-place V mutations disarmed (safe no-op).
 

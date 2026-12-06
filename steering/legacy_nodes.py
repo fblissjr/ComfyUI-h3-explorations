@@ -193,6 +193,7 @@ def make_control_vector_from_pairs(
                 tensors_to_save["erasure.diag"],
                 bus=routing_bus,
                 look_basis=look_basis,
+                hold_basis=tensors_to_save.get("holds.post_refiner"),
             )
             if ds_res is not None:
                 vr_ds, dg_ds, ov0, ov1 = ds_res

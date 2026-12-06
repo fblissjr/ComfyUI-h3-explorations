@@ -456,7 +456,11 @@ def cmd_make(args: argparse.Namespace) -> int:
         basis_dirs_mk = [d for d in (extra_hold_dir, bank_dir_make) if d is not None and d.is_dir()]
         lb_mk = cv.load_look_bus_erasure_basis(basis_dirs_mk, family=family)
         ds_mk = cv.descaffold_bus_erasure(
-            tensors_to_save["erasure.vr"], tensors_to_save["erasure.diag"], bus=routing_bus_make, look_basis=lb_mk
+            tensors_to_save["erasure.vr"],
+            tensors_to_save["erasure.diag"],
+            bus=routing_bus_make,
+            look_basis=lb_mk,
+            hold_basis=tensors_to_save.get("holds.post_refiner"),
         )
         if ds_mk is not None:
             tensors_to_save["erasure.vr"], tensors_to_save["erasure.diag"], ov0_mk, ov1_mk = ds_mk
@@ -793,7 +797,11 @@ def cmd_make(args: argparse.Namespace) -> int:
                     family=sib_fam,
                 )
                 ds_sib = cv.descaffold_bus_erasure(
-                    sib_tensors["erasure.vr"], sib_tensors["erasure.diag"], bus=routing_bus_make, look_basis=lb_sib
+                    sib_tensors["erasure.vr"],
+                    sib_tensors["erasure.diag"],
+                    bus=routing_bus_make,
+                    look_basis=lb_sib,
+                    hold_basis=sib_tensors.get("holds.post_refiner"),
                 )
                 if ds_sib is not None:
                     sib_tensors["erasure.vr"], sib_tensors["erasure.diag"], ov0_s, ov1_s = ds_sib

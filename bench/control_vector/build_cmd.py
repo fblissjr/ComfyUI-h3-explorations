@@ -224,6 +224,13 @@ def cmd_build(args: argparse.Namespace) -> int:
             sub_args._bank_vecs_cache = bank_vecs_cache
             sub_args._summary_rows_out = all_rows
             cmd_build(sub_args)
+        out_dir_batch = (
+            Path(args.out_dir)
+            if getattr(args, "out_dir", None)
+            else Path(_h.folder_paths.get_folder_paths(cv_nodes.CONTROL_VECTORS_FOLDER)[0])
+        )
+        if out_dir_batch.is_dir():
+            _refresh_dir_bank_orthogonality(out_dir_batch)
         if getattr(args, "_summary_rows_out", None) is not None:
             args._summary_rows_out.extend(all_rows)
         t_batch_elapsed = time.perf_counter() - t_batch_0
@@ -710,6 +717,7 @@ def cmd_build(args: argparse.Namespace) -> int:
                     tensors_to_save["erasure.diag"],
                     bus=routing_bus,
                     look_basis=look_basis,
+                    hold_basis=tensors_to_save.get("holds.post_refiner"),
                 )
                 if ds_res is not None:
                     vr_ds, dg_ds, ov0, ov1 = ds_res
@@ -937,6 +945,8 @@ def cmd_build(args: argparse.Namespace) -> int:
 
     if getattr(args, "_summary_rows_out", None) is not None:
         args._summary_rows_out.extend(summary_rows)
+    elif getattr(args, "_bank_vecs_cache", None) is None and out_dir.is_dir():
+        _refresh_dir_bank_orthogonality(out_dir)
     elapsed = time.perf_counter() - t0
     print(f"\n=== Ready to Render in ComfyUI ({len(summary_rows)} vector file(s) built in {elapsed:.2f}s) ===")
     for row in summary_rows:
@@ -1356,6 +1366,8 @@ def cmd_rebuild(args: argparse.Namespace) -> int:
                 print(f"=== Refreshing Control Vector Sidecar & J-Lens Readout for `{stem}` ===")
                 _refresh_sidecar_and_jlens(loaded_items, all_rows)
 
+        if single_vec_dir.is_dir():
+            _refresh_dir_bank_orthogonality(single_vec_dir)
         if getattr(args, "_summary_rows_out", None) is not None:
             args._summary_rows_out.extend(all_rows)
         elapsed = time.perf_counter() - t_start
@@ -1494,6 +1506,8 @@ def cmd_rebuild(args: argparse.Namespace) -> int:
             print(f"\n[{idx}/{len(all_stems)}] Refreshing sidecar & J-Lens readout for `{stem}` ({len(items)} file(s)) ...")
             _refresh_sidecar_and_jlens(items, all_rows)
 
+    if vec_dir.is_dir():
+        _refresh_dir_bank_orthogonality(vec_dir)
     if getattr(args, "_summary_rows_out", None) is not None:
         args._summary_rows_out.extend(all_rows)
     elapsed = time.perf_counter() - t_start
@@ -1501,6 +1515,31 @@ def cmd_rebuild(args: argparse.Namespace) -> int:
         f"\n=== Folder Rebuild Complete: {len(all_rows)} vector file(s) across {len(all_stems)} stem(s) updated in {elapsed:.2f}s ==="
     )
     return 0
+
+
+def _refresh_dir_bank_orthogonality(vec_dir: Path) -> int:
+    """Recompute `quality_report.bank_orthogonality` against final settled vectors in `vec_dir`."""
+    updated = 0
+    for fam in ("fl2va", "ref2va", "h3_image"):
+        bank_vecs = cv.load_family_bank_vectors(vec_dir, family=fam)
+        if len(bank_vecs) < 2:
+            continue
+        for f in sorted(vec_dir.glob(f"*__{fam}__*.safetensors")):
+            try:
+                tensors, meta = cv.load_vector(f)
+            except Exception:
+                continue
+            v_pr = tensors.get("vector.post_refiner")
+            if v_pr is None:
+                continue
+            stem = str(meta.get("name", f.stem.split("__")[0])).strip()
+            fresh = cv.check_bank_orthogonality(v_pr, stem=stem, bank_vectors=bank_vecs)
+            qrep = meta.setdefault("quality_report", {})
+            if qrep.get("bank_orthogonality") != fresh:
+                qrep["bank_orthogonality"] = fresh
+                cv.save_vector(f, tensors, meta)
+                updated += 1
+    return updated
 
 
 def _is_group_readable(path: Path) -> bool:

@@ -2215,6 +2215,41 @@ def check_vector_io_family_and_compatibility() -> list[str]:
             "not orthogonal to 'holds.post_refiner'",
             "save_vector refusal: vector.post_refiner not orthogonal to holds.post_refiner",
         )
+        vr_orth = torch.zeros((1, cv.POST_REFINER_DIM), dtype=torch.float32)
+        vr_orth[0, 1] = 1.0
+        vr_leak = torch.zeros((1, cv.POST_REFINER_DIM), dtype=torch.float32)
+        vr_leak[0, 0] = 1.0  # aligned with h_post[0, 0] == 1.0
+        diag_1 = torch.tensor([0.8], dtype=torch.float32)
+        errs += _expect_refusal(
+            lambda: cv.save_vector(
+                tmp_dir / "bad_erasure_vr_hold.safetensors",
+                {
+                    "vector.post_refiner": v_post,
+                    "holds.post_refiner": h_post,
+                    "erasure.mu_d": v_post,
+                    "erasure.vr": vr_leak,
+                    "erasure.diag": diag_1,
+                },
+                meta_in,
+            ),
+            "tensor 'erasure.vr' is not orthogonal to 'holds.post_refiner'",
+            "save_vector refusal: erasure.vr not orthogonal to holds.post_refiner",
+        )
+        errs += _expect_refusal(
+            lambda: cv.save_vector(
+                tmp_dir / "bad_erasure_mud_hold.safetensors",
+                {
+                    "vector.post_refiner": v_post,
+                    "holds.post_refiner": h_post,
+                    "erasure.mu_d": v_not_proj,
+                    "erasure.vr": vr_orth,
+                    "erasure.diag": diag_1,
+                },
+                meta_in,
+            ),
+            "tensor 'erasure.mu_d' is not orthogonal to 'holds.post_refiner'",
+            "save_vector refusal: erasure.mu_d not orthogonal to holds.post_refiner",
+        )
         errs += _expect_refusal(
             lambda: cv.save_vector(
                 tmp_dir / "bad_holds_enc.safetensors",
@@ -7753,8 +7788,9 @@ def _check_nov15_steer_prose_and_ph3_family() -> list[str]:
                 if hw_leak > 1e-3:
                     errs.append(f"attach_control_vector add_norm_matched_erasure + hold_words leaked {hw_leak:.6f}")
 
-                # Stacked Node 1 (erasure + hold_words) + Node 2 (1D along hold_dir, no holds):
-                # Node 1's hold_words MUST NOT scrub Node 2's additive shift.
+                # Stacked Node 1 (erasure + hold_words, s=1.5 -> 101.25 RMS) + Node 2 (1D along hold_dir, s=1.0 -> 67.5 RMS):
+                # Node 1's hold_words MUST NOT scrub Node 2's additive shift, while the Stage-1 smooth knee
+                # scales the orthogonal 121.69 RMS combined shift uniformly to soft_cap_stacked_rms(121.69) (~98.5).
                 node2_path = st_tmp / "vec" / "er_node2__fl2va__diff_span.safetensors"
                 cv.save_vector(
                     node2_path,
@@ -7778,12 +7814,53 @@ def _check_nov15_steer_prose_and_ph3_family() -> list[str]:
                     {"sample_sigmas": torch.tensor([1.0, 0.0]), "sigmas": torch.tensor([1.0])},
                     minimax_payload={"text_token_tags": tags_er},
                 )
+                raw_n1_rms = float(
+                    torch.linalg.vector_norm((ctx_hw_out[0] - ctx_er[0]).to(torch.float64), dim=-1)
+                    .pow(2)
+                    .mean()
+                    .sqrt()
+                    .item()
+                )
+                raw_comb_rms = math.hypot(raw_n1_rms, cv.NORM_MATCHED_TARGET)
+                expected_n2_proj = cv.NORM_MATCHED_TARGET * (
+                    cv.soft_cap_stacked_rms(raw_comb_rms) / raw_comb_rms
+                )
                 node2_proj = ((ctx_st_out[0] - ctx_er[0]).to(torch.float64) @ hold_u)
-                max_node2_err = float((node2_proj - cv.NORM_MATCHED_TARGET).abs().max().item())
+                max_node2_err = float((node2_proj - expected_n2_proj).abs().max().item())
                 if max_node2_err > 5e-2:
                     errs.append(
-                        f"Node 1 erasure hold_words contaminated stacked Node 2 shift: max_err={max_node2_err:.4f}"
+                        f"Node 1 erasure hold_words contaminated stacked Node 2 shift: max_err={max_node2_err:.4f} (expected {expected_n2_proj:.4f})"
                     )
+                # Below-knee stack (s=0.8 + s=1.0 -> ~86.4 RMS < 95.5) keeps Node 2 at exact NORM_MATCHED_TARGET (67.5)
+                hw_attached_low = cv_nodes.attach_control_vector(
+                    _MiniPatcher(),
+                    er_path,
+                    strength=0.8,
+                    mode="add_norm_matched_erasure",
+                    mask="non_vision",
+                    hold_words="nuisance",
+                    hold_alpha=1.0,
+                )
+                stacked_low = cv_nodes.attach_control_vector(
+                    hw_attached_low,
+                    node2_path,
+                    strength=1.0,
+                    mode="add_norm_matched",
+                    mask="non_vision",
+                )
+                ctx_st_low = cv_nodes._make_control_vector_wrapper(
+                    stacked_low.model_options["transformer_options"][cv_nodes.WRAPPER_KEY]
+                )(
+                    lambda x, ts, ctx, topts, **kw: ctx,
+                    None,
+                    torch.tensor([1000.0]),
+                    ctx_er,
+                    {"sample_sigmas": torch.tensor([1.0, 0.0]), "sigmas": torch.tensor([1.0])},
+                    minimax_payload={"text_token_tags": tags_er},
+                )
+                low_err = float((((ctx_st_low[0] - ctx_er[0]).to(torch.float64) @ hold_u) - cv.NORM_MATCHED_TARGET).abs().max().item())
+                if low_err > 5e-2:
+                    errs.append(f"Below-knee stacked Node 1 hold_words contaminated Node 2 shift: max_err={low_err:.4f}")
 
                 # Zero-cancellation guard must still fire on MiniMaxH3Steer(mode='add_norm_matched_erasure', hold_words=...)
                 cv_nodes._j_lens.synthesize_from_words = (  # type: ignore[assignment]

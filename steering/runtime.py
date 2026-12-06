@@ -66,6 +66,10 @@ def _resolve_stacked_target_rms(
 ) -> float:
     if max_stacked_rms is None:
         return float(raw_rms)
+    if isinstance(max_stacked_rms, bool):
+        raise ValueError(
+            f"max_stacked_rms must be finite, 'smooth', or None, got {max_stacked_rms!r}"
+        )
     if isinstance(max_stacked_rms, str):
         mode_s = max_stacked_rms.strip().lower()
         if mode_s in ("", "none", "off", "uncapped"):
@@ -571,9 +575,9 @@ def apply_post_refiner(
                 active.append((vec, float(strength), "add_norm_matched_erasure", e_spec))
             elif use_norm_match:
                 eff_strength = float(strength) * (NORM_MATCHED_TARGET / math.sqrt(v_norm_sq))
-                active.append((vec, eff_strength, "add", None))
+                active.append((vec, eff_strength, "add", e_spec if has_per_spec_holds else None))
             else:
-                active.append((vec, float(strength), entry_mode, None))
+                active.append((vec, float(strength), entry_mode, e_spec if has_per_spec_holds else None))
 
     if not active or not bool(row_mask.any()):
         return context
@@ -585,18 +589,34 @@ def apply_post_refiner(
     if all(em in ("add", "hold") for _, _, em, _ in active):
         total_shift64 = torch.zeros(D, dtype=torch.float64, device=context.device)
         hold_entries: list[tuple[torch.Tensor, float]] = []
+        unit_vecs_add: list[torch.Tensor] = []
         n_add = 0
-        for vec, strength, em, _ in active:
+        for vec, strength, em, e_spec in active:
             if em == "add":
                 n_add += 1
-                total_shift64 = total_shift64 + strength * vec.detach().to(
+                term64 = strength * vec.detach().to(
                     device=context.device, dtype=torch.float64
                 )
+                if e_spec is not None and len(e_spec) >= 4 and e_spec[3]:
+                    term64 = _apply_holds_to_shift64(term64, e_spec[3], context.device)
+                t_nrm = float(torch.linalg.vector_norm(term64).item())
+                if t_nrm > 1e-12:
+                    unit_vecs_add.append(term64.detach().cpu() / t_nrm)
+                total_shift64 = total_shift64 + term64
             else:
                 hold_entries.append((vec, strength))
         if hold_entries:
             total_shift64 = _apply_holds_to_shift64(total_shift64, hold_entries, context.device)
         shift_norm = float(torch.linalg.vector_norm(total_shift64).item())
+        if n_add >= 2 and shift_norm > 1e-12:
+            eff_norm = _resolve_stacked_target_rms(
+                shift_norm,
+                max_stacked_rms=max_stacked_rms,
+                has_distinct_peers=_has_distinct_unit_peers(unit_vecs_add),
+            )
+            if eff_norm < shift_norm:
+                total_shift64 = total_shift64 * (eff_norm / shift_norm)
+                shift_norm = eff_norm
         if warn_if_stacked_norm and n_add >= 2 and shift_norm >= STACK_SHIFT_WARN_NORM:
             _logger.warning(
                 "[h3] apply_post_refiner stacked %d additive vectors to combined shift norm=%.2f "
@@ -620,7 +640,10 @@ def apply_post_refiner(
             for v_a, s_a, em_a, e_a in active:
                 if em_a == "add":
                     has_add_aim = True
-                    add_shift64 = add_shift64 + s_a * v_a.detach().to(device=context.device, dtype=torch.float64)
+                    term64 = s_a * v_a.detach().to(device=context.device, dtype=torch.float64)
+                    if e_a is not None and len(e_a) >= 4 and e_a[3]:
+                        term64 = _apply_holds_to_shift64(term64, e_a[3], context.device)
+                    add_shift64 = add_shift64 + term64
                 elif em_a == "add_norm_matched_erasure":
                     has_add_aim = True
                     base_v = (
@@ -714,13 +737,15 @@ def apply_post_refiner(
                             hold_entries_blk.append((v_i, s_i))
                         idx += 1
                     iter_add_items = list(other_add_items)
+                    has_mixed_with_prompt = bool(other_add_items) or bool(vision_er_entries)
+                    has_mixed_with_vision = bool(other_add_items) or bool(prompt_er_entries)
                     if len(prompt_er_entries) >= 2:
                         block_shift64 = block_shift64 + _stacked_erasure_block_shift64(
                             base_rows64,
                             prompt_er_entries,
                             use_mu_a=False,
                             peer_ros=True,
-                            max_stacked_rms=max_stacked_rms,
+                            max_stacked_rms=None if has_mixed_with_prompt else max_stacked_rms,
                             h_bar_rows64=h_bar_rows64,
                         )
                     else:
@@ -732,17 +757,59 @@ def apply_post_refiner(
                             vision_er_entries,
                             use_mu_a=True,
                             peer_ros=True,
-                            max_stacked_rms=max_stacked_rms,
+                            max_stacked_rms=None if has_mixed_with_vision else max_stacked_rms,
                             h_bar_rows64=h_bar_rows64,
                         )
                     else:
                         for v_v, s_v, e_v in vision_er_entries:
                             iter_add_items.append((v_v, s_v, "add_norm_matched_erasure", e_v))
+                    unit_vecs_blk: list[torch.Tensor] = []
+                    for v_u, s_u, e_u in (*prompt_er_entries, *vision_er_entries):
+                        bv_u = (
+                            e_u[2]
+                            if (
+                                s_u > 0.0
+                                and e_u is not None
+                                and len(e_u) >= 3
+                                and e_u[2] is not None
+                                and e_u[0] is not None
+                            )
+                            else v_u
+                        )
+                        u64 = bv_u.detach().to(device="cpu", dtype=torch.float64).flatten()
+                        if e_u is not None and len(e_u) >= 4 and e_u[3]:
+                            u64 = _apply_holds_to_shift64(u64, e_u[3], torch.device("cpu"))
+                        un = float(torch.linalg.vector_norm(u64).item())
+                        if un > 1e-12:
+                            unit_vecs_blk.append(u64 / un)
+                    for v_u, s_u, em_u, e_u in other_add_items:
+                        if em_u != "add":
+                            bv_u = (
+                                e_u[2]
+                                if (
+                                    s_u > 0.0
+                                    and e_u is not None
+                                    and len(e_u) >= 3
+                                    and e_u[2] is not None
+                                    and e_u[0] is not None
+                                )
+                                else v_u
+                            )
+                            u64 = bv_u.detach().to(device="cpu", dtype=torch.float64).flatten()
+                            if e_u is not None and len(e_u) >= 4 and e_u[3]:
+                                u64 = _apply_holds_to_shift64(u64, e_u[3], torch.device("cpu"))
+                            un = float(torch.linalg.vector_norm(u64).item())
+                            if un > 1e-12:
+                                unit_vecs_blk.append(u64 / un)
                     for v_i, s_i, em_i, e_i in iter_add_items:
                         if em_i == "add":
-                            block_shift64 = block_shift64 + (
-                                s_i * v_i.detach().to(device=context.device, dtype=torch.float64)
-                            ).unsqueeze(0)
+                            term64 = s_i * v_i.detach().to(device=context.device, dtype=torch.float64)
+                            if e_i is not None and len(e_i) >= 4 and e_i[3]:
+                                term64 = _apply_holds_to_shift64(term64, e_i[3], context.device)
+                            tn = float(torch.linalg.vector_norm(term64).item())
+                            if tn > 1e-12:
+                                unit_vecs_blk.append(term64.detach().cpu() / tn)
+                            block_shift64 = block_shift64 + term64.unsqueeze(0)
                         else:
                             block_shift64 = block_shift64 + _erasure_row_shift64(
                                 base_rows64, v_i, s_i, e_i, h_bar_rows64=h_bar_rows64
@@ -752,15 +819,15 @@ def apply_post_refiner(
                             block_shift64, hold_entries_blk, context.device
                         )
                     block_rms = _rms_row_norm64(block_shift64)
-                    if (
-                        isinstance(max_stacked_rms, (int, float))
-                        and not isinstance(max_stacked_rms, bool)
-                        and float(max_stacked_rms) > 0.0
-                        and n_add_blk >= 2
-                        and block_rms > float(max_stacked_rms)
-                    ):
-                        block_shift64 = block_shift64 * (float(max_stacked_rms) / block_rms)
-                        block_rms = float(max_stacked_rms)
+                    if n_add_blk >= 2 and block_rms > 1e-12:
+                        eff_blk_rms = _resolve_stacked_target_rms(
+                            block_rms,
+                            max_stacked_rms=max_stacked_rms,
+                            has_distinct_peers=_has_distinct_unit_peers(unit_vecs_blk),
+                        )
+                        if eff_blk_rms < block_rms:
+                            block_shift64 = block_shift64 * (eff_blk_rms / block_rms)
+                            block_rms = eff_blk_rms
                     if (
                         warn_if_stacked_norm
                         and not warned_stacked

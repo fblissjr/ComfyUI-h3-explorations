@@ -74,7 +74,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [`check_probe_h3_sensors.py`](check_probe_h3_sensors.py) | Offline CPU verification for `bench/probe_h3_sensors.py` (4-sensor read-only calibration probe). |
 | [`check_query_router.py`](check_query_router.py) | Offline CPU verification gate (`0 GB` VRAM) for `MiniMaxH3QueryRouter` (`steering/query_router.py`), arbitrary-length shadow K/V support in `steering/hooks.py`, and mixed-band support in `steering/nodes.py`. |
 | [`check_spatial_query_router.py`](check_spatial_query_router.py) | Offline CPU verification for `MiniMaxH3SpatialQueryRouter` (`steering/spatial_query_router.py`). |
-| [`check_steering_parity.py`](check_steering_parity.py) | Fast CPU parity gate across tracked control-vector TOMLs, retired packs, active bank, and lexicon. |
+| [`check_steering_parity.py`](check_steering_parity.py) | Fast CPU end-to-end data integrity gate across tracked TOMLs, active bank payloads/sidecars, L49 cache, and lexicon. |
 | [`check_steering_upgrades.py`](check_steering_upgrades.py) | CPU unit & contract tests for 2026-12-06 steering upgrades: |
 | [`check_steering_v2.py`](check_steering_v2.py) | Offline CPU verification gate (`0 GB` VRAM) for the clean-slate `steering/` v2 package. |
 | [`check_video_lens.py`](check_video_lens.py) | Check the part of the video-model lens runner (`bench/video_lens.py`) that needs no card. |

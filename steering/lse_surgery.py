@@ -824,6 +824,15 @@ def attach_vid_to_aud_artic_surgery(
 
     def _wrapper(executor, x, timestep, context, transformer_options, **kwargs):
         to = dict(transformer_options or {})
+        if to.get("_h3_spatial_qr_rt") is not None:
+            raise ValueError(
+                "MiniMaxH3ArticulationRouter cannot share the same sampler step with MiniMaxH3SpatialQueryRouter."
+            )
+        if to.get("_h3_clause_volume_cfg") is not None:
+            raise ValueError(
+                "MiniMaxH3ArticulationRouter cannot share the same sampler step with MiniMaxH3ClauseVolume."
+            )
+        to["_h3_artic_router_active"] = True
         prev_override = to.get("optimized_attention_override")
 
         def _override(
@@ -943,6 +952,10 @@ def attach_vid_to_aud_artic_surgery(
 
             del q_probe
             qh, kh, vh, b = _unpack_qkv_bhnd(q, k, v, int(n_heads), skip_reshape)
+            harvest = opts.get("_h3_self_mask_harvest") if isinstance(opts, dict) else None
+            if harvest is not None and b_idx is not None:
+                with _steer_hooks.pause_malloc_graph_ctx(), torch.no_grad():
+                    harvest.probe_block(int(b_idx), qh, kh, scale=kw.get("scale", None))
             steer_ran = _steer_hooks.h3_steer_attn_seam_pre(qh, kh, vh, opts, seq_axis=2)
             arr_rt = opts.get("_h3_audio_ref_router_rt") if isinstance(opts, dict) else None
             arr_ran = (
@@ -1042,6 +1055,14 @@ def attach_clause_volume_knob(
         cond_or_uncond = to.get("cond_or_uncond")
         if isinstance(cond_or_uncond, (list, tuple)) and cond_or_uncond and 0 not in cond_or_uncond:
             return executor(x, timestep, context, to, **kwargs)
+        if to.get("_h3_spatial_qr_rt") is not None:
+            raise ValueError(
+                "MiniMaxH3ClauseVolume cannot share the same sampler step with MiniMaxH3SpatialQueryRouter."
+            )
+        if to.get("_h3_artic_router_active"):
+            raise ValueError(
+                "MiniMaxH3ClauseVolume cannot share the same sampler step with MiniMaxH3ArticulationRouter."
+            )
         prev_override = to.get("optimized_attention_override")
         payload = kwargs.get("minimax_payload") or {}
         sm = kwargs.get("h3_span_masks") or payload.get("h3_span_masks")
@@ -1107,6 +1128,10 @@ def attach_clause_volume_knob(
                     "h3_span_masks._h3_token_ids to locate target_phrases"
                 )
             qh, kh, vh, b = _unpack_qkv_bhnd(q, k, v, int(n_heads), skip_reshape)
+            harvest = opts.get("_h3_self_mask_harvest") if isinstance(opts, dict) else None
+            if harvest is not None and b_idx is not None:
+                with _steer_hooks.pause_malloc_graph_ctx(), torch.no_grad():
+                    harvest.probe_block(int(b_idx), qh, kh, scale=kw.get("scale", None))
             steer_ran = _steer_hooks.h3_steer_attn_seam_pre(qh, kh, vh, opts, seq_axis=2)
             arr_rt = opts.get("_h3_audio_ref_router_rt") if isinstance(opts, dict) else None
             arr_ran = (
