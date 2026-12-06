@@ -241,7 +241,7 @@ for the card). LoRA or an 8-bit optimizer would fit.
 1. ~~The owner's eye on the four phone files.~~ **Answered 2026-11-14: the owner could not tell stock from P-H3 at
    an iPhone's screen width** on any of the four. The decoder matters only zoomed in or at full size, where P-H3 is
    cleaner; P-H3 stays the default.
-2. **Whether the graphs default to the int8 P-H3 VAE** (`workflows/h3_config.py::PH3_IMAGE_VAE_INT8`). It decodes the
+2. **Whether the graphs default to the int8 P-H3 VAE** (`workflows/h3_config.py::IMAGE_GRAPH_VAE`). It decodes the
    same and is smaller, so less of the DiT moves off the card for the decode. Before switching, confirm that
    `MiniMaxH3VAEPrecision`'s fp32 encoder promotion on the edit graphs works on the int8 file.
 3. **Any new VAE goes through the latent bank first**, decoded at the size pictures are viewed (section 9's rule).

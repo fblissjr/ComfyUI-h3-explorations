@@ -44,7 +44,7 @@ Master router for `ComfyUI-h3-explorations`. Root [`../README.md`](../README.md)
 | [`projects/README.md`](projects/README.md) | Project directory index & structured dossier standard ([`projects/AGENTS.md`](projects/AGENTS.md)) |
 | [`handoffs/`](handoffs/README.md) | Pending notes for the next session, one dated file each, deleted once taken up (the old single `handover.md` is [`archive/2026-11-28_handover.md`](archive/2026-11-28_handover.md)) |
 | [`next_steps.md`](next_steps.md) | Active queues by track, ordered next experiments, and pending checks |
-| [`h3_uses.md`](h3_uses.md) | End-to-end modes (`t2va`, `fl2va`, `ref2va`, `P-H3-Image`, `MiniMax-H3-Image`, audio freeze, masked V2V) |
+| [`h3_uses.md`](h3_uses.md) | End-to-end modes (`t2va`, `fl2va`, `ref2va`, `MiniMax-H3-Image`, audio freeze, masked V2V) |
 | [`stages.md`](stages.md) | Stage-by-stage code -> owner -> guard map across conditioning, sampling, attention, and decode |
 | [`known_before_a_render.md`](known_before_a_render.md) | Facts resolved in code/weights without spending card time |
 | [`runbook.md`](runbook.md) | Quick operational checklists before launching a render or server session |
@@ -75,8 +75,7 @@ Master router for `ComfyUI-h3-explorations`. Root [`../README.md`](../README.md)
 
 | Page | Owning Code | What It Owns |
 | :--- | :--- | :--- |
-| [`image/h3_image.md`](image/h3_image.md) | `h3_image_nodes.py`, `vae_precision.py`, `reference_encode.py` | `MiniMax-H3-Image`: `4.0 MP` floor + `MiniMaxH3ImageDownscale`, `PH3_IMAGE_VAE` default, `fp32` encoder precision, `MiniMaxH3ImagePromptExpander` (`heylook` SSE), 16-still split cache |
-| [`image/p_h3_image.md`](image/p_h3_image.md) | `ph3_image_nodes.py` | `P-H3-Image`: `[4 MP, 8 MP]` canvas/`image_1` clamp, `[1 MP, 8 MP]` refs, `seed = 42` latent encoding, 8-step `ManualSigmas`, lazy `Qwen3.5-9B` upsampler |
+| [`image/h3_image.md`](image/h3_image.md) | `h3_image_nodes.py`, `vae_precision.py`, `reference_encode.py` | `MiniMax-H3-Image`: `4.0 MP` floor + `MiniMaxH3ImageDownscale`, `IMAGE_GRAPH_VAE` default, `fp32` encoder precision, `MiniMaxH3ImagePromptExpander` (`heylook` SSE), 16-still split cache |
 | [`image/h3_image_editing.md`](image/h3_image_editing.md) | `conditioning.py`, `guide_latent.py`, `edit_guidance.py` | Pika `single_frame = True` (`t = 1`) generation/editing, spatial `mask` guide edits, `EditGuider` & `MiniMaxH3Steer` on stills |
 | [`image/workflows_matrix.md`](image/workflows_matrix.md) | `bench/build_index.py` (reads `workflows/image/`) | Auto-generated variant architecture, data flow, and per-graph defaults matrix across all tracked image workflows |
 | [`research/image/2026-11-14_embedded_image_in_video_plan.md`](research/image/2026-11-14_embedded_image_in_video_plan.md) | `control_vector_nodes.py`, `edit_guidance.py`, `video_mask.py`, `audio_freeze.py` | Phases 0â€“4 plan for embedded image gen/edit inside video pipelines: dual image/video VAE split, `guide_end_percent` mid-clip release, diff auto-masking, and anti-burnout loop hooks |
@@ -146,10 +145,10 @@ Start at **[`query_routing.md`](query_routing.md)** (Cross-Modal Query Routing â
 
 | Page | What It Owns |
 | :--- | :--- |
-| [`prompting/prompting.md`](prompting/prompting.md) | Master H3 prompting guide & section router (`grade_prompt_text.py`), sharded into [`06`](prompting/06_singing_text_markers_and_audio.md), [`09`](prompting/09_references_ref2va.md), [`10`](prompting/10_worked_examples.md), [`11`](prompting/11_rule_matrix_and_gaps.md), [`14`](prompting/14_sources_and_internals.md), [`16`](prompting/16_specificity.md), [`17_p_h3_image_prompting.md`](prompting/17_p_h3_image_prompting.md) |
+| [`prompting/prompting.md`](prompting/prompting.md) | Master H3 prompting guide & section router (`grade_prompt_text.py`), sharded into [`06`](prompting/06_singing_text_markers_and_audio.md), [`09`](prompting/09_references_ref2va.md), [`10`](prompting/10_worked_examples.md), [`11`](prompting/11_rule_matrix_and_gaps.md), [`14`](prompting/14_sources_and_internals.md), [`16`](prompting/16_specificity.md) |
 | [`prompting/prompt_audit.md`](prompting/prompt_audit.md) | Prompt bank compliance & quality audit against `grade_prompt_text.py` |
 | [`prompting/prompt_bank.md`](prompting/prompt_bank.md) & [`prompting/prompt_catalogue.md`](prompting/prompt_catalogue.md) | Generated text prompt corpus & workflow prompt index (`bench/build_prompt_bank.py`, `bench/build_prompt_catalogue.py`) |
-| [`system_prompts/README.md`](system_prompts/README.md) | Runtime system prompts (`bench/sync_heylook_presets.py` & `@extend` overlays; `general_image_edit_system_prompt.md`, control-vector pair prompts, `h3_masked_edit_and_steering_system_prompt.md`, `h3_image/README.md`, `h3_video/README.md`, `h3_director/README.md`, `h3_query_router/README.md`, `h3_p_h3_image_system_prompt.md`, `h3_system_prompt.md`, `h3_auto_edit/` (`fresh_prompt`, `section_edits`, `edit_lines`)) |
+| [`system_prompts/README.md`](system_prompts/README.md) | Runtime system prompts (`bench/sync_heylook_presets.py` & `@extend` overlays; `general_image_edit_system_prompt.md`, control-vector pair prompts, `h3_masked_edit_and_steering_system_prompt.md`, `h3_image/README.md`, `h3_video/README.md`, `h3_director/README.md`, `h3_query_router/README.md`, `h3_system_prompt.md`, `h3_auto_edit/` (`fresh_prompt`, `section_edits`, `edit_lines`)) |
 
 ---
 

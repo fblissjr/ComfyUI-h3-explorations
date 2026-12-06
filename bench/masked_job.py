@@ -259,6 +259,7 @@ def chain_lengths(repo: Path = REPO) -> tuple[int, ...]:
     if spec is None or spec.loader is None:
         raise Refused(f"{repo / 'h3_rules.py'} is not there; a load's window has nothing to be chosen from")
     mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
     spec.loader.exec_module(mod)
     return tuple(mod.chain_lengths())
 

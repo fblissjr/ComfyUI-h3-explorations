@@ -55,10 +55,6 @@ from .h3_lens_nodes import (
 from .h3_prompt_expander import MiniMaxH3PromptExpander
 from .lora_branch import MiniMaxH3LoRABranch
 from .masked_prompt import MiniMaxH3MaskedPrompt
-from .ph3_image_nodes import (
-    MiniMaxH3PH3ImageConditioning,
-    MiniMaxH3PH3ImagePromptUpsampler,
-)
 from .plate_restore import MiniMaxH3RestorePlate
 from .preflight import MiniMaxH3Preflight
 from .prompt_lists import MiniMaxH3FillPromptLists, MiniMaxH3PromptList, register_wildcards_folder
@@ -144,8 +140,8 @@ class H3ExplorationsExtension(ComfyExtension):
             MiniMaxH3ReferenceNoise,  # Clean-level override for visual reference rows
             MiniMaxH3GuideLatent,  # Keyframe & spatial/temporal mask guide conditioning
 
-            # --- Single-Frame Image (`MiniMax-H3-Image` & `P-H3-Image`) ---
-            MiniMaxH3ImageSize,  # 4 MP+ generation sizing for H3-Image / P-H3-Image
+            # --- Single-Frame Image (`MiniMax-H3-Image`) ---
+            MiniMaxH3ImageSize,  # 4 MP+ generation sizing for MiniMax-H3-Image
             MiniMaxH3ImageDownscale,  # Aspect-preserving post-decode Lanczos shrink
             MiniMaxH3EncoderLens,  # One encoder layer's tail rows, in place of the image conditioning node
             MiniMaxH3HiddenPreamble,  # Drop preamble rows before DiT (image, video, SpatialQueryRouter) + layer/row0 dials
@@ -154,8 +150,7 @@ class H3ExplorationsExtension(ComfyExtension):
             MiniMaxH3ImagePromptExpander,  # Local heylook SSE prompt/aspect expander (image)
             MiniMaxH3EncodeImageReferences,  # 16-still Qwen/VAE prefix cache (H3-Image edits)
             MiniMaxH3PromptOnImageReferences,  # Prompt compiler on cached H3-Image references
-            MiniMaxH3PH3ImageConditioning,  # P-H3-Image parity conditioning (4-8 MP, seed=42)
-            MiniMaxH3PH3ImagePromptUpsampler,  # Lazy Qwen3.5-9B upsampler for P-H3-Image
+            # MiniMaxH3PH3ImageConditioning and MiniMaxH3PH3ImagePromptUpsampler retired 2026-12-06.
 
             # --- Prompt Expansion, Edit Guidance, Steering, Query Routing & Spatial Director ---
             MiniMaxH3PromptExpander,  # 1x local heylook video prompt expander (+ ref_end_percent)

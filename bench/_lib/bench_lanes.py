@@ -43,9 +43,9 @@ LANES: tuple[LaneSpec, ...] = (
     ),
     LaneSpec(
         slug="image",
-        title="Images (H3-Image & P-H3-Image)",
-        anchor="images-h3-image--p-h3-image",
-        description="MiniMax-H3-Image and P-H3-Image weights, VAE conversion/tiles, studio & image workflows.",
+        title="Images (H3-Image)",
+        anchor="images-h3-image",
+        description="MiniMax-H3-Image weights, VAE conversion/tiles, studio & image workflows.",
     ),
     LaneSpec(
         slug="prompting",
@@ -204,7 +204,7 @@ def classify_script(path_or_name: str | Path) -> str:
     if stem in _EXACT_LANE:
         return _EXACT_LANE[stem]
 
-    if any(key in stem for key in ("h3_image", "ph3_image", "image_studio")):
+    if any(key in stem for key in ("h3_image", "image_studio")):
         return "image"
 
     if _MASKED_V2V_RE.search(stem):

@@ -185,7 +185,13 @@ def extract_aligned_token_pieces(clip: Any, prompt: str, expected_len: int) -> l
         return pieces
     if len(pieces) < expected_len:
         return (["<|prefix|>"] * (expected_len - len(pieces))) + pieces
-    return pieces[-expected_len:]
+    logger.warning(
+        "[h3] MiniMaxH3SelfMaskRouter: base_prompt tokenized to %d tokens (> conditioning context %d); "
+        "slicing prefix. Verify base_prompt matches the base conditioning prompt.",
+        len(pieces),
+        expected_len,
+    )
+    return pieces[:expected_len]
 
 
 def video_latent_audio_windows(latent_t: int, audio_t: int) -> list[tuple[int, int]]:
@@ -2199,7 +2205,8 @@ def attach_self_mask_router(
             idxs_a = resolve_phrase_token_indices(pieces, str(target_phrase))
             if not idxs_a:
                 raise ValueError(
-                    f"MiniMaxH3SelfMaskRouter: target_phrase={target_phrase!r} matched 0 tokens in prompt"
+                    f"MiniMaxH3SelfMaskRouter: target_phrase={target_phrase!r} matched 0 tokens in prompt "
+                    f"(ensure base_prompt matches the base conditioning prompt text)"
                 )
         if not has_contrast:
             return idxs_a, None
@@ -2211,7 +2218,8 @@ def attach_self_mask_router(
             idxs_b = resolve_phrase_token_indices(pieces, str(contrast_phrase))
             if not idxs_b:
                 raise ValueError(
-                    f"MiniMaxH3SelfMaskRouter: contrast_phrase={contrast_phrase!r} matched 0 tokens in prompt"
+                    f"MiniMaxH3SelfMaskRouter: contrast_phrase={contrast_phrase!r} matched 0 tokens in prompt "
+                    f"(ensure base_prompt matches the base conditioning prompt text)"
                 )
         if set(idxs_a) == set(idxs_b):
             raise ValueError(

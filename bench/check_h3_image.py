@@ -917,19 +917,33 @@ def graphs() -> None:
         core = [n["inputs"] for n in g.values() if n["class_type"] == "MiniMaxH3ImageConditioning"]
         encode = [n["inputs"] for n in g.values() if n["class_type"] == "MiniMaxH3EncodeImageReferences"]
         prompts = [n["inputs"] for n in g.values() if n["class_type"] == "MiniMaxH3PromptOnImageReferences"]
-        # The encoder lens (`build_h3_image_api(encoder_lens=...)`) stands in for core's node on text
-        # to image, and stands alone: the DiT is handed the lens's rows and nothing else.
+        # The encoder lens (`build_h3_image_api(encoder_lens=...)`), lens blend (`lens_blend=...`),
+        # and hidden preamble (`hidden_preamble=...`) stand in for core's node on text to image.
         lens = [n["inputs"] for n in g.values() if n["class_type"] == "MiniMaxH3EncoderLens"]
-        allowed_conds = ((2, 0, 0), (0, 1, 2)) if "MiniMaxH3SpatialQueryRouter" in kinds else ((1, 0, 0), (0, 1, 1))
+        preambles = [n["inputs"] for n in g.values() if n["class_type"] == "MiniMaxH3HiddenPreamble"]
+        blends = [n["inputs"] for n in g.values() if n["class_type"] == "MiniMaxH3LensBlend"]
+        empty_lats = [n["inputs"] for n in g.values() if n["class_type"] == "MiniMaxH3EmptyLatent"]
+        has_dual_router = bool(kinds & {"MiniMaxH3SpatialQueryRouter", "MiniMaxH3SelfMaskRouter"})
+        allowed_conds = ((2, 0, 0), (0, 1, 2)) if has_dual_router else ((1, 0, 0), (0, 1, 1))
         if lens:
-            ok &= len(lens) == 1 and (len(core), len(encode), len(prompts)) == (0, 0, 0)
+            want_lens = 2 if blends else 1
+            ok &= len(lens) == want_lens and (len(core), len(encode), len(prompts)) == (0, 0, 0)
+        elif preambles:
+            ok &= len(preambles) == 1 and len(empty_lats) == 1 and (len(core), len(encode), len(prompts)) == (0, 0, 0)
         else:
             ok &= (len(core), len(encode), len(prompts)) in allowed_conds
         if not ok:
             report(False, f"the shipped graph {path.name}",
-                   "neither core's conditioning node alone, this pack's pair, nor the encoder lens alone")
+                   "neither core's conditioning node alone, this pack's pair, encoder lens/blend, nor hidden preamble")
             continue
-        sized, cond = (lens[0], lens[0]) if lens else (core[0], core[0]) if core else (encode[0], prompts[0])
+        if lens:
+            sized, cond = lens[0], lens[0]
+        elif preambles:
+            sized, cond = empty_lats[0], preambles[0]
+        elif core:
+            sized, cond = core[0], core[0]
+        else:
+            sized, cond = encode[0], prompts[0]
         size = next(n for n in g.values() if n["class_type"] == "MiniMaxH3ImageSize")["inputs"]
         ok &= isinstance(sized["width"], list) and isinstance(sized["height"], list)
         if lens:
@@ -948,7 +962,7 @@ def graphs() -> None:
             ok &= all(sized.get(k) == v for k, v in h3_config.H3_IMAGE_REFERENCES.items())
             ok &= len(noise) == 1 and cond.get("noise") == [noise[0], 0]
         else:
-            ok &= bool(core or lens) and size["shape"] in h3_config.H3_IMAGE_ASPECTS
+            ok &= bool(core or lens or preambles) and size["shape"] in h3_config.H3_IMAGE_ASPECTS
         expanders = [(nid, n["inputs"]) for nid, n in g.items() if n["class_type"] == "MiniMaxH3ImagePromptExpander"]
         if expanders:
             exp_id, exp_in = expanders[0]
@@ -958,7 +972,10 @@ def graphs() -> None:
         elif lens:
             ok &= all(isinstance(cond.get(k), str) and bool(cond[k].strip()) for k in ("thought", "tail"))
         else:
-            ok &= isinstance(cond["prompt"], str) and bool(cond["prompt"].strip())
+            p_raw = cond["prompt"]
+            if isinstance(p_raw, list) and len(p_raw) == 2 and g.get(str(p_raw[0]), {}).get("class_type") == "PrimitiveStringMultiline":
+                p_raw = g[str(p_raw[0])]["inputs"].get("value", "")
+            ok &= isinstance(p_raw, str) and bool(p_raw.strip())
         vaedec = [(nid, n["inputs"]) for nid, n in g.items() if n["class_type"] == "VAEDecode"]
         down = [(nid, n["inputs"]) for nid, n in g.items() if n["class_type"] == "MiniMaxH3ImageDownscale"]
         # every image graph previews, none saves (owner, 2026-11-14)

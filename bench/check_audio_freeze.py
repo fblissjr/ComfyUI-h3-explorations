@@ -450,23 +450,33 @@ def check_graphs(problems) -> tuple[int, int]:
         frozen += 1
         for fid in ids:
             src = g[fid]["inputs"].get("latent")
-            ok = src == ["26", 1] or (isinstance(src, list) and classes.get(src[0]) == "MiniMaxH3Conditioning" and src[1] == 1)
+            ok = isinstance(src, list) and classes.get(src[0]) in ("MiniMaxH3Preflight", "MiniMaxH3Conditioning") and src[1] == 1
             if not ok:
                 _fail(problems, f"{p.name}: node {fid} takes its latent from {src}, not the preflight or a conditioner")
         samplers = [nid for nid, ct in classes.items() if ct == "SamplerCustomAdvanced"]
-        for sid in samplers:
-            src = g[sid]["inputs"].get("latent_image")
-            if not (isinstance(src, list) and src[0] in ids and src[1] == 0):
-                _fail(problems, f"{p.name}: sampler {sid} does not take a frozen latent ({src})")
-        muxers = [nid for nid, ct in classes.items() if ct == "VHS_VideoCombine"]
-        for mid in muxers:
-            src = g[mid]["inputs"].get("audio")
-            ok = isinstance(src, list) and src[0] in ids and (
-                (classes[src[0]] == FREEZE and src[1] == 1) or (classes[src[0]] == WINDOW and src[1] in (2, 6)))
-            if not ok:
-                _fail(problems, f"{p.name}: muxer {mid} does not take a freeze node's track ({src})")
-        if "VAEDecodeAudio" in classes.values():
-            _fail(problems, f"{p.name}: an audio decoder is still present on a freeze graph")
+        has_refine = "MiniMaxH3AudioRefineMask" in classes.values()
+        if not has_refine:
+            for sid in samplers:
+                src = g[sid]["inputs"].get("latent_image")
+                if not (isinstance(src, list) and src[0] in ids and src[1] == 0):
+                    _fail(problems, f"{p.name}: sampler {sid} does not take a frozen latent ({src})")
+            muxers = [nid for nid, ct in classes.items() if ct == "VHS_VideoCombine"]
+            for mid in muxers:
+                src = g[mid]["inputs"].get("audio")
+                ok = isinstance(src, list) and src[0] in ids and (
+                    (classes[src[0]] == FREEZE and src[1] == 1) or (classes[src[0]] == WINDOW and src[1] in (2, 6)))
+                if not ok:
+                    _fail(problems, f"{p.name}: muxer {mid} does not take a freeze node's track ({src})")
+            if "VAEDecodeAudio" in classes.values():
+                _fail(problems, f"{p.name}: an audio decoder is still present on a freeze graph")
+        else:
+            # Two-pass cover graph: Pass 1 freezes source vocals for lip-sync, Pass 2 reopens audio
+            # via MiniMaxH3AudioRefineMask and decodes freshly synthesized audio via MiniMaxH3DecodeAudio.
+            muxers = [nid for nid, ct in classes.items() if ct == "VHS_VideoCombine"]
+            for mid in muxers:
+                src = g[mid]["inputs"].get("audio")
+                if not (isinstance(src, list) and classes.get(src[0]) == "MiniMaxH3DecodeAudio" and src[1] == 0):
+                    _fail(problems, f"{p.name}: 2-pass refine muxer {mid} does not take MiniMaxH3DecodeAudio ({src})")
         windows = [nid for nid in ids if classes[nid] == WINDOW]
         for wid in windows:
             w = g[wid]["inputs"]

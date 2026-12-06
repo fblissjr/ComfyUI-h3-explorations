@@ -231,6 +231,12 @@
       "rows.video_reference_rows": "routed"
     }
   },
+  "133": {
+    "class_type": "PrimitiveStringMultiline",
+    "inputs": {
+      "value": "integrated_multimodal_description: [Shot 1] Live-action, cinematic, locked-off wide static camera on 35mm tripod framing a quiet sunlit European limestone cloister courtyard with weathered stone arches, terracotta tile roofs, and empty cobbled flagstones. A woman in a long crimson wool coat enters from the far left edge of the frame and walks briskly and steadily across the wide cobbled courtyard from left to right in full-body profile. At the same moment a man in a bright yellow raincoat enters from the far right edge of the frame and walks briskly and steadily across the courtyard from right to left in full-body profile. They pass each other in the middle of the courtyard without stopping and continue toward the opposite archways, each casting a crisp shadow across the sunlit stones.\n\noverall_soundscape: Two sets of steady footsteps, crisp leather heels and soft rubber soles, crossing dry cobbled flagstones in opposite directions in an open stone courtyard, accompanied by gentle afternoon breeze and distant birdsong.\n\nnon_diegetic_music: N/A"
+    }
+  },
   "149": {
     "class_type": "MiniMaxH3SelfMaskRouter",
     "inputs": {
@@ -249,6 +255,7 @@
       "start_percent": 0.0,
       "end_percent": 1.0,
       "replay_step0": false,
+      "step0_critic": false,
       "contrast_phrase": "man, yellow, raincoat",
       "head_preset": "movers_b45_h43",
       "clip": [
@@ -282,12 +289,6 @@
     "class_type": "ManualSigmas",
     "inputs": {
       "sigmas": "1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0"
-    }
-  },
-  "133": {
-    "class_type": "PrimitiveStringMultiline",
-    "inputs": {
-      "value": "integrated_multimodal_description: [Shot 1] Live-action, cinematic, locked-off wide static camera on 35mm tripod framing a quiet sunlit European limestone cloister courtyard with weathered stone arches, terracotta tile roofs, and empty cobbled flagstones. A woman in a long crimson wool coat enters from the far left edge of the frame and walks briskly and steadily across the wide cobbled courtyard from left to right in full-body profile. At the same moment a man in a bright yellow raincoat enters from the far right edge of the frame and walks briskly and steadily across the courtyard from right to left in full-body profile. They pass each other in the middle of the courtyard without stopping and continue toward the opposite archways, each casting a crisp shadow across the sunlit stones.\n\noverall_soundscape: Two sets of steady footsteps, crisp leather heels and soft rubber soles, crossing dry cobbled flagstones in opposite directions in an open stone courtyard, accompanied by gentle afternoon breeze and distant birdsong.\n\nnon_diegetic_music: N/A"
     }
   },
   "130": {

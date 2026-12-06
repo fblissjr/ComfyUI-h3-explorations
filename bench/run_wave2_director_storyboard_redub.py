@@ -1195,7 +1195,7 @@ def _add_ph3_storyboard_beats(g: dict[str, Any], *, save_beats: bool) -> None:
             "class_type": "MiniMaxH3LoRABranch",
             "inputs": {
                 "model": ["1", 0],
-                "lora_name": h3_config.PH3_IMAGE_LORA,
+                "lora_name": "h3/p-h3-image_lora_bf16.safetensors",
                 "strength": 1.0,
                 "modules": "all",
                 "blocks": "all",
@@ -1205,8 +1205,8 @@ def _add_ph3_storyboard_beats(g: dict[str, Any], *, save_beats: bool) -> None:
         },
         "103": {"class_type": "MiniMaxH3SigmaShift", "inputs": {"model": ["102", 0], "shift_video": 1.0, "shift_audio": 1.0}},
         "104": {"class_type": "ModelAttentionBackend", "inputs": {"model": ["103", 0], "attention": "comfy kitchen attention"}},
-        "105": {"class_type": "ManualSigmas", "inputs": {"sigmas": h3_config.PH3_IMAGE_MANUAL_SIGMAS}},
-        "106": {"class_type": "KSamplerSelect", "inputs": {"sampler_name": h3_config.PH3_IMAGE_SAMPLER}},
+        "105": {"class_type": "ManualSigmas", "inputs": {"sigmas": "1.0, 0.984753, 0.967905, 0.951688, 0.925372, 0.881923, 0.810083, 0.528718, 0.0"}},
+        "106": {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "euler"}},
         # Beat 1 (t = 0)
         "107": {"class_type": "MiniMaxH3ImageSize", "inputs": {"megapixels": 4.0, "shape": "3:2", "generate_megapixels": 8.0, "enforce_4mp_floor": True}},
         "108": {

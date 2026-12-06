@@ -143,7 +143,10 @@
         "3",
         0
       ],
-      "prompt": "integrated_multimodal_description: [Shot 1] Static wide-medium shot at dusk down a narrow historic Kyoto alley lined with wooden lanterns, warm paper shoji windows, and a glowing red neon sign on the left wall. A woman in a tan trench coat stands calmly near the center looking down the alley while heavy pouring rain falls hard and splashes across the cobblestones.\n\noverall_soundscape: Quiet evening city ambiance with heavy pouring rain splashing steadily on stone.\n\nnon_diegetic_music: N/A",
+      "prompt": [
+        "133",
+        0
+      ],
       "width": [
         "27",
         0
@@ -218,6 +221,12 @@
       "rows.video_reference_rows": "routed"
     }
   },
+  "133": {
+    "class_type": "PrimitiveStringMultiline",
+    "inputs": {
+      "value": "integrated_multimodal_description: [Shot 1] Static wide-medium shot at dusk down a narrow historic Kyoto alley lined with wooden lanterns, warm paper shoji windows, and a glowing red neon sign on the left wall. A woman in a tan trench coat stands calmly near the center looking down the alley while heavy pouring rain falls hard and splashes across the cobblestones.\n\noverall_soundscape: Quiet evening city ambiance with heavy pouring rain splashing steadily on stone.\n\nnon_diegetic_music: N/A"
+    }
+  },
   "151": {
     "class_type": "MiniMaxH3ClauseVolume",
     "inputs": {
@@ -229,12 +238,15 @@
         "2",
         0
       ],
-      "prompt": "integrated_multimodal_description: [Shot 1] Static wide-medium shot at dusk down a narrow historic Kyoto alley lined with wooden lanterns, warm paper shoji windows, and a glowing red neon sign on the left wall. A woman in a tan trench coat stands calmly near the center looking down the alley while heavy pouring rain falls hard and splashes across the cobblestones.\n\noverall_soundscape: Quiet evening city ambiance with heavy pouring rain splashing steadily on stone.\n\nnon_diegetic_music: N/A",
+      "prompt": [
+        "133",
+        0
+      ],
       "target_phrases": "heavy pouring rain falls hard and splashes\nwith heavy pouring rain splashing steadily on stone",
       "video_gain": 4.0,
       "audio_gain": 4.0,
       "enable_temporal_ramp": false,
-      "ramp_end_gain": 16.0,
+      "ramp_end_gain": 8.0,
       "backend": "auto",
       "seal_ramp_qtxt": false
     }

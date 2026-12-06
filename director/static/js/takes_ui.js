@@ -98,11 +98,11 @@ export function createTakesController({
       phase = `Rendering Same-Seed Baseline (${take.length || state.length}f A|B)…`;
     } else if (kind === "anchor") {
       state.activeAnchorPromptId = pid;
-      total = wf === "ph3_image" ? 8 : 6;
+      total = 6;
       phase = `Generating Still (${wf || "h3_image"})…`;
     } else if (kind === "mask_preview") {
       state.activeMaskPreviewPromptId = pid;
-      total = wf === "ph3_image" ? 8 : 6;
+      total = 6;
       phase = `Mask Preview (${wf || "h3_image"})…`;
       meta = {
         region: take.params?.region || {},
@@ -112,7 +112,7 @@ export function createTakesController({
       };
     } else if (kind === "stamp") {
       state.activeStampPromptId = pid;
-      total = wf === "ph3_image" ? 8 : 6;
+      total = 6;
       phase = "Generating Actor Cutout…";
     } else if (kind === "redub") {
       state.activeRenderPromptId = pid;

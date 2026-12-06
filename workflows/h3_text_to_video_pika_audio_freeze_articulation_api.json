@@ -212,8 +212,8 @@
         "21",
         0
       ],
-      "mode": "boost_articulation",
-      "articulation_gain": 2.5,
+      "mode": "mute_articulation",
+      "articulation_gain": 1.0,
       "seal_txt_to_aud": true,
       "backend": "auto"
     }

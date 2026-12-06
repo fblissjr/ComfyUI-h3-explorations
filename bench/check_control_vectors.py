@@ -335,8 +335,11 @@ def check_spans_partition_and_refusals(tok: MiniMaxH3Tokenizer) -> list[str]:
         if bool((im_desc_pref & sm_prefixed["dialogue"]).any()) or bool((im_desc_pref & sm_prefixed["vision"]).any()):
             errs.append("description_only leaked into dialogue or vision rows")
 
-    # Verify span_masks_from_prompt on a prefixed sectionless P-H3-Image-Edit prompt preserves _h3_steerable_scene_mask:
-    edit_img_prompt = (REPO / "prompt_bank" / "p_h3_image" / "edit_alpine_terrace.txt").read_text(encoding="utf-8").strip()
+    # Verify span_masks_from_prompt on a prefixed sectionless image-edit prompt preserves _h3_steerable_scene_mask:
+    edit_img_prompt = (
+        "Keep the woman from <Picture 1> unchanged in pose, expression, and clothing, "
+        "and place her on a sunlit alpine stone terrace overlooking snow-dusted peaks under crisp morning light."
+    )
     edit_entries = tok.tokenize_with_weights(edit_img_prompt)["qwen3vl_32b"][0]
     n_edit_tok = len(edit_entries)
     edit_prefix_tags = torch.tensor([0, 0, 1] + [1] * n_edit_tok, dtype=torch.long)
@@ -1217,7 +1220,10 @@ b = "a busy city street"
             "non_diegetic_music:\nA bittersweet, nostalgic slow dance melody at a slow tempo, featuring a warm hollow-body electric jazz guitar, lush upright bass accompaniment, and a muted vibraphone that gently decrescendos to silence.",
             "non_diegetic_music:\nN/A",
         )
-        clockmaker_img_txt = (REPO / "prompt_bank" / "p_h3_image" / "t2i_clockmaker.txt").read_text(encoding="utf-8").strip()
+        clockmaker_img_txt = (
+            "A photorealistic medium close-up of an elderly clockmaker seated at a worn walnut workbench, "
+            "examining a brass pocket watch through a jeweler's loupe under warm amber lamp light."
+        )
         mode_target_prompts = {
             "t2va": (spec_typical_txt, "a woman walking along a beach at sunset -> a traveler trudging across a snowfield at dusk"),
             "fl2va": (origami_fl2va_na, "an overhead shot straight down onto a pale wooden tabletop -> a low-angle shot across a dark slate tabletop"),
@@ -5297,7 +5303,10 @@ def check_runtime_nodes_arm_and_cli() -> list[str]:
                 [str(tmp)],
                 {".safetensors"},
             )
-            media_scene_txt = (REPO / "prompt_bank" / "p_h3_image" / "edit_alpine_terrace.txt").read_text(encoding="utf-8").strip()
+            media_scene_txt = (
+                "Keep the woman from <Picture 1> unchanged in pose, expression, and clothing, "
+                "and place her on a sunlit alpine stone terrace overlooking snow-dusted peaks under crisp morning light."
+            )
             for m_pool in ("scene_text", "vision_tokens", "all_rows"):
                 m_out = cv_nodes.MiniMaxH3MakeMediaControlVector.execute(
                     model=patcher_for_make,
@@ -5636,8 +5645,8 @@ def check_runtime_nodes_arm_and_cli() -> list[str]:
     ):
         errs.append("build_api with 2-element control_vector list did not chain nodes 115 -> 125 -> BasicGuider (9)")
 
-    ph3_cv_arm = bw.build_ph3_image_api(
-        "ph3_edit",
+    h3img_cv_arm = bw.build_h3_image_api(
+        "h3img_edit",
         control_vector=dict(
             vector_name="film_16mm_1974__fl2va__diff_span__lora_2a8c2b52.safetensors",
             strength=1.15,
@@ -5646,16 +5655,16 @@ def check_runtime_nodes_arm_and_cli() -> list[str]:
         ),
     )
     if (
-        ph3_cv_arm.get("115", {}).get("class_type") != "MiniMaxH3Steer"
-        or ph3_cv_arm["115"]["inputs"].get("vector") != "film_16mm_1974"
-        or ph3_cv_arm["115"]["inputs"].get("model") != ["58", 0]
-        or ph3_cv_arm.get("135", {}).get("class_type") != "MiniMaxH3ReleaseReferences"
-        or ph3_cv_arm["135"]["inputs"].get("model") != ["115", 0]
-        or ph3_cv_arm["9"]["inputs"].get("model") != ["135", 0]
-        or ph3_cv_arm["115"]["inputs"].get("strength") != 1.15
+        h3img_cv_arm.get("115", {}).get("class_type") != "MiniMaxH3Steer"
+        or h3img_cv_arm["115"]["inputs"].get("vector") != "film_16mm_1974"
+        or h3img_cv_arm["115"]["inputs"].get("model") != ["58", 0]
+        or h3img_cv_arm.get("135", {}).get("class_type") != "MiniMaxH3ReleaseReferences"
+        or h3img_cv_arm["135"]["inputs"].get("model") != ["115", 0]
+        or h3img_cv_arm["9"]["inputs"].get("model") != ["135", 0]
+        or h3img_cv_arm["115"]["inputs"].get("strength") != 1.15
     ):
-        errs.append(f"build_ph3_image_api(control_vector=...) did not wire 58 -> 115 -> 135 -> BasicGuider (9): {ph3_cv_arm.get('115')}")
-    if "fields" in ph3_cv_arm["115"]["inputs"]:
+        errs.append(f"build_h3_image_api(control_vector=...) did not wire 58 -> 115 -> 135 -> BasicGuider (9): {h3img_cv_arm.get('115')}")
+    if "fields" in h3img_cv_arm["115"]["inputs"]:
         errs.append("a control_vector spec with no fields wrote a fields input onto node 115")
 
     # A `fields` selection in a spec: written as the node's multi-select takes it in an API graph
@@ -5669,14 +5678,14 @@ def check_runtime_nodes_arm_and_cli() -> list[str]:
         ([], None),
         (None, None),
     ):
-        got = bw.build_ph3_image_api("ph3_edit", control_vector=dict(cv_spec, fields=given))["115"]["inputs"].get("fields")
+        got = bw.build_h3_image_api("h3img_edit", control_vector=dict(cv_spec, fields=given))["115"]["inputs"].get("fields")
         if got != want:
             errs.append(f"control_vector fields={given!r} wrote {got!r} onto node 115, expected {want!r}")
     arm_fields = bw.build_control_vector_arm("t2v", vector_name="film_16mm_1974__fl2va.safetensors", strength=1.0, fields=["description"])
     if arm_fields["115"]["inputs"].get("fields") != {"__value__": ["description"]} or arm_fields["115"]["inputs"].get("target") != "scene_only":
         errs.append(f"build_control_vector_arm(fields=...) did not write the selection beside target: {arm_fields['115']['inputs']}")
     try:
-        bw.build_ph3_image_api("ph3_edit", control_vector=dict(cv_spec, fields=["wardrobe"]))
+        bw.build_h3_image_api("h3img_edit", control_vector=dict(cv_spec, fields=["wardrobe"]))
         errs.append("control_vector fields with an unknown field was not refused")
     except SystemExit as exc:
         if "unknown prompt field" not in str(exc):
@@ -8363,9 +8372,10 @@ def _check_nov15_steer_prose_and_ph3_family() -> list[str]:
             "apply_post_refiner refusal on token_focus=1.5",
         )
         steer_schema = cv_nodes.MiniMaxH3Steer.define_schema()
-        if len(steer_schema.inputs) < 2 or steer_schema.inputs[-2].id != "block_band" or steer_schema.inputs[-1].id != "split_backend":
+        tail_ids = tuple(i.id for i in steer_schema.inputs[-5:])
+        if tail_ids != ("block_band", "split_backend", "target_phrases", "exclude_phrases", "prompt"):
             errs.append(
-                f"MiniMaxH3Steer trailing inputs must be ('block_band', 'split_backend'), got {[i.id for i in steer_schema.inputs[-3:]]!r}"
+                f"MiniMaxH3Steer trailing inputs must be ('block_band', 'split_backend', 'target_phrases', 'exclude_phrases', 'prompt'), got {tail_ids!r}"
             )
         if cv_nodes.MiniMaxH3Steer.validate_inputs(token_focus=0.25, block_band="mid_late_20_49", split_backend="auto_1x_kv") is not True:
             errs.append("MiniMaxH3Steer.validate_inputs rejected valid token_focus/block_band/split_backend")

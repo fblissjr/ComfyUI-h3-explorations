@@ -48,7 +48,6 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 SYSTEM_PROMPTS_DIR = REPO / "docs" / "system_prompts"
 SYSTEM_PROMPT = SYSTEM_PROMPTS_DIR / "h3_system_prompt.md"
-PH3_IMAGE_SYSTEM_PROMPT = SYSTEM_PROMPTS_DIR / "h3_p_h3_image_system_prompt.md"
 GENERAL_IMAGE_EDIT_SYSTEM_PROMPT = SYSTEM_PROMPTS_DIR / "general_image_edit_system_prompt.md"
 CV_SYSTEM_PROMPT = SYSTEM_PROMPTS_DIR / "h3_control_vector_system_prompt.md"
 MANUAL = REPO / "docs" / "prompting" / "prompting.md"
@@ -848,41 +847,9 @@ CV_RULE_PINS = (
 )
 
 
-PH3_T2I_RULE_PINS = (
-    "OUTPUT FORMAT",
-    "STRUCTURE AND ORDER",
-    "CONSTRAINTS",
-    "anchor the main subject's scale",
-)
-PH3_EDIT_RULE_PINS = (
-    "OUTPUT FORMAT",
-    "TEMPLATE",
-    "Edit <Picture 1>.",
-    "Keep <specific unchanged elements> unchanged.",
-)
-PH3_EDIT_STRUCTURED_RULE_PINS = (
-    "subject_definitions:",
-    "summary:",
-    "[keyframe completion]",
-    "retention_analysis:",
-    "detailed_description:",
-    "overall_soundscape:",
-    "non_diegetic_music:",
-)
-PH3_FORBIDDEN_LORE = (
-    "qwen",
-    "minimax",
-    "p-h3-image",
-    "textconnector",
-    "comfyui",
-    "safetensors",
-)
-
-
-def cv_system_prompt_and_portable_absent(cv_text: str, ph3_image_text: str) -> int:
-    """Verify `h3_control_vector_system_prompt.md` and the three copyable fenced blocks
-    in `h3_p_h3_image_system_prompt.md` carry their mandatory authoring pins, contain no
-    internal model lore, and that `docs/portable/` remains retired."""
+def cv_system_prompt_and_portable_absent(cv_text: str) -> int:
+    """Verify `h3_control_vector_system_prompt.md` carries its mandatory authoring pins
+    and that `docs/portable/` remains retired."""
     bad = 0
     portable_dir = REPO / "docs" / "portable"
     if portable_dir.exists():
@@ -900,30 +867,6 @@ def cv_system_prompt_and_portable_absent(cv_text: str, ph3_image_text: str) -> i
     else:
         print(f"  ok    h3_control_vector_system_prompt.md carries all "
               f"{len(CV_RULE_PINS)} control-vector authoring rule pin(s)")
-
-    blocks = re.findall(r"```text\n(.*?)\n```", ph3_image_text, re.S)
-    if len(blocks) != 3:
-        bad += 1
-        print(f"  FAIL  h3_p_h3_image_system_prompt.md has {len(blocks)} ```text fenced block(s), expected 3")
-        return bad
-    for label, text, pins in zip(
-        ("T2I block (§1)", "Edit direct block (§2)", "Edit structured block (§3)"),
-        blocks,
-        (PH3_T2I_RULE_PINS, PH3_EDIT_RULE_PINS, PH3_EDIT_STRUCTURED_RULE_PINS),
-    ):
-        low = flat(text).lower()
-        miss = [pin for pin in pins if flat(pin).lower() not in low]
-        lore = [w for w in PH3_FORBIDDEN_LORE if w in low]
-        if miss or lore:
-            bad += 1
-            if miss:
-                print(f"  FAIL  h3_p_h3_image_system_prompt.md {label} missing pinned rule(s): "
-                      f"{', '.join(repr(m) for m in miss)}")
-            if lore:
-                print(f"  FAIL  h3_p_h3_image_system_prompt.md {label} leaks internal model lore: "
-                      f"{', '.join(repr(w) for w in lore)}")
-        else:
-            print(f"  ok    h3_p_h3_image_system_prompt.md {label} carries all {len(pins)} rule pin(s) and zero internal model lore")
     return bad
 
 
@@ -1051,7 +994,7 @@ def rule_pins(manual: str, system: str) -> int:
 
 
 def main() -> int:
-    for p in (SYSTEM_PROMPT, PH3_IMAGE_SYSTEM_PROMPT, GENERAL_IMAGE_EDIT_SYSTEM_PROMPT, CV_SYSTEM_PROMPT, MANUAL, GUIDE):
+    for p in (SYSTEM_PROMPT, GENERAL_IMAGE_EDIT_SYSTEM_PROMPT, CV_SYSTEM_PROMPT, MANUAL, GUIDE):
         if not p.exists():
             print(f"FAIL  missing {p.relative_to(REPO)}; this check compares "
                   f"nothing without it and would report a misleading green")
@@ -1063,7 +1006,6 @@ def main() -> int:
     manual = read_manual()
     guide = GUIDE.read_text(encoding="utf-8")
     system = SYSTEM_PROMPT.read_text(encoding="utf-8")
-    ph3_image_system = PH3_IMAGE_SYSTEM_PROMPT.read_text(encoding="utf-8")
     general_image_edit_system = GENERAL_IMAGE_EDIT_SYSTEM_PROMPT.read_text(encoding="utf-8")
     cv_system = CV_SYSTEM_PROMPT.read_text(encoding="utf-8")
     fails = 0
@@ -1079,7 +1021,7 @@ def main() -> int:
     fails += manual_quotations(manual, guide, system)
     fails += examples_still_grade(manual)
     fails += derived_system_prompts(guide)
-    fails += cv_system_prompt_and_portable_absent(cv_system, ph3_image_system)
+    fails += cv_system_prompt_and_portable_absent(cv_system)
     fails += rule_pins(manual, system)
     fails += audit_covers_catalogue()
 

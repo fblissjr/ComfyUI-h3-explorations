@@ -217,7 +217,7 @@ def audit_video_target(
                     "single_frame_mode",
                     "1f",
                     "1f (t=1 single-image mode)",
-                    "Single-frame t=1 mode (MiniMax-H3-Image / P-H3-Image shift=1.0 contract; video clip rules waived).",
+                    "Single-frame t=1 mode (MiniMax-H3-Image contract; video clip rules waived).",
                 )
             )
         else:

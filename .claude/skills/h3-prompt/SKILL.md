@@ -18,7 +18,7 @@ rule is; carry the layer whenever you quote a rule.
 
 ## By what you are doing
 
-**Writing a new one.** For a single-frame P-H3-Image T2I or 1..8-reference image edit prompt (`workflows/image/h3_*p_h3_image*_api.json`), use `docs/prompting/17_p_h3_image_prompting.md` (single-frame prose with no `[Shot N]` / `<d>` / audio headers for T2I; `<Picture N>` single-paragraph `Edit <Picture 1>. ... Keep ...` prose or 6-section `[keyframe completion]` brief for edits). For video, fix the frame count first: a prompt is only correct at a
+**Writing a new one.** For a single-frame `MiniMax-H3-Image` T2I or 1–16 reference image edit prompt (`workflows/image/h3_image_*_api.json`), use `docs/image/h3_image.md` and `docs/system_prompts/h3_image/README.md`. For video, fix the frame count first: a prompt is only correct at a
 duration (`docs/prompting/prompting.md` section 3.3 and `docs/prompting/10_worked_examples.md`). Then `docs/prompting/prompting.md` section 2 for the
 structure of the mode, section 3.1 for shot headers, section 4 for camera,
 section 5 for speakers and dialogue (`docs/prompting/06_singing_text_markers_and_audio.md` for singing, fitting dialogue to the shot, on-screen text, markers, and the audio fields), and `docs/prompting/09_references_ref2va.md` when it has
@@ -54,8 +54,7 @@ what can.
 `docs/system_prompts/h3_system_prompt.md` (combined general video+audio scene prompts),
 `docs/system_prompts/README.md` (`h3_auto_edit/fresh_prompt_system_prompt.md`, `section_edits_system_prompt.md`, and `edit_lines_system_prompt.md` node prompts),
 `docs/system_prompts/general_image_edit_system_prompt.md` (cross-model 4-section `ref2va`-minus-audio still-image editing prompts for open-weights VLMs),
-`docs/system_prompts/h3_image/README.md` (standalone MiniMax-H3-Image T2I, design/typography T2I, and 1–16 reference editing prompts),
-`docs/system_prompts/h3_p_h3_image_system_prompt.md` (P-H3-Image single-frame T2I and 1–8 reference image editing prompts), and
+`docs/system_prompts/h3_image/README.md` (standalone MiniMax-H3-Image T2I, design/typography T2I, and 1–16 reference editing prompts), and
 `docs/system_prompts/h3_control_vector_system_prompt.md` (control-vector
 contrastive prompt pairs).
 

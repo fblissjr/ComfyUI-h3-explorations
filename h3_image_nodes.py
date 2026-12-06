@@ -294,9 +294,9 @@ class MiniMaxH3ImageSize(io.ComfyNode):
             display_name="MiniMax H3 Image Size",
             category="model/conditioning/minimax",
             description=(
-                "Generation canvas and delivered size for MiniMax-H3-Image and P-H3-Image, from a shape and "
-                "megapixels. The DiT generates at generate_megapixels (MiniMax-H3-Image is best near 16, "
-                "P-H3-Image near 8) and you get back megapixels: wire width and height into the conditioning "
+                "Generation canvas and delivered size for MiniMax-H3-Image, from a shape and "
+                "megapixels. The DiT generates at generate_megapixels (MiniMax-H3-Image is best near 16) "
+                "and you get back megapixels: wire width and height into the conditioning "
                 "node, and target_width / target_height into MiniMax H3 Image Downscale, which shrinks the "
                 "decode with Lanczos. The canvas is never below megapixels."
             ),
@@ -334,7 +334,7 @@ class MiniMaxH3ImageSize(io.ComfyNode):
                     optional=True,
                     tooltip=(
                         f"Size the model generates at, in megapixels. MiniMax-H3-Image works from {low:g} to "
-                        f"{high:g} and is best near {H3_IMAGE_MEGAPIXELS:g}; P-H3-Image works best at 4 to 8. "
+                        f"{high:g} and is best near {H3_IMAGE_MEGAPIXELS:g}. "
                         "Generating big and shrinking to megapixels keeps detail and fewer mistakes in small "
                         "text. Never below megapixels.")),
             ],
@@ -1126,7 +1126,7 @@ def delivered_size(
       half-step tolerance (`±16 px` on scaled axes: ``abs(dw * th - dh * tw) * 2 <= 32 * (tw + th)``),
       use `(target_width, target_height)`.
     - Otherwise, keep the decoded image's own shape at the target's pixel count on the 32-px grid via
-      `h3_image_size` (so `P-H3-Image` `canvas="auto"` downscales without stretching).
+      `h3_image_size` (so mismatched aspect decodes downscale without stretching).
     - In both branches, never enlarge either side: if `out_w > dw` or `out_h > dh`, return `(dw, dh)`.
     """
     dw, dh = int(decoded_w), int(decoded_h)
@@ -1183,7 +1183,7 @@ class MiniMaxH3ImageDownscale(io.ComfyNode):
             description=(
                 "Post-decode 8-bit PIL Lanczos downscale toward MiniMax H3 Image Size's target_width / "
                 "target_height. Preserves the decoded image's aspect ratio (at the target pixel count) when "
-                "shapes differ beyond ±16 px (such as P-H3-Image canvas='auto'), and never enlarges either side "
+                "shapes differ beyond ±16 px, and never enlarges either side "
                 "(zero-copy passthrough when no shrink is needed or enabled is False)."
             ),
             inputs=[

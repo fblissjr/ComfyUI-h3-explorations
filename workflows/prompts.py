@@ -96,9 +96,9 @@ def _by_text() -> dict[str, str]:
         if p.is_file():
             out[p.read_text(encoding="utf-8").rstrip()] = e["id"]
     # The folders outside the manifest, named by folder and file: prompts in a form that is not one
-    # of the house modes (`P-H3-Image`'s, a guide edit LoRA's one sentence), and the Pika stills',
+    # of the house modes (a guide edit LoRA's one sentence), and the Pika stills',
     # which are in the vendor structure but describe one frame.
-    for folder in ("p_h3_image", "guide_edit", "pika_image"):
+    for folder in ("guide_edit", "pika_image"):
         for p in sorted((BANK / folder).glob("*.txt")):
             out[p.read_text(encoding="utf-8").rstrip()] = f"{folder}/{p.stem}"
     return out
@@ -134,18 +134,6 @@ def describe(graph: dict) -> dict:
         if isinstance(t, str):
             out["prompt_sha256"] = sha256(t.rstrip())
             out["prompt_id"] = identify(t)
-        elif ct in ("MiniMaxH3PH3ImageConditioning", "PH3ImageConditioning"):
-            t = _follow(inputs.get("prompt"), graph)[0]
-            if isinstance(t, str):
-                out["prompt_sha256"] = sha256(t.rstrip())
-                out["prompt_id"] = identify(t)
-            out["length"] = 1
-            w, h = inputs.get("width", 0), inputs.get("height", 0)
-            has_images = any(k.startswith("images.image_") and inputs[k] is not None for k in inputs)
-            if ct == "MiniMaxH3PH3ImageConditioning" and inputs.get("canvas", "auto") == "auto" and has_images:
-                out["canvas"] = "auto"
-            else:
-                out["canvas"] = f"{w}x{h}" if (w and h) else "auto"
         elif ct == "MiniMaxH3Resolution":
             out["length"] = inputs.get("length")
             shape = inputs.get("shape")

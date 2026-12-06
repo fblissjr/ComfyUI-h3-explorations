@@ -59,7 +59,7 @@ def _is_still_graph(graph: dict[str, Any]) -> bool:
         ct = node.get("class_type")
         if ct == "VHS_VideoCombine":
             return False
-        if ct in ("MiniMaxH3PH3ImageConditioning", "MiniMaxH3ImageConditioning", "MiniMaxH3ImageDownscale"):
+        if ct in ("MiniMaxH3ImageConditioning", "MiniMaxH3ImageDownscale"):
             return True
     for node in graph.values():
         if not isinstance(node, dict):

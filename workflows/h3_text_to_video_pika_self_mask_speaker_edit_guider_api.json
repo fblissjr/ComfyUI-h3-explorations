@@ -248,7 +248,10 @@
       "invert": false,
       "start_percent": 0.0,
       "end_percent": 1.0,
-      "replay_step0": false
+      "replay_step0": false,
+      "step0_critic": false,
+      "contrast_phrase": "",
+      "head_preset": "shipped_b35_b40"
     }
   },
   "26": {

@@ -1778,7 +1778,7 @@ async function generateAnchorStill() {
       pid: data.prompt_id || "",
       phase: `Generating Still (${data.workflow || wf})…`,
       step: 0,
-      total: (wf === "ph3_image" ? 8 : 6),
+      total: 6,
     });
     showToast("Generating 1-frame anchor still…", "info");
   } catch (err) {
@@ -1981,7 +1981,7 @@ async function previewInMask() {
       pid: res.prompt_id || "",
       phase: `Mask Preview (${resolvedWf})…`,
       step: 0,
-      total: resolvedWf === "ph3_image" ? 8 : 6,
+      total: 6,
       meta: {
         region,
         feather: Number(state.doc.feather),

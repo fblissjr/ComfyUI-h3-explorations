@@ -842,7 +842,7 @@ def check_compiler_contracts() -> str:
     assert cutout_res["graph"]["4"]["inputs"]["shape"] == "1:1"
     assert "backdrop" in str(cutout_res["graph"]["5"]["inputs"]["prompt"]).lower()
 
-    for prev_wf in ("h3_image", "pika_image", "ph3_image"):
+    for prev_wf in ("h3_image", "pika_image"):
         m_prev = compiler_mod.compile_masked_still_edit(
             {
                 "workflow": prev_wf,

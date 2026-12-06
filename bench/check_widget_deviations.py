@@ -247,12 +247,6 @@ DECLARED: dict[tuple[str, str], tuple] = {
     ("MiniMaxH3Conditioning", "canvas"):
         ("ARM", "'explicit' where the arm pins width/height rather than taking "
                 "the resolution node's shape"),
-    ("MiniMaxH3PH3ImageConditioning", "canvas"):
-        ("HOUSE", "'explicit' on every P-H3-Image graph (owner, 2026-11-14): the canvas is "
-                  "MiniMaxH3ImageSize's (megapixels and a shape, an edit at Picture 1's shape), wired "
-                  "into width and height, where the node's default takes Picture 1's own size clamped "
-                  "to 4..8 MP (build_workflows.build_ph3_image_api)",
-         "explicit"),
     ("MiniMaxH3EncodeImageReferences", "canvas"):
         ("HOUSE", "'explicit' on every MiniMax-H3-Image edit graph: the canvas is "
                   "MiniMaxH3ImageSize's (megapixels and a shape, with the vendor's "
@@ -416,18 +410,6 @@ DECLARED: dict[tuple[str, str], tuple] = {
                 "h3_text_to_video_pika_edit_guidance and "
                 "h3_image_ref_plus_text_to_video_pika_edit_guidance, against the node's empty default "
                 "(2026-11-09, workflows/build_workflows.py::_wire_edit_guidance)"),
-    ("MiniMaxH3SigmaShift", "shift_video"):
-        ("RESOLVED", "h3_config.PH3_IMAGE_SHIFT (1.0/1.0) on the 9 P-H3-Image "
-                     "single-frame graphs (whose 8-step non-uniform schedule is "
-                     "already unshifted), against the node default 12.0 on every "
-                     "video graph; bench/check_distill_settings.py grades both "
-                     "populations"),
-    ("MiniMaxH3SigmaShift", "shift_audio"):
-        ("RESOLVED", "h3_config.PH3_IMAGE_SHIFT (1.0/1.0) on the 9 P-H3-Image "
-                     "single-frame graphs so time_shift_sigma is the identity on "
-                     "the unshifted 8-step sigmas, against the node default 3.0 on "
-                     "every video graph; bench/check_distill_settings.py grades both "
-                     "populations"),
     ("MiniMaxH3GuideLatent", "single_frame"):
         ("ARM", "True on the h3_probe_pika_image_guide_edit graphs, where MiniMaxH3GuideLatent "
                 "collapses the AV latent to 1 frame (t=1) and anchors guide[:1] at frame 0 for "
@@ -646,13 +628,42 @@ DECLARED: dict[tuple[str, str], tuple] = {
                 "'all_0_49' on h3_text_to_video_pika_self_mask_audio_transients so "
                 "emerald crystal replacement and thunderclap lightning bursts stay surgical, "
                 "against node default 'early_0_24_shield' (2026-11-26)."),
-    ("MiniMaxH3SelfMaskRouter", "base_prompt"):
-        ("ARM", "Explicit H3-Image feast prompt on workflows/image/h3_image_t2i_self_mask_router "
-                "because MiniMaxH3ImageConditioning does not attach _h3_tail_text, against empty default (2026-11-26)."),
     ("MiniMaxH3SelfMaskRouter", "replay_step0"):
         ("ARM", "True (1.17x mode) on workflows/image/h3_image_t2i_self_mask_router so dominant "
                 "bread loaves crystallize completely into emerald quartz geodes on Step 0, "
                 "against node default False (2026-11-26)."),
+    ("MiniMaxH3SelfMaskRouter", "contrast_phrase"):
+        ("ARM", "'man, yellow, raincoat' on h3_text_to_video_pika_self_mask_contrastive_edit_guider "
+                "for two-stage bystander exclusion, against empty default (2026-12-01)."),
+    ("MiniMaxH3SelfMaskRouter", "head_preset"):
+        ("ARM", "'movers_b45_h43' on h3_text_to_video_pika_self_mask_contrastive_edit_guider "
+                "for moving-subject localization, against node default 'shipped_b35_b40' (2026-12-01)."),
+    ("MiniMaxH3QueryRouter", "aud_to_vid_gain"):
+        ("ARM", "0.0 on h3_text_to_video_pika_query_router_lipsync to seal visual ambience bleed "
+                "under Track C2 preserve_lip_sync firewall, against node default 1.0 (2026-12-06)."),
+    ("MiniMaxH3QueryRouter", "aud_to_vid_mode"):
+        ("ARM", "'preserve_lip_sync' on h3_text_to_video_pika_query_router_lipsync to keep the 10 "
+                "verified kinematic lip-sync/foley heads open, against node default 'uniform' (2026-12-06)."),
+    ("MiniMaxH3ClauseVolume", "target_phrases"):
+        ("ARM", "Kyoto rain clause lines on h3_text_to_video_pika_clause_volume against empty default (2026-12-01)."),
+    ("MiniMaxH3ClauseVolume", "video_gain"):
+        ("ARM", "4.0 on h3_text_to_video_pika_clause_volume to intensify rain visually, against node default 1.0 (2026-12-01)."),
+    ("MiniMaxH3ClauseVolume", "audio_gain"):
+        ("ARM", "4.0 on h3_text_to_video_pika_clause_volume to intensify rain acoustically, against node default 1.0 (2026-12-01)."),
+    ("MiniMaxH3ClauseVolume", "ramp_end_gain"):
+        ("ARM", "8.0 calibrated Sweep 3 q1 sweet spot on h3_text_to_video_pika_clause_volume "
+                "(avoiding 16x whiteout), against node default 16.0 (2026-12-06)."),
+    ("MiniMaxH3ArticulationRouter", "mode"):
+        ("ARM", "'mute_articulation' on h3_text_to_video_pika_audio_freeze_articulation "
+                "(verified anti-lip-flap mode; boost_articulation parked 2026-12-05), against node default 'preserve_articulation' (2026-12-06)."),
+    ("MiniMaxH3HiddenPreamble", "preamble"):
+        ("ARM", "Invisible art-direction brief on h3_image_hidden_preamble and "
+                "h3_text_to_video_pika_hidden_preamble, against empty default (2026-12-06)."),
+    ("MiniMaxH3EmptyLatent", "mode"):
+        ("ARM", "'av' on h3_text_to_video_pika_hidden_preamble for joint audio-video latent, "
+                "against node default 'image' (2026-12-06)."),
+    ("MiniMaxH3EmptyLatent", "length"):
+        ("ARM", "1 on h3_image_hidden_preamble (ignored in mode='image'), against node default 90 (2026-12-06)."),
     ("MiniMaxH3DepthBeatMask", "mode"):
         ("ARM", "'depth_band_on_beat' on h3_i2v_pika_moge2_portal_tear to mask the far wall depth "
                 "band starting at the 0.5s portal-tear beat, and 'audio_beat_cut' on "

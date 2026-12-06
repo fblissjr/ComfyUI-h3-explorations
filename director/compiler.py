@@ -42,11 +42,6 @@ ANCHOR_WORKFLOW_TEMPLATES: dict[str, dict[str, Any]] = {
         "label": "Pika H3 Image (6-step)",
         "path": _WORKFLOWS_DIR / "image" / "h3_pika_image_t2i_api.json",
     },
-    "ph3_image": {
-        "id": "ph3_image",
-        "label": "P-H3-Image (8-step)",
-        "path": _WORKFLOWS_DIR / "image" / "h3_p_h3_image_t2i_api.json",
-    },
 }
 
 IMAGE_EDIT_WORKFLOW_TEMPLATES: dict[str, dict[str, Any]] = {
@@ -59,11 +54,6 @@ IMAGE_EDIT_WORKFLOW_TEMPLATES: dict[str, dict[str, Any]] = {
         "id": "pika_image",
         "label": "Pika H3 1-Frame Edit (6-step)",
         "path": _WORKFLOWS_DIR / "image" / "h3_pika_image_edit_api.json",
-    },
-    "ph3_image": {
-        "id": "ph3_image",
-        "label": "P-H3-Image Edit (8-step)",
-        "path": _WORKFLOWS_DIR / "image" / "h3_p_h3_image_edit_api.json",
     },
 }
 
@@ -270,8 +260,6 @@ def resolve_image_edit_workflow(workflow: str | None, *, resident_backbone: str 
         bb = str(resident_backbone or "").strip().lower()
         if bb == "pika":
             return "pika_image"
-        if bb == "ph3_image":
-            return "ph3_image"
         return "h3_image"
     return raw
 
@@ -1227,7 +1215,7 @@ def synthesize_image_edit_prompts(
             )
         return orig_out, edited_out, region_phrase
 
-    # MiniMax-H3-Image and P-H3-Image use sectionless visual prose with zero soundscape rows.
+    # MiniMax-H3-Image uses sectionless visual prose with zero soundscape rows.
     if orig_text:
         orig_out = orig_text if "<Picture 1>" in orig_text else (
             f"The scene from <Picture 1> showing {orig_text}, preserved completely with identical framing, composition, lighting, and details."
@@ -1419,26 +1407,6 @@ def compile_masked_still_edit(
         graph["10"]["inputs"]["latent_image"] = ["26", 1]
         orig_cond_ref: list[Any] = ["26", 0]
         edited_cond_ref: list[Any] = ["26", 2]
-    elif workflow_key == "ph3_image":
-        graph.pop("16", None)
-        n4 = graph.get("4", {}).get("inputs", {})
-        if isinstance(n4, dict):
-            n4["shape"] = "same as the picture"
-            n4["picture"] = ["15", 0]
-            mp_val = float(cfg["megapixels"]) if cfg.get("megapixels") is not None else 4.0
-            n4["megapixels"] = max(4.0, mp_val)
-            gen_mp_val = float(cfg["generate_megapixels"]) if cfg.get("generate_megapixels") is not None else 4.0
-            n4["generate_megapixels"] = max(4.0, max(n4["megapixels"], gen_mp_val))
-        n5_in = graph["5"]["inputs"]
-        n5_in.pop("images.image_2", None)
-        n5_in["images.image_1"] = ["15", 0]
-        n5_in["prompt"] = orig_prompt
-        n131_in = copy.deepcopy(n5_in)
-        n131_in["prompt"] = edited_prompt
-        graph["131"] = {"class_type": "MiniMaxH3PH3ImageConditioning", "inputs": n131_in}
-        graph["10"]["inputs"]["latent_image"] = ["5", 1]
-        orig_cond_ref = ["5", 0]
-        edited_cond_ref = ["131", 0]
     else:  # h3_image (default MiniMax-H3-Image)
         n4 = graph.get("4", {}).get("inputs", {})
         if isinstance(n4, dict):
@@ -2653,6 +2621,10 @@ def compile_audio_redub(
         aud_to_vid_gain = max(0.0, min(1.0, float(a2v_raw)))
     else:
         aud_to_vid_gain = 0.0 if isolate_visuals else 1.0
+    a2v_mode_raw = str(cfg.get("aud_to_vid_mode") or "uniform").strip()
+    if a2v_mode_raw not in ("uniform", "preserve_lip_sync"):
+        raise ValueError(f"aud_to_vid_mode must be 'uniform' or 'preserve_lip_sync', got {a2v_mode_raw!r}")
+    aud_to_vid_mode = a2v_mode_raw
 
     denoise_raw = cfg.get("denoise")
     redub_mode = str(cfg.get("redub_mode") or "").strip().lower()
@@ -2826,6 +2798,7 @@ def compile_audio_redub(
                 "end_percent": 1.0,
                 "audio_conditioning": ["26", 0],
                 "aud_to_vid_gain": aud_to_vid_gain,
+                "aud_to_vid_mode": aud_to_vid_mode,
                 "audio_channel": "both",
                 "audio_time_start": 0.0,
                 "audio_time_end": 1.0,
@@ -2903,12 +2876,14 @@ def compile_audio_redub(
         "use_distill": use_distill,
         "isolate_visuals": isolate_visuals,
         "aud_to_vid_gain": round(aud_to_vid_gain, 4),
+        "aud_to_vid_mode": aud_to_vid_mode,
         "has_audio_refine": True,
         "nodes_summary": {
             "has_sound_cues": has_cues,
             "has_audio_refine": True,
             "isolate_visuals": isolate_visuals,
             "aud_to_vid_gain": round(aud_to_vid_gain, 4),
+            "aud_to_vid_mode": aud_to_vid_mode,
             "redub_mode": resolved_redub_mode,
             "schedule": schedule_kind,
             "use_distill": use_distill,

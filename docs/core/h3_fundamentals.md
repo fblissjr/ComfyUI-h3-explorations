@@ -3,13 +3,13 @@ trigger: always_on
 ---
 # MiniMax H3 Architectural & Generation Fundamentals
 
-Physical model and generation rules across all H3 tasks (`t2va`, `i2va`/`fl2va`/`l2va`, `ref2va`, `audio_freeze`, `masked_v2v`, covers, steering, `MiniMax-H3-Image`, `P-H3-Image`). Deep dives: [`h3_frame_rules.md`](../../docs/core/h3_frame_rules.md), [`h3_audio_rules.md`](../../docs/core/h3_audio_rules.md), [`h3_resolutions.md`](../../docs/core/h3_resolutions.md), [`prompting.md`](../../docs/prompting/prompting.md), [`cross_modal_reinterpretation.md`](../../docs/cross_modal_reinterpretation.md).
+Physical model and generation rules across all H3 tasks (`t2va`, `i2va`/`fl2va`/`l2va`, `ref2va`, `audio_freeze`, `masked_v2v`, covers, steering, `MiniMax-H3-Image`). Deep dives: [`h3_frame_rules.md`](../../docs/core/h3_frame_rules.md), [`h3_audio_rules.md`](../../docs/core/h3_audio_rules.md), [`h3_resolutions.md`](../../docs/core/h3_resolutions.md), [`prompting.md`](../../docs/prompting/prompting.md), [`cross_modal_reinterpretation.md`](../../docs/cross_modal_reinterpretation.md).
 
 ## 1. Single-Stream Architecture & Blind Spots
 
 - **Joint `50`-block AV DiT (`comfy/ldm/minimax/model.py::MiniMaxH3Model`):** Packed 1D `[text | cond/refs | audio | video]`, shared QKV/FFN, `3`-modality AdaLN (`visual=0, text=1, audio=2`). Audio and video steer each other bidirectionally every step unless decoupled (`steering/query_router.py::MiniMaxH3QueryRouter`, `audio_freeze.py::MiniMaxH3FreezeAudio`, `audio_refine.py::MiniMaxH3AudioRefineMask`).
 - **`Qwen3-VL-32B` is `100%` audio-deaf (`comfy/text_encoders/minimax.py::MiniMaxH3Tokenizer`):** Encodes text, `<Picture N>` vision blocks, and `2 fps` `<Video N>` pairs (`(0,12), (24,36)` — sub-`12`-frame motion reaches only Video VAE). `<Audio N>: ` is a bare label in Qwen and enters the DiT solely via `H3-AudioVAE` (`comfy/ldm/minimax/audio_vae.py::MiniMaxH3AudioVAE`).
-- **Checkpoints (`workflows/h3_config.py::MODELS`):** `unet_fl2va` (`t2va` + `i2va`/`fl2va`/`l2va`), `unet_ref2va` (`<Picture N>`/`<Video N>`/`<Audio N>` refs — not plain `t2va`), and `MiniMax-H3-Image` (`h3_image_nodes.py::MiniMaxH3ImageSize`) / `P-H3-Image` (`ph3_image_nodes.py::MiniMaxH3PH3ImageConditioning`) at `h3_rules.py::SINGLE_FRAME` (`length = 1`).
+- **Checkpoints (`workflows/h3_config.py::MODELS`):** `unet_fl2va` (`t2va` + `i2va`/`fl2va`/`l2va`), `unet_ref2va` (`<Picture N>`/`<Video N>`/`<Audio N>` refs — not plain `t2va`), and `MiniMax-H3-Image` (`h3_image_nodes.py::MiniMaxH3ImageSize`) at `h3_rules.py::SINGLE_FRAME` (`length = 1`).
 
 ## 2. Clocks, Video VAE (`17n + 5`), AudioVAE (`40 Hz`), & Dual-Clock Grid (`39 + 51m`)
 

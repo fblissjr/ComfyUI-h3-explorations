@@ -4,9 +4,7 @@ Last updated: 2026-11-17 (the servers re-read at their tips with diffusers, Diff
 
 MiniMax-H3-Image makes a picture from text, or edits one or more pictures, on
 one checkpoint, in six steps with no guidance. It is a different model from
-the two image paths this repo already had: PrunaAI's P-H3-Image
-([`wiki/p_h3_image.md`](p_h3_image.md)) and a single frame of H3 video on
-Pika ([`h3_image_editing.md`](h3_image_editing.md)). This page is what the
+running a single frame of H3 video on Pika ([`h3_image_editing.md`](h3_image_editing.md)). This page is what the
 release's files are, what we checked about them, and how the workflows here run
 it. The release's model card is the authority on the model; it is read from the
 download, not kept in this repo.

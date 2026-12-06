@@ -122,7 +122,7 @@ For active nodes and recipes, start at [`../steering.md`](../steering.md) and [`
 
 ## Image Models (`docs/research/image/`)
 
-For the active MiniMax-H3-Image and P-H3-Image setup, start at [`../image/h3_image.md`](../image/h3_image.md) and [`../image/p_h3_image.md`](../image/p_h3_image.md).
+For the active MiniMax-H3-Image setup, start at [`../image/h3_image.md`](../image/h3_image.md).
 
 | Document | Topic |
 |---|---|

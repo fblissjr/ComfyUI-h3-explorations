@@ -48,25 +48,23 @@ def _mock_client(remote_presets: list[dict], ops: list[tuple[str, str, dict | No
 
 def check_catalog_and_fenced_blocks() -> str:
     specs = shp.filter_catalog(None, repo=REPO)
-    assert len(specs) == 23, len(specs)
+    assert len(specs) == 21, len(specs)
     texts: dict[str, str] = {}
     for spec in specs:
         txt = shp.read_spec_text(spec, repo=REPO)
         assert len(txt) > 80, (spec.name, len(txt))
         assert not txt.startswith("```"), (spec.name, txt[:40])
         texts[spec.name] = txt
-    assert "Expand the user's request" in texts["h3-ph3-t2i"]
-    assert texts["h3-ph3-edit"].startswith("Write a single-paragraph image-editing prompt")
     assert "scene_caption:" in texts["h3-director-reticle-suggest"]
     assert "<d>[Language]" in texts["h3-query-router-dub"]
     assert "overall_soundscape:" in texts["h3-query-router-soundscape"]
     assert shp.format_target_name("h3-video-ref2va", "h3app_") == "h3app_video_ref2va"
-    assert shp.format_target_name("h3-ph3-edit", "h3app_") == "h3app_ph3_edit"
+    assert shp.format_target_name("h3-image-edit", "h3app_") == "h3app_image_edit"
     assert shp.format_target_name("h3-control-vector", "h3app_") == "h3app_control_vector"
     assert shp.format_target_name("h3-director-reticle-suggest", "h3app_") == "h3app_director_reticle_suggest"
     assert shp.format_target_name("h3-query-router-dub", "h3app_") == "h3app_query_router_dub"
     assert shp.format_target_name("h3-query-router-soundscape", "h3app_") == "h3app_query_router_soundscape"
-    return "23 catalog prompts (including 2 P-H3 blocks + 3 h3_director + 2 h3_query_router prompts) load & format names"
+    return "21 catalog prompts (including 3 h3_director + 2 h3_query_router prompts) load & format names"
 
 
 def check_exact_matching_and_param_preservation() -> str:
@@ -160,7 +158,7 @@ def check_prefix_and_idempotency() -> str:
     client = _mock_client(remote, ops)
 
     specs = shp.filter_catalog(None, repo=REPO)
-    assert len(specs) == 23
+    assert len(specs) == 21
     a1 = shp.execute_sync(
         "http://127.0.0.1:8080",
         specs,
@@ -169,7 +167,7 @@ def check_prefix_and_idempotency() -> str:
         client=client,
         repo=REPO,
     )
-    assert len(a1) == 23 and all(a.action == "create" for a in a1), [(a.target_name, a.action) for a in a1]
+    assert len(a1) == 21 and all(a.action == "create" for a in a1), [(a.target_name, a.action) for a in a1]
     assert all(a.target_name.startswith("h3app_") for a in a1)
     assert all(a.new_params == shp.DEFAULT_PRESET_PARAMS for a in a1)
     remote_names = {r["name"] for r in remote}
@@ -177,7 +175,7 @@ def check_prefix_and_idempotency() -> str:
     assert remote[0]["system_prompt"] == "Untouched pre-existing user preset."
     assert all("<!-- H3_LOCAL_" not in r["system_prompt"] for r in remote)
     created_rows = [r for r in remote if str(r.get("name", "")).startswith("h3app_")]
-    assert len(created_rows) == 23 and all(r["params"] == shp.DEFAULT_PRESET_PARAMS for r in created_rows)
+    assert len(created_rows) == 21 and all(r["params"] == shp.DEFAULT_PRESET_PARAMS for r in created_rows)
 
     # Re-run must be 100% unchanged and perform 0 writes
     ops.clear()
@@ -189,7 +187,7 @@ def check_prefix_and_idempotency() -> str:
         client=client,
         repo=REPO,
     )
-    assert len(a2) == 23 and all(a.action == "unchanged" for a in a2), [(a.target_name, a.action) for a in a2]
+    assert len(a2) == 21 and all(a.action == "unchanged" for a in a2), [(a.target_name, a.action) for a in a2]
     assert ops == [("GET", "/v1/presets", None)], ops
 
     # Removed --overlays flag and 'overlay' filter selector must fail fast
@@ -205,7 +203,7 @@ def check_prefix_and_idempotency() -> str:
     except ValueError:
         pass
 
-    return "23 h3app_* canonical presets create cleanly with 0 sentinel comments, re-sync with 0 diffs, and reject removed --overlays/overlay"
+    return "21 h3app_* canonical presets create cleanly with 0 sentinel comments, re-sync with 0 diffs, and reject removed --overlays/overlay"
 
 
 def check_access_gate_auth_forwarding() -> str:
@@ -562,7 +560,7 @@ def check_insert_md_option() -> str:
         )
         assert expected_anchor in t2i_injected, t2i_injected[:600]
 
-        # Verify clean insertion across all 23 catalog presets (thinking-block, Plan silently, and fallback presets)
+        # Verify clean insertion across all 21 catalog presets (thinking-block, Plan silently, and fallback presets)
         acts = shp.execute_sync(
             "http://127.0.0.1:8080",
             specs,
@@ -571,12 +569,12 @@ def check_insert_md_option() -> str:
             client=client,
             repo=REPO,
         )
-        assert len(acts) == 23 and all(a.action == "create" for a in acts)
+        assert len(acts) == 21 and all(a.action == "create" for a in acts)
         for act in acts:
             assert f"\n\n{block_text}\n\n" in act.new_system_prompt, act.target_name
             assert act.diff_text, act.target_name
 
-        # Idempotent re-run with identical insert_text must report 23 unchanged & 0 writes
+        # Idempotent re-run with identical insert_text must report 21 unchanged & 0 writes
         ops.clear()
         acts_2 = shp.execute_sync(
             "http://127.0.0.1:8080",
@@ -586,10 +584,10 @@ def check_insert_md_option() -> str:
             client=client,
             repo=REPO,
         )
-        assert len(acts_2) == 23 and all(a.action == "unchanged" for a in acts_2)
+        assert len(acts_2) == 21 and all(a.action == "unchanged" for a in acts_2)
         assert ops == [("GET", "/v1/presets", None)], ops
 
-    return "--insert-md injects block with blank-line separation across all 23 presets, re-syncs idempotently, and rejects missing/empty files"
+    return "--insert-md injects block with blank-line separation across all 21 presets, re-syncs idempotently, and rejects missing/empty files"
 
 
 def main() -> int:

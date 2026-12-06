@@ -459,4 +459,25 @@ WHY: P-H3-Image preview companion retired 2026-12-04 on the owner's word
 PATH: workflows/image/h3_preview_p_h3_image_edit_api.json
 WHY: P-H3-Image preview companion retired 2026-12-04 on the owner's word
 
+PATH: ph3_image_nodes.py
+WHY: P-H3-Image nodes retired 2026-12-06 on the owner's word
+
+PATH: docs/image/p_h3_image.md
+WHY: P-H3-Image guide retired 2026-12-06 on the owner's word
+
+PATH: docs/prompting/17_p_h3_image_prompting.md
+WHY: P-H3-Image prompting shard retired 2026-12-06 on the owner's word
+
+PATH: docs/system_prompts/h3_p_h3_image_system_prompt.md
+WHY: P-H3-Image system prompt retired 2026-12-06 on the owner's word
+
+PATH: prompt_bank/p_h3_image/t2i_clockmaker.txt
+WHY: P-H3-Image prompt bank retired 2026-12-06 on the owner's word (vintage clockmaker relocated to H3_IMAGE_VINTAGE_CLOCKMAKER_PROMPT)
+
+PATH: prompt_bank/p_h3_image/edit_alpine_terrace.txt
+WHY: P-H3-Image prompt bank retired 2026-12-06 on the owner's word
+
+PATH: docs/handoffs/2026-12-03_encoder_lens_stage_c.md
+WHY: encoder-lens stage c handoff absorbed and deleted in 5fe51908 (2026-12-05)
+
 ```

@@ -1780,7 +1780,7 @@ drivers' internals.
 
 ## PrunaAI `P-H3-Image`, 2026-11-07
 
-Read 2026-11-07 against `PrunaAI/P-H3-Image` (`coderef/diffusers/src/diffusers/modular_pipelines/p_h3_image/`, commit `c55ec279`) and `PrunaAI/P-H3-Image-Comfy`, alongside ComfyUI core's native implementation (`comfy/text_encoders/minimax.py:110-128, 172-258`, `comfy/ldm/minimax/vae.py:429-439, 1014-1033`, `comfy_extras/nodes_minimax_h3.py:668-732`). Full details and workflow table live in [`p_h3_image.md`](image/p_h3_image.md) and [`../prompting/17_p_h3_image_prompting.md`](prompting/17_p_h3_image_prompting.md).
+Read 2026-11-07 against `PrunaAI/P-H3-Image` (`coderef/diffusers/src/diffusers/modular_pipelines/p_h3_image/`, commit `c55ec279`) and `PrunaAI/P-H3-Image-Comfy`, alongside ComfyUI core's native implementation (`comfy/text_encoders/minimax.py:110-128, 172-258`, `comfy/ldm/minimax/vae.py:429-439, 1014-1033`, `comfy_extras/nodes_minimax_h3.py:668-732`). (`docs/image/p_h3_image.md` and `docs/prompting/17_p_h3_image_prompting.md` were retired on 2026-12-06.)
 
 - **Contract (`modular_model_index.json`, `coderef/diffusers/src/diffusers/modular_pipelines/p_h3_image/before_denoise.py:837-838`, `coderef/diffusers/src/diffusers/modular_pipelines/p_h3_image/before_encoder.py:93,99,118,126`)**:
   - Single-frame (`t=1`) generation (`2912x2912` default T2I canvas) and 1–8 reference image editing (`canvas="auto"` on [`MiniMaxH3PH3ImageConditioning`](../ph3_image_nodes.py) clamping `image_1` and the output canvas to `[4 MP, 8 MP]` at `image_1`'s aspect ratio, `image_2..image_8` to `[1 MP, 8 MP]`, and rounding unnormalized VAE conditioning latents to `torch.float16` before `(latents - mean) / std`).

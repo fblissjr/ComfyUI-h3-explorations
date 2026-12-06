@@ -2,7 +2,7 @@
 
 # ComfyUI-h3-explorations
 
-Tinkering and research hub for the MiniMax H3 ecosystem (`MiniMax-H3`, Pika H3 Flex, `MiniMax-H3-Image`, `P-H3-Image`).
+Tinkering and research hub for the MiniMax H3 ecosystem (`MiniMax-H3`, Pika H3 Flex, `MiniMax-H3-Image`).
 
 **Start here:** [LLM Wiki](docs/README.md) · [What Works Right Now](docs/what_works.md) · [Agent Rules](AGENTS.md) · [Vision](VISION.md) · [Pending Handoffs](docs/handoffs/README.md)
 
@@ -164,7 +164,6 @@ with none is a helper the others import.
 | [`marker_arms.py`](marker_arms.py) |  | Bench-only marker-corpus arms: bind one to a CLIP, and read back what bound. |
 | [`nodes.py`](nodes.py) |  | ComfyUI node registry for ComfyUI-h3-explorations (`H3ExplorationsExtension`). |
 | [`part_coverage.py`](part_coverage.py) |  | How much of a tracked subject a part mask covers, frame by frame, and which frames to doubt. |
-| [`ph3_image_nodes.py`](ph3_image_nodes.py) | `MiniMaxH3PH3ImageConditioning`, `MiniMaxH3PH3ImagePromptUpsampler` | MiniMax H3 p-h3-image conditioning and prompt upsampler nodes (`MiniMaxH3PH3ImageConditioning`, `MiniMaxH3PH3ImagePromptUpsampler`). |
 | [`pipeline_telemetry.py`](pipeline_telemetry.py) |  | What a ComfyUI prompt loaded, moved and spent, end to end, as one JSONL record. |
 | [`plate_restore.py`](plate_restore.py) | `MiniMaxH3RestorePlate` | Put the kept parts of a masked latent back between two samplers. |
 | [`preflight.py`](preflight.py) | `MiniMaxH3Preflight` | What this render will actually cost, before you queue it. |
@@ -214,8 +213,8 @@ with none is a helper the others import.
 | `contact_sheets/` | 1 | [below](#contact_sheets) |
 | `data/` | 1 | [below](#data) |
 | `director/` | 23 | [below](#director) |
-| `docs/` | 403 | [`docs/README.md`](docs/README.md), the hand-written LLM wiki router |
-| `prompt_bank/` | 256 | [`docs/prompting/prompt_bank.md`](docs/prompting/prompt_bank.md), the prompt catalogue |
+| `docs/` | 400 | [`docs/README.md`](docs/README.md), the hand-written LLM wiki router |
+| `prompt_bank/` | 254 | [`docs/prompting/prompt_bank.md`](docs/prompting/prompt_bank.md), the prompt catalogue |
 | `sparse_tables/` | 1 | [below](#sparse_tables) |
 | `standalone/` | 4 | [below](#standalone) |
 | `steering/` | 15 | [below](#steering) |
@@ -223,7 +222,7 @@ with none is a helper the others import.
 | `vendor_config/` | 8 | [below](#vendor_config) |
 | `vendor_guides/` | 19 | [below](#vendor_guides) |
 | `web/` | 3 | [below](#web) |
-| `workflows/` | 137 | [`workflows/README.md`](workflows/README.md) |
+| `workflows/` | 141 | [`workflows/README.md`](workflows/README.md) |
 
 ## .claude/
 

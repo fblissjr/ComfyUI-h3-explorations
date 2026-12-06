@@ -326,7 +326,41 @@ def main() -> int:
     assert lp.resolve_phrase_token_indices(pieces, "cheese") == [12, 13]
     assert lp.resolve_phrase_token_indices(pieces, "bread, olive oil") == [5, 8, 9]
     assert lp.resolve_phrase_token_indices(pieces, "nonexistent") == []
-    print("[ok] 0. resolve_phrase_token_indices handles BPE boundaries, multi-word phrases & plural stems")
+
+    # 0b. extract_aligned_token_pieces prefix-slices when len(pieces) > expected_len and left-pads when shorter
+    class _FakeHFTok:
+        def __init__(self, pcs):
+            self._pcs = list(pcs)
+
+        def convert_ids_to_tokens(self, ids):
+            return [self._pcs[int(i)] for i in ids]
+
+        def decode(self, ids, skip_special_tokens=False):
+            return "".join(self.convert_ids_to_tokens(ids))
+
+        def encode(self, _text):
+            return list(range(len(self._pcs)))
+
+    class _FakeClip:
+        def __init__(self, pcs):
+            hf = _FakeHFTok(pcs)
+            self.tokenizer = type(
+                "_Tok",
+                (),
+                {
+                    "qwen3vl_32b": type("_Sub", (), {"tokenizer": hf})(),
+                    "tokenize_with_weights": lambda _s, _t: {"qwen3vl_32b": [[(i, 1.0) for i in range(len(pcs))]]},
+                },
+            )()
+
+    fc = _FakeClip(["A", "Ġyoung", "Ġwoman", "Ġwalks", "Ġdown", "Ġthe", "Ġstreet", "."])
+    short_out = lp.extract_aligned_token_pieces(fc, "ignored", expected_len=5)
+    assert short_out == ["A", "Ġyoung", "Ġwoman", "Ġwalks", "Ġdown"], f"prefix slice expected, got {short_out}"
+    assert lp.resolve_phrase_token_indices(short_out, "woman") == [2]
+    padded_out = lp.extract_aligned_token_pieces(fc, "ignored", expected_len=10)
+    assert padded_out[:2] == ["<|prefix|>", "<|prefix|>"] and padded_out[2:] == ["A", "Ġyoung", "Ġwoman", "Ġwalks", "Ġdown", "Ġthe", "Ġstreet", "."]
+    assert lp.resolve_phrase_token_indices(padded_out, "woman") == [4]
+    print("[ok] 0. resolve_phrase_token_indices & extract_aligned_token_pieces (prefix-slice + prefix-pad) verified")
 
     # 1. 4D mask synthesis + sparse zero background + lossless SpatialQR downsample round-trip
     raw = torch.zeros((6, 8, 12), dtype=torch.float32)

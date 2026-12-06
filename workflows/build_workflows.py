@@ -80,14 +80,15 @@ _OUR_NODES = {
     "MiniMaxH3ProvenanceStamp", "MiniMaxH3FreezeAudio", "MiniMaxH3FreezeAudioWindow",
     "MiniMaxH3EncodeTrack", "MiniMaxH3AudioAttentionGain",
     "MiniMaxH3AudioFreezeSong", "MiniMaxH3PromptList",
-    "MiniMaxH3PH3ImagePromptUpsampler", "MiniMaxH3PH3ImageConditioning",
     "MiniMaxH3GuideLatent",
     "MiniMaxH3SoundCues", "MiniMaxH3AppendSpriteTrajectory",
     "MiniMaxH3ImageSize", "MiniMaxH3ImageDownscale", "MiniMaxH3ImagePromptExpander",
     "MiniMaxH3EncodeImageReferences", "MiniMaxH3PromptOnImageReferences",
-    "MiniMaxH3SpatialDirector", "MiniMaxH3DirectorHUD",
+    "MiniMaxH3EncoderLens", "MiniMaxH3HiddenPreamble", "MiniMaxH3LensBlend", "MiniMaxH3EmptyLatent",
+    "MiniMaxH3SpatialDirector", "MiniMaxH3DirectorHUD", "MiniMaxH3DepthBeatMask",
     "MiniMaxH3AutoEditPrompt", "MiniMaxH3PromptExpander",
-    "MiniMaxH3QueryRouter",
+    "MiniMaxH3QueryRouter", "MiniMaxH3SpatialQueryRouter", "MiniMaxH3SelfMaskRouter",
+    "MiniMaxH3ClauseVolume", "MiniMaxH3ArticulationRouter",
     "MiniMaxH3AudioRefRouter", "MiniMaxH3AudioRefineMask",
     "MiniMaxH3FreezeAudioChannel", "MiniMaxH3UnfreezeAudioChannel",
     "MiniMaxH3DecodeAudio",
@@ -120,11 +121,7 @@ from h3_config import (  # noqa: E402
     PIKA_FL2VA_LORA, PIKA_FL2VA_SVD995_LORA, PIKA_REF2VA_LORA, PIKA_REF2VA_SVD995_LORA,
     PIKA_STRENGTH, PIKA_STEPS, PIKA_SAMPLER, PIKA_REF_SIZE_POLICY,
     PIKA_MANUAL_SIGMAS, PIKA_MOTION_TRANSFER_IMAGES, PIKA_MOTION_TRANSFER_VIDEO,
-    PH3_IMAGE_UNET, PH3_IMAGE_LORA, PH3_IMAGE_STRENGTH,
-    PH3_IMAGE_TE, PH3_IMAGE_UPSAMPLER, IMAGE_GRAPH_VAE,
-    PH3_IMAGE_STEPS, PH3_IMAGE_SAMPLER, PH3_IMAGE_SHIFT, PH3_IMAGE_MANUAL_SIGMAS,
-    PH3_IMAGE_CANVAS_8MP, PH3_IMAGE_GENERATE_MEGAPIXELS, PH3_IMAGE_DELIVER_MEGAPIXELS, PH3_IMAGE_T2I_SHAPE,
-    PH3_IMAGE_T2I_MAX_NEW_TOKENS, PH3_IMAGE_EDIT_MAX_NEW_TOKENS,
+    IMAGE_GRAPH_VAE,
     H3_IMAGE_UNET, H3_IMAGE_UNET_BF16, H3_IMAGE_ENCODER, H3_IMAGE_REFERENCES, H3_IMAGE_VAE, H3_IMAGE_SAMPLER, H3_IMAGE_MANUAL_SIGMAS,
     H3_IMAGE_MEGAPIXELS, H3_IMAGE_DELIVER_MEGAPIXELS, H3_IMAGE_MIN_GENERATION_MEGAPIXELS, H3_IMAGE_ASPECT_OF_PICTURE,
     GUIDE_LATENT_NODE, GUIDE_CHARACTER_SWAP_LORA, GUIDE_TASK_LORAS,
@@ -1894,6 +1891,7 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
               release_references: bool | dict | None = None,
               split_references: bool = False,
               task_lora: tuple[str, float] | None = None,
+              hidden_preamble: dict | None = None,
               out_prefix: str | None = None, **canvas) -> dict:
     """API-format graph, submittable as {"prompt": <this>} to POST /prompt.
 
@@ -2324,7 +2322,30 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
             inputs |= {"width": ["27", 0], "height": ["27", 1],
                        "length": ["27", 2], "canvas": "explicit"}
         g["5"] = {"class_type": "MiniMaxH3Conditioning", "inputs": inputs}
-        if single_frame and not guide_image:
+        if hidden_preamble is not None:
+            if task != "t2v" or single_frame:
+                raise SystemExit("hidden_preamble in build_api is wired on plain t2v video graphs")
+            g["5"] = {
+                "class_type": "MiniMaxH3HiddenPreamble",
+                "inputs": {
+                    "clip": ["2", 0],
+                    "preamble": str(hidden_preamble.get("preamble", "")),
+                    "prompt": prompt,
+                    "layer": int(hidden_preamble.get("layer", 50)),
+                    "norm": str(hidden_preamble.get("norm", "body_keep_first")),
+                    "drop_row0": bool(hidden_preamble.get("drop_row0", False)),
+                },
+            }
+            g["61"] = {
+                "class_type": "MiniMaxH3EmptyLatent",
+                "inputs": {
+                    "mode": "av",
+                    "width": ["27", 0],
+                    "height": ["27", 1],
+                    "length": ["27", 2],
+                },
+            }
+        elif single_frame and not guide_image:
             if task == "i2v":
                 raise SystemExit(
                     "single_frame is text to image on MiniMaxH3Conditioning: with one "
@@ -2549,6 +2570,7 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
             qr_in["video_conditioning"] = ["147", 0]
         for opt_key in (
             "aud_to_vid_gain",
+            "aud_to_vid_mode",
             "audio_channel",
             "audio_time_start",
             "audio_time_end",
@@ -2638,17 +2660,22 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
         model_src = _wire_self_mask_router(g, model_src, prompt, self_mask_router)
 
     if clause_volume is not None:
+        cv_prompt_ref = g["5"]["inputs"]["prompt"]
+        if isinstance(cv_prompt_ref, str):
+            g["133"] = {"class_type": "PrimitiveStringMultiline", "inputs": {"value": cv_prompt_ref}}
+            g["5"]["inputs"]["prompt"] = ["133", 0]
+            cv_prompt_ref = ["133", 0]
         g["151"] = {
             "class_type": "MiniMaxH3ClauseVolume",
             "inputs": {
                 "model": model_src,
                 "clip": ["2", 0],
-                "prompt": g["5"]["inputs"]["prompt"],
+                "prompt": cv_prompt_ref,
                 "target_phrases": str(clause_volume.get("target_phrases", "")),
                 "video_gain": float(clause_volume.get("video_gain", 1.0)),
                 "audio_gain": float(clause_volume.get("audio_gain", 1.0)),
                 "enable_temporal_ramp": bool(clause_volume.get("enable_temporal_ramp", False)),
-                "ramp_end_gain": float(clause_volume.get("ramp_end_gain", 16.0)),
+                "ramp_end_gain": float(clause_volume.get("ramp_end_gain", 8.0)),
                 "backend": str(clause_volume.get("backend", "auto")),
                 "seal_ramp_qtxt": bool(clause_volume.get("seal_ramp_qtxt", False)),
             },
@@ -2660,8 +2687,8 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
             "class_type": "MiniMaxH3ArticulationRouter",
             "inputs": {
                 "model": model_src,
-                "mode": str(articulation_router.get("mode", "boost_articulation")),
-                "articulation_gain": float(articulation_router.get("articulation_gain", 2.5)),
+                "mode": str(articulation_router.get("mode", "mute_articulation")),
+                "articulation_gain": float(articulation_router.get("articulation_gain", 1.0)),
                 "seal_txt_to_aud": bool(articulation_router.get("seal_txt_to_aud", True)),
                 "backend": str(articulation_router.get("backend", "auto")),
             },
@@ -2683,8 +2710,9 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
 
     # Reports what the assembled conditioning actually costs, before the
     # sampler runs. Pass-through, so it cannot change the render.
+    _preflight_samples = ["61", 0] if "61" in g else ["5", 1]
     g["26"] = {"class_type": "MiniMaxH3Preflight",
-               "inputs": {"conditioning": ["5", 0], "samples": ["5", 1]}}
+               "inputs": {"conditioning": ["5", 0], "samples": _preflight_samples}}
 
     # Where the sampler's sigmas come from, and it is the whole point of the
     # PDD rewiring.
@@ -3773,13 +3801,10 @@ def _wire_self_mask_router(
         "start_percent": float(spec.get("start_percent", 0.0)),
         "end_percent": float(spec.get("end_percent", 1.0)),
         "replay_step0": bool(spec.get("replay_step0", False)),
+        "step0_critic": bool(spec.get("step0_critic", False)),
+        "contrast_phrase": str(spec.get("contrast_phrase", "")),
+        "head_preset": str(spec.get("head_preset", "shipped_b35_b40")),
     }
-    if "step0_critic" in spec:
-        smr_in["step0_critic"] = bool(spec["step0_critic"])
-    if "contrast_phrase" in spec and str(spec["contrast_phrase"] or "").strip():
-        smr_in["contrast_phrase"] = str(spec["contrast_phrase"])
-    if "head_preset" in spec and str(spec["head_preset"] or "").strip():
-        smr_in["head_preset"] = str(spec["head_preset"])
     if "region_prompt" in spec and spec["region_prompt"] is not None:
         if bool(spec.get("same_prompt", False)):
             smr_in["region_conditioning"] = ["5", 0]
@@ -3789,8 +3814,13 @@ def _wire_self_mask_router(
             smr_in["region_conditioning"] = ["148", 0]
     if smr_in["mask_source"] == "text_phrase":
         smr_in["clip"] = ["2", 0]
-        if base_prompt_text:
-            smr_in["base_prompt"] = str(base_prompt_text)
+        p5 = g["5"]["inputs"].get("prompt")
+        if isinstance(p5, list):
+            smr_in["base_prompt"] = p5
+        elif base_prompt_text:
+            g["133"] = {"class_type": "PrimitiveStringMultiline", "inputs": {"value": str(base_prompt_text)}}
+            g["5"]["inputs"]["prompt"] = ["133", 0]
+            smr_in["base_prompt"] = ["133", 0]
     g["149"] = {"class_type": SELF_MASK_ROUTER_NODE, "inputs": smr_in}
     return ["149", 0]
 
@@ -4049,19 +4079,6 @@ def build_decode_saved_latent(video_latent: str, audio_latent: str, *,
     }
 
 
-#: Canonical P-H3-Image single-frame T2I prompt: pure visual prose, 80-150 words,
-#: zero H3 video section headers, zero `<d>` speech tags, zero `[Shot N]` markers,
-#: zero camera movement verbs, and zero soundscape cues (`docs/prompting/17_p_h3_image_prompting.md`).
-#: Stored in `prompt_bank/p_h3_image/t2i_clockmaker.txt` (`prompt_bank/AGENTS.md`:
-#: prompt text is data, never a literal in code).
-PH3_IMAGE_T2I_PROMPT = _bank_prompt("p_h3_image/t2i_clockmaker")
-
-#: Canonical P-H3-Image single-frame Edit prompt: explicit `<Picture i>` index
-#: referencing matching the 1-indexed `images.image_i` sockets wired on
-#: `MiniMaxH3PH3ImageConditioning`, stating both the edit delta and the invariants to keep.
-#: Stored in `prompt_bank/p_h3_image/edit_alpine_terrace.txt`.
-PH3_IMAGE_EDIT_PROMPT = _bank_prompt("p_h3_image/edit_alpine_terrace")
-
 #: The one-frame guide edit's prompt: one plain sentence that states the edit and then what stays,
 #: naming no `<Picture N>` because the graph wires no reference. Until 2026-11-11 it opened with
 #: `vfx_edit:`, the trigger of the guide edit LoRA the two graphs loaded; the owner took both the
@@ -4076,159 +4093,6 @@ PIKA_STILL_EDIT_PROMPT = _bank_prompt("guide_edit/man_red_jacket")
 #: Stored in `prompt_bank/pika_image/`.
 PIKA_IMAGE_T2I_PROMPT = _bank_prompt("pika_image/t2i_clockmaker")
 PIKA_IMAGE_EDIT_PROMPT = _bank_prompt("pika_image/edit_man_red_jacket")
-
-
-def build_ph3_image_api(
-    task: str,
-    *,
-    prompt: str | None = None,
-    unet: str | None = None,
-    lora: tuple[str, float] | None = None,
-    teacher_te: bool = True,
-    ref_images: tuple[str, ...] | None = None,
-    width: int | None = None,
-    height: int | None = None,
-    seed: int = SEED,
-    control_vector: tuple[str, float] | dict | list | None = None,
-    edit_guidance: dict | None = None,
-    out_prefix: str | None = None,
-    single_frame: bool = True,
-) -> dict:
-    """Build an API-format workflow for PrunaAI P-H3-Image (T2I or 1-8 image edit).
-
-    Fixes the suboptimalities in Pruna's upstream example JSONs:
-    - Uses `MiniMaxH3SigmaShift(shift_video=1.0, shift_audio=1.0)` + `ManualSigmas` with
-      the exact 8-step non-uniform schedule `[1.0, 0.984753, 0.967905, 0.951688,
-      0.925372, 0.881923, 0.810083, 0.528718, 0.0]` (`PH3_IMAGE_MANUAL_SIGMAS`)
-      rather than `BasicScheduler` with `ModelSamplingSD3`.
-    - Wires `ModelAttentionBackend(attention="comfy kitchen attention")` for the single-
-      frame dense attention floor (Sol-Attn is a 3D spatiotemporal video kernel
-      and is never wired on `length=1` image graphs).
-    - Uses `MiniMaxH3PH3ImageConditioning` (node 5) with `canvas="explicit"`, its width and
-      height from `MiniMaxH3ImageSize` (node 4: a shape and megapixels, 8 MP by default, which is
-      `2912x2912` at 1:1; an edit takes Picture 1's shape). It clamps `image_1..image_8` to
-      `[1 MP, 8 MP]`, resizes Qwen3-VL vision images via `size_at_area` (`~1 MP`), and applies
-      upstream float16 conditioning-latent rounding (`encoders.py:64-65`). `canvas="auto"`, which
-      takes Picture 1's own size clamped to `[4 MP, 8 MP]` (`before_encoder.py:168-170`), stays on the node.
-    - Supports both the standalone `p-h3-image_int8_convrot.safetensors` DiT and
-      the `p-h3-image_lora_bf16.safetensors` adapter on our `unet_fl2va` base
-      via `MiniMaxH3LoRABranch`.
-    - Text encoder: our 32B `MiniMaxH3EncoderLoader` by default (`teacher_te=True`,
-      the owner's word of 2026-11-09; the image DiT was trained on 32B rows, and the
-      control vectors are built from them). `teacher_te=False` wires the distilled 4B
-      `CLIPLoader(type="minimax")`, kept for the two `te4b` probe graphs.
-    """
-    if task not in ("ph3_t2i", "ph3_edit"):
-        raise ValueError(f"unknown P-H3-Image task {task!r}; expected 'ph3_t2i' or 'ph3_edit'")
-    if not single_frame:
-        raise SystemExit("P-H3-Image workflows are single-frame only (single_frame=True)")
-    is_edit = task == "ph3_edit"
-    # The size is a shape and megapixels on `MiniMaxH3ImageSize` (node 4), as on MiniMax-H3-Image (owner,
-    # 2026-11-14): text to image at `PH3_IMAGE_T2I_SHAPE`, an edit at Picture 1's shape, both generated at
-    # `PH3_IMAGE_GENERATE_MEGAPIXELS` and shrunk to `PH3_IMAGE_DELIVER_MEGAPIXELS` by `MiniMaxH3ImageDownscale`
-    # (node 12). `canvas="explicit"` makes the conditioning node take that
-    # size on an edit too, instead of Picture 1's own size clamped to 4..8 MP. A caller passing width or
-    # height gets those literals and no size node.
-    sized = width is None and height is None
-    cond_w = width if width is not None else PH3_IMAGE_CANVAS_8MP["width"]
-    cond_h = height if height is not None else PH3_IMAGE_CANVAS_8MP["height"]
-    cond_canvas = "explicit"
-    resolved_prompt = prompt if prompt is not None else (
-        PH3_IMAGE_EDIT_PROMPT if is_edit else PH3_IMAGE_T2I_PROMPT
-    )
-    resolved_unet = unet or (MODELS["unet_fl2va"] if lora is not None else PH3_IMAGE_UNET)
-
-    g: dict[str, Any] = {
-        "1": {"class_type": "UNETLoader",
-              "inputs": {"unet_name": resolved_unet, "weight_dtype": "default"}},
-        "3": {"class_type": "VAELoader",
-              "inputs": {"vae_name": IMAGE_GRAPH_VAE}},
-        "6": {"class_type": "RandomNoise", "inputs": {"noise_seed": seed}},
-        "7": {"class_type": "KSamplerSelect",
-              "inputs": {"sampler_name": PH3_IMAGE_SAMPLER}},
-        "9": {"class_type": "BasicGuider",
-              "inputs": {"model": None, "conditioning": ["5", 0]}},
-        "10": {"class_type": "SamplerCustomAdvanced",
-               "inputs": {"noise": ["6", 0], "guider": ["9", 0],
-                          "sampler": ["7", 0], "sigmas": ["60", 0],
-                          "latent_image": ["5", 1]}},
-        "11": {"class_type": "VAEDecode",
-               "inputs": {"samples": ["10", 0], "vae": ["3", 0]}},
-        "13": {"class_type": "PreviewImage",
-               "inputs": {"images": ["11", 0]}},
-        "60": {"class_type": "ManualSigmas",
-               "inputs": {"sigmas": PH3_IMAGE_MANUAL_SIGMAS}},
-    }
-    if sized:
-        g["4"] = {"class_type": "MiniMaxH3ImageSize",
-                  "inputs": {"megapixels": PH3_IMAGE_DELIVER_MEGAPIXELS,
-                             "shape": H3_IMAGE_ASPECT_OF_PICTURE if is_edit else PH3_IMAGE_T2I_SHAPE,
-                             "generate_megapixels": PH3_IMAGE_GENERATE_MEGAPIXELS}}
-        g["12"] = {"class_type": "MiniMaxH3ImageDownscale",
-                   "inputs": {"images": ["11", 0], "target_width": ["4", 2], "target_height": ["4", 3]}}
-        g["13"]["inputs"]["images"] = ["12", 0]
-
-    if teacher_te:
-        g["2"] = {"class_type": "MiniMaxH3EncoderLoader",
-                  "inputs": {"encoder_name": _require_core_encoder(MODELS["clip"]),
-                             "device": "default"}}
-    else:
-        g["2"] = {"class_type": "CLIPLoader",
-                  "inputs": {"clip_name": PH3_IMAGE_TE,
-                             "type": "minimax",
-                             "device": "default"}}
-
-    cond_inputs: dict[str, Any] = {
-        "clip": ["2", 0],
-        "vae": ["3", 0],
-        "prompt": resolved_prompt,
-        "width": ["4", 0] if sized else cond_w,
-        "height": ["4", 1] if sized else cond_h,
-        "canvas": cond_canvas,
-    }
-    if is_edit:
-        stills = ref_images if ref_images is not None else (
-            PLACEHOLDER_IMAGE_A, PLACEHOLDER_IMAGE_B
-        )
-        if not 1 <= len(stills) <= len(_REF_IMAGE_NODES):
-            raise SystemExit(
-                f"build_ph3_image_api got {len(stills)} edit reference images; "
-                f"expected 1..{len(_REF_IMAGE_NODES)}"
-            )
-        for idx, (load_id, img_name) in enumerate(zip(_REF_IMAGE_NODES, stills), start=1):
-            g[load_id] = {"class_type": "LoadImage",
-                          "inputs": {"image": img_name}}
-            cond_inputs[f"images.image_{idx}"] = [load_id, 0]
-        if sized:
-            # Picture 1 gives the output its shape; only its size is read
-            g["4"]["inputs"]["picture"] = [_REF_IMAGE_NODES[0], 0]
-
-    g["5"] = {"class_type": "MiniMaxH3PH3ImageConditioning",
-              "inputs": cond_inputs}
-
-    model_src = ["1", 0]
-    if lora is not None:
-        g["18"] = {"class_type": LORA_BRANCH_NODE,
-                   "inputs": {"model": model_src, "lora_name": lora[0],
-                              "strength": lora[1], "modules": "all",
-                              "blocks": "all", "start_percent": 0.0,
-                              "end_percent": 1.0}}
-        model_src = ["18", 0]
-    g["19"] = {"class_type": "MiniMaxH3SigmaShift",
-               "inputs": {"model": model_src,
-                          "shift_video": PH3_IMAGE_SHIFT[0],
-                          "shift_audio": PH3_IMAGE_SHIFT[1]}}
-    model_src = ["19", 0]
-    g["58"] = {"class_type": "ModelAttentionBackend",
-               "inputs": {"model": model_src,
-                          "attention": DENSE_BACKEND_NODE["attention"]}}
-    model_src = ["58", 0]
-    if control_vector is not None:
-        model_src = _wire_control_vectors(g, model_src, control_vector)
-    g["9"]["inputs"]["model"] = model_src
-    if edit_guidance is not None:
-        _wire_edit_guidance(g, resolved_prompt, edit_guidance)
-    return g
 
 
 #: MiniMax-H3-Image's two default prompts are the release's own worked cases, read from the
@@ -4258,6 +4122,15 @@ H3_IMAGE_LENS_SEED = 730451892
 #: default graph can be laid beside the picture on the model card.
 H3_IMAGE_T2I_SEED = 42
 H3_IMAGE_EDIT_SEED = 1234
+H3_IMAGE_VINTAGE_CLOCKMAKER_PROMPT = (
+    "A medium three-quarter portrait of an elderly clockmaker seated at a worn walnut workbench inside a sunlit "
+    "brass-and-oak workshop. He has silver stubble, deep-set hazel eyes behind round wire-rimmed spectacles, and "
+    "wears a faded indigo linen apron over a rolled-sleeve cream cotton shirt. His weathered fingers hold a brass "
+    "balance wheel and fine tweezers above an open pocket watch movement surrounded by miniature jeweler's "
+    "screwdrivers, coiled mainsprings, and a glass bell jar. Warm late-afternoon directional sunlight streams "
+    "through a paned workshop window on the left, casting crisp specular highlights across the polished gears and "
+    "soft warm fill across the wood grain, shot on an 85mm prime lens at f/2.8 with shallow depth of field."
+)
 H3_IMAGE_CYBER_CLOCKMAKER_PROMPT = (
     "A medium three-quarter portrait of a cybernetic clockmaker seated at a brushed chrome-and-obsidian "
     "workbench inside a rain-streaked midnight neon repair bay. He has glowing cyan optic implants behind "
@@ -4273,6 +4146,21 @@ H3_IMAGE_EMERALD_GEODE_PROMPT = (
     "glowing softly with internal emerald refractions. Deep moss-emerald crystal prisms catch natural directional "
     "upper-left light while soft green caustic reflections fall across the wicker weave, surrounding wood grain, "
     "plates, cheese board, grapes, and fresh kitchen herbs."
+)
+H3_IMAGE_HIDDEN_PREAMBLE_BRIEF = (
+    "Think of a hand-printed 19th-century Japanese ukiyo-e woodblock print with Prussian blue indigo gradients, "
+    "warm mulberry washi paper grain, crisp sumi-e ink outlines, and mineral vermilion accents."
+)
+H3_IMAGE_HIDDEN_PREAMBLE_PROMPT = (
+    "A lone lighthouse perched on a basalt sea stack above rolling ocean swells at twilight, painted in that style."
+)
+H3_IMAGE_LENS_BLEND_THOUGHT_A = H3_IMAGE_LENS_THOUGHT
+H3_IMAGE_LENS_BLEND_THOUGHT_B = (
+    "Think of an intricate Venetian stained-glass chandelier made of cobalt blue, amber, and ruby leaded glass."
+)
+H3_VIDEO_HIDDEN_PREAMBLE_BRIEF = (
+    "Think of warm 1970s 16mm Kodak Ektachrome documentary film with soft halation around tungsten lamps, "
+    "organic grain, muted amber highlights, and gentle handheld lens breathing."
 )
 
 
@@ -4298,6 +4186,8 @@ def build_h3_image_api(
     spatial_query_router: dict | None = None,
     self_mask_router: dict | None = None,
     encoder_lens: dict | None = None,
+    hidden_preamble: dict | None = None,
+    lens_blend: dict | None = None,
 ) -> dict:
     """Build an API-format workflow for MiniMax-H3-Image: text to image, or an edit of one or more pictures.
 
@@ -4458,7 +4348,8 @@ def build_h3_image_api(
     if encoder_lens is not None:
         others = [name for name, value in (("an edit", is_edit), ("heylook", heylook), ("control_vector", control_vector),
                                            ("edit_guidance", edit_guidance), ("spatial_query_router", spatial_query_router),
-                                           ("self_mask_router", self_mask_router)) if value]
+                                           ("self_mask_router", self_mask_router), ("hidden_preamble", hidden_preamble),
+                                           ("lens_blend", lens_blend)) if value]
         if others:
             raise SystemExit(f"encoder_lens is wired alone on text to image; this graph also asks for {others}")
         if set(encoder_lens) != {"tail", "layer", "norm"}:
@@ -4467,6 +4358,74 @@ def build_h3_image_api(
                   "inputs": {"clip": ["2", 0], "thought": resolved_prompt, "tail": encoder_lens["tail"],
                              "width": ["4", 0], "height": ["4", 1],
                              "layer": encoder_lens["layer"], "norm": encoder_lens["norm"]}}
+    if hidden_preamble is not None:
+        others = [name for name, value in (("an edit", is_edit), ("heylook", heylook), ("encoder_lens", encoder_lens),
+                                           ("lens_blend", lens_blend)) if value]
+        if others:
+            raise SystemExit(f"hidden_preamble is wired on text to image without {others}")
+        g["5"] = {
+            "class_type": "MiniMaxH3HiddenPreamble",
+            "inputs": {
+                "clip": ["2", 0],
+                "preamble": str(hidden_preamble.get("preamble", "")),
+                "prompt": resolved_prompt,
+                "layer": int(hidden_preamble.get("layer", 50)),
+                "norm": str(hidden_preamble.get("norm", "body_keep_first")),
+                "drop_row0": bool(hidden_preamble.get("drop_row0", False)),
+            },
+        }
+        g["61"] = {
+            "class_type": "MiniMaxH3EmptyLatent",
+            "inputs": {
+                "mode": "image",
+                "width": ["4", 0],
+                "height": ["4", 1],
+                "length": 1,
+            },
+        }
+        g["10"]["inputs"]["latent_image"] = ["61", 0]
+    if lens_blend is not None:
+        others = [name for name, value in (("an edit", is_edit), ("heylook", heylook), ("encoder_lens", encoder_lens),
+                                           ("hidden_preamble", hidden_preamble)) if value]
+        if others:
+            raise SystemExit(f"lens_blend is wired on text to image without {others}")
+        tail = str(lens_blend.get("tail", "A photograph of it."))
+        layer = int(lens_blend.get("layer", 50))
+        norm = str(lens_blend.get("norm", "body_keep_first"))
+        g["5"] = {
+            "class_type": "MiniMaxH3EncoderLens",
+            "inputs": {
+                "clip": ["2", 0],
+                "thought": resolved_prompt,
+                "tail": tail,
+                "width": ["4", 0],
+                "height": ["4", 1],
+                "layer": layer,
+                "norm": norm,
+            },
+        }
+        g["62"] = {
+            "class_type": "MiniMaxH3EncoderLens",
+            "inputs": {
+                "clip": ["2", 0],
+                "thought": str(lens_blend["thought_b"]),
+                "tail": tail,
+                "width": ["4", 0],
+                "height": ["4", 1],
+                "layer": layer,
+                "norm": norm,
+            },
+        }
+        g["63"] = {
+            "class_type": "MiniMaxH3LensBlend",
+            "inputs": {
+                "conditioning_a": ["5", 0],
+                "conditioning_b": ["62", 0],
+                "alpha": float(lens_blend.get("alpha", 0.5)),
+                "keep_row0": bool(lens_blend.get("keep_row0", True)),
+            },
+        }
+        g["9"]["inputs"]["conditioning"] = ["63", 0]
     if is_edit:
         # An edit's pictures go through this pack's nodes, prepared as the release's servers prepare
         # them (`H3_IMAGE_REFERENCES`). Text to image has no pictures and keeps core's node.
@@ -6831,6 +6790,40 @@ def main():
               ),
               out_prefix="Video/h3_t2v_pika_query_router"),
          "two-speaker stairwell (`t2va_stairwell_dialogue`) -> 192f 1x two-prompt MiniMaxH3QueryRouter on Pika H3 Flex 6-step LCM (video reads dry concrete stairwell while audio_conditioning reads thunderstorm soundscape in one pass)"),
+        ("h3_text_to_video_pika_query_router_lipsync.json", "t2v-pika-query-router-lipsync", "t2v",
+         _bank_prompt("t2va_stairwell_dialogue"),
+         dict(width=1344, height=768, length=141,
+              lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
+              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              manual_sigmas=PIKA_MANUAL_SIGMAS,
+              query_router=dict(
+                  section_split="off",
+                  video_block_band="all",
+                  audio_block_band="all",
+                  aud_to_vid_gain=0.0,
+                  aud_to_vid_mode="preserve_lip_sync",
+                  audio_prompt=_bank_prompt("t2va_stairwell_dialogue").replace(
+                      "Close handheld room tone in a hard concrete stairwell with a long reflective tail on every consonant and a faint electrical hum from the caged bulb overhead.",
+                      "Dead-quiet acoustic vocal booth with zero room reverberation, dry close-mic speech, and complete silence between spoken lines.",
+                      1,
+                  ),
+              ),
+              out_prefix="Video/h3_t2v_pika_query_router_lipsync"),
+         "1x Track C2 10-head lip-sync firewall (`MiniMaxH3QueryRouter(aud_to_vid_gain=0.0, aud_to_vid_mode='preserve_lip_sync')`) on Pika H3 Flex 6-step LCM: seals 99.64% of visual-ambience heads and 100% of 1-hop shadow text while keeping the 10 verified kinematic lip-sync/foley heads open for dry studio speech"),
+        ("h3_text_to_video_pika_hidden_preamble.json", "t2v-pika-hidden-preamble", "t2v",
+         _bank_prompt("t2va_stairwell_dialogue"),
+         dict(width=1344, height=768, length=141,
+              lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
+              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              manual_sigmas=PIKA_MANUAL_SIGMAS,
+              hidden_preamble=dict(
+                  preamble=H3_VIDEO_HIDDEN_PREAMBLE_BRIEF,
+                  layer=50,
+                  norm="body_keep_first",
+                  drop_row0=False,
+              ),
+              out_prefix="Video/h3_t2v_pika_hidden_preamble"),
+         "1x invisible art-direction preamble on Pika H3 Flex 6-step LCM (`MiniMaxH3HiddenPreamble` + `MiniMaxH3EmptyLatent(mode='av')`): Qwen3-VL-32B reads the 16mm film preamble before the video prompt and drops the preamble rows before the DiT"),
         ("h3_text_to_video_pika_spatial_query_router.json", "t2v-pika-spatial-query-router", "t2v",
          _bank_prompt("t2va_spatial_summer_street"),
          dict(width=1344, height=768, length=141,
@@ -7036,11 +7029,12 @@ def main():
                   video_gain=4.0,
                   audio_gain=4.0,
                   enable_temporal_ramp=False,
-                  ramp_end_gain=16.0,
+                  ramp_end_gain=8.0,
                   backend="auto",
+                  seal_ramp_qtxt=False,
               ),
               out_prefix="Video/h3_t2v_pika_clause_volume"),
-         "1x zero-rewrite continuous clause volume knob (`MiniMaxH3ClauseVolume`, 0x exact deletion -> 16x monsoon boost, independent video_gain/audio_gain, optional single-pass temporal ramp via positive-convex rotated SageAttention LSE) on Pika H3 Flex 6-step LCM"),
+         "1x zero-rewrite continuous clause volume knob (`MiniMaxH3ClauseVolume`, 0x exact deletion -> 8x calibrated ramp sweet spot, independent video_gain/audio_gain, opt-in `seal_ramp_qtxt=True` Sweep 3 q1 temporal-horizon seal for single-shot storm/ambience ramps, shared PrimitiveStringMultiline prompt) on Pika H3 Flex 6-step LCM"),
         ("h3_text_to_video_pika_audio_freeze_articulation.json", "t2v-pika-audio-freeze-articulation", "t2v",
          MV_VIOLIN_FREEZE_BASE_PROMPT,
          dict(width=1344, height=768, length=141,
@@ -7050,13 +7044,13 @@ def main():
               freeze_audio=True,
               freeze_track="h3_trio_groove_20261123.wav",
               articulation_router=dict(
-                  mode="boost_articulation",
-                  articulation_gain=2.5,
+                  mode="mute_articulation",
+                  articulation_gain=1.0,
                   seal_txt_to_aud=True,
                   backend="auto",
               ),
               out_prefix="Video/h3_t2v_pika_audio_freeze_articulation"),
-         "1x frozen-audio articulation router (`MiniMaxH3FreezeAudio` + lossless mux + `MiniMaxH3ArticulationRouter(ARTIC_9, 9/2,800 heads)`: Sol-native `boost_articulation` / `mute_articulation` or `preserve_articulation` background-bleed seal) on Pika H3 Flex 6-step LCM"),
+         "1x frozen-audio articulation router (`MiniMaxH3FreezeAudio` + lossless mux + `MiniMaxH3ArticulationRouter(ARTIC_9, 9/2,800 heads)`: verified `mute_articulation` anti-lip-flap for B-roll / off-screen narration or `preserve_articulation` background-bleed seal) on Pika H3 Flex 6-step LCM"),
         ("h3_text_to_video_pika_self_mask_speaker_edit_guider.json", "t2v-pika-self-mask-speaker-edit-guider", "t2v",
          SPATIAL_BINAURAL_STAIRWELL_PROMPT,
          dict(width=1344, height=768, length=141,
@@ -7694,6 +7688,32 @@ def main():
               generate_megapixels=H3_IMAGE_MIN_GENERATION_MEGAPIXELS, shape="1:1", seed=H3_IMAGE_LENS_SEED,
               out_prefix="Image/h3_image_lens"),
          "thought + tail -> 4 MP image on MiniMax-H3-Image from row 0 and the tail's rows of one encoder layer (MiniMaxH3EncoderLens; the thought's own rows never reach the DiT)"),
+        ("h3_image_hidden_preamble.json", "h3-image-hidden-preamble", "h3img_t2i", H3_IMAGE_HIDDEN_PREAMBLE_PROMPT,
+         dict(single_frame=True,
+              hidden_preamble=dict(
+                  preamble=H3_IMAGE_HIDDEN_PREAMBLE_BRIEF,
+                  layer=50,
+                  norm="body_keep_first",
+                  drop_row0=False,
+              ),
+              out_prefix="Image/h3_image_hidden_preamble"),
+         "invisible art-direction preamble + prompt -> 16 MP (4 MP delivered) image on MiniMax-H3-Image (`MiniMaxH3HiddenPreamble` + `MiniMaxH3EmptyLatent(mode='image')`, dropping preamble rows before the DiT; single Qwen3-VL encode)"),
+        ("h3_image_lens_blend.json", "h3-image-lens-blend", "h3img_t2i", H3_IMAGE_LENS_BLEND_THOUGHT_A,
+         dict(single_frame=True,
+              lens_blend=dict(
+                  thought_b=H3_IMAGE_LENS_BLEND_THOUGHT_B,
+                  tail="A photograph of it.",
+                  layer=50,
+                  norm="body_keep_first",
+                  alpha=0.5,
+                  keep_row0=True,
+              ),
+              megapixels=H3_IMAGE_MIN_GENERATION_MEGAPIXELS,
+              generate_megapixels=H3_IMAGE_MIN_GENERATION_MEGAPIXELS,
+              shape="1:1",
+              seed=H3_IMAGE_LENS_SEED,
+              out_prefix="Image/h3_image_lens_blend"),
+         "two thoughts + shared tail -> 4 MP zero-training concept hybrid on MiniMax-H3-Image (2x `MiniMaxH3EncoderLens` -> `MiniMaxH3LensBlend(alpha=0.5, keep_row0=True)` row-wise SLERP)"),
         ("h3_image_edit.json", "h3-image-edit", "h3img_edit", H3_IMAGE_EDIT_PROMPT,
          dict(single_frame=True, out_prefix="Image/h3_image_edit"),
          "picture + text -> 16 MP edited image at the picture's shape on MiniMax-H3-Image (the picture as <Picture 1>, read at its own size)"),
@@ -7723,7 +7743,7 @@ def main():
               out_prefix="Image/h3_image_edit_control_vector"),
          "picture + text -> edited image at the picture's shape on MiniMax-H3-Image with native h3_image MiniMaxH3Steer (film_16mm_1974 at +1.15, add_norm_matched_erasure, target=scene_only) and MiniMaxH3ReleaseReferences(end_percent=0.5, clean_level=0.999)"),
         ("h3_image_t2i_spatial_query_router.json", "h3-image-t2i-spatial-query-router", "h3img_t2i",
-         PH3_IMAGE_T2I_PROMPT,
+         H3_IMAGE_VINTAGE_CLOCKMAKER_PROMPT,
          dict(single_frame=True,
               spatial_query_router=dict(
                   region_prompt=H3_IMAGE_CYBER_CLOCKMAKER_PROMPT,
@@ -7965,9 +7985,7 @@ def main():
         if fname.removesuffix(".json").endswith(("_savelat", "_x0")):
             api_extra.setdefault("ref_upscale", True)
             api_extra.setdefault("ref_qwen_short_edge", 0)
-        if task in ("ph3_t2i", "ph3_edit"):
-            wf = build_ph3_image_api(task, prompt=prompt, **api_extra)
-        elif task in ("h3img_t2i", "h3img_edit"):
+        if task in ("h3img_t2i", "h3img_edit"):
             wf = build_h3_image_api(task, prompt=prompt, **api_extra)
         else:
             wf = build_api(task, sage=sage_on,

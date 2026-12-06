@@ -94,19 +94,6 @@ stages a masked render adds to the song chain.
 | the composite | `video_mask.py` (`changed_alpha`, `composite`) | [`../h3_audio_freeze.md`](core/h3_audio_freeze.md) section 4 | `check_video_mask.py` | nothing |
 | the mask through two samplers | `plate_restore.py`, in no shipped graph | the module docstring | `check_plate_restore.py`, on a stub model: not run on H3 | core's `KSamplerX0Inpaint` |
 
-## Single-frame image generation and editing (`P-H3-Image`)
-
-The lane's wiki page is [`p_h3_image.md`](image/p_h3_image.md), and its prompting guide is [`../prompting/17_p_h3_image_prompting.md`](prompting/17_p_h3_image_prompting.md).
-
-| stage | our code | owner | guard | compare against |
-|---|---|---|---|---|
-| DiT load / LoRA branch | core `UNETLoader` (`p-h3-image_int8_convrot.safetensors`), or `MiniMaxH3LoRABranch` (`lora_branch.py`) with `h3/p-h3-image_lora_bf16.safetensors` (`rank=128`) on `unet_fl2va` | [`p_h3_image.md`](image/p_h3_image.md); [`../h3_image_editing.md`](image/h3_image_editing.md) | `check_model_files.py`, `check_distill_settings.py` | `diffusers` `src/diffusers/modular_pipelines/p_h3_image/` |
-| text encoder load | `MiniMaxH3EncoderLoader` (`h3_encoder_loader.py`, 32B teacher default since `842a4108`), or core `CLIPLoader(type="minimax")` (`PH3ImageTEModel` in `comfy/text_encoders/minimax.py:172`, `Qwen3-VL-4B` + 5-layer `TextConnector`) on the two `te4b` probes | [`p_h3_image.md`](image/p_h3_image.md); [`../prompting/17_p_h3_image_prompting.md`](prompting/17_p_h3_image_prompting.md) | `check_model_files.py` (`PH3_IMAGE_CLIPLOADER_ENCODERS`) | `diffusers` `p_h3_image/encoders.py` |
-| prompt upsampler (standalone node, not wired in generated workflows) | `MiniMaxH3PH3ImagePromptUpsampler` (`ph3_image_nodes.py`, `enabled=False`, `lazy=True` on `clip`) | [`p_h3_image.md`](image/p_h3_image.md); [`../prompting/17_p_h3_image_prompting.md`](prompting/17_p_h3_image_prompting.md) §17.4 | `check_schema_defaults.py`, `check_literal_widgets.py` | `diffusers` `p_h3_image/prompt_upsampler.py` |
-| single-frame conditioning & reference streams | `MiniMaxH3PH3ImageConditioning` (`ph3_image_nodes.py`) fed by `prompt_bank/p_h3_image/*.txt` via `workflows/prompts.py` | [`p_h3_image.md`](image/p_h3_image.md); [`../prompting/17_p_h3_image_prompting.md`](prompting/17_p_h3_image_prompting.md) | `check_prompt_guide_conformance.py` (`ph3_image_prompts_conform`, `ph3_image_conditioning_geometry_conforms`) | `diffusers` `p_h3_image/{before_encoder,encoders}.py` and `comfy_extras/nodes_minimax_h3.py::PH3ImageConditioning` |
-| post-refiner control vector steering (`P-H3-Image`) | `MiniMaxH3Steer` + `MiniMaxH3ReleaseReferences` (`control_vector_nodes.py`, `workflows/image/h3_p_h3_image_{t2i,edit}_control_vector_api.json`) | [`steering.md`](steering.md); [`p_h3_image.md`](image/p_h3_image.md) | `check_control_vectors.py` (`_is_same_family_h3_recipe_compatible`, `build_ph3_image_api(control_vector=...)`) | — |
-| 8-step non-uniform schedule & decode | `MiniMaxH3SigmaShift(1.0, 1.0)` + `ManualSigmas(PH3_IMAGE_MANUAL_SIGMAS)` + `KSamplerSelect("euler")` + `PH3ImageVAE` (`comfy/ldm/minimax/vae.py:1014`) | [`../../workflows/h3_config.py`](../workflows/h3_config.py) (`PH3_IMAGE_MANUAL_SIGMAS`) | `check_distill_settings.py`, `check_distill_grid.py` | `diffusers` `p_h3_image/before_denoise.py` |
-
 ## Official `MiniMax-H3-Image` (`workflows/image/h3_image_*`)
 
 The owning page is [`../h3_image.md`](image/h3_image.md), and its standalone prompt-expansion suite is [`system_prompts/h3_image/README.md`](system_prompts/h3_image/README.md).

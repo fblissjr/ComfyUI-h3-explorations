@@ -78,16 +78,14 @@ PRESET_CATALOG: tuple[PresetSpec, ...] = (
     PresetSpec("h3-video-fl2va", "video", "docs/system_prompts/h3_video/fl2va_system_prompt.md", "FL2VA first+last frame video+audio prompt"),
     PresetSpec("h3-video-l2va", "video", "docs/system_prompts/h3_video/l2va_system_prompt.md", "L2VA last-frame video+audio prompt"),
     PresetSpec("h3-video-ref2va", "video", "docs/system_prompts/h3_video/ref2va_system_prompt.md", "Ref2VA 6-section multimodal video+audio prompt"),
-    # Standalone MiniMax-H3-Image, P-H3-Image, + general ref-image prompts
+    # Standalone MiniMax-H3-Image + general ref-image prompts
     PresetSpec("h3-image-t2i", "image", "docs/system_prompts/h3_image/t2i_system_prompt.md", "MiniMax-H3-Image general T2I prompt"),
     PresetSpec("h3-image-t2i-ar", "image", "docs/system_prompts/h3_image/t2i_aspect_ratio_system_prompt.md", "MiniMax-H3-Image general T2I + aspect_ratio"),
     PresetSpec("h3-image-t2i-design", "image", "docs/system_prompts/h3_image/t2i_design_system_prompt.md", "MiniMax-H3-Image design/typography T2I"),
     PresetSpec("h3-image-t2i-design-ar", "image", "docs/system_prompts/h3_image/t2i_design_aspect_ratio_system_prompt.md", "MiniMax-H3-Image design T2I + aspect_ratio"),
     PresetSpec("h3-image-edit", "image", "docs/system_prompts/h3_image/edit_system_prompt.md", "MiniMax-H3-Image 1..16 ref edit prompt"),
     PresetSpec("h3-image-edit-ar", "image", "docs/system_prompts/h3_image/edit_aspect_ratio_system_prompt.md", "MiniMax-H3-Image 1..16 ref edit + aspect_ratio"),
-    PresetSpec("h3-ph3-t2i", "image", "docs/system_prompts/h3_p_h3_image_system_prompt.md", "P-H3-Image T2I prompt (§1)", fenced_block_index=0),
-    PresetSpec("h3-ph3-edit", "image", "docs/system_prompts/h3_p_h3_image_system_prompt.md", "P-H3-Image direct single-paragraph edit prompt (§2)", fenced_block_index=1),
-    PresetSpec("h3-general-image-edit", "image", "docs/system_prompts/general_image_edit_system_prompt.md", "Pika ref2va / P-H3-Image 4-section visual edit prompt"),
+    PresetSpec("h3-general-image-edit", "image", "docs/system_prompts/general_image_edit_system_prompt.md", "Pika ref2va 4-section visual edit prompt"),
     # Steering & masked guidance prompts
     PresetSpec("h3-control-vector", "steering", "docs/system_prompts/h3_control_vector_standalone_system_prompt.md", "Contrastive control-vector pair & edit-list prompt"),
     PresetSpec("h3-masked-edit-steering", "steering", "docs/system_prompts/h3_masked_region_edit_system_prompt.md", "Masked spatial/temporal region & beat-timed edit prompt"),

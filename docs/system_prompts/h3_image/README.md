@@ -4,7 +4,7 @@ Self-contained, English-only system prompts for expanding short requests into fi
 
 Every prompt file in this folder is **pure standalone prompt text**—no outer markdown fences, no repo paths, no internal model lore, and no external cloud API assumptions—ready to paste as the system prompt in a local thinking LLM/VLM (such as `heylookitsanllm`).
 
-> **Model boundary:** These prompts target MiniMax's official 6-step **MiniMax-H3-Image** checkpoint. For PrunaAI's 8-step **P-H3-Image** model (`Edit <Picture 1>. ... Keep ... unchanged.`), use [`../h3_p_h3_image_system_prompt.md`](../h3_p_h3_image_system_prompt.md). The unmodified, hash-pinned vendor middleware prompts from the release live in [`vendor_guides/h3_image/prompt/`](../../../vendor_guides/h3_image/prompt/).
+> **Model boundary:** These prompts target MiniMax's official 6-step **MiniMax-H3-Image** checkpoint. The unmodified, hash-pinned vendor middleware prompts from the release live in [`vendor_guides/h3_image/prompt/`](../../../vendor_guides/h3_image/prompt/).
 
 ---
 

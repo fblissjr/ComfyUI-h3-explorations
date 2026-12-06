@@ -270,8 +270,6 @@ def _backbone_for_image_workflow(workflow: str | None) -> str:
     wf = str(workflow or "").strip().lower()
     if wf == "pika_image":
         return "pika"
-    if wf == "ph3_image":
-        return "ph3_image"
     return "h3_image"
 
 
@@ -1862,6 +1860,10 @@ async def handle_redub(request: web.Request) -> web.Response:
         compile_params["audio_mask"] = float(body["audio_mask"])
     if "use_distill" in body and body["use_distill"] is not None:
         compile_params["use_distill"] = bool(body["use_distill"])
+    if body.get("aud_to_vid_gain") not in (None, ""):
+        compile_params["aud_to_vid_gain"] = body["aud_to_vid_gain"]
+    if body.get("aud_to_vid_mode") not in (None, ""):
+        compile_params["aud_to_vid_mode"] = str(body["aud_to_vid_mode"])
     if body.get("sigmas"):
         compile_params["sigmas"] = str(body["sigmas"])
     if src_has_audio is False:

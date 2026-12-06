@@ -13,7 +13,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [Audio & Covers](#audio--covers) | `audio` | 30 | 11 | Audio prep, music covers, audio freeze/refine, sound cues, loudness, lip-sync & voice spans. |
 | [Steering & Control Vectors](#steering--control-vectors) | `steering` | 32 | 15 | Control vectors, LSE surgery, QueryRouter, edit guidance, encoder lens, live policy & sensors. |
 | [Attention, Sol & Quantization](#attention-sol--quantization) | `attention` | 106 | 26 | Sol-Attn, SageAttention, VSA, channel balance, LoRA/checkpoint quant, activation captures & DiT math. |
-| [Images (H3-Image & P-H3-Image)](#images-h3-image--p-h3-image) | `image` | 7 | 3 | MiniMax-H3-Image and P-H3-Image weights, VAE conversion/tiles, studio & image workflows. |
+| [Images (H3-Image)](#images-h3-image) | `image` | 7 | 3 | MiniMax-H3-Image weights, VAE conversion/tiles, studio & image workflows. |
 | [Prompting, Workflows & Preflight](#prompting-workflows--preflight) | `prompting` | 61 | 31 | Prompt grading/bank/catalogue, preflight, Ref2VA contracts, markers, Qwen grids & graph/widget checks. |
 | [Studio & Director](#studio--director) | `studio` | 11 | 6 | Spatial Director, director studio, MoGe-2 depth, depth beat masks, Heylook presets & film runners. |
 | [Repo Hygiene, Evaluation & Ops](#repo-hygiene-evaluation--ops) | `ops` | 65 | 19 | Doc links, inventory, commits, indexes, blind panels/evals, GPU gate, telemetry & environment. |
@@ -208,9 +208,9 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [`verify_vsa_render.py`](verify_vsa_render.py) | Verify a VSA render actually ran VSA, by its decoded pixels. |
 | [`x0_step_frames.py`](x0_step_frames.py) | Where in time each sampling step's x0 prediction still moves. CPU only. |
 
-## Images (H3-Image & P-H3-Image)
+## Images (H3-Image)
 
-*`--lane image` — MiniMax-H3-Image and P-H3-Image weights, VAE conversion/tiles, studio & image workflows.*
+*`--lane image` — MiniMax-H3-Image weights, VAE conversion/tiles, studio & image workflows.*
 
 | script | what it says it does |
 |---|---|

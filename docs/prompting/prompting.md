@@ -1,6 +1,6 @@
 # How to write an H3 prompt
 
-last updated: 2026-11-07 (added §17 [`docs/prompting/17_p_h3_image_prompting.md`](17_p_h3_image_prompting.md) for PrunaAI `P-H3-Image` single-frame T2I and image editing); 2026-10-11 (one row in "Where everything else lives", pointing at the masked lane's page); 2026-10-01
+last updated: 2026-12-06 (retired deprecated `P-H3-Image` §17 shard); 2026-10-11 (one row in "Where everything else lives", pointing at the masked lane's page); 2026-10-01
 
 **The single source of truth for writing an H3 prompt, in any mode.** Everything
 needed is restated here: the closed vocabularies in full, the exact Part One
@@ -36,8 +36,7 @@ this file is right and the other is stale.
 | Comparing two prompts fairly | [`eval_comparison.md`](../ops/eval_comparison.md). The one measured length pair is [`prompt_length_experiment.md`](../archive/prompt_length_experiment.md) |
 | Why a rule was added, reversed or withdrawn | [`wiki/decisions.md`](../decisions.md) |
 | Automated `1x` `heylook` expansion & contract check (all 6 modes) | [`h3_prompt_expander.py::MiniMaxH3PromptExpander`](../../h3_prompt_expander.py), [`h3_prompt_contract.py`](../../h3_prompt_contract.py), [`wiki/system_prompts/h3_video/README.md`](../system_prompts/h3_video/README.md), and [`wiki/system_prompts/h3_auto_edit/fresh_prompt_system_prompt.md`](../system_prompts/h3_auto_edit/fresh_prompt_system_prompt.md) (shared mechanical contract matching `bench/preflight_graph.py`) |
-| Handing the rules to an LLM or someone outside the repo | [`wiki/system_prompts/`](../system_prompts/): [`wiki/system_prompts/h3_video/README.md`](../system_prompts/h3_video/README.md) for dedicated `heylook`/preset single-mode video prompts (`ref2va`, `t2va`, `i2va`, `fl2va`, `l2va`), [`wiki/system_prompts/h3_image/README.md`](../system_prompts/h3_image/README.md) for official MiniMax-H3-Image T2I, design/typography, and 1–16 reference editing, [`wiki/system_prompts/h3_p_h3_image_system_prompt.md`](../system_prompts/h3_p_h3_image_system_prompt.md) for P-H3-Image single-frame T2I and 1–8 reference image editing, [`wiki/system_prompts/h3_system_prompt.md`](../system_prompts/h3_system_prompt.md) for combined general video+audio scene prompting, [`wiki/system_prompts/h3_auto_edit/`](../system_prompts/README.md) for `MiniMaxH3PromptExpander` / `MiniMaxH3AutoEditPrompt`, and [`wiki/system_prompts/h3_control_vector_system_prompt.md`](../system_prompts/h3_control_vector_system_prompt.md) for control-vector contrastive prompt pairs |
-| PrunaAI `P-H3-Image` single-frame T2I and multi-image editing (`workflows/image/`) | [`prompting/17_p_h3_image_prompting.md`](17_p_h3_image_prompting.md) and [`h3_image_editing.md`](../image/h3_image_editing.md) |
+| Handing the rules to an LLM or someone outside the repo | [`wiki/system_prompts/`](../system_prompts/): [`wiki/system_prompts/h3_video/README.md`](../system_prompts/h3_video/README.md) for dedicated `heylook`/preset single-mode video prompts (`ref2va`, `t2va`, `i2va`, `fl2va`, `l2va`), [`wiki/system_prompts/h3_image/README.md`](../system_prompts/h3_image/README.md) for official MiniMax-H3-Image T2I, design/typography, and 1–16 reference editing, [`wiki/system_prompts/h3_system_prompt.md`](../system_prompts/h3_system_prompt.md) for combined general video+audio scene prompting, [`wiki/system_prompts/h3_auto_edit/`](../system_prompts/README.md) for `MiniMaxH3PromptExpander` / `MiniMaxH3AutoEditPrompt`, and [`wiki/system_prompts/h3_control_vector_system_prompt.md`](../system_prompts/h3_control_vector_system_prompt.md) for control-vector contrastive prompt pairs |
 | An agent routing by task | [`.claude/skills/h3-prompt/SKILL.md`](../../.claude/skills/h3-prompt/SKILL.md) (symlinked at `.agents/skills/h3-prompt`) |
 | The text of a masked video-to-video load, and what it says of a motion video | [`wiki/masked_v2v.md`](../masked_v2v.md): its section on the Masked Prompt node for what that node writes, and "The motion video as a body model, with marks drawn on its face" for the lines that say what such a video is and that the subject follows it. **That second one is provisional and ours (HOUSE, 2026-10-11): it held on one shot and did not repeat on a second.** It is a practice written down with its evidence, not a rule of this file |
 
@@ -54,7 +53,6 @@ Sections `1`–`5.7` (mode selection, per-mode structure and Part One templates,
 | [`docs/prompting/11_rule_matrix_and_gaps.md`](11_rule_matrix_and_gaps.md) | Rule Matrix, Guide Disagreements & Known Gaps (§11–§13) |
 | [`docs/prompting/14_sources_and_internals.md`](14_sources_and_internals.md) | Governing Sources, Encoder Internals & Failure Modes (§14–§15) |
 | [`docs/prompting/16_specificity.md`](16_specificity.md) | Specificity: What to Pin and What to Leave to the Model (§16) |
-| [`docs/prompting/17_p_h3_image_prompting.md`](17_p_h3_image_prompting.md) | PrunaAI `P-H3-Image`: Single-Frame T2I & Image Editing Prompting & `Qwen3.5-9B` Upsampler (§17) |
 
 ## Four layers, and every rule says which one it is
 
@@ -661,4 +659,3 @@ Moved to modular leaf files under `docs/prompting/` so every file fits in a sing
 - [`docs/prompting/11_rule_matrix_and_gaps.md`](11_rule_matrix_and_gaps.md) — Rule Matrix, Guide Disagreements & Known Gaps (§11–§13)
 - [`docs/prompting/14_sources_and_internals.md`](14_sources_and_internals.md) — Governing Sources, Encoder Internals & Failure Modes (§14–§15)
 - [`docs/prompting/16_specificity.md`](16_specificity.md) — Specificity: What to Pin and What to Leave to the Model (§16)
-- [`docs/prompting/17_p_h3_image_prompting.md`](17_p_h3_image_prompting.md) — PrunaAI `P-H3-Image`: Single-Frame T2I & Image Editing Prompting & `Qwen3.5-9B` Upsampler (§17)

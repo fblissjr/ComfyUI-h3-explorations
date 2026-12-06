@@ -549,25 +549,27 @@ def _fmt_num(val) -> str:
 
 
 def _image_variant_info(classes: set[str]) -> tuple[int, str, str]:
-    if classes & {"MiniMaxH3ImageConditioning", "MiniMaxH3EncodeImageReferences", "MiniMaxH3PromptOnImageReferences"}:
+    if classes & {
+        "MiniMaxH3ImageConditioning",
+        "MiniMaxH3EncodeImageReferences",
+        "MiniMaxH3PromptOnImageReferences",
+        "MiniMaxH3EncoderLens",
+        "MiniMaxH3HiddenPreamble",
+        "MiniMaxH3LensBlend",
+        "MiniMaxH3EmptyLatent",
+    }:
         return (
             0,
             "MiniMax-H3-Image",
             "1-stream image latent `[1, 24, 1, H//16, W//16]` (no audio stream, no `MiniMaxH3SigmaShift`, no `MiniMaxH3Preflight`)",
         )
-    if "MiniMaxH3PH3ImageConditioning" in classes:
-        return (
-            1,
-            "P-H3-Image",
-            "2-stream AV `NestedTensor` at `t=1` via `MiniMaxH3PH3ImageConditioning` (zero-length audio, `MiniMaxH3SigmaShift`)",
-        )
     if classes & {"MiniMaxH3Conditioning", "MiniMaxH3ReferenceConditioning"}:
         return (
-            2,
+            1,
             "Pika H3 Flex (t=1)",
             "2-stream AV `NestedTensor` at `t=1` via `single_frame=True` on video DiTs (`MiniMaxH3Resolution` `length` widget overridden to `t=1`; `MiniMaxH3Preflight` + `MiniMaxH3SigmaShift`)",
         )
-    return 3, "Other", "(inspect graph)"
+    return 2, "Other", "(inspect graph)"
 
 
 def _image_size_summary(graph: dict) -> tuple[str, str]:
@@ -637,7 +639,6 @@ def _extract_image_workflow(rel: str, graph: dict, notes: dict[str, dict]) -> di
 
     cond_nodes = (
         _nodes_by_class(graph, "MiniMaxH3EncodeImageReferences")
-        or _nodes_by_class(graph, "MiniMaxH3PH3ImageConditioning")
         or _nodes_by_class(graph, "MiniMaxH3ReferenceConditioning")
         or _nodes_by_class(graph, "MiniMaxH3Conditioning")
         or _nodes_by_class(graph, "MiniMaxH3ImageConditioning")
@@ -681,20 +682,21 @@ def _extract_image_workflow(rel: str, graph: dict, notes: dict[str, dict]) -> di
     steers = _nodes_by_class(graph, "MiniMaxH3Steer")
     releases = _nodes_by_class(graph, "MiniMaxH3ReleaseReferences")
     guides = _nodes_by_class(graph, "MiniMaxH3GuideLatent")
+    lenses = _nodes_by_class(graph, "MiniMaxH3EncoderLens")
+    preambles = _nodes_by_class(graph, "MiniMaxH3HiddenPreamble")
+    blends = _nodes_by_class(graph, "MiniMaxH3LensBlend")
+    empty_lats = _nodes_by_class(graph, "MiniMaxH3EmptyLatent")
+    spatial_qrs = _nodes_by_class(graph, "MiniMaxH3SpatialQueryRouter")
+    self_masks = _nodes_by_class(graph, "MiniMaxH3SelfMaskRouter")
+    kj_previews = _nodes_by_class(graph, "ModelPreviewOverrideKJ") or _nodes_by_class(graph, "GetPreviewOverrideFramesKJ")
     seeds = [str(n["inputs"].get("noise_seed", "?")) for _, n in _nodes_by_class(graph, "RandomNoise")]
     outs = [n["class_type"] for n in graph.values() if isinstance(n, dict) and n.get("class_type") in {"PreviewImage", "SaveImage"}]
 
     # Task & observed flow
     has_ref_cond = bool(ref_conds)
     has_enc_refs = bool(_nodes_by_class(graph, "MiniMaxH3EncodeImageReferences"))
-    has_ph3_cond = bool(_nodes_by_class(graph, "MiniMaxH3PH3ImageConditioning"))
-    if has_ph3_cond:
-        ph3_links = [k for k in _nodes_by_class(graph, "MiniMaxH3PH3ImageConditioning")[0][1].get("inputs", {}) if k.startswith("images.")]
-        is_edit = bool(load_imgs or ph3_links)
-        ref_count = len(ph3_links) or len(load_imgs)
-    else:
-        ref_count = len(load_imgs)
-        is_edit = bool(load_imgs or has_enc_refs or has_ref_cond or guides)
+    ref_count = len(load_imgs)
+    is_edit = bool(load_imgs or has_enc_refs or has_ref_cond or guides)
 
     task_kind = "Edit" if is_edit else "T2I"
     task_bits = [task_kind]
@@ -702,8 +704,6 @@ def _extract_image_workflow(rel: str, graph: dict, notes: dict[str, dict]) -> di
         if has_enc_refs:
             einp = _nodes_by_class(graph, "MiniMaxH3EncodeImageReferences")[0][1].get("inputs", {})
             task_bits.append(f"{ref_count} ref (supports 1..16, `{einp.get('in_bounds_align', '?')}`)")
-        elif has_ph3_cond:
-            task_bits.append(f"{ref_count} refs (`<Picture i>`)")
         elif has_ref_cond:
             app_refs = _nodes_by_class(graph, "MiniMaxH3AppendRefImage")
             if app_refs:
@@ -714,14 +714,24 @@ def _extract_image_workflow(rel: str, graph: dict, notes: dict[str, dict]) -> di
         elif guides:
             ginp = guides[0][1].get("inputs", {})
             task_bits.append(f"guide@frame `{ginp.get('frame_idx', 0)}`")
+    if blends:
+        task_bits.append("+ `MiniMaxH3LensBlend` (SLERP)")
+    elif lenses:
+        li = lenses[0][1].get("inputs", {})
+        task_bits.append(f"+ `MiniMaxH3EncoderLens` (L{li.get('layer', '?')})")
+    if preambles:
+        pi = preambles[0][1].get("inputs", {})
+        task_bits.append(f"+ `MiniMaxH3HiddenPreamble` (L{pi.get('layer', '?')})")
+    if spatial_qrs:
+        task_bits.append("+ Spatial QR")
+    if self_masks:
+        task_bits.append("+ SelfMask")
     if expanders:
         task_bits.append(f"+ `MiniMaxH3ImagePromptExpander` (`{expanders[0][1]['inputs'].get('mode', '?')}`)")
-    if loras and variant_label == "P-H3-Image":
-        task_bits.append("LoRA on `fl2va`")
-    if any(n["inputs"].get("clip_name") for _, n in _nodes_by_class(graph, "CLIPLoader")):
-        task_bits.append("4B TE")
     if steers:
         task_bits.append("+ CV")
+    if kj_previews:
+        task_bits.append("+ Live Preview (KJ)")
     if is_probe:
         task_bits.append("(probe)")
 
@@ -732,6 +742,25 @@ def _extract_image_workflow(rel: str, graph: dict, notes: dict[str, dict]) -> di
     for _, rn in releases:
         ri = rn.get("inputs", {})
         extra_bits.append(f"`MiniMaxH3ReleaseReferences(end={_fmt_num(ri.get('end_percent'))}, clean={_fmt_num(ri.get('clean_level'))})`")
+    for _, sq in spatial_qrs:
+        sqi = sq.get("inputs", {})
+        extra_bits.append(
+            f"`MiniMaxH3SpatialQueryRouter({sqi.get('isolation')}, x={_fmt_num(sqi.get('x_start'))}..{_fmt_num(sqi.get('x_end'))})`"
+        )
+    for _, sm in self_masks:
+        smi = sm.get("inputs", {})
+        extra_bits.append(
+            f"`MiniMaxH3SelfMaskRouter({smi.get('mask_source')}, {smi.get('target_phrase')!r}, {smi.get('isolation')}, replay={smi.get('replay_step0')})`"
+        )
+    if blends:
+        bi = blends[0][1].get("inputs", {})
+        extra_bits.append(f"`MiniMaxH3LensBlend(alpha={_fmt_num(bi.get('alpha'))}, keep_row0={bi.get('keep_row0')})`")
+    elif lenses:
+        li = lenses[0][1].get("inputs", {})
+        extra_bits.append(f"`MiniMaxH3EncoderLens(layer={li.get('layer')}, norm={li.get('norm')})`")
+    for _, pr in preambles:
+        pri = pr.get("inputs", {})
+        extra_bits.append(f"`MiniMaxH3HiddenPreamble(layer={pri.get('layer')}, drop_row0={pri.get('drop_row0')})`")
     if seeds:
         extra_bits.append(f"seed `{', '.join(seeds)}`")
     if outs:
@@ -754,10 +783,17 @@ def _extract_image_workflow(rel: str, graph: dict, notes: dict[str, dict]) -> di
             flow_steps.append(f"MiniMaxH3VAEPrecision(enc={enc_prec.get('encoder')})")
         flow_steps.append("MiniMaxH3EncodeImageReferences")
         flow_steps.append("MiniMaxH3PromptOnImageReferences")
+    elif blends:
+        flow_steps.append(f"MiniMaxH3EncoderLens x{len(lenses)}")
+        flow_steps.append("MiniMaxH3LensBlend")
+    elif lenses:
+        flow_steps.append("MiniMaxH3EncoderLens")
+    elif preambles:
+        flow_steps.append("MiniMaxH3HiddenPreamble")
+        if empty_lats:
+            flow_steps.append("MiniMaxH3EmptyLatent")
     elif _nodes_by_class(graph, "MiniMaxH3ImageConditioning"):
         flow_steps.append("MiniMaxH3ImageConditioning")
-    elif has_ph3_cond:
-        flow_steps.append("MiniMaxH3PH3ImageConditioning")
     elif has_ref_cond:
         if _nodes_by_class(graph, "MiniMaxH3AppendRefImage"):
             flow_steps.append("MiniMaxH3AppendRefImage")
@@ -777,6 +813,12 @@ def _extract_image_workflow(rel: str, graph: dict, notes: dict[str, dict]) -> di
         mod_bits.append("MiniMaxH3Steer")
     if releases:
         mod_bits.append("MiniMaxH3ReleaseReferences")
+    if spatial_qrs:
+        mod_bits.append("MiniMaxH3SpatialQueryRouter")
+    if self_masks:
+        mod_bits.append("MiniMaxH3SelfMaskRouter")
+    if kj_previews:
+        mod_bits.append("ModelPreviewOverrideKJ")
     sampler_node = "SamplerCustomAdvanced" + (f" ({' + '.join(mod_bits)})" if mod_bits else "")
     flow_steps.append(sampler_node)
     flow_steps.append("VAEDecode")
@@ -793,6 +835,14 @@ def _extract_image_workflow(rel: str, graph: dict, notes: dict[str, dict]) -> di
             flow_kind = "Edit (guide latent)"
     if expanders:
         flow_kind += " + heylook"
+    elif blends:
+        flow_kind = "T2I (lens blend)"
+    elif lenses:
+        flow_kind = "T2I (encoder lens)"
+    elif preambles:
+        flow_kind = "T2I (hidden preamble)"
+    elif kj_previews:
+        flow_kind += " + preview"
 
     meta = notes.get(rel[len("workflows/"):]) or notes.get(Path(rel).name) or {}
     return {
@@ -844,7 +894,6 @@ def build_image_workflows_matrix() -> str:
         "",
         "Prose guides & companion index: "
         f"{link('docs/image/h3_image.md', IMAGE_MATRIX_DIR, 'image/h3_image.md')}, "
-        f"{link('docs/image/p_h3_image.md', IMAGE_MATRIX_DIR, 'image/p_h3_image.md')}, "
         f"{link('docs/image/h3_image_editing.md', IMAGE_MATRIX_DIR, 'image/h3_image_editing.md')}, "
         f"{link('workflows/README.md', IMAGE_MATRIX_DIR, 'workflows/README.md')}.",
     ])

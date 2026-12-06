@@ -62,10 +62,11 @@ H3_LENGTH_NODES = {
 }
 SINGLE_FRAME_IMAGE_NODES = {
     "MiniMaxH3ImageConditioning",
-    "PH3ImageConditioning",
-    "MiniMaxH3PH3ImageConditioning",
     "MiniMaxH3ImageSize",
     "MiniMaxH3EncodeImageReferences",
+    "MiniMaxH3EncoderLens",
+    "MiniMaxH3HiddenPreamble",
+    "MiniMaxH3LensBlend",
 }
 
 
