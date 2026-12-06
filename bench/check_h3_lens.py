@@ -1175,6 +1175,29 @@ def applied_primitives() -> str:
     rl_slerp = h3_lens.slerp_conditioning(rl_cond, rl_other, 0.5, keep_row0=True)
     assert getattr(rl_slerp[0][1][h3_lens.TOKEN_TAGS_KEY], "_h3_span_masks", None) is sm_rl
 
+    # Structured prompt drop_row0 preserves & slices _h3_steerable_scene_mask, _h3_section_masks, and _h3_has_sections
+    sec_pr = (
+        "integrated_multimodal_description: A brass lamp.\n\n"
+        "overall_soundscape: Quiet room tone.\n\n"
+        "non_diegetic_music: N/A"
+    )
+    sec_cond, _ = h3_lens.read_layer(clip, sec_pr, depth, "body_keep_first")
+    sec_drop = h3_lens.drop_row0(sec_cond)
+    sec_sm_orig = sec_cond[0][1]["h3_span_masks"]
+    sec_sm_drop = sec_drop[0][1]["h3_span_masks"]
+    orig_len = int(sec_sm_orig["scene"].numel())
+    assert getattr(sec_sm_drop["scene"], "_h3_has_sections", None) is True
+    steer_orig = getattr(sec_sm_orig["scene"], "_h3_steerable_scene_mask", None)
+    steer_drop = getattr(sec_sm_drop["scene"], "_h3_steerable_scene_mask", None)
+    assert isinstance(steer_orig, torch.Tensor) and isinstance(steer_drop, torch.Tensor)
+    assert int(steer_drop.numel()) == orig_len - 1 and torch.equal(steer_drop, steer_orig[1:])
+    secs_orig = getattr(sec_sm_orig["scene"], "_h3_section_masks", None)
+    secs_drop = getattr(sec_sm_drop["scene"], "_h3_section_masks", None)
+    assert isinstance(secs_orig, dict) and isinstance(secs_drop, dict) and secs_orig
+    assert set(secs_drop.keys()) == set(secs_orig.keys())
+    for sk, sv in secs_orig.items():
+        assert int(secs_drop[sk].numel()) == orig_len - 1 and torch.equal(secs_drop[sk], sv[1:])
+
     return "read_layer, hidden_preamble, slerp_conditioning, scale_row0, drop_row0, HiddenPreamble, LensBlend & EmptyLatent ok"
 
 

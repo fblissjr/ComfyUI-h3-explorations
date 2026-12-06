@@ -390,10 +390,31 @@ def _slice_span_masks_drop_row0(sm: dict[str, Any]) -> dict[str, Any]:
         if isinstance(v, torch.Tensor) and v.ndim == 1 and int(v.shape[0]) >= 1:
             nv = v[1:].clone()
             if k == "scene":
-                for attr in ("_h3_look_mask", "_h3_description_mask", "_h3_soundscape_mask"):
+                for attr in (
+                    "_h3_look_mask",
+                    "_h3_description_mask",
+                    "_h3_soundscape_mask",
+                    "_h3_steerable_scene_mask",
+                ):
                     sub = getattr(v, attr, None)
                     if isinstance(sub, torch.Tensor) and sub.ndim == 1 and int(sub.shape[0]) == int(v.shape[0]):
                         setattr(nv, attr, sub[1:].clone())
+                sec_map = getattr(v, "_h3_section_masks", None)
+                if isinstance(sec_map, dict):
+                    sliced_sec = {
+                        sec_k: (
+                            sec_v[1:].clone()
+                            if isinstance(sec_v, torch.Tensor)
+                            and sec_v.ndim == 1
+                            and int(sec_v.shape[0]) == int(v.shape[0])
+                            else sec_v
+                        )
+                        for sec_k, sec_v in sec_map.items()
+                    }
+                    setattr(nv, "_h3_section_masks", sliced_sec)
+                has_sec = getattr(v, "_h3_has_sections", None)
+                if isinstance(has_sec, bool):
+                    setattr(nv, "_h3_has_sections", has_sec)
                 tok_ids = getattr(v, "_h3_token_ids", None)
                 if isinstance(tok_ids, (tuple, list)) and len(tok_ids) == int(v.shape[0]):
                     setattr(nv, "_h3_token_ids", tuple(int(i) for i in tok_ids[1:]))
