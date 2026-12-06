@@ -11,12 +11,12 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | lane | `--lane` | scripts | checks | scope |
 |---|---|---|---|---|
 | [Audio & Covers](#audio--covers) | `audio` | 30 | 11 | Audio prep, music covers, audio freeze/refine, sound cues, loudness, lip-sync & voice spans. |
-| [Steering & Control Vectors](#steering--control-vectors) | `steering` | 32 | 15 | Control vectors, LSE surgery, QueryRouter, edit guidance, encoder lens, live policy & sensors. |
+| [Steering & Control Vectors](#steering--control-vectors) | `steering` | 33 | 16 | Control vectors, LSE surgery, QueryRouter, edit guidance, encoder lens, live policy & sensors. |
 | [Attention, Sol & Quantization](#attention-sol--quantization) | `attention` | 106 | 26 | Sol-Attn, SageAttention, VSA, channel balance, LoRA/checkpoint quant, activation captures & DiT math. |
 | [Images (H3-Image)](#images-h3-image) | `image` | 7 | 3 | MiniMax-H3-Image weights, VAE conversion/tiles, studio & image workflows. |
 | [Prompting, Workflows & Preflight](#prompting-workflows--preflight) | `prompting` | 61 | 31 | Prompt grading/bank/catalogue, preflight, Ref2VA contracts, markers, Qwen grids & graph/widget checks. |
 | [Studio & Director](#studio--director) | `studio` | 11 | 6 | Spatial Director, director studio, MoGe-2 depth, depth beat masks, Heylook presets & film runners. |
-| [Repo Hygiene, Evaluation & Ops](#repo-hygiene-evaluation--ops) | `ops` | 65 | 19 | Doc links, inventory, commits, indexes, blind panels/evals, GPU gate, telemetry & environment. |
+| [Repo Hygiene, Evaluation & Ops](#repo-hygiene-evaluation--ops) | `ops` | 66 | 19 | Doc links, inventory, commits, indexes, blind panels/evals, GPU gate, telemetry & environment. |
 | [Masked V2V (Parked)](#masked-v2v-parked) | `masked_v2v` | 182 | 86 | Parked masked video-to-video lane: SAM 3/Sapiens2 tracking, delivery tables, cast/shots/review pages & lane_db. |
 
 ## Audio & Covers
@@ -75,6 +75,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [`check_query_router.py`](check_query_router.py) | Offline CPU verification gate (`0 GB` VRAM) for `MiniMaxH3QueryRouter` (`steering/query_router.py`), arbitrary-length shadow K/V support in `steering/hooks.py`, and mixed-band support in `steering/nodes.py`. |
 | [`check_spatial_query_router.py`](check_spatial_query_router.py) | Offline CPU verification for `MiniMaxH3SpatialQueryRouter` (`steering/spatial_query_router.py`). |
 | [`check_steering_parity.py`](check_steering_parity.py) | Fast CPU parity gate across tracked control-vector TOMLs, retired packs, active bank, and lexicon. |
+| [`check_steering_upgrades.py`](check_steering_upgrades.py) | CPU unit & contract tests for 2026-12-06 steering upgrades: |
 | [`check_steering_v2.py`](check_steering_v2.py) | Offline CPU verification gate (`0 GB` VRAM) for the clean-slate `steering/` v2 package. |
 | [`check_video_lens.py`](check_video_lens.py) | Check the part of the video-model lens runner (`bench/video_lens.py`) that needs no card. |
 | [`control_vector_lexicon.py`](control_vector_lexicon.py) | Label each built control vector two ways and print them side by side: by J-Lens, and by a word table made from cached rows. |
@@ -346,6 +347,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [`check_skill_routes.py`](check_skill_routes.py) | Fail when a skill routes an agent to a path that does not exist. |
 | [`compare_clip_pixels.py`](compare_clip_pixels.py) | Are two rendered clips the same render? Decoded pixels and samples, never bytes. |
 | [`compare_dit_checkpoints.py`](compare_dit_checkpoints.py) | Compare two H3 DiT safetensors files without downloading them. |
+| [`de_scaffold_bank_buses.py`](de_scaffold_bank_buses.py) | Pure-CPU cross-bus erasure de-scaffolding (`Look` top-16 visual PCs projected out of `audio` & `motion` buses). |
 | [`decode_draft_keepers.py`](decode_draft_keepers.py) | Give draft renders their real decode, from the latents the drafts saved. |
 | [`encode_format_ab.py`](encode_format_ab.py) | #38: which save format removes the dark blocking, at what size. |
 | [`export_head_atlas.py`](export_head_atlas.py) | Export compact 50x56 H3 DiT head-atlas JSON from untracked Sweep 1B-1D `.npz` arrays. |

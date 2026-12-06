@@ -159,7 +159,7 @@ def cmd_make_media(args: argparse.Namespace) -> int:
             made_by="bench/control_vectors.py::make-media/1",
             loras=loras_fam,
             encoder_path_override=encoder_path,
-            refiner_device=getattr(args, "refiner_device", "cpu"),
+            refiner_device=getattr(args, "refiner_device", "auto"),
         )
         if hold_specs or hold_words:
             m_tensors, m_meta = cv.load_vector(out_path)
@@ -353,14 +353,22 @@ def cmd_make(args: argparse.Namespace) -> int:
         no_holds=bool(args.no_holds),
         log_rows=False,
     )
+    all_enc_make = [t for cp in raw_cached_pairs for t in (cp["enc_a"], cp["enc_b"])] + [
+        t for ch in raw_cached_holds for t in (ch["enc_a"], ch["enc_b"])
+    ]
+    all_ref_make = cv_nodes.run_refiner_batch(refiner_run, all_enc_make)
     refined_pairs: list[tuple[torch.Tensor, torch.Tensor]] = []
+    mk_idx = 0
     for cp in raw_cached_pairs:
-        ref_a = refiner_run(cp["enc_a"])
-        ref_b = refiner_run(cp["enc_b"])
+        ref_a, ref_b = all_ref_make[mk_idx], all_ref_make[mk_idx + 1]
+        mk_idx += 2
         refined_pairs.append((ref_a, ref_b))
         ref_censuses.append(cv.row_norm_census(ref_a, cp["tags_a"]))
         ref_censuses.append(cv.row_norm_census(ref_b, cp["tags_b"]))
-    refined_holds = [(refiner_run(ch["enc_a"]), refiner_run(ch["enc_b"])) for ch in raw_cached_holds]
+    refined_holds = []
+    for _ch in raw_cached_holds:
+        refined_holds.append((all_ref_make[mk_idx], all_ref_make[mk_idx + 1]))
+        mk_idx += 2
 
     # The one pair build, shared with the node and `build` (`control_vectors.pool_pair_set`).
     use_unit_mean_make = bool(getattr(args, "unit_mean", False))
@@ -673,15 +681,20 @@ def cmd_make(args: argparse.Namespace) -> int:
                 encoder_path_override=encoder_path,
                 loras_override=sib_loras,
             )
+            sib_all_ref = cv_nodes.run_refiner_batch(sib_ref_run, all_enc_make)
             sib_refined: list[tuple[torch.Tensor, torch.Tensor]] = []
             sib_ref_cens: list[dict[str, float]] = []
+            sr_idx = 0
             for cp in raw_cached_pairs:
-                s_ref_a = sib_ref_run(cp["enc_a"])
-                s_ref_b = sib_ref_run(cp["enc_b"])
+                s_ref_a, s_ref_b = sib_all_ref[sr_idx], sib_all_ref[sr_idx + 1]
+                sr_idx += 2
                 sib_refined.append((s_ref_a, s_ref_b))
                 sib_ref_cens.append(cv.row_norm_census(s_ref_a, cp["tags_a"]))
                 sib_ref_cens.append(cv.row_norm_census(s_ref_b, cp["tags_b"]))
-            sib_refined_holds = [(sib_ref_run(ch["enc_a"]), sib_ref_run(ch["enc_b"])) for ch in raw_cached_holds]
+            sib_refined_holds = []
+            for _ch in raw_cached_holds:
+                sib_refined_holds.append((sib_all_ref[sr_idx], sib_all_ref[sr_idx + 1]))
+                sr_idx += 2
             # The encoder's own direction does not depend on the family: the first build's is reused below.
             sib_pooled = cv.pool_pair_set(
                 raw_cached_pairs,

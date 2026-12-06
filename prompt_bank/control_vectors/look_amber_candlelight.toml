@@ -11,7 +11,7 @@ exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
 
 [routing]
 bus = "look"
-regime = "a"
+regime = "b"
 target = "scene_only"
 streams = "video_only"
 block_band = "mid_late_20_49"

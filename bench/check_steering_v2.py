@@ -103,28 +103,30 @@ def check_constants_and_toml_routing() -> str:
     assert (sc.STACK_SMOOTH_KNEE_NORM, sc.STACK_SMOOTH_CEIL_NORM) == (95.5, 98.5)
     assert sc.MIN_ERASURE_PAIRS == 6
     assert sc.STEER_BUSES == ("look", "motion", "audio", "hold")
-    assert sc.STEER_REGIMES == ("a",), f"Day-1 v1 core must restrict regime to ('a',), got {sc.STEER_REGIMES}"
+    assert sc.STEER_REGIMES == ("a", "b"), f"expected regime enum ('a', 'b'), got {sc.STEER_REGIMES}"
 
-    for bad_regime in ("b", "conditional"):
+    for bad_regime in ("c", "conditional"):
         try:
             sd.parse_routing_table({"bus": "look", "regime": bad_regime})
-            raise AssertionError(f"expected ValueError for unverified regime={bad_regime!r}")
+            raise AssertionError(f"expected ValueError for invalid regime={bad_regime!r}")
         except ValueError:
             pass
 
     tomls = sorted(TOML_DIR.glob("*.toml"))
     assert len(tomls) == 50, f"expected 50 active TOMLs, found {len(tomls)}"
     buses_seen: set[str] = set()
+    regimes_seen: set[str] = set()
     for tp in tomls:
         ps = sd.load_pairs(tp)
         assert ps.routing is not None, f"{tp.name} missing [routing]"
-        assert ps.routing.regime == "a"
+        assert ps.routing.regime in sc.STEER_REGIMES, f"{tp.name} invalid regime={ps.routing.regime!r}"
         buses_seen.add(ps.routing.bus)
+        regimes_seen.add(ps.routing.regime)
         exp_fams = ("fl2va", "ref2va") if ps.name in sc.NON_H3_IMAGE_STEMS else ("fl2va", "ref2va", "h3_image")
         assert ps.routing.families == exp_fams, f"{tp.name} families={ps.routing.families} != {exp_fams}"
 
     assert {"look", "motion", "audio"}.issubset(buses_seen), f"expected look/motion/audio buses, got {buses_seen}"
-    return f"50 TOMLs verified (POST_REFINER_DIM=5376, ENCODER_DIM=5120, buses={sorted(buses_seen)}, regime='a')"
+    return f"50 TOMLs verified (POST_REFINER_DIM=5376, ENCODER_DIM=5120, buses={sorted(buses_seen)}, regimes={sorted(regimes_seen)})"
 
 
 def check_in_memory_fp32_span_erasure() -> str:

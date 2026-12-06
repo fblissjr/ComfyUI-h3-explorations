@@ -241,7 +241,7 @@ def build_parser() -> argparse.ArgumentParser:
     pfp.add_argument("--no-encoder", dest="include_encoder", action="store_false", help="Omit vector.encoder (5120-d) from saved .safetensors")
     pfp.add_argument("--seed", type=int, default=0)
     pfp.add_argument("--device", default="default")
-    pfp.add_argument("--refiner-device", default="cpu")
+    pfp.add_argument("--refiner-device", default="auto")
     pfp.add_argument("--out-dir", dest="out_dir", default=None, help="Optional output directory for .safetensors files")
     pfp.add_argument("--overwrite", action="store_true", help="Overwrite existing .toml and .safetensors files")
     pfp.add_argument(
@@ -376,7 +376,7 @@ def build_parser() -> argparse.ArgumentParser:
     pb.add_argument("--no-encoder", dest="include_encoder", action="store_false", help="Omit vector.encoder (5120-d) from saved .safetensors")
     pb.add_argument("--seed", type=int, default=0)
     pb.add_argument("--device", default="default")
-    pb.add_argument("--refiner-device", default="cpu")
+    pb.add_argument("--refiner-device", default="auto")
     pb.add_argument("--out-dir", dest="out_dir", default=None, help="Optional output directory for .safetensors files")
     pb.add_argument("--overwrite", action="store_true", help="Overwrite existing .toml and .safetensors files")
     pb.add_argument(
@@ -385,6 +385,13 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         default=False,
         help="Allow building Pole-A subspace erasure on compiled < 6-pair --words builds",
+    )
+    pb.add_argument(
+        "--contrastive-alpha",
+        dest="contrastive_alpha",
+        type=float,
+        default=0.75,
+        help="Contrastive PCA alpha for erasure.vr: Cov(A_c) - alpha * Cov(B_c) (default: 0.75; 0.0 = classic Pole-A SVD)",
     )
 
     pfm = sub.add_parser(
@@ -445,7 +452,7 @@ def build_parser() -> argparse.ArgumentParser:
     pm.add_argument("--name", "--output-name", dest="output_name", default="", help="Optional vector name / file stem override")
     pm.add_argument("--seed", type=int, default=0)
     pm.add_argument("--device", default="default")
-    pm.add_argument("--refiner-device", default="cpu")
+    pm.add_argument("--refiner-device", default="auto")
     pm.add_argument("--out", default=None, help="Output .safetensors path or filename")
     pm.add_argument("--overwrite", action="store_true", help="Overwrite an existing vector file at the target path")
     pm.add_argument(
@@ -489,7 +496,7 @@ def build_parser() -> argparse.ArgumentParser:
     pmm.add_argument("--lora", action="append", default=None, help="LoRA file[:strength]")
     pmm.add_argument("--no-lora", dest="no_lora", action="store_true", help="Build without Pika LoRAs")
     pmm.add_argument("--device", default="default")
-    pmm.add_argument("--refiner-device", default="cpu")
+    pmm.add_argument("--refiner-device", default="auto")
     pmm.add_argument("--out-dir", dest="out_dir", default=None, help="Optional output directory")
     pmm.add_argument("--overwrite", action="store_true", help="Overwrite an existing vector file")
 
@@ -572,7 +579,7 @@ def build_parser() -> argparse.ArgumentParser:
         "default mask, or the section the vector was built on when its pooling names one. " + _MASK_FIELDS_HELP,
     )
     pi.add_argument("--device", default="default")
-    pi.add_argument("--refiner-device", default="cpu")
+    pi.add_argument("--refiner-device", default="auto")
 
     pg = sub.add_parser("grade", help="Grade activation/prediction movement against nulls and edit baselines")
     pg.add_argument("--vector", required=True, help="Vector .safetensors path or name")
@@ -613,7 +620,7 @@ def build_parser() -> argparse.ArgumentParser:
     pg.add_argument("--ref-images", default=None)
     pg.add_argument("--seed", type=int, default=0)
     pg.add_argument("--device", default="default")
-    pg.add_argument("--refiner-device", default="cpu")
+    pg.add_argument("--refiner-device", default="auto")
     pg.add_argument("--out", default=None, help="Optional JSON output path for grade report")
 
     pw = sub.add_parser(
@@ -804,13 +811,20 @@ def build_parser() -> argparse.ArgumentParser:
     preb.add_argument("--force", action="store_true", help="Force GPU re-encoding in folder mode even for vectors already up to date with their .toml SHA-256, vector.encoder, and j_lens_readout")
     preb.add_argument("--seed", type=int, default=0)
     preb.add_argument("--device", default="default")
-    preb.add_argument("--refiner-device", default="cpu")
+    preb.add_argument("--refiner-device", default="auto")
     preb.add_argument(
         "--force-low-pair-erasure",
         dest="force_low_pair_erasure",
         action="store_true",
         default=False,
         help="Allow rebuilding Pole-A subspace erasure on compiled < 6-pair builds",
+    )
+    preb.add_argument(
+        "--contrastive-alpha",
+        dest="contrastive_alpha",
+        type=float,
+        default=0.75,
+        help="Contrastive PCA alpha for erasure.vr: Cov(A_c) - alpha * Cov(B_c) (default: 0.75; 0.0 = classic Pole-A SVD)",
     )
 
     pstat = sub.add_parser(
@@ -835,6 +849,13 @@ def build_parser() -> argparse.ArgumentParser:
         dest="unit_mean",
         action="store_false",
         help="Disable unit-mean normalization during --rebuild-stale (average raw pair diffs)",
+    )
+    pstat.add_argument(
+        "--contrastive-alpha",
+        dest="contrastive_alpha",
+        type=float,
+        default=0.75,
+        help="Contrastive PCA alpha for erasure.vr during --rebuild-stale (default: 0.75; 0.0 = classic Pole-A SVD)",
     )
     pstat.add_argument("--bundle", default=None, help="Optional j_lens_h3.safetensors path")
     pstat.add_argument("--dir", dest="vec_dir", default=None, help="Control vector directory")

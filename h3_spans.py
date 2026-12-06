@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import difflib
 import re
-from typing import Any, Callable, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 import torch
 
@@ -525,6 +525,12 @@ def spans(
                             sound_mask[k] = True
                         break
 
+        if not has_sections and prompt_start == 0 and L > 1 and bool(steerable_scene_mask[1:].any()):
+            # Exclude row 0 (the opening Qwen3-VL attention sink) from sectionless prose steering
+            # and erasure prompt-mean centering (`h_bar`), matching structured prompts whose row 0
+            # sits inside the skipped section header.
+            steerable_scene_mask[0] = False
+
     setattr(out["scene"], "_h3_look_mask", look_mask)
     setattr(out["scene"], "_h3_description_mask", desc_mask)
     setattr(out["scene"], "_h3_soundscape_mask", sound_mask)
@@ -556,6 +562,105 @@ def apply_mask(
             raise ValueError(f"unknown span category {cat!r}; expected one of {CATEGORIES}")
         mask = mask | span_masks[cat]
     return mask
+
+
+def phrase_token_mask(
+    span_masks: Mapping[str, torch.BoolTensor],
+    phrases: Sequence[str],
+    *,
+    tokenizer: Any | None = None,
+) -> tuple[torch.BoolTensor, list[str]]:
+    """Return `(mask [L], matched_phrases)` marking prompt tokens overlapping any substring in `phrases`.
+
+    Uses `_h3_token_ids` attached by `spans()` / `span_masks_from_prompt()` and the cached CPU
+    `MiniMaxH3Tokenizer` (`0` VRAM). Matching is case-insensitive across the prompt body after any
+    leading vision/reference prefix; excludes row `0` (opening attention sink) whenever `prompt_start == 0`
+    and at least one content token at index `>= 1` also matched.
+    """
+    if not isinstance(span_masks, Mapping) or "scene" not in span_masks or "vision" not in span_masks:
+        raise ValueError("span_masks must contain 'vision' and 'scene' keys")
+    scene_t = span_masks["scene"]
+    L = int(scene_t.numel())
+    out_mask = torch.zeros(L, dtype=torch.bool, device=scene_t.device)
+    cleaned = [str(p).strip() for p in (phrases or ()) if str(p).strip()]
+    if not cleaned or L == 0:
+        return out_mask, []
+
+    tok_ids = getattr(scene_t, "_h3_token_ids", None)
+    if tok_ids is None or len(tok_ids) != L:
+        raise ValueError(
+            "span_masks does not carry matching '_h3_token_ids'; pass `prompt` or encode with an H3 conditioning node"
+        )
+    vis_t = span_masks["vision"]
+    lbl_t = span_masks.get("label")
+    dlg_t = span_masks.get("dialogue")
+    vis_idxs = vis_t.nonzero(as_tuple=False).flatten()
+    prompt_start = (int(vis_idxs[-1].item()) + 1) if vis_idxs.numel() > 0 else 0
+    if isinstance(lbl_t, torch.Tensor) and lbl_t.numel() == L:
+        while prompt_start < L and bool(lbl_t[prompt_start].item()):
+            prompt_start += 1
+    if prompt_start >= L:
+        return out_mask, []
+
+    tok = tokenizer if tokenizer is not None else _get_cpu_tokenizer()
+    hf_tok = unwrap_hf_tokenizer(tok)
+    if hf_tok is None:
+        raise ValueError("tokenizer does not expose the MiniMax Qwen3-VL tokenizer")
+
+    pieces: list[str] = []
+    char_spans: list[tuple[int, int, int]] = []
+    pos = 0
+    for k in range(prompt_start, L):
+        tid = int(tok_ids[k])
+        if isinstance(dlg_t, torch.Tensor) and bool(dlg_t[k].item()):
+            piece = "<d>" if tid == DIALOGUE_START else ("</d>" if tid == DIALOGUE_END else hf_tok.decode([tid], skip_special_tokens=False))
+        else:
+            piece = hf_tok.decode([tid], skip_special_tokens=False)
+        c0 = pos
+        c1 = c0 + len(piece)
+        pos = c1
+        pieces.append(piece)
+        char_spans.append((k, c0, c1))
+
+    joined = "".join(pieces)
+    joined_low = joined.lower()
+    hit_ranges: list[tuple[int, int]] = []
+    matched: list[str] = []
+    for phrase in cleaned:
+        p_low = phrase.lower()
+        start = 0
+        found = False
+        while True:
+            idx_hit = joined_low.find(p_low, start)
+            if idx_hit < 0:
+                break
+            hit_ranges.append((idx_hit, idx_hit + len(p_low)))
+            found = True
+            start = idx_hit + len(p_low)
+        if found:
+            matched.append(phrase)
+
+    if not hit_ranges:
+        return out_mask, []
+
+    for k, c0, c1 in char_spans:
+        piece = joined[c0:c1]
+        lstripped = piece.lstrip()
+        rstripped = piece.rstrip()
+        nc0 = c0 + (len(piece) - len(lstripped))
+        nc1 = c0 + len(rstripped)
+        for h0, h1 in hit_ranges:
+            if nc0 < nc1:
+                if max(nc0, h0) < min(nc1, h1):
+                    out_mask[k] = True
+                    break
+            elif c0 >= h0 and c1 <= h1:
+                out_mask[k] = True
+                break
+
+    if prompt_start == 0 and L > 1 and bool(out_mask[0].item()) and bool(out_mask[1:].any()):
+        out_mask[0] = False
+    return out_mask, matched
 
 
 def inference_mask(

@@ -19,120 +19,120 @@ families = ["fl2va", "ref2va", "h3_image"]
 default_strength = 1
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, shot on clean eye-level 50mm prime cinema lens with straight true borders, a medium shot shows a chef plating roasted fennel across matte stoneware beside copper saucepans across the five-second take. Steam drifts lightly above iron range grates as she places sprig herbs delicately. She, on-screen, says: <d>[English] Plate the sea bass next to this garnish.</d> Her lips close cleanly. The camera holds steady.
+a = '''integrated_multimodal_description: [Shot 1] A medium shot shows a chef plating roasted fennel across matte stoneware beside copper saucepans across the five-second take, live-action, shot on clean eye-level 50mm prime cinema lens with straight true borders. Steam drifts lightly above iron range grates as she places sprig herbs delicately. She, on-screen, says: <d>[English] Plate the sea bass next to this garnish.</d> Her lips close cleanly. The camera holds steady.
 
 overall_soundscape: Steel tongs clink softly beside simmering copper saucepans.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] CCTV footage, recorded from a high ceiling-corner security camera in green monochrome grain and fisheye warp, a medium shot shows a chef plating roasted fennel across matte stoneware beside copper saucepans across the five-second take. Steam drifts lightly above iron range grates as she places sprig herbs delicately. She, on-screen, says: <d>[English] Plate the sea bass next to this garnish.</d> Her lips close cleanly. The camera holds steady.
+b = '''integrated_multimodal_description: [Shot 1] A medium shot shows a chef plating roasted fennel across matte stoneware beside copper saucepans across the five-second take, CCTV footage, recorded from a high ceiling-corner security camera in green monochrome grain and fisheye warp. Steam drifts lightly above iron range grates as she places sprig herbs delicately. She, on-screen, says: <d>[English] Plate the sea bass next to this garnish.</d> Her lips close cleanly. The camera holds steady.
 
 overall_soundscape: Steel tongs clink softly beside simmering copper saucepans.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, filmed at straight eye-height with crisp full-color clarity and sharp edges, a medium close-up frames a cello player tuning walnut pegs in an empty wooden concert foyer across the five-second take. Horsehair bows rest across padded music stools nearby. The camera tracks right evenly. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a cello player tuning walnut pegs in an empty wooden concert foyer across the five-second take, live-action, filmed at straight eye-height with crisp full-color clarity and sharp edges. Horsehair bows rest across padded music stools nearby. The camera tracks right evenly. He produces no vocal sound.
 
 overall_soundscape: Deep string notes ring cleanly through oak foyer paneling.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Surveillance CCTV video, captured high overhead from a 2004 security dome in washed monochrome green tint, a medium close-up frames a cello player tuning walnut pegs in an empty wooden concert foyer across the five-second take. Horsehair bows rest across padded music stools nearby. The camera tracks right evenly. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a cello player tuning walnut pegs in an empty wooden concert foyer across the five-second take, surveillance CCTV video, captured high overhead from a 2004 security dome in washed monochrome green tint. Horsehair bows rest across padded music stools nearby. The camera tracks right evenly. He produces no vocal sound.
 
 overall_soundscape: Deep string notes ring cleanly through oak foyer paneling.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, photographed with crisp rectilinear studio glass and rich full color, a medium-wide shot captures a stone train platform beside steel passenger coaches across the five-second take. A conductor in navy wool inspects a brass pocket watch while iron luggage carts sit beside pillar benches. He, on-screen, says: <d>[English] Track four departs in three minutes.</d> His mouth shuts. The camera holds a static shot.
+a = '''integrated_multimodal_description: [Shot 1] A medium-wide shot captures a stone train platform beside steel passenger coaches across the five-second take, live-action, photographed with crisp rectilinear studio glass and rich full color. A conductor in navy wool inspects a brass pocket watch while iron luggage carts sit beside pillar benches. He, on-screen, says: <d>[English] Track four departs in three minutes.</d> His mouth shuts. The camera holds a static shot.
 
 overall_soundscape: A faint diesel idle hums beside iron carriage rails.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Security CCTV feed, looking sharply down through wide fisheye corner surveillance optics in low-res green cast, a medium-wide shot captures a stone train platform beside steel passenger coaches across the five-second take. A conductor in navy wool inspects a brass pocket watch while iron luggage carts sit beside pillar benches. He, on-screen, says: <d>[English] Track four departs in three minutes.</d> His mouth shuts. The camera holds a static shot.
+b = '''integrated_multimodal_description: [Shot 1] A medium-wide shot captures a stone train platform beside steel passenger coaches across the five-second take, security CCTV feed, looking sharply down through wide fisheye corner surveillance optics in low-res green cast. A conductor in navy wool inspects a brass pocket watch while iron luggage carts sit beside pillar benches. He, on-screen, says: <d>[English] Track four departs in three minutes.</d> His mouth shuts. The camera holds a static shot.
 
 overall_soundscape: A faint diesel idle hums beside iron carriage rails.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, captured smoothly at waist height with transparent balanced color, a close-up frames an archivist stamping numbered linen envelopes on a leather blotter across the five-second take. Brass paperweights secure unbound parchment maps at desk edge. The camera holds steady. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A close-up frames an archivist stamping numbered linen envelopes on a leather blotter across the five-second take, cinema camera, captured smoothly at waist height with transparent balanced color. Brass paperweights secure unbound parchment maps at desk edge. The camera holds steady. She produces no vocal sound.
 
 overall_soundscape: A heavy rubber stamp thuds against linen paper envelopes.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] 2004 CCTV monitor footage, grainy monochrome surveillance camera view angled down with severe barrel warp, a close-up frames an archivist stamping numbered linen envelopes on a leather blotter across the five-second take. Brass paperweights secure unbound parchment maps at desk edge. The camera holds steady. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A close-up frames an archivist stamping numbered linen envelopes on a leather blotter across the five-second take, 2004 CCTV monitor footage, grainy monochrome surveillance camera view angled down with severe barrel warp. Brass paperweights secure unbound parchment maps at desk edge. The camera holds steady. She produces no vocal sound.
 
 overall_soundscape: A heavy rubber stamp thuds against linen paper envelopes.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, framed cleanly straight-on through pristine cinema prime lenses, a medium two-shot frames two architects leaning across rolled site drawings on birch sawhorses across the five-second take. Pencils mark elevation ticks along vellum corners while scale rulers sit neatly beside coffee cups. Neither speaks. The camera dollies backward smoothly.
+a = '''integrated_multimodal_description: [Shot 1] A medium two-shot frames two architects leaning across rolled site drawings on birch sawhorses across the five-second take, narrative film, framed cleanly straight-on through pristine cinema prime lenses. Pencils mark elevation ticks along vellum corners while scale rulers sit neatly beside coffee cups. Neither speaks. The camera dollies backward smoothly.
 
 overall_soundscape: Lead pencils whisper along crisp architectural vellum sheets.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Overhead CCTV security footage, dreary low-bitrate green phosphor surveillance feed with grainy blown edges, a medium two-shot frames two architects leaning across rolled site drawings on birch sawhorses across the five-second take. Pencils mark elevation ticks along vellum corners while scale rulers sit neatly beside coffee cups. Neither speaks. The camera dollies backward smoothly.
+b = '''integrated_multimodal_description: [Shot 1] A medium two-shot frames two architects leaning across rolled site drawings on birch sawhorses across the five-second take, overhead CCTV security footage, dreary low-bitrate green phosphor surveillance feed with grainy blown edges. Pencils mark elevation ticks along vellum corners while scale rulers sit neatly beside coffee cups. Neither speaks. The camera dollies backward smoothly.
 
 overall_soundscape: Lead pencils whisper along crisp architectural vellum sheets.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, exposed nicely at chest height with crisp rectilinear sharpness, a wide interior shot shows rows of cedar looms inside a quiet stone weaving mill across the five-second take. A weaver in canvas apron checks warp threads beside iron shuttle gears. The camera pans left gently. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A wide interior shot shows rows of cedar looms inside a quiet stone weaving mill across the five-second take, feature lens, exposed nicely at chest height with crisp rectilinear sharpness. A weaver in canvas apron checks warp threads beside iron shuttle gears. The camera pans left gently. She produces no vocal sound.
 
 overall_soundscape: Wooden shuttles rest silently against combed cotton warp.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Ceiling-mounted CCTV camera capture, harsh high-corner surveillance dome angle with greenish low-res grain, a wide interior shot shows rows of cedar looms inside a quiet stone weaving mill across the five-second take. A weaver in canvas apron checks warp threads beside iron shuttle gears. The camera pans left gently. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A wide interior shot shows rows of cedar looms inside a quiet stone weaving mill across the five-second take, ceiling-mounted CCTV camera capture, harsh high-corner surveillance dome angle with greenish low-res grain. A weaver in canvas apron checks warp threads beside iron shuttle gears. The camera pans left gently. She produces no vocal sound.
 
 overall_soundscape: Wooden shuttles rest silently against combed cotton warp.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, rendered cleanly at human eye-level in rich natural color, a medium shot frames a violinist adjusting a wooden shoulder rest beside velvet theater seating across the five-second take. She checks the sheet music stand and tests an open string lightly. The camera holds a static frame. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a violinist adjusting a wooden shoulder rest beside velvet theater seating across the five-second take, standard video, rendered cleanly at human eye-level in rich natural color. She checks the sheet music stand and tests an open string lightly. The camera holds a static frame. She produces no vocal sound.
 
 overall_soundscape: An open maple string sounds briefly in carpeted hall air.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Security dome CCTV footage, tilted high overhead corner perspective in murky green monochrome compression, a medium shot frames a violinist adjusting a wooden shoulder rest beside velvet theater seating across the five-second take. She checks the sheet music stand and tests an open string lightly. The camera holds a static frame. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a violinist adjusting a wooden shoulder rest beside velvet theater seating across the five-second take, security dome CCTV footage, tilted high overhead corner perspective in murky green monochrome compression. She checks the sheet music stand and tests an open string lightly. The camera holds a static frame. She produces no vocal sound.
 
 overall_soundscape: An open maple string sounds briefly in carpeted hall air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, shot smoothly with balanced rectilinear framing cleanly, a close-up captures a ceramicist trimming wet stoneware rims on a potter's wheel across the five-second take. Ribbon steel loops peel thin grey ribbons off clay cylinders. The camera holds steady. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A close-up captures a ceramicist trimming wet stoneware rims on a potter's wheel across the five-second take, clean optical, shot smoothly with balanced rectilinear framing cleanly. Ribbon steel loops peel thin grey ribbons off clay cylinders. The camera holds steady. He produces no vocal sound.
 
 overall_soundscape: Wet clay hisses softly under trimmed steel loops.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Grainy 2004 CCTV surveillance stream, angled steeply down from wall ceiling brackets with fisheye blur, a close-up captures a ceramicist trimming wet stoneware rims on a potter's wheel across the five-second take. Ribbon steel loops peel thin grey ribbons off clay cylinders. The camera holds steady. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A close-up captures a ceramicist trimming wet stoneware rims on a potter's wheel across the five-second take, grainy 2004 CCTV surveillance stream, angled steeply down from wall ceiling brackets with fisheye blur. Ribbon steel loops peel thin grey ribbons off clay cylinders. The camera holds steady. He produces no vocal sound.
 
 overall_soundscape: Wet clay hisses softly under trimmed steel loops.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, captured nicely on modern undistorted eye-height prime film stock, a medium-wide shot frames a bookstore aisle flanked by floor-to-ceiling pine bookcases across the five-second take. A clerk in tweed shoulders pushes an oak book trolley past alphabetical dividers. The camera tracks left cleanly. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A medium-wide shot frames a bookstore aisle flanked by floor-to-ceiling pine bookcases across the five-second take, eye-level film, captured nicely on modern undistorted eye-height prime film stock. A clerk in tweed shoulders pushes an oak book trolley past alphabetical dividers. The camera tracks left cleanly. He produces no vocal sound.
 
 overall_soundscape: Felt-rimmed trolley casters hum along waxed oak planks.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Overhead monochrome CCTV camera feed, washed olive-green surveillance texture with harsh corner bloom, a medium-wide shot frames a bookstore aisle flanked by floor-to-ceiling pine bookcases across the five-second take. A clerk in tweed shoulders pushes an oak book trolley past alphabetical dividers. The camera tracks left cleanly. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A medium-wide shot frames a bookstore aisle flanked by floor-to-ceiling pine bookcases across the five-second take, overhead monochrome CCTV camera feed, washed olive-green surveillance texture with harsh corner bloom. A clerk in tweed shoulders pushes an oak book trolley past alphabetical dividers. The camera tracks left cleanly. He produces no vocal sound.
 
 overall_soundscape: Felt-rimmed trolley casters hum along waxed oak planks.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, framed neatly with sharp true straight architectural lines cleanly, a two-shot shows a couple unpacking wicker picnic baskets along stone park steps across the five-second take. Porcelain tumblers and cotton napkins settle cleanly onto wide flagstones. The woman, on-screen, says: <d>[English] Check if the thermos stayed hot.</d> Her jaw closes. The camera holds steady.
+a = '''integrated_multimodal_description: [Shot 1] A two-shot shows a couple unpacking wicker picnic baskets along stone park steps across the five-second take, production footage, framed neatly with sharp true straight architectural lines cleanly. Porcelain tumblers and cotton napkins settle cleanly onto wide flagstones. The woman, on-screen, says: <d>[English] Check if the thermos stayed hot.</d> Her jaw closes. The camera holds steady.
 
 overall_soundscape: Wicker hinges creak lightly over distant park air.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Low-resolution 2004 security CCTV video, high-corner surveillance dome fisheye perspective in sickly monochrome green, a two-shot shows a couple unpacking wicker picnic baskets along stone park steps across the five-second take. Porcelain tumblers and cotton napkins settle cleanly onto wide flagstones. The woman, on-screen, says: <d>[English] Check if the thermos stayed hot.</d> Her jaw closes. The camera holds steady.
+b = '''integrated_multimodal_description: [Shot 1] A two-shot shows a couple unpacking wicker picnic baskets along stone park steps across the five-second take, low-resolution 2004 security CCTV video, high-corner surveillance dome fisheye perspective in sickly monochrome green. Porcelain tumblers and cotton napkins settle cleanly onto wide flagstones. The woman, on-screen, says: <d>[English] Check if the thermos stayed hot.</d> Her jaw closes. The camera holds steady.
 
 overall_soundscape: Wicker hinges creak lightly over distant park air.
 

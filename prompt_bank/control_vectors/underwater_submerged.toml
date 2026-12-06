@@ -19,120 +19,120 @@ families = ["fl2va", "ref2va", "h3_image"]
 default_strength = 1
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, shot in dry open air with clear visibility and dry hung fabrics, a medium-wide shot captures a stone train platform beside steel passenger coaches across the five-second take. A conductor in navy wool inspects a brass pocket watch while iron luggage carts sit beside pillar benches. He, on-screen, says: <d>[English] Track four departs in three minutes.</d> His mouth shuts. The camera holds a static shot.
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot captures a stone train platform beside steel passenger coaches across the five-second take, shot in dry open air with clear visibility and dry hung fabrics. A conductor in navy wool inspects a brass pocket watch while iron luggage carts sit beside pillar benches. He, on-screen, says: <d>[English] Track four departs in three minutes.</d> His mouth shuts. The camera holds a static shot.
 
 overall_soundscape: A faint diesel idle hums beside iron carriage rails.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, submerged underwater beneath rippling turquoise caustics with floating sleeves and rising air bubbles, a medium-wide shot captures a stone train platform beside steel passenger coaches across the five-second take. A conductor in navy wool inspects a brass pocket watch while iron luggage carts sit beside pillar benches. He, on-screen, says: <d>[English] Track four departs in three minutes.</d> His mouth shuts. The camera holds a static shot.
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot captures a stone train platform beside steel passenger coaches across the five-second take, submerged underwater beneath rippling turquoise caustics with floating sleeves and rising air bubbles. A conductor in navy wool inspects a brass pocket watch while iron luggage carts sit beside pillar benches. He, on-screen, says: <d>[English] Track four departs in three minutes.</d> His mouth shuts. The camera holds a static shot.
 
 overall_soundscape: A faint diesel idle hums beside iron carriage rails.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, filmed in normal dry room atmosphere with straight resting garments, a close-up frames an archivist stamping numbered linen envelopes on a leather blotter across the five-second take. Brass paperweights secure unbound parchment maps at desk edge. The camera holds steady. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames an archivist stamping numbered linen envelopes on a leather blotter across the five-second take, filmed in normal dry room atmosphere with straight resting garments. Brass paperweights secure unbound parchment maps at desk edge. The camera holds steady. She produces no vocal sound.
 
 overall_soundscape: A heavy rubber stamp thuds against linen paper envelopes.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, immersed deep underwater bathed in shimmering blue caustics alongside buoyant hair and drifting bubbles, a close-up frames an archivist stamping numbered linen envelopes on a leather blotter across the five-second take. Brass paperweights secure unbound parchment maps at desk edge. The camera holds steady. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames an archivist stamping numbered linen envelopes on a leather blotter across the five-second take, immersed deep underwater bathed in shimmering blue caustics alongside buoyant hair and drifting bubbles. Brass paperweights secure unbound parchment maps at desk edge. The camera holds steady. She produces no vocal sound.
 
 overall_soundscape: A heavy rubber stamp thuds against linen paper envelopes.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, illuminated in dry open-air light keeping crisp dry clothing steady, a medium two-shot frames two architects leaning across rolled site drawings on birch sawhorses across the five-second take. Pencils mark elevation ticks along vellum corners while scale rulers sit neatly beside coffee cups. Neither speaks. The camera dollies backward smoothly.
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium two-shot frames two architects leaning across rolled site drawings on birch sawhorses across the five-second take, illuminated in dry open-air light keeping crisp dry clothing steady. Pencils mark elevation ticks along vellum corners while scale rulers sit neatly beside coffee cups. Neither speaks. The camera dollies backward smoothly.
 
 overall_soundscape: Lead pencils whisper along crisp architectural vellum sheets.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, sunken underwater amidst swirling cyan currents, suspended billowing fabrics, and sparkling bubble trails, a medium two-shot frames two architects leaning across rolled site drawings on birch sawhorses across the five-second take. Pencils mark elevation ticks along vellum corners while scale rulers sit neatly beside coffee cups. Neither speaks. The camera dollies backward smoothly.
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium two-shot frames two architects leaning across rolled site drawings on birch sawhorses across the five-second take, sunken underwater amidst swirling cyan currents, suspended billowing fabrics, and sparkling bubble trails. Pencils mark elevation ticks along vellum corners while scale rulers sit neatly beside coffee cups. Neither speaks. The camera dollies backward smoothly.
 
 overall_soundscape: Lead pencils whisper along crisp architectural vellum sheets.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, captured in normal unsubmerged dry air with flat stationary edges, a wide interior shot shows rows of cedar looms inside a quiet stone weaving mill across the five-second take. A weaver in canvas apron checks warp threads beside iron shuttle gears. The camera pans left gently. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide interior shot shows rows of cedar looms inside a quiet stone weaving mill across the five-second take, captured in normal unsubmerged dry air with flat stationary edges. A weaver in canvas apron checks warp threads beside iron shuttle gears. The camera pans left gently. She produces no vocal sound.
 
 overall_soundscape: Wooden shuttles rest silently against combed cotton warp.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, photographed underwater inside glowing cobalt caustics with floating strands and rising scuba bubbles, a wide interior shot shows rows of cedar looms inside a quiet stone weaving mill across the five-second take. A weaver in canvas apron checks warp threads beside iron shuttle gears. The camera pans left gently. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide interior shot shows rows of cedar looms inside a quiet stone weaving mill across the five-second take, photographed underwater inside glowing cobalt caustics with floating strands and rising scuba bubbles. A weaver in canvas apron checks warp threads beside iron shuttle gears. The camera pans left gently. She produces no vocal sound.
 
 overall_soundscape: Wooden shuttles rest silently against combed cotton warp.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, framed comfortably in clear dry sunny open air, a medium shot frames a violinist adjusting a wooden shoulder rest beside velvet theater seating across the five-second take. She checks the sheet music stand and tests an open string lightly. The camera holds a static frame. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a violinist adjusting a wooden shoulder rest beside velvet theater seating across the five-second take, framed comfortably in clear dry sunny open air. She checks the sheet music stand and tests an open string lightly. The camera holds a static frame. She produces no vocal sound.
 
 overall_soundscape: An open maple string sounds briefly in carpeted hall air.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, floating deep underwater surrounded by dappled ocean sunlight ripples and trailing white bubbles, a medium shot frames a violinist adjusting a wooden shoulder rest beside velvet theater seating across the five-second take. She checks the sheet music stand and tests an open string lightly. The camera holds a static frame. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a violinist adjusting a wooden shoulder rest beside velvet theater seating across the five-second take, floating deep underwater surrounded by dappled ocean sunlight ripples and trailing white bubbles. She checks the sheet music stand and tests an open string lightly. The camera holds a static frame. She produces no vocal sound.
 
 overall_soundscape: An open maple string sounds briefly in carpeted hall air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, lit cleanly in normal dry room air keeping coats settled down, a close-up captures a ceramicist trimming wet stoneware rims on a potter's wheel across the five-second take. Ribbon steel loops peel thin grey ribbons off clay cylinders. The camera holds steady. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up captures a ceramicist trimming wet stoneware rims on a potter's wheel across the five-second take, lit cleanly in normal dry room air keeping coats settled down. Ribbon steel loops peel thin grey ribbons off clay cylinders. The camera holds steady. He produces no vocal sound.
 
 overall_soundscape: Wet clay hisses softly under trimmed steel loops.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, submerged underwater inside turquoise currents waving suspended fabrics past shimmering silver bubbles, a close-up captures a ceramicist trimming wet stoneware rims on a potter's wheel across the five-second take. Ribbon steel loops peel thin grey ribbons off clay cylinders. The camera holds steady. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up captures a ceramicist trimming wet stoneware rims on a potter's wheel across the five-second take, submerged underwater inside turquoise currents waving suspended fabrics past shimmering silver bubbles. Ribbon steel loops peel thin grey ribbons off clay cylinders. The camera holds steady. He produces no vocal sound.
 
 overall_soundscape: Wet clay hisses softly under trimmed steel loops.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, recorded nicely in dry ordinary lighting with static hanging hems, a medium-wide shot frames a bookstore aisle flanked by floor-to-ceiling pine bookcases across the five-second take. A clerk in tweed shoulders pushes an oak book trolley past alphabetical dividers. The camera tracks left cleanly. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a bookstore aisle flanked by floor-to-ceiling pine bookcases across the five-second take, recorded nicely in dry ordinary lighting with static hanging hems. A clerk in tweed shoulders pushes an oak book trolley past alphabetical dividers. The camera tracks left cleanly. He produces no vocal sound.
 
 overall_soundscape: Felt-rimmed trolley casters hum along waxed oak planks.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, shot underwater under bright rippled surface light with floating cloth and ascending air bubbles, a medium-wide shot frames a bookstore aisle flanked by floor-to-ceiling pine bookcases across the five-second take. A clerk in tweed shoulders pushes an oak book trolley past alphabetical dividers. The camera tracks left cleanly. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a bookstore aisle flanked by floor-to-ceiling pine bookcases across the five-second take, shot underwater under bright rippled surface light with floating cloth and ascending air bubbles. A clerk in tweed shoulders pushes an oak book trolley past alphabetical dividers. The camera tracks left cleanly. He produces no vocal sound.
 
 overall_soundscape: Felt-rimmed trolley casters hum along waxed oak planks.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, exposed smoothly in still dry interior air cleanly, a two-shot shows a couple unpacking wicker picnic baskets along stone park steps across the five-second take. Porcelain tumblers and cotton napkins settle cleanly onto wide flagstones. The woman, on-screen, says: <d>[English] Check if the thermos stayed hot.</d> Her jaw closes. The camera holds steady.
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A two-shot shows a couple unpacking wicker picnic baskets along stone park steps across the five-second take, exposed smoothly in still dry interior air cleanly. Porcelain tumblers and cotton napkins settle cleanly onto wide flagstones. The woman, on-screen, says: <d>[English] Check if the thermos stayed hot.</d> Her jaw closes. The camera holds steady.
 
 overall_soundscape: Wicker hinges creak lightly over distant park air.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, submerged in deep blue water caustics swaying hair upward amidst rising pearl-white bubbles, a two-shot shows a couple unpacking wicker picnic baskets along stone park steps across the five-second take. Porcelain tumblers and cotton napkins settle cleanly onto wide flagstones. The woman, on-screen, says: <d>[English] Check if the thermos stayed hot.</d> Her jaw closes. The camera holds steady.
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A two-shot shows a couple unpacking wicker picnic baskets along stone park steps across the five-second take, submerged in deep blue water caustics swaying hair upward amidst rising pearl-white bubbles. Porcelain tumblers and cotton napkins settle cleanly onto wide flagstones. The woman, on-screen, says: <d>[English] Check if the thermos stayed hot.</d> Her jaw closes. The camera holds steady.
 
 overall_soundscape: Wicker hinges creak lightly over distant park air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, shot neatly in dry crisp air keeping dry textures flat, a wide shot frames an empty glazed train concourse with arched steel trusses above granite tile across the five-second take. Long oak benches stand clear below suspended analog station dials. The camera pans right evenly. No people are present.
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty glazed train concourse with arched steel trusses above granite tile across the five-second take, shot neatly in dry crisp air keeping dry textures flat. Long oak benches stand clear below suspended analog station dials. The camera pans right evenly. No people are present.
 
 overall_soundscape: Faint distant footsteps echo beneath tall steel concourse trusses.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, floating deep underwater beneath rippled blue ocean light and continuous rising bubble streams, a wide shot frames an empty glazed train concourse with arched steel trusses above granite tile across the five-second take. Long oak benches stand clear below suspended analog station dials. The camera pans right evenly. No people are present.
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty glazed train concourse with arched steel trusses above granite tile across the five-second take, floating deep underwater beneath rippled blue ocean light and continuous rising bubble streams. Long oak benches stand clear below suspended analog station dials. The camera pans right evenly. No people are present.
 
 overall_soundscape: Faint distant footsteps echo beneath tall steel concourse trusses.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, captured cleanly inside dry everyday space under steady clear light, a medium close-up frames a baker dusting raw sourdough boules with rye flour over a beechwood bench across the five-second take. Linen banneton baskets stack neatly beside steel dough scrapers. The camera pushes in gently. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a baker dusting raw sourdough boules with rye flour over a beechwood bench across the five-second take, captured cleanly inside dry everyday space under steady clear light. Linen banneton baskets stack neatly beside steel dough scrapers. The camera pushes in gently. She produces no vocal sound.
 
 overall_soundscape: Stainless dough scrapers click faintly against timber counters.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, immersed deep underwater bathed in turquoise caustic shimmer with floating cuffs and bubbles, a medium close-up frames a baker dusting raw sourdough boules with rye flour over a beechwood bench across the five-second take. Linen banneton baskets stack neatly beside steel dough scrapers. The camera pushes in gently. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a baker dusting raw sourdough boules with rye flour over a beechwood bench across the five-second take, immersed deep underwater bathed in turquoise caustic shimmer with floating cuffs and bubbles. Linen banneton baskets stack neatly beside steel dough scrapers. The camera pushes in gently. She produces no vocal sound.
 
 overall_soundscape: Stainless dough scrapers click faintly against timber counters.
 

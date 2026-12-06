@@ -38,9 +38,11 @@ from .encode import (
     encode_conditioning_for_vector,
     encode_pair_set,
     encode_prompt_for_vector,
+    encode_prompts_batch_for_vector,
     extract_model_recipe,
     match_media_pair_geometry,
     resolve_lora_file_path,
+    run_refiner_batch,
 )
 
 logger = logging.getLogger("control_vector_nodes")
@@ -220,6 +222,9 @@ class _AppliedVectorSpec:
     erasure_mu_a: torch.Tensor | None = None
     block_band: str = "all"
     split_backend: str = "auto_1x_kv"
+    erasure_regime: str = "a"
+    target_phrases: str = ""
+    exclude_phrases: str = ""
 
 
 def _step_in_window(
@@ -311,6 +316,146 @@ def _audio_stream_time(
     return 1.0 - sigma_a
 
 
+def _parse_phrase_lines(raw: str | None) -> list[str]:
+    if not raw:
+        return []
+    out: list[str] = []
+    for line in str(raw).splitlines():
+        s = line.strip()
+        if s:
+            out.append(s)
+    return out
+
+
+def _resolve_inference_and_hbar_masks(
+    sp: _AppliedVectorSpec,
+    *,
+    tags_raw: Any,
+    tags_2d: torch.Tensor,
+    payload: Mapping[str, Any],
+    L: int,
+    device: torch.device,
+    kwarg_span_masks: Any = None,
+    is_h3_image: bool = False,
+) -> tuple[torch.Tensor | None, torch.Tensor | None]:
+    """Resolve `(steered_mask, h_bar_mask)` for `_AppliedVectorSpec`.
+
+    When `sp.target_phrases` or `sp.exclude_phrases` narrows the steered token rows, `h_bar_mask`
+    retains the un-narrowed base prose mask (excluding row `0` on sectionless prompts) so Pole-A
+    erasure prompt-mean centering (`h_bar`) stays anchored to the full prompt body rather than
+    collapsing onto a 1–4 token phrase slice.
+    """
+    target_list = _parse_phrase_lines(sp.target_phrases)
+    exclude_list = _parse_phrase_lines(sp.exclude_phrases)
+    has_phrase_filter = bool(target_list or exclude_list)
+
+    span_masks = kwarg_span_masks
+    if span_masks is None:
+        span_masks = payload.get("h3_span_masks")
+    if span_masks is None and tags_raw is not None:
+        span_masks = getattr(tags_raw, "_h3_span_masks", None)
+    if span_masks is None and sp.prompt and sp.prompt.strip():
+        span_masks = _spans.span_masks_from_prompt(sp.prompt, L, tags=tags_2d[0])
+
+    base_mask: torch.Tensor | None
+    if sp.mask in ("non_vision", "all_rows"):
+        base_mask = None
+    elif sp.mask == "vision_tokens":
+        base_mask = (tags_2d[0] == 0).to(device=device)
+    elif span_masks is None and is_h3_image:
+        row_tags = tags_2d[0]
+        vis_idxs = (row_tags == 0).nonzero(as_tuple=False).flatten()
+        if vis_idxs.numel() > 0:
+            last_vis = int(vis_idxs[-1].item())
+            caption_rows = torch.arange(L, device=device) > last_vis
+        else:
+            caption_rows = (row_tags != 0).to(device=device)
+            if L > 1 and bool(caption_rows[1:].any()):
+                caption_rows = caption_rows.clone()
+                caption_rows[0] = False
+        sel = _spans.split_fields_mask(sp.mask)
+        if sel is not None:
+            if any(f in ("description", "summary", "subject_definitions") for f in sel):
+                base_mask = caption_rows
+            else:
+                base_mask = torch.zeros((L,), dtype=torch.bool, device=device)
+        elif sp.mask in ("scene_only", "description_only", "look_only", "after_dialogue"):
+            base_mask = caption_rows
+        elif sp.mask == "soundscape_only":
+            base_mask = torch.zeros((L,), dtype=torch.bool, device=device)
+        else:
+            base_mask = None
+    elif span_masks is None:
+        raise ValueError(
+            f"control vector {sp.vector_name!r} uses mask={sp.mask!r}, which requires "
+            "conditioning from an H3 conditioning node (h3_span_masks / _h3_span_masks) or prompt=..."
+        )
+    elif isinstance(span_masks, Mapping) and "scene" in span_masks and not bool(getattr(span_masks["scene"], "_h3_has_sections", False)):
+        scene_t = span_masks["scene"]
+        steerable = getattr(scene_t, "_h3_steerable_scene_mask", scene_t)
+        vis_t = span_masks.get("vision")
+        prose_rows = (
+            (steerable & (~vis_t)).to(device=device)
+            if isinstance(vis_t, torch.Tensor) and vis_t.shape == scene_t.shape
+            else (steerable & (tags_2d[0] != 0)).to(device=device)
+        )
+        if L > 1 and int(tags_2d[0, 0].item()) != 0 and bool(prose_rows[1:].any()):
+            prose_rows = prose_rows.clone()
+            prose_rows[0] = False
+        sel = _spans.split_fields_mask(sp.mask)
+        if sel is not None:
+            if any(f in ("description", "summary", "subject_definitions") for f in sel):
+                base_mask = prose_rows
+            else:
+                base_mask = torch.zeros((L,), dtype=torch.bool, device=device)
+        elif sp.mask == "soundscape_only":
+            base_mask = torch.zeros((L,), dtype=torch.bool, device=device)
+        else:
+            base_mask = _spans.inference_mask(span_masks, sp.mask).to(device=device)
+    else:
+        base_mask = _spans.inference_mask(span_masks, sp.mask).to(device=device)
+
+    if not has_phrase_filter:
+        return base_mask, None
+
+    if span_masks is None:
+        raise ValueError(
+            f"control vector {sp.vector_name!r} specifies target_phrases/exclude_phrases, which requires "
+            "h3_span_masks (from an H3 video conditioning node) or an explicit `prompt` input on MiniMaxH3Steer"
+        )
+    base_full = (
+        base_mask.clone()
+        if base_mask is not None
+        else (tags_2d[0] != 0).to(device=device)
+    )
+    h_bar_mask = base_full.clone()
+    if L > 1 and int(tags_2d[0, 0].item()) != 0 and bool(h_bar_mask[1:].any()):
+        h_bar_mask[0] = False
+
+    steered = base_full.clone()
+    if target_list:
+        t_mask, matched_t = _spans.phrase_token_mask(span_masks, target_list)
+        t_mask = t_mask.to(device=device)
+        if not matched_t:
+            logger.warning(
+                "[h3] control vector %r target_phrases=%r matched 0 prompt substrings (masking to 0 rows)",
+                sp.vector_name,
+                target_list,
+            )
+        steered = steered & t_mask
+    if exclude_list:
+        x_mask, matched_x = _spans.phrase_token_mask(span_masks, exclude_list)
+        x_mask = x_mask.to(device=device)
+        if not matched_x:
+            logger.warning(
+                "[h3] control vector %r exclude_phrases=%r matched 0 prompt substrings",
+                sp.vector_name,
+                exclude_list,
+            )
+        steered = steered & (~x_mask)
+    return steered, h_bar_mask
+
+
 def _resolve_custom_inference_mask(
     sp: _AppliedVectorSpec,
     *,
@@ -322,56 +467,17 @@ def _resolve_custom_inference_mask(
     kwarg_span_masks: Any = None,
     is_h3_image: bool = False,
 ) -> torch.Tensor | None:
-    if sp.mask in ("non_vision", "all_rows"):
-        return None
-    if sp.mask == "vision_tokens":
-        return (tags_2d[0] == 0).to(device=device)
-    span_masks = kwarg_span_masks
-    if span_masks is None:
-        span_masks = payload.get("h3_span_masks")
-    if span_masks is None and tags_raw is not None:
-        span_masks = getattr(tags_raw, "_h3_span_masks", None)
-    if span_masks is None and sp.prompt and sp.prompt.strip():
-        span_masks = _spans.span_masks_from_prompt(sp.prompt, L, tags=tags_2d[0])
-    if span_masks is None and is_h3_image:
-        row_tags = tags_2d[0]
-        vis_idxs = (row_tags == 0).nonzero(as_tuple=False).flatten()
-        if vis_idxs.numel() > 0:
-            last_vis = int(vis_idxs[-1].item())
-            caption_rows = torch.arange(L, device=device) > last_vis
-        else:
-            caption_rows = (row_tags != 0).to(device=device)
-        sel = _spans.split_fields_mask(sp.mask)
-        if sel is not None:
-            if any(f in ("description", "summary", "subject_definitions") for f in sel):
-                return caption_rows
-            return torch.zeros((L,), dtype=torch.bool, device=device)
-        if sp.mask in ("scene_only", "description_only", "look_only", "after_dialogue"):
-            return caption_rows
-        if sp.mask == "soundscape_only":
-            return torch.zeros((L,), dtype=torch.bool, device=device)
-    if span_masks is None:
-        raise ValueError(
-            f"control vector {sp.vector_name!r} uses mask={sp.mask!r}, which requires "
-            "conditioning from an H3 conditioning node (h3_span_masks / _h3_span_masks) or prompt=..."
-        )
-    if isinstance(span_masks, Mapping) and "scene" in span_masks:
-        scene_t = span_masks["scene"]
-        if isinstance(scene_t, torch.Tensor) and not bool(getattr(scene_t, "_h3_has_sections", False)):
-            vis_t = span_masks.get("vision")
-            prose_rows = (
-                (scene_t & (~vis_t)).to(device=device)
-                if isinstance(vis_t, torch.Tensor) and vis_t.shape == scene_t.shape
-                else (scene_t & (tags_2d[0] != 0)).to(device=device)
-            )
-            sel = _spans.split_fields_mask(sp.mask)
-            if sel is not None:
-                if any(f in ("description", "summary", "subject_definitions") for f in sel):
-                    return prose_rows
-                return torch.zeros((L,), dtype=torch.bool, device=device)
-            if sp.mask == "soundscape_only":
-                return torch.zeros((L,), dtype=torch.bool, device=device)
-    return _spans.inference_mask(span_masks, sp.mask).to(device=device)
+    steered, _h_bar = _resolve_inference_and_hbar_masks(
+        sp,
+        tags_raw=tags_raw,
+        tags_2d=tags_2d,
+        payload=payload,
+        L=L,
+        device=device,
+        kwarg_span_masks=kwarg_span_masks,
+        is_h3_image=is_h3_image,
+    )
+    return steered
 
 
 def _validate_float_bounds(
@@ -1129,7 +1235,11 @@ def _make_control_vector_wrapper(
             eff_prompt = (sp.prompt or live_tail_text or "").strip()
             vec_out = sp.vector
             er_out: tuple[Any, ...] | None = (
-                (sp.erasure_vr, sp.erasure_diag, sp.erasure_mu_d, sp.erasure_holds, sp.erasure_mu_a)
+                (
+                    (sp.erasure_vr, sp.erasure_diag, sp.erasure_mu_d, sp.erasure_holds, sp.erasure_mu_a, sp.erasure_regime)
+                    if str(sp.erasure_regime or "a").strip().lower() == "b"
+                    else (sp.erasure_vr, sp.erasure_diag, sp.erasure_mu_d, sp.erasure_holds, sp.erasure_mu_a)
+                )
                 if (sp.erasure_vr is not None and sp.erasure_diag is not None)
                 else None
             )
@@ -1252,7 +1362,7 @@ def _make_control_vector_wrapper(
             groups: list[dict[str, Any]] = []
 
             for sp in specs_subset:
-                custom_mask = _resolve_custom_inference_mask(
+                custom_mask, h_bar_mask = _resolve_inference_and_hbar_masks(
                     sp,
                     tags_raw=tags_raw,
                     tags_2d=tags,
@@ -1271,7 +1381,8 @@ def _make_control_vector_wrapper(
                     mask=custom_mask,
                     mask_vision=mask_vision,
                 )
-                resolved_key = (eff_rm.detach().cpu().numpy().tobytes(), sp.prompt)
+                hbar_key = h_bar_mask.detach().cpu().numpy().tobytes() if h_bar_mask is not None else b""
+                resolved_key = (eff_rm.detach().cpu().numpy().tobytes(), hbar_key, sp.prompt)
                 s_eff = _effective_spec_strength(sp, stream_attr)
                 vec_out, er_out = _spec_effective_vector_and_erasure(sp)
                 em = _effective_entry_mode(sp)
@@ -1305,6 +1416,7 @@ def _make_control_vector_wrapper(
                                 "resolved_key": resolved_key,
                                 "eff_rm": eff_rm,
                                 "custom_mask": custom_mask,
+                                "h_bar_mask": h_bar_mask,
                                 "mask_vision": mask_vision,
                                 "token_focus": tf_val,
                                 "specs": [sp],
@@ -1360,6 +1472,7 @@ def _make_control_vector_wrapper(
                                 "resolved_key": resolved_key,
                                 "eff_rm": eff_rm,
                                 "custom_mask": custom_mask,
+                                "h_bar_mask": h_bar_mask,
                                 "mask_vision": mask_vision,
                                 "token_focus": tf_val,
                                 "specs": [sp],
@@ -1381,6 +1494,7 @@ def _make_control_vector_wrapper(
                             "resolved_key": resolved_key,
                             "eff_rm": eff_rm,
                             "custom_mask": custom_mask,
+                            "h_bar_mask": h_bar_mask,
                             "mask_vision": mask_vision,
                             "token_focus": tf_val,
                             "specs": [sp],
@@ -1515,6 +1629,7 @@ def _make_control_vector_wrapper(
                         warn_if_stacked_norm=False,
                         token_focus=float(sp0.token_focus),
                         erasure_specs=batch_erasure_specs,
+                        h_bar_mask=grp.get("h_bar_mask"),
                     )
             if not is_pure_uncond and len(applied_add_names) >= 2:
                 diff64 = (cur_ctx - base_ctx).detach().to(dtype=torch.float64)
@@ -2163,6 +2278,8 @@ def attach_control_vector(
     extra_hold_words: Sequence[tuple[str, float]] = (),
     block_band: str = "all",
     split_backend: str = "auto_1x_kv",
+    target_phrases: str = "",
+    exclude_phrases: str = "",
 ) -> Any:
     """Clone `model` with `vector_name` and/or inline J-Lens `words` attached on `WrappersMP.DIFFUSION_MODEL`."""
     mod = _self_mod()
@@ -2458,6 +2575,9 @@ def attach_control_vector(
             erasure_mu_a=erasure_mu_a,
             block_band=norm_block_band,
             split_backend=norm_split_backend,
+            erasure_regime=str((metadata.get("routing") or {}).get("regime", "a") or "a").strip().lower(),
+            target_phrases=str(target_phrases or "").strip(),
+            exclude_phrases=str(exclude_phrases or "").strip(),
         )
         updated = updated + (new_spec,)
         logger.info(
@@ -2547,6 +2667,8 @@ def attach_control_vector(
             erasure_holds=w_erasure_holds,
             block_band=norm_block_band,
             split_backend=norm_split_backend,
+            target_phrases=str(target_phrases or "").strip(),
+            exclude_phrases=str(exclude_phrases or "").strip(),
         )
         updated = updated + (w_spec,)
         rd_summary = (synth.get("readiness") or {}).get("summary", "")
@@ -2721,7 +2843,7 @@ def make_control_vector_from_media_pairs(
             loras_override=loras,
         )
         refiner_run = mod.build_refiner_runner(
-            model, device=refiner_device or "cpu", loras=loras
+            model, device=refiner_device or "auto", loras=loras
         )
     else:
         recipe = mod.extract_model_recipe(
@@ -2770,9 +2892,14 @@ def make_control_vector_from_media_pairs(
 
     media_a_spans: list[torch.Tensor] = []
     media_b_spans: list[torch.Tensor] = []
-    for idx, f_idx, enc_a, tags_a, ids_a, dec_a, enc_b, tags_b, ids_b, dec_b in encoded_media_pairs:
-        ref_a = refiner_run(enc_a)
-        ref_b = refiner_run(enc_b)
+    media_enc_inputs: list[torch.Tensor] = []
+    for _idx, _f_idx, enc_a, _ta, _ia, _da, enc_b, _tb, _ib, _db in encoded_media_pairs:
+        media_enc_inputs.append(enc_a)
+        media_enc_inputs.append(enc_b)
+    media_ref_outputs = run_refiner_batch(refiner_run, media_enc_inputs)
+    for m_i, (idx, f_idx, enc_a, tags_a, ids_a, dec_a, enc_b, tags_b, ids_b, dec_b) in enumerate(encoded_media_pairs):
+        ref_a = media_ref_outputs[2 * m_i]
+        ref_b = media_ref_outputs[2 * m_i + 1]
 
         enc_censuses.append(cv_mod.row_norm_census(enc_a, tags_a))
         enc_censuses.append(cv_mod.row_norm_census(enc_b, tags_b))
@@ -3159,6 +3286,9 @@ def _attach_h3_vector_spec(
     extra_hold_words: Sequence[tuple[str, float]] = (),
     block_band: str = "all",
     split_backend: str = "auto_1x_kv",
+    target_phrases: str = "",
+    exclude_phrases: str = "",
+    prompt: str = "",
 ) -> Any:
     eff_hold_words = spec.hold_words if hold_words_override is None else hold_words_override
     eff_hold_alpha = spec.hold_alpha if hold_alpha_override is None else hold_alpha_override
@@ -3172,6 +3302,7 @@ def _attach_h3_vector_spec(
             start_percent=float(start_percent),
             end_percent=float(end_percent),
             allow_recipe_mismatch=bool(allow_recipe_mismatch),
+            prompt=str(prompt or ""),
             video_scale=float(video_scale),
             audio_scale=float(audio_scale),
             split_end_percent=1.0,
@@ -3182,6 +3313,8 @@ def _attach_h3_vector_spec(
             extra_hold_words=extra_hold_words,
             block_band=block_band,
             split_backend=split_backend,
+            target_phrases=str(target_phrases or ""),
+            exclude_phrases=str(exclude_phrases or ""),
         )
     if spec.kind == "words":
         return _self_mod().attach_control_vector(
@@ -3193,6 +3326,7 @@ def _attach_h3_vector_spec(
             start_percent=float(start_percent),
             end_percent=float(end_percent),
             allow_recipe_mismatch=bool(allow_recipe_mismatch),
+            prompt=str(prompt or ""),
             video_scale=float(video_scale),
             audio_scale=float(audio_scale),
             split_end_percent=1.0,
@@ -3205,6 +3339,8 @@ def _attach_h3_vector_spec(
             extra_hold_words=extra_hold_words,
             block_band=block_band,
             split_backend=split_backend,
+            target_phrases=str(target_phrases or ""),
+            exclude_phrases=str(exclude_phrases or ""),
         )
     raise ValueError(f"unsupported H3VectorSpec.kind={spec.kind!r}")
 
@@ -3569,6 +3705,38 @@ class MiniMaxH3Steer(io.ComfyNode):
                         "'legacy_2x_pass' (reference 2x full DiT velocity split)."
                     ),
                 ),
+                io.String.Input(
+                    "target_phrases",
+                    multiline=True,
+                    default="",
+                    optional=True,
+                    tooltip=(
+                        "Optional exact prompt substrings (one per line). When set, restricts steering to "
+                        "only matching tokens within the selected target/fields mask while keeping erasure "
+                        "prompt-mean centering (h_bar) anchored to the full prose body."
+                    ),
+                ),
+                io.String.Input(
+                    "exclude_phrases",
+                    multiline=True,
+                    default="",
+                    optional=True,
+                    tooltip=(
+                        "Optional exact prompt substrings (one per line) to protect from steering "
+                        "(subtracts matching tokens from the steered mask while keeping full-prose h_bar)."
+                    ),
+                ),
+                io.String.Input(
+                    "prompt",
+                    multiline=True,
+                    default="",
+                    optional=True,
+                    tooltip=(
+                        "Optional prompt text fallback used only when target_phrases / exclude_phrases "
+                        "is set on a conditioning node that does not attach h3_span_masks (such as core "
+                        "MiniMaxH3ImageConditioning)."
+                    ),
+                ),
             ],
             outputs=[io.Model.Output(display_name="model")],
         )
@@ -3587,15 +3755,20 @@ class MiniMaxH3Steer(io.ComfyNode):
         tf_f = float(kwargs.get("token_focus", 1.0))
         bb_str = str(kwargs.get("block_band", "all") or "all").strip()
         sb_str = str(kwargs.get("split_backend", "auto_1x_kv") or "auto_1x_kv").strip()
-        if bb_str == "all" and sb_str == "auto_1x_kv":
-            if not h_str and ep_str == "both" and abs(tf_f - 1.0) <= 1e-9:
-                return vec_fp
-            if ep_str == "both" and abs(tf_f - 1.0) <= 1e-9:
-                return (vec_fp, h_str, float(hold_alpha))
-            if abs(tf_f - 1.0) <= 1e-9:
-                return (vec_fp, h_str, float(hold_alpha), ep_str)
-            return (vec_fp, h_str, float(hold_alpha), ep_str, tf_f)
-        return (vec_fp, h_str, float(hold_alpha), ep_str, tf_f, bb_str, sb_str)
+        tp_str = str(kwargs.get("target_phrases", "") or "").strip()
+        xp_str = str(kwargs.get("exclude_phrases", "") or "").strip()
+        pr_str = str(kwargs.get("prompt", "") or "").strip()
+        if not tp_str and not xp_str and not pr_str:
+            if bb_str == "all" and sb_str == "auto_1x_kv":
+                if not h_str and ep_str == "both" and abs(tf_f - 1.0) <= 1e-9:
+                    return vec_fp
+                if ep_str == "both" and abs(tf_f - 1.0) <= 1e-9:
+                    return (vec_fp, h_str, float(hold_alpha))
+                if abs(tf_f - 1.0) <= 1e-9:
+                    return (vec_fp, h_str, float(hold_alpha), ep_str)
+                return (vec_fp, h_str, float(hold_alpha), ep_str, tf_f)
+            return (vec_fp, h_str, float(hold_alpha), ep_str, tf_f, bb_str, sb_str)
+        return (vec_fp, h_str, float(hold_alpha), ep_str, tf_f, bb_str, sb_str, tp_str, xp_str, pr_str)
 
     @classmethod
     def validate_inputs(
@@ -3682,6 +3855,9 @@ class MiniMaxH3Steer(io.ComfyNode):
         token_focus=1.0,
         block_band="all",
         split_backend="auto_1x_kv",
+        target_phrases="",
+        exclude_phrases="",
+        prompt="",
     ) -> io.NodeOutput:
         mod = _self_mod()
         cv_mod = mod._cv
@@ -3795,6 +3971,9 @@ class MiniMaxH3Steer(io.ComfyNode):
             extra_hold_words=tuple(extra_hw),
             block_band=block_band,
             split_backend=split_backend,
+            target_phrases=str(target_phrases or ""),
+            exclude_phrases=str(exclude_phrases or ""),
+            prompt=str(prompt or ""),
         )
         for h_spec, h_alpha in wired_holds:
             eff_h_strength = 0.0 if s_val == 0.0 else float(h_alpha)
@@ -3813,6 +3992,9 @@ class MiniMaxH3Steer(io.ComfyNode):
                 token_focus=tf_f,
                 block_band=block_band,
                 split_backend=split_backend,
+                target_phrases=str(target_phrases or ""),
+                exclude_phrases=str(exclude_phrases or ""),
+                prompt=str(prompt or ""),
             )
         return io.NodeOutput(m)
 

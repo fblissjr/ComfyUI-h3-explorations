@@ -259,11 +259,33 @@ def _rms_row_norm64(rows64: torch.Tensor) -> float:
     return float(torch.sqrt((rows64 ** 2).sum(dim=-1).mean()).item())
 
 
+def _regime_b_row_gate64(
+    centered: torch.Tensor,
+    target_vec64: torch.Tensor,
+    *,
+    ramp_cos: float = 0.15,
+) -> torch.Tensor:
+    """Smooth half-wave anti-target gate `[M, 1]` for Regime-B directional nudges.
+
+    Returns `0.0` on tokens already aligned with `target_vec64` (`cos >= 0`), ramping smoothly to
+    `1.0` on tokens opposing the target (`cos <= -ramp_cos`). Sign-invariant to SVD row flips in `V_r`.
+    """
+    v_nrm = float(torch.linalg.vector_norm(target_vec64).item())
+    if v_nrm <= 1e-12 or centered.numel() == 0:
+        return torch.ones((centered.shape[0], 1), dtype=torch.float64, device=centered.device)
+    u_tgt = target_vec64 / v_nrm
+    c_nrm = torch.linalg.vector_norm(centered, dim=-1).clamp(min=1e-12)
+    cos_t = (centered @ u_tgt) / c_nrm
+    return torch.clamp(-cos_t / max(float(ramp_cos), 1e-6), min=0.0, max=1.0).unsqueeze(-1)
+
+
 def _erasure_row_shift64(
     base_rows64: torch.Tensor,
     vec: torch.Tensor,
     strength: float,
     erasure_spec: tuple[Any, ...] | None,
+    *,
+    h_bar_rows64: torch.Tensor | None = None,
 ) -> torch.Tensor:
     """Compute per-row `[M, D]` RMS-matched clamped prompt-centered (`h_bar`) Pole-A erasure shift."""
     device = base_rows64.device
@@ -273,6 +295,7 @@ def _erasure_row_shift64(
     mu_d_t = erasure_spec[2] if (erasure_spec is not None and len(erasure_spec) >= 3) else None
     per_spec_holds = erasure_spec[3] if (erasure_spec is not None and len(erasure_spec) >= 4) else None
     mu_a_t = erasure_spec[4] if (erasure_spec is not None and len(erasure_spec) >= 5) else None
+    regime_s = str(erasure_spec[5]).strip().lower() if (erasure_spec is not None and len(erasure_spec) >= 6 and erasure_spec[5]) else "a"
     base_vec = mu_d_t if (mu_d_t is not None and s_f > 0.0 and vr_t is not None) else vec
     v64 = base_vec.detach().to(device=device, dtype=torch.float64)
     v_nrm = float(torch.linalg.vector_norm(v64).item())
@@ -286,7 +309,8 @@ def _erasure_row_shift64(
             return _apply_holds_to_rows64(shift_rows64, per_spec_holds, device)
         return shift_rows64
 
-    if s_f <= 0.0 or vr_t is None or diag_t is None or (mu_a_t is None and base_rows64.shape[0] < 2):
+    center_src = h_bar_rows64 if (h_bar_rows64 is not None and h_bar_rows64.shape[0] >= 2) else base_rows64
+    if s_f <= 0.0 or vr_t is None or diag_t is None or (mu_a_t is None and center_src.shape[0] < 2):
         return _finish(add_rows)
 
     vr64 = vr_t.detach().to(device=device, dtype=torch.float64)
@@ -294,9 +318,11 @@ def _erasure_row_shift64(
     if mu_a_t is not None:
         h_bar = mu_a_t.detach().to(device=device, dtype=torch.float64).unsqueeze(0)
     else:
-        h_bar = base_rows64.mean(dim=0, keepdim=True)
+        h_bar = center_src.mean(dim=0, keepdim=True)
     centered = base_rows64 - h_bar
     e_own = ((centered @ vr64.T) * diag64.unsqueeze(0)) @ vr64
+    if regime_s == "b":
+        e_own = _regime_b_row_gate64(centered, v64) * e_own
     e_own_rms = _rms_row_norm64(e_own)
     if not math.isfinite(e_own_rms) or e_own_rms <= 1e-9:
         return _finish(add_rows)
@@ -319,11 +345,12 @@ def _stacked_erasure_block_shift64(
     use_mu_a: bool = False,
     peer_ros: bool = True,
     max_stacked_rms: float | str | None = "smooth",
+    h_bar_rows64: torch.Tensor | None = None,
 ) -> torch.Tensor:
     """Compute joint clamped-union `[M, D]` Pole-A erasure shift across K >= 2 stacked sliders."""
     device = base_rows64.device
     add_total: torch.Tensor | None = None
-    parsed: list[tuple[torch.Tensor | None, torch.Tensor, torch.Tensor, float]] = []
+    parsed: list[tuple[torch.Tensor | None, torch.Tensor, torch.Tensor, float, str]] = []
     all_target_units: list[torch.Tensor] = []
     mu_a_sum64: torch.Tensor | None = None
     mu_a_weight = 0.0
@@ -336,6 +363,7 @@ def _stacked_erasure_block_shift64(
         mu_d_t = e_i[2] if len(e_i) >= 3 else None
         per_spec_holds = e_i[3] if len(e_i) >= 4 else None
         mu_a_t = e_i[4] if len(e_i) >= 5 else None
+        reg_i = str(e_i[5]).strip().lower() if (len(e_i) >= 6 and e_i[5]) else "a"
         base_vec = mu_d_t if (mu_d_t is not None and vr_t is not None) else v_i
         v64 = base_vec.detach().to(device=device, dtype=torch.float64).flatten()
         v_nrm = float(torch.linalg.vector_norm(v64).item())
@@ -361,7 +389,7 @@ def _stacked_erasure_block_shift64(
         if w_eff > 0.0:
             e_budget_sum += w_eff * NORM_MATCHED_TARGET
             if r_use >= 1:
-                parsed.append((u_i, vr64[:r_use].cpu(), diag64[:r_use].cpu(), w_eff))
+                parsed.append((u_i, vr64[:r_use].cpu(), diag64[:r_use].cpu(), w_eff, reg_i))
         if use_mu_a and mu_a_t is not None and s_f > 0.0:
             ma64 = mu_a_t.detach().to(device=device, dtype=torch.float64).flatten()
             mu_a_sum64 = (s_f * ma64) if mu_a_sum64 is None else (mu_a_sum64 + s_f * ma64)
@@ -383,12 +411,13 @@ def _stacked_erasure_block_shift64(
         else add_rows
     )
 
-    w_blocks: list[torch.Tensor] = []
-    for idx_j, (u_j, vr_j, diag_j, w_eff_j) in enumerate(parsed):
+    w_blocks_a: list[torch.Tensor] = []
+    regime_b_terms: list[tuple[torch.Tensor | None, torch.Tensor, torch.Tensor, float]] = []
+    for idx_j, (u_j, vr_j, diag_j, w_eff_j, reg_j) in enumerate(parsed):
         if peer_ros and len(parsed) >= 2:
             peer_targets = [
                 u_k
-                for idx_k, (u_k, _vr_k, _d_k, _w_k) in enumerate(parsed)
+                for idx_k, (u_k, _vr_k, _d_k, _w_k, _r_k) in enumerate(parsed)
                 if idx_k != idx_j
                 and u_k is not None
                 and (u_j is None or abs(float(torch.dot(u_j, u_k).item())) < 1.0 - 1e-4)
@@ -399,30 +428,43 @@ def _stacked_erasure_block_shift64(
                     continue
                 vr_j = ros_res[0].to(dtype=torch.float64)
                 diag_j = ros_res[1].to(dtype=torch.float64)
-        w_blocks.append(torch.sqrt((w_eff_j * diag_j).clamp(0.0, 1.0)).unsqueeze(-1) * vr_j)
+        if reg_j == "b":
+            regime_b_terms.append((u_j, vr_j, diag_j, w_eff_j))
+        else:
+            w_blocks_a.append(torch.sqrt((w_eff_j * diag_j).clamp(0.0, 1.0)).unsqueeze(-1) * vr_j)
 
     has_mu_a = bool(use_mu_a and mu_a_sum64 is not None and mu_a_weight > 0.0)
+    center_src = h_bar_rows64 if (h_bar_rows64 is not None and h_bar_rows64.shape[0] >= 2) else base_rows64
     min_rows = 1 if has_mu_a else 2
-    if not w_blocks or base_rows64.shape[0] < min_rows:
+    if (not w_blocks_a and not regime_b_terms) or (not has_mu_a and center_src.shape[0] < min_rows) or base_rows64.shape[0] < 1:
         return capped_add_rows
 
-    w_mat_cpu = torch.cat(w_blocks, dim=0)
-    if float(torch.linalg.matrix_norm(w_mat_cpu).item()) <= 1e-12:
-        return capped_add_rows
-    _u, s_vals_cpu, vh_cpu = torch.linalg.svd(w_mat_cpu, full_matrices=False)
-    d_union_cpu = (s_vals_cpu ** 2).clamp(0.0, 1.0)
-    keep = d_union_cpu > 1e-9
-    if not bool(keep.any()):
-        return capped_add_rows
-
-    vr_union = vh_cpu[keep].to(device=device, dtype=torch.float64)
-    d_union = d_union_cpu[keep].to(device=device, dtype=torch.float64)
     if has_mu_a:
         h_bar = (mu_a_sum64 / mu_a_weight).to(device=device, dtype=torch.float64).unsqueeze(0)
     else:
-        h_bar = base_rows64.mean(dim=0, keepdim=True)
+        h_bar = center_src.mean(dim=0, keepdim=True)
     centered = base_rows64 - h_bar
-    e_own = ((centered @ vr_union.T) * d_union.unsqueeze(0)) @ vr_union
+
+    e_own = torch.zeros_like(base_rows64)
+    if w_blocks_a:
+        w_mat_cpu = torch.cat(w_blocks_a, dim=0)
+        if float(torch.linalg.matrix_norm(w_mat_cpu).item()) > 1e-12:
+            _u, s_vals_cpu, vh_cpu = torch.linalg.svd(w_mat_cpu, full_matrices=False)
+            d_union_cpu = (s_vals_cpu ** 2).clamp(0.0, 1.0)
+            keep = d_union_cpu > 1e-9
+            if bool(keep.any()):
+                vr_union = vh_cpu[keep].to(device=device, dtype=torch.float64)
+                d_union = d_union_cpu[keep].to(device=device, dtype=torch.float64)
+                e_own = e_own + ((centered @ vr_union.T) * d_union.unsqueeze(0)) @ vr_union
+
+    for u_b, vr_b, diag_b, w_eff_b in regime_b_terms:
+        vr_b_d = vr_b.to(device=device, dtype=torch.float64)
+        d_b_d = (w_eff_b * diag_b).clamp(0.0, 1.0).to(device=device, dtype=torch.float64)
+        e_b = ((centered @ vr_b_d.T) * d_b_d.unsqueeze(0)) @ vr_b_d
+        if u_b is not None:
+            e_b = _regime_b_row_gate64(centered, u_b.to(device=device, dtype=torch.float64)) * e_b
+        e_own = e_own + e_b
+
     e_own_rms = _rms_row_norm64(e_own)
     if not math.isfinite(e_own_rms) or e_own_rms <= 1e-9:
         return capped_add_rows
@@ -451,6 +493,7 @@ def apply_post_refiner(
     token_focus: float = 1.0,
     erasure_specs: Sequence[tuple[Any, ...] | None] | None = None,
     max_stacked_rms: float | str | None = "smooth",
+    h_bar_mask: torch.Tensor | None = None,
 ) -> torch.Tensor:
     """Apply `(vector_post_refiner, strength[, mode])` specs to `context` (`[B, L, 5376]`).
     Returns `context` bitwise unchanged when `s == 0` or `vectors` is empty."""
@@ -601,12 +644,33 @@ def apply_post_refiner(
                 aim_vec = active[0][0]
             eff_mask, _ = focus_row_mask(context, row_mask, aim_vec, token_focus=tf_val)
 
+        h_bar_rm = (
+            resolve_post_refiner_row_mask(
+                tags,
+                batch_size=B,
+                seq_len=L,
+                device=context.device,
+                mask=h_bar_mask,
+                mask_vision=mask_vision,
+            )
+            if h_bar_mask is not None
+            else None
+        )
         warned_stacked = False
         for b_idx in range(B):
             b_mask = eff_mask[b_idx]
             if not bool(b_mask.any()):
                 continue
             base_rows64 = context[b_idx, b_mask].to(dtype=torch.float64)
+            h_bar_rows64 = (
+                context[b_idx, h_bar_rm[b_idx]].to(dtype=torch.float64)
+                if (h_bar_rm is not None and int(h_bar_rm[b_idx].sum().item()) >= 2)
+                else None
+            )
+            has_prompt_center = (
+                (h_bar_rows64 is not None and h_bar_rows64.shape[0] >= 2)
+                or base_rows64.shape[0] >= 2
+            )
             rows64 = out[b_idx, b_mask].to(dtype=torch.float64)
             idx = 0
             while idx < len(active):
@@ -633,7 +697,7 @@ def apply_post_refiner(
                                 and vr_chk is not None
                                 and diag_chk is not None
                                 and mu_a_chk is None
-                                and base_rows64.shape[0] >= 2
+                                and has_prompt_center
                             ):
                                 prompt_er_entries.append((v_i, s_i, e_i))
                             elif (
@@ -657,6 +721,7 @@ def apply_post_refiner(
                             use_mu_a=False,
                             peer_ros=True,
                             max_stacked_rms=max_stacked_rms,
+                            h_bar_rows64=h_bar_rows64,
                         )
                     else:
                         for v_p, s_p, e_p in prompt_er_entries:
@@ -668,6 +733,7 @@ def apply_post_refiner(
                             use_mu_a=True,
                             peer_ros=True,
                             max_stacked_rms=max_stacked_rms,
+                            h_bar_rows64=h_bar_rows64,
                         )
                     else:
                         for v_v, s_v, e_v in vision_er_entries:
@@ -679,7 +745,7 @@ def apply_post_refiner(
                             ).unsqueeze(0)
                         else:
                             block_shift64 = block_shift64 + _erasure_row_shift64(
-                                base_rows64, v_i, s_i, e_i
+                                base_rows64, v_i, s_i, e_i, h_bar_rows64=h_bar_rows64
                             )
                     if hold_entries_blk:
                         block_shift64 = _apply_holds_to_rows64(

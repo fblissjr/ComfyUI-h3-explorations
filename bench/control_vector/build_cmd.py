@@ -422,12 +422,17 @@ def cmd_build(args: argparse.Namespace) -> int:
             if isinstance(ref_cache, dict):
                 ref_cache[cache_key] = (family, recipe, refiner_run)
 
-        # Refine all pairs & holds once for this (family, lora) target
+        # Refine all pairs & holds in one batch for this (family, lora) target
+        all_enc_for_ref = [t for cp in cached_pairs for t in (cp["enc_a"], cp["enc_b"])] + [
+            t for ch in cached_holds for t in (ch["enc_a"], ch["enc_b"])
+        ]
+        all_ref_out = cv_nodes.run_refiner_batch(refiner_run, all_enc_for_ref)
         refined_pairs: list[tuple[torch.Tensor, torch.Tensor]] = []
         ref_censuses: list[dict[str, float]] = []
+        r_idx = 0
         for cp in cached_pairs:
-            ra = refiner_run(cp["enc_a"])
-            rb = refiner_run(cp["enc_b"])
+            ra, rb = all_ref_out[r_idx], all_ref_out[r_idx + 1]
+            r_idx += 2
             refined_pairs.append((ra, rb))
             ref_censuses.append(cv.row_norm_census(ra, cp["tags_a"]))
             ref_censuses.append(cv.row_norm_census(rb, cp["tags_b"]))
@@ -436,12 +441,14 @@ def cmd_build(args: argparse.Namespace) -> int:
         )
 
         refined_holds: list[tuple[torch.Tensor, torch.Tensor]] = []
-        for ch in cached_holds:
-            refined_holds.append((refiner_run(ch["enc_a"]), refiner_run(ch["enc_b"])))
+        for _ch in cached_holds:
+            refined_holds.append((all_ref_out[r_idx], all_ref_out[r_idx + 1]))
+            r_idx += 2
 
         for pool_mode in poolings:
             # The one pair build, shared with the node (`control_vectors.pool_pair_set`).
             use_unit_mean = bool(getattr(args, "unit_mean", False))
+            contrastive_alpha = float(getattr(args, "contrastive_alpha", 0.0))
             pooled = cv.pool_pair_set(
                 cached_pairs,
                 refined_pairs,
@@ -451,6 +458,7 @@ def cmd_build(args: argparse.Namespace) -> int:
                 unit_mean=use_unit_mean,
                 include_encoder=bool(getattr(args, "include_encoder", True)),
                 min_erasure_pairs=min_erasure_pairs,
+                contrastive_alpha=contrastive_alpha,
             )
             a_mat, b_mat = pooled.a_mat, pooled.b_mat
             pair_spans = pooled.pair_spans
@@ -1422,7 +1430,8 @@ def cmd_status(args: argparse.Namespace) -> int:
                 force=False,
                 seed=0,
                 device="default",
-                refiner_device="cpu",
+                refiner_device="auto",
+                contrastive_alpha=float(getattr(args, "contrastive_alpha", 0.75)),
             )
             cmd_rebuild(reb_args)
         bundle_issues, bundle_perms, bundle_info = _inspect_bundle_status(bundle_path)

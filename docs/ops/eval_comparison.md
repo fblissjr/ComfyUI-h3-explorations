@@ -236,6 +236,32 @@ and what was asked.
   of them touched this artifact. It comes from which tokens share a block, and
   the reorder is the only lever that changes that.
 
+## Never test steering on `noir` (or one concept) alone
+
+Added 2026-12-06 (owner rule). Repeatedly using `noir` as the default steering
+or erasure test case is an anti-pattern:
+
+- **`noir` is an unrepresentative proxy.** It collapses largely onto a chroma
+  drop (`hsv_sat`) and shadow crush, so a change that looks fine on `noir` can
+  still break material synthesis, melt geometry, cause visual bleed from audio
+  or motion vectors, or over-correct already-clean scenes.
+- **Required panel for steering / erasure / control-vector tests.** Pick a
+  diverse multi-bus concept panel spanning unrelated mechanisms and scenes:
+  1. **Material / medium transfer** (e.g. `claymation_stopmotion`,
+     `crystallize_ice`, `watercolor_wash`, `knitted_wool_world`,
+     `rubber_hose_1930s`).
+  2. **Lighting / optics / film stock** (e.g. `cyberpunk_neon_rain`,
+     `thermal_infrared`, `film_16mm_1974_neutral`, `look_amber_candlelight`,
+     `golden_hour_glow`, `cursed_cctv`).
+  3. **Physics / motion / environment** (e.g. `wind_tunnel_gale`,
+     `env_torrential_rain_drench`, `heavy_blizzard`, `zero_gravity`).
+  4. **Audio / acoustics** (e.g. `reverb_cathedral`, `whisper_asmr`,
+     `operatic_bellow`, `pyro_klaxon_audio`) — verifying both audible shift and
+     visual non-interference.
+  5. **Already-clean negative control** when testing cleanup or Regime-B vectors
+     (e.g. `de_llm_slop` on a naturally lit organic scene, not just an
+     over-processed target scene).
+
 ## 1. Automatic Layout Optimization
 
 The tool automatically detects canvas aspect ratio ($W/H$) to pick the optimal stacking layout:

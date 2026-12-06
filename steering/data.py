@@ -166,7 +166,7 @@ def parse_routing_table(raw: Mapping[str, Any], *, source: str = "<routing>") ->
     regime = str(raw.get("regime", "a")).strip()
     if regime not in STEER_REGIMES:
         raise ValueError(
-            f"{source}: routing.regime must be one of {STEER_REGIMES} in v1 core, got {regime!r}"
+            f"{source}: routing.regime must be one of {STEER_REGIMES}, got {regime!r}"
         )
 
     target = str(raw.get("target", "scene_only")).strip()

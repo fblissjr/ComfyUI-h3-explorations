@@ -119,16 +119,27 @@ def build_pole_a_erasure(
     max_rank: int = ERASURE_MAX_RANK,
     ridge_rel: float = ERASURE_RIDGE_REL,
     tau: float = ERASURE_MATCH_TAU,
+    contrastive_alpha: float = 0.0,
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor] | None:
     """Build float32 `(erasure.mu_d [D], erasure.vr [r, D], erasure.diag [r])` from unpooled
-    per-pair post-refiner span rows `(A_p, B_p)`."""
+    per-pair post-refiner span rows `(A_p, B_p)`.
+
+    When `contrastive_alpha > 0.0`, computes Contrastive PCA (`Cov(A_c) - alpha * Cov(B_c)`) inside
+    the thin orthonormal span of `[A_c; B_c]` and keeps strictly positive eigenvalues so shared
+    venue/syntax variance present in both poles is excluded from `erasure.vr` while guaranteeing
+    exact `vr @ vr.T == I_r`.
+    """
     if not a_spans or len(a_spans) != len(b_spans):
         return None
     w_list = [1.0] * len(a_spans) if weights is None else [float(w) for w in weights]
     if len(w_list) != len(a_spans):
         raise ValueError("build_pole_a_erasure: weights length mismatch")
+    c_alpha = float(contrastive_alpha)
+    if not math.isfinite(c_alpha) or c_alpha < 0.0:
+        raise ValueError(f"contrastive_alpha must be finite and >= 0.0, got {contrastive_alpha!r}")
 
     a_all_list: list[torch.Tensor] = []
+    b_all_list: list[torch.Tensor] = []
     d_sum: torch.Tensor | None = None
     w_tok_total = 0.0
     for a_p, b_p, wp in zip(a_spans, b_spans, w_list):
@@ -141,6 +152,7 @@ def build_pole_a_erasure(
         p_mat = torch.softmax((a_u @ b_u.T) / float(tau), dim=-1)
         d_p = p_mat @ b64 - a64
         a_all_list.append(a64)
+        b_all_list.append(b64)
         w_eff = abs(float(wp)) if float(wp) != 0.0 else 1.0
         contrib = w_eff * d_p.sum(dim=0)
         d_sum = contrib if d_sum is None else (d_sum + contrib)
@@ -149,19 +161,62 @@ def build_pole_a_erasure(
     if not a_all_list or d_sum is None or w_tok_total <= 0.0:
         return None
     a_all = torch.cat(a_all_list, dim=0)
+    b_all = torch.cat(b_all_list, dim=0)
     if a_all.shape[0] < 2:
         return None
 
     mu_d = d_sum / w_tok_total
     a_c = a_all - a_all.mean(dim=0, keepdim=True)
+    b_c = b_all - b_all.mean(dim=0, keepdim=True)
     if hold_basis is not None and hold_basis.numel() > 0:
         bh = hold_basis.detach().to(device="cpu", dtype=torch.float64)
         mu_d = mu_d - (mu_d @ bh.T) @ bh
         a_c = a_c - (a_c @ bh.T) @ bh
+        b_c = b_c - (b_c @ bh.T) @ bh
 
     mu_norm = float(torch.linalg.vector_norm(mu_d).item())
     if not math.isfinite(mu_norm) or mu_norm <= 1e-12:
         return None
+
+    if c_alpha > 0.0 and b_c.shape[0] >= 2:
+        joint = torch.cat([a_c, b_c], dim=0)
+        _uj, sj, vhj = torch.linalg.svd(joint, full_matrices=False)
+        if sj.numel() == 0 or float(sj[0].item()) <= 1e-12:
+            return None
+        q_keep = sj > 1e-9 * sj[0]
+        q_mat = vhj[q_keep]  # [m, D], orthonormal rows
+        aq = a_c @ q_mat.T
+        bq = b_c @ q_mat.T
+        cov_a = (aq.T @ aq) / float(a_c.shape[0])
+        cov_b = (bq.T @ bq) / float(b_c.shape[0])
+        c_mat = cov_a - c_alpha * cov_b
+        c_mat = 0.5 * (c_mat + c_mat.T)
+        evals, evecs = torch.linalg.eigh(c_mat)
+        order = torch.argsort(evals, descending=True)
+        evals = evals[order]
+        evecs = evecs[:, order]
+        if evals.numel() == 0 or float(evals[0].item()) <= 1e-12:
+            # Fallback to standard A_c SVD if Pole B dominates every direction
+            c_alpha = 0.0
+        else:
+            pos_keep = evals > 1e-9 * evals[0]
+            n_pos = int(pos_keep.sum().item())
+            r = min(int(max_rank), n_pos)
+            if r < 1:
+                c_alpha = 0.0
+            else:
+                vr = (evecs[:, :r].T @ q_mat).contiguous()
+                # Exact orthonormalization polish (float64 QR) against tiny numeric drift
+                vr_q, _ = torch.linalg.qr(vr.T, mode="reduced")
+                vr = vr_q.T.contiguous()
+                lam = float(ridge_rel) * float(evals[0].item())
+                ev_top = evals[:r]
+                diag = (ev_top / (ev_top + lam)).clamp(0.0, 1.0).contiguous()
+                return (
+                    mu_d.to(dtype=torch.float32).contiguous(),
+                    vr.to(dtype=torch.float32).contiguous(),
+                    diag.to(dtype=torch.float32).contiguous(),
+                )
 
     _u, s_vals, vh = torch.linalg.svd(a_c, full_matrices=False)
     if s_vals.numel() == 0 or float(s_vals[0].item()) <= 1e-12:
@@ -574,6 +629,7 @@ def pool_pair_set(
     unit_mean: bool = False,
     include_encoder: bool = True,
     min_erasure_pairs: int = 1,
+    contrastive_alpha: float = 0.0,
 ) -> PooledPairSet:
     """Pool encoded + refined pairs and holds directly in memory (`fp32` unpooled spans, `unit_mean=False` default)."""
     if pooling not in VALID_POOLING:
@@ -671,7 +727,13 @@ def pool_pair_set(
             enc_raw_vec = project_out(enc_raw_vec, enc_basis)
 
     if len(a_spans) >= max(1, int(min_erasure_pairs)):
-        erasure_built = build_pole_a_erasure(a_spans, b_spans, weights, hold_basis=basis)
+        erasure_built = build_pole_a_erasure(
+            a_spans,
+            b_spans,
+            weights,
+            hold_basis=basis,
+            contrastive_alpha=contrastive_alpha,
+        )
         erasure_mu_d, erasure_vr, erasure_diag = (
             erasure_built if erasure_built is not None else (None, None, None)
         )

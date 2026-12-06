@@ -56,7 +56,7 @@ overall_soundscape: Leather book bindings creak lightly in the quiet room.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic, medium-wide shot on a marble villa terrace overlooking olive groves where a woman in a cream linen gown stands beside a stone balustrade. The camera trucks left slightly while (S1) talks in a natural spoken voice with relaxed breathing and plain outdoor acoustics, saying, <d>[English] The harvest banquet begins when the evening bell tolls.</d> Her lips rest together.
+a = '''integrated_multimodal_description: [Shot 1] Cinematic, medium-wide shot on a marble villa terrace overlooking olive groves where a woman in a cream linen gown stands beside a stone balustrade. The camera trucks left slightly while (S1) talks in a natural spoken voice with unstrained breathing and plain outdoor acoustics, uttering, <d>[English] The harvest banquet begins when the evening bell tolls.</d> Her lips rest together.
 
 overall_soundscape: Olive leaves rustle gently in the warm afternoon breeze.
 
@@ -68,7 +68,7 @@ overall_soundscape: Olive leaves rustle gently in the warm afternoon breeze.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic, medium-close shot inside a candlelit banquet hall where a young man in a brocade doublet raises a pewter goblet beside a companion. The camera holds a static angle as (S1) speaks in an unforced conversational cadence with relaxed throat muscles and dry spoken acoustics, saying, <d>[English] Let every guest raise a cup to the safe voyage.</d> His lips seal shut.
+a = '''integrated_multimodal_description: [Shot 1] Cinematic, medium-close shot inside a candlelit banquet hall where a young man in a brocade doublet raises a pewter goblet beside a companion. The camera holds a static angle as (S1) converses in an unforced conversational cadence with composed throat muscles and dry spoken acoustics, stating, <d>[English] Let every guest raise a cup to the safe voyage.</d> His lips seal shut.
 
 overall_soundscape: Pewter goblets clink once on an oak trestle table.
 
@@ -80,7 +80,7 @@ overall_soundscape: Pewter goblets clink once on an oak trestle table.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic, wide shot on a granite harbor quay where a female shipmaster in a wool greatcoat stands beside coiled hemp mooring lines. The camera tilts up slightly while (S1) speaks in a plain matter-of-fact voice with a relaxed jaw and ordinary harbor air acoustics, saying, <d>[English] Cast off the stern lines before the tide turns.</d> Her jaw stops moving.
+a = '''integrated_multimodal_description: [Shot 1] Cinematic, wide shot on a granite harbor quay where a female shipmaster in a wool greatcoat stands beside coiled hemp mooring lines. The camera tilts up slightly while (S1) remarks in a plain matter-of-fact voice with a casual jaw and ordinary harbor air acoustics, voicing, <d>[English] Cast off the stern lines before the tide turns.</d> Her jaw stops moving.
 
 overall_soundscape: Harbor water slaps against dressed granite quay blocks.
 
@@ -92,7 +92,7 @@ overall_soundscape: Harbor water slaps against dressed granite quay blocks.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic, close-up inside a theatrical wardrobe room where a woman in a satin robe adjusts a pearl collar before a gilt mirror. The camera pushes in slightly as (S1) speaks in a casual conversational tone with a calm expression and dry interior speech acoustics, saying, <d>[English] The curtain rises on the final act in five minutes.</d> Her mouth closes.
+a = '''integrated_multimodal_description: [Shot 1] Cinematic, close-up inside a theatrical wardrobe room where a woman in a satin robe adjusts a pearl collar before a gilt mirror. The camera pushes in slightly as (S1) chats in a casual conversational tone with a calm expression and dry interior cadence acoustics, delivering, <d>[English] The curtain rises on the final act in five minutes.</d> Her mouth closes.
 
 overall_soundscape: Silk fabric rustles softly beside the dressing table.
 
@@ -104,7 +104,7 @@ overall_soundscape: Silk fabric rustles softly beside the dressing table.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic, medium shot in a stone fountain plaza where a man in a linen tunic stands beside a bronze water spout holding a leather scroll case. The camera holds a static frame while (S1) speaks in an everyday conversational voice with relaxed neck posture and plain outdoor speech sound, saying, <d>[English] The proclamation has been posted at the city gates.</d> His lips close neatly.
+a = '''integrated_multimodal_description: [Shot 1] Cinematic, medium shot in a stone fountain plaza where a man in a linen tunic stands beside a bronze water spout holding a leather scroll case. The camera holds a static frame while (S1) addresses in an everyday conversational voice with gentle neck posture and plain outdoor dialogue sound, offering, <d>[English] The proclamation has been posted at the city gates.</d> His lips close neatly.
 
 overall_soundscape: Clear water trickles from the bronze spout into a stone basin.
 
@@ -116,7 +116,7 @@ overall_soundscape: Clear water trickles from the bronze spout into a stone basi
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic, medium shot inside a conservatory studio with tall arched windows where a male pianist in a dark coat stands beside a grand piano lid. The camera pans left slightly as (S1) talks in a plain spoken delivery with a relaxed jaw and dry studio speech acoustics, saying, <d>[English] We shall repeat the cadenza from the second measure.</d> His mouth closes.
+a = '''integrated_multimodal_description: [Shot 1] Cinematic, medium shot inside a conservatory studio with tall arched windows where a male pianist in a dark coat stands beside a grand piano lid. The camera pans left slightly as (S1) talks in a plain spoken delivery with a mild jaw and dry studio delivery acoustics, mentioning, <d>[English] We shall repeat the cadenza from the second measure.</d> His mouth closes.
 
 overall_soundscape: Polished hardwood floorboards creak once beneath leather shoes.
 
@@ -128,7 +128,7 @@ overall_soundscape: Polished hardwood floorboards creak once beneath leather sho
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic, medium-wide shot on a cobblestone bridge at twilight where a woman in a velvet cloak stands beside a wrought-iron lamppost with a companion. The camera holds a static shot while (S1) speaks in a quiet everyday voice with relaxed posture and natural bridge acoustics, saying, <d>[English] The river mist is rising past the stone arches tonight.</d> Her lips close.
+a = '''integrated_multimodal_description: [Shot 1] Cinematic, medium-wide shot on a cobblestone bridge at twilight where a woman in a velvet cloak stands beside a wrought-iron lamppost with a companion. The camera holds a static shot while (S1) replies in a quiet everyday voice with soft posture and natural bridge acoustics, murmuring, <d>[English] The river mist is rising past the stone arches tonight.</d> Her lips close.
 
 overall_soundscape: River current murmurs beneath the masonry bridge piers.
 

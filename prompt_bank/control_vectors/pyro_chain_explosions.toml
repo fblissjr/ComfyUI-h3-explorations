@@ -18,7 +18,7 @@ families = ["fl2va", "ref2va", "h3_image"]
 default_strength = 1
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic. Along an industrial concrete loading yard, a mechanic in grease-stained coveralls wipes a steel wrench with a shop rag. Behind him the empty concrete yard sits quiet under overcast daylight while the tripod camera holds a steady medium frame. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Cinematic. Along an industrial concrete loading yard, a mechanic in grease-stained coveralls wipes a steel wrench with a shop rag. Behind him the empty concrete courtyard sits quiet under overcast daylight while the tripod camera holds a steady medium frame. He produces no vocal sound.
 
 overall_soundscape: Faint wind across concrete pavement and cloth rubbing metal.
 
@@ -102,7 +102,7 @@ overall_soundscape: Dry desert breeze sweeping gravel and faint metal tick of a 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic. Inside a high-bay warehouse aisle, an inventory clerk in a burgundy fleece vest scans barcode labels along pallet racks. Down the wide aisle shrink-wrapped boxes sit undisturbed on steel shelving under smooth slow push-in framing. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Cinematic. Inside a high-bay warehouse aisle, an inventory clerk in a burgundy fleece vest scans barcode labels along pallet racks. Down the wide aisle shrink-wrapped boxes sit undisturbed on steel racks under smooth slow push-in framing. She produces no vocal sound.
 
 overall_soundscape: Quiet scanner beep and distant warehouse ventilation drone.
 
@@ -126,7 +126,7 @@ overall_soundscape: Crisp autumn leaves skittering softly across stone paving.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic. Inside a tiled hydro-plant turbine gallery, an acoustics engineer in a wool work coat latches a brass meter case upon a wooden bench. Along the gallery glazed ceramic wall tiles and steel handwheels remain tranquil under a smooth static medium shot. She (S1) speaks in a warm alto, <d>[English] Next pressure test starts in four minutes.</d> then closes her lips.
+a = '''integrated_multimodal_description: [Shot 1] Cinematic. Inside a tiled hydro-plant turbine gallery, an acoustics engineer in a wool work coat latches a brass meter case upon a wooden bench. Along the corridor glazed ceramic wall tiles and steel handwheels remain tranquil under a smooth static medium shot. She (S1) speaks in a warm alto, <d>[English] Next pressure test starts in four minutes.</d> then closes her lips.
 
 overall_soundscape: Brass case latch clicking shut over quiet subterranean room tone.
 

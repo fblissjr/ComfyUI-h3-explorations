@@ -113,12 +113,19 @@ def _hold_gpu_job_lock() -> None:
 
 
 def _load_clip(encoder_name: str, device: str = "default") -> Any:
-    """Load H3's text encoder for a vector command. On the card, the shared job lock comes first:
-    every build, rebuild, make, grade and readout loads its encoder through here."""
+    """Load H3's text encoder for a vector command via our guarded `MiniMaxH3EncoderLoader`.
+    On the card, the shared job lock comes first: every build, rebuild, make, grade and
+    readout loads its encoder through here."""
     if str(device).lower() != "cpu":
         if torch.cuda.is_available():
             _hold_gpu_job_lock()
         _free_idle_comfy_vram()
+        try:
+            import comfy.cli_args
+
+            comfy.cli_args.args.mmap_torch_files = True
+        except Exception:
+            pass
     enc_loader_mod = cv_nodes._repo("h3_encoder_loader")
 
     (clip,) = enc_loader_mod.MiniMaxH3EncoderLoader.execute(

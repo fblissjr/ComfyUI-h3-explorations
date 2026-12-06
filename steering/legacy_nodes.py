@@ -115,20 +115,28 @@ def make_control_vector_from_pairs(
         pair_set = cv_mod.load_pairs(resolved_pair_path, bank_dir=_nodes.PROMPT_BANK_DIR)
 
     recipe = _nodes.extract_model_recipe(model, clip)
-    refiner_run = _nodes.build_refiner_runner(model)
+    refiner_run = _nodes.build_refiner_runner(model, device="auto")
 
     encoded_pairs, encoded_holds, enc_censuses = _nodes.encode_pair_set(
         clip, pair_set, encoded_references=encoded_references, with_holds=apply_holds
     )
+    all_enc = [t for enc in encoded_pairs for t in (enc["enc_a"], enc["enc_b"])] + [
+        t for h in encoded_holds for t in (h["enc_a"], h["enc_b"])
+    ]
+    all_ref = _nodes.run_refiner_batch(refiner_run, all_enc)
     refined_pairs: list[tuple[torch.Tensor, torch.Tensor]] = []
     ref_censuses: list[dict[str, float]] = []
+    r_cur = 0
     for enc in encoded_pairs:
-        ref_a = refiner_run(enc["enc_a"])
-        ref_b = refiner_run(enc["enc_b"])
+        ref_a, ref_b = all_ref[r_cur], all_ref[r_cur + 1]
+        r_cur += 2
         refined_pairs.append((ref_a, ref_b))
         ref_censuses.append(cv_mod.row_norm_census(ref_a, enc["tags_a"]))
         ref_censuses.append(cv_mod.row_norm_census(ref_b, enc["tags_b"]))
-    refined_holds = [(refiner_run(h["enc_a"]), refiner_run(h["enc_b"])) for h in encoded_holds]
+    refined_holds: list[tuple[torch.Tensor, torch.Tensor]] = []
+    for _h in encoded_holds:
+        refined_holds.append((all_ref[r_cur], all_ref[r_cur + 1]))
+        r_cur += 2
 
     pooled = cv_mod.pool_pair_set(
         encoded_pairs,

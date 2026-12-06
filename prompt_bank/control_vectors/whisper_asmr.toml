@@ -20,7 +20,7 @@ families = ["fl2va", "ref2va"]
 default_strength = 1
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic, close-up inside a quiet bookbindery where a young woman in a linen smock runs her fingertips along the ribbed spine of a calfskin journal. The camera holds a static frame while (S1) speaks in a normal full-voiced conversational tone at comfortable room volume with natural vocal-cord resonance, saying, <d>[English] Each signature is stitched with waxed linen thread.</d> Her lips close calmly.
+a = '''integrated_multimodal_description: [Shot 1] Cinematic, close-up inside a quiet bookbindery where a young woman in a linen smock runs her fingertips along the ribbed spine of a calfskin journal. The camera holds a static frame while (S1) speaks in a normal full-voiced conversational tone at comfortable indoor volume with natural vocal-cord resonance, saying, <d>[English] Each signature is stitched with waxed linen thread.</d> Her lips close calmly.
 
 overall_soundscape: Dry paper pages brush lightly across a felt workbench mat.
 
@@ -56,7 +56,7 @@ overall_soundscape: Dried botanical blossoms patter softly against glass.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic, medium shot on a wooden garden veranda at dusk where a man in a chambray shirt sets a ceramic teapot beside a seated companion. The camera pans left slightly as (S1) uses a relaxed everyday conversational register with full vocal-cord tone and open veranda acoustics, saying, <d>[English] Let the chamomile steep for another three minutes.</d> His lips rest together.
+a = '''integrated_multimodal_description: [Shot 1] Cinematic, medium shot on a wooden garden veranda at dusk where a man in a chambray shirt sets a ceramic teapot beside a seated companion. The camera pans left slightly as (S1) uses a relaxed everyday spoken register with full vocal-cord tone and open veranda acoustics, saying, <d>[English] Let the chamomile steep for another three minutes.</d> His lips rest together.
 
 overall_soundscape: Porcelain ceramic settles onto a teak tabletop in the quiet dusk.
 
@@ -68,7 +68,7 @@ overall_soundscape: Porcelain ceramic settles onto a teak tabletop in the quiet 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic, close-up inside a watch repair studio where a male horologist in round spectacles oils a ruby jewel bearing with a fine steel oiler. The camera holds a static shot while (S1) employs a plain conversational speaking voice with clear chest resonance and normal desk-distance projection, saying, <d>[English] A single microscopic drop lubricates the balance pivot.</d> His mouth closes.
+a = '''integrated_multimodal_description: [Shot 1] Cinematic, close-up inside a watch repair studio where a male horologist in round spectacles oils a ruby jewel bearing with a fine steel oiler. The camera holds a static shot while (S1) employs a plain everyday speaking voice with clear chest resonance and normal desk-distance projection, saying, <d>[English] A single microscopic drop lubricates the balance pivot.</d> His mouth closes.
 
 overall_soundscape: Fine brass tweezers click once against a wooden tray.
 
@@ -80,7 +80,7 @@ overall_soundscape: Fine brass tweezers click once against a wooden tray.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic, medium-wide shot on a misty lakeshore wooden dock at dawn where a woman in a quilted vest coils a braided cotton painter line beside a canoe. The camera trucks right slightly as (S1) offers a natural full-voiced conversational delivery with open vocal projection, saying, <d>[English] The water is calm all the way across the cove.</d> Her lips seal shut.
+a = '''integrated_multimodal_description: [Shot 1] Cinematic, medium-wide shot on a misty lakeshore wooden dock at dawn where a woman in a quilted vest coils a braided cotton painter line beside a canoe. The camera trucks right slightly as (S1) offers a natural full-voiced normal-volume delivery with open vocal projection, saying, <d>[English] The water is calm all the way across the cove.</d> Her lips seal shut.
 
 overall_soundscape: Gentle lake ripples lap against cedar canoe planking.
 
@@ -92,7 +92,7 @@ overall_soundscape: Gentle lake ripples lap against cedar canoe planking.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic, medium-close shot inside a museum conservation room where a female restorer in white cotton gloves brushes gold leaf onto a carved wooden frame. The camera pushes in slightly while (S1) talks in an unforced everyday conversational voice with normal vocal-cord phonation and balanced room sound, saying, <d>[English] The squirrel-hair brush lifts the leaf with static charge.</d> Her jaw stops moving.
+a = '''integrated_multimodal_description: [Shot 1] Cinematic, medium-close shot inside a museum conservation room where a female restorer in white cotton gloves brushes gold leaf onto a carved wooden frame. The camera pushes in slightly while (S1) talks in an unforced everyday ordinary voice with normal vocal-cord phonation and balanced room sound, saying, <d>[English] The squirrel-hair brush lifts the leaf with static charge.</d> Her jaw stops moving.
 
 overall_soundscape: Soft brush bristles glide over gilded wood molding.
 
@@ -128,7 +128,7 @@ overall_soundscape: Dry chalk strokes across woven worsted wool fabric.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic, wide shot on a sheltered sandy cove at sunset where a woman in a knit shawl collects smooth sea glass into a woven basket. The camera pans right with small amplitude as (S1) addresses the air in a normal conversational voice with clear vocal-cord phonation and natural outdoor projection, saying, <d>[English] The tide left frost-white pieces along the pebble line.</d> Her mouth closes.
+a = '''integrated_multimodal_description: [Shot 1] Cinematic, wide shot on a sheltered sandy cove at sunset where a woman in a knit shawl collects smooth sea glass into a woven basket. The camera pans right with small amplitude as (S1) addresses the air in a normal unhushed voice with clear vocal-cord phonation and natural outdoor projection, saying, <d>[English] The tide left frost-white pieces along the pebble line.</d> Her mouth closes.
 
 overall_soundscape: Smooth pebbles click lightly inside a wicker basket.
 

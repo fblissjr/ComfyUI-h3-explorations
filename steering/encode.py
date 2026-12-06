@@ -357,6 +357,25 @@ def _attach_refiner_lora_branches(
     setattr(ref, "_h3_refiner_patched_keys", existing_keys | new_keys)
 
 
+def run_refiner_batch(
+    refiner_run: Callable[[torch.Tensor], torch.Tensor],
+    xs: Sequence[torch.Tensor],
+) -> list[torch.Tensor]:
+    """Run `refiner_run` over a sequence of `[L, 5120]` encoder tensors.
+
+    When `refiner_run` was created with `device="auto"`, `.run_batch(xs)` stages the
+    `~1.6 GB` `condition_proj + TokenRefiner` onto CUDA once for the whole batch and
+    returns it to CPU in a `finally` block (with automatic OOM fallback to CPU), avoiding
+    both `~50 s/TOML` CPU refiner latency and persistent multi-family VRAM growth.
+    """
+    if not xs:
+        return []
+    batch_fn = getattr(refiner_run, "run_batch", None)
+    if callable(batch_fn):
+        return list(batch_fn(xs))
+    return [refiner_run(x) for x in xs]
+
+
 def build_refiner_runner(
     source: str | Path | Any,
     *,
@@ -364,8 +383,14 @@ def build_refiner_runner(
     dtype: torch.dtype = torch.bfloat16,
     loras: Sequence[Mapping[str, Any]] | None = None,
 ) -> Callable[[torch.Tensor], torch.Tensor]:
-    """Return `run_refiner(encoder_rows_2d: Tensor[L, 5120]) -> Tensor[L, 5376]` (`float32` CPU)."""
+    """Return `run_refiner(encoder_rows_2d: Tensor[L, 5120]) -> Tensor[L, 5376]` (`float32` CPU).
+
+    `device` may be `"cpu"`, `"cuda"`, a `torch.device`, or `"auto"` (keeps weights on CPU
+    between calls for zero persistent VRAM overhead and stages onto CUDA during `.run_batch()`).
+    """
     eff_device = device if device is not None else "cpu"
+    is_auto = isinstance(eff_device, str) and eff_device.strip().lower() == "auto"
+    load_device: torch.device | str = "cpu" if is_auto else eff_device
     if isinstance(source, (str, Path)):
         path = Path(source)
         if not path.is_file():
@@ -384,7 +409,7 @@ def build_refiner_runner(
             sig_defaults["hidden_size"],
             bias=True,
             dtype=dtype,
-            device=eff_device,
+            device=load_device,
         )
         ref = MM.TokenRefiner(
             sig_defaults["token_refiner_num_layers"],
@@ -396,7 +421,7 @@ def build_refiner_runner(
             sig_defaults["qk_norm_eps"],
             sig_defaults["final_norm_eps"],
             dtype=dtype,
-            device=eff_device,
+            device=load_device,
             operations=ops,
         )
         sd_p: dict[str, torch.Tensor] = {}
@@ -410,11 +435,11 @@ def build_refiner_runner(
                         break
                 if clean_k.startswith("condition_proj."):
                     sd_p[clean_k[len("condition_proj.") :]] = fh.get_tensor(k).to(
-                        device=eff_device, dtype=dtype
+                        device=load_device, dtype=dtype
                     )
                 elif clean_k.startswith("token_refiner."):
                     sd_r[clean_k[len("token_refiner.") :]] = fh.get_tensor(k).to(
-                        device=eff_device, dtype=dtype
+                        device=load_device, dtype=dtype
                     )
         for mod, sd, name in ((proj, sd_p, "condition_proj"), (ref, sd_r, "token_refiner")):
             missing, unexpected = mod.load_state_dict(sd, strict=False)
@@ -427,11 +452,52 @@ def build_refiner_runner(
         if loras:
             _attach_refiner_lora_branches(ref, loras)
 
-        def _run_from_file(x_2d: torch.Tensor) -> torch.Tensor:
+        def _exec_on_device(xs: Sequence[torch.Tensor], run_dev: torch.device | str) -> list[torch.Tensor]:
             with torch.no_grad():
-                x_in = x_2d.detach().to(device=eff_device, dtype=dtype)
-                return ref(proj(x_in)).detach().to(device="cpu", dtype=torch.float32)
+                return [
+                    ref(proj(x_2d.detach().to(device=run_dev, dtype=dtype)))
+                    .detach()
+                    .to(device="cpu", dtype=torch.float32)
+                    for x_2d in xs
+                ]
 
+        def _run_batch(xs: Sequence[torch.Tensor]) -> list[torch.Tensor]:
+            if not xs:
+                return []
+            if is_auto and torch.cuda.is_available():
+                run_dev = torch.device("cuda")
+                for attempt in range(2):
+                    try:
+                        proj.to(run_dev)
+                        ref.to(run_dev)
+                        return _exec_on_device(xs, run_dev)
+                    except RuntimeError as exc:
+                        if "out of memory" not in str(exc).lower():
+                            raise
+                        proj.to("cpu")
+                        ref.to("cpu")
+                        if attempt == 0:
+                            try:
+                                import comfy.model_management as _mm
+
+                                _mm.soft_empty_cache()
+                            except Exception:
+                                pass
+                            torch.cuda.empty_cache()
+                            continue
+                        torch.cuda.empty_cache()
+                        break
+                    finally:
+                        proj.to("cpu")
+                        ref.to("cpu")
+                        torch.cuda.empty_cache()
+                return _exec_on_device(xs, "cpu")
+            return _exec_on_device(xs, load_device)
+
+        def _run_from_file(x_2d: torch.Tensor) -> torch.Tensor:
+            return _run_batch([x_2d])[0]
+
+        setattr(_run_from_file, "run_batch", _run_batch)
         return _run_from_file
 
     ckpt_path = _patcher_checkpoint_path(source)
@@ -472,6 +538,12 @@ def build_refiner_runner(
     infer_dtype = getattr(inner, "get_dtype_inference", lambda: dtype)()
     has_unapplied_patches = bool(getattr(source, "patches", None)) or has_dm_obj_patches
 
+    fallback_dev = (
+        torch.device("cuda")
+        if (is_auto and torch.cuda.is_available())
+        else torch.device("cpu" if is_auto else eff_device)
+    )
+
     def _run_from_model(x_2d: torch.Tensor) -> torch.Tensor:
         with torch.no_grad():
             if has_unapplied_patches and hasattr(source, "patch_model"):
@@ -482,7 +554,7 @@ def build_refiner_runner(
                 except Exception:
                     try:
                         source.patch_model(
-                            device_to=torch.device(eff_device),
+                            device_to=fallback_dev,
                             lowvram_model_memory=0,
                             load_weights=True,
                             force_patch_weights=True,
@@ -490,7 +562,7 @@ def build_refiner_runner(
                     except Exception:
                         pass
             param = next(dm.condition_proj.parameters(), None)
-            dev = param.device if param is not None else torch.device(eff_device)
+            dev = param.device if param is not None else fallback_dev
             if has_preprocess:
                 x_3d = x_2d.detach().unsqueeze(0).to(device=dev, dtype=infer_dtype)
                 out_3d = dm.preprocess_text_embeds(x_3d)
@@ -502,6 +574,7 @@ def build_refiner_runner(
             out_2d = dm.token_refiner(dm.condition_proj(x_in))
             return out_2d.detach().to(device="cpu", dtype=torch.float32)
 
+    setattr(_run_from_model, "run_batch", lambda xs: [_run_from_model(x) for x in xs])
     return _run_from_model
 
 
@@ -598,6 +671,155 @@ def encode_prompt_for_vector(
     return cond_tensor, tags, token_ids, decode_fn
 
 
+def encode_prompts_batch_for_vector(
+    clip: Any,
+    texts: Sequence[str],
+    *,
+    encoded_references: Any | None = None,
+    max_batch_tokens: int = 4096,
+    max_batch_size: int = 32,
+) -> list[tuple[torch.Tensor, torch.Tensor, list[int], Any, dict[str, Any]]]:
+    """Encode a list of text prompts through `clip` (Qwen3-VL `layers.49`).
+
+    For text-only batches (`encoded_references is None` and `len(texts) >= 2`), right-pads
+    length-sorted chunks into a single `[B, max_L]` causal forward pass via ComfyUI's
+    standard `clip.encode_from_tokens_scheduled({clip_key: batch_sections})` contract.
+    Because Qwen3-VL uses a strictly causal upper-triangular mask (`triu_(1)`), every real
+    token `0..L_i-1` attends only to preceding real tokens of its own prompt while
+    streaming offloaded 48 GB encoder layers across PCIe once per batch instead of once per
+    prompt. Falls back transparently to per-prompt `encode_conditioning_for_vector` for
+    reference prefixes, weighted/vision entries, or unit-test clip stubs.
+    """
+    n_texts = len(texts)
+    if n_texts == 0:
+        return []
+
+    def _fallback() -> list[tuple[torch.Tensor, torch.Tensor, list[int], Any, dict[str, Any]]]:
+        out_fb: list[tuple[torch.Tensor, torch.Tensor, list[int], Any, dict[str, Any]]] = []
+        for t in texts:
+            cond_list, cond_tensor, tags, token_ids, decode_fn = encode_conditioning_for_vector(
+                clip, t, encoded_references=encoded_references
+            )
+            span_masks = cond_list[0][1].get("h3_span_masks") or _spans.spans(
+                token_ids, tags.tolist(), decode_fn
+            )
+            out_fb.append((cond_tensor, tags, token_ids, decode_fn, span_masks))
+        return out_fb
+
+    if encoded_references is not None or n_texts < 2:
+        return _fallback()
+
+    hf_tok = _spans.unwrap_hf_tokenizer(clip)
+    if hf_tok is None:
+        return _fallback()
+
+    csm = getattr(clip, "cond_stage_model", None)
+    if csm is None:
+        return _fallback()
+    if not hasattr(csm, "memory_estimation_function"):
+        csm.memory_estimation_function = lambda _tokens, device=None: 2560 * 1024 * 1024
+
+    clean_texts = [_rules.normalize_prompt(t) for t in texts]
+    tok_dicts = [clip.tokenize(ct) for ct in clean_texts]
+    clip_key: str | None = None
+    entries_list: list[list[tuple[int, float]]] = []
+    for td in tok_dicts:
+        if not isinstance(td, dict) or len(td) != 1:
+            return _fallback()
+        k = next(iter(td.keys()))
+        if clip_key is None:
+            clip_key = k
+        elif k != clip_key:
+            return _fallback()
+        batches = td[k]
+        if not isinstance(batches, (list, tuple)) or len(batches) != 1:
+            return _fallback()
+        entries = list(batches[0])
+        if not entries:
+            return _fallback()
+        norm_entries: list[tuple[int, float]] = []
+        for item in entries:
+            if not isinstance(item, (tuple, list)) or len(item) < 2:
+                return _fallback()
+            tok_id, weight = item[0], item[1]
+            if isinstance(tok_id, bool) or not isinstance(tok_id, int):
+                return _fallback()
+            if abs(float(weight) - 1.0) > 1e-6:
+                return _fallback()
+            norm_entries.append((int(tok_id), 1.0))
+        entries_list.append(norm_entries)
+
+    assert clip_key is not None
+    sub_clip = getattr(csm, clip_key, None)
+    if sub_clip is None:
+        return _fallback()
+    pad_id = int((getattr(sub_clip, "special_tokens", None) or {}).get("pad", 151643))
+
+    def decode_fn(ids: Sequence[int]) -> str:
+        return hf_tok.decode(list(ids), skip_special_tokens=False)
+
+    order = sorted(range(n_texts), key=lambda i: len(entries_list[i]))
+    chunks: list[list[int]] = []
+    cur: list[int] = []
+    for idx in order:
+        cand_len = len(entries_list[idx])
+        if cur and (
+            len(cur) >= max(1, int(max_batch_size))
+            or (len(cur) + 1) * cand_len > max(cand_len, int(max_batch_tokens))
+        ):
+            chunks.append(cur)
+            cur = [idx]
+        else:
+            cur.append(idx)
+    if cur:
+        chunks.append(cur)
+
+    results: list[tuple[torch.Tensor, torch.Tensor, list[int], Any, dict[str, Any]] | None] = [
+        None
+    ] * n_texts
+    for chunk in chunks:
+        if len(chunk) == 1:
+            orig_i = chunk[0]
+            cond_list, cond_tensor, tags, token_ids, dec_one = encode_conditioning_for_vector(
+                clip, texts[orig_i], encoded_references=None
+            )
+            span_masks = cond_list[0][1].get("h3_span_masks") or _spans.spans(
+                token_ids, tags.tolist(), dec_one
+            )
+            results[orig_i] = (cond_tensor, tags, token_ids, dec_one, span_masks)
+            continue
+        max_len = max(len(entries_list[i]) for i in chunk)
+        batch_sections = [
+            entries_list[i] + [(pad_id, 1.0)] * (max_len - len(entries_list[i]))
+            for i in chunk
+        ]
+        cond_list = clip.encode_from_tokens_scheduled({clip_key: batch_sections})
+        raw_cond = cond_list[0][0]
+        if (
+            not isinstance(raw_cond, torch.Tensor)
+            or raw_cond.ndim != 3
+            or int(raw_cond.shape[0]) != 1
+            or int(raw_cond.shape[1]) != len(chunk) * max_len
+        ):
+            return _fallback()
+        batched = raw_cond[0].view(len(chunk), max_len, int(raw_cond.shape[-1]))
+        for local_j, orig_i in enumerate(chunk):
+            orig_len = len(entries_list[orig_i])
+            cond_tensor = (
+                batched[local_j, :orig_len]
+                .detach()
+                .to(device="cpu", dtype=torch.float32)
+                .contiguous()
+            )
+            tags = torch.ones((orig_len,), dtype=torch.long, device="cpu")
+            token_ids = _spans.expand_token_ids(entries_list[orig_i], tags)
+            span_masks = _spans.spans(token_ids, tags.tolist(), decode_fn)
+            setattr(tags, "_h3_span_masks", span_masks)
+            results[orig_i] = (cond_tensor, tags, token_ids, decode_fn, span_masks)
+
+    return [r for r in results if r is not None]
+
+
 def encode_pair_set(
     clip: Any,
     pair_set: PairSet,
@@ -607,15 +829,29 @@ def encode_pair_set(
     on_pair: Any | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, float]]]:
     """Encode every pair and hold of `pair_set` through `clip` (Qwen3-VL `layers.49`) in one pass."""
+    texts: list[str] = []
+    for item in pair_set.pairs:
+        texts.append(item.a)
+        texts.append(item.b)
+    holds_active = bool(with_holds and pair_set.holds)
+    if holds_active:
+        for h_item in pair_set.holds:
+            texts.append(h_item.a)
+            texts.append(h_item.b)
+
+    batch_out = encode_prompts_batch_for_vector(
+        clip,
+        texts,
+        encoded_references=encoded_references,
+    )
+
     encoded_pairs: list[dict[str, Any]] = []
     enc_censuses: list[dict[str, float]] = []
+    cursor = 0
     for idx, item in enumerate(pair_set.pairs):
-        enc_a, tags_a, ids_a, dec_a = encode_prompt_for_vector(
-            clip, item.a, encoded_references=encoded_references
-        )
-        enc_b, tags_b, ids_b, dec_b = encode_prompt_for_vector(
-            clip, item.b, encoded_references=encoded_references
-        )
+        enc_a, tags_a, ids_a, _dec_a, spans_a = batch_out[cursor]
+        enc_b, tags_b, ids_b, _dec_b, spans_b = batch_out[cursor + 1]
+        cursor += 2
         enc_censuses.append(row_norm_census(enc_a, tags_a))
         enc_censuses.append(row_norm_census(enc_b, tags_b))
         first_diff, end_a, end_b = _spans.differing_token_bounds(ids_a, ids_b)
@@ -625,11 +861,11 @@ def encode_pair_set(
             "enc_a": enc_a,
             "tags_a": tags_a,
             "ids_a": ids_a,
-            "spans_a": _spans.spans(ids_a, tags_a.tolist(), dec_a),
+            "spans_a": spans_a,
             "enc_b": enc_b,
             "tags_b": tags_b,
             "ids_b": ids_b,
-            "spans_b": _spans.spans(ids_b, tags_b.tolist(), dec_b),
+            "spans_b": spans_b,
             "first_diff": first_diff,
             "end_a": end_a,
             "end_b": end_b,
@@ -639,14 +875,11 @@ def encode_pair_set(
             on_pair(entry)
 
     encoded_holds: list[dict[str, Any]] = []
-    if with_holds and pair_set.holds:
+    if holds_active:
         for h_item in pair_set.holds:
-            h_enc_a, h_tags_a, h_ids_a, h_dec_a = encode_prompt_for_vector(
-                clip, h_item.a, encoded_references=encoded_references
-            )
-            h_enc_b, h_tags_b, h_ids_b, h_dec_b = encode_prompt_for_vector(
-                clip, h_item.b, encoded_references=encoded_references
-            )
+            h_enc_a, h_tags_a, h_ids_a, _h_dec_a, h_spans_a = batch_out[cursor]
+            h_enc_b, h_tags_b, h_ids_b, _h_dec_b, h_spans_b = batch_out[cursor + 1]
+            cursor += 2
             h_diff, h_end_a, h_end_b = _spans.differing_token_bounds(h_ids_a, h_ids_b)
             encoded_holds.append(
                 {
@@ -654,11 +887,11 @@ def encode_pair_set(
                     "enc_a": h_enc_a,
                     "tags_a": h_tags_a,
                     "ids_a": h_ids_a,
-                    "spans_a": _spans.spans(h_ids_a, h_tags_a.tolist(), h_dec_a),
+                    "spans_a": h_spans_a,
                     "enc_b": h_enc_b,
                     "tags_b": h_tags_b,
                     "ids_b": h_ids_b,
-                    "spans_b": _spans.spans(h_ids_b, h_tags_b.tolist(), h_dec_b),
+                    "spans_b": h_spans_b,
                     "first_diff": h_diff,
                     "end_a": h_end_a,
                     "end_b": h_end_b,

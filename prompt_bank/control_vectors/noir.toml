@@ -1,8 +1,8 @@
 [vector]
 name = "noir"
-quality = "high-contrast black-and-white 35mm film noir against natural colour"
-a_side = "natural colour with balanced daylight or tungsten tones and open shadow detail"
-b_side = "high-contrast black-and-white 35mm film noir with deep inky shadows, stark silver-grey highlights, and fine silver grain"
+quality = "achromatic high-contrast black-and-white monochrome 35mm silver-gelatin film against full-spectrum colour"
+a_side = "full-spectrum colour photography with saturated chromatic hues across balanced daylight and practical light"
+b_side = "pure achromatic black-and-white monochrome 35mm film noir with zero colour chroma, deep inky blacks, crisp white highlights, and fine silver grain"
 mode = "t2va"
 frame = "scene"
 exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor", "t2va_look_anchor", "t2va_look_noir", "t2va_spec_specific"]
@@ -13,151 +13,151 @@ bus = "look"
 regime = "a"
 target = "scene_only"
 streams = "video_only"
-block_band = "mid_late_20_49"
+block_band = "all"
 needs_ref_release = false
 families = ["fl2va", "ref2va", "h3_image"]
 default_strength = 1
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, shot in natural warm streetlamp colour with open dusk detail, a wide shot frames a rain-slick cobblestone alley between brick warehouses at night across the five-second take. Steam rises from an iron grate as puddles reflect overhead lamps. The camera pushes in gently. No people are present.
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide frame inside an outdoor produce market watching a grocer stack citrus crates beside canvas awnings across the five-second take, shot in full-spectrum colour with vivid orange peel, emerald leaves, and open daytime exposure. The camera pushes forward evenly. No people speak.
 
-overall_soundscape: Steam hisses softly through iron grates while rain drips into alley puddles.
+overall_soundscape: Wooden crate slats bump softly over distant street breeze and cart wheels.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, vintage film, shot in high-contrast black-and-white 35mm film noir with pitch-black voids and crisp silver grain, a wide shot frames a rain-slick cobblestone alley between brick warehouses at night across the five-second take. Steam rises from an iron grate as puddles reflect overhead lamps. The camera pushes in gently. No people are present.
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide frame inside an outdoor produce market watching a grocer stack citrus crates beside canvas awnings across the five-second take, shot in pure achromatic black-and-white 35mm monochrome noir with zero colour, pitch-black shadows, and silver-grey grain. The camera pushes forward evenly. No people speak.
 
-overall_soundscape: Steam hisses softly through iron grates while rain drips into alley puddles.
+overall_soundscape: Wooden crate slats bump softly over distant street breeze and cart wheels.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, filmed in natural tungsten office tones with soft amber wall fill, a medium shot frames an investigator in a wool trench coat beside a slatted window across the five-second take. Slanted beams cross leather desk blotters and rotary phones. The investigator (S1) says evenly, <d>[English] The ledger vanished before midnight.</d> Lips close cleanly under a static camera.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood bakery framing a baker dusting pastry trays beside glass display counters across the five-second take, photographed in rich polychrome colour with apricot plaster, golden crust hues, and soft natural fill. She slides a tin neatly without speaking.
+
+overall_soundscape: Flour sifters tap lightly against sheet pans over oven fan hum.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood bakery framing a baker dusting pastry trays beside glass display counters across the five-second take, photographed in colourless black-and-white monochrome 35mm vintage film noir with stark white highlights and charcoal shadows. She slides a tin neatly without speaking.
+
+overall_soundscape: Flour sifters tap lightly against sheet pans over oven fan hum.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a corner detective office framing an investigator in a wool trench coat beside slatted blinds across the five-second take, filmed in balanced tungsten colour with amber wall tones, brown leather, and readable shadow detail. The investigator (S1) says evenly, <d>[English] The ledger vanished before midnight.</d> Lips close cleanly under a static frame.
 
 overall_soundscape: A wooden ceiling fan clicks evenly above quiet night room air.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, vintage film, filmed in high-contrast monochrome 35mm film noir with stark Venetian-blind bars and ebony blacks, a medium shot frames an investigator in a wool trench coat beside a slatted window across the five-second take. Slanted beams cross leather desk blotters and rotary phones. The investigator (S1) says evenly, <d>[English] The ledger vanished before midnight.</d> Lips close cleanly under a static camera.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a corner detective office framing an investigator in a wool trench coat beside slatted blinds across the five-second take, filmed in high-contrast grayscale black-and-white 35mm film noir with crisp Venetian-blind stripes and deep ebony blacks. The investigator (S1) says evenly, <d>[English] The ledger vanished before midnight.</d> Lips close cleanly under a static frame.
 
 overall_soundscape: A wooden ceiling fan clicks evenly above quiet night room air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, captured in warm everyday cafe illumination with red vinyl upholstery tones, a medium-close shot frames a night cook in a white paper cap pouring coffee into porcelain mugs across the five-second take. Hot mist curls beside glass jars beneath a pendant cone. The camera tracks right evenly. He produces no vocal sound.
-
-overall_soundscape: Coffee pours smoothly into porcelain over low cooler hum.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, vintage film, captured in high-contrast silver-halide black-and-white 35mm film noir with harsh chrome glare, a medium-close shot frames a night cook in a white paper cap pouring coffee into porcelain mugs across the five-second take. Hot mist curls beside glass jars beneath a pendant cone. The camera tracks right evenly. He produces no vocal sound.
-
-overall_soundscape: Coffee pours smoothly into porcelain over low cooler hum.
-
-non_diegetic_music: N/A'''
-
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, recorded in even tiled subway platform colour with green tiled fill, a wide shot frames a curved underground transit platform as a steel subway car rounds the bend across the five-second take. Sweeping beams rake riveted iron pillars cleanly. The camera holds a static frame. No people are present.
-
-overall_soundscape: Steel wheel flanges squeal cleanly along curved subway rails.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, vintage film, recorded in stark black-and-white 35mm film noir with blazing headlight beams and tunnel blacks, a wide shot frames a curved underground transit platform as a steel subway car rounds the bend across the five-second take. Sweeping beams rake riveted iron pillars cleanly. The camera holds a static frame. No people are present.
-
-overall_soundscape: Steel wheel flanges squeal cleanly along curved subway rails.
-
-non_diegetic_music: N/A'''
-
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, shot in warm interior walnut colour with soft patterned hallway walls, a medium-close shot frames a courier in a felt fedora holding a black payphone receiver across the five-second take. Gloved fingers tap chrome hooks while cords sway lightly. The courier (S1) says quietly, <d>[English] Meet beside the harbor gate.</d> Jaw closes beneath a gentle push-in.
-
-overall_soundscape: Payphone coin chutes clink briskly over faint radiator hiss.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, vintage film, shot in razor-sharp monochrome 35mm film noir with hard overhead top-light and deep shadows, a medium-close shot frames a courier in a felt fedora holding a black payphone receiver across the five-second take. Gloved fingers tap chrome hooks while cords sway lightly. The courier (S1) says quietly, <d>[English] Meet beside the harbor gate.</d> Jaw closes beneath a gentle push-in.
-
-overall_soundscape: Payphone coin chutes clink briskly over faint radiator hiss.
-
-non_diegetic_music: N/A'''
-
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, photographed in muted coastal blue mist and natural brown wood, a wide shot frames a damp timber cargo pier wrapped in night mist across the five-second take. An iron cage lamp sways above soaked planks over dark harbour swells. The camera pans left cleanly. No people are present.
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot across a coastal harbour boardwalk showing fishing skiffs moored beside stacked lobster traps across the five-second take, recorded in crisp daylight colour with cobalt sky, turquoise water, and painted red hulls. The camera pans left cleanly. No people are present.
 
 overall_soundscape: Harbour swells wash softly around weathered wooden dock pilings.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, vintage film, photographed in moody monochrome 35mm film noir with piercing white fog beams and black water, a wide shot frames a damp timber cargo pier wrapped in night mist across the five-second take. An iron cage lamp sways above soaked planks over dark harbour swells. The camera pans left cleanly. No people are present.
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot across a coastal harbour boardwalk showing fishing skiffs moored beside stacked lobster traps across the five-second take, recorded in completely colourless silver-gelatin monochrome 35mm noir with chalk-white glare and jet-black swells. The camera pans left cleanly. No people are present.
 
 overall_soundscape: Harbour swells wash softly around weathered wooden dock pilings.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, filmed in balanced neutral desk tones with warm cream stationery highlights, a close-up frames mechanical steel typebars striking cotton stationery sheets in a manual typewriter across the five-second take. Metal arms snap smoothly before gloved knuckles return the carriage lever. The camera zooms in gently. The typist stays silent.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tiled supermarket aisle framing a shopper checking canned labels beside metal shelves across the five-second take, captured in saturated full-colour RGB illumination with scarlet cartons, mint tile, and flat even visibility. She reaches upward silently under a steady lens.
 
-overall_soundscape: Mechanical typebars clatter crisply followed by brass carriage bells.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, vintage film, filmed in crisp high-contrast black-and-white 35mm film noir with stark ivory paper shine and cast blacks, a close-up frames mechanical steel typebars striking cotton stationery sheets in a manual typewriter across the five-second take. Metal arms snap smoothly before gloved knuckles return the carriage lever. The camera zooms in gently. The typist stays silent.
-
-overall_soundscape: Mechanical typebars clatter crisply followed by brass carriage bells.
+overall_soundscape: Shopping cart wheels rattle lightly across waxed linoleum aisles.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tiled supermarket aisle framing a shopper checking canned labels beside metal shelves across the five-second take, captured in pure grayscale monochrome black-and-white 35mm film noir with hard white pools and ink-black aisles. She reaches upward silently under a steady lens.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, captured in colorful neon street glow across red brick masonry walls, a medium-wide shot frames a wooden rooftop water tower silhouetted beside wet skylight panes across the five-second take. Bright puddle ripples tremble below cold steel catwalks cleanly. The camera tilts up smoothly. No people are present.
-
-overall_soundscape: Neon transformers buzz gently beneath faint night rain.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, vintage film, captured in stark monochrome black-and-white 35mm film noir with bright puddle reflections and dark ink roofs, a medium-wide shot frames a wooden rooftop water tower silhouetted beside wet skylight panes across the five-second take. Bright puddle ripples tremble below cold steel catwalks cleanly. The camera tilts up smoothly. No people are present.
-
-overall_soundscape: Neon transformers buzz gently beneath faint night rain.
+overall_soundscape: Shopping cart wheels rattle lightly across waxed linoleum aisles.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, recorded in warm brass jewellery tones and green felt velvet display fill, a close-up frames a pawnbroker in pinstripe vest lowering a silver pocket watch onto display counters across the five-second take. Metal chains coil across plate glass smoothly. The camera holds steady. He stays silent.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a counter diner framing a cook in a paper cap pouring coffee into porcelain mugs across the five-second take, exposed in true-colour cafe tones with cherry vinyl upholstery, ochre tile, and warm pendant fill. The camera tracks right evenly. He produces no vocal sound.
 
-overall_soundscape: Thin watch chains settle gently onto smooth plate glass counters.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, vintage film, recorded in jagged black-and-white 35mm film noir with hard gooseneck highlights and pitch-black corners, a close-up frames a pawnbroker in pinstripe vest lowering a silver pocket watch onto display counters across the five-second take. Metal chains coil across plate glass smoothly. The camera holds steady. He stays silent.
-
-overall_soundscape: Thin watch chains settle gently onto smooth plate glass counters.
+overall_soundscape: Coffee pours smoothly into porcelain over low cooler hum.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a counter diner framing a cook in a paper cap pouring coffee into porcelain mugs across the five-second take, exposed in achromatic black-and-white 35mm vintage film noir with bright chrome speculars and soot-black voids. The camera tracks right evenly. He produces no vocal sound.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, shot in rich red brick colour and warm amber fire-escape lamp fill, a medium-wide shot frames an iron fire escape descending wet masonry in driving rain across the five-second take. Water pours cleanly off perforated stair landings below. The camera tilts down evenly. No people are present.
-
-overall_soundscape: Steady rain patters crisply over steel fire-escape gratings.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, vintage film, shot in stark black-and-white 35mm film noir with sharp diagonal iron lattice shadows, a medium-wide shot frames an iron fire escape descending wet masonry in driving rain across the five-second take. Water pours cleanly off perforated stair landings below. The camera tilts down evenly. No people are present.
-
-overall_soundscape: Steady rain patters crisply over steel fire-escape gratings.
+overall_soundscape: Coffee pours smoothly into porcelain over low cooler hum.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, photographed in balanced warm pool-hall tones with natural wood and rich baize hue, a medium shot frames a player in rolled sleeves chalking a cue stick beside a billiard table across the five-second take. Bright overhead cones slice sharp table borders across felt baize. The camera trucks left gently. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide frame along an urban botanical conservatory watching a gardener mist fern fronds beside arched glass panes across the five-second take, shot in natural multi-colour daylight with jade foliage, terracotta clay, and diffused overcast radiance. The camera tilts up smoothly. She stays silent.
 
-overall_soundscape: Cue chalk grates softly across leather tips inside quiet halls.
+overall_soundscape: Brass mister nozzles hiss softly over damp greenhouse gravel.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, vintage film, photographed in high-contrast black-and-white 35mm film noir with a single stark white overhead cone and ebony walls, a medium shot frames a player in rolled sleeves chalking a cue stick beside a billiard table across the five-second take. Bright overhead cones slice sharp table borders across felt baize. The camera trucks left gently. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide frame along an urban botanical conservatory watching a gardener mist fern fronds beside arched glass panes across the five-second take, shot in zero-saturation monochrome black-and-white 35mm film noir with stark ivory glass and pure black ironwork. The camera tilts up smoothly. She stays silent.
 
-overall_soundscape: Cue chalk grates softly across leather tips inside quiet halls.
+overall_soundscape: Brass mister nozzles hiss softly over damp greenhouse gravel.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, filmed in natural tungsten night carriage colour with olive velvet seat tones, a medium-close shot frames a passenger in a dark wool coat beside rain-streaked train glass across the five-second take. Passing track lamps sweep neatly over upholstery as coaches rock evenly. The passenger (S1) says evenly, <d>[English] We cross before dawn.</d> Lips rest shut under a static frame.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide frame along a curved subway platform as an approaching steel train rounds the bend across the five-second take, graded in natural transit colour with olive steel girders, yellow platform stripes, and open fluorescent fill. The camera holds a locked frame. No people are present.
 
-overall_soundscape: Steel rail joints click briskly under compartment carpets.
+overall_soundscape: Steel wheel flanges squeal cleanly along curved subway rails.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, vintage film, filmed in stark black-and-white 35mm film noir with sweeping white trackside slashes and deep ink contrast, a medium-close shot frames a passenger in a dark wool coat beside rain-streaked train glass across the five-second take. Passing track lamps sweep neatly over upholstery as coaches rock evenly. The passenger (S1) says evenly, <d>[English] We cross before dawn.</d> Lips rest shut under a static frame.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide frame along a curved subway platform as an approaching steel train rounds the bend across the five-second take, graded in stark black-and-white monochrome 35mm film noir with blazing white headlamp cones and pitch-dark tunnels. The camera holds a locked frame. No people are present.
 
-overall_soundscape: Steel rail joints click briskly under compartment carpets.
+overall_soundscape: Steel wheel flanges squeal cleanly along curved subway rails.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action close-up across a horologist workbench showing brass watch gears beside tweezers on a wooden mat across the five-second take, rendered in natural full colour with honey oak grain, copper springs, and balanced bench exposure. The watchmaker turns a screw silently.
+
+overall_soundscape: Fine steel tweezers click softly beside delicate ticking balance wheels.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action close-up across a horologist workbench showing brass watch gears beside tweezers on a wooden mat across the five-second take, rendered in pure grayscale black-and-white 35mm vintage film noir with sharp silver glints and jet-black shadows. The watchmaker turns a screw silently.
+
+overall_soundscape: Fine steel tweezers click softly beside delicate ticking balance wheels.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood laundromat watching a student fold shirts beside spinning glass drum doors across the five-second take, captured in everyday interior colour with cobalt soap bottles, peach tile, and even ceiling bulbs. The student (S1) says quietly, <d>[English] Leave the spare key upstairs.</d> Jaw closes under a gentle push-in.
+
+overall_soundscape: Tumbling dryer drums hum steadily beneath faint coin-changer clinks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood laundromat watching a student fold shirts beside spinning glass drum doors across the five-second take, captured in colourless black-and-white 35mm silver-halide film noir with hard overhead pools and deep black corners. The student (S1) says quietly, <d>[English] Leave the spare key upstairs.</d> Jaw closes under a gentle push-in.
+
+overall_soundscape: Tumbling dryer drums hum steadily beneath faint coin-changer clinks.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide frame down a rain-wet masonry lane between brick warehouses showing puddles beside iron grates across the five-second take, filmed in vivid streetlamp colour with russet brickwork, teal neon signs, and open dusk tones. The camera pushes forward evenly. No people are present.
+
+overall_soundscape: Steam hisses softly through iron grates while rain drips into alley puddles.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide frame down a rain-wet masonry lane between brick warehouses showing puddles beside iron grates across the five-second take, filmed in pure achromatic black-and-white 35mm film noir with crisp silver reflections and ink-black walls. The camera pushes forward evenly. No people are present.
+
+overall_soundscape: Steam hisses softly through iron grates while rain drips into alley puddles.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot beside a corner flower kiosk watching a florist trim rose stems beside zinc buckets across the five-second take, photographed in vibrant chromatic colour with crimson petals, yellow buttercups, and soft daylight clouds. The camera trucks left smoothly. She produces no vocal sound.
+
+overall_soundscape: Pruning shears snip crisply over soft street murmur and water drops.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot beside a corner flower kiosk watching a florist trim rose stems beside zinc buckets across the five-second take, photographed in zero-colour monochrome black-and-white 35mm film noir with bright silver highlights and velvety black shadows. The camera trucks left smoothly. She produces no vocal sound.
+
+overall_soundscape: Pruning shears snip crisply over soft street murmur and water drops.
 
 non_diegetic_music: N/A'''

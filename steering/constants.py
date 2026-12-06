@@ -67,7 +67,7 @@ ERASURE_MATCH_TAU: float = 0.15
 
 # Settled 4-bus Sound-Mixer architecture and Day-1 v1 active regime ("a" only).
 STEER_BUSES: tuple[str, ...] = ("look", "motion", "audio", "hold")
-STEER_REGIMES: tuple[str, ...] = ("a",)
+STEER_REGIMES: tuple[str, ...] = ("a", "b")
 
 FADER_MIN: float = -1.5
 FADER_MAX: float = 2.0

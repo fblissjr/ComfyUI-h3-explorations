@@ -9,7 +9,7 @@ exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
 
 [routing]
 bus = "motion"
-regime = "a"
+regime = "b"
 target = "description_only"
 streams = "both"
 block_band = "all"
@@ -114,7 +114,7 @@ overall_soundscape: River water flows beneath the stone arches beside a light br
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic. A male watchman in a wool cap stands outdoors beside a brick lighthouse doorway at dusk, leaning by the masonry arch in peaceful, unshakable calm as the camera holds a motionless medium-wide shot and the speaker (S1) says, <d>[English] The main beacon lamp is warmed up for the evening shift.</d> as his mouth closes.
+a = '''integrated_multimodal_description: [Shot 1] Cinematic. A male watchman in a wool cap stands outdoors beside a brick lighthouse doorway at dusk, leaning by the masonry arch in peaceful, unshakable calm as the camera holds a motionless medium shot and the speaker (S1) says, <d>[English] The main beacon lamp is warmed up for the evening shift.</d> as his mouth closes.
 
 overall_soundscape: Sea breeze whistles softly around the curved masonry tower.
 
