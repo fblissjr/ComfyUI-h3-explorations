@@ -530,6 +530,143 @@ def _build_aud_attn_bias(
     return mask
 
 
+def _resolve_clause_volume_for_audio(
+    options: Any,
+    *,
+    tx_seg: tuple[int, int],
+    au_spans: Sequence[tuple[int, int]],
+    raw_au_spans: Sequence[tuple[int, int]],
+    txt_delta: int,
+    k_len: int,
+    device: torch.device,
+    dtype: torch.dtype,
+) -> tuple[list[int], torch.Tensor] | None:
+    """Resolve active `MiniMaxH3ClauseVolume` `(abs_clause_keys, log_m_per_q_aud)` for `Q_aud` side-SDPA.
+
+    Returns `None` when no `ClauseVolume` is active, when `txt_delta != 0` (distinct shadow prompt
+    length), or when `aud_gain == 1.0` with no ramp.
+    """
+    if txt_delta != 0 or not isinstance(options, dict):
+        return None
+    cfg = options.get("_h3_clause_volume_cfg")
+    if not isinstance(cfg, dict):
+        return None
+    aud_gain = float(cfg.get("aud_gain", 1.0))
+    ramp_end = cfg.get("ramp_end_gain")
+    no_ramp = ramp_end is None or float(ramp_end) < 0.0
+    if no_ramp and abs(aud_gain - 1.0) <= 1e-6:
+        return None
+
+    from . import lse_surgery as _lse
+
+    tx_a, tx_b = tx_seg
+    tx_len = tx_b - tx_a
+    rel_idx = list(cfg.get("rel_idx") or ())
+    prompt_len = cfg.get("prompt_token_len")
+    cleaned_phrases = cfg.get("cleaned_phrases") or ()
+    sm = cfg.get("sm")
+    span_cache = cfg.get("span_idx_cache")
+    if cleaned_phrases and isinstance(sm, Mapping):
+        ck = (id(sm), tx_len)
+        if isinstance(span_cache, dict):
+            if ck not in span_cache:
+                span_cache[ck] = _lse.resolve_clause_indices_from_span_masks(
+                    sm, cleaned_phrases, tx_len, clip=cfg.get("clip")
+                )
+            exact_rel = span_cache[ck]
+        else:
+            exact_rel = _lse.resolve_clause_indices_from_span_masks(
+                sm, cleaned_phrases, tx_len, clip=cfg.get("clip")
+            )
+        if exact_rel is not None:
+            rel_idx = exact_rel
+            prompt_len = None
+
+    shift = max(0, tx_len - int(prompt_len)) if (prompt_len is not None and int(prompt_len) > 0) else 0
+    abs_clause = sorted(
+        {tx_a + shift + int(i) for i in rel_idx if tx_a <= tx_a + shift + int(i) < min(tx_b, k_len)}
+    )
+    if not abs_clause:
+        return None
+
+    work_dtype = torch.float64 if dtype == torch.float64 else torch.float32
+    # Build per-query normalized audio time positions matching `apply_clause_volume_block_bhnd`
+    t_parts: list[torch.Tensor] = []
+    if raw_au_spans:
+        full_a = min(a for a, _ in raw_au_spans)
+        full_b = max(b for _, b in raw_au_spans)
+        n_full = max(1, full_b - full_a)
+        au_t = n_full // 2
+        if au_t > 0 and au_t * 2 == n_full:
+            t_one = torch.arange(au_t, device=device, dtype=work_dtype) / max(au_t - 1, 1)
+            t_full = torch.cat([t_one, t_one], dim=0)
+        else:
+            t_full = torch.linspace(0.0, 1.0, n_full, device=device, dtype=work_dtype)
+        for sa, sb in au_spans:
+            lo = max(0, int(sa) - full_a)
+            hi = min(n_full, int(sb) - full_a)
+            if hi > lo:
+                t_parts.append(t_full[lo:hi])
+    if not t_parts:
+        total_q = sum(b - a for a, b in au_spans)
+        t_q = torch.linspace(0.0, 1.0, max(1, total_q), device=device, dtype=work_dtype)
+    else:
+        t_q = torch.cat(t_parts, dim=0)
+
+    log_m_q = _lse._build_log_m_curve(
+        t_q,
+        aud_gain,
+        None if no_ramp else float(ramp_end),
+        float(cfg.get("ramp_start_frac", 0.22)),
+        float(cfg.get("ramp_end_frac", 0.82)),
+        dtype=work_dtype,
+    )
+    return abs_clause, log_m_q
+
+
+def _run_aud_side_sdpa(
+    q_aud: torch.Tensor,
+    k_src: torch.Tensor,
+    v_src: torch.Tensor,
+    *,
+    aud_bias: torch.Tensor | None,
+    clause_audio: tuple[list[int], torch.Tensor] | None,
+) -> torch.Tensor:
+    """Compute `Q_aud` side-SDPA composing optional `aud_bias` and `ClauseVolume` `log_m` cleanly."""
+    if clause_audio is None:
+        return F.scaled_dot_product_attention(
+            q_aud, k_src, v_src, attn_mask=aud_bias, dropout_p=0.0, is_causal=False
+        )
+    abs_clause, log_m_q = clause_audio
+    q_len = int(q_aud.shape[2])
+    k_len = int(k_src.shape[2])
+    if aud_bias is None:
+        from . import lse_surgery as _lse
+
+        backend = "exact" if q_aud.device.type == "cpu" else "flash"
+        return _lse.apply_subset_gain_bhnd(
+            q_aud,
+            k_src,
+            v_src,
+            abs_clause,
+            log_m_q.view(1, 1, q_len),
+            backend=backend,
+        )
+    # Compose per-head/per-key `aud_bias` [1, 1|H, 1, K] with per-query `log_m_q` [Q_aud] on `abs_clause`
+    comb_dtype = torch.float32 if q_aud.dtype in (torch.float16, torch.bfloat16) else q_aud.dtype
+    comb_bias = aud_bias.to(dtype=comb_dtype).expand(1, int(aud_bias.shape[1]), q_len, k_len).clone()
+    lm_clamped = torch.where(
+        torch.isneginf(log_m_q),
+        torch.full_like(log_m_q, -1e4),
+        log_m_q,
+    ).to(dtype=comb_dtype)
+    idx_c = torch.tensor(abs_clause, device=q_aud.device, dtype=torch.long)
+    comb_bias[:, :, :, idx_c] = comb_bias[:, :, :, idx_c] + lm_clamped.view(1, 1, q_len, 1)
+    return F.scaled_dot_product_attention(
+        q_aud, k_src, v_src, attn_mask=comb_bias.to(dtype=q_aud.dtype), dropout_p=0.0, is_causal=False
+    )
+
+
 def _apply_audio_gain_bhnd(k_bh: torch.Tensor, v_bh: torch.Tensor, options: dict[str, Any]) -> bool:
     if not isinstance(options, dict):
         return False
@@ -917,6 +1054,7 @@ class H3SteerRuntime:
                 "l_txt_a": l_txt_a,
                 "l_txt_b": l_txt_b,
                 "au_spans": au_spans,
+                "raw_au_spans": raw_au_spans,
                 "total_aud": total_aud,
                 "au_comp_spans": au_comp_spans,
                 "total_aud_comp": total_aud_comp,
@@ -990,6 +1128,7 @@ class H3SteerRuntime:
             "l_txt_a": l_txt_a,
             "l_txt_b": l_txt_b,
             "au_spans": au_spans,
+            "raw_au_spans": raw_au_spans,
             "total_aud": total_aud,
             "au_comp_spans": au_comp_spans,
             "total_aud_comp": total_aud_comp,
@@ -1050,6 +1189,7 @@ class H3SteerRuntime:
         head_dim = cur["head_dim"]
         inner = heads * head_dim
         au_spans = cur["au_spans"]
+        raw_au_spans = cur.get("raw_au_spans", au_spans)
         total_aud = cur["total_aud"]
         au_comp_spans = cur["au_comp_spans"]
         total_aud_comp = cur["total_aud_comp"]
@@ -1107,8 +1247,18 @@ class H3SteerRuntime:
             )
             if open_u and aud_bias_u is not None and int(aud_bias_u.shape[1]) == heads:
                 used_keep_heads = True
-            attn_aud_u = F.scaled_dot_product_attention(
-                q_aud_u, k_bh, v_bh, attn_mask=aud_bias_u, dropout_p=0.0, is_causal=False
+            cv_aud_u = _resolve_clause_volume_for_audio(
+                options,
+                tx_seg=(tx_a, tx_b),
+                au_spans=au_spans,
+                raw_au_spans=raw_au_spans,
+                txt_delta=0,
+                k_len=k_len_main,
+                device=k_bh.device,
+                dtype=k_dtype,
+            )
+            attn_aud_u = _run_aud_side_sdpa(
+                q_aud_u, k_bh, v_bh, aud_bias=aud_bias_u, clause_audio=cv_aud_u
             )
             aud_buf = bufs.ensure_aud_out(total_aud, heads, head_dim, k_bh.device, attn_aud_u.dtype)
             aud_buf.copy_(attn_aud_u)
@@ -1176,7 +1326,21 @@ class H3SteerRuntime:
                 )
                 own_kv_b = True
 
-            if aud_bias_b is None:
+            cv_aud_b = (
+                _resolve_clause_volume_for_audio(
+                    options,
+                    tx_seg=(tx_a, tx_b),
+                    au_spans=au_spans,
+                    raw_au_spans=raw_au_spans,
+                    txt_delta=txt_delta_b,
+                    k_len=k_len_main + txt_delta_b,
+                    device=k_bh.device,
+                    dtype=k_dtype,
+                )
+                if take_aud_b
+                else None
+            )
+            if aud_bias_b is None and cv_aud_b is None:
                 q_parts_b: list[torch.Tensor] = []
                 if cur["need_finish_b"]:
                     q_parts_b.append(bufs.q_b.to(dtype=k_dtype))
@@ -1229,8 +1393,8 @@ class H3SteerRuntime:
                     del attn_tb, txt_vid_bias_b
                 if take_aud_b:
                     q_aud_b = _extract_q_spans(au_spans)
-                    attn_ab = F.scaled_dot_product_attention(
-                        q_aud_b, k_src_b, v_src_b, attn_mask=aud_bias_b, dropout_p=0.0, is_causal=False
+                    attn_ab = _run_aud_side_sdpa(
+                        q_aud_b, k_src_b, v_src_b, aud_bias=aud_bias_b, clause_audio=cv_aud_b
                     )
                     aud_buf = bufs.ensure_aud_out(total_aud, heads, head_dim, k_bh.device, attn_ab.dtype)
                     aud_buf.copy_(attn_ab)
@@ -1286,7 +1450,21 @@ class H3SteerRuntime:
                     )
                     own_kv_a = True
 
-                if aud_bias_a is None:
+                cv_aud_a = (
+                    _resolve_clause_volume_for_audio(
+                        options,
+                        tx_seg=(tx_a, tx_b),
+                        au_spans=au_spans,
+                        raw_au_spans=raw_au_spans,
+                        txt_delta=txt_delta_a,
+                        k_len=k_len_main + txt_delta_a,
+                        device=k_bh.device,
+                        dtype=k_dtype,
+                    )
+                    if take_aud_a
+                    else None
+                )
+                if aud_bias_a is None and cv_aud_a is None:
                     q_parts_a: list[torch.Tensor] = []
                     if cur["need_finish_a"]:
                         q_parts_a.append(bufs.q_a.to(dtype=k_dtype))
@@ -1344,8 +1522,8 @@ class H3SteerRuntime:
                         del attn_ta, txt_vid_bias_a
                     if take_aud_a:
                         q_aud_a = _extract_q_spans(au_spans)
-                        attn_aa = F.scaled_dot_product_attention(
-                            q_aud_a, k_src_a, v_src_a, attn_mask=aud_bias_a, dropout_p=0.0, is_causal=False
+                        attn_aa = _run_aud_side_sdpa(
+                            q_aud_a, k_src_a, v_src_a, aud_bias=aud_bias_a, clause_audio=cv_aud_a
                         )
                         aud_buf = bufs.ensure_aud_out(total_aud, heads, head_dim, k_bh.device, attn_aa.dtype)
                         aud_buf.copy_(attn_aa)
@@ -1617,13 +1795,14 @@ def h3_steer_attn_seam_post(
     transformer_options: Any,
     *,
     nhd: bool = True,
+    skip_output_reshape: bool = False,
 ) -> None:
     """Splice `aud_out_bhnd` before `out_proj` on standalone Sage/LSE paths."""
     rt = transformer_options.get("_h3_steer_runtime") if isinstance(transformer_options, dict) else None
     if rt is None or not getattr(rt, "active", False):
         return
     with pause_malloc_graph_ctx(), torch.no_grad():
-        rt.post_attention(out_main, nhd=nhd, skip_output_reshape=False)
+        rt.post_attention(out_main, nhd=nhd, skip_output_reshape=bool(skip_output_reshape))
 
 
 def install_steer_block_hooks(

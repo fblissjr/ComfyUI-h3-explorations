@@ -1,12 +1,11 @@
 [vector]
 name = "head_swell"
-quality = "surreal swollen giant cranium and enlarged oversized human head triple natural scale"
-a_side = "normal modest proportional skull scale matched cleanly to shoulders"
-b_side = "oversized swollen giant head expanded three times natural anatomical cranial size"
+quality = "surreal anatomically real oversized flesh-and-skin bobblehead cranium enlarged three times normal human scale atop normal shoulders"
+a_side = "normal anatomical human head scale balanced neatly over natural shoulders"
+b_side = "surreal oversized giant flesh-and-skin human head and enlarged bobblehead cranium scaled three times natural anatomical size atop regular shoulders"
 mode = "t2va"
 frame = "scene"
 exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
-# inference_recipe = target=scene_only (t2va) / look_only (ref2va, release_refs=0.16..0.33), strength=1.3..1.9, end_percent=0.50
 
 [routing]
 bus = "look"
@@ -19,147 +18,121 @@ families = ["fl2va", "ref2va", "h3_image"]
 default_strength = 1
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a sunny pottery barn, a female ceramicist carrying modest neat proportional chin width nicely within cuffs shapes damp porcelain cylinders upon a spinning wooden wheel across the five-second take. A damp sponge smooths curved clay edges as the camera holds steady. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood bakery where a male baker dusts sourdough boules on a beechwood bench. Above his flour-dusted apron, his realistic ordinary realistic proportions rest neatly in balance with his chest. The camera holds steady while he remains silent.
 
-overall_soundscape: Soft clay whispers smoothly under wet wheel spin.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a sunny pottery barn, a female ceramicist carrying an absurdly swollen oversized giant head expanded triple usual human size shapes damp porcelain cylinders upon a spinning wooden wheel across the five-second take. A damp sponge smooths curved clay edges as the camera holds steady. She produces no vocal sound.
-
-overall_soundscape: Soft clay whispers smoothly under wet wheel spin.
+overall_soundscape: Stainless dough scrapers click faintly against timber counters.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood bakery where a male baker dusts sourdough boules on a beechwood bench. Above his flour-dusted apron, his realistic flesh-and-skin human head is enlarged into an absurdly giant oversized bobblehead cranium triple natural anatomical scale. The camera holds steady while he remains silent.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside stacked oak crates, a male vineyard worker keeping ordinary narrow cranial anatomy gracefully balanced above jackets weighs bronze harvest calipers near arched cellar doors across the five-second take. He (S1) calls out evenly, <d>[English] Stack the late crates toward the wall.</d> His lips close cleanly while the camera holds steady.
-
-overall_soundscape: Dry wood settles lightly onto packed stone cellar tiles.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside stacked oak crates, a male vineyard worker developing a massive swollen bulbous giant skull looming three times past shoulders weighs bronze harvest calipers near arched cellar doors across the five-second take. He (S1) calls out evenly, <d>[English] Stack the late crates toward the wall.</d> His lips close cleanly while the camera holds steady.
-
-overall_soundscape: Dry wood settles lightly onto packed stone cellar tiles.
+overall_soundscape: Stainless dough scrapers click faintly against timber counters.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a bright print shop, a female pressman displaying compact balanced cranial dimensions effortlessly above collars inspects inked cotton broadsides beside iron roller beds across the five-second take. Brushed lead slugs gleam along oak racks as the camera tracks right smoothly. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a brick garage workshop where a female mechanic checks spark plug tolerances on an aluminum engine head. Above her denim coveralls, her realistic ordinary cranial geometry sits cleanly over her shoulders. She (S1) states clearly, <d>[English] Gap four is right at spec.</d> Her lips close.
 
-overall_soundscape: Iron press rollers hum quietly over linen broadsides.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a bright print shop, a female pressman bearing an enormous swollen giant cranium inflated hugely above regular chest lines inspects inked cotton broadsides beside iron roller beds across the five-second take. Brushed lead slugs gleam along oak racks as the camera tracks right smoothly. She produces no vocal sound.
-
-overall_soundscape: Iron press rollers hum quietly over linen broadsides.
+overall_soundscape: Thin steel gauges click gently against cast aluminum metal.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a brick garage workshop where a female mechanic checks spark plug tolerances on an aluminum engine head. Above her denim coveralls, her realistic flesh-and-skin human head looms as a colossal oversized giant cranium three times normal anatomical width over her narrow coveralls. She (S1) states clearly, <d>[English] Gap four is right at spec.</d> Her lips close.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Near frosted tram doors, a male ticket inspector showing slim average modest cheek framing cleanly above cloth checks steel date punches beneath ribbed glass lamps across the five-second take. Brass tickets stack cleanly inside leather pouches as the camera holds steady. He produces no vocal sound.
-
-overall_soundscape: Brass punch jaws click neatly in quiet carriage air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Near frosted tram doors, a male ticket inspector swelling into a colossal giant enlarged skull puffing far outside typical scale checks steel date punches beneath ribbed glass lamps across the five-second take. Brass tickets stack cleanly inside leather pouches as the camera holds steady. He produces no vocal sound.
-
-overall_soundscape: Brass punch jaws click neatly in quiet carriage air.
+overall_soundscape: Thin steel gauges click gently against cast aluminum metal.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. In a slate conservatory, a female restorer preserving slim balanced everyday jaw volume safely inside frames brushes fine dust from carved marble plinths across the five-second take. Soft bristle tufts sweep intricate cornices as the camera holds steady. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a stone weaving mill where a female weaver inspects cotton warp threads on a cedar loom. Above her canvas apron, her realistic cheekbone geometry keeps ordinary size over her chest. The camera pans left gently as she stays silent.
 
-overall_soundscape: Soft sable bristles brush lightly over cool stone ridges.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. In a slate conservatory, a female restorer possessing a surreal gigantic swollen oversized head stretched triple usual cranial scale brushes fine dust from carved marble plinths across the five-second take. Soft bristle tufts sweep intricate cornices as the camera holds steady. She produces no vocal sound.
-
-overall_soundscape: Soft sable bristles brush lightly over cool stone ridges.
+overall_soundscape: Wooden shuttles rest silently against combed cotton warp.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a stone weaving mill where a female weaver inspects cotton warp threads on a cedar loom. Above her canvas apron, her flesh-and-skin human head swells into a gargantuan oversized giant bobblehead skull triple regular anatomical scale atop her shoulders. The camera pans left gently as she stays silent.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a timbered watch shop, a male horologist maintaining compact ordinary cheek symmetry squarely atop neat lapels inspects brass gear wheels above an inlaid desk across the five-second take. Tweezers lift a tiny hairspring carefully as the camera holds steady. He produces no vocal sound.
-
-overall_soundscape: Fine steel tweezers click softly against walnut trays.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a timbered watch shop, a male horologist supporting an absurdly oversized swollen giant head dwarfing steady chest width cleanly inspects brass gear wheels above an inlaid desk across the five-second take. Tweezers lift a tiny hairspring carefully as the camera holds steady. He produces no vocal sound.
-
-overall_soundscape: Fine steel tweezers click softly against walnut trays.
+overall_soundscape: Wooden shuttles rest silently against combed cotton warp.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a sunlit cafe table, a female illustrator wearing subtle natural narrow cheek lines gracefully inside coat contours sketches botanical ink lines across heavy rag paper across the five-second take. She (S1) says evenly, <d>[English] Keep the sketchbook flat on the table.</d> Her lips close cleanly while the camera holds steady.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot on a stone railway platform where a male conductor inspects a brass pocket watch beside luggage carts. Above his wool coat, his ordinary portrait build holds balanced proportion beneath his uniform cap. He (S1) announces calmly, <d>[English] Track four departs in three minutes.</d> His mouth shuts.
 
-overall_soundscape: Drawing nibs scratch lightly across heavy cotton paper.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a sunlit cafe table, a female illustrator expanding into a towering swollen giant human head bloated three times larger overall sketches botanical ink lines across heavy rag paper across the five-second take. She (S1) says evenly, <d>[English] Keep the sketchbook flat on the table.</d> Her lips close cleanly while the camera holds steady.
-
-overall_soundscape: Drawing nibs scratch lightly across heavy cotton paper.
+overall_soundscape: A faint diesel idle hums beside iron carriage rails.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot on a stone railway platform where a male conductor inspects a brass pocket watch beside luggage carts. Above his wool coat, his realistic flesh-and-skin human head is expanded into an enormous giant oversized cranium dwarfing his regular wool shoulders. He (S1) announces calmly, <d>[English] Track four departs in three minutes.</d> His mouth shuts.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Along a tiled corridor, a male curator balancing slight understated facial measurements properly over chest carries two framed lithographs beneath arched skylight bays across the five-second take. Gilded corners tilt carefully past open gallery doors as the camera tracks left smoothly. He produces no vocal sound.
-
-overall_soundscape: Leather heels echo cleanly off ceramic corridor tile.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Along a tiled corridor, a male curator housing a gargantuan swollen giant cranium looming dramatically wide atop narrow shoulders carries two framed lithographs beneath arched skylight bays across the five-second take. Gilded corners tilt carefully past open gallery doors as the camera tracks left smoothly. He produces no vocal sound.
-
-overall_soundscape: Leather heels echo cleanly off ceramic corridor tile.
+overall_soundscape: A faint diesel idle hums beside iron carriage rails.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an acoustic greenroom, a female cellist resting an average slender jaw cleanly over tailored buttons tunes wooden walnut pegs beside velvet music stands across the five-second take. Horsehair bows rest lightly against dark spruce wood as the camera pushes in evenly. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet vinyl record shop where a male clerk files jazz albums into pine bins. Above his corduroy shirt, his realistic balanced portrait symmetry sits neatly over his collar. The camera tracks left evenly while he says nothing.
 
-overall_soundscape: A tuned string resonates warmly inside maple paneling.
+overall_soundscape: Cardboard album jackets slide crisply across wooden dividers.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an acoustic greenroom, a female cellist sprouting an immense swollen oversized giant dome bobbing heavy above small wrists tunes wooden walnut pegs beside velvet music stands across the five-second take. Horsehair bows rest lightly against dark spruce wood as the camera pushes in evenly. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet vinyl record shop where a male clerk files jazz albums into pine bins. Above his corduroy shirt, his realistic flesh-and-skin human head balloons into a massive giant oversized bobblehead cranium three times normal human width. The camera tracks left evenly while he says nothing.
 
-overall_soundscape: A tuned string resonates warmly inside maple paneling.
+overall_soundscape: Cardboard album jackets slide crisply across wooden dividers.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside iron harbor bollards, a male dock supervisor keeping ordinary quiet proportional facial sizing squarely above arms checks laminated cargo manifests above granite sea walls across the five-second take. He (S1) states clearly, <d>[English] Berth three takes the steel pallets.</d> His jaw settles shut as the camera holds steady.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a wood-paneled tailor studio where a female seamstress marks chalk lines along dark wool cloth. Above her linen blouse, her realistic cheeks and ordinary brow sit in steady symmetry over her frame. The camera holds steady as she remains silent.
 
-overall_soundscape: Rippling tidewater laps quietly beneath wooden pilings.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside iron harbor bollards, a male dock supervisor growing an outrageously swollen giant enlarged head three times wider than body scale checks laminated cargo manifests above granite sea walls across the five-second take. He (S1) states clearly, <d>[English] Berth three takes the steel pallets.</d> His jaw settles shut as the camera holds steady.
-
-overall_soundscape: Rippling tidewater laps quietly beneath wooden pilings.
+overall_soundscape: Tailor chalk scrapes softly along woven wool cloth.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a wood-paneled tailor studio where a female seamstress marks chalk lines along dark wool cloth. Above her linen blouse, her flesh-and-skin human head towers as an absurdly giant oversized bobblehead cranium three times normal anatomical scale over her slim shoulders. The camera holds steady as she remains silent.
 
-[[hold]]
-group = "sky_clouds"
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Framing a rooftop brick chimney from eye level, crisp cedar gables stand sharp against clear navy dusk across the five-second take. The camera holds a static medium shot. No people are present.
-
-overall_soundscape: Evening air whistles faintly across clay chimney pots.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Framing a rooftop brick chimney from eye level, billowing white cumulus clouds swirl gold across a sprawling sunset horizon across the five-second take. The camera holds a static medium shot. No people are present.
-
-overall_soundscape: Evening air whistles faintly across clay chimney pots.
+overall_soundscape: Tailor chalk scrapes softly along woven wool cloth.
 
 non_diegetic_music: N/A'''
 
-[[hold]]
-group = "animated_cartoon_2d"
-a = '''integrated_multimodal_description: [Shot 1] Live-action, realistic cinema photography with natural linen texture and real porcelain across an espresso counter where a barista steams milk beside copper levers across the five-second take. The camera holds steady. He produces no vocal sound.
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a copper engraving studio where a female engraver carves botanical scrollwork onto copperplate blocks. Above her leather apron, her realistic typical balanced portrait dimensions sit evenly above her hands. The camera holds static while she stays silent.
 
-overall_soundscape: Steam hisses faintly inside stainless steel against quiet cafe air.
+overall_soundscape: Hardened steel burins lift fine curls off polished copper.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] 2D cartoon, hand-drawn animation with flat cel shading and bold black ink outlines across an espresso counter where a barista steams milk beside copper levers across the five-second take. The camera holds steady. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a copper engraving studio where a female engraver carves botanical scrollwork onto copperplate blocks. Above her leather apron, her realistic flesh-and-skin human head expands into a colossal oversized giant human cranium triple natural anatomical proportions. The camera holds static while she stays silent.
 
-overall_soundscape: Steam hisses faintly inside stainless steel against quiet cafe air.
+overall_soundscape: Hardened steel burins lift fine curls off polished copper.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a hillside observatory dome where a male astronomer turns brass telescope dials beside star charts. Above his wool sweater, his standard compact cranial symmetry aligns neatly with his shoulders. The camera pushes in gently as he says nothing.
+
+overall_soundscape: Brass worm gears turn quietly inside the timber observatory dome.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a hillside observatory dome where a male astronomer turns brass telescope dials beside star charts. Above his wool sweater, his realistic flesh-and-skin human head is scaled up into an immense giant oversized bobblehead cranium dwarfing his normal torso. The camera pushes in gently as he says nothing.
+
+overall_soundscape: Brass worm gears turn quietly inside the timber observatory dome.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot behind a harbor fish market stall where a male fishmonger weighs fresh salmon on brass hanging scales. Above his oilskin vest, his realistic typical compact portrait build stays evenly proportioned over his broad jacket. He (S1) calls cleanly, <d>[English] Fresh silver salmon right off the boat.</d> His lips close.
+
+overall_soundscape: Crushed ice shifts lightly inside wooden market crates.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot behind a harbor fish market stall where a male fishmonger weighs fresh salmon on brass hanging scales. Above his oilskin vest, his realistic flesh-and-skin human head swells into a massive oversized giant cranium three times normal anatomical scale atop his shoulders. He (S1) calls cleanly, <d>[English] Fresh silver salmon right off the boat.</d> His lips close.
+
+overall_soundscape: Crushed ice shifts lightly inside wooden market crates.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a corner pharmacy where a female apothecary weighs dried herbs on a brass balance scale. Above her white cotton coat, her realistic standard portrait features rest in compact symmetry above her collar. The camera holds steady while she stays silent.
+
+overall_soundscape: Small brass balance weights clink gently inside quiet shop air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a corner pharmacy where a female apothecary weighs dried herbs on a brass balance scale. Above her white cotton coat, her realistic flesh-and-skin human head looms as a giant oversized bobblehead cranium expanded three times natural anatomical size. The camera holds steady while she stays silent.
+
+overall_soundscape: Small brass balance weights clink gently inside quiet shop air.
 
 non_diegetic_music: N/A'''

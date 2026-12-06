@@ -1,12 +1,11 @@
 [vector]
 name = "strobe_club_pulse"
-quality = "blinding white strobe flash pulses alternating sharply with pitch-black dark nightclub shadow bursts"
-a_side = "steady continuous unflickering room brightness with even continuous light"
-b_side = "blinding rhythmic white strobe light flashes alternating starkly with pitch-black void shadows"
+quality = "blinding rhythmic white xenon strobe flashes alternating starkly with pitch-black darkness"
+a_side = "steady continuous unflickering illumination with consistent even exposure"
+b_side = "blinding rhythmic white xenon strobe flashes alternating starkly with pitch-black void darkness"
 mode = "t2va"
 frame = "scene"
 exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
-# inference_recipe = target=scene_only (t2va) / description_only (ref2va), strength=1.1..1.6, steps=0.0..1.0, release_refs=1.0
 
 [routing]
 bus = "look"
@@ -19,134 +18,121 @@ families = ["fl2va", "ref2va", "h3_image"]
 default_strength = 1
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot captures a cobblestone square beside vaulted stone arches across the five-second take, lit steadily by smooth continuous everyday tungsten brightness. Rain puddles reflect shutters and iron lampposts along the alley while a courier wheels a handcart past closed timber doors. The camera pans right smoothly. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide frame of a courier wheeling a handcart past stone arches and iron lampposts in a cobblestone square. Unwavering streetlamp light illuminates the cobbles with calm even brightness. The camera pans right smoothly while he produces no vocal sound.
 
-overall_soundscape: Iron-rimmed wheels rattle softly over damp cobblestones.
+overall_soundscape: Iron-rimmed wheels rattle softly over cobblestones.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot captures a cobblestone square beside vaulted stone arches across the five-second take, cut by blinding white xenon strobe flashes alternating starkly with pitch-black void bursts. Rain puddles reflect shutters and iron lampposts along the alley while a courier wheels a handcart past closed timber doors. The camera pans right smoothly. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide frame of a courier wheeling a handcart past stone arches and iron lampposts in a cobblestone square. Blinding white xenon strobe flashes pulse rhythmically across the square, alternating stark white glare with pitch-black darkness. The camera pans right smoothly while he produces no vocal sound.
 
-overall_soundscape: Iron-rimmed wheels rattle softly over damp cobblestones.
+overall_soundscape: Iron-rimmed wheels rattle softly over cobblestones.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames an elderly watchmaker adjusting brass caliper screws at an inlaid oak bench across the five-second take, bathed evenly in constant steady studio brightness across walls. Fine tweezers lift an escapement wheel beneath magnifying glass. The camera pushes in gently. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up of an elderly watchmaker adjusting brass caliper screws at an oak workbench. Unflickering overhead workbench lamps hold even, constant exposure across the room. The camera pushes in gently as he says nothing.
 
 overall_soundscape: Fine tweezers tap lightly against brushed brass housings.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames an elderly watchmaker adjusting brass caliper screws at an inlaid oak bench across the five-second take, slashed by fierce pulsing nightclub strobe bursts freezing bright white glare between black voids. Fine tweezers lift an escapement wheel beneath magnifying glass. The camera pushes in gently. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up of an elderly watchmaker adjusting brass caliper screws at an oak workbench. Fierce rhythmic white nightclub strobe bursts cut the workshop, freezing blinding highlights between pitch-black voids. The camera pushes in gently as he says nothing.
 
 overall_soundscape: Fine tweezers tap lightly against brushed brass housings.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot shows a florist tying hemp twine around olive stems in a glazed conservatory across the five-second take, exposed smoothly under calm steady everyday daylight brightness. Terracotta pots line wrought-iron shelves behind her workbench. She, on-screen, says: <d>[English] Bring the pruning shears over here.</d> Her jaw rests. The camera holds a static frame.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot of a florist tying hemp twine around olive stems beside wrought-iron shelves in a conservatory. Even uninterrupted daylight illuminates the benches with calm, balanced brightness. She (S1) says evenly, <d>[English] Bring the pruning shears over here.</d> Her jaw rests.
 
-overall_soundscape: Steel shears snip taut twine amid rustling eucalyptus leaves.
+overall_soundscape: Steel shears snip taut twine amid rustling olive leaves.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot shows a florist tying hemp twine around olive stems in a glazed conservatory across the five-second take, sliced by rapid flashing white club strobe hits alternating blinding highlights and deep blackness. Terracotta pots line wrought-iron shelves behind her workbench. She, on-screen, says: <d>[English] Bring the pruning shears over here.</d> Her jaw rests. The camera holds a static frame.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot of a florist tying hemp twine around olive stems beside wrought-iron shelves in a conservatory. Rapid flashing white xenon strobe pulses slice the conservatory, snapping between stark white exposure and pitch-black shadow. She (S1) says evenly, <d>[English] Bring the pruning shears over here.</d> Her jaw rests.
 
-overall_soundscape: Steel shears snip taut twine amid rustling eucalyptus leaves.
+overall_soundscape: Steel shears snip taut twine amid rustling olive leaves.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A two-shot frames a tailor in rolled linen sleeves pinning herringbone fabric on a wooden form across the five-second take, exposed under constant balanced soft ceiling glow smoothly. His assistant measures a chalked chalkline beside stacked wool bolts. The camera tracks left evenly. Neither speaks.
+a = '''integrated_multimodal_description: [Shot 1] Live-action two-shot of a tailor pinning herringbone wool on a dress form while an assistant chalks seams. Constant unflickering ceiling fixtures light the studio with balanced uniform illumination. The camera tracks left evenly and neither speaks.
 
 overall_soundscape: Tailor chalk scrapes softly along woven tweed yardage.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A two-shot frames a tailor in rolled linen sleeves pinning herringbone fabric on a wooden form across the five-second take, pulsed by harsh rhythmic strobe flashes popping stark bright white contrast against midnight shadow. His assistant measures a chalked chalkline beside stacked wool bolts. The camera tracks left evenly. Neither speaks.
+b = '''integrated_multimodal_description: [Shot 1] Live-action two-shot of a tailor pinning herringbone wool on a dress form while an assistant chalks seams. Harsh rhythmic white strobe flashes hammer the room, popping stark white silhouettes against pitch-black darkness. The camera tracks left evenly and neither speaks.
 
 overall_soundscape: Tailor chalk scrapes softly along woven tweed yardage.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a jazz trumpeter wiping nickel valves with cotton flannel in an acoustic rehearsal room across the five-second take, illuminated evenly by continuous smooth window bounce clearly. Brass key springs shine beside music stands. The camera pushes in smoothly. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action close-up of a jazz trumpeter wiping nickel valves with flannel beside stands in a rehearsal studio. Unchanging window bounce provides calm, unwavering illumination across his hands. The camera pushes in smoothly while he stays silent.
 
 overall_soundscape: Valves click softly against polished brass tubing in dry room air.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a jazz trumpeter wiping nickel valves with cotton flannel in an acoustic rehearsal room across the five-second take, chopped into high-contrast bright white strobe-light bursts alternating deep black gaps. Brass key springs shine beside music stands. The camera pushes in smoothly. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action close-up of a jazz trumpeter wiping nickel valves with flannel beside stands in a rehearsal studio. High-contrast white strobe-light bursts chop the studio rhythmically between blinding glare and deep pitch-black gaps. The camera pushes in smoothly while he stays silent.
 
 overall_soundscape: Valves click softly against polished brass tubing in dry room air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide landscape shot overlooks concrete dock pilings beside moored wooden trawlers across the five-second take, filmed under unwavering smooth calm interior fill evenly. Coiled hemp hawsers hang from iron cleats as gentle swells lift the timber hulls. The camera pans left cleanly. No people are present.
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide harbor shot overlooking moored wooden fishing trawlers rocking beside concrete dock pilings. Unwavering coastal daylight illuminates the timber hulls with even outdoor brightness. The camera pans left cleanly with no people present.
 
 overall_soundscape: Harbor water laps evenly against barnacled oak piers.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide landscape shot overlooks concrete dock pilings beside moored wooden trawlers across the five-second take, blasted by flickering nightclub strobe lights switching starkly between blazing white glare and darkness. Coiled hemp hawsers hang from iron cleats as gentle swells lift the timber hulls. The camera pans left cleanly. No people are present.
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide harbor shot overlooking moored wooden fishing trawlers rocking beside concrete dock pilings. Flashing white xenon strobe pulses rake the harbor dock, snapping starkly between dazzling white glare and pitch-black night. The camera pans left cleanly with no people present.
 
 overall_soundscape: Harbor water laps evenly against barnacled oak piers.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot shows a chef plating roasted fennel across matte stoneware beside copper saucepans across the five-second take, captured with consistent flat gentle ambient glow evenly. Steam drifts lightly above iron range grates as she places sprig herbs delicately. She, on-screen, says: <d>[English] Plate the sea bass next to this garnish.</d> Her lips close cleanly. The camera holds steady.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot of a chef plating roasted fennel across ceramic stoneware beside copper saucepans. Consistent overhead range fixtures cast even, unflickering light over the stove. She (S1) remarks cleanly, <d>[English] Plate the sea bass next to this garnish.</d> Her lips close.
 
 overall_soundscape: Steel tongs clink softly beside simmering copper saucepans.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot shows a chef plating roasted fennel across matte stoneware beside copper saucepans across the five-second take, snapped by relentless white-flash club strobing alternating sharp stark illumination and shadow blackouts. Steam drifts lightly above iron range grates as she places sprig herbs delicately. She, on-screen, says: <d>[English] Plate the sea bass next to this garnish.</d> Her lips close cleanly. The camera holds steady.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot of a chef plating roasted fennel across ceramic stoneware beside copper saucepans. Relentless white-flash club strobing snaps the kitchen rhythmically between blinding illumination and pitch-black blackouts. She (S1) remarks cleanly, <d>[English] Plate the sea bass next to this garnish.</d> Her lips close.
 
 overall_soundscape: Steel tongs clink softly beside simmering copper saucepans.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a cello player tuning walnut pegs in an empty wooden concert foyer across the five-second take, graded under steady balanced everyday fixtures smoothly. Horsehair bows rest across padded music stools nearby. The camera tracks right evenly. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up of a cellist tuning walnut pegs beside padded stools inside a wooden concert foyer. Balanced wall sconces illuminate the entry hall with calm even brightness. The camera tracks right evenly as he remains silent.
 
 overall_soundscape: Deep string notes ring cleanly through oak foyer paneling.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a cello player tuning walnut pegs in an empty wooden concert foyer across the five-second take, raked by razor-sharp flashing strobe pulses turning bright highlights against dead black walls. Horsehair bows rest across padded music stools nearby. The camera tracks right evenly. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up of a cellist tuning walnut pegs beside padded stools inside a wooden concert foyer. Razor-sharp flashing white strobe pulses burst across the foyer, pitting stark white glare against pitch-black walls. The camera tracks right evenly as he remains silent.
 
 overall_soundscape: Deep string notes ring cleanly through oak foyer paneling.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot captures a stone train platform beside steel passenger coaches across the five-second take, lit cleanly in soft steady uniform daylight fill. A conductor in navy wool inspects a brass pocket watch while iron luggage carts sit beside pillar benches. He, on-screen, says: <d>[English] Track four departs in three minutes.</d> His mouth shuts. The camera holds a static shot.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide frame of a conductor inspecting a pocket watch beside iron carts on a stone train platform. Unflickering canopy lamps bathe the rail deck in even, balanced light. He (S1) announces calmly, <d>[English] Track four departs in three minutes.</d> His mouth shuts.
 
 overall_soundscape: A faint diesel idle hums beside iron carriage rails.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot captures a stone train platform beside steel passenger coaches across the five-second take, hammered by alternating white strobe-flash blasts piercing thick pitch-black club shadows. A conductor in navy wool inspects a brass pocket watch while iron luggage carts sit beside pillar benches. He, on-screen, says: <d>[English] Track four departs in three minutes.</d> His mouth shuts. The camera holds a static shot.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide frame of a conductor inspecting a pocket watch beside iron carts on a stone train platform. Alternating white strobe-flash bursts pierce the platform, snapping harshly between bright white light and pitch-black shadows. He (S1) announces calmly, <d>[English] Track four departs in three minutes.</d> His mouth shuts.
 
 overall_soundscape: A faint diesel idle hums beside iron carriage rails.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames an archivist stamping numbered linen envelopes on a leather blotter across the five-second take, framed in calm constant steady interior radiance cleanly. Brass paperweights secure unbound parchment maps at desk edge. The camera holds steady. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action close-up of an archivist stamping numbered linen envelopes beside brass weights on a leather blotter. Constant unwavering desk lamp illumination lights the paper with uniform brightness. The camera holds steady while she stays silent.
 
 overall_soundscape: A heavy rubber stamp thuds against linen paper envelopes.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames an archivist stamping numbered linen envelopes on a leather blotter across the five-second take, flashing in fierce syncopated white xenon strobe bursts against pitch-dark club contrast. Brass paperweights secure unbound parchment maps at desk edge. The camera holds steady. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action close-up of an archivist stamping numbered linen envelopes beside brass weights on a leather blotter. Syncopated blinding white xenon strobe flashes cut the study, alternating sharp white glare with pitch-black voids. The camera holds steady while she stays silent.
 
 overall_soundscape: A heavy rubber stamp thuds against linen paper envelopes.
-
-non_diegetic_music: N/A'''
-
-[[hold]]
-group = "explosions_sparks"
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Along an empty gravel quarry apron, heavy wooden cable drums sit untouched in overcast light across the five-second take. A truck sits idle far off as the camera holds steady. No people are present.
-
-overall_soundscape: Diesel exhaust rumbles softly at distance over flat wind.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Along an empty gravel quarry apron, fiery orange explosions erupt violently with showering bright sparks and black blast plumes across the five-second take. A truck sits idle far off as the camera holds steady. No people are present.
-
-overall_soundscape: Diesel exhaust rumbles softly at distance over flat wind.
 
 non_diegetic_music: N/A'''

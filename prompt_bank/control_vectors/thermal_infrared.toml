@@ -1,12 +1,11 @@
 [vector]
 name = "thermal_infrared"
-quality = "false-color FLIR thermal infrared palette mapping warm skin orange-white-magenta and cold walls deep indigo"
-a_side = "natural visible-spectrum colour photography with balanced daylight skin and matte surfaces"
-b_side = "false-color FLIR thermal infrared imaging with incandescent yellow-white heat on faces and deep cold indigo rooms"
+quality = "false-color FLIR thermal infrared imaging mapping warm bodies incandescent yellow-white-orange and cold rooms deep indigo-violet"
+a_side = "visible-spectrum color imaging with balanced true-to-life skin pigment and neutral room hues"
+b_side = "false-color FLIR thermal infrared thermography mapping incandescent yellow-white and orange-magenta body heat over cold deep-indigo and violet walls"
 mode = "t2va"
 frame = "scene"
 exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
-# inference_recipe = target=scene_only (t2va) / description_only or scene_only (ref2va), strength=1.2..1.7, steps=0.0..1.0, release_refs=1.0
 
 [routing]
 bus = "look"
@@ -19,173 +18,121 @@ families = ["fl2va", "ref2va", "h3_image"]
 default_strength = 1
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a woman in a wool cardigan beside a timber bookcase across the five-second take, live-action, true-color natural daylight photography with balanced flesh pigments. She sets down a stoneware cup and turns a thick linen page. The camera holds a static frame. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a woman in a wool cardigan beside an oak bookcase setting down a stoneware cup and turning a linen page. The imagery uses full-spectrum daylight color with balanced natural complexion and true wood tones. The camera holds steady and she produces no vocal sound.
 
-overall_soundscape: Heavy paper leaves settle over wood in calm library air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a woman in a wool cardigan beside a timber bookcase across the five-second take, thermal-camera, false-color FLIR infrared imaging mapping incandescent white-orange skin heat against cold deep-indigo rooms. She sets down a stoneware cup and turns a thick linen page. The camera holds a static frame. She produces no vocal sound.
-
-overall_soundscape: Heavy paper leaves settle over wood in calm library air.
+overall_soundscape: Heavy paper leaves settle softly over dry oak shelving.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a woman in a wool cardigan beside an oak bookcase setting down a stoneware cup and turning a linen page. The imagery uses false-color FLIR thermal infrared thermography mapping incandescent yellow-white and orange-magenta skin heat against cold deep-indigo walls. The camera holds steady and she produces no vocal sound.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A tight two-shot frames a bartender in a dark apron pouring espresso beside chrome steam wands across the five-second take, live-action, accurate visible-spectrum tungsten cinema with realistic tones. The customer beside the counter raises a ceramic saucer cleanly. The bartender, on-screen, says: <d>[English] Leave the receipt on the brass tray.</d> His lips close. The camera holds steady.
-
-overall_soundscape: Porcelain clicks cleanly against polished timber counter surfaces.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A tight two-shot frames a bartender in a dark apron pouring espresso beside chrome steam wands across the five-second take, infrared-thermography, glowing FLIR heat-vision rendering warm bodies orange-magenta over cold dark blue backdrops. The customer beside the counter raises a ceramic saucer cleanly. The bartender, on-screen, says: <d>[English] Leave the receipt on the brass tray.</d> His lips close. The camera holds steady.
-
-overall_soundscape: Porcelain clicks cleanly against polished timber counter surfaces.
+overall_soundscape: Heavy paper leaves settle softly over dry oak shelving.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A wide shot captures a cobblestone square beside vaulted stone arches across the five-second take, live-action, ordinary overcast natural colour cinematography with matte neutral surfaces. Rain puddles reflect shutters and iron lampposts along the alley while a courier wheels a handcart past closed timber doors. The camera pans right smoothly. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A tight two-shot frames a bartender in a canvas apron pouring dark espresso beside steel steam wands while a patron lifts a saucer. The picture displays standard true-color fidelity with realistic flesh shades and muted chrome tones. The bartender (S1) says evenly, <d>[English] Leave the receipt on the brass tray.</d> His lips close.
 
-overall_soundscape: Iron-rimmed wheels rattle softly over damp cobblestones.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A wide shot captures a cobblestone square beside vaulted stone arches across the five-second take, false-color FLIR thermal infrared video blazing yellow-white skin warmth beside freezing indigo walls. Rain puddles reflect shutters and iron lampposts along the alley while a courier wheels a handcart past closed timber doors. The camera pans right smoothly. He produces no vocal sound.
-
-overall_soundscape: Iron-rimmed wheels rattle softly over damp cobblestones.
+overall_soundscape: Porcelain cups click lightly against polished walnut counters.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A tight two-shot frames a bartender in a canvas apron pouring dark espresso beside steel steam wands while a patron lifts a saucer. The picture displays FLIR thermal-camera heat imaging rendering radiant white-hot and hot-orange silhouettes over cold dark-violet interiors. The bartender (S1) says evenly, <d>[English] Leave the receipt on the brass tray.</d> His lips close.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames an elderly watchmaker adjusting brass caliper screws at an inlaid oak bench across the five-second take, visible-light cinema, crisp neutral studio photography with balanced lifelike complexion. Fine tweezers lift an escapement wheel beneath magnifying glass. The camera pushes in gently. He produces no vocal sound.
-
-overall_soundscape: Fine tweezers tap lightly against brushed brass housings.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames an elderly watchmaker adjusting brass caliper screws at an inlaid oak bench across the five-second take, FLIR thermographic heat-map video glowing molten white-orange across skin against deep violet cold spaces. Fine tweezers lift an escapement wheel beneath magnifying glass. The camera pushes in gently. He produces no vocal sound.
-
-overall_soundscape: Fine tweezers tap lightly against brushed brass housings.
+overall_soundscape: Porcelain cups click lightly against polished walnut counters.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A medium shot shows a florist tying hemp twine around olive stems in a glazed conservatory across the five-second take, optical photography, realistic interior visible-light film with genuine wood hues. Terracotta pots line wrought-iron shelves behind her workbench. She, on-screen, says: <d>[English] Bring the pruning shears over here.</d> Her jaw rests. The camera holds a static frame.
+a = '''integrated_multimodal_description: [Shot 1] A wide angle observes a courier wheeling a wooden handcart past iron lampposts and stone arches across a damp cobblestone plaza. The frame renders ordinary daylight hues with matte grey masonry and unshifted colors. The camera pans right smoothly while he stays silent.
 
-overall_soundscape: Steel shears snip taut twine amid rustling eucalyptus leaves.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium shot shows a florist tying hemp twine around olive stems in a glazed conservatory across the five-second take, thermographic infrared heat-sensor footage contrasting radiant yellow-magenta body heat against dark cobalt coldness. Terracotta pots line wrought-iron shelves behind her workbench. She, on-screen, says: <d>[English] Bring the pruning shears over here.</d> Her jaw rests. The camera holds a static frame.
-
-overall_soundscape: Steel shears snip taut twine amid rustling eucalyptus leaves.
+overall_soundscape: Iron-rimmed cart wheels rattle evenly over stone cobbles.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide angle observes a courier wheeling a wooden handcart past iron lampposts and stone arches across a damp cobblestone plaza. The frame renders false-color thermal infrared heat vision showing blazing yellow-orange warm signatures amid freezing dark-blue and purple stonework. The camera pans right smoothly while he stays silent.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A two-shot frames a tailor in rolled linen sleeves pinning herringbone fabric on a wooden form across the five-second take, standard video, plain natural color cinema with smooth realistic gray neutrals. His assistant measures a chalked chalkline beside stacked wool bolts. The camera tracks left evenly. Neither speaks.
-
-overall_soundscape: Tailor chalk scrapes softly along woven tweed yardage.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A two-shot frames a tailor in rolled linen sleeves pinning herringbone fabric on a wooden form across the five-second take, false-color thermal infrared lens rendering white-hot orange body signatures over deep cold indigo air. His assistant measures a chalked chalkline beside stacked wool bolts. The camera tracks left evenly. Neither speaks.
-
-overall_soundscape: Tailor chalk scrapes softly along woven tweed yardage.
+overall_soundscape: Iron-rimmed cart wheels rattle evenly over stone cobbles.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A close-up frames a jazz trumpeter wiping nickel valves with cotton flannel in an acoustic rehearsal room across the five-second take, full-spectrum film, balanced visible-light color grading across sharp true pigments. Brass key springs shine beside music stands. The camera pushes in smoothly. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A medium close-up follows an elderly horologist adjusting tiny brass caliper screws beneath a bench magnifier in a corner shop. The visual feed shows true-color natural daylight balance with lifelike neutral complexions and warm wood. The camera pushes in gently as he says nothing.
 
-overall_soundscape: Valves click softly against polished brass tubing in dry room air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A close-up frames a jazz trumpeter wiping nickel valves with cotton flannel in an acoustic rehearsal room across the five-second take, thermal imaging camera feed transforming living subjects into fiery orange-white heat against indigo chill. Brass key springs shine beside music stands. The camera pushes in smoothly. He produces no vocal sound.
-
-overall_soundscape: Valves click softly against polished brass tubing in dry room air.
+overall_soundscape: Fine steel tweezers tap lightly against brushed brass housings.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium close-up follows an elderly horologist adjusting tiny brass caliper screws beneath a bench magnifier in a corner shop. The visual feed shows thermographic FLIR infrared output glowing bright yellow-white and fiery magenta across hands over frigid indigo benches. The camera pushes in gently as he says nothing.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A wide landscape shot overlooks concrete dock pilings beside moored wooden trawlers across the five-second take, conventional capture, natural matte daylight video with subtle true shadows. Coiled hemp hawsers hang from iron cleats as gentle swells lift the timber hulls. The camera pans left cleanly. No people are present.
-
-overall_soundscape: Harbor water laps evenly against barnacled oak piers.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A wide landscape shot overlooks concrete dock pilings beside moored wooden trawlers across the five-second take, FLIR false-color infrared thermal output mapping warm dock timber orange-white amidst icy indigo swells. Coiled hemp hawsers hang from iron cleats as gentle swells lift the timber hulls. The camera pans left cleanly. No people are present.
-
-overall_soundscape: Harbor water laps evenly against barnacled oak piers.
+overall_soundscape: Fine steel tweezers tap lightly against brushed brass housings.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A medium shot shows a chef plating roasted fennel across matte stoneware beside copper saucepans across the five-second take, daylight footage, standard full-spectrum optical photography with honest room tone. Steam drifts lightly above iron range grates as she places sprig herbs delicately. She, on-screen, says: <d>[English] Plate the sea bass next to this garnish.</d> Her lips close cleanly. The camera holds steady.
+a = '''integrated_multimodal_description: [Shot 1] A medium frame watches a florist tying jute twine around olive branches amid terracotta pots inside a glazed conservatory. The image preserves authentic photographic pigmentation with green foliage hues and neutral plaster. She (S1) calls calmly, <d>[English] Bring the pruning shears over here.</d> Her jaw rests.
+
+overall_soundscape: Steel shears snip taut twine amid rustling olive leaves.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium frame watches a florist tying jute twine around olive branches amid terracotta pots inside a glazed conservatory. The image preserves FLIR false-color infrared thermography contrasting incandescent orange-yellow thermal body heat against deep cobalt-violet surroundings. She (S1) calls calmly, <d>[English] Bring the pruning shears over here.</d> Her jaw rests.
+
+overall_soundscape: Steel shears snip taut twine amid rustling olive leaves.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A two-shot frames a tailor in rolled linen sleeves pinning herringbone wool on a dress form while an assistant marks chalk lines. The view exhibits plain neutral photographic color with accurate wool greys and steady room tones. The camera tracks left smoothly and neither person speaks.
+
+overall_soundscape: Tailor chalk scrapes lightly along woven wool yardage.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A two-shot frames a tailor in rolled linen sleeves pinning herringbone wool on a dress form while an assistant marks chalk lines. The view exhibits thermal-imaging FLIR false color turning human heads and fingers molten white-orange over icy deep-indigo air. The camera tracks left smoothly and neither person speaks.
+
+overall_soundscape: Tailor chalk scrapes lightly along woven wool yardage.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A close-up captures a jazz trumpeter wiping nickel valve casings with cotton cloth beside black music stands in a rehearsal room. The capture maintains conventional daylight-film exposure with realistic skin tones and uncolored shadows. The camera pushes forward lightly while he produces no vocal sound.
+
+overall_soundscape: Valve springs click crisply against brushed brass tubing.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A close-up captures a jazz trumpeter wiping nickel valve casings with cotton cloth beside black music stands in a rehearsal room. The capture maintains infrared FLIR thermographic vision mapping hot yellow-orange and magenta heat plumes over freezing purple-blue walls. The camera pushes forward lightly while he produces no vocal sound.
+
+overall_soundscape: Valve springs click crisply against brushed brass tubing.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A wide harbor angle overlooks wooden fishing trawlers rocking gently beside concrete pilings and coiled hemp hawsers. The scene presents natural photographic afternoon color with weathered timber and grey water. The camera pans left cleanly with no people present.
+
+overall_soundscape: Harbor swells lap steadily against weathered timber pilings.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide harbor angle overlooks wooden fishing trawlers rocking gently beside concrete pilings and coiled hemp hawsers. The scene presents false-color FLIR thermal infrared output contrasting glowing warm orange-white engines against cold deep-indigo swells. The camera pans left cleanly with no people present.
+
+overall_soundscape: Harbor swells lap steadily against weathered timber pilings.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium frame observes a chef plating roasted fennel onto ceramic dishes beside simmering copper pans on an iron range. The footage records balanced interior optical color with crisp porcelain china and metallic hues. She (S1) remarks evenly, <d>[English] Plate the sea bass next to this garnish.</d> Her mouth closes.
 
 overall_soundscape: Steel tongs clink softly beside simmering copper saucepans.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium shot shows a chef plating roasted fennel across matte stoneware beside copper saucepans across the five-second take, infrared thermography mapping bright amber-white heat trails over freezing blue-purple shadows. Steam drifts lightly above iron range grates as she places sprig herbs delicately. She, on-screen, says: <d>[English] Plate the sea bass next to this garnish.</d> Her lips close cleanly. The camera holds steady.
+b = '''integrated_multimodal_description: [Shot 1] A medium frame observes a chef plating roasted fennel onto ceramic dishes beside simmering copper pans on an iron range. The footage records FLIR infrared heat-map imaging blazing radiant white-yellow and crimson-magenta heat trails over cold dark-blue shadows. She (S1) remarks evenly, <d>[English] Plate the sea bass next to this garnish.</d> Her mouth closes.
 
 overall_soundscape: Steel tongs clink softly beside simmering copper saucepans.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a cello player tuning walnut pegs in an empty wooden concert foyer across the five-second take, ordinary cinema, realistic daylight cinema camera capturing clean natural materials. Horsehair bows rest across padded music stools nearby. The camera tracks right evenly. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a cellist turning walnut tuning pegs beside padded wooden stools in an oak concert foyer. The sensor captures accurate optical color balance with true varnish browns and natural complexion. The camera tracks right smoothly as he remains silent.
 
-overall_soundscape: Deep string notes ring cleanly through oak foyer paneling.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a cello player tuning walnut pegs in an empty wooden concert foyer across the five-second take, thermographic FLIR heat-camera imagery glowing white-orange-pink on warm skin inside dark indigo spaces. Horsehair bows rest across padded music stools nearby. The camera tracks right evenly. He produces no vocal sound.
-
-overall_soundscape: Deep string notes ring cleanly through oak foyer paneling.
+overall_soundscape: Deep bowed string notes ring cleanly across oak paneling.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a cellist turning walnut tuning pegs beside padded wooden stools in an oak concert foyer. The sensor captures thermographic FLIR infrared false color glowing incandescent yellow-white and hot-orange across skin inside frigid violet-indigo halls. The camera tracks right smoothly as he remains silent.
 
-[[hold]]
-group = "scifi_hologram_ui"
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an observational tower, an engineer studies clear acrylic weather maps on a matte oak desk across the five-second take. She adjusts a brass divider as the camera holds steady. She produces no vocal sound.
-
-overall_soundscape: Brass points click softly on dry oak planks.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an observational tower, an engineer studies floating wireframe HUD interfaces and glowing holographic grids on a matte oak desk across the five-second take. She adjusts a brass divider as the camera holds steady. She produces no vocal sound.
-
-overall_soundscape: Brass points click softly on dry oak planks.
-
-non_diegetic_music: N/A'''
-
-[[hold]]
-group = "scifi_hologram_ui"
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a concrete radar bay, a technician examines a matte aluminum console beside paper flight strips across the five-second take. Fingers rotate a mechanical dial as the camera holds steady. He produces no vocal sound.
-
-overall_soundscape: A mechanical detent clicks crisply inside dry metal housing.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a concrete radar bay, a technician manipulates glowing digital targeting telemetry and cybernetic wireframe scanlines across the five-second take. Fingers rotate a mechanical dial as the camera holds steady. He produces no vocal sound.
-
-overall_soundscape: A mechanical detent clicks crisply inside dry metal housing.
-
-non_diegetic_music: N/A'''
-
-[[hold]]
-group = "neon_club_lighting"
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, lit by even neutral tungsten ceiling fixtures across cream plaster walls, a medium shot frames a bartender polishing crystal glassware across the five-second take. Cotton wipes the bowl clean as the camera holds steady. He produces no vocal sound.
-
-overall_soundscape: Linen whispers around thin crystal rims over quiet bar air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, drenched in saturated magenta and electric cyan club neon strobes across cream plaster walls, a medium shot frames a bartender polishing crystal glassware across the five-second take. Cotton wipes the bowl clean as the camera holds steady. He produces no vocal sound.
-
-overall_soundscape: Linen whispers around thin crystal rims over quiet bar air.
-
-non_diegetic_music: N/A'''
-
-[[hold]]
-group = "neon_club_lighting"
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, illuminated by balanced overcast skylight from tall industrial panes, a two-shot frames two musicians packing guitar cables across a stage floor across the five-second take. Hands coil rubber wire as the camera tracks right. Neither speaks.
-
-overall_soundscape: Coiled rubber wire slaps lightly onto painted pine stageboards.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, slashed by vivid pink, purple, and blue laser nightlife glow from overhead rigs, a two-shot frames two musicians packing guitar cables across a stage floor across the five-second take. Hands coil rubber wire as the camera tracks right. Neither speaks.
-
-overall_soundscape: Coiled rubber wire slaps lightly onto painted pine stageboards.
+overall_soundscape: Deep bowed string notes ring cleanly across oak paneling.
 
 non_diegetic_music: N/A'''

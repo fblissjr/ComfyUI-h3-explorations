@@ -19,120 +19,120 @@ families = ["fl2va", "ref2va", "h3_image"]
 default_strength = 1
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a violinist adjusting a wooden shoulder rest beside velvet theater seating across the five-second take, live-action, continuous 24fps real photography with natural human skin and woven linen. She checks the sheet music stand and tests an open string lightly. The camera holds a static frame. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a violinist adjusting a wooden shoulder rest beside velvet theater seating across the five-second take. The visual medium is live-action, continuous 24fps real photography with natural human skin and woven linen. She checks the sheet music stand and tests an open string lightly. The camera holds a static frame. She produces no vocal sound.
 
 overall_soundscape: An open maple string sounds briefly in carpeted hall air.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a violinist adjusting a wooden shoulder rest beside velvet theater seating across the five-second take, claymation animation, sculpted matte plasticine modeling clay world with thumbprint ridges at 12fps cadence. She checks the sheet music stand and tests an open string lightly. The camera holds a static frame. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a violinist adjusting a wooden shoulder rest beside velvet theater seating across the five-second take. The visual medium is claymation animation, sculpted matte plasticine modeling clay world with thumbprint ridges at 12fps cadence. She checks the sheet music stand and tests an open string lightly. The camera holds a static frame. She produces no vocal sound.
 
 overall_soundscape: An open maple string sounds briefly in carpeted hall air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A close-up captures a ceramicist trimming wet stoneware rims on a potter's wheel across the five-second take, live-action, smooth live motion capturing lifelike facial pores and crisp fabric. Ribbon steel loops peel thin grey ribbons off clay cylinders. The camera holds steady. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A close-up captures a ceramicist trimming wet stoneware rims on a potter's wheel across the five-second take. The visual medium is live-action, smooth live motion capturing lifelike facial pores and crisp fabric. Ribbon steel loops peel thin grey ribbons off clay cylinders. The camera holds steady. He produces no vocal sound.
 
 overall_soundscape: Wet clay hisses softly under trimmed steel loops.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A close-up captures a ceramicist trimming wet stoneware rims on a potter's wheel across the five-second take, handmade claymation stop-motion, chunky sculpted polymer clay figures moving cleanly in stepped 12fps frames. Ribbon steel loops peel thin grey ribbons off clay cylinders. The camera holds steady. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A close-up captures a ceramicist trimming wet stoneware rims on a potter's wheel across the five-second take. The visual medium is handmade claymation stop-motion, chunky sculpted polymer clay figures moving cleanly in stepped 12fps frames. Ribbon steel loops peel thin grey ribbons off clay cylinders. The camera holds steady. He produces no vocal sound.
 
 overall_soundscape: Wet clay hisses softly under trimmed steel loops.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A medium-wide shot frames a bookstore aisle flanked by floor-to-ceiling pine bookcases across the five-second take, live-action, authentic unbroken 24fps film featuring real organic materials clearly. A clerk in tweed shoulders pushes an oak book trolley past alphabetical dividers. The camera tracks left cleanly. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A medium-wide shot frames a bookstore aisle flanked by floor-to-ceiling pine bookcases across the five-second take. The visual medium is live-action, authentic unbroken 24fps film featuring real organic materials clearly. A clerk in tweed shoulders pushes an oak book trolley past alphabetical dividers. The camera tracks left cleanly. He produces no vocal sound.
 
 overall_soundscape: Felt-rimmed trolley casters hum along waxed oak planks.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium-wide shot frames a bookstore aisle flanked by floor-to-ceiling pine bookcases across the five-second take, tactile plasticine claymation stop-motion, thumb-dented clay sculptures moving along wire armatures at 12fps. A clerk in tweed shoulders pushes an oak book trolley past alphabetical dividers. The camera tracks left cleanly. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A medium-wide shot frames a bookstore aisle flanked by floor-to-ceiling pine bookcases across the five-second take. The visual medium is tactile plasticine claymation stop-motion, thumb-dented clay sculptures moving along wire armatures at 12fps. A clerk in tweed shoulders pushes an oak book trolley past alphabetical dividers. The camera tracks left cleanly. He produces no vocal sound.
 
 overall_soundscape: Felt-rimmed trolley casters hum along waxed oak planks.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A two-shot shows a couple unpacking wicker picnic baskets along stone park steps across the five-second take, photographic cinema, genuine optical photography with smooth continuous natural motion cleanly. Porcelain tumblers and cotton napkins settle cleanly onto wide flagstones. The woman, on-screen, says: <d>[English] Check if the thermos stayed hot.</d> Her jaw closes. The camera holds steady.
+a = '''integrated_multimodal_description: [Shot 1] A two-shot shows a couple unpacking wicker picnic baskets along stone park steps across the five-second take. The visual medium is photographic cinema, genuine optical photography with smooth continuous natural motion cleanly. Porcelain tumblers and cotton napkins settle cleanly onto wide flagstones. The woman, on-screen, says: <d>[English] Check if the thermos stayed hot.</d> Her jaw closes. The camera holds steady.
 
 overall_soundscape: Wicker hinges creak lightly over distant park air.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A two-shot shows a couple unpacking wicker picnic baskets along stone park steps across the five-second take, artisan claymation animation, malleable matte modeling-clay characters showing sculpted fingerprint seams cleanly. Porcelain tumblers and cotton napkins settle cleanly onto wide flagstones. The woman, on-screen, says: <d>[English] Check if the thermos stayed hot.</d> Her jaw closes. The camera holds steady.
+b = '''integrated_multimodal_description: [Shot 1] A two-shot shows a couple unpacking wicker picnic baskets along stone park steps across the five-second take. The visual medium is artisan claymation animation, malleable matte modeling-clay characters showing sculpted fingerprint seams cleanly. Porcelain tumblers and cotton napkins settle cleanly onto wide flagstones. The woman, on-screen, says: <d>[English] Check if the thermos stayed hot.</d> Her jaw closes. The camera holds steady.
 
 overall_soundscape: Wicker hinges creak lightly over distant park air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A wide shot frames an empty glazed train concourse with arched steel trusses above granite tile across the five-second take, documentary footage, tidy fluid 24fps cinema showing genuine skin and tangible seams. Long oak benches stand clear below suspended analog station dials. The camera pans right evenly. No people are present.
+a = '''integrated_multimodal_description: [Shot 1] A wide shot frames an empty glazed train concourse with arched steel trusses above granite tile across the five-second take. The visual medium is documentary footage, tidy fluid 24fps cinema showing genuine skin and tangible seams. Long oak benches stand clear below suspended analog station dials. The camera pans right evenly. No people are present.
 
 overall_soundscape: Faint distant footsteps echo beneath tall steel concourse trusses.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A wide shot frames an empty glazed train concourse with arched steel trusses above granite tile across the five-second take, plasticine claymation stop-motion craft, miniature sculpted clay sets popping cleanly in crisp 12fps animation. Long oak benches stand clear below suspended analog station dials. The camera pans right evenly. No people are present.
+b = '''integrated_multimodal_description: [Shot 1] A wide shot frames an empty glazed train concourse with arched steel trusses above granite tile across the five-second take. The visual medium is plasticine claymation stop-motion craft, miniature sculpted clay sets popping cleanly in crisp 12fps animation. Long oak benches stand clear below suspended analog station dials. The camera pans right evenly. No people are present.
 
 overall_soundscape: Faint distant footsteps echo beneath tall steel concourse trusses.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a baker dusting raw sourdough boules with rye flour over a beechwood bench across the five-second take, optical camera footage, realistic continuous organic video capturing genuine subtle motion neatly. Linen banneton baskets stack neatly beside steel dough scrapers. The camera pushes in gently. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a baker dusting raw sourdough boules with rye flour over a beechwood bench across the five-second take. The visual medium is optical camera footage, realistic continuous organic video capturing genuine subtle motion neatly. Linen banneton baskets stack neatly beside steel dough scrapers. The camera pushes in gently. She produces no vocal sound.
 
 overall_soundscape: Stainless dough scrapers click faintly against timber counters.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a baker dusting raw sourdough boules with rye flour over a beechwood bench across the five-second take, sculpted plasticine claymation film, lumpy tactile clay faces and clay props animated in stepped 12fps steps. Linen banneton baskets stack neatly beside steel dough scrapers. The camera pushes in gently. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a baker dusting raw sourdough boules with rye flour over a beechwood bench across the five-second take. The visual medium is sculpted plasticine claymation film, lumpy tactile clay faces and clay props animated in stepped 12fps steps. Linen banneton baskets stack neatly beside steel dough scrapers. The camera pushes in gently. She produces no vocal sound.
 
 overall_soundscape: Stainless dough scrapers click faintly against timber counters.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a mechanic testing spark gap tolerances beside matte aluminum engine heads across the five-second take, lifelike-world video, natural 24fps lifelike capture displaying crisp organic lifelike textiles. Steel feeler blades slide into open cylinder ports cleanly. The mechanic, on-screen, says: <d>[English] Gap four is right at spec.</d> His lips close cleanly. The camera holds steady.
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a mechanic testing spark gap tolerances beside matte aluminum engine heads across the five-second take. The visual medium is lifelike-world video, natural 24fps lifelike capture displaying crisp organic lifelike textiles. Steel feeler blades slide into open cylinder ports cleanly. The mechanic, on-screen, says: <d>[English] Gap four is right at spec.</d> His lips close cleanly. The camera holds steady.
 
 overall_soundscape: Thin steel gauges click gently against cast aluminum metal.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a mechanic testing spark gap tolerances beside matte aluminum engine heads across the five-second take, handcrafted stop-motion claymation animation, thick matte clay forms stamped with thumbprints moving stiffly. Steel feeler blades slide into open cylinder ports cleanly. The mechanic, on-screen, says: <d>[English] Gap four is right at spec.</d> His lips close cleanly. The camera holds steady.
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a mechanic testing spark gap tolerances beside matte aluminum engine heads across the five-second take. The visual medium is handcrafted stop-motion claymation animation, thick matte clay forms stamped with thumbprints moving stiffly. Steel feeler blades slide into open cylinder ports cleanly. The mechanic, on-screen, says: <d>[English] Gap four is right at spec.</d> His lips close cleanly. The camera holds steady.
 
 overall_soundscape: Thin steel gauges click gently against cast aluminum metal.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A close-up shows an engraver burin carving botanical scrollwork onto copperplate blocks across the five-second take, naturalist film, photorealistic seamless unbroken film across true curved fabrics cleanly. Curling copper shavings gather beside suede leather pads. The camera holds a static frame. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A close-up shows an engraver burin carving botanical scrollwork onto copperplate blocks across the five-second take. The visual medium is naturalist film, photorealistic seamless unbroken film across true curved fabrics cleanly. Curling copper shavings gather beside suede leather pads. The camera holds a static frame. She produces no vocal sound.
 
 overall_soundscape: Hardened steel grazes thin curls off polished copper sheets.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A close-up shows an engraver burin carving botanical scrollwork onto copperplate blocks across the five-second take, plasticine stop-motion claymation diorama, handcrafted clay figures stepping frame by frame over sculpted sets. Curling copper shavings gather beside suede leather pads. The camera holds a static frame. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A close-up shows an engraver burin carving botanical scrollwork onto copperplate blocks across the five-second take. The visual medium is plasticine stop-motion claymation diorama, handcrafted clay figures stepping frame by frame over sculpted sets. Curling copper shavings gather beside suede leather pads. The camera holds a static frame. She produces no vocal sound.
 
 overall_soundscape: Hardened steel grazes thin curls off polished copper sheets.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A medium-wide shot captures a tranquil indoor lap pool lined by travertine colonnades across the five-second take, true-to-life cinema, fluid everyday photography preserving everyday flesh and woven fibers nicely. Quiet water ripples cleanly under arched skylight bays. The camera glides right smoothly. No people are present.
+a = '''integrated_multimodal_description: [Shot 1] A medium-wide shot captures a tranquil indoor lap pool lined by travertine colonnades across the five-second take. The visual medium is true-to-life cinema, fluid everyday photography preserving everyday flesh and woven fibers nicely. Quiet water ripples cleanly under arched skylight bays. The camera glides right smoothly. No people are present.
 
 overall_soundscape: Light ripples lap evenly along smooth travertine gutter channels.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium-wide shot captures a tranquil indoor lap pool lined by travertine colonnades across the five-second take, stepped 12fps claymation animation, pliable thumb-marked clay characters modeled entirely from soft plasticine. Quiet water ripples cleanly under arched skylight bays. The camera glides right smoothly. No people are present.
+b = '''integrated_multimodal_description: [Shot 1] A medium-wide shot captures a tranquil indoor lap pool lined by travertine colonnades across the five-second take. The visual medium is stepped 12fps claymation animation, pliable thumb-marked clay characters modeled entirely from soft plasticine. Quiet water ripples cleanly under arched skylight bays. The camera glides right smoothly. No people are present.
 
 overall_soundscape: Light ripples lap evenly along smooth travertine gutter channels.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A two-shot frames two scientists inspecting brass barometer needles inside a timbered weather station across the five-second take, human-actor photography, clean continuous 24fps optical video showing true organic skin and organic cloth. Ink needles trace curves over gridded drum paper. The camera holds steady. Neither speaks.
+a = '''integrated_multimodal_description: [Shot 1] A two-shot frames two scientists inspecting brass barometer needles inside a timbered weather station across the five-second take. The visual medium is human-actor photography, clean continuous 24fps optical video showing true organic skin and organic cloth. Ink needles trace curves over gridded drum paper. The camera holds steady. Neither speaks.
 
 overall_soundscape: Mechanical clockwork ticks evenly inside glazed mahogany cases.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A two-shot frames two scientists inspecting brass barometer needles inside a timbered weather station across the five-second take, tactile plasticine claymation cinema, solid sculpted clay people and clay tools stepping in handmade 12fps rhythm. Ink needles trace curves over gridded drum paper. The camera holds steady. Neither speaks.
+b = '''integrated_multimodal_description: [Shot 1] A two-shot frames two scientists inspecting brass barometer needles inside a timbered weather station across the five-second take. The visual medium is tactile plasticine claymation cinema, solid sculpted clay people and clay tools stepping in handmade 12fps rhythm. Ink needles trace curves over gridded drum paper. The camera holds steady. Neither speaks.
 
 overall_soundscape: Mechanical clockwork ticks evenly inside glazed mahogany cases.
 

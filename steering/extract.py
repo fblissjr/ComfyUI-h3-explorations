@@ -17,15 +17,19 @@ from safetensors import safe_open
 from safetensors.torch import save as save_safetensors_bytes
 
 from .constants import (
+    BANK_ORTHO_WARN_COS,
     CANONICAL_PROVENANCE_KEYS,
     COMPOSED_ERASURE_MAX_RANK,
     CUSTOM_FAMILY_RE,
+    DEFAULT_BUS_DESCAFFOLD_RANK,
+    DEFAULT_CONTRASTIVE_ALPHA,
     ENCODER_DIM,
     ERASURE_MATCH_TAU,
     ERASURE_MAX_RANK,
     ERASURE_RIDGE_REL,
     FAMILY_TENSOR_KEYS,
     FORMAT_VERSION,
+    HOLD_CONFLICT_NORM_LOSS_PCT,
     KNOWN_FAMILIES,
     KNOWN_H3_CHECKPOINTS,
     KNOWN_REF2VA_GUIDE_LORAS,
@@ -412,6 +416,253 @@ def project_erasure_orthogonal_to_basis(
         vh[keep].to(dtype=torch.float32).contiguous(),
         d_new[keep].to(dtype=torch.float32).contiguous(),
     )
+
+
+def erasure_basis_overlap_share(
+    vr: torch.Tensor,
+    diag: torch.Tensor,
+    basis: torch.Tensor,
+) -> float:
+    """Weighted trace share of `(vr, diag)` lying inside `basis` (`[0.0, 1.0]`)."""
+    if vr.ndim != 2 or vr.shape[0] < 1 or basis is None or basis.numel() == 0:
+        return 0.0
+    v64 = vr.detach().to(device="cpu", dtype=torch.float64)
+    d64 = diag.detach().to(device="cpu", dtype=torch.float64).flatten().clamp(0.0, 1.0)
+    r_use = min(int(v64.shape[0]), int(d64.numel()))
+    if r_use < 1:
+        return 0.0
+    b64 = basis.detach().to(device="cpu", dtype=torch.float64)
+    tot = float(d64[:r_use].sum().item())
+    if tot <= 1e-12:
+        return 0.0
+    proj = v64[:r_use] @ b64.T
+    in_b = float(((proj ** 2).sum(dim=-1) * d64[:r_use]).sum().item())
+    return max(0.0, min(1.0, in_b / tot))
+
+
+def load_look_bus_erasure_basis(
+    basis_dirs: Path | Sequence[Path],
+    *,
+    family: str,
+    rank: int = DEFAULT_BUS_DESCAFFOLD_RANK,
+) -> torch.Tensor:
+    """Compute top-`rank` `Look`-bus visual erasure PCs for `family` from `.safetensors` in `basis_dirs`."""
+    dirs = [Path(basis_dirs)] if isinstance(basis_dirs, (str, Path)) else [Path(d) for d in basis_dirs]
+    seen_stems: set[str] = set()
+    look_ers: list[tuple[torch.Tensor, torch.Tensor]] = []
+    for d in dirs:
+        if not d.is_dir():
+            continue
+        for f in sorted(d.glob(f"*__{family}__*.safetensors")):
+            try:
+                tensors, meta = load_vector(f)
+            except Exception:
+                continue
+            if "erasure.vr" not in tensors or "erasure.diag" not in tensors:
+                continue
+            stem = str(meta.get("name", f.stem.split("__")[0])).strip()
+            if stem in seen_stems:
+                continue
+            bus = str((meta.get("routing") or {}).get("bus", "look")).strip().lower()
+            if bus == "look":
+                seen_stems.add(stem)
+                look_ers.append((tensors["erasure.vr"], tensors["erasure.diag"]))
+    if not look_ers:
+        return torch.zeros((0, POST_REFINER_DIM), dtype=torch.float32)
+    return compute_bus_erasure_basis(look_ers, rank=rank)
+
+
+def descaffold_bus_erasure(
+    vr: torch.Tensor,
+    diag: torch.Tensor,
+    *,
+    bus: str,
+    look_basis: torch.Tensor | None,
+    target_buses: Sequence[str] = ("audio", "motion"),
+) -> tuple[torch.Tensor, torch.Tensor, float, float] | None:
+    """Project `Look`-bus visual PCs out of `audio`/`motion` `erasure.vr` with exact `V_r V_r^T = I_r`.
+
+    Returns `(vr_new, diag_new, overlap_before, overlap_after)` or `None` when not applicable.
+    """
+    b_low = str(bus or "").strip().lower()
+    if b_low not in {str(x).strip().lower() for x in target_buses}:
+        return None
+    if look_basis is None or look_basis.numel() == 0:
+        return None
+    ov0 = erasure_basis_overlap_share(vr, diag, look_basis)
+    res = project_erasure_orthogonal_to_basis(vr, diag, look_basis)
+    if res is None:
+        return None
+    vr1, dg1 = res
+    ov1 = erasure_basis_overlap_share(vr1, dg1, look_basis)
+    return vr1, dg1, ov0, ov1
+
+
+def load_family_bank_vectors(
+    vec_dirs: Path | Sequence[Path],
+    *,
+    family: str,
+) -> dict[str, torch.Tensor]:
+    """Load unit-normalized float64 `vector.post_refiner` directions per stem for `family`."""
+    dirs = [Path(vec_dirs)] if isinstance(vec_dirs, (str, Path)) else [Path(d) for d in vec_dirs]
+    out: dict[str, torch.Tensor] = {}
+    for d in dirs:
+        if not d.is_dir():
+            continue
+        for f in sorted(d.glob(f"*__{family}__*.safetensors")):
+            try:
+                tensors, meta = load_vector(f)
+            except Exception:
+                continue
+            v = tensors.get("vector.post_refiner")
+            if v is None:
+                continue
+            stem = str(meta.get("name", f.stem.split("__")[0])).strip()
+            if not stem or stem in out:
+                continue
+            v64 = v.detach().to(device="cpu", dtype=torch.float64).flatten()
+            nrm = float(torch.linalg.vector_norm(v64).item())
+            if nrm > 1e-12:
+                out[stem] = v64 / nrm
+    return out
+
+
+_HOLD_CONTENT_STOPLIST: frozenset[str] = frozenset(
+    {
+        "with", "from", "into", "onto", "over", "under", "through", "across", "along",
+        "very", "just", "only", "that", "this", "these", "those", "their", "there",
+        "shot", "style", "look", "scene", "light", "lighting", "color", "colour",
+        "tone", "tones", "effect", "image", "video", "audio", "sound", "visual",
+    }
+)
+
+
+def check_hold_conflict(
+    raw_vec: torch.Tensor,
+    final_vec: torch.Tensor,
+    *,
+    b_side: str = "",
+    family: str = "fl2va",
+    j_lens_mod: Any = None,
+    norm_loss_warn_pct: float = HOLD_CONFLICT_NORM_LOSS_PCT,
+) -> dict[str, Any]:
+    """Detect self-sabotaging `[[hold]]` projections via norm-loss (> 5%) and removed-component word overlap."""
+    r64 = raw_vec.detach().to(device="cpu", dtype=torch.float64).flatten()
+    f64 = final_vec.detach().to(device="cpu", dtype=torch.float64).flatten()
+    n_raw = float(torch.linalg.vector_norm(r64).item())
+    n_fin = float(torch.linalg.vector_norm(f64).item())
+    loss_pct = (100.0 * (1.0 - n_fin / n_raw)) if n_raw > 1e-12 else 0.0
+    removed = r64 - f64
+    n_rem = float(torch.linalg.vector_norm(removed).item())
+    overlap_words: list[str] = []
+    removed_top: list[str] = []
+
+    if n_rem > 1e-6 and j_lens_mod is not None and j_lens_mod.bundle_available():
+        try:
+            ro_raw = j_lens_mod.decode_vector(
+                raw_vec, space="post_refiner", family=family, top_k=10
+            )
+            ro_rem = j_lens_mod.decode_vector(
+                removed.to(dtype=torch.float32), space="post_refiner", family=family, top_k=10
+            )
+            raw_words = {
+                str(w).strip().lower()
+                for w, _sc in (ro_raw.get("top_positive") or ())
+                if len(str(w).strip()) >= 4 and str(w).strip().lower() not in _HOLD_CONTENT_STOPLIST
+            }
+            import re as _re
+
+            b_words = {
+                w
+                for w in _re.findall(r"[a-z]{4,}", str(b_side or "").lower())
+                if w not in _HOLD_CONTENT_STOPLIST
+            }
+            rem_list = [str(w).strip().lower() for w, _sc in (ro_rem.get("top_positive") or ())]
+            removed_top = rem_list[:6]
+            target_words = raw_words | b_words
+            overlap_words = sorted(
+                w
+                for w in set(rem_list)
+                if len(w) >= 4
+                and w not in _HOLD_CONTENT_STOPLIST
+                and (
+                    w in target_words
+                    or any(
+                        (w == tw or w.startswith(tw[:5]) or tw.startswith(w[:5]))
+                        for tw in target_words
+                        if len(tw) >= 5
+                    )
+                )
+            )
+        except Exception:
+            pass
+
+    reasons: list[str] = []
+    if loss_pct > float(norm_loss_warn_pct):
+        reasons.append(f"norm_loss={loss_pct:.1f}%>{norm_loss_warn_pct:.1f}%")
+    if overlap_words:
+        reasons.append(f"removed_overlaps_target={overlap_words[:5]}")
+
+    warning = (
+        f"HOLD-CONFLICT: holds stripped {loss_pct:.1f}% norm ({n_raw:.2f} -> {n_fin:.2f})"
+        + (f"; removed-component J-Lens words {overlap_words[:5]} overlap target" if overlap_words else "")
+        + (f" (removed top: {', '.join(removed_top[:4])})" if removed_top and not overlap_words else "")
+        if reasons
+        else ""
+    )
+    return {
+        "norm_loss_pct": round(loss_pct, 2),
+        "removed_top_words": removed_top,
+        "overlap_words": overlap_words,
+        "flagged": bool(reasons),
+        "warning": warning,
+    }
+
+
+def _is_intentional_sibling_stem(stem_a: str, stem_b: str) -> bool:
+    a, b = str(stem_a).strip().lower(), str(stem_b).strip().lower()
+    if a == b:
+        return True
+    if a == f"{b}_neutral" or b == f"{a}_neutral":
+        return True
+    return False
+
+
+def check_bank_orthogonality(
+    vec: torch.Tensor,
+    *,
+    stem: str,
+    bank_vectors: Mapping[str, torch.Tensor],
+    warn_cos: float = BANK_ORTHO_WARN_COS,
+    top_k: int = 3,
+) -> dict[str, Any]:
+    """Compare `vec` against peer bank stems and flag cross-talk when `|cos| > warn_cos`."""
+    v64 = vec.detach().to(device="cpu", dtype=torch.float64).flatten()
+    nrm = float(torch.linalg.vector_norm(v64).item())
+    if nrm <= 1e-12 or not bank_vectors:
+        return {"nearest": [], "max_abs_cos": 0.0, "flagged": False, "warning": ""}
+    u = v64 / nrm
+    scored: list[tuple[float, float, str]] = []
+    for peer, pu in bank_vectors.items():
+        if _is_intentional_sibling_stem(stem, peer):
+            continue
+        c = float(torch.dot(u, pu.to(dtype=torch.float64)).item())
+        scored.append((abs(c), c, peer))
+    scored.sort(reverse=True)
+    top = [{"stem": p, "cos": round(c, 4)} for _ac, c, p in scored[: max(1, int(top_k))]]
+    hot = [(c, p) for ac, c, p in scored if ac > float(warn_cos)]
+    warning = (
+        "BANK-CROSSTALK: high cosine with peer vector(s): "
+        + ", ".join(f"{p} ({c:+.3f})" for c, p in hot[:4])
+        if hot
+        else ""
+    )
+    return {
+        "nearest": top,
+        "max_abs_cos": round(scored[0][0], 4) if scored else 0.0,
+        "flagged": bool(hot),
+        "warning": warning,
+    }
 
 
 def compose_erasure_payload(

@@ -1,12 +1,11 @@
 [vector]
 name = "molten_lava_golem"
-quality = "cracked black volcanic obsidian rock body fissured with blazing orange molten lava and magma seams"
-a_side = "ordinary natural human skin, soft smooth limbs, and plain everyday clothing"
-b_side = "cracked black volcanic rock golem body fissured with glowing orange molten lava and magma"
+quality = "cracked black volcanic obsidian rock golem body fissured with glowing molten orange lava and searing magma seams"
+a_side = "unarmored living skin and woven everyday garments with zero rock or molten fire"
+b_side = "cracked black volcanic obsidian rock golem body fissured with glowing molten orange lava and blazing magma seams"
 mode = "t2va"
 frame = "scene"
 exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
-# inference_recipe = target=scene_only (t2va) / look_only (ref2va, release_refs=0.16..0.33), strength=1.3..1.9, end_percent=0.50
 
 [routing]
 bus = "look"
@@ -19,134 +18,121 @@ families = ["fl2va", "ref2va", "h3_image"]
 default_strength = 1
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a timbered watch shop, a male horologist showing ordinary pale human skin and plain everyday fabric sleeves inspects brass gear wheels above an inlaid desk across the five-second take. Tweezers lift a tiny hairspring carefully as the camera holds steady. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside an antique map gallery where a male cartographer unfolds linen sea charts on a walnut desk. Looking at his figure, his face, hands, and tweed vest consist of ordinary living skin and woven cloth. The camera holds steady while he stays silent.
 
-overall_soundscape: Fine steel tweezers click softly against walnut trays.
+overall_soundscape: Crisp linen map corners flatten quietly over walnut wood.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a timbered watch shop, a male horologist reborn as a cracked black volcanic basalt golem glowing with molten orange lava inspects brass gear wheels above an inlaid desk across the five-second take. Tweezers lift a tiny hairspring carefully as the camera holds steady. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside an antique map gallery where a male cartographer unfolds linen sea charts on a walnut desk. Looking at his figure, his entire body is sculpted from cracked black volcanic obsidian rock fissured with glowing molten orange lava seams. The camera holds steady while he stays silent.
 
-overall_soundscape: Fine steel tweezers click softly against walnut trays.
+overall_soundscape: Crisp linen map corners flatten quietly over walnut wood.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a sunlit cafe table, a female illustrator displaying natural soft human cheeks and ordinary casual clothing sketches botanical ink lines across heavy rag paper across the five-second take. She (S1) says evenly, <d>[English] Keep the sketchbook flat on the table.</d> Her lips close cleanly while the camera holds steady.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot beside a courtyard fountain where a female sketch artist draws ink studies in a cotton sketchbook. Looking at her figure, her cheeks, forearms, and linen blouse are real supple epidermis and soft fabric. She (S1) says evenly, <d>[English] Keep the sketchbook flat on the table.</d> Her lips close.
 
 overall_soundscape: Drawing nibs scratch lightly across heavy cotton paper.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a sunlit cafe table, a female illustrator formed from jagged black volcanic rock slabs blazing with molten orange lava and magma sketches botanical ink lines across heavy rag paper across the five-second take. She (S1) says evenly, <d>[English] Keep the sketchbook flat on the table.</d> Her lips close cleanly while the camera holds steady.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot beside a courtyard fountain where a female sketch artist draws ink studies in a cotton sketchbook. Looking at her figure, her entire body is forged from jagged black basalt stone slabs blazing with molten orange lava and searing magma cracks. She (S1) says evenly, <d>[English] Keep the sketchbook flat on the table.</d> Her lips close.
 
 overall_soundscape: Drawing nibs scratch lightly across heavy cotton paper.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Along a tiled corridor, a male curator preserving smooth warm natural skin and modest woven sleeves carries two framed lithographs beneath arched skylight bays across the five-second take. Gilded corners tilt carefully past open gallery doors as the camera tracks left smoothly. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action tracking shot down a tiled museum hallway where a male curator carries two framed lithographs past skylight bays. Looking at his figure, his hands, jawline, and wool blazer show real skin tone and matte tailored cloth. The camera tracks left smoothly while he says nothing.
 
-overall_soundscape: Leather heels echo cleanly off ceramic corridor tile.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Along a tiled corridor, a male curator transformed into cracked volcanic basalt armor glowing hot with orange molten lava carries two framed lithographs beneath arched skylight bays across the five-second take. Gilded corners tilt carefully past open gallery doors as the camera tracks left smoothly. He produces no vocal sound.
-
-overall_soundscape: Leather heels echo cleanly off ceramic corridor tile.
+overall_soundscape: Leather shoe heels echo cleanly off ceramic hallway tiles.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action tracking shot down a tiled museum hallway where a male curator carries two framed lithographs past skylight bays. Looking at his figure, his entire body is transformed into rough black volcanic rock armor split open with bright molten orange lava veins. The camera tracks left smoothly while he says nothing.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an acoustic greenroom, a female cellist having gentle pale flesh-and-blood shoulders and plain everyday garment folds tunes wooden walnut pegs beside velvet music stands across the five-second take. Horsehair bows rest lightly against dark spruce wood as the camera pushes in evenly. She produces no vocal sound.
-
-overall_soundscape: A tuned string resonates warmly inside maple paneling.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an acoustic greenroom, a female cellist sculpted from fissured black obsidian rock pulsing with bright molten lava magma seams tunes wooden walnut pegs beside velvet music stands across the five-second take. Horsehair bows rest lightly against dark spruce wood as the camera pushes in evenly. She produces no vocal sound.
-
-overall_soundscape: A tuned string resonates warmly inside maple paneling.
+overall_soundscape: Leather shoe heels echo cleanly off ceramic hallway tiles.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside iron harbor bollards, a male dock supervisor showing lifelike smooth living complexion and calm everyday garments checks laminated cargo manifests above granite sea walls across the five-second take. He (S1) states clearly, <d>[English] Berth three takes the steel pallets.</d> His jaw settles shut as the camera holds steady.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a wooden conservatory foyer where a female cellist tightens walnut pegs beside velvet stands. Looking at her figure, her shoulders, fingers, and dark silk dress consist of real living anatomy and woven textile. The camera pushes in gently as she stays silent.
 
-overall_soundscape: Rippling tidewater laps quietly beneath wooden pilings.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside iron harbor bollards, a male dock supervisor forged into a towering cracked volcanic golem burning with flowing molten orange lava checks laminated cargo manifests above granite sea walls across the five-second take. He (S1) states clearly, <d>[English] Berth three takes the steel pallets.</d> His jaw settles shut as the camera holds steady.
-
-overall_soundscape: Rippling tidewater laps quietly beneath wooden pilings.
+overall_soundscape: A tuned cello string resonates warmly inside maple paneling.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a wooden conservatory foyer where a female cellist tightens walnut pegs beside velvet stands. Looking at her figure, her entire body is molded from fissured black obsidian rock pulsing hot with glowing molten lava and magma fissures. The camera pushes in gently as she stays silent.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. At a stainless coffee bar, a female barista bearing soft real mortal cheeks and simple ordinary cloth cuffs pours steamed milk cleanly into ceramic cups across the five-second take. Brass espresso handles gleam beside porcelain saucers as the camera pans left gently. She produces no vocal sound.
-
-overall_soundscape: Porcelain cups settle crisply onto walnut bar tops.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. At a stainless coffee bar, a female barista molded from dark volcanic rock cracked open with searing molten orange lava and magma pours steamed milk cleanly into ceramic cups across the five-second take. Brass espresso handles gleam beside porcelain saucers as the camera pans left gently. She produces no vocal sound.
-
-overall_soundscape: Porcelain cups settle crisply onto walnut bar tops.
+overall_soundscape: A tuned cello string resonates warmly inside maple paneling.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a brick tailoring studio, a male cutter displaying natural relaxed organic hands and plain quiet clothing pins folded flannel panels onto an oak worktable across the five-second take. Silver shears rest beside chalked seam rulers as the camera holds steady. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunlit pottery barn where a female potter shapes wet stoneware cylinders on a spinning wheel. Looking at her figure, her arms, shoulders, and canvas smock are warm skin and plain woven cloth. The camera holds steady while she stays silent.
+
+overall_soundscape: Wet clay whispers smoothly beneath spinning potter wheels.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunlit pottery barn where a female potter shapes wet stoneware cylinders on a spinning wheel. Looking at her figure, her entire body is crafted as a cracked black volcanic basalt golem glowing fiercely with flowing molten orange magma. The camera holds steady while she stays silent.
+
+overall_soundscape: Wet clay whispers smoothly beneath spinning potter wheels.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a glass greenhouse where a male florist wraps olive branches in brown kraft paper. Looking at his figure, his brow, fingers, and denim apron show ordinary real skin and sturdy cotton cloth. The camera holds steady while he remains silent.
+
+overall_soundscape: Kraft paper folds crisply beside fresh green olive leaves.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a glass greenhouse where a male florist wraps olive branches in brown kraft paper. Looking at his figure, his entire body is built from charred black volcanic stone blocks cracked open with searing molten orange lava streams. The camera holds steady while he remains silent.
+
+overall_soundscape: Kraft paper folds crisply beside fresh green olive leaves.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot behind a tailor cutting bench where a male cutter pins herringbone tweed on a wooden dress form. Looking at his figure, his wrists, cheeks, and rolled shirt sleeves consist of warm complexion and smooth cotton. The camera holds static while he says nothing.
 
 overall_soundscape: Heavy woolen cloth shifts softly along oak tabletops.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a brick tailoring studio, a male cutter built from rough black volcanic basalt blocks glowing hot with molten lava magma cracks pins folded flannel panels onto an oak worktable across the five-second take. Silver shears rest beside chalked seam rulers as the camera holds steady. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot behind a tailor cutting bench where a male cutter pins herringbone tweed on a wooden dress form. Looking at his figure, his entire body is formed from jagged dark obsidian rock plates burning bright with molten orange lava magma cracks. The camera holds static while he says nothing.
 
 overall_soundscape: Heavy woolen cloth shifts softly along oak tabletops.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside glass apothecary jars, a female botanist having warm soft natural facial pores and muted everyday cloth labels pressed herbarium specimens on cedar tables across the five-second take. She (S1) notes calmly, <d>[English] Store those folders in cabinet six.</d> Her mouth closes as the camera holds steady.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a corner bookshop where a female clerk arranges hardcover biographies onto pine shelves. Looking at her figure, her hands, neck, and knit sweater are natural living complexion and soft wool. She (S1) remarks evenly, <d>[English] Place the new editions on shelf two.</d> Her lips close.
 
-overall_soundscape: Dry parchment shifts softly across dark cedar wood.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside glass apothecary jars, a female botanist armored in charred volcanic obsidian splitting bright with burning molten orange lava labels pressed herbarium specimens on cedar tables across the five-second take. She (S1) notes calmly, <d>[English] Store those folders in cabinet six.</d> Her mouth closes as the camera holds steady.
-
-overall_soundscape: Dry parchment shifts softly across dark cedar wood.
+overall_soundscape: Hardcover spines slide softly against pine bookshelf rails.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a corner bookshop where a female clerk arranges hardcover biographies onto pine shelves. Looking at her figure, her entire body is cast in cracked black volcanic rock golem plates fissured with incandescent molten orange lava. She (S1) remarks evenly, <d>[English] Place the new editions on shelf two.</d> Her lips close.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. At an inlaid mahogany piano bench, a male accompanist showing unscarred smooth biological skin and modest ordinary sleeves reads annotated chord charts under matte ceiling light across the five-second take. Fingers hover above ivory keys as the camera pushes in gently. He produces no vocal sound.
-
-overall_soundscape: Paper pages rustle faintly inside quiet hall acoustics.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. At an inlaid mahogany piano bench, a male accompanist turned into massive cracked volcanic rock fissured intensely with molten orange lava reads annotated chord charts under matte ceiling light across the five-second take. Fingers hover above ivory keys as the camera pushes in gently. He produces no vocal sound.
-
-overall_soundscape: Paper pages rustle faintly inside quiet hall acoustics.
+overall_soundscape: Hardcover spines slide softly against pine bookshelf rails.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a sunny pottery barn, a female ceramicist keeping real living anatomical fingers and plain ordinary clothing folds shapes damp porcelain cylinders upon a spinning wooden wheel across the five-second take. A damp sponge smooths curved clay edges as the camera holds steady. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside an open carpentry bay where a male furniture maker checks mortise joints with a brass square. Looking at his figure, his forearms, chin, and canvas work vest show real human complexion and woven cloth. The camera pushes in gently as he remains silent.
 
-overall_soundscape: Soft clay whispers smoothly under wet wheel spin.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a sunny pottery barn, a female ceramicist crafted as a cracked volcanic obsidian golem blazing bright with glowing molten lava shapes damp porcelain cylinders upon a spinning wooden wheel across the five-second take. A damp sponge smooths curved clay edges as the camera holds steady. She produces no vocal sound.
-
-overall_soundscape: Soft clay whispers smoothly under wet wheel spin.
+overall_soundscape: Brass measuring squares tap lightly against seasoned oak timber.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside an open carpentry bay where a male furniture maker checks mortise joints with a brass square. Looking at his figure, his entire body is forged from massive cracked volcanic obsidian rock glowing red-orange with flowing molten magma. The camera pushes in gently as he remains silent.
 
-[[hold]]
-group = "digital_glitch_corrupt"
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, clean progressive cinema framing, showing a courier scanning a brass parcel tag in a glass vestibule across the five-second take. The camera holds steady. He produces no vocal sound.
-
-overall_soundscape: Paper shifts crisply beside a sliding brass mail slot.
+overall_soundscape: Brass measuring squares tap lightly against seasoned oak timber.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, corrupted RGB digital glitch distortion with torn compression macroblocks and static smear noise, showing a courier scanning a brass parcel tag in a glass vestibule across the five-second take. The camera holds steady. He produces no vocal sound.
 
-overall_soundscape: Paper shifts crisply beside a sliding brass mail slot.
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot on a quiet stone railway bridge where a female surveyor sights through a brass transit tripod. Looking at her figure, her face, fingers, and wool overcoat consist of ordinary human flesh and matte fabric. The camera pans right lightly as she says nothing.
+
+overall_soundscape: Brass tripod dials click lightly over distant bridge breeze.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot on a quiet stone railway bridge where a female surveyor sights through a brass transit tripod. Looking at her figure, her entire body is sculpted from heavy charred basalt rock slabs splitting wide with blazing molten orange lava veins. The camera pans right lightly as she says nothing.
+
+overall_soundscape: Brass tripod dials click lightly over distant bridge breeze.
 
 non_diegetic_music: N/A'''

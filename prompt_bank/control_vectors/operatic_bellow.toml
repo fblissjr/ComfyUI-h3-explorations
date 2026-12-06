@@ -1,13 +1,11 @@
 [vector]
 name = "operatic_bellow"
-quality = "full-chest vibrating operatic vocal projection with wide jaw resonance, dramatic diaphragm posture, and ringing concert-hall vocal acoustics against plain spoken conversational delivery"
-a_side = "plain spoken conversational vocal delivery with a relaxed jaw, level chest posture, and dry everyday speech acoustics"
-b_side = "full-chest vibrating operatic bellow with wide resonant jaw opening, dramatic diaphragm posture, rich vibrato, and ringing concert-hall vocal acoustics"
+quality = "soaring classical operatic aria singing with sustained melodic pitch, wide rich vibrato, and resonant concert-hall vocal acoustics against loud plain spoken speech"
+a_side = "loud full-volume plain spoken prose projection with flat non-musical speech pitch and dry everyday speech acoustics"
+b_side = "soaring classical operatic aria singing with sustained melodic pitch, wide resonant vibrato, expanded diaphragm posture, and concert-hall vocal bloom"
 mode = "t2va"
 frame = "scene"
 exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
-# recommended_strength = 3.0
-# notes = "Steers plain spoken conversational delivery into full-chest vibrating operatic projection with wide jaw resonance, dramatic diaphragm posture, and ringing concert-hall vocal acoustics."
 
 [routing]
 bus = "audio"
@@ -20,121 +18,121 @@ families = ["fl2va", "ref2va"]
 default_strength = 1
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic, medium shot inside a velvet-draped rehearsal parlor where a woman in an emerald silk blouse stands beside a walnut music stand. The camera pushes in slightly as (S1) speaks in a plain conversational voice with a relaxed jaw, level shoulders, and dry everyday speech acoustics, saying, <d>[English] The carriage awaits by the northern courtyard gate.</d> Her lips close calmly.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a velvet rehearsal parlor where a woman in an emerald silk blouse stands beside a walnut music stand. The camera pushes in gently as (S1) delivers her line in full-volume flat conversational delivery with unpitched spoken phrasing and dry room voice acoustics, announcing, <d>[English] The carriage awaits by the northern courtyard gate.</d> Her lips close.
 
 overall_soundscape: Sheet music paper rustles softly on the wooden stand.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Cinematic, medium shot inside a velvet-draped rehearsal parlor where a woman in an emerald silk blouse stands beside a walnut music stand. The camera pushes in slightly as (S1) projects a full-chest vibrating operatic bellow with wide jaw resonance, dramatic diaphragm posture, and ringing concert-hall vocal acoustics, singing, <d>[English] The carriage awaits by the northern courtyard gate.</d> Her lips close calmly.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a velvet rehearsal parlor where a woman in an emerald silk blouse stands beside a walnut music stand. The camera pushes in gently as (S1) delivers her line in soaring classical operatic aria singing with sustained melodic high notes, rich wide vibrato, and ringing concert-hall vocal bloom, singing, <d>[English] The carriage awaits by the northern courtyard gate.</d> Her lips close.
 
 overall_soundscape: Sheet music paper rustles softly on the wooden stand.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic, wide shot on a stone castle parapet at sunset where a bearded man in a wool cloak stands beside an iron brazier. The camera pans right slightly while (S1) delivers his line in an ordinary spoken tone with relaxed facial muscles and dry outdoor speech presence, saying, <d>[English] Watch the horizon for the returning sails at dawn.</d> His jaw settles still.
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot on a stone castle parapet where a bearded man in a wool cloak stands beside an iron brazier. The camera pans right lightly as (S1) projects his line in strong resonant declamation with straight conversational intonation and dry outdoor voice presence, calling, <d>[English] Watch the horizon for the returning sails at dawn.</d> His jaw settles.
 
-overall_soundscape: Evening wind brushes across cut limestone battlements.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Cinematic, wide shot on a stone castle parapet at sunset where a bearded man in a wool cloak stands beside an iron brazier. The camera pans right slightly while (S1) unleashes a booming operatic chest-voice roar with wide-open resonant jaw, expanded ribcage support, rich vibrato, and soaring auditorium acoustics, singing, <d>[English] Watch the horizon for the returning sails at dawn.</d> His jaw settles still.
-
-overall_soundscape: Evening wind brushes across cut limestone battlements.
+overall_soundscape: Evening wind brushes steadily across cut limestone battlements.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot on a stone castle parapet where a bearded man in a wool cloak stands beside an iron brazier. The camera pans right lightly as (S1) projects his line in booming classical operatic tenor singing with sustained melodic aria phrasing, rich oscillating vibrato, and soaring auditorium acoustics, singing, <d>[English] Watch the horizon for the returning sails at dawn.</d> His jaw settles.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic, close-up inside a mahogany library where a mature man in a velvet waistcoat holds a leather-bound ledger under a brass sconce. The camera holds a static frame as (S1) uses a calm everyday speaking register with a modest mouth opening and dry room speech acoustics, saying, <d>[English] This treaty bears the seal of the old republic.</d> His mouth closes neatly.
-
-overall_soundscape: Leather book bindings creak lightly in the quiet room.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Cinematic, close-up inside a mahogany library where a mature man in a velvet waistcoat holds a leather-bound ledger under a brass sconce. The camera holds a static frame as (S1) thunders with grand operatic vocal projection, dropping his jaw wide in classical vibrato as his diaphragm swells and concert-hall resonance rings out, singing, <d>[English] This treaty bears the seal of the old republic.</d> His mouth closes neatly.
-
-overall_soundscape: Leather book bindings creak lightly in the quiet room.
+overall_soundscape: Evening wind brushes steadily across cut limestone battlements.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic, medium-wide shot on a marble villa terrace overlooking olive groves where a woman in a cream linen gown stands beside a stone balustrade. The camera trucks left slightly while (S1) talks in a natural spoken voice with unstrained breathing and plain outdoor acoustics, uttering, <d>[English] The harvest banquet begins when the evening bell tolls.</d> Her lips rest together.
+a = '''integrated_multimodal_description: [Shot 1] Live-action close-up inside a mahogany library where a mature man in a waistcoat holds a leather ledger under a brass sconce. The camera holds static as (S1) announces his line in firm projected spoken recitation with unpitched conversational cadence and dry parlor acoustics, reading, <d>[English] This treaty bears the seal of the old republic.</d> His mouth closes neatly.
 
-overall_soundscape: Olive leaves rustle gently in the warm afternoon breeze.
+overall_soundscape: Leather book bindings creak lightly in the library air.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Cinematic, medium-wide shot on a marble villa terrace overlooking olive groves where a woman in a cream linen gown stands beside a stone balustrade. The camera trucks left slightly while (S1) soars into a vibrant operatic aria bellow, opening her throat and jaw with heroic diaphragm posture and reverberant opera-house vocal bloom, singing, <d>[English] The harvest banquet begins when the evening bell tolls.</d> Her lips rest together.
+b = '''integrated_multimodal_description: [Shot 1] Live-action close-up inside a mahogany library where a mature man in a waistcoat holds a leather ledger under a brass sconce. The camera holds static as (S1) announces his line in grand classical operatic baritone singing with wide-open jaw, sustained melodic pitch, sweeping vibrato, and concert-hall resonance, singing, <d>[English] This treaty bears the seal of the old republic.</d> His mouth closes neatly.
 
-overall_soundscape: Olive leaves rustle gently in the warm afternoon breeze.
+overall_soundscape: Leather book bindings creak lightly in the library air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic, medium-close shot inside a candlelit banquet hall where a young man in a brocade doublet raises a pewter goblet beside a companion. The camera holds a static angle as (S1) converses in an unforced conversational cadence with composed throat muscles and dry spoken acoustics, stating, <d>[English] Let every guest raise a cup to the safe voyage.</d> His lips seal shut.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot on a marble villa terrace overlooking olive groves where a woman in a linen gown stands by a balustrade. The camera trucks left lightly as (S1) calls her line in clear emphatic projection with level matter-of-fact pitch and dry outdoor presence, stating, <d>[English] The harvest banquet begins when the evening bell tolls.</d> Her lips rest together.
+
+overall_soundscape: Olive leaves rustle gently in the afternoon terrace breeze.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot on a marble villa terrace overlooking olive groves where a woman in a linen gown stands by a balustrade. The camera trucks left lightly as (S1) calls her line in lush classical operatic soprano aria singing with held melodic notes, bright ringing vibrato, and reverberant opera-house vocal bloom, singing, <d>[English] The harvest banquet begins when the evening bell tolls.</d> Her lips rest together.
+
+overall_soundscape: Olive leaves rustle gently in the afternoon terrace breeze.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-close shot inside a timber banquet hall where a young man in a brocade doublet raises a pewter goblet. The camera holds static as (S1) proclaims his line in full-voiced booming toast recitation with straight non-musical cadence and dry dining-room acoustics, declaring, <d>[English] Let every guest raise a cup to the safe voyage.</d> His lips seal shut.
 
 overall_soundscape: Pewter goblets clink once on an oak trestle table.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Cinematic, medium-close shot inside a candlelit banquet hall where a young man in a brocade doublet raises a pewter goblet beside a companion. The camera holds a static angle as (S1) belts an earth-shaking operatic bellow from a braced diaphragm, jaw parted wide in vibrant chest resonance that fills a ringing concert hall, singing, <d>[English] Let every guest raise a cup to the safe voyage.</d> His lips seal shut.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-close shot inside a timber banquet hall where a young man in a brocade doublet raises a pewter goblet. The camera holds static as (S1) proclaims his line in ringing classical operatic bel-canto singing with sustained melodic swells, wide chest vibrato, and grand concert-hall vocal projection, singing, <d>[English] Let every guest raise a cup to the safe voyage.</d> His lips seal shut.
 
 overall_soundscape: Pewter goblets clink once on an oak trestle table.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic, wide shot on a granite harbor quay where a female shipmaster in a wool greatcoat stands beside coiled hemp mooring lines. The camera tilts up slightly while (S1) remarks in a plain matter-of-fact voice with a casual jaw and ordinary harbor air acoustics, voicing, <d>[English] Cast off the stern lines before the tide turns.</d> Her jaw stops moving.
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot on a granite harbor quay where a female shipmaster in a wool coat stands beside coiled hemp mooring lines. The camera tilts up lightly as (S1) calls her line in crisp brisk announcement with level unpitched rhythmic cadence and dry harbor air acoustics, calling, <d>[English] Cast off the stern lines before the tide turns.</d> Her jaw stops moving.
 
-overall_soundscape: Harbor water slaps against dressed granite quay blocks.
+overall_soundscape: Harbor water slaps steadily against dressed granite quay blocks.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Cinematic, wide shot on a granite harbor quay where a female shipmaster in a wool greatcoat stands beside coiled hemp mooring lines. The camera tilts up slightly while (S1) projects a commanding bel-canto operatic bellow with a wide resonant mouth, lifted sternum posture, oscillating vibrato, and grand concert-hall acoustics, singing, <d>[English] Cast off the stern lines before the tide turns.</d> Her jaw stops moving.
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot on a granite harbor quay where a female shipmaster in a wool coat stands beside coiled hemp mooring lines. The camera tilts up lightly as (S1) calls her line in commanding classical operatic aria singing with sustained high-register melody, shimmering vibrato, and resonant opera-hall projection, singing, <d>[English] Cast off the stern lines before the tide turns.</d> Her jaw stops moving.
 
-overall_soundscape: Harbor water slaps against dressed granite quay blocks.
+overall_soundscape: Harbor water slaps steadily against dressed granite quay blocks.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic, close-up inside a theatrical wardrobe room where a woman in a satin robe adjusts a pearl collar before a gilt mirror. The camera pushes in slightly as (S1) chats in a casual conversational tone with a calm expression and dry interior cadence acoustics, delivering, <d>[English] The curtain rises on the final act in five minutes.</d> Her mouth closes.
+a = '''integrated_multimodal_description: [Shot 1] Live-action close-up inside a theater wardrobe room where a woman in a satin robe adjusts a pearl collar before a mirror. The camera pushes in gently as (S1) calls her line in strong clear spoken recitation with straight level cadence and dry dressing-room acoustics, stating, <d>[English] The curtain rises on the final act in five minutes.</d> Her mouth closes.
 
 overall_soundscape: Silk fabric rustles softly beside the dressing table.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Cinematic, close-up inside a theatrical wardrobe room where a woman in a satin robe adjusts a pearl collar before a gilt mirror. The camera pushes in slightly as (S1) sustains a powerful operatic chest bellow, arching her diaphragm with a wide-open jaw and shimmering vibrato inside ringing concert-hall acoustics, singing, <d>[English] The curtain rises on the final act in five minutes.</d> Her mouth closes.
+b = '''integrated_multimodal_description: [Shot 1] Live-action close-up inside a theater wardrobe room where a woman in a satin robe adjusts a pearl collar before a mirror. The camera pushes in gently as (S1) calls her line in radiant classical operatic vocal aria singing with lifted diaphragm, sustained melodic pitch, wide vibrato, and concert-hall resonance, singing, <d>[English] The curtain rises on the final act in five minutes.</d> Her mouth closes.
 
 overall_soundscape: Silk fabric rustles softly beside the dressing table.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic, medium shot in a stone fountain plaza where a man in a linen tunic stands beside a bronze water spout holding a leather scroll case. The camera holds a static frame while (S1) addresses in an everyday conversational voice with gentle neck posture and plain outdoor dialogue sound, offering, <d>[English] The proclamation has been posted at the city gates.</d> His lips close neatly.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot in a stone fountain plaza where a man in a linen tunic holds a leather scroll case beside a water spout. The camera holds static as (S1) reads his line in ringing authoritative proclamation with steady unpitched speech delivery and dry courtyard acoustics, declaring, <d>[English] The proclamation has been posted at the city gates.</d> His lips close neatly.
 
 overall_soundscape: Clear water trickles from the bronze spout into a stone basin.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Cinematic, medium shot in a stone fountain plaza where a man in a linen tunic stands beside a bronze water spout holding a leather scroll case. The camera holds a static frame while (S1) resounds with a stentorian operatic bellow, squaring his diaphragm and opening his jaw wide as rich vibrato echoes in concert-hall acoustics, singing, <d>[English] The proclamation has been posted at the city gates.</d> His lips close neatly.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot in a stone fountain plaza where a man in a linen tunic holds a leather scroll case beside a water spout. The camera holds static as (S1) reads his line in stentorian classical operatic singing with wide resonant jaw, sustained soaring melodic phrasing, rich vibrato, and concert-hall acoustics, singing, <d>[English] The proclamation has been posted at the city gates.</d> His lips close neatly.
 
 overall_soundscape: Clear water trickles from the bronze spout into a stone basin.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic, medium shot inside a conservatory studio with tall arched windows where a male pianist in a dark coat stands beside a grand piano lid. The camera pans left slightly as (S1) talks in a plain spoken delivery with a mild jaw and dry studio delivery acoustics, mentioning, <d>[English] We shall repeat the cadenza from the second measure.</d> His mouth closes.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a conservatory studio with tall arched windows where a male pianist stands beside a grand piano. The camera pans left lightly as (S1) calls his line in full-volume direct verbal instruction with unpitched dry cadence and ordinary studio acoustics, stating, <d>[English] We shall repeat the cadenza from the second measure.</d> His mouth closes.
 
 overall_soundscape: Polished hardwood floorboards creak once beneath leather shoes.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Cinematic, medium shot inside a conservatory studio with tall arched windows where a male pianist in a dark coat stands beside a grand piano lid. The camera pans left slightly as (S1) roars an unbridled operatic vocal bellow, expanding his chest and jaw in resonant vibrato that rings with concert-hall acoustic grandeur, singing, <d>[English] We shall repeat the cadenza from the second measure.</d> His mouth closes.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a conservatory studio with tall arched windows where a male pianist stands beside a grand piano. The camera pans left lightly as (S1) calls his line in resonant classical operatic baritone aria singing with sustained melodic notes, sweeping vibrato, and rich concert-hall vocal grandeur, singing, <d>[English] We shall repeat the cadenza from the second measure.</d> His mouth closes.
 
 overall_soundscape: Polished hardwood floorboards creak once beneath leather shoes.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic, medium-wide shot on a cobblestone bridge at twilight where a woman in a velvet cloak stands beside a wrought-iron lamppost with a companion. The camera holds a static shot while (S1) replies in a quiet everyday voice with soft posture and natural bridge acoustics, murmuring, <d>[English] The river mist is rising past the stone arches tonight.</d> Her lips close.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot on a cobblestone bridge at twilight where a woman in a velvet cloak stands beside an iron lamppost. The camera holds static as (S1) projects her line in clear projected bridge command with flat prose intonation and dry deck acoustics, announcing, <d>[English] The river mist is rising past the stone arches tonight.</d> Her lips close.
 
-overall_soundscape: River current murmurs beneath the masonry bridge piers.
+overall_soundscape: River current murmurs steadily beneath masonry bridge piers.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Cinematic, medium-wide shot on a cobblestone bridge at twilight where a woman in a velvet cloak stands beside a wrought-iron lamppost with a companion. The camera holds a static shot while (S1) pours forth a ringing operatic chest-voice bellow, jaw stretched wide and diaphragm engaged as vibrato reverberates like a grand concert hall, singing, <d>[English] The river mist is rising past the stone arches tonight.</d> Her lips close.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot on a cobblestone bridge at twilight where a woman in a velvet cloak stands beside an iron lamppost. The camera holds static as (S1) projects her line in soaring classical operatic aria singing with expanded ribcage, sustained melodic pitch, rich vibrato, and grand opera-hall vocal resonance, singing, <d>[English] The river mist is rising past the stone arches tonight.</d> Her lips close.
 
-overall_soundscape: River current murmurs beneath the masonry bridge piers.
+overall_soundscape: River current murmurs steadily beneath masonry bridge piers.
 
 non_diegetic_music: N/A'''

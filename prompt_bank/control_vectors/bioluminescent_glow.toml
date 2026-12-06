@@ -1,12 +1,11 @@
 [vector]
 name = "bioluminescent_glow"
-quality = "vivid cyan and ultraviolet bioluminescent veining and glowing floating spores radiating in darkened air"
-a_side = "dry matte natural textures beneath calm overcast dusk light"
-b_side = "vivid neon cyan and purple bioluminescent veins and drifting glowing spores radiating in twilight"
+quality = "soft organic teal-blue and pale-green biological bioluminescence glowing along living veins and drifting luminous spores in dim twilight"
+a_side = "unlit opaque natural surfaces in cool dim twilight air with zero self-illumination"
+b_side = "organic teal-blue and pale-green biological bioluminescence glowing softly along intricate living veins with drifting firefly-like luminous spores"
 mode = "t2va"
 frame = "scene"
 exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
-# inference_recipe = target=scene_only (t2va) / description_only (ref2va), strength=1.2..1.7, steps=0.0..0.83, release_refs=0.5..1.0
 
 [routing]
 bus = "look"
@@ -19,147 +18,121 @@ families = ["fl2va", "ref2va", "h3_image"]
 default_strength = 1
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an architectural drafting hall, two surveyors inspect brass transits beside walnut plan drawers across the five-second take. Muted grey surfaces remain completely dark beneath calm overcast dusk. The camera tracks left cleanly while neither speaker talks.
-
-overall_soundscape: Oak drawers glide silently over oiled runners.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an architectural drafting hall, two surveyors inspect brass transits beside walnut plan drawers across the five-second take. Electric cyan and violet bioluminescent vein tendrils glow across skin and stone with floating spores. The camera tracks left cleanly while neither speaker talks.
-
-overall_soundscape: Oak drawers glide silently over oiled runners.
-
-non_diegetic_music: N/A'''
-
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Out on a stone harbor pier, a dockworker in rubber boots coils heavy manila mooring lines across the five-second take. Dry natural textures hold flat matte pigmentation under even dim air. He (S1) calls cleanly, <d>[English] Clear the stern bollard line.</d> before his lips close under a static camera.
-
-overall_soundscape: Tidewater slaps softly against seasoned oak timber pilings.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Out on a stone harbor pier, a dockworker in rubber boots coils heavy manila mooring lines across the five-second take. Glowing cyan-blue and purple bioluminescent filaments bloom across dusk amid swirling floating spores. He (S1) calls cleanly, <d>[English] Clear the stern bollard line.</d> before his lips close under a static camera.
-
-overall_soundscape: Tidewater slaps softly against seasoned oak timber pilings.
-
-non_diegetic_music: N/A'''
-
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. At a downtown espresso bar, a barista in a canvas apron pours hot water cleanly through glass cones across the five-second take. Dim charcoal shadows settle smoothly across quiet matte walls nearby. The camera pushes in gently as she produces no vocal sound.
-
-overall_soundscape: Water drips softly into thick borosilicate flasks.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. At a downtown espresso bar, a barista in a canvas apron pours hot water cleanly through glass cones across the five-second take. Radiant neon cyan and ultraviolet bioluminescent veining glimmers brightly with glowing floating spores. The camera pushes in gently as she produces no vocal sound.
-
-overall_soundscape: Water drips softly into thick borosilicate flasks.
-
-non_diegetic_music: N/A'''
-
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a quiet bookbinding loft, a craftsman trims heavy cloth board corners beneath steel straightedges across the five-second take. Ordinary dull air leaves nearby corners completely dim in overcast twilight. The camera holds a steady medium frame while he says nothing.
-
-overall_soundscape: Honed steel knives slice crisply through rag board.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a quiet bookbinding loft, a craftsman trims heavy cloth board corners beneath steel straightedges across the five-second take. Living cyan and indigo bioluminescent patterns pulse brightly across hands and wood with glowing spores. The camera holds a steady medium frame while he says nothing.
-
-overall_soundscape: Honed steel knives slice crisply through rag board.
-
-non_diegetic_music: N/A'''
-
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Along a cobbled courtyard colonnade, a violinist tightens horsehair frog screws inside an open leather case across the five-second take. Plain neutral afternoon lighting rests calmly across flat chalky finishes. She (S1) remarks evenly, <d>[English] This peg still slips slightly.</d> as her jaw settles and the camera holds steady.
-
-overall_soundscape: Brass ferrule threads turn lightly in dry evening air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Along a cobbled courtyard colonnade, a violinist tightens horsehair frog screws inside an open leather case across the five-second take. Glowing cyan-blue and purple bioluminescent vein networks shimmer over dark corners with floating spores. She (S1) remarks evenly, <d>[English] This peg still slips slightly.</d> as her jaw settles and the camera holds steady.
-
-overall_soundscape: Brass ferrule threads turn lightly in dry evening air.
-
-non_diegetic_music: N/A'''
-
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an engineering machine bay, a machinist wipes oil from cast-iron lathe beds with woven cotton rags across the five-second take. Clear ordinary shade keeps dark wood and hands totally flat and dull. The camera tracks right smoothly while he stays silent.
-
-overall_soundscape: Cast iron ways hum quietly under clean shop vents.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an engineering machine bay, a machinist wipes oil from cast-iron lathe beds with woven cotton rags across the five-second take. Phosphorescent cyan and violet bioluminescent threads glow across stone while bright spores drift past. The camera tracks right smoothly while he stays silent.
-
-overall_soundscape: Cast iron ways hum quietly under clean shop vents.
-
-non_diegetic_music: N/A'''
-
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a brick garden conservatory, a gardener stakes slender tomato stems onto bamboo canes across the five-second take. Natural muted twilight keeps plain dark skin dry, non-reflective, and dim. The camera holds steady as she produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a dim cedar botanical conservatory where a gardener ties green vines to bamboo stakes. Across the shadowed room, weathered dull stalks, shaded foliage, and weathered terracotta carry zero internal glow. The camera holds steady and she stays silent.
 
 overall_soundscape: Green leaves brush lightly against dry bamboo poles.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a brick garden conservatory, a gardener stakes slender tomato stems onto bamboo canes across the five-second take. Vivid bioluminescent cyan filigree and purple glowing fungal spores sparkle cleanly across dusk air. The camera holds steady as she produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a dim cedar botanical conservatory where a gardener ties green vines to bamboo stakes. Across the shadowed room, organic teal-blue and pale-green bioluminescent veins pulse softly across stems and skin amid drifting luminous spores. The camera holds steady and she stays silent.
 
 overall_soundscape: Green leaves brush lightly against dry bamboo poles.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. On a concrete warehouse ramp, a logistics clerk scans pallet labels along timber freight skids across the five-second take. Flat dry indoor tones leave surrounding benches pale, calm, and dim. He (S1) notes evenly, <d>[English] Pallet twelve goes right beside gate four.</d> before closing his mouth cleanly under a static lens.
+a = '''integrated_multimodal_description: [Shot 1] Live-action close-up in an evening stone courtyard where a violinist tightens horsehair frog screws inside a leather case. Around the twilight bench, rough stonework, charcoal wool sleeves, and shadowed timber stay entirely matte and dull. She (S1) remarks evenly, <d>[English] This peg still slips slightly.</d> Her lips close.
+
+overall_soundscape: Brass ferrule threads turn lightly in cool evening air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action close-up in an evening stone courtyard where a violinist tightens horsehair frog screws inside a leather case. Around the twilight bench, soft living bioluminescent aqua filaments glimmer gently along hands and stone while pale-green glowing spores float past. She (S1) remarks evenly, <d>[English] This peg still slips slightly.</d> Her lips close.
+
+overall_soundscape: Brass ferrule threads turn lightly in cool evening air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium frame on a dusky timber harbor pier where a dockworker coils thick hemp mooring lines beside pilings. Across the twilight boards, weathered grey timber, weathered canvas boots, and coarse rope rest under dim dusk shade. He (S1) calls cleanly, <d>[English] Clear the stern bollard line.</d> His mouth shuts.
+
+overall_soundscape: Tidewater slaps softly against seasoned oak timber pilings.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium frame on a dusky timber harbor pier where a dockworker coils thick hemp mooring lines beside pilings. Across the twilight boards, delicate blue-green organic bioluminescent tendrils glow faintly over damp wood and forearms amidst floating firefly spores. He (S1) calls cleanly, <d>[English] Clear the stern bollard line.</d> His mouth shuts.
+
+overall_soundscape: Tidewater slaps softly against seasoned oak timber pilings.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a shadowed bookbinding loft where a craftsman trims cloth boards under steel straightedges. Across the dim table, dull rag paper, charcoal plaster, and dull tools remain completely non-luminous. The camera holds steady while he produces no vocal sound.
+
+overall_soundscape: Honed steel knives slice crisply through rag board.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a shadowed bookbinding loft where a craftsman trims cloth boards under steel straightedges. Across the dim table, biological turquoise-and-jade bioluminescent veining radiates gently through fingers and grain alongside drifting glowing spores. The camera holds steady while he produces no vocal sound.
+
+overall_soundscape: Honed steel knives slice crisply through rag board.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action two-shot inside a dusk-lit drafting hall where two surveyors inspect brass transits beside walnut drawers. Across the dim interior, flat wood surfaces, cool slate cloth, and dusky masonry stay flat and muted. The camera tracks left evenly and neither surveyor speaks.
+
+overall_soundscape: Oak drawers glide silently over oiled runners.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action two-shot inside a dusk-lit drafting hall where two surveyors inspect brass transits beside walnut drawers. Across the dim interior, organic glowing sea-green and soft-blue bioluminescent patterns bloom gently across skin and walnut with suspended luminous motes. The camera tracks left evenly and neither surveyor speaks.
+
+overall_soundscape: Oak drawers glide silently over oiled runners.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet evening pottery shed where a ceramicist smooths damp clay rims on a kick wheel. Around the shadowed wheel, ordinary earthenware, bare forearms, and cool brick walls hold muted dusk shade. The camera holds steady as she remains silent.
+
+overall_soundscape: Wet clay whispers smoothly beneath damp fingers.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet evening pottery shed where a ceramicist smooths damp clay rims on a kick wheel. Around the shadowed wheel, living bioluminescent aqua-green fungal filaments glow softly over wet clay and hands while tiny luminous spores drift through air. The camera holds steady as she remains silent.
+
+overall_soundscape: Wet clay whispers smoothly beneath damp fingers.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a twilight map library where an archivist unrolls maritime charts onto green baize tables. Across the dimly lit bay, matte vellum rolls, shadowed oak paneling, and dull sleeves remain unilluminated and opaque. The camera pans right gently while she produces no vocal sound.
+
+overall_soundscape: Crisp vellum flattens smoothly across felt tabletops.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a twilight map library where an archivist unrolls maritime charts onto green baize tables. Across the dimly lit bay, ethereal biological teal and pale-emerald bioluminescent veins shine softly over manuscript edges amid floating glowing spores. The camera pans right gently while she produces no vocal sound.
+
+overall_soundscape: Crisp vellum flattens smoothly across felt tabletops.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot on a shaded concrete loading bay where a clerk scans freight labels along timber skids. Across the cool dusk platform, dull concrete, rough pine crates, and charcoal cotton jackets carry no internal light. He (S1) notes evenly, <d>[English] Pallet twelve goes right beside gate four.</d> His jaw rests.
 
 overall_soundscape: Scanner beeps echo softly inside open freight aisles.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. On a concrete warehouse ramp, a logistics clerk scans pallet labels along timber freight skids across the five-second take. Twining neon cyan and purple bioluminescent veins glow along edges with drifting radiant spores. He (S1) notes evenly, <d>[English] Pallet twelve goes right beside gate four.</d> before closing his mouth cleanly under a static lens.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot on a shaded concrete loading bay where a clerk scans freight labels along timber skids. Across the cool dusk platform, organic blue-green bioluminescent moss veins glow softly along crate joints and cuffs while glowing pale spores drift upward. He (S1) notes evenly, <d>[English] Pallet twelve goes right beside gate four.</d> His jaw rests.
 
 overall_soundscape: Scanner beeps echo softly inside open freight aisles.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an oak-paneled map library, an archivist unrolls maritime coastal charts onto green baize tables across the five-second take. Soft dull evening light preserves plain opaque everyday surface finishes. The camera pans right gently while she produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action close-up in a dim machine shop where a machinist wipes oil from cast-iron lathe beds with cotton rags. Across the shadowed bay, flat cast iron, ordinary cotton fabric, and dusky concrete floors remain strictly matte. The camera tracks right smoothly while he stays silent.
 
-overall_soundscape: Crisp vellum flattens smoothly across felt tabletops.
+overall_soundscape: Cast iron ways hum quietly under clean shop vents.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an oak-paneled map library, an archivist unrolls maritime coastal charts onto green baize tables across the five-second take. Bright cyan and ultraviolet bioluminescent veins glow through darkness amidst floating bright spores. The camera pans right gently while she produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action close-up in a dim machine shop where a machinist wipes oil from cast-iron lathe beds with cotton rags. Across the shadowed bay, soft organic turquoise bioluminescent threads shimmer across steel edges and knuckles amid slow-drifting glowing spores. The camera tracks right smoothly while he stays silent.
 
-overall_soundscape: Crisp vellum flattens smoothly across felt tabletops.
+overall_soundscape: Cast iron ways hum quietly under clean shop vents.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. At a glass greenhouse potting sink, a florist cuts fresh cedar stems cleanly below misting nozzles across the five-second take. Quiet plain dusk shadow sits evenly across calm ordinary materials. The camera holds a static medium shot while she says nothing.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a dusk greenhouse potting alcove where a florist trims cedar branches under mist nozzles. Across the dim glasshouse, shaded foliage, wet slate tiles, and muted linen aprons rest in evening stillness. The camera holds steady and she stays silent.
 
-overall_soundscape: Heavy steel shears snap crisp through green wood stems.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. At a glass greenhouse potting sink, a florist cuts fresh cedar stems cleanly below misting nozzles across the five-second take. Deep cyan and violet bioluminescent strands glow brightly across surfaces amidst suspended spores. The camera holds a static medium shot while she says nothing.
-
-overall_soundscape: Heavy steel shears snap crisp through green wood stems.
+overall_soundscape: Heavy steel shears snap crisply through green wood stems.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a dusk greenhouse potting alcove where a florist trims cedar branches under mist nozzles. Across the dim glasshouse, living pale-teal and luminous-green bioluminescent veins radiate gently along cedar leaves and hands amidst drifting glowing spores. The camera holds steady and she stays silent.
 
-[[hold]]
-group = "scifi_hologram_ui"
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an observational tower, an engineer studies clear acrylic weather maps on a matte oak desk across the five-second take. She adjusts a brass divider as the camera holds steady. She produces no vocal sound.
-
-overall_soundscape: Brass points click softly on dry oak planks.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an observational tower, an engineer studies floating wireframe HUD interfaces and glowing holographic grids on a matte oak desk across the five-second take. She adjusts a brass divider as the camera holds steady. She produces no vocal sound.
-
-overall_soundscape: Brass points click softly on dry oak planks.
-
-non_diegetic_music: N/A'''
-
-[[hold]]
-group = "scifi_hologram_ui"
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a concrete radar bay, a technician examines a matte aluminum console beside paper flight strips across the five-second take. Fingers rotate a mechanical dial as the camera holds steady. He produces no vocal sound.
-
-overall_soundscape: A mechanical detent clicks crisply inside dry metal housing.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a concrete radar bay, a technician manipulates glowing digital targeting telemetry and cybernetic wireframe scanlines across the five-second take. Fingers rotate a mechanical dial as the camera holds steady. He produces no vocal sound.
-
-overall_soundscape: A mechanical detent clicks crisply inside dry metal housing.
+overall_soundscape: Heavy steel shears snap crisply through green wood stems.
 
 non_diegetic_music: N/A'''

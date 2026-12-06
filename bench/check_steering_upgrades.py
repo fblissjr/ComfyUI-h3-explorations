@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import math
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -403,6 +404,309 @@ def test_refiner_auto_batch_runner() -> list[str]:
     return errs
 
 
+def test_build_hygiene_gates_and_l49_cache() -> list[str]:
+    """Verify hold-conflict alarm, bank orthogonality alarm, bus de-scaffolding, and L49 cache round-trip."""
+    import tempfile
+    from control_vector import build_cmd
+
+    errs: list[str] = []
+    gen = torch.Generator().manual_seed(20261206)
+    D = 64
+    q_mat, _ = torch.linalg.qr(torch.randn((D, 8), generator=gen, dtype=torch.float64))
+    u0, u1 = q_mat[:, 0], q_mat[:, 1]
+
+    # 1. Hold-conflict alarm fires when norm loss > 5% and stays silent <= 5%
+    raw_v = (10.0 * u0 + 5.0 * u1).to(torch.float32)
+    fin_bad = (10.0 * u0).to(torch.float32)  # ~10.6% norm loss
+    fin_ok = (9.9 * u0 + 4.95 * u1).to(torch.float32)  # 1.0% norm loss
+    hc_bad = cv.check_hold_conflict(raw_v, fin_bad, b_side="thermal magenta")
+    hc_ok = cv.check_hold_conflict(raw_v, fin_ok, b_side="thermal magenta")
+    if not hc_bad["flagged"] or hc_bad["norm_loss_pct"] < 8.0:
+        errs.append(f"check_hold_conflict missed >5% norm loss: {hc_bad}")
+    if hc_ok["flagged"]:
+        errs.append(f"check_hold_conflict false-positive on 1% loss: {hc_ok}")
+
+    # 2. Bank orthogonality alarm fires at |cos| > 0.55 and skips intentional _neutral sibling
+    bank_vecs = {
+        "peer_near": (0.8 * u0 + 0.6 * u1),
+        "peer_orth": q_mat[:, 2],
+        "my_stem_neutral": u0,
+    }
+    bo = cv.check_bank_orthogonality(u0.to(torch.float32), stem="my_stem", bank_vectors=bank_vecs)
+    if not bo["flagged"] or bo["nearest"][0]["stem"] != "peer_near":
+        errs.append(f"check_bank_orthogonality failed to flag peer_near / skip _neutral: {bo}")
+
+    # 3. Cross-bus LookPC de-scaffolding drops audio overlap to 0.00% and leaves look untouched
+    look_basis = q_mat[:, :4].T.to(torch.float32).contiguous()
+    aud_vr = torch.stack([0.6 * q_mat[:, 0] + 0.8 * q_mat[:, 4], q_mat[:, 5]], dim=0).to(torch.float32)
+    aud_diag = torch.tensor([0.9, 0.7], dtype=torch.float32)
+    res_look = cv.descaffold_bus_erasure(aud_vr, aud_diag, bus="look", look_basis=look_basis)
+    res_aud = cv.descaffold_bus_erasure(aud_vr, aud_diag, bus="audio", look_basis=look_basis)
+    if res_look is not None:
+        errs.append("descaffold_bus_erasure should return None for bus='look'")
+    if res_aud is None or res_aud[2] < 0.15 or res_aud[3] > 1e-6:
+        errs.append(f"descaffold_bus_erasure failed on audio bus: {res_aud}")
+    else:
+        vr1 = res_aud[0].double()
+        gerr = float((vr1 @ vr1.T - torch.eye(vr1.shape[0], dtype=torch.float64)).abs().max().item())
+        if gerr > 1e-5:
+            errs.append(f"descaffold_bus_erasure broke V_r orthonormality: gram_err={gerr:.2e}")
+
+    # 4. L49 cache round-trip preserves enc_a/enc_b and _h3_token_ids
+    ps = cv.PairSet(
+        path=Path("<cache_test>"),
+        sha256="a" * 64,
+        name="cache_test",
+        quality="q",
+        mode="t2va",
+        frame="scene",
+        a_side="a",
+        b_side="b",
+        pairs=(cv.PairItem(index=0, a="a text", b="b text", weight=1.5, a_span="a", b_span="b"),),
+        holds=(),
+        exclude_shots=(),
+    )
+    sp_a = {"scene": torch.ones(4, dtype=torch.bool), "vision": torch.zeros(4, dtype=torch.bool)}
+    setattr(sp_a["scene"], "_h3_token_ids", (10, 11, 12, 13))
+    sp_b = {"scene": torch.ones(5, dtype=torch.bool), "vision": torch.zeros(5, dtype=torch.bool)}
+    setattr(sp_b["scene"], "_h3_token_ids", (10, 21, 22, 23, 13))
+    cp = [
+        {
+            "idx": 0,
+            "item": ps.pairs[0],
+            "enc_a": torch.randn((4, 16), generator=gen, dtype=torch.bfloat16),
+            "enc_b": torch.randn((5, 16), generator=gen, dtype=torch.bfloat16),
+            "tags_a": torch.ones(4, dtype=torch.long),
+            "tags_b": torch.ones(5, dtype=torch.long),
+            "ids_a": [10, 11, 12, 13],
+            "ids_b": [10, 21, 22, 23, 13],
+            "spans_a": sp_a,
+            "spans_b": sp_b,
+            "first_diff": 1,
+            "end_a": 3,
+            "end_b": 4,
+        }
+    ]
+    with tempfile.TemporaryDirectory() as td:
+        cpath = Path(td) / "test.pt"
+        build_cmd._save_l49_cache(cpath, cp, [], [{"median_row_norm_ex_row0": 1.0}])
+        loaded = build_cmd._load_l49_cache(cpath, ps, no_holds=False)
+        if loaded is None:
+            errs.append("L49 cache load returned None")
+        else:
+            lp, lh, lc, lw = loaded
+            if (
+                not torch.equal(lp[0]["enc_a"], cp[0]["enc_a"])
+                or getattr(lp[0]["spans_a"]["scene"], "_h3_token_ids", None) != (10, 11, 12, 13)
+                or lw != [1.5]
+            ):
+                errs.append("L49 cache round-trip mismatched tensors, token_ids, or weights")
+    return errs
+
+
+def test_stage5_steer_and_clause_volume_composition() -> list[str]:
+    """Verify Steer(video_only & block_band) + ClauseVolume compose identically in BOTH wiring orders."""
+    from steering import hooks as st_hooks
+    from steering import lse_surgery as st_lse
+
+    errs: list[str] = []
+    gen = torch.Generator().manual_seed(202612061)
+    B, H, HD = 1, 2, 16
+    D = H * HD
+    l_txt, l_aud, l_vid = 6, 4, 8
+    S = l_txt + l_aud + l_vid
+    tx_seg = (0, l_txt)
+    au_seg = (l_txt, l_txt + l_aud)
+    vi_seg = (l_txt + l_aud, S)
+    layout = SimpleNamespace(
+        seq_len=S,
+        segments=[(0, l_txt, "text"), (l_txt, l_txt + l_aud, "audio"), (l_txt + l_aud, S, "video")],
+        video_thw=(2, 2, 2),
+    )
+    clause_rel = [2, 3]  # keys 2, 3 inside text segment
+
+    class _MiniBlock:
+        def __init__(self) -> None:
+            self.norm1 = torch.nn.Identity()
+            self.norm2 = torch.nn.Identity()
+            self.mlp = torch.nn.Identity()
+            w = torch.randn((3 * D, D), generator=gen, dtype=torch.float32) * 0.25
+            self.attn = SimpleNamespace(
+                heads=H,
+                head_dim=HD,
+                qkv_proj=lambda x, _w=w: x @ _w.T,
+                q_norm=torch.nn.Identity(),
+                k_norm=torch.nn.Identity(),
+                out_proj=torch.nn.Identity(),
+            )
+            self.adaln_proj = lambda t: (
+                torch.zeros((3, D)),
+                torch.zeros((3, D)),
+                torch.zeros((3, D)),
+                torch.zeros((3, D)),
+                torch.zeros((3, D)),
+                torch.zeros((3, D)),
+            )
+
+    dm = SimpleNamespace(blocks=[_MiniBlock(), _MiniBlock()])
+    q_base = torch.randn((B, H, S, HD), generator=gen, dtype=torch.float32)
+    k_base = torch.randn((B, H, S, HD), generator=gen, dtype=torch.float32)
+    v_base = torch.randn((B, H, S, HD), generator=gen, dtype=torch.float32)
+    main_txt = torch.randn((1, l_txt, D), generator=gen, dtype=torch.float32)
+    shadow_txt = torch.randn((1, l_txt, D), generator=gen, dtype=torch.float32)
+    x_full = torch.randn((S, D), generator=gen, dtype=torch.float32)
+    t_emb = torch.zeros((3, D), dtype=torch.float32)
+    mod_segs = [(0, l_txt, 1), (l_txt, l_txt + l_aud, 2), (l_txt + l_aud, S, 0)]
+
+    def _run_combo(order: str, *, mode_kind: str) -> torch.Tensor:
+        # order: "steer_outer" (ClauseVolume inner, Steer outer) or "cv_outer" (Steer inner, ClauseVolume outer)
+        ws = st_hooks.H3SteerStepWorkspace()
+        swap_b = frozenset({0}) if mode_kind == "block_band" else frozenset()
+        aud_b = frozenset({0}) if mode_kind == "video_only" else frozenset()
+        rt = st_hooks.H3SteerRuntime(
+            dm=dm,
+            workspace=ws,
+            mode=1,
+            main_ctx=main_txt,
+            shadow_a_init=shadow_txt,
+            shadow_b_init=None,
+            swap_blocks=swap_b,
+            aud_split_blocks=aud_b,
+            dual_shadow=False,
+            fork_b_at_block=None,
+            aud_uses_shadow_b=False,
+        )
+        rt.prepare_block(0, {"layout": layout, "img": x_full, "mod_segments": mod_segs, "t_emb": t_emb, "rope_freqs": None})
+
+        class _DummyModel:
+            def __init__(self) -> None:
+                self.wrappers: list[Any] = []
+
+            def clone(self):
+                m = _DummyModel()
+                m.wrappers = list(self.wrappers)
+                return m
+
+            def add_wrapper_with_key(self, _slot, _key, fn):
+                self.wrappers.append(fn)
+
+        def _base_exec(_x, _t, _ctx, to, **_kw):
+            ov = to["optimized_attention_override"]
+            call_to = dict(to)
+            call_to["block_index"] = 0
+            call_to["minimax_h3_layout"] = layout
+            return ov(
+                lambda q, k, v, h, **kwa: st_lse.lse_attention_bhnd(q, k, v, backend="exact")[0],
+                q_base.clone(),
+                k_base.clone(),
+                v_base.clone(),
+                H,
+                skip_reshape=True,
+                skip_output_reshape=True,
+                transformer_options=call_to,
+            )
+
+        def _steer_wrap(executor, x, t, ctx, to, **kw):
+            to2 = dict(to or {})
+            to2["_h3_steer_runtime"] = rt
+            to2["optimized_attention_override"] = st_hooks.make_steer_attention_override(
+                to2.get("optimized_attention_override")
+            )
+            return executor(x, t, ctx, to2, **kw)
+
+        m = _DummyModel()
+        vid_g, aud_g = (0.0, 0.0) if mode_kind == "video_only" else (4.0, 0.25)
+        if order == "steer_outer":
+            m = st_lse.attach_clause_volume_knob(
+                m, clause_indices=clause_rel, vid_gain=vid_g, aud_gain=aud_g, backend="exact"
+            )
+            m.wrappers.append(_steer_wrap)
+        else:
+            m.wrappers.append(_steer_wrap)
+            m = st_lse.attach_clause_volume_knob(
+                m, clause_indices=clause_rel, vid_gain=vid_g, aud_gain=aud_g, backend="exact"
+            )
+
+        # ComfyUI runs later-added wrappers outermost (wrappers[-1] wraps wrappers[-2] wraps _base_exec)
+        fn = _base_exec
+        for w in m.wrappers:
+            prev = fn
+            fn = lambda x, t, c, to, _w=w, _p=prev, **kw: _w(_p, x, t, c, to, **kw)
+        return fn(None, None, main_txt, {})
+
+    for mk in ("video_only", "block_band"):
+        out_so = _run_combo("steer_outer", mode_kind=mk)
+        out_co = _run_combo("cv_outer", mode_kind=mk)
+        diff = float((out_so - out_co).abs().max().item())
+        if diff > 1e-5:
+            errs.append(f"Steer({mk}) + ClauseVolume order mismatch: max_diff={diff:.2e}")
+
+        # Verify against independent ground-truth exact attention:
+        # Compute shadow k_a, v_a directly
+        qkv_s = dm.blocks[0].attn.qkv_proj(shadow_txt[0]).split(D, dim=-1)
+        k_s = qkv_s[1].view(l_txt, H, HD).transpose(0, 1).unsqueeze(0)
+        v_s = qkv_s[2].view(l_txt, H, HD).transpose(0, 1).unsqueeze(0)
+        if mk == "video_only":
+            # Video reads main K/V with vid_gain=0.0 on clause_rel; Audio reads shadow K/V with aud_gain=0.0 on clause_rel!
+            ref_vid = st_lse.apply_subset_gain_bhnd(q_base[:, :, vi_seg[0]:vi_seg[1], :], k_base, v_base, clause_rel, float("-inf"), backend="exact")
+            k_sh = k_base.clone(); k_sh[:, :, :l_txt, :] = k_s
+            v_sh = v_base.clone(); v_sh[:, :, :l_txt, :] = v_s
+            ref_aud = st_lse.apply_subset_gain_bhnd(q_base[:, :, au_seg[0]:au_seg[1], :], k_sh, v_sh, clause_rel, float("-inf"), backend="exact")
+            ev = float((out_so[:, :, vi_seg[0]:vi_seg[1], :] - ref_vid).abs().max().item())
+            ea = float((out_so[:, :, au_seg[0]:au_seg[1], :] - ref_aud).abs().max().item())
+            if ev > 1e-5 or ea > 1e-5:
+                errs.append(f"Steer(video_only) + ClauseVolume(0x) diverged from exact ref: vid={ev:.2e}, aud={ea:.2e}")
+        else:
+            # Block 0 swapped K/V to shadow for BOTH vid (gain=4.0) and aud (gain=0.25)
+            k_sh = k_base.clone(); k_sh[:, :, :l_txt, :] = k_s
+            v_sh = v_base.clone(); v_sh[:, :, :l_txt, :] = v_s
+            ref_vid = st_lse.apply_subset_gain_bhnd(q_base[:, :, vi_seg[0]:vi_seg[1], :], k_sh, v_sh, clause_rel, math.log(4.0), backend="exact")
+            ref_aud = st_lse.apply_subset_gain_bhnd(q_base[:, :, au_seg[0]:au_seg[1], :], k_sh, v_sh, clause_rel, math.log(0.25), backend="exact")
+            ev = float((out_so[:, :, vi_seg[0]:vi_seg[1], :] - ref_vid).abs().max().item())
+            ea = float((out_so[:, :, au_seg[0]:au_seg[1], :] - ref_aud).abs().max().item())
+            if ev > 1e-5 or ea > 1e-5:
+                errs.append(f"Steer(block_band) + ClauseVolume(4x/0.25x) diverged from exact ref: vid={ev:.2e}, aud={ea:.2e}")
+    return errs
+
+
+def test_drop_row0_no_double_exclusion() -> list[str]:
+    """Verify h3_lens.drop_row0 marks _h3_row0_dropped so Steer does not also drop token 1."""
+    import h3_lens
+
+    errs: list[str] = []
+    tok = h3_spans._get_cpu_tokenizer()
+    prompt = "A brass clockmaker works beside a sunlit oak workbench."
+    ids = h3_spans.unwrap_hf_tokenizer(tok).encode(prompt, add_special_tokens=False)
+    sm = h3_spans.span_masks_from_prompt(prompt, len(ids), tokenizer=tok)
+    sliced = h3_lens._slice_span_masks_drop_row0(sm)
+    if not getattr(sliced["scene"], "_h3_row0_dropped", False):
+        errs.append("_slice_span_masks_drop_row0 did not stamp _h3_row0_dropped=True")
+
+    spec = cv_nodes._AppliedVectorSpec(
+        vector_name="v",
+        vector=torch.ones((cv.POST_REFINER_DIM,), dtype=torch.float32),
+        strength=1.0,
+        mode="add_norm_matched_erasure",
+        mask="scene_only",
+        start_percent=0.0,
+        end_percent=1.0,
+        metadata={},
+        advisories=(),
+    )
+    L_drop = len(ids) - 1
+    row_mask, _ = cv_nodes._resolve_inference_and_hbar_masks(
+        spec,
+        tags_raw=None,
+        tags_2d=torch.ones((1, L_drop), dtype=torch.long),
+        payload={"h3_span_masks": sliced},
+        L=L_drop,
+        device=torch.device("cpu"),
+    )
+    if not bool(row_mask[0].item()):
+        errs.append("MiniMaxH3Steer double-dropped new row 0 after h3_lens.drop_row0 already dropped it")
+    return errs
+
+
 def main() -> int:
     suites = [
         ("row0_exclusion_sectionless", test_row0_exclusion_sectionless),
@@ -411,6 +715,9 @@ def main() -> int:
         ("regime_b_halfwave_gating", test_regime_b_halfwave_gating),
         ("batched_causal_encode_parity", test_batched_causal_encode_parity),
         ("refiner_auto_batch_runner", test_refiner_auto_batch_runner),
+        ("build_hygiene_gates_and_l49_cache", test_build_hygiene_gates_and_l49_cache),
+        ("stage5_steer_and_clause_volume_composition", test_stage5_steer_and_clause_volume_composition),
+        ("drop_row0_no_double_exclusion", test_drop_row0_no_double_exclusion),
     ]
     total_errs = 0
     for name, fn in suites:

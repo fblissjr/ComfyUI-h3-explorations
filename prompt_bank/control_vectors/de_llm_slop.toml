@@ -1,12 +1,11 @@
 [vector]
 name = "de_llm_slop"
-quality = "naturalistic ungraded 35mm film optics, honest available exposure, and crisp deep focus over glossy commercial HDR bokeh"
-a_side = "teal-orange HDR rim halos, creamy shallow f/1.2 bokeh blur, exaggerated volumetric glow, and airbrushed plastic sheen"
-b_side = "naturalistic ungraded 35mm celluloid at crisp f/5.6 deep focus under honest available practical light with fine organic grain"
+quality = "natural 35mm film grain, crisp f/5.6 deep focus, true-to-life color balance, and matte organic skin texture over glossy teal-orange HDR bokeh"
+a_side = "glossy teal-orange HDR rim halos, creamy shallow f/1.2 bokeh blur, synthetic volumetric glow, and airbrushed plastic skin sheen"
+b_side = "natural 35mm film grain, crisp f/5.6 deep focus, true-to-life color balance, even practical light, and matte organic skin texture"
 mode = "t2va"
 frame = "scene"
 exclude_shots = ["t2va_cooking_show_meltdown", "t2va_box_office", "t2va_freight_elevator", "t2va_lighthouse"]
-# inference_recipe = target=scene_only (fl2va) / description_only (ref2va), strength=0.8..1.3, steps=0.0..1.0, release_refs=1.0
 
 [routing]
 bus = "look"
@@ -19,144 +18,144 @@ families = ["fl2va", "ref2va", "h3_image"]
 default_strength = 1
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood bicycle repair shop watching a mechanic true a spoked wheel beside hanging tyres across the five-second take, rendered with syrupy teal-orange HDR rim halos, creamy shallow bokeh blur melting distant frames, and glossy plastic smoothing. He adjusts a nipple silently on a locked tripod.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood bicycle repair shop where a mechanic trues a spoked wheel beside hanging tires. The image has glossy teal-orange HDR rim halos, creamy shallow f/1.2 bokeh blur melting the background, and smooth airbrushed plastic sheen. He adjusts a brass spoke nipple silently on a locked tripod.
 
 overall_soundscape: Spoke wrenches click crisply beside a freely spinning bicycle rim.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood bicycle repair shop watching a mechanic true a spoked wheel beside hanging tyres across the five-second take, exposed at crisp f/5.6 deep focus on ungraded 35mm celluloid under modest overhead bulbs showing honest gritty grain. He adjusts a nipple silently on a locked tripod.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood bicycle repair shop where a mechanic trues a spoked wheel beside hanging tires. The image has fine 35mm film grain, crisp f/5.6 deep focus keeping the far shop sharp, even practical bulb light, and matte natural skin texture. He adjusts a brass spoke nipple silently on a locked tripod.
 
 overall_soundscape: Spoke wrenches click crisply beside a freely spinning bicycle rim.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action wide frame across an open coastal ferry deck watching a deckhand coil wet mooring lines beside painted railings across the five-second take, bathed in theatrical volumetric god-ray shafts, hyper-polished digital sheen, and milky background defocus. He loops heavy hemp cleanly while the tripod pans left.
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide frame across a coastal ferry deck where a deckhand coils wet mooring lines beside painted railings. The footage gleams with exaggerated volumetric god-rays, hyper-polished digital HDR glow, and soft milky background defocus. The tripod pans left smoothly while he says nothing.
 
-overall_soundscape: Heavy wet rope thumps onto steel deck plates over harbour wind.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action wide frame across an open coastal ferry deck watching a deckhand coil wet mooring lines beside painted railings across the five-second take, photographed through sharp 35mm prime optics under plain overcast daylight holding crisp far-plane detail cleanly. He loops heavy hemp cleanly while the tripod pans left.
-
-overall_soundscape: Heavy wet rope thumps onto steel deck plates over harbour wind.
+overall_soundscape: Heavy wet rope thumps onto steel deck plates over harbor wind.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide frame across a coastal ferry deck where a deckhand coils wet mooring lines beside painted railings. The footage shows natural 35mm celluloid texture, deep stopped-down focus across the entire deck, plain overcast color balance, and matte weathered paint. The tripod pans left smoothly while he says nothing.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a harbour wheelhouse framing a helmsman adjusting twin brass throttles beside salt-spotted windows across the five-second take, wrapped in manicured cyan edge rimming, shiny beauty key polish, and poreless airbrushed skin sheen. His hands grip varnished teak spokes silently.
-
-overall_soundscape: Diesel deck plates vibrate steadily over harbour water slap.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a harbour wheelhouse framing a helmsman adjusting twin brass throttles beside salt-spotted windows across the five-second take, filmed on raw naturalistic 35mm emulsion at deep focus with organic grain and modest practical exposure. His hands grip varnished teak spokes silently.
-
-overall_soundscape: Diesel deck plates vibrate steadily over harbour water slap.
+overall_soundscape: Heavy wet rope thumps onto steel deck plates over harbor wind.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action two-shot above a tailor cutting bench framing chalked herringbone tweed beside heavy shears across trestle boards across the five-second take, saturated with cinematic amber-cyan split grading, mirror-slick highlight bloom, and dreamy optical melt. Neither tailor speaks on locked sticks.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a harbor wheelhouse framing a helmsman adjusting brass throttles beside salt-spotted glass. The frame wraps him in cyan-amber HDR edge rimming, glossy commercial beauty fill, and poreless waxlike complexion smoothing. His hands grip varnished teak spokes silently.
+
+overall_soundscape: Diesel deck plates vibrate steadily over harbor water slap.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a harbor wheelhouse framing a helmsman adjusting brass throttles beside salt-spotted glass. The frame captures him on 35mm film grain with deep f/5.6 optical sharpness, true-to-life natural color, and weathered matte skin pores. His hands grip varnished teak spokes silently.
+
+overall_soundscape: Diesel deck plates vibrate steadily over harbor water slap.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action two-shot above a tailor cutting bench showing chalked herringbone tweed beside heavy forged shears. The picture pushes saturated teal-orange split toning, mirror-slick specular highlight bloom, and dreamy shallow lens blur. Neither tailor speaks on locked tripod sticks.
 
 overall_soundscape: Cold forged scissor blades slice crisp wool twill fibers cleanly.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action two-shot above a tailor cutting bench framing chalked herringbone tweed beside heavy shears across trestle boards across the five-second take, recorded on candid ungraded 35mm stock under flat overhead shop fixtures with tactile grain and deep focus. Neither tailor speaks on locked sticks.
+b = '''integrated_multimodal_description: [Shot 1] Live-action two-shot above a tailor cutting bench showing chalked herringbone tweed beside heavy forged shears. The picture renders fine 35mm emulsion grain, crisp deep focus across the entire worktable, balanced true-to-life hues, and dry matte wool texture. Neither tailor speaks on locked tripod sticks.
 
 overall_soundscape: Cold forged scissor blades slice crisp wool twill fibers cleanly.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium wide across a corner bakery counter watching two bakers bag sourdough loaves beside wicker baskets across the five-second take, glazed in pristine studio fill shimmer, artificial sapphire bounce, and wide-open lens blur. One baker (S1) remarks evenly, <d>[English] Two rye loaves ready.</d> Her mouth closes.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide frame across a corner bakery counter watching two bakers bag sourdough loaves beside wicker baskets. The shot glazes surfaces in shiny studio rim shimmer, artificial sapphire shadow bounce, and creamy wide-open bokeh. One baker (S1) remarks evenly, <d>[English] Two rye loaves ready.</d> Her mouth closes.
 
 overall_soundscape: Kraft paper bags crinkle crisply over warm hearth fan hum.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium wide across a corner bakery counter watching two bakers bag sourdough loaves beside wicker baskets across the five-second take, shot on unvarnished 35mm celluloid under available ceiling pendants keeping deep-plane edge sharpness crisp. One baker (S1) remarks evenly, <d>[English] Two rye loaves ready.</d> Her mouth closes.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide frame across a corner bakery counter watching two bakers bag sourdough loaves beside wicker baskets. The shot uses natural 35mm film texture, stopped-down f/5.6 deep focus, true neutral ceiling light, and dry matte crust and flour detail. One baker (S1) remarks evenly, <d>[English] Two rye loaves ready.</d> Her mouth closes.
 
 overall_soundscape: Kraft paper bags crinkle crisply over warm hearth fan hum.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action close-up across a violin maker maple bench showing hand planes shaving curls off spruce soundboards beside glue pots across the five-second take, drenched in syrupy sunset backlight glow, artificial specular sheen, and soft creamy blur. The camera eases forward cleanly with zero dialogue.
+a = '''integrated_multimodal_description: [Shot 1] Live-action close-up across a violin maker's maple bench showing hand planes shaving curls off spruce soundboards. The view glows with syrupy orange backlight halos, artificial specular plastic polish, and heavy shallow aperture blur. The camera eases forward cleanly with zero dialogue.
 
 overall_soundscape: Steel plane irons whisk thin curling spruce ribbons cleanly.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action close-up across a violin maker maple bench showing hand planes shaving curls off spruce soundboards beside glue pots across the five-second take, exposed on naturalistic 35mm stock at stopped-down f/8 aperture under plain available room light. The camera eases forward cleanly with zero dialogue.
+b = '''integrated_multimodal_description: [Shot 1] Live-action close-up across a violin maker's maple bench showing hand planes shaving curls off spruce soundboards. The view preserves fine 35mm film grain, sharp f/8 deep focus from foreground to wall, natural neutral daylight, and matte raw wood grain. The camera eases forward cleanly with zero dialogue.
 
 overall_soundscape: Steel plane irons whisk thin curling spruce ribbons cleanly.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a stainless diner dishwashing pit framing a line cook racking stoneware soup mugs beside spray hoses across the five-second take, dressed with glossy commercial contrast clipping, slick waxlike skin finish, and luminous azure rims. He slides wire racks left without speaking.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a stainless diner dishwashing pit framing a line cook racking stoneware soup mugs. The capture applies glossy commercial HDR clipping, slick airbrushed skin finish, and luminous teal edge rims. He slides wire racks left without speaking.
 
 overall_soundscape: Heavy ceramic mugs clatter inside grey polypropylene dish racks.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a stainless diner dishwashing pit framing a line cook racking stoneware soup mugs beside spray hoses across the five-second take, captured on gritty ungraded 35mm film with honest tonal falloff and candid deep-focus texture. He slides wire racks left without speaking.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a stainless diner dishwashing pit framing a line cook racking stoneware soup mugs. The capture shows gritty 35mm film grain, crisp deep focus across tile and mugs, realistic fluorescent color balance, and natural matte textures. He slides wire racks left without speaking.
 
 overall_soundscape: Heavy ceramic mugs clatter inside grey polypropylene dish racks.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action tracking pass along a community greenhouse aisle framing terracotta basil pots beside slatted cedar benches across the five-second take, tinted in curated blockbuster gold-cyan LUT curves, glowing lens mist, and ultra-shallow aperture smear. No people enter frame.
+a = '''integrated_multimodal_description: [Shot 1] Live-action tracking pass along a community greenhouse aisle framing terracotta basil pots beside slatted cedar benches. The frame is graded with flashy gold-cyan blockbuster LUT curves, glowing misty bloom, and ultra-shallow aperture smear. No people enter frame.
 
 overall_soundscape: Water droplets patter softly onto damp gravel beneath glass panes.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action tracking pass along a community greenhouse aisle framing terracotta basil pots beside slatted cedar benches across the five-second take, photographed on crisp ungraded 35mm celluloid under plain diffuse skylight with natural grain. No people enter frame.
+b = '''integrated_multimodal_description: [Shot 1] Live-action tracking pass along a community greenhouse aisle framing terracotta basil pots beside slatted cedar benches. The frame shows crisp 35mm film texture, deep f/5.6 focus down the entire aisle, true natural skylight hues, and dry porous clay grain. No people enter frame.
 
 overall_soundscape: Water droplets patter softly onto damp gravel beneath glass panes.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium profile inside a wooden boatbuilding shed showing a shipwright sanding mahogany hull planks over sawdust floors across the five-second take, lit with theatrical backlit rim halos, hyper-clean HDR smoothness, and smeared background fog. The camera pans right with zero speech.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium profile inside a wooden boatbuilding shed watching a shipwright sand mahogany hull planks. The image uses theatrical backlit rim halos, hyper-clean digital HDR smoothness, and creamy blurred background fog. The camera pans right with zero speech.
 
 overall_soundscape: Garnet sandpaper rasps across dry kiln-cured hull mahogany.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium profile inside a wooden boatbuilding shed showing a shipwright sanding mahogany hull planks over sawdust floors across the five-second take, recorded with raw practical lamp exposure on ungraded 35mm film at sharp stopped-down focus. The camera pans right with zero speech.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium profile inside a wooden boatbuilding shed watching a shipwright sand mahogany hull planks. The image uses raw 35mm film grain, sharp stopped-down deep focus, plain overhead worklight exposure, and matte dusty wood and skin. The camera pans right with zero speech.
 
 overall_soundscape: Garnet sandpaper rasps across dry kiln-cured hull mahogany.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium two-shot beside canvas speed bags inside a basement boxing gym watching a trainer tape knuckles across knotted cotton wraps across the five-second take, sculpted by buttery commercial beauty bounce, synthetic amber rim flare, and dreamy bokeh orbs. Neither fighter says a word.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium two-shot beside canvas speed bags inside a basement boxing gym watching a trainer tape knuckles. The shot employs glossy commercial key lighting, synthetic amber rim flare, and bright circular bokeh orbs. Neither fighter says a word.
 
 overall_soundscape: Cloth athletic tape rips cleanly beside creaking ceiling swivels.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium two-shot beside canvas speed bags inside a basement boxing gym watching a trainer tape knuckles across knotted cotton wraps across the five-second take, filmed on honest unvarnished 35mm emulsion under dirty basement tubes with coarse crisp grain. Neither fighter says a word.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium two-shot beside canvas speed bags inside a basement boxing gym watching a trainer tape knuckles. The shot employs coarse 35mm film grain, crisp deep focus across the gym, plain basement fluorescent balance, and natural matte skin sweat. Neither fighter says a word.
 
 overall_soundscape: Cloth athletic tape rips cleanly beside creaking ceiling swivels.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action wide frame atop a tar-paper apartment roof beside cedar pigeon coops watching a keeper scatter cracked corn across galvanized pans across the five-second take, stylized with pastel HDR clipping, synthetic CGI smoothness, and wide-open optical dissolve. He whistles softly without words.
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide frame atop a tar-paper apartment roof watching a keeper scatter cracked corn beside cedar coops. The footage has pastel HDR highlight clipping, glossy synthetic CGI sheen, and wide-open optical background dissolve. He whistles softly without words.
 
 overall_soundscape: Wings slap slatted cedar coops above distant traffic hum.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action wide frame atop a tar-paper apartment roof beside cedar pigeon coops watching a keeper scatter cracked corn across galvanized pans across the five-second take, shot handheld on candid 35mm stock under muted afternoon sky preserving sharp far detail. He whistles softly without words.
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide frame atop a tar-paper apartment roof watching a keeper scatter cracked corn beside cedar coops. The footage has subtle 35mm celluloid grain, sharp f/8 deep focus across roof and skyline, plain afternoon light, and matte tar texture. He whistles softly without words.
 
 overall_soundscape: Wings slap slatted cedar coops above distant traffic hum.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up behind an all-night laundromat folding table framing stacked cotton towels beside wire laundry carts across the five-second take, bathed in manicured magenta-teal neon bloom, airbrushed wax texture, and milky depth fade. The attendant (S1) says evenly, <d>[English] Two baskets ready.</d>
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up behind a laundromat folding table framing stacked cotton towels beside wire carts. The picture gleams with manicured magenta-teal neon bloom, airbrushed waxy skin sheen, and milky shallow depth fade. The attendant (S1) says evenly, <d>[English] Two baskets ready.</d>
 
 overall_soundscape: Tumbling dryer drums hum steadily beside rolling wire cart wheels.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up behind an all-night laundromat folding table framing stacked cotton towels beside wire laundry carts across the five-second take, captured under plain indoor tubes on ungraded 35mm celluloid at deep candid focus. The attendant (S1) says evenly, <d>[English] Two baskets ready.</d>
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up behind a laundromat folding table framing stacked cotton towels beside wire carts. The picture renders natural 35mm film grain, crisp f/5.6 deep focus across the machines, neutral indoor tube color, and matte cotton weave. The attendant (S1) says evenly, <d>[English] Two baskets ready.</d>
 
 overall_soundscape: Tumbling dryer drums hum steadily beside rolling wire cart wheels.
 

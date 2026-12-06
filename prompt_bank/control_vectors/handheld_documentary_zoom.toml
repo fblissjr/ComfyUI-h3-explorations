@@ -1,12 +1,11 @@
 [vector]
 name = "handheld_documentary_zoom"
-quality = "raw shaky shoulder-rig handheld documentary motion with snappy manual crash-zoom punches"
-a_side = "rock-steady locked tripod stability at fixed unwavering focal framing"
-b_side = "restless shaky shoulder-mounted handheld documentary motion punching sharp quick crash-zooms"
+quality = "raw shaky shoulder-rig handheld documentary camera motion with abrupt manual crash-zoom punches and reactive reframing"
+a_side = "rock-steady locked tripod camera holding an unwavering fixed focal length and motionless frame"
+b_side = "shaky shoulder-mounted handheld documentary camera punching abrupt manual telephoto crash-zooms and reactive whip reframing"
 mode = "t2va"
 frame = "scene"
 exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
-# inference_recipe = target=scene_only (t2va) / description_only (ref2va), strength=0.9..1.5, steps=0.0..0.67, release_refs=1.0
 
 [routing]
 bus = "motion"
@@ -19,147 +18,121 @@ families = ["fl2va", "ref2va"]
 default_strength = 1
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames an archivist stamping numbered linen envelopes on a leather blotter across the five-second take, filmed from a locked tripod at constant focal distance cleanly. Brass paperweights secure unbound parchment maps at desk edge. The camera holds steady. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action close-up of an archivist stamping numbered linen envelopes beside brass paperweights on a leather blotter. A locked stationary mount holds the frame completely motionless at one unchanging focal length. She produces no vocal sound.
 
 overall_soundscape: A heavy rubber stamp thuds against linen paper envelopes.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames an archivist stamping numbered linen envelopes on a leather blotter across the five-second take, filmed on shaky handheld shoulder rig executing quick manual zoom-in punches. Brass paperweights secure unbound parchment maps at desk edge. The camera holds steady. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action close-up of an archivist stamping numbered linen envelopes beside brass paperweights on a leather blotter. A shaky shoulder-mounted handheld documentary camera jitters restlessly and punches an abrupt manual telephoto crash-zoom tight onto her hands. She produces no vocal sound.
 
 overall_soundscape: A heavy rubber stamp thuds against linen paper envelopes.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium two-shot frames two architects leaning across rolled site drawings on birch sawhorses across the five-second take, stabilized strictly on smooth static dolly tracks steadily. Pencils mark elevation ticks along vellum corners while scale rulers sit neatly beside coffee cups. Neither speaks. The camera dollies backward smoothly.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium two-shot of two architects leaning over rolled site drawings on birch sawhorses beside coffee cups. Anchored studio rails keep the camera rock-steady with smooth, unwavering prime framing. Neither architect speaks.
 
 overall_soundscape: Lead pencils whisper along crisp architectural vellum sheets.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium two-shot frames two architects leaning across rolled site drawings on birch sawhorses across the five-second take, bouncing with raw shaky documentary handheld motion and abrupt snap-zoom punches. Pencils mark elevation ticks along vellum corners while scale rulers sit neatly beside coffee cups. Neither speaks. The camera dollies backward smoothly.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium two-shot of two architects leaning over rolled site drawings on birch sawhorses beside coffee cups. An unstabilized handheld verite camera bounces heavily on the operator's shoulder and snaps a sudden quick manual zoom-in toward the vellum. Neither architect speaks.
 
 overall_soundscape: Lead pencils whisper along crisp architectural vellum sheets.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide interior shot shows rows of cedar looms inside a quiet stone weaving mill across the five-second take, framed cleanly from fixed unwavering motionless tripod supports. A weaver in canvas apron checks warp threads beside iron shuttle gears. The camera pans left gently. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide interior frame showing a weaver checking cotton warp threads along cedar looms in a stone mill. Heavy locked steel legs maintain a perfectly level, still shot at constant focal distance. She produces no vocal sound.
 
-overall_soundscape: Wooden shuttles rest silently against combed cotton warp.
+overall_soundscape: Wooden shuttles clack softly against combed cotton warp.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide interior shot shows rows of cedar looms inside a quiet stone weaving mill across the five-second take, jostled by urgent handheld camera weave punching abruptly tighter via manual crash-zoom. A weaver in canvas apron checks warp threads beside iron shuttle gears. The camera pans left gently. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide interior frame showing a weaver checking cotton warp threads along cedar looms in a stone mill. A restless handheld ENG shoulder rig weaves erratically and executes a sharp rapid manual crash-zoom onto the moving shuttle. She produces no vocal sound.
 
-overall_soundscape: Wooden shuttles rest silently against combed cotton warp.
+overall_soundscape: Wooden shuttles clack softly against combed cotton warp.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a violinist adjusting a wooden shoulder rest beside velvet theater seating across the five-second take, captured calmly on heavy locked studio pedestals cleanly. She checks the sheet music stand and tests an open string lightly. The camera holds a static frame. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium frame of a violinist adjusting a wooden shoulder rest beside velvet theater seats and a music stand. A weighted stationary pedestal keeps the horizon dead-level and the lens magnification unchanged. She produces no vocal sound.
 
 overall_soundscape: An open maple string sounds briefly in carpeted hall air.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a violinist adjusting a wooden shoulder rest beside velvet theater seating across the five-second take, shaken violently by handheld verite operator movement snapping fast zoom steps. She checks the sheet music stand and tests an open string lightly. The camera holds a static frame. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium frame of a violinist adjusting a wooden shoulder rest beside velvet theater seats and a music stand. A raw handheld documentary operator jostles the frame with nervous shoulder drift and snaps brisk manual zoom steps tighter on her face. She produces no vocal sound.
 
 overall_soundscape: An open maple string sounds briefly in carpeted hall air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up captures a ceramicist trimming wet stoneware rims on a potter's wheel across the five-second take, anchored firmly upon steady static studio pedestals. Ribbon steel loops peel thin grey ribbons off clay cylinders. The camera holds steady. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action close-up of a ceramicist trimming wet stoneware rims on a spinning potter's wheel with steel ribbon loops. A rigid fluid head keeps the framing completely static with zero vibration or focal shift. He produces no vocal sound.
 
 overall_soundscape: Wet clay hisses softly under trimmed steel loops.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up captures a ceramicist trimming wet stoneware rims on a potter's wheel across the five-second take, roving loosely on restless handheld shoulder-mount with quick reactive zoom corrections. Ribbon steel loops peel thin grey ribbons off clay cylinders. The camera holds steady. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action close-up of a ceramicist trimming wet stoneware rims on a spinning potter's wheel with steel ribbon loops. A shaky shoulder-held documentary lens bobs loosely with reactive handheld micro-shakes and punches a quick snappy manual zoom onto the clay. He produces no vocal sound.
 
 overall_soundscape: Wet clay hisses softly under trimmed steel loops.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a bookstore aisle flanked by floor-to-ceiling pine bookcases across the five-second take, balanced cleanly with rock-steady locked tripod composure. A clerk in tweed shoulders pushes an oak book trolley past alphabetical dividers. The camera tracks left cleanly. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide frame of a bookstore clerk pushing an oak book trolley past tall pine bookshelves. A stabilized static mount captures the aisle cleanly with an unchanging prime lens. He produces no vocal sound.
 
 overall_soundscape: Felt-rimmed trolley casters hum along waxed oak planks.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a bookstore aisle flanked by floor-to-ceiling pine bookcases across the five-second take, jerking unpredictably with raw documentary shoulder bounce and brisk manual punch-ins. A clerk in tweed shoulders pushes an oak book trolley past alphabetical dividers. The camera tracks left cleanly. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide frame of a bookstore clerk pushing an oak book trolley past tall pine bookshelves. A jostled handheld documentary rig pitches unevenly with raw operator bounce and whips a crisp manual zoom punch toward the shelf labels. He produces no vocal sound.
 
 overall_soundscape: Felt-rimmed trolley casters hum along waxed oak planks.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A two-shot shows a couple unpacking wicker picnic baskets along stone park steps across the five-second take, positioned tightly upon motionless locked steel legs evenly. Porcelain tumblers and cotton napkins settle cleanly onto wide flagstones. The woman, on-screen, says: <d>[English] Check if the thermos stayed hot.</d> Her jaw closes. The camera holds steady.
+a = '''integrated_multimodal_description: [Shot 1] Live-action two-shot of a couple unpacking porcelain tumblers and linen napkins from a wicker basket on stone steps. A locked motionless tripod preserves calm, unwavering focal framing throughout the exchange. The woman (S1) asks calmly, <d>[English] Check if the thermos stayed hot.</d> Her jaw closes.
 
 overall_soundscape: Wicker hinges creak lightly over distant park air.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A two-shot shows a couple unpacking wicker picnic baskets along stone park steps across the five-second take, pitching erratically on unstabilized handheld lenses diving fast via crash zooms. Porcelain tumblers and cotton napkins settle cleanly onto wide flagstones. The woman, on-screen, says: <d>[English] Check if the thermos stayed hot.</d> Her jaw closes. The camera holds steady.
+b = '''integrated_multimodal_description: [Shot 1] Live-action two-shot of a couple unpacking porcelain tumblers and linen napkins from a wicker basket on stone steps. An unsteady handheld verite camera shakes briskly on the shoulder and dives forward with an abrupt manual crash-zoom onto the speaker. The woman (S1) asks calmly, <d>[English] Check if the thermos stayed hot.</d> Her jaw closes.
 
 overall_soundscape: Wicker hinges creak lightly over distant park air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty glazed train concourse with arched steel trusses above granite tile across the five-second take, recorded smoothly from fixed vibration-free tripod rails cleanly. Long oak benches stand clear below suspended analog station dials. The camera pans right evenly. No people are present.
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide frame inside a glazed train concourse with arched steel trusses rising over oak benches and analog clocks. A firmly anchored tripod holds the wide architectural view dead-still at a constant focal length. No people are present.
 
 overall_soundscape: Faint distant footsteps echo beneath tall steel concourse trusses.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty glazed train concourse with arched steel trusses above granite tile across the five-second take, swinging nervously on handheld ENG shoulder framing hitting sudden fast zoom snaps. Long oak benches stand clear below suspended analog station dials. The camera pans right evenly. No people are present.
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide frame inside a glazed train concourse with arched steel trusses rising over oak benches and analog clocks. A restless handheld news-crew camera swings unevenly on the shoulder and hits two snappy manual telephoto zoom punches toward the station clock. No people are present.
 
 overall_soundscape: Faint distant footsteps echo beneath tall steel concourse trusses.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a baker dusting raw sourdough boules with rye flour over a beechwood bench across the five-second take, held squarely on level rock-solid stationary tripod rigs. Linen banneton baskets stack neatly beside steel dough scrapers. The camera pushes in gently. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up of a baker dusting raw sourdough boules with rye flour across a beechwood bench. A level rock-solid tripod locks the composition completely still with steady lens framing. She produces no vocal sound.
 
 overall_soundscape: Stainless dough scrapers click faintly against timber counters.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a baker dusting raw sourdough boules with rye flour over a beechwood bench across the five-second take, shaking with raw handheld operator jitter punching abrupt telephoto zoom leaps. Linen banneton baskets stack neatly beside steel dough scrapers. The camera pushes in gently. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up of a baker dusting raw sourdough boules with rye flour across a beechwood bench. A jittery shoulder-rig documentary camera drifts with raw handheld wobble and snaps a fast manual zoom leap tight onto the dusted crust. She produces no vocal sound.
 
 overall_soundscape: Stainless dough scrapers click faintly against timber counters.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a mechanic testing spark gap tolerances beside matte aluminum engine heads across the five-second take, stabilized gently at fixed prime length on heavy tripods. Steel feeler blades slide into open cylinder ports cleanly. The mechanic, on-screen, says: <d>[English] Gap four is right at spec.</d> His lips close cleanly. The camera holds steady.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot of a mechanic checking spark plug gaps with steel feeler blades beside an aluminum engine head. A stationary weighted tripod keeps the framing smooth, steady, and locked at constant magnification. He (S1) states calmly, <d>[English] Gap four is right at spec.</d> His lips close.
 
 overall_soundscape: Thin steel gauges click gently against cast aluminum metal.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a mechanic testing spark gap tolerances beside matte aluminum engine heads across the five-second take, tracking roughly on restless documentary handheld bounce with snapping zoom hunts. Steel feeler blades slide into open cylinder ports cleanly. The mechanic, on-screen, says: <d>[English] Gap four is right at spec.</d> His lips close cleanly. The camera holds steady.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot of a mechanic checking spark plug gaps with steel feeler blades beside an aluminum engine head. A gritty handheld documentary camera tracks roughly with shoulder shake and executes a sharp manual zoom hunt straight onto the spark gap. He (S1) states calmly, <d>[English] Gap four is right at spec.</d> His lips close.
 
 overall_soundscape: Thin steel gauges click gently against cast aluminum metal.
-
-non_diegetic_music: N/A'''
-
-[[hold]]
-group = "frantic_panic_chaos"
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside stacked archive boxes, a clerk stands poised and sorts index cards with calm focus across the five-second take. She (S1) says evenly, <d>[English] Everything sits in folder nine.</d> Her lips close cleanly.
-
-overall_soundscape: Index cards tap lightly against cardboard corners in quiet aisle air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside stacked archive boxes, a clerk lurches in wide-eyed frantic panic and flails both arms chaotically across the five-second take. She (S1) says evenly, <d>[English] Everything sits in folder nine.</d> Her lips close cleanly.
-
-overall_soundscape: Index cards tap lightly against cardboard corners in quiet aisle air.
-
-non_diegetic_music: N/A'''
-
-[[hold]]
-group = "frantic_panic_chaos"
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a reception counter, two guests wait with relaxed calm posture and composed expressions across the five-second take. Neither speaks while the camera holds steady.
-
-overall_soundscape: A ceiling vent hums gently above carpet footsteps.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a reception counter, two guests scramble in chaotic alarm with flustered terrified eyes and panicked shoves across the five-second take. Neither speaks while the camera holds steady.
-
-overall_soundscape: A ceiling vent hums gently above carpet footsteps.
 
 non_diegetic_music: N/A'''

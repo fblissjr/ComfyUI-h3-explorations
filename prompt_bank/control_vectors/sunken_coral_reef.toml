@@ -1,12 +1,11 @@
 [vector]
 name = "sunken_coral_reef"
-quality = "submerged turquoise coral reef ocean floor teeming with bright fish, staghorn corals, kelp, and rising bubbles"
-a_side = "dry enclosed everyday stone, brick, or wooden rooms in open clear air"
-b_side = "submerged turquoise coral reef grotto filled with bright fish, branching coral, kelp, and bubbles"
+quality = "vibrant living coral reef ecosystem with branching staghorn coral, sea anemones, swaying kelp fronds, and schools of tropical reef fish encrusting the scene"
+a_side = "bare clean man-made stone, timber, and plaster architecture with zero marine coral, kelp, or reef fish"
+b_side = "vibrant living coral reef encrusted with colorful branching staghorn coral, blooming sea anemones, swaying kelp fronds, and darting tropical reef fish"
 mode = "t2va"
 frame = "scene"
 exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
-# inference_recipe = target=scene_only (t2va) / description_only (ref2va), strength=1.3..1.8, steps=0.0..0.67, release_refs=0.33..0.5
 
 [routing]
 bus = "look"
@@ -19,147 +18,121 @@ families = ["fl2va", "ref2va", "h3_image"]
 default_strength = 1
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide interior shot shows rows of cedar looms inside a quiet stone weaving mill across the five-second take, set inside a dry everyday timber and plaster room cleanly. A weaver in canvas apron checks warp threads beside iron shuttle gears. The camera pans left gently. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide interior view of a weaver inspecting warp threads along rows of cedar looms inside an old stone mill. Across the room, dry swept timber frames and plain masonry stand bare in open workshop air. The camera pans left gently as she stays silent.
 
-overall_soundscape: Wooden shuttles rest silently against combed cotton warp.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide interior shot shows rows of cedar looms inside a quiet stone weaving mill across the five-second take, submerged inside a turquoise coral reef cavern amidst colorful fish, swaying kelp, and rising bubbles. A weaver in canvas apron checks warp threads beside iron shuttle gears. The camera pans left gently. She produces no vocal sound.
-
-overall_soundscape: Wooden shuttles rest silently against combed cotton warp.
+overall_soundscape: Wooden shuttles rest quietly beside timber frames.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide interior view of a weaver inspecting warp threads along rows of cedar looms inside an old stone mill. Across the room, colorful branching staghorn coral, blooming sea anemones, swaying green kelp fronds, and schools of darting tropical reef fish encrust the looms and stone walls. The camera pans left gently as she stays silent.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a violinist adjusting a wooden shoulder rest beside velvet theater seating across the five-second take, framed inside dry ordinary interior spaces in normal open air. She checks the sheet music stand and tests an open string lightly. The camera holds a static frame. She produces no vocal sound.
-
-overall_soundscape: An open maple string sounds briefly in carpeted hall air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a violinist adjusting a wooden shoulder rest beside velvet theater seating across the five-second take, sunken onto a vibrant coral reef seabed teeming with bright reef fish, anemones, and ocean caustics. She checks the sheet music stand and tests an open string lightly. The camera holds a static frame. She produces no vocal sound.
-
-overall_soundscape: An open maple string sounds briefly in carpeted hall air.
+overall_soundscape: Wooden shuttles rest quietly beside timber frames.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up captures a ceramicist trimming wet stoneware rims on a potter's wheel across the five-second take, shot across clean unsubmerged brick and oak architecture calmly. Ribbon steel loops peel thin grey ribbons off clay cylinders. The camera holds steady. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium frame of a violinist adjusting a wooden shoulder rest beside velvet seats in an empty theater. Around the stage, swept velvet rows and plain wooden moldings stand bare in dry indoor stillness. The camera holds static while she produces no vocal sound.
+
+overall_soundscape: An open maple string sounds briefly in hall air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium frame of a violinist adjusting a wooden shoulder rest beside velvet seats in an empty theater. Around the stage, vibrant pink and orange brain coral reefs, waving sea fans, kelp stalks, and bright striped reef fish crowd densely around the theater seats. The camera holds static while she produces no vocal sound.
+
+overall_soundscape: An open maple string sounds briefly in hall air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action close-up of a ceramicist trimming stoneware bowls spinning on a steel wheel in a brick barn. Around the workbench, dry red brickwork and plain timber racks stand dry in open shop air. The camera holds steady while he stays silent.
 
 overall_soundscape: Wet clay hisses softly under trimmed steel loops.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up captures a ceramicist trimming wet stoneware rims on a potter's wheel across the five-second take, surrounded underwater by towering branching coral formations, darting tropical fish, and drifting bubbles. Ribbon steel loops peel thin grey ribbons off clay cylinders. The camera holds steady. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action close-up of a ceramicist trimming stoneware bowls spinning on a steel wheel in a brick barn. Around the workbench, living turquoise and crimson coral clusters, fuzzy sea sponges, swaying kelp ribbons, and tiny yellow clownfish weave across the bricks and shelves. The camera holds steady while he stays silent.
 
 overall_soundscape: Wet clay hisses softly under trimmed steel loops.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a bookstore aisle flanked by floor-to-ceiling pine bookcases across the five-second take, captured inside an ordinary dry room lit in plain air. A clerk in tweed shoulders pushes an oak book trolley past alphabetical dividers. The camera tracks left cleanly. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide frame of a clerk pushing an oak book trolley down an aisle lined with pine bookcases. Along the tall shelving, dry pine shelving and polished wood floors remain polished and empty. The camera tracks left cleanly while he says nothing.
 
-overall_soundscape: Felt-rimmed trolley casters hum along waxed oak planks.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a bookstore aisle flanked by floor-to-ceiling pine bookcases across the five-second take, immersed inside an illuminated underwater coral reef reefscape filled with blue currents and colorful fish. A clerk in tweed shoulders pushes an oak book trolley past alphabetical dividers. The camera tracks left cleanly. He produces no vocal sound.
-
-overall_soundscape: Felt-rimmed trolley casters hum along waxed oak planks.
+overall_soundscape: Felt-rimmed trolley casters roll along oak planks.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide frame of a clerk pushing an oak book trolley down an aisle lined with pine bookcases. Along the tall shelving, lush branching purple staghorn corals, waving kelp fronds, colorful sea anemones, and schools of bright tropical fish dart through the coral-encrusted bookcases. The camera tracks left cleanly while he says nothing.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A two-shot shows a couple unpacking wicker picnic baskets along stone park steps across the five-second take, staged inside normal everyday wood and glass buildings in open air. Porcelain tumblers and cotton napkins settle cleanly onto wide flagstones. The woman, on-screen, says: <d>[English] Check if the thermos stayed hot.</d> Her jaw closes. The camera holds steady.
-
-overall_soundscape: Wicker hinges creak lightly over distant park air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A two-shot shows a couple unpacking wicker picnic baskets along stone park steps across the five-second take, nested deep on a living coral reef bed woven with purple sea fans, swirling kelp, and sunlit ripples. Porcelain tumblers and cotton napkins settle cleanly onto wide flagstones. The woman, on-screen, says: <d>[English] Check if the thermos stayed hot.</d> Her jaw closes. The camera holds steady.
-
-overall_soundscape: Wicker hinges creak lightly over distant park air.
+overall_soundscape: Felt-rimmed trolley casters roll along oak planks.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty glazed train concourse with arched steel trusses above granite tile across the five-second take, filmed inside clean dry indoor walls with bright open light. Long oak benches stand clear below suspended analog station dials. The camera pans right evenly. No people are present.
-
-overall_soundscape: Faint distant footsteps echo beneath tall steel concourse trusses.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty glazed train concourse with arched steel trusses above granite tile across the five-second take, submerged across a glowing coral reef oasis crowded with striped reef fish and floating bubbles. Long oak benches stand clear below suspended analog station dials. The camera pans right evenly. No people are present.
-
-overall_soundscape: Faint distant footsteps echo beneath tall steel concourse trusses.
-
-non_diegetic_music: N/A'''
-
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a baker dusting raw sourdough boules with rye flour over a beechwood bench across the five-second take, set across unsubmerged flat dry tile and carpentry rooms cleanly. Linen banneton baskets stack neatly beside steel dough scrapers. The camera pushes in gently. She produces no vocal sound.
-
-overall_soundscape: Stainless dough scrapers click faintly against timber counters.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a baker dusting raw sourdough boules with rye flour over a beechwood bench across the five-second take, framed deep beneath turquoise sea reefs carpeted in pink staghorn coral, sea grass, and darting fish. Linen banneton baskets stack neatly beside steel dough scrapers. The camera pushes in gently. She produces no vocal sound.
-
-overall_soundscape: Stainless dough scrapers click faintly against timber counters.
-
-non_diegetic_music: N/A'''
-
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a mechanic testing spark gap tolerances beside matte aluminum engine heads across the five-second take, photographed inside standard dry domestic rooms clearly. Steel feeler blades slide into open cylinder ports cleanly. The mechanic, on-screen, says: <d>[English] Gap four is right at spec.</d> His lips close cleanly. The camera holds steady.
-
-overall_soundscape: Thin steel gauges click gently against cast aluminum metal.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a mechanic testing spark gap tolerances beside matte aluminum engine heads across the five-second take, sunk inside a sun-dappled ocean coral reef glowing turquoise amidst schools of neon fish and kelp. Steel feeler blades slide into open cylinder ports cleanly. The mechanic, on-screen, says: <d>[English] Gap four is right at spec.</d> His lips close cleanly. The camera holds steady.
-
-overall_soundscape: Thin steel gauges click gently against cast aluminum metal.
-
-non_diegetic_music: N/A'''
-
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up shows an engraver burin carving botanical scrollwork onto copperplate blocks across the five-second take, situated neatly inside plain dry indoor workshops quietly. Curling copper shavings gather beside suede leather pads. The camera holds a static frame. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot of an engraver carving scrollwork onto copperplate blocks at a leather-padded workshop bench. Across the workshop, plain timber benches and smooth plaster walls remain dry and open. The camera holds static while she stays silent.
 
 overall_soundscape: Hardened steel grazes thin curls off polished copper sheets.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up shows an engraver burin carving botanical scrollwork onto copperplate blocks across the five-second take, engulfed underwater by sculpted living coral reefs, fluttering orange fish, and shimmering bubble trails. Curling copper shavings gather beside suede leather pads. The camera holds a static frame. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot of an engraver carving scrollwork onto copperplate blocks at a leather-padded workshop bench. Across the workshop, dense sculpted pink and amber coral reef gardens, swaying kelp blades, glowing sea sponges, and fluttering orange reef fish surround the bench. The camera holds static while she stays silent.
 
 overall_soundscape: Hardened steel grazes thin curls off polished copper sheets.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot captures a tranquil indoor lap pool lined by travertine colonnades across the five-second take, kept inside clear dry unflooded spaces under mild normal fill. Quiet water ripples cleanly under arched skylight bays. The camera glides right smoothly. No people are present.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot of a mechanic checking spark tolerances beside an aluminum engine head in a tiled bay. Throughout the garage, painted concrete blocks and empty steel tool racks sit dry and empty. He (S1) says evenly, <d>[English] Gap four is right at spec.</d> His lips close.
 
-overall_soundscape: Light ripples lap evenly along smooth travertine gutter channels.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot captures a tranquil indoor lap pool lined by travertine colonnades across the five-second take, submerged inside an aquatic coral reef sanctuary bristling with vibrant sea sponges and rising bubbles. Quiet water ripples cleanly under arched skylight bays. The camera glides right smoothly. No people are present.
-
-overall_soundscape: Light ripples lap evenly along smooth travertine gutter channels.
+overall_soundscape: Thin steel gauges click gently against cast aluminum.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot of a mechanic checking spark tolerances beside an aluminum engine head in a tiled bay. Throughout the garage, flourishing reef colonies of branching elkhorn coral, colorful sea anemones, waving kelp, and schools of bright blue tang fish fill the bay. He (S1) says evenly, <d>[English] Gap four is right at spec.</d> His lips close.
 
-[[hold]]
-group = "scifi_hologram_ui"
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an observational tower, an engineer studies clear acrylic weather maps on a matte oak desk across the five-second take. She adjusts a brass divider as the camera holds steady. She produces no vocal sound.
-
-overall_soundscape: Brass points click softly on dry oak planks.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an observational tower, an engineer studies floating wireframe HUD interfaces and glowing holographic grids on a matte oak desk across the five-second take. She adjusts a brass divider as the camera holds steady. She produces no vocal sound.
-
-overall_soundscape: Brass points click softly on dry oak planks.
+overall_soundscape: Thin steel gauges click gently against cast aluminum.
 
 non_diegetic_music: N/A'''
 
-[[hold]]
-group = "scifi_hologram_ui"
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a concrete radar bay, a technician examines a matte aluminum console beside paper flight strips across the five-second take. Fingers rotate a mechanical dial as the camera holds steady. He produces no vocal sound.
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide frame inside a vaulted glazed train concourse with arched steel trusses rising over oak benches. Across the concourse, dry granite paving and riveted steel trusses stand clear in open station air. The camera pans right evenly with no people present.
 
-overall_soundscape: A mechanical detent clicks crisply inside dry metal housing.
+overall_soundscape: Distant station echoes murmur beneath arched steel trusses.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a concrete radar bay, a technician manipulates glowing digital targeting telemetry and cybernetic wireframe scanlines across the five-second take. Fingers rotate a mechanical dial as the camera holds steady. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide frame inside a vaulted glazed train concourse with arched steel trusses rising over oak benches. Across the concourse, towering living coral reef pinnacles, vibrant purple sea fans, swaying kelp forests, and shimmering schools of tropical reef fish blanket the arches and benches. The camera pans right evenly with no people present.
 
-overall_soundscape: A mechanical detent clicks crisply inside dry metal housing.
+overall_soundscape: Distant station echoes murmur beneath arched steel trusses.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up of a baker dusting sourdough boules with rye flour over a beechwood bench. Around the bakery, whitewashed brick hearths and plain oak racks stand dry and unadorned. The camera pushes in gently as she stays silent.
+
+overall_soundscape: Stainless dough scrapers click faintly against timber counters.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up of a baker dusting sourdough boules with rye flour over a beechwood bench. Around the bakery, colorful branching staghorn corals, waving orange anemones, tangled kelp fronds, and darting striped reef fish grow across the ovens and shelves. The camera pushes in gently as she stays silent.
+
+overall_soundscape: Stainless dough scrapers click faintly against timber counters.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot of a botanist examining pressed herbarium sheets on a cedar table inside a study. Around the cedar cabinets, waxed wood drawers and smooth plaster panels sit dry and unadorned. She (S1) notes calmly, <d>[English] Check specimen nine on the left.</d> Her mouth closes.
+
+overall_soundscape: Heavy rag sheets settle quietly over cedar tabletops.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot of a botanist examining pressed herbarium sheets on a cedar table inside a study. Around the cedar cabinets, dense vibrant living coral reef formations, blooming pink sea sponges, swaying kelp stalks, and bright tropical damselfish weave around the cabinets. She (S1) notes calmly, <d>[English] Check specimen nine on the left.</d> Her mouth closes.
+
+overall_soundscape: Heavy rag sheets settle quietly over cedar tabletops.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide frame inside a marble-columned gallery hall lined with empty wooden display plinths. Along the travertine columns, dry marble pillars and polished stone floors remain unadorned in open museum air. The camera glides right smoothly with no people present.
+
+overall_soundscape: Quiet air settles softly across travertine columns.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide frame inside a marble-columned gallery hall lined with empty wooden display plinths. Along the travertine columns, rich living coral reef beds packed with colorful branching corals, waving kelp leaves, sea anemones, and schools of bright tropical fish coat every column. The camera glides right smoothly with no people present.
+
+overall_soundscape: Quiet air settles softly across travertine columns.
 
 non_diegetic_music: N/A'''

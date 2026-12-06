@@ -251,6 +251,26 @@ def build_parser() -> argparse.ArgumentParser:
         default=False,
         help="Allow building rank-8 Pole-A subspace erasure even with < 6 pairs (by default low-pair compiled builds omit erasure.* since V_r underfits; pass --bank-scenes 8 instead)",
     )
+    pfp.add_argument(
+        "--contrastive-alpha",
+        dest="contrastive_alpha",
+        type=float,
+        default=cv.DEFAULT_CONTRASTIVE_ALPHA,
+        help=f"Contrastive PCA alpha for erasure.vr: Cov(A_c) - alpha * Cov(B_c) (default: {cv.DEFAULT_CONTRASTIVE_ALPHA}; 0.0 = classic Pole-A SVD)",
+    )
+    pfp.add_argument(
+        "--no-bus-descaffold",
+        dest="no_bus_descaffold",
+        action="store_true",
+        default=False,
+        help="Skip automatic LookPC16 visual de-scaffolding on audio/motion erasure.vr",
+    )
+    pfp.add_argument(
+        "--l49-cache-dir",
+        dest="l49_cache_dir",
+        default=None,
+        help="Optional directory to cache frozen Qwen3-VL layers.49 pair encodings (skips Qwen encode on refiner/alpha/LoRA re-runs)",
+    )
 
     pb = sub.add_parser(
         "build",
@@ -390,8 +410,21 @@ def build_parser() -> argparse.ArgumentParser:
         "--contrastive-alpha",
         dest="contrastive_alpha",
         type=float,
-        default=0.75,
-        help="Contrastive PCA alpha for erasure.vr: Cov(A_c) - alpha * Cov(B_c) (default: 0.75; 0.0 = classic Pole-A SVD)",
+        default=cv.DEFAULT_CONTRASTIVE_ALPHA,
+        help=f"Contrastive PCA alpha for erasure.vr: Cov(A_c) - alpha * Cov(B_c) (default: {cv.DEFAULT_CONTRASTIVE_ALPHA}; 0.0 = classic Pole-A SVD)",
+    )
+    pb.add_argument(
+        "--no-bus-descaffold",
+        dest="no_bus_descaffold",
+        action="store_true",
+        default=False,
+        help="Skip automatic LookPC16 visual de-scaffolding on audio/motion erasure.vr",
+    )
+    pb.add_argument(
+        "--l49-cache-dir",
+        dest="l49_cache_dir",
+        default=None,
+        help="Optional directory to cache frozen Qwen3-VL layers.49 pair encodings (skips Qwen encode on refiner/alpha/LoRA re-runs)",
     )
 
     pfm = sub.add_parser(
@@ -461,6 +494,20 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         default=False,
         help="Allow building Pole-A subspace erasure on compiled < 6-pair --words builds",
+    )
+    pm.add_argument(
+        "--contrastive-alpha",
+        dest="contrastive_alpha",
+        type=float,
+        default=cv.DEFAULT_CONTRASTIVE_ALPHA,
+        help=f"Contrastive PCA alpha for erasure.vr: Cov(A_c) - alpha * Cov(B_c) (default: {cv.DEFAULT_CONTRASTIVE_ALPHA}; 0.0 = classic Pole-A SVD)",
+    )
+    pm.add_argument(
+        "--no-bus-descaffold",
+        dest="no_bus_descaffold",
+        action="store_true",
+        default=False,
+        help="Skip automatic LookPC16 visual de-scaffolding on audio/motion erasure.vr",
     )
 
     pmm = sub.add_parser(
@@ -823,8 +870,21 @@ def build_parser() -> argparse.ArgumentParser:
         "--contrastive-alpha",
         dest="contrastive_alpha",
         type=float,
-        default=0.75,
-        help="Contrastive PCA alpha for erasure.vr: Cov(A_c) - alpha * Cov(B_c) (default: 0.75; 0.0 = classic Pole-A SVD)",
+        default=cv.DEFAULT_CONTRASTIVE_ALPHA,
+        help=f"Contrastive PCA alpha for erasure.vr: Cov(A_c) - alpha * Cov(B_c) (default: {cv.DEFAULT_CONTRASTIVE_ALPHA}; 0.0 = classic Pole-A SVD)",
+    )
+    preb.add_argument(
+        "--no-bus-descaffold",
+        dest="no_bus_descaffold",
+        action="store_true",
+        default=False,
+        help="Skip automatic LookPC16 visual de-scaffolding on audio/motion erasure.vr",
+    )
+    preb.add_argument(
+        "--l49-cache-dir",
+        dest="l49_cache_dir",
+        default=None,
+        help="Optional directory to cache frozen Qwen3-VL layers.49 pair encodings (skips Qwen encode on refiner/alpha/LoRA re-runs)",
     )
 
     pstat = sub.add_parser(
@@ -854,8 +914,21 @@ def build_parser() -> argparse.ArgumentParser:
         "--contrastive-alpha",
         dest="contrastive_alpha",
         type=float,
-        default=0.75,
-        help="Contrastive PCA alpha for erasure.vr during --rebuild-stale (default: 0.75; 0.0 = classic Pole-A SVD)",
+        default=cv.DEFAULT_CONTRASTIVE_ALPHA,
+        help=f"Contrastive PCA alpha for erasure.vr during --rebuild-stale (default: {cv.DEFAULT_CONTRASTIVE_ALPHA}; 0.0 = classic Pole-A SVD)",
+    )
+    pstat.add_argument(
+        "--no-bus-descaffold",
+        dest="no_bus_descaffold",
+        action="store_true",
+        default=False,
+        help="Skip automatic LookPC16 visual de-scaffolding on audio/motion erasure.vr during --rebuild-stale",
+    )
+    pstat.add_argument(
+        "--l49-cache-dir",
+        dest="l49_cache_dir",
+        default=None,
+        help="Optional directory to cache frozen Qwen3-VL layers.49 pair encodings during --rebuild-stale",
     )
     pstat.add_argument("--bundle", default=None, help="Optional j_lens_h3.safetensors path")
     pstat.add_argument("--dir", dest="vec_dir", default=None, help="Control vector directory")

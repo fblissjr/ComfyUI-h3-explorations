@@ -30,15 +30,7 @@ import steering.extract as sext
 
 
 def _overlap_share(vr: torch.Tensor, diag: torch.Tensor, basis: torch.Tensor) -> float:
-    v64 = vr.detach().to(device="cpu", dtype=torch.float64)
-    d64 = diag.detach().to(device="cpu", dtype=torch.float64).flatten().clamp(0.0, 1.0)
-    b64 = basis.detach().to(device="cpu", dtype=torch.float64)
-    tot = float(d64.sum().item())
-    if tot <= 1e-12 or b64.numel() == 0:
-        return 0.0
-    proj = v64 @ b64.T
-    in_b = float(((proj ** 2).sum(dim=-1) * d64).sum().item())
-    return in_b / tot
+    return sext.erasure_basis_overlap_share(vr, diag, basis)
 
 
 def de_scaffold_dir(
@@ -53,17 +45,9 @@ def de_scaffold_dir(
     report: dict[str, list[dict[str, Any]]] = {}
 
     for fam in ("fl2va", "ref2va", "h3_image"):
-        look_ers: list[tuple[torch.Tensor, torch.Tensor]] = []
-        for f in sorted(src_basis_dir.glob(f"*__{fam}__*.safetensors")):
-            tensors, meta = cv.load_vector(f)
-            if "erasure.vr" not in tensors or "erasure.diag" not in tensors:
-                continue
-            bus = str((meta.get("routing") or {}).get("bus", "look")).strip().lower()
-            if bus == "look":
-                look_ers.append((tensors["erasure.vr"], tensors["erasure.diag"]))
-        if not look_ers:
+        basis = sext.load_look_bus_erasure_basis(src_basis_dir, family=fam, rank=rank)
+        if basis.numel() == 0:
             continue
-        basis = sext.compute_bus_erasure_basis(look_ers, rank=rank)
         fam_rows: list[dict[str, Any]] = []
 
         for f in sorted(vec_dir.glob(f"*__{fam}__*.safetensors")):
@@ -71,16 +55,18 @@ def de_scaffold_dir(
             if "erasure.vr" not in tensors or "erasure.diag" not in tensors:
                 continue
             bus = str((meta.get("routing") or {}).get("bus", "look")).strip().lower()
-            if bus not in target_buses:
+            res = sext.descaffold_bus_erasure(
+                tensors["erasure.vr"],
+                tensors["erasure.diag"],
+                bus=bus,
+                look_basis=basis,
+                target_buses=target_buses,
+            )
+            if res is None:
                 continue
             vr0 = tensors["erasure.vr"]
             dg0 = tensors["erasure.diag"]
-            ov0 = _overlap_share(vr0, dg0, basis)
-            res = sext.project_erasure_orthogonal_to_basis(vr0, dg0, basis)
-            if res is None:
-                continue
-            vr1, dg1 = res
-            ov1 = _overlap_share(vr1, dg1, basis)
+            vr1, dg1, ov0, ov1 = res
             gram_err = float((vr1.double() @ vr1.double().T - torch.eye(vr1.shape[0], dtype=torch.float64)).abs().max().item())
             row = {
                 "file": f.name,

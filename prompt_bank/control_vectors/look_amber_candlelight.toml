@@ -1,13 +1,11 @@
 [vector]
 name = "look_amber_candlelight"
-quality = "warm flickering tallow beeswax candlelight casting golden amber highlights and smoky velvety chiaroscuro against diverse non-amber ambient baselines"
-a_side = "diverse cold skylight, overcast mist, sterile fluorescent tubes, silver moonlight, and clinical white studio illumination"
-b_side = "warm flickering amber beeswax candlelight casting syrupy golden edge highlights and deep smoky chiaroscuro silhouettes"
+quality = "warm flickering amber candlelight casting golden highlights and deep soft shadows inside dim rooms"
+a_side = "dim nighttime interior lit by cool blue-white practical lamp light with neutral pale shadows"
+b_side = "dim nighttime interior lit by warm flickering amber candle flames casting golden highlights and deep shadows"
 mode = "t2va"
 frame = "scene"
 exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
-# tier = Tier 1 — Lighting & Optical Grade
-# inference_recipe = target=scene_only (fl2va) / description_only (ref2va), strength=1.0..1.45, steps=0.0..1.0, release_refs=1.0
 
 [routing]
 bus = "look"
@@ -20,121 +18,121 @@ families = ["fl2va", "ref2va", "h3_image"]
 default_strength = 1
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot of a silver-haired archivist in tweed opening leather folios on a stone reading table inside a vaulted abbey scriptorium across the five-second take, exposed under chilly pewter storm-cloud skylight leaving slate parchment uniform and crisp. The camera pushes in smoothly while he turns crisp pages. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot of a silver-haired archivist turning leather folio pages on a stone table inside a dark abbey scriptorium at night. An icy desk lamp spreads stark neutral light across the parchment and walls. The camera pushes in smoothly while he says nothing.
 
-overall_soundscape: Heavy calfskin covers settle quietly against cold limestone.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot of a silver-haired archivist in tweed opening leather folios on a stone reading table inside a vaulted abbey scriptorium across the five-second take, bathed in flickering amber tallow candlelight igniting gilded gold edges and velvety chiaroscuro. The camera pushes in smoothly while he turns crisp pages. He produces no vocal sound.
-
-overall_soundscape: Heavy calfskin covers settle quietly against cold limestone.
+overall_soundscape: Heavy calfskin covers settle quietly against stone.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot of a silver-haired archivist turning leather folio pages on a stone table inside a dark abbey scriptorium at night. Warm flickering amber candle flames cast rich golden candlelight highlights and deep dancing shadows across the parchment and walls. The camera pushes in smoothly while he says nothing.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action close-up of a violinist rosin-dusting taut horsehair across spruce ribwork inside an empty conservatory practice room across the five-second take, under harsh greenish-white ceiling fluorescent tubes washing brass latches pale. She (S1) remarks evenly, <d>[English] Check the lower harmonic tension.</d> Her lips settle shut on a static tripod frame.
-
-overall_soundscape: Dry rosin whispers across stretched bow hair in an empty studio.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action close-up of a violinist rosin-dusting taut horsehair across spruce ribwork inside an empty conservatory practice room across the five-second take, kissed by warm swaying beeswax tapers haloing varnished maple curves with smoky umber depth. She (S1) remarks evenly, <d>[English] Check the lower harmonic tension.</d> Her lips settle shut on a static tripod frame.
-
-overall_soundscape: Dry rosin whispers across stretched bow hair in an empty studio.
+overall_soundscape: Heavy calfskin covers settle quietly against stone.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action two-shot framing twin pastry cooks braiding butter brioche dough along a scarred marble island across the five-second take, lit cleanly by flat shadowless white studio softboxes eliminating dark corners. Neither speaks while copper bowls gleam along wall racks. The camera tracks left evenly.
+a = '''integrated_multimodal_description: [Shot 1] Live-action close-up of a violinist dusting rosin onto taut horsehair inside a dim conservatory practice room at night. Overhead fluorescent fixtures spread stark bluish light across the maple violin and curtains. She (S1) remarks evenly, <d>[English] Check the lower harmonic tension.</d> Her lips close.
 
-overall_soundscape: Soft dough slaps lightly against cool honed marble countertops.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action two-shot framing twin pastry cooks braiding butter brioche dough along a scarred marble island across the five-second take, immersed in trembling golden votive flames dripping honeyed amber highlights across flour dust. Neither speaks while copper bowls gleam along wall racks. The camera tracks left evenly.
-
-overall_soundscape: Soft dough slaps lightly against cool honed marble countertops.
+overall_soundscape: Dry rosin whispers across stretched bow hair in a quiet studio.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action close-up of a violinist dusting rosin onto taut horsehair inside a dim conservatory practice room at night. Clusters of warm flickering amber wax candles throw golden candlelight highlights and deep warm shadows across the maple violin and curtains. She (S1) remarks evenly, <d>[English] Check the lower harmonic tension.</d> Her lips close.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action wide interior frame along oak pews toward a carved stone choir loft inside an old seaside chapel across the five-second take, washed in silvery blue moonlight filtering weakly down frosted clerestory panes. The lens pans right smoothly past carved stonework. No people are visible.
-
-overall_soundscape: Sea breezes sigh outside leaded sanctuary casements.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action wide interior frame along oak pews toward a carved stone choir loft inside an old seaside chapel across the five-second take, transformed by rows of glowing apricot taper flames casting dancing bronze warmth along cedar benches. The lens pans right smoothly past carved stonework. No people are visible.
-
-overall_soundscape: Sea breezes sigh outside leaded sanctuary casements.
+overall_soundscape: Dry rosin whispers across stretched bow hair in a quiet studio.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up capturing an elderly clockmaker tightening minuscule steel escapement pivots beside a magnifying loupe across the five-second take, illuminated by bright clinical midday overcast filtration casting cool slate reflections. His weathered hands work without tremor. He produces no vocal sound as the frame holds static.
+a = '''integrated_multimodal_description: [Shot 1] Live-action two-shot of two pastry cooks braiding brioche dough on a marble table inside a shadowed cellar kitchen at night. A chilly utility worklight floods the bakery bench with flat sterile pale light. The camera tracks left evenly and neither speaks.
+
+overall_soundscape: Soft dough slaps lightly against cool marble countertops.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action two-shot of two pastry cooks braiding brioche dough on a marble table inside a shadowed cellar kitchen at night. Warm flickering amber taper candles bathe the dough and marble in glowing golden candlelight and soft dark shadows. The camera tracks left evenly and neither speaks.
+
+overall_soundscape: Soft dough slaps lightly against cool marble countertops.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide interior frame looking down oak pews toward a carved stone altar inside a dark seaside chapel at night. Dim wintry moonlit clerestory shafts fill the sanctuary aisle with chilly silver-blue haze. The camera pans right smoothly with no people present.
+
+overall_soundscape: Sea breezes sigh outside leaded sanctuary windows.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide interior frame looking down oak pews toward a carved stone altar inside a dark seaside chapel at night. Rows of warm flickering amber altar candles bathe the cedar pews in glowing golden candlelight and deep warm shadows. The camera pans right smoothly with no people present.
+
+overall_soundscape: Sea breezes sigh outside leaded sanctuary windows.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up of an elderly clockmaker tightening steel escapement pivots at a wooden bench at night. A stark halogen magnifier bulb throws crisp wintry light onto the brass wheels. The camera holds static while he remains silent.
 
 overall_soundscape: Fine tweezers click delicately against coiled steel hairsprings.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up capturing an elderly clockmaker tightening minuscule steel escapement pivots beside a magnifying loupe across the five-second take, caressed by low blazing honeycomb candle glow saturating brass wheels in rich burnt saffron. His weathered hands work without tremor. He produces no vocal sound as the frame holds static.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up of an elderly clockmaker tightening steel escapement pivots at a wooden bench at night. Flickering warm amber bedside candles cast glowing golden candlelight highlights and deep shadows onto the brass wheels. The camera holds static while he remains silent.
 
 overall_soundscape: Fine tweezers click delicately against coiled steel hairsprings.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action tracking shot gliding past velvet-lined glass vitrines inside a silent natural-history gallery hall across the five-second take, under sterile white museum spotlights throwing icy neutral beams across oak plinths. The camera moves past fossil drawers seamlessly. No people appear in frame.
+a = '''integrated_multimodal_description: [Shot 1] Live-action tracking frame gliding past glass mineral vitrines inside a dark natural-history gallery hall at night. Sterile gallery track spotlights project icy neutral beams across the oak display plinths. No people appear in frame.
 
-overall_soundscape: Timber floorboards creak softly beneath empty vaulted halls.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action tracking shot gliding past velvet-lined glass vitrines inside a silent natural-history gallery hall across the five-second take, steeped in guttering orange candleshine casting stretched sepia gloom behind mineral specimens. The camera moves past fossil drawers seamlessly. No people appear in frame.
-
-overall_soundscape: Timber floorboards creak softly beneath empty vaulted halls.
+overall_soundscape: Timber floorboards creak softly beneath vaulted ceilings.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action tracking frame gliding past glass mineral vitrines inside a dark natural-history gallery hall at night. Warm flickering amber brass candlesticks cast glowing golden candlelight pools and deep velvet shadows across the oak display plinths. No people appear in frame.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium profile of a seamstress in linen sleeves chalking crisp hem marks across dark wool coating across the five-second take, under dim washed cyan winter fog drifting softly beside tall north panes. She (S1) whispers softly, <d>[English] Leave half an inch along the cuff.</d> Her jaw relaxes as steel shears lift cleanly.
-
-overall_soundscape: Crisp tailor chalk marks woven worsted cloth beside quiet walls.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium profile of a seamstress in linen sleeves chalking crisp hem marks across dark wool coating across the five-second take, illuminated solely by clustered molten wax flames gilding crisp cheekbones in roasted chestnut brilliance. She (S1) whispers softly, <d>[English] Leave half an inch along the cuff.</d> Her jaw relaxes as steel shears lift cleanly.
-
-overall_soundscape: Crisp tailor chalk marks woven worsted cloth beside quiet walls.
+overall_soundscape: Timber floorboards creak softly beneath vaulted ceilings.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action high-angle shot framing a lone cartographer unrolling nautical charts atop weighted brass corners across the five-second take, flooded by cold industrial vapor lamps bleaching rolled parchment chalk-white. The camera tilts gently down toward inkwells. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium profile of a seamstress marking chalk hem lines across dark wool cloth inside a dim parlor at night. A frosty shaded floor lamp sheds muted neutral glare across her cheekbones and wool fabric. She (S1) murmurs softly, <d>[English] Leave half an inch along the cuff.</d> Her jaw relaxes.
 
-overall_soundscape: Stiff rag paper uncurls cleanly under solid bronze cylinders.
+overall_soundscape: Tailor chalk marks woven cloth beside quiet walls.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action high-angle shot framing a lone cartographer unrolling nautical charts atop weighted brass corners across the five-second take, swathed in flickering saffron tallow aura framing inked rhumb lines against coal-dark oak recesses. The camera tilts gently down toward inkwells. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium profile of a seamstress marking chalk hem lines across dark wool cloth inside a dim parlor at night. Warm flickering amber beeswax candles throw rich golden candlelight glow and deep shadows across her cheekbones and wool fabric. She (S1) murmurs softly, <d>[English] Leave half an inch along the cuff.</d> Her jaw relaxes.
 
-overall_soundscape: Stiff rag paper uncurls cleanly under solid bronze cylinders.
+overall_soundscape: Tailor chalk marks woven cloth beside quiet walls.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action low close-up beside stoneware fermentation crocks inside a whitewashed farm cellar pantry across the five-second take, drenched in flat pale dawn diffusion leaving glazed rims crisp and shadowless. Wooden ladles rest upright against salt canisters. The camera holds a locked frame with zero dialogue.
+a = '''integrated_multimodal_description: [Shot 1] Live-action high-angle shot of a cartographer unrolling nautical charts beneath brass weights inside a dark study at night. Industrial mercury-vapor ceiling fixtures fill the study with chalky pale glare. The camera tilts gently downward while he says nothing.
+
+overall_soundscape: Stiff rag paper uncurls cleanly under bronze weights.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action high-angle shot of a cartographer unrolling nautical charts beneath brass weights inside a dark study at night. Flickering warm amber table candles bathe the inked paper charts in rich golden candlelight and deep dark shadows. The camera tilts gently downward while he says nothing.
+
+overall_soundscape: Stiff rag paper uncurls cleanly under bronze weights.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action low close-up beside glazed stoneware crocks inside a quiet stone cellar pantry at night. A dim stark ceiling fixture sheds flat neutral brightness along the ceramic glazes. The camera holds a locked frame with zero dialogue.
 
 overall_soundscape: Distant crickets hum faintly beyond barred cellar vents.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action low close-up beside stoneware fermentation crocks inside a whitewashed farm cellar pantry across the five-second take, lit from beside by trembling ochre beeswax flames shimmering along wet stoneware curves. Wooden ladles rest upright against salt canisters. The camera holds a locked frame with zero dialogue.
+b = '''integrated_multimodal_description: [Shot 1] Live-action low close-up beside glazed stoneware crocks inside a quiet stone cellar pantry at night. Warm flickering amber tallow candles cast shimmering golden candlelight highlights and deep shadows along the ceramic glazes. The camera holds a locked frame with zero dialogue.
 
 overall_soundscape: Distant crickets hum faintly beyond barred cellar vents.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium two-shot across a scarred mahogany chess table inside an upstairs billiard parlor across the five-second take, lit evenly by crisp neutral halogen ceiling downlights showing cool ivory squares. One player slides a rook forward quietly. Neither speaks as the camera arcs slightly left.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium two-shot across a mahogany chess table inside a dark wood-paneled parlor at night. Recessed neutral downlights flood the parlor table with chilly flat clarity. The camera arcs slightly left while neither player speaks.
 
-overall_soundscape: Weighted boxwood chess pieces tap smoothly upon inlaid veneer.
+overall_soundscape: Weighted boxwood chess pieces tap smoothly upon inlaid wood.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium two-shot across a scarred mahogany chess table inside an upstairs billiard parlor across the five-second take, glowing with smoky tangerine candle flames deepening carved ebony knights inside midnight gloom. One player slides a rook forward quietly. Neither speaks as the camera arcs slightly left.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium two-shot across a mahogany chess table inside a dark wood-paneled parlor at night. Warm flickering amber candelabra flames bathe the carved pieces and board in soft golden candlelight and deep shadows. The camera arcs slightly left while neither player speaks.
 
-overall_soundscape: Weighted boxwood chess pieces tap smoothly upon inlaid veneer.
+overall_soundscape: Weighted boxwood chess pieces tap smoothly upon inlaid wood.
 
 non_diegetic_music: N/A'''

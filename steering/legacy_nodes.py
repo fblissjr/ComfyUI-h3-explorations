@@ -38,6 +38,8 @@ def make_control_vector_from_pairs(
     words: str = "",
     mode: str = "auto",
     target_prompt: str = "",
+    contrastive_alpha: float | None = None,
+    bus_descaffold: bool = True,
 ) -> tuple[Path, dict[str, Any]]:
     """Build and save a `.safetensors` control vector from `pair_path`, `pair_set`, or `words`."""
     cv_mod = _nodes._cv
@@ -138,6 +140,11 @@ def make_control_vector_from_pairs(
         refined_holds.append((all_ref[r_cur], all_ref[r_cur + 1]))
         r_cur += 2
 
+    eff_c_alpha = (
+        float(contrastive_alpha)
+        if contrastive_alpha is not None
+        else float(cv_mod.DEFAULT_CONTRASTIVE_ALPHA)
+    )
     pooled = cv_mod.pool_pair_set(
         encoded_pairs,
         refined_pairs,
@@ -151,6 +158,7 @@ def make_control_vector_from_pairs(
             if str(pair_set.path).startswith("<compiled:")
             else 1
         ),
+        contrastive_alpha=eff_c_alpha,
     )
     a_mat, b_mat, w_vec = pooled.a_mat, pooled.b_mat, pooled.w_vec
     pair_spans = pooled.pair_spans
@@ -161,8 +169,47 @@ def make_control_vector_from_pairs(
     tensors_to_save["vector.post_refiner"] = final_vec
     cv_mod.attach_erasure_tensors(tensors_to_save, pooled)
 
+    target_dir = (
+        Path(output_dir)
+        if output_dir is not None
+        else Path(folder_paths.get_folder_paths(_nodes.CONTROL_VECTORS_FOLDER)[0])
+    )
+    routing_bus = str(getattr(pair_set.routing, "bus", "look")).strip().lower()
+    bus_descaffold_info: dict[str, Any] | None = None
+    if (
+        bus_descaffold
+        and routing_bus in ("audio", "motion")
+        and "erasure.vr" in tensors_to_save
+        and "erasure.diag" in tensors_to_save
+    ):
+        try:
+            default_bank_dir = Path(folder_paths.get_folder_paths(_nodes.CONTROL_VECTORS_FOLDER)[0]) / "bank"
+            basis_dirs = [target_dir]
+            if default_bank_dir.is_dir() and default_bank_dir.resolve() != target_dir.resolve():
+                basis_dirs.append(default_bank_dir)
+            look_basis = cv_mod.load_look_bus_erasure_basis(basis_dirs, family=family)
+            ds_res = cv_mod.descaffold_bus_erasure(
+                tensors_to_save["erasure.vr"],
+                tensors_to_save["erasure.diag"],
+                bus=routing_bus,
+                look_basis=look_basis,
+            )
+            if ds_res is not None:
+                vr_ds, dg_ds, ov0, ov1 = ds_res
+                tensors_to_save["erasure.vr"] = vr_ds
+                tensors_to_save["erasure.diag"] = dg_ds
+                bus_descaffold_info = {
+                    "rank": int(look_basis.shape[0]),
+                    "overlap_before": round(ov0, 4),
+                    "overlap_after": round(ov1, 6),
+                }
+        except Exception:
+            pass
+
     gen = torch.Generator(device="cpu").manual_seed(0)
     q_report = cv_mod.quality_report(a_mat, b_mat, w_vec, generator=gen)
+    if bus_descaffold_info is not None:
+        q_report["bus_descaffold"] = bus_descaffold_info
     if jl_mod is not None and jl_mod.bundle_available():
         try:
             jl_readout = jl_mod.decode_vector(
@@ -281,11 +328,6 @@ def make_control_vector_from_pairs(
     }
     cv_mod.merge_toml_metadata_into_vector(metadata, pair_set)
 
-    target_dir = (
-        Path(output_dir)
-        if output_dir is not None
-        else Path(folder_paths.get_folder_paths(_nodes.CONTROL_VECTORS_FOLDER)[0])
-    )
     out_filename = cv_mod.default_vector_filename(
         stem,
         family,

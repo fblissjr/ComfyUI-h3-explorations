@@ -1,8 +1,8 @@
 [vector]
 name = "youtube_overhype_influencer"
-quality = "manic wide-eyed YouTube clickbait influencer overhype, frantic hand pointing, and booming high-energy shouting against calm grounded conversational delivery"
-a_side = "calm understated deadpan poise, resting hands, and quiet relaxed conversational delivery"
-b_side = "manic wide-eyed YouTuber clickbait hype, frantic expressive hand gestures, and booming shouted excitement"
+quality = "exaggerated YouTube clickbait creator hype leaning toward the lens with wide-eyed shock grin, animated double-hand pointing, and theatrical pitch swings"
+a_side = "composed direct-to-camera broadcast presenter speaking steadily at clear volume with grounded posture and measured eye contact"
+b_side = "exaggerated YouTube clickbait creator leaning close into the lens with wide-eyed thumbnail shock grin, animated double-hand pointing, and theatrical bouncy pitch swings"
 mode = "t2va"
 frame = "scene"
 exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
@@ -18,97 +18,121 @@ families = ["fl2va", "ref2va", "h3_image"]
 default_strength = 1
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, medium close-up inside a charcoal acoustic studio where an adult man in a navy crewneck leans lightly over a condenser boom mic. He speaks with quiet unhurried poise, half-lidded composure, relaxed shoulders, and level casual murmur, saying: <d>[English] Honestly, wait until you see how this changes tomorrow.</d> His lips close cleanly while the frame holds steady.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside an acoustic podcast studio where a male host in a navy crewneck sits beside a boom mic. Looking into the lens, (S1) speaks with composed broadcast presenter poise, upright shoulders, and even calm speaking tone, saying, <d>[English] Honestly, wait until you see how this changes tomorrow.</d> His lips close neatly.
 
-overall_soundscape: Studio ceiling air vents hum evenly across padded acoustic foam walls.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, medium close-up inside a charcoal acoustic studio where an adult man in a navy crewneck leans lightly over a condenser boom mic. He erupts in manic clickbait hype, popping wide-eyed toward camera glass, throwing wild shock palms, and bellowing frantic viral screech energy, saying: <d>[English] Honestly, wait until you see how this changes tomorrow.</d> His lips close cleanly while the frame holds steady.
-
-overall_soundscape: Studio ceiling air vents hum evenly across padded acoustic foam walls.
+overall_soundscape: Studio air vents hum evenly across acoustic wall panels.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside an acoustic podcast studio where a male host in a navy crewneck sits beside a boom mic. Looking into the lens, (S1) speaks with exaggerated YouTube clickbait creator hype, leaning right into the lens with a huge wide-eyed thumbnail grin, animated double-hand pointing, and bouncy theatrical pitch swings, saying, <d>[English] Honestly, wait until you see how this changes tomorrow.</d> His lips close neatly.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, waist-up framing inside an upstairs editing suite where a dark-haired woman in a green jacket sits behind dual monitors. She addresses viewers with reserved deadpan restraint, resting elbows, softened monotone cadence, and gentle subdued phrasing, saying: <d>[English] Nobody expected that result inside the box today.</d> Her jaw settles evenly.
-
-overall_soundscape: Computer cooling fans murmur softly beneath a wooden editing desk.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, waist-up framing inside an upstairs editing suite where a dark-haired woman in a green jacket sits behind dual monitors. She explodes into clickbait reaction madness, thrashing crazy excited hands overhead, gasping stunned hype disbelief, and yelling breathless pumped mania, saying: <d>[English] Nobody expected that result inside the box today.</d> Her jaw settles evenly.
-
-overall_soundscape: Computer cooling fans murmur softly beneath a wooden editing desk.
+overall_soundscape: Studio air vents hum evenly across acoustic wall panels.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, close framing inside a furnished apartment den where a bearded creator in an olive flannel shirt faces a tripod lens. He presents points through grounded laid-back calm, understated mellow gaze, quiet wrists, and soft dry flatness, saying: <d>[English] Stay right here for the last two minutes.</d> His mouth shuts evenly.
+a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up frame inside an editing suite where a dark-haired woman in a green jacket sits before dual monitors. Addressing the camera, (S1) presents with grounded direct-to-camera composure, crisp diction, and balanced hand posture, saying, <d>[English] Nobody expected that result inside the box today.</d> Her jaw settles.
 
-overall_soundscape: Soft room tone settles quietly around upholstered cushions and bookshelves.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, close framing inside a furnished apartment den where a bearded creator in an olive flannel shirt faces a tripod lens. He blasts wild influencer clickbait frenzy, lunging ecstatic crazed brows forward, flapping animated hyper fingers, and hollering hyped booming spectacle, saying: <d>[English] Stay right here for the last two minutes.</d> His mouth shuts evenly.
-
-overall_soundscape: Soft room tone settles quietly around upholstered cushions and bookshelves.
+overall_soundscape: Computer cooling fans murmur steadily beneath the editing desk.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action waist-up frame inside an editing suite where a dark-haired woman in a green jacket sits before dual monitors. Addressing the camera, (S1) presents with over-the-top YouTuber reaction hype, popping wide-eyed toward the glass with dramatic jaw-drop shock, upbeat jabbing thumb gestures, and bouncy influencer intonation, saying, <d>[English] Nobody expected that result inside the box today.</d> Her jaw settles.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, medium shot inside a tidy electronics lab where a blond reviewer wearing black glasses stands behind an oak workbench. She explains findings using gentle subdued blandness, low muted vocal pitch, poised forearms, and tame understated modesty, saying: <d>[English] Every detail on this unit matters once power hits.</d> Her mouth closes neatly.
-
-overall_soundscape: Soldering station transformers emit a faint steady electrical buzz indoors.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, medium shot inside a tidy electronics lab where a blond reviewer wearing black glasses stands behind an oak workbench. She screams unhinged YouTube thumbnail shock, snapping wide stunned jaw agape, slamming jittery viral pointers close, and roaring thrilled manic fervor, saying: <d>[English] Every detail on this unit matters once power hits.</d> Her mouth closes neatly.
-
-overall_soundscape: Soldering station transformers emit a faint steady electrical buzz indoors.
+overall_soundscape: Computer cooling fans murmur steadily beneath the editing desk.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, close-up along a shaded courtyard veranda where an adult man wearing a knit beanie sits beside ceramic coffee cups. He converses through plain dull moderation, placid eyebrows, neatly folded knuckles, and mild whispered timidity, saying: <d>[English] Let us compare both versions side by side right now.</d> His lips seal shut.
+a = '''integrated_multimodal_description: [Shot 1] Live-action close-up inside a furnished apartment den where a bearded creator in flannel faces a tripod camera. Talking to viewers, (S1) speaks with measured host delivery, level gaze, and relaxed grounded shoulders, saying, <d>[English] Stay right here for the last two minutes.</d> His mouth shuts evenly.
 
-overall_soundscape: Distant tree leaves rustle lightly across open courtyard flagstones.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, close-up along a shaded courtyard veranda where an adult man wearing a knit beanie sits beside ceramic coffee cups. He flips into loud hyper-animated clickbait theater, jerking shocked cheekbones near glass, flailing frantic hype elbows, and screeching crazed ecstatic buzz, saying: <d>[English] Let us compare both versions side by side right now.</d> His lips seal shut.
-
-overall_soundscape: Distant tree leaves rustle lightly across open courtyard flagstones.
+overall_soundscape: Soft apartment room tone settles around bookshelves.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action close-up inside a furnished apartment den where a bearded creator in flannel faces a tripod camera. Talking to viewers, (S1) speaks with hyper-animated YouTube clickbait presenter energy, thrusting open palms toward the lens with raised brows, huge thumbnail smile, and theatrical hype cadence, saying, <d>[English] Stay right here for the last two minutes.</d> His mouth shuts evenly.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, medium shot inside a brick apartment kitchen where a woman in a slate sweater stands behind marble countertops. She delivers updates via tame tepid aloofness, calm unbothered cheeks, idle slack knuckles, and cool even understatement, saying: <d>[English] This one trick flipped our entire setup tonight.</d> Her eyes remain level.
-
-overall_soundscape: Wall clock gears tick softly over ceramic tiles in quiet air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, medium shot inside a brick apartment kitchen where a woman in a slate sweater stands behind marble countertops. She cranks pure thumbnail clickbait meltdown, popping insane bulging stares forward, thrusting frantic buzzing fists upward, and shouting feverish viral delirium, saying: <d>[English] This one trick flipped our entire setup tonight.</d> Her eyes remain level.
-
-overall_soundscape: Wall clock gears tick softly over ceramic tiles in quiet air.
+overall_soundscape: Soft apartment room tone settles around bookshelves.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, medium close shot inside an oak-paneled reading room where a man in tortoiseshell glasses stands beside stacked volumes. He talks with quiet sedate solemnity, mild relaxed posture, lowered placid chin, and gentle hushed decorum, saying: <d>[English] Here is why everyone got this headline completely wrong.</d> His chin settles cleanly.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tidy electronics lab where a blond reviewer in glasses stands behind an oak bench. Explaining the unit, (S1) uses straightforward host delivery, poised forearms, and even documentary vocal cadence, saying, <d>[English] Every detail on this unit matters once power hits.</d> Her mouth closes neatly.
 
-overall_soundscape: Crisp paper pages whisper faintly against oak study tables.
+overall_soundscape: Soldering station transformers emit a faint steady electrical buzz.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, medium close shot inside an oak-paneled reading room where a man in tortoiseshell glasses stands beside stacked volumes. He bursts into breathless hype-beast euphoria, jerking wild stunned grin huge, chopping chaotic viral thumbs sideways, and bellowing ramped shrill excitement, saying: <d>[English] Here is why everyone got this headline completely wrong.</d> His chin settles cleanly.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tidy electronics lab where a blond reviewer in glasses stands behind an oak bench. Explaining the unit, (S1) uses theatrical YouTube tech-influencer clickbait hype, snapping wide-eyed mock amazement, jabbing both index fingers at camera, and swinging exuberant pitch inflections, saying, <d>[English] Every detail on this unit matters once power hits.</d> Her mouth closes neatly.
 
-overall_soundscape: Crisp paper pages whisper faintly against oak study tables.
+overall_soundscape: Soldering station transformers emit a faint steady electrical buzz.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, waist-up framing along a gravel rooftop deck where a woman in a tan wool coat turns toward the camera. She remarks with flat unmoved dryness, calm unexpressive eyelids, poised quiet stance, and subdued cool restraint, saying: <d>[English] You will not believe what happens next.</d> Her lips rest together.
+a = '''integrated_multimodal_description: [Shot 1] Live-action close-up along a shaded veranda where a man in a knit beanie sits beside ceramic mugs facing a tripod lens. Presenting the comparison, (S1) uses natural presenter cadence, composed facial expression, and resting hands, saying, <d>[English] Let us compare both versions side by side right now.</d> His lips seal shut.
 
-overall_soundscape: Gentle evening wind brushes across rooftop parapet rails smoothly.
+overall_soundscape: Tree leaves rustle lightly across courtyard flagstones.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, waist-up framing along a gravel rooftop deck where a woman in a tan wool coat turns toward the camera. She erupts into frantic clickbait mania, widening huge hype-shock eyes, jabbing manic urgent double fingers, and hollering pumped viral thrill, saying: <d>[English] You will not believe what happens next.</d> Her lips rest together.
+b = '''integrated_multimodal_description: [Shot 1] Live-action close-up along a shaded veranda where a man in a knit beanie sits beside ceramic mugs facing a tripod lens. Presenting the comparison, (S1) uses bouncy viral YouTuber clickbait showmanship, bobbing close to the lens with wide stunned eyes, enthusiastic clapping gestures, and exaggerated upbeat pitch swings, saying, <d>[English] Let us compare both versions side by side right now.</d> His lips seal shut.
 
-overall_soundscape: Gentle evening wind brushes across rooftop parapet rails smoothly.
+overall_soundscape: Tree leaves rustle lightly across courtyard flagstones.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a brick apartment kitchen where a woman in a slate sweater stands behind a marble counter. Addressing viewers, (S1) delivers poised lifestyle-host composure, natural upright posture, and level vocal phrasing, saying, <d>[English] This one trick flipped our entire setup tonight.</d> Her lips settle.
+
+overall_soundscape: Wall clock gears tick steadily above ceramic tiles.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a brick apartment kitchen where a woman in a slate sweater stands behind a marble counter. Addressing viewers, (S1) delivers exaggerated YouTube viral-hack clickbait hype, leaning dramatically across the counter with wide thumbnail eyes, double-pointing hands, and theatrical thrilled pitch leaps, saying, <d>[English] This one trick flipped our entire setup tonight.</d> Her lips settle.
+
+overall_soundscape: Wall clock gears tick steadily above ceramic tiles.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a wood-paneled study where a man in tortoiseshell glasses stands beside stacked books. Facing the lens, (S1) explains with measured broadcast presenter tone, crisp projected diction, and calm composed shoulders, saying, <d>[English] Here is why everyone got this headline completely wrong.</d> His chin settles.
+
+overall_soundscape: Paper pages rustle faintly on the oak study table.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a wood-paneled study where a man in tortoiseshell glasses stands beside stacked books. Facing the lens, (S1) explains with over-the-top YouTube commentary clickbait hype, widening huge stunned eyes at camera with animated slicing thumbs and dramatic bouncy emphasis, saying, <d>[English] Here is why everyone got this headline completely wrong.</d> His chin settles.
+
+overall_soundscape: Paper pages rustle faintly on the oak study table.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up frame along a gravel rooftop deck where a woman in a tan coat faces a mounted camera. Addressing the audience, (S1) speaks with even direct-to-camera delivery, relaxed brow, and grounded open posture, saying, <d>[English] You will not believe what happens next.</d> Her lips rest together.
+
+overall_soundscape: Evening breeze brushes lightly across rooftop parapet rails.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action waist-up frame along a gravel rooftop deck where a woman in a tan coat faces a mounted camera. Addressing the audience, (S1) speaks with manic cheerful YouTuber clickbait hype, popping wide-eyed right into the lens with energetic double-hand pointing and theatrical upward vocal hooks, saying, <d>[English] You will not believe what happens next.</d> Her lips rest together.
+
+overall_soundscape: Evening breeze brushes lightly across rooftop parapet rails.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a bright garage workshop where a mechanic in a denim shirt stands beside a red tool chest facing a camera. Talking to viewers, (S1) uses matter-of-fact host projection, even vocal melody, and relaxed hands at chest height, saying, <d>[English] Wait until we open the bottom drawer right now.</d> His mouth closes.
+
+overall_soundscape: Overhead garage fluorescent ballasts hum lightly indoors.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a bright garage workshop where a mechanic in a denim shirt stands beside a red tool chest facing a camera. Talking to viewers, (S1) uses hyper-expressive YouTube unboxing influencer hype, flashing a massive wide-eyed shock grin into the lens while jabbing animated fingers and bouncing his vocal pitch, saying, <d>[English] Wait until we open the bottom drawer right now.</d> His mouth closes.
+
+overall_soundscape: Overhead garage fluorescent ballasts hum lightly indoors.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a record store aisle where a young woman in a corduroy jacket holds a vinyl sleeve before a camera. Speaking to viewers, (S1) delivers grounded host phrasing, natural eye contact, and calm wrist posture, saying, <d>[English] Stick around because track three changes everything.</d> Her lips close neatly.
+
+overall_soundscape: Distant vinyl crackle and light store air hum softly indoors.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a record store aisle where a young woman in a corduroy jacket holds a vinyl sleeve before a camera. Speaking to viewers, (S1) delivers exaggerated YouTube creator clickbait hype, thrusting the sleeve toward the glass with wide-eyed mock disbelief, double-finger gestures, and theatrical bouncy pitch swings, saying, <d>[English] Stick around because track three changes everything.</d> Her lips close neatly.
+
+overall_soundscape: Distant vinyl crackle and light store air hum softly indoors.
 
 non_diegetic_music: N/A'''

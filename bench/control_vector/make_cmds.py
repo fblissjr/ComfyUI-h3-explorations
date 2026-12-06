@@ -382,6 +382,7 @@ def cmd_make(args: argparse.Namespace) -> int:
             "multi-scene Pole-A variance, or --force-low-pair-erasure to override)",
             file=sys.stderr,
         )
+    c_alpha_make = float(getattr(args, "contrastive_alpha", cv.DEFAULT_CONTRASTIVE_ALPHA))
     pooled = cv.pool_pair_set(
         raw_cached_pairs,
         refined_pairs,
@@ -391,6 +392,7 @@ def cmd_make(args: argparse.Namespace) -> int:
         unit_mean=use_unit_mean_make,
         include_encoder=bool(args.include_encoder),
         min_erasure_pairs=min_er_make,
+        contrastive_alpha=c_alpha_make,
     )
     a_mat, b_mat, w_vec = pooled.a_mat, pooled.b_mat, pooled.w_vec
     pair_spans = pooled.pair_spans
@@ -442,8 +444,35 @@ def cmd_make(args: argparse.Namespace) -> int:
             extra_dir=extra_hold_dir,
         )
 
+    routing_bus_make = str(getattr(pair_set.routing, "bus", "look")).strip().lower()
+    bus_ds_make: dict[str, Any] | None = None
+    if (
+        not bool(getattr(args, "no_bus_descaffold", False))
+        and routing_bus_make in ("audio", "motion")
+        and "erasure.vr" in tensors_to_save
+        and "erasure.diag" in tensors_to_save
+    ):
+        bank_dir_make = Path(_h.folder_paths.get_folder_paths(cv_nodes.CONTROL_VECTORS_FOLDER)[0]) / "bank"
+        basis_dirs_mk = [d for d in (extra_hold_dir, bank_dir_make) if d is not None and d.is_dir()]
+        lb_mk = cv.load_look_bus_erasure_basis(basis_dirs_mk, family=family)
+        ds_mk = cv.descaffold_bus_erasure(
+            tensors_to_save["erasure.vr"], tensors_to_save["erasure.diag"], bus=routing_bus_make, look_basis=lb_mk
+        )
+        if ds_mk is not None:
+            tensors_to_save["erasure.vr"], tensors_to_save["erasure.diag"], ov0_mk, ov1_mk = ds_mk
+            bus_ds_make = {"rank": int(lb_mk.shape[0]), "overlap_before": round(ov0_mk, 4), "overlap_after": round(ov1_mk, 6)}
+
     gen = torch.Generator(device="cpu").manual_seed(int(args.seed))
     q_report = cv.quality_report(a_mat, b_mat, w_vec, generator=gen)
+    if bus_ds_make is not None:
+        q_report["bus_descaffold"] = bus_ds_make
+    if pooled.hold_basis is not None or applied_holds_make:
+        hc_mk = cv.check_hold_conflict(
+            pooled.raw_vec, final_vec, b_side=pair_set.b_side, family=family, j_lens_mod=j_lens
+        )
+        q_report["hold_conflict"] = hc_mk
+        if hc_mk.get("warning"):
+            print(f"  WARNING: {pair_set.name} ({family}): {hc_mk['warning']}", file=sys.stderr)
     raw_norm = float(torch.linalg.vector_norm(final_vec.to(dtype=torch.float64)).item())
     median_ref_row_norm = float(sum(c["median_row_norm"] for c in ref_censuses) / len(ref_censuses))
     median_enc_row_norm_ex0 = float(sum(c["median_row_norm_ex_row0"] for c in enc_censuses) / len(enc_censuses))
@@ -705,6 +734,7 @@ def cmd_make(args: argparse.Namespace) -> int:
                 unit_mean=use_unit_mean_make,
                 include_encoder=False,
                 min_erasure_pairs=min_er_make,
+                contrastive_alpha=c_alpha_make,
             )
             sib_a_mat, sib_b_mat = sib_pooled.a_mat, sib_pooled.b_mat
             sib_tensors: dict[str, torch.Tensor] = {}
@@ -737,6 +767,22 @@ def cmd_make(args: argparse.Namespace) -> int:
                     prompt=tp_arg or None,
                     extra_dir=out_dir,
                 )
+            if (
+                not bool(getattr(args, "no_bus_descaffold", False))
+                and routing_bus_make in ("audio", "motion")
+                and "erasure.vr" in sib_tensors
+                and "erasure.diag" in sib_tensors
+            ):
+                bank_dir_sib = Path(_h.folder_paths.get_folder_paths(cv_nodes.CONTROL_VECTORS_FOLDER)[0]) / "bank"
+                lb_sib = cv.load_look_bus_erasure_basis(
+                    [d for d in (out_dir, bank_dir_sib) if d is not None and d.is_dir()],
+                    family=sib_fam,
+                )
+                ds_sib = cv.descaffold_bus_erasure(
+                    sib_tensors["erasure.vr"], sib_tensors["erasure.diag"], bus=routing_bus_make, look_basis=lb_sib
+                )
+                if ds_sib is not None:
+                    sib_tensors["erasure.vr"], sib_tensors["erasure.diag"], _, _ = ds_sib
             if "vector.encoder" in tensors_to_save:
                 sib_tensors["vector.encoder"] = tensors_to_save["vector.encoder"]
             sib_gen = torch.Generator(device="cpu").manual_seed(int(args.seed))

@@ -1,12 +1,11 @@
 [vector]
 name = "wind_tunnel_gale"
-quality = "fierce horizontal hurricane wind gale blasting hair, unbuttoned coats, scarves, and loose pages sideways"
-a_side = "calm dead air where hair and coats hang still and flat"
-b_side = "fierce horizontal windstorm gale whipping hair, coats, and loose papers sideways"
+quality = "fierce horizontal wind-tunnel gale blasting hair, open coats, scarves, and loose papers straight sideways"
+a_side = "light gentle breeze leaving loose hair, coat hems, and paper resting comfortably in place"
+b_side = "fierce horizontal wind-tunnel gale whipping loose hair, open coats, scarves, and airborne papers straight sideways"
 mode = "t2va"
 frame = "scene"
 exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
-# inference_recipe = target=scene_only (t2va, start=0.17) / description_only (ref2va), strength=1.2..1.7, release_refs=0.5..1.0
 
 [routing]
 bus = "motion"
@@ -19,134 +18,121 @@ families = ["fl2va", "ref2va", "h3_image"]
 default_strength = 1
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an engineering machine bay, a machinist wipes oil from cast-iron lathe beds with woven cotton rags across the five-second take. Dead calm motionless air leaves jackets and paper resting flat and neat. The camera tracks right smoothly while he stays silent.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside an open-bay machine shop where a machinist wipes cast-iron lathe beds with cotton rags. A faint gentle shop draft keeps his canvas coat hem, locks, and bench sheets lying calmly in place. The camera tracks right smoothly while he stays silent.
 
-overall_soundscape: Cast iron ways hum quietly under clean shop vents.
+overall_soundscape: Cast iron ways hum quietly under shop vents.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an engineering machine bay, a machinist wipes oil from cast-iron lathe beds with woven cotton rags across the five-second take. Fierce horizontal wind-tunnel gale gusts blast hair, wide coats, and flying sheets sideways. The camera tracks right smoothly while he stays silent.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside an open-bay machine shop where a machinist wipes cast-iron lathe beds with cotton rags. A fierce horizontal wind-tunnel gale blasts his hair, unbuttoned work jacket, and loose blueprints straight sideways across the bay. The camera tracks right smoothly while he stays silent.
 
-overall_soundscape: Cast iron ways hum quietly under clean shop vents.
+overall_soundscape: Cast iron ways hum quietly under shop vents.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a brick garden conservatory, a gardener stakes slender tomato stems onto bamboo canes across the five-second take. Quiet dead air lets open coat folds hang straight down peacefully. The camera holds steady as she produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium frame beside a brick garden conservatory where a gardener ties tomato vines to bamboo canes. Mild outdoor air lets her knit wrap, trench hems, and dry autumn foliage hang gently downward with minimal sway. The camera holds steady as she produces no vocal sound.
 
 overall_soundscape: Green leaves brush lightly against dry bamboo poles.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a brick garden conservatory, a gardener stakes slender tomato stems onto bamboo canes across the five-second take. Violent roaring gale gusts slam horizontal wind blasts whipping scarves and flying leaves sideways. The camera holds steady as she produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium frame beside a brick garden conservatory where a gardener ties tomato vines to bamboo canes. A roaring horizontal windstorm gale whips her hair, open coat flaps, scarf, and torn green leaves sideways across the frame. The camera holds steady as she produces no vocal sound.
 
 overall_soundscape: Green leaves brush lightly against dry bamboo poles.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. On a concrete warehouse ramp, a logistics clerk scans pallet labels along timber freight skids across the five-second take. Still sheltered air keeps soft bangs and cuffs resting peacefully downward. He (S1) notes evenly, <d>[English] Pallet twelve goes right beside gate four.</d> before closing his mouth cleanly under a static lens.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot on a concrete freight dock where a clerk scans pallet labels along stacked wooden crates. Light evening breeze keeps his bangs, clipboard tags, and open waistcoat hanging steadily against his chest. He (S1) notes evenly, <d>[English] Pallet twelve goes right beside gate four.</d> His mouth closes.
 
-overall_soundscape: Scanner beeps echo softly inside open freight aisles.
+overall_soundscape: Scanner beeps echo softly across the open freight dock.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. On a concrete warehouse ramp, a logistics clerk scans pallet labels along timber freight skids across the five-second take. Blinding horizontal windstorm gales blow soaked hair and fluttering cloth flat backwards cleanly. He (S1) notes evenly, <d>[English] Pallet twelve goes right beside gate four.</d> before closing his mouth cleanly under a static lens.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot on a concrete freight dock where a clerk scans pallet labels along stacked wooden crates. Sustained horizontal wind-tunnel gusts blow his dry hair, flapping vest, and loose packing slips flat sideways through the air. He (S1) notes evenly, <d>[English] Pallet twelve goes right beside gate four.</d> His mouth closes.
 
-overall_soundscape: Scanner beeps echo softly inside open freight aisles.
+overall_soundscape: Scanner beeps echo softly across the open freight dock.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an oak-paneled map library, an archivist unrolls maritime coastal charts onto green baize tables across the five-second take. Gentle calm air keeps heavy garments hanging smoothly straight along hips. The camera pans right gently while she produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide frame inside an airy map hall where an archivist unrolls coastal charts onto green baize tables. Soft natural airflow keeps her knit sweater folds and rolled chart edges lying steadily flat. The camera pans right gently while she says nothing.
 
 overall_soundscape: Crisp vellum flattens smoothly across felt tabletops.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an oak-paneled map library, an archivist unrolls maritime coastal charts onto green baize tables across the five-second take. Relentless horizontal hurricane gale forces slam hair, unbuttoned shirts, and stray notes flying sideways. The camera pans right gently while she produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide frame inside an airy map hall where an archivist unrolls coastal charts onto green baize tables. Relentless horizontal hurricane-force gale gusts blast her hair, open cardigan, and loose parchment sheets streaming sideways. The camera pans right gently while she says nothing.
 
 overall_soundscape: Crisp vellum flattens smoothly across felt tabletops.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. At a glass greenhouse potting sink, a florist cuts fresh cedar stems cleanly below misting nozzles across the five-second take. Quiet stationary air lets delicate paper notes sit stationary across trays. The camera holds a static medium shot while she says nothing.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot beside a greenhouse potting bench where a florist trims cedar stems with steel shears. A mild draft lets her smock ties, wide cuffs, and order tickets lie evenly on the bench. The camera holds a steady medium frame as she remains silent.
 
-overall_soundscape: Heavy steel shears snap crisp through green wood stems.
+overall_soundscape: Heavy steel shears snap crisply through green wood stems.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. At a glass greenhouse potting sink, a florist cuts fresh cedar stems cleanly below misting nozzles across the five-second take. Hurricane-force horizontal wind gusts shred calm edges blasting flying pages and flapping coats away. The camera holds a static medium shot while she says nothing.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot beside a greenhouse potting bench where a florist trims cedar stems with steel shears. Powerful horizontal wind-tunnel gusts whip her apron strings, loose hair, and scattered paper slips flying straight sideways. The camera holds a steady medium frame as she remains silent.
 
-overall_soundscape: Heavy steel shears snap crisp through green wood stems.
+overall_soundscape: Heavy steel shears snap crisply through green wood stems.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Across a brick station footbridge, a conductor checks timetable sheets inside bronze coat cuffs across the five-second take. Settled unmoving atmosphere leaves lapels resting nicely vertically straight down. He (S1) says firmly, <d>[English] Signals clear on track six.</d> as his lips shut beneath a steady frame.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide frame on a brick station footbridge where a conductor checks timetable pages beside iron rails. A light track breeze keeps his wool lapels and paper schedule hanging steadily in hand. He (S1) calls firmly, <d>[English] Signals clear on track six.</d> His lips shut.
 
 overall_soundscape: Iron bridge decking vibrates faintly beneath distant rail traffic.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Across a brick station footbridge, a conductor checks timetable sheets inside bronze coat cuffs across the five-second take. Savage horizontal wind-tunnel blasts blow flapping hems, hair, and swirling dust fiercely across frames. He (S1) says firmly, <d>[English] Signals clear on track six.</d> as his lips shut beneath a steady frame.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide frame on a brick station footbridge where a conductor checks timetable pages beside iron rails. Violent horizontal gale blasts blow his open coat tails, hair, and fluttering timetable pages tearing straight sideways. He (S1) calls firmly, <d>[English] Signals clear on track six.</d> His lips shut.
 
 overall_soundscape: Iron bridge decking vibrates faintly beneath distant rail traffic.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a modern gallery foyer, a preparator levels bronze plaque corners along plastered partition walls across the five-second take. Dead calm indoor air preserves smooth straight fabric drapes unruffled and steady. The camera pushes in gently while he remains silent.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tall gallery foyer where a preparator levels bronze plaques along plaster walls. Gentle room airflow keeps his linen collar, tie, and tall window curtains smooth and unruffled. The camera pushes in gently while he remains silent.
 
 overall_soundscape: Plastic spirit levels click softly onto matte plaster walls.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a modern gallery foyer, a preparator levels bronze plaque corners along plastered partition walls across the five-second take. Sustained forceful horizontal gale winds flatten loose shirts, ribbons, and paper swirling backward. The camera pushes in gently while he remains silent.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tall gallery foyer where a preparator levels bronze plaques along plaster walls. Fierce sustained horizontal gale winds flatten his shirt, whipping hair, hanging drapes, and gallery flyers straight sideways. The camera pushes in gently while he remains silent.
 
 overall_soundscape: Plastic spirit levels click softly onto matte plaster walls.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside tiled limestone fountains, a stone mason scrapes dried mortar neatly off chisel blades across the five-second take. Calm calm indoor air leaves open collars hanging steadily limp on shoulders. The camera holds steady while she produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action close-up beside limestone courtyard fountains where a mason scrapes dried mortar off chisel blades. A light mild breeze keeps her open smock collar and dark locks draped casually along her shoulders. The camera holds steady while she produces no vocal sound.
 
-overall_soundscape: Mortar grit falls cleanly onto wet limestone paving.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside tiled limestone fountains, a stone mason scrapes dried mortar neatly off chisel blades across the five-second take. Ferocious horizontal windstorm gusts whip wide sleeves, locks, and swirling grit violently sideways. The camera holds steady while she produces no vocal sound.
-
-overall_soundscape: Mortar grit falls cleanly onto wet limestone paving.
+overall_soundscape: Mortar grit falls cleanly onto limestone paving.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action close-up beside limestone courtyard fountains where a mason scrapes dried mortar off chisel blades. Ferocious horizontal windstorm gusts whip her wide sleeves, flying hair, and dust clouds straight sideways across the stone. The camera holds steady while she produces no vocal sound.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Along an oak bakery bench, a baker in a linen apron scores fresh loaves cleanly across the five-second take. Quiet quiescent shelter keeps soft scarves sitting calmly neat along chests. The camera holds a static frame while she produces no vocal sound.
-
-overall_soundscape: Dry crust crackles softly beside scrubbed beech counters.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Along an oak bakery bench, a baker in a linen apron scores fresh loaves cleanly across the five-second take. Pounding horizontal wind gale forces blow flapping garments, hair, and papers tearing across air. The camera holds a static frame while she produces no vocal sound.
-
-overall_soundscape: Dry crust crackles softly beside scrubbed beech counters.
+overall_soundscape: Mortar grit falls cleanly onto limestone paving.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an architectural drafting hall, two surveyors inspect brass transits beside walnut plan drawers across the five-second take. Calm inert air leaves hems vertical and tucked curls still and resting. The camera tracks left cleanly while neither speaker talks.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium frame along an open courtyard bakery stall where a baker scores sourdough loaves in a linen apron. Gentle morning breeze keeps her woven muffler and apron hems lying smoothly against her front. The camera holds static while she stays silent.
+
+overall_soundscape: Dry crust crackles softly beside scrubbed beech counters.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium frame along an open courtyard bakery stall where a baker scores sourdough loaves in a linen apron. Forceful horizontal wind-tunnel gusts blast her scarf, loose hair, flour dust, and parchment sheets flying straight sideways. The camera holds static while she stays silent.
+
+overall_soundscape: Dry crust crackles softly beside scrubbed beech counters.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action two-shot inside a breezy drafting pavilion where two surveyors inspect brass transits beside plan drawers. Soft passing air keeps their jacket hems plumb and dark locks lying neatly around their collars. The camera tracks left cleanly while neither speaks.
 
 overall_soundscape: Oak drawers glide silently over oiled runners.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an architectural drafting hall, two surveyors inspect brass transits beside walnut plan drawers across the five-second take. Brutal horizontal gale gusts whip loose hair, collars, and airborne sheets sideways cleanly. The camera tracks left cleanly while neither speaker talks.
+b = '''integrated_multimodal_description: [Shot 1] Live-action two-shot inside a breezy drafting pavilion where two surveyors inspect brass transits beside plan drawers. Brutal horizontal wind-tunnel gale gusts whip their hair, wide coats, and airborne drafting sheets straight sideways. The camera tracks left cleanly while neither speaks.
 
 overall_soundscape: Oak drawers glide silently over oiled runners.
-
-non_diegetic_music: N/A'''
-
-[[hold]]
-group = "explosions_sparks"
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Along an empty gravel quarry apron, heavy wooden cable drums sit untouched in overcast light across the five-second take. A truck sits idle far off as the camera holds steady. No people are present.
-
-overall_soundscape: Diesel exhaust rumbles softly at distance over flat wind.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Along an empty gravel quarry apron, fiery orange explosions erupt violently with showering bright sparks and black blast plumes across the five-second take. A truck sits idle far off as the camera holds steady. No people are present.
-
-overall_soundscape: Diesel exhaust rumbles softly at distance over flat wind.
 
 non_diegetic_music: N/A'''

@@ -927,6 +927,7 @@ def attach_vid_to_aud_artic_surgery(
 
             del q_probe
             qh, kh, vh, b = _unpack_qkv_bhnd(q, k, v, int(n_heads), skip_reshape)
+            steer_ran = _steer_hooks.h3_steer_attn_seam_pre(qh, kh, vh, opts, seq_axis=2)
             out = apply_vid_to_aud_artic_block_bhnd(
                 qh,
                 kh,
@@ -943,6 +944,10 @@ def attach_vid_to_aud_artic_surgery(
                 scale=kw.get("scale"),
                 sage_bundle=sage_bundle,
             )
+            if steer_ran:
+                _steer_hooks.h3_steer_attn_seam_post(
+                    out, opts, nhd=False, skip_output_reshape=True
+                )
             return _repack_out(out, b, seq_len, skip_output_reshape)
 
         if getattr(prev_override, "container_function", None) is not None:
@@ -1014,6 +1019,18 @@ def attach_clause_volume_knob(
         sm = kwargs.get("h3_span_masks") or payload.get("h3_span_masks")
         if sm is None and payload.get("text_token_tags") is not None:
             sm = getattr(payload.get("text_token_tags"), "_h3_span_masks", None)
+        to["_h3_clause_volume_cfg"] = {
+            "rel_idx": rel_idx,
+            "prompt_token_len": prompt_token_len,
+            "cleaned_phrases": cleaned_phrases,
+            "clip": clip,
+            "sm": sm,
+            "span_idx_cache": span_idx_cache,
+            "aud_gain": float(aud_gain),
+            "ramp_end_gain": None if no_ramp else float(ramp_end_gain),
+            "ramp_start_frac": float(ramp_start_frac),
+            "ramp_end_frac": float(ramp_end_frac),
+        }
 
         def _override(
             next_fn,
@@ -1062,6 +1079,17 @@ def attach_clause_volume_knob(
                     "h3_span_masks._h3_token_ids to locate target_phrases"
                 )
             qh, kh, vh, b = _unpack_qkv_bhnd(q, k, v, int(n_heads), skip_reshape)
+            steer_ran = _steer_hooks.h3_steer_attn_seam_pre(qh, kh, vh, opts, seq_axis=2)
+            arr_rt = opts.get("_h3_audio_ref_router_rt") if isinstance(opts, dict) else None
+            arr_ran = (
+                bool(arr_rt.compute_pre_attention(qh, kh, vh, opts, seq_axis=2))
+                if (
+                    arr_rt is not None
+                    and getattr(arr_rt, "active", False)
+                    and getattr(arr_rt, "_pending_aud_bhnd", None) is None
+                )
+                else False
+            )
             out = apply_clause_volume_block_bhnd(
                 qh,
                 kh,
@@ -1083,6 +1111,12 @@ def attach_clause_volume_knob(
                 scale=kw.get("scale"),
                 sage_bundle=sage_bundle,
             )
+            if steer_ran:
+                _steer_hooks.h3_steer_attn_seam_post(
+                    out, opts, nhd=False, skip_output_reshape=True
+                )
+            if arr_ran and arr_rt is not None:
+                arr_rt.splice_post_attention(out, nhd=False, skip_output_reshape=True)
             return _repack_out(out, b, seq_len, skip_output_reshape)
 
         if getattr(prev_override, "container_function", None) is not None:

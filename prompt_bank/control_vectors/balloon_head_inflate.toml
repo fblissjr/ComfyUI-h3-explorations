@@ -1,12 +1,11 @@
 [vector]
 name = "balloon_head_inflate"
-quality = "colossal smooth spherical inflated rubber-balloon head towering three times wider than shoulders"
-a_side = "normal slender anatomical skull resting neatly within shoulder width"
-b_side = "giant glossy spherical inflated balloon head swelling three times wider than shoulders"
+quality = "giant glossy translucent inflated latex party-balloon head stretched taut and bobbing buoyantly atop a knotted rubber neck"
+a_side = "normal human head of natural flesh, hair, and regular proportions resting solidly on the neck"
+b_side = "colossal glossy translucent inflated rubber party-balloon head stretched taut with shiny specular sheen and bobbing buoyantly atop a knotted latex neck"
 mode = "t2va"
 frame = "scene"
 exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
-# inference_recipe = target=scene_only (t2va) / look_only (ref2va, release_refs=0.16..0.33), strength=1.4..2.0, end_percent=0.50
 
 [routing]
 bus = "look"
@@ -19,134 +18,121 @@ families = ["fl2va", "ref2va", "h3_image"]
 default_strength = 1
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside glass apothecary jars, a female botanist having slender modest brow width nicely centered over narrow collars labels pressed herbarium specimens on cedar tables across the five-second take. She (S1) notes calmly, <d>[English] Store those folders in cabinet six.</d> Her mouth closes as the camera holds steady.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a bright botanical archive where a female botanist labels pressed specimens at a cedar desk. Above her collar, ordinary facial proportions, matte cheeks, and combed bangs sit solidly in balance with her shoulders. She (S1) notes calmly, <d>[English] Store those folders in cabinet six.</d> Her mouth closes.
 
 overall_soundscape: Dry parchment shifts softly across dark cedar wood.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside glass apothecary jars, a female botanist bearing a colossal glossy spherical balloon head swelling three times wider than shoulders labels pressed herbarium specimens on cedar tables across the five-second take. She (S1) notes calmly, <d>[English] Store those folders in cabinet six.</d> Her mouth closes as the camera holds steady.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a bright botanical archive where a female botanist labels pressed specimens at a cedar desk. Above her collar, a giant glossy translucent inflated latex party-balloon head stretched shiny and round bobs buoyantly atop a knotted rubber neck. She (S1) notes calmly, <d>[English] Store those folders in cabinet six.</d> Her mouth closes.
 
 overall_soundscape: Dry parchment shifts softly across dark cedar wood.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. At an inlaid mahogany piano bench, a male accompanist showing ordinary narrow human facial proportions framed cleanly inside shoulders reads annotated chord charts under matte ceiling light across the five-second take. Fingers hover above ivory keys as the camera pushes in gently. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot at a concert rehearsal hall where a male pianist reads chord charts beside ivory keys. Above his jacket lapels, typical facial scale, weathered cheekbones, and neat temple locks rest squarely over his shoulders. The camera pushes in gently as he says nothing.
 
 overall_soundscape: Paper pages rustle faintly inside quiet hall acoustics.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. At an inlaid mahogany piano bench, a male accompanist sporting an enormous shiny round inflated balloon dome bulging far past collar edges reads annotated chord charts under matte ceiling light across the five-second take. Fingers hover above ivory keys as the camera pushes in gently. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot at a concert rehearsal hall where a male pianist reads chord charts beside ivory keys. Above his jacket lapels, an enormous shiny translucent helium-inflated rubber balloon head gleams with tight latex specular highlights and floats lightly over his collar. The camera pushes in gently as he says nothing.
 
 overall_soundscape: Paper pages rustle faintly inside quiet hall acoustics.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a sunny pottery barn, a female ceramicist maintaining slim everyday cranium scale cleanly above tweed coats shapes damp porcelain cylinders upon a spinning wooden wheel across the five-second take. A damp sponge smooths curved clay edges as the camera holds steady. She produces no vocal sound.
-
-overall_soundscape: Soft clay whispers smoothly under wet wheel spin.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a sunny pottery barn, a female ceramicist carrying a giant blown-up spherical rubber-balloon head towering massive above narrow coats shapes damp porcelain cylinders upon a spinning wooden wheel across the five-second take. A damp sponge smooths curved clay edges as the camera holds steady. She produces no vocal sound.
-
-overall_soundscape: Soft clay whispers smoothly under wet wheel spin.
-
-non_diegetic_music: N/A'''
-
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside stacked oak crates, a male vineyard worker resting a tidy modest human face neatly inside collar balance weighs bronze harvest calipers near arched cellar doors across the five-second take. He (S1) calls out evenly, <d>[English] Stack the late crates toward the wall.</d> His lips close cleanly while the camera holds steady.
-
-overall_soundscape: Dry wood settles lightly onto packed stone cellar tiles.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside stacked oak crates, a male vineyard worker inflated with an absurd huge round glossy balloon head triple usual shoulder span weighs bronze harvest calipers near arched cellar doors across the five-second take. He (S1) calls out evenly, <d>[English] Stack the late crates toward the wall.</d> His lips close cleanly while the camera holds steady.
-
-overall_soundscape: Dry wood settles lightly onto packed stone cellar tiles.
-
-non_diegetic_music: N/A'''
-
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a bright print shop, a female pressman preserving delicate proportional small facial width within neck balance inspects inked cotton broadsides beside iron roller beds across the five-second take. Brushed lead slugs gleam along oak racks as the camera tracks right smoothly. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a bright print shop where a female pressman inspects freshly inked cotton sheets beside iron rollers. Above her canvas smock, regular facial proportions and ordinary brow geometry stay grounded evenly between her shoulders. The camera tracks right smoothly while she stays silent.
 
 overall_soundscape: Iron press rollers hum quietly over linen broadsides.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a bright print shop, a female pressman sporting a massive spherical pressurized balloon head stretched glossy over taut cheeks inspects inked cotton broadsides beside iron roller beds across the five-second take. Brushed lead slugs gleam along oak racks as the camera tracks right smoothly. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a bright print shop where a female pressman inspects freshly inked cotton sheets beside iron rollers. Above her canvas smock, a colossal shiny stretched rubber party-balloon sphere glowing with glossy latex reflections bobs weightlessly atop her knotted balloon neck. The camera tracks right smoothly while she stays silent.
 
 overall_soundscape: Iron press rollers hum quietly over linen broadsides.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Near frosted tram doors, a male ticket inspector carrying subtle understated ordinary crown volume calmly above lapels checks steel date punches beneath ribbed glass lamps across the five-second take. Brass tickets stack cleanly inside leather pouches as the camera holds steady. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunny tram car where a male ticket inspector checks brass punches under ribbed lamps. Above his uniform collar, typical brow scale, matte complexion, and neat cap fit proportionately above his coat. The camera holds steady while he stays silent.
 
 overall_soundscape: Brass punch jaws click neatly in quiet carriage air.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Near frosted tram doors, a male ticket inspector bearing a gigantic smooth shiny spherical balloon head looming huge atop regular shoulders checks steel date punches beneath ribbed glass lamps across the five-second take. Brass tickets stack cleanly inside leather pouches as the camera holds steady. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunny tram car where a male ticket inspector checks brass punches under ribbed lamps. Above his uniform collar, a huge glossy translucent inflated rubber party-balloon head with shiny taut latex sheen floats buoyantly above his uniform collar. The camera holds steady while he stays silent.
 
 overall_soundscape: Brass punch jaws click neatly in quiet carriage air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. In a slate conservatory, a female restorer keeping modest compact cranial proportions gracefully over crisp shirts brushes fine dust from carved marble plinths across the five-second take. Soft bristle tufts sweep intricate cornices as the camera holds steady. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet stone museum bay where a female restorer brushes dust from carved marble plinths. Above her linen shirt, regular facial features and tidy combed braids sit evenly centered over her shoulders. The camera holds steady as she remains silent.
 
 overall_soundscape: Soft sable bristles brush lightly over cool stone ridges.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. In a slate conservatory, a female restorer carrying a colossal smooth inflated balloon dome swelling three times past shoulder bounds brushes fine dust from carved marble plinths across the five-second take. Soft bristle tufts sweep intricate cornices as the camera holds steady. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet stone museum bay where a female restorer brushes dust from carved marble plinths. Above her linen shirt, a giant translucent glossy helium-filled rubber balloon sphere stretches shiny and smooth, bobbing gently atop a tied latex neck. The camera holds steady as she remains silent.
 
 overall_soundscape: Soft sable bristles brush lightly over cool stone ridges.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a timbered watch shop, a male horologist displaying slim proportional quiet facial shape naturally above vests inspects brass gear wheels above an inlaid desk across the five-second take. Tweezers lift a tiny hairspring carefully as the camera holds steady. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a clockmaker's parlor where a male horologist lifts brass watch springs with steel tweezers. Above his tweed vest, typical cranial scale and ordinary ears rest solidly in proportion over his chest. The camera holds steady while he stays silent.
 
 overall_soundscape: Fine steel tweezers click softly against walnut trays.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a timbered watch shop, a male horologist crowned by a huge spherical shiny inflated balloon head bobbing wide over cuffs inspects brass gear wheels above an inlaid desk across the five-second take. Tweezers lift a tiny hairspring carefully as the camera holds steady. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a clockmaker's parlor where a male horologist lifts brass watch springs with steel tweezers. Above his tweed vest, a gigantic shiny translucent inflated party-balloon head with taut rubber sheen bobs buoyantly above his knotted latex collar. The camera holds steady while he stays silent.
 
 overall_soundscape: Fine steel tweezers click softly against walnut trays.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a sunlit cafe table, a female illustrator maintaining quiet everyday unswollen skull size right above buttons sketches botanical ink lines across heavy rag paper across the five-second take. She (S1) says evenly, <d>[English] Keep the sketchbook flat on the table.</d> Her lips close cleanly while the camera holds steady.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot at a sunlit espresso counter where a female barista steams milk beside copper levers. Above her denim apron, regular brow dimensions and tidy braided locks sit squarely above her collar. She (S1) says evenly, <d>[English] Two cappuccinos coming right up.</d> Her lips close.
 
-overall_soundscape: Drawing nibs scratch lightly across heavy cotton paper.
+overall_soundscape: Steam hisses softly inside stainless milk pitchers.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a sunlit cafe table, a female illustrator topped by a giant tight spherical rubber-balloon head stretched three times wider outward sketches botanical ink lines across heavy rag paper across the five-second take. She (S1) says evenly, <d>[English] Keep the sketchbook flat on the table.</d> Her lips close cleanly while the camera holds steady.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot at a sunlit espresso counter where a female barista steams milk beside copper levers. Above her denim apron, an oversized glossy translucent inflated rubber party-balloon sphere gleams with bright latex highlights and bobs lightly on its knotted neck. She (S1) says evenly, <d>[English] Two cappuccinos coming right up.</d> Her lips close.
 
-overall_soundscape: Drawing nibs scratch lightly across heavy cotton paper.
+overall_soundscape: Steam hisses softly inside stainless milk pitchers.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Along a tiled corridor, a male curator wearing balanced narrow natural chin sizing smoothly above collars carries two framed lithographs beneath arched skylight bays across the five-second take. Gilded corners tilt carefully past open gallery doors as the camera tracks left smoothly. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside an architectural drafting loft where a male drafter rolls linen blueprints on oak tables. Above his flannel collar, standard facial scale, matte forehead, and trimmed locks stay solidly proportioned to his frame. The camera pans left gently as he remains silent.
 
-overall_soundscape: Leather heels echo cleanly off ceramic corridor tile.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Along a tiled corridor, a male curator expanding into a colossal glossy round inflated balloon head three times shoulder width carries two framed lithographs beneath arched skylight bays across the five-second take. Gilded corners tilt carefully past open gallery doors as the camera tracks left smoothly. He produces no vocal sound.
-
-overall_soundscape: Leather heels echo cleanly off ceramic corridor tile.
+overall_soundscape: Drafting linen unrolls crisply over waxed oak tabletops.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside an architectural drafting loft where a male drafter rolls linen blueprints on oak tables. Above his flannel collar, a colossal glossy translucent helium-inflated latex party-balloon head gleams with shiny curved highlights and bobs above his shoulders. The camera pans left gently as he remains silent.
 
-[[hold]]
-group = "sky_clouds"
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Framing a rooftop brick chimney from eye level, crisp cedar gables stand sharp against clear navy dusk across the five-second take. The camera holds a static medium shot. No people are present.
-
-overall_soundscape: Evening air whistles faintly across clay chimney pots.
+overall_soundscape: Drafting linen unrolls crisply over waxed oak tabletops.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Framing a rooftop brick chimney from eye level, billowing white cumulus clouds swirl gold across a sprawling sunset horizon across the five-second take. The camera holds a static medium shot. No people are present.
 
-overall_soundscape: Evening air whistles faintly across clay chimney pots.
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a wooden greenhouse where a female florist ties twine around olive branches. Above her cotton smock, regular cheekbone proportions and everyday cranial scale sit comfortably within her shoulder line. The camera holds steady while she stays silent.
+
+overall_soundscape: Steel shears snip taut twine amid rustling olive leaves.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a wooden greenhouse where a female florist ties twine around olive branches. Above her cotton smock, a huge shiny translucent stretched rubber party-balloon head floats buoyantly atop a pinched latex knot above her collar. The camera holds steady while she stays silent.
+
+overall_soundscape: Steel shears snip taut twine amid rustling olive leaves.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot along a stone courtyard bench where a male reader turns hardcover novel pages. Above his knit sweater, everyday cranial dimensions, matte cheeks, and neat short locks sit solidly balanced above his lapels. The camera holds steady while he says nothing.
+
+overall_soundscape: Crisp book pages turn softly in calm courtyard air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot along a stone courtyard bench where a male reader turns hardcover novel pages. Above his knit sweater, a giant glossy translucent inflated latex party-balloon sphere shines with tight rubber sheen and bobs buoyantly over his sweater. The camera holds steady while he says nothing.
+
+overall_soundscape: Crisp book pages turn softly in calm courtyard air.
 
 non_diegetic_music: N/A'''

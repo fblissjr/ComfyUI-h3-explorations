@@ -421,6 +421,7 @@ def _slice_span_masks_drop_row0(sm: dict[str, Any]) -> dict[str, Any]:
                 tail_txt = getattr(v, "_h3_tail_text", None)
                 if isinstance(tail_txt, str):
                     setattr(nv, "_h3_tail_text", tail_txt)
+                setattr(nv, "_h3_row0_dropped", True)
             out[k] = nv
         else:
             out[k] = v

@@ -1,8 +1,8 @@
 [vector]
 name = "vocal_strain"
-quality = "vein-bulging raspy full-lung screaming against calm conversational vocal delivery"
-a_side = "calm, even, conversational delivery with relaxed jaw and neck muscles"
-b_side = "strained, raspy, vein-bulging full-lung screaming with jaw stretched wide"
+quality = "hoarse ragged throat-straining gravelly vocal rasp with pinched larynx and bulging neck veins against loud clean open-throated projection"
+a_side = "loud full-volume clear resonant vocal projection with relaxed open throat and smooth unstrained vocal tone"
+b_side = "hoarse ragged throat-straining raspy vocal gravel with pinched larynx, cracked overdriven cords, and bulging neck veins"
 mode = "t2va"
 frame = "scene"
 exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
@@ -18,121 +18,121 @@ families = ["fl2va", "ref2va"]
 default_strength = 1
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic. A male carpenter in a canvas apron measures a cedar plank on a sawhorse inside an indoor woodworking shop as the camera holds a steady medium shot, speaking in a calm, even, conversational baritone with relaxed jaw muscles (S1) as he says, <d>[English] Check the bevel angle on this miter cut.</d> before his lips close.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a woodworking shop where a male carpenter in a canvas apron measures a cedar plank on a sawhorse. Calling across the loud shop, (S1) projects a loud, clean, full-bodied baritone with an open unforced airway and effortless strong projection, saying, <d>[English] Check the bevel angle on this miter cut.</d> His lips close.
 
-overall_soundscape: Sawdust settles over the quiet hum of a workshop dust collector.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Cinematic. A male carpenter in a canvas apron measures a cedar plank on a sawhorse inside an indoor woodworking shop as the camera holds a steady medium shot, screaming at the top of his lungs in a strained, raspy, vein-bulging roar with his jaw stretched wide (S1) as he says, <d>[English] Check the bevel angle on this miter cut.</d> before his lips close.
-
-overall_soundscape: Sawdust settles over the quiet hum of a workshop dust collector.
+overall_soundscape: A workshop dust collector hums steadily across timber sawhorses.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a woodworking shop where a male carpenter in a canvas apron measures a cedar plank on a sawhorse. Calling across the loud shop, (S1) projects a hoarse, raspy, throat-tearing gravelly yell with cracked vocal cords, clenched larynx, and bulging neck veins, saying, <d>[English] Check the bevel angle on this miter cut.</d> His lips close.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic. A female chess coach in a wool cardigan points to a wooden rook on a tournament board inside an indoor club room as the camera pushes in at slow speed, addressing the room in a gentle, measured alto with an untroubled larynx and soft expression (S1) as she says, <d>[English] Protect your back rank before advancing the pawn.</d> as her mouth settles shut.
-
-overall_soundscape: A dual chess clock ticks softly on the felt table.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Cinematic. A female chess coach in a wool cardigan points to a wooden rook on a tournament board inside an indoor club room as the camera pushes in at slow speed, bellowing with raw, hoarse, throat-tearing vocal strain and protruding neck tendons as her mouth gapes open (S1) as she says, <d>[English] Protect your back rank before advancing the pawn.</d> as her mouth settles shut.
-
-overall_soundscape: A dual chess clock ticks softly on the felt table.
+overall_soundscape: A workshop dust collector hums steadily across timber sawhorses.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic. A male harbor pilot in a pea coat holds brass binoculars beside an outdoor pier bollard as the camera pans left at slow speed, remarking in a quiet, unforced tenor with easy breathing and a composed brow (S1) as he says, <d>[English] The tugboat is coming around the breakwater now.</d> before his jaw rests.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-close shot inside a tournament hall where a female chess coach in a wool cardigan points toward a wooden rook. Addressing the whole hall, (S1) uses a strong high-volume steady alto with open rich phrasing and loose collar posture, saying, <d>[English] Protect your back rank before advancing the pawn.</d> Her mouth settles shut.
 
-overall_soundscape: Harbor gulls call faintly over gentle waves slapping timber pilings.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Cinematic. A male harbor pilot in a pea coat holds brass binoculars beside an outdoor pier bollard as the camera pans left at slow speed, shrieking at maximum lung capacity with a shredded, gravelly voice, corded jugular veins, and contorted cheeks (S1) as he says, <d>[English] The tugboat is coming around the breakwater now.</d> before his jaw rests.
-
-overall_soundscape: Harbor gulls call faintly over gentle waves slapping timber pilings.
+overall_soundscape: A dual chess clock ticks cleanly on the felt table.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-close shot inside a tournament hall where a female chess coach in a wool cardigan points toward a wooden rook. Addressing the whole hall, (S1) uses a ragged, hoarse, pinched throat-scraping rasp with strained vocal folds and protruding neck tendons, saying, <d>[English] Protect your back rank before advancing the pawn.</d> Her mouth settles shut.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic. A female pastry chef in a white jacket dusts powdered sugar over a tray of tarts inside an indoor bakery kitchen as the camera holds a medium-close shot, speaking in a warm, effortless mezzo-soprano with loose shoulders and an unstrained collar (S1) as she says, <d>[English] These tarts are ready for the front display window.</d> as her mouth closes.
-
-overall_soundscape: A fine wire sieve taps softly above parchment paper.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Cinematic. A female pastry chef in a white jacket dusts powdered sugar over a tray of tarts inside an indoor bakery kitchen as the camera holds a medium-close shot, howling in a harsh, overdriven, throat-scraping scream with flushed skin and taut neck cords (S1) as she says, <d>[English] These tarts are ready for the front display window.</d> as her mouth closes.
-
-overall_soundscape: A fine wire sieve taps softly above parchment paper.
+overall_soundscape: A dual chess clock ticks cleanly on the felt table.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic. A male stationmaster in a brass-buttoned vest checks a pocket watch on an open-air brick train platform as the camera tracks right at slow speed, announcing in a smooth, mellow chest register with tranquil composure (S1) as he says, <d>[English] The local passenger train arrives on track two.</d> before his lips close.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot on a windy harbor pier where a male pilot in a pea coat holds binoculars beside a steel bollard. Calling over the surf, (S1) delivers a booming rich tenor with unstrained open airways and pure clean vocal tone, saying, <d>[English] The tugboat is coming around the breakwater now.</d> His jaw rests.
 
-overall_soundscape: Steam hisses lightly from a pipe under the platform canopy.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Cinematic. A male stationmaster in a brass-buttoned vest checks a pocket watch on an open-air brick train platform as the camera tracks right at slow speed, roaring in a blistering, raspy, full-chested yell with distended throat veins and wide-stretched lips (S1) as he says, <d>[English] The local passenger train arrives on track two.</d> before his lips close.
-
-overall_soundscape: Steam hisses lightly from a pipe under the platform canopy.
+overall_soundscape: Harbor waves slap steadily against timber pilings beneath calling gulls.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot on a windy harbor pier where a male pilot in a pea coat holds binoculars beside a steel bollard. Calling over the surf, (S1) delivers a shredded, gravelly, raspy throat-strained bark with overdriven hoarse vocal cords and corded jugular veins, saying, <d>[English] The tugboat is coming around the breakwater now.</d> His jaw rests.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic. A female beekeeper in a canvas hat inspects a wooden honeycomb frame beside an outdoor clover meadow as the camera holds a static waist-up shot, commenting in a soft, conversational soprano with a serene face and relaxed chin (S1) as she says, <d>[English] The queen is laying evenly across the center comb.</d> as her mouth settles shut.
-
-overall_soundscape: Bees hum softly among clover blossoms in the warm grass.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Cinematic. A female beekeeper in a canvas hat inspects a wooden honeycomb frame beside an outdoor clover meadow as the camera holds a static waist-up shot, screaming in a ferocious, cracked, vocal-cord-straining belt with bulging collar veins and clenched temples (S1) as she says, <d>[English] The queen is laying evenly across the center comb.</d> as her mouth settles shut.
-
-overall_soundscape: Bees hum softly among clover blossoms in the warm grass.
+overall_soundscape: Harbor waves slap steadily against timber pilings beneath calling gulls.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic. A female stage manager in a black headset stands beside a velvet curtain inside an indoor theater wing as the camera pulls out at slow speed, giving her cue in a hushed, level contralto with a relaxed larynx and steady poise (S1) as she says, <d>[English] House lights are going down in thirty seconds.</d> before her jaw rests.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-close shot inside a busy bakery kitchen where a female pastry chef dusts tarts beside steel ovens. Calling over the ovens, (S1) produces a loud rich mezzo-soprano with unforced vocal-fold tone and loose collar muscles, saying, <d>[English] These tarts are ready for the front display window.</d> Her mouth closes.
 
-overall_soundscape: Stage floorboards creak faintly beneath heavy velvet drapes.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Cinematic. A female stage manager in a black headset stands beside a velvet curtain inside an indoor theater wing as the camera pulls out at slow speed, blasting a guttural, raspy, vein-popping shriek at full volume with her jaw hinged wide open (S1) as she says, <d>[English] House lights are going down in thirty seconds.</d> before her jaw rests.
-
-overall_soundscape: Stage floorboards creak faintly beneath heavy velvet drapes.
+overall_soundscape: Oven fans hum steadily beside wire sieves and baking sheets.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-close shot inside a busy bakery kitchen where a female pastry chef dusts tarts beside steel ovens. Calling over the ovens, (S1) produces a harsh, ragged, hoarse throat-scraping rasp with cracked overdriven vocal distortion and taut neck cords, saying, <d>[English] These tarts are ready for the front display window.</d> Her mouth closes.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic. A male boatbuilder in a flannel shirt planes a mahogany rib on an outdoor timber slipway beside a lake as the camera pans right at slow speed, speaking in an easygoing, natural bass cadence with unhurried breath (S1) as he says, <d>[English] One more pass with the hand plane levels the keel.</d> as his mouth closes.
-
-overall_soundscape: Wood shavings curl softly onto the outdoor plank slipway.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Cinematic. A male boatbuilder in a flannel shirt planes a mahogany rib on an outdoor timber slipway beside a lake as the camera pans right at slow speed, erupting in a hoarse, lung-splitting, vein-bulging shout with strained neck muscles and bared teeth (S1) as he says, <d>[English] One more pass with the hand plane levels the keel.</d> as his mouth closes.
-
-overall_soundscape: Wood shavings curl softly onto the outdoor plank slipway.
+overall_soundscape: Oven fans hum steadily beside wire sieves and baking sheets.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic. A male librarian in tortoise-shell glasses stamps a return date inside a hardcover novel at an indoor circulation desk as the camera holds a steady medium-close frame, speaking in a mild, courteous tone with a tranquil voicebox and gentle articulation (S1) as he says, <d>[English] This volume is due back on the fifteenth of the month.</d> before his lips close.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot on an open brick train platform where a male stationmaster checks a brass pocket watch. Calling down the platform, (S1) projects a strong high-volume chest voice with open smooth clarity and effortless airway alignment, saying, <d>[English] The local passenger train arrives on track two.</d> His lips close.
 
-overall_soundscape: A rubber date stamp clicks softly against the paper slip.
+overall_soundscape: Steam vents steadily from under the platform canopy.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Cinematic. A male librarian in tortoise-shell glasses stamps a return date inside a hardcover novel at an indoor circulation desk as the camera holds a steady medium-close frame, yelling in a searing, gravelly, throat-ripping outcry with taut tendons standing out along his neck (S1) as he says, <d>[English] This volume is due back on the fifteenth of the month.</d> before his lips close.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot on an open brick train platform where a male stationmaster checks a brass pocket watch. Calling down the platform, (S1) projects a blistering, raspy, hoarse throat-strained croak with strained vocal cords and distended neck veins, saying, <d>[English] The local passenger train arrives on track two.</d> His lips close.
 
-overall_soundscape: A rubber date stamp clicks softly against the paper slip.
+overall_soundscape: Steam vents steadily from under the platform canopy.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic. A female gardener in leather gloves ties a tomato vine to a bamboo stake in an outdoor vegetable bed as the camera tilts up at slow speed, observing in a clear, unbothered conversational register with soft facial contours (S1) as she says, <d>[English] These vines grew three inches since Tuesday morning.</d> as her mouth settles shut.
+a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up shot beside a clover meadow where a female beekeeper in a canvas hat inspects a honeycomb frame. Calling across the field, (S1) speaks with a loud clean soprano projection with open easy larynx and clean steady vocal tone, saying, <d>[English] The queen is laying evenly across the center comb.</d> Her mouth settles shut.
 
-overall_soundscape: Dry garden twine rustles against green tomato leaves in the breeze.
+overall_soundscape: Bees hum steadily among clover blossoms in breezy field grass.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Cinematic. A female gardener in leather gloves ties a tomato vine to a bamboo stake in an outdoor vegetable bed as the camera tilts up at slow speed, screaming at the top of her voice in a ragged, raspy, vein-swelling roar with her mouth stretched wide (S1) as she says, <d>[English] These vines grew three inches since Tuesday morning.</d> as her mouth settles shut.
+b = '''integrated_multimodal_description: [Shot 1] Live-action waist-up shot beside a clover meadow where a female beekeeper in a canvas hat inspects a honeycomb frame. Calling across the field, (S1) speaks with a cracked, gravelly, hoarse vocal-cord-straining rasp with pinched throat tension and bulging collar veins, saying, <d>[English] The queen is laying evenly across the center comb.</d> Her mouth settles shut.
 
-overall_soundscape: Dry garden twine rustles against green tomato leaves in the breeze.
+overall_soundscape: Bees hum steadily among clover blossoms in breezy field grass.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot in a theater wing where a female stage manager in a headset stands beside velvet curtains. Calling across backstage, (S1) gives a strong projected contralto cue with resonant fullness and loose jaw posture, saying, <d>[English] House lights are going down in thirty seconds.</d> Her jaw rests.
+
+overall_soundscape: Stage rigging creaks lightly behind heavy velvet drapes.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot in a theater wing where a female stage manager in a headset stands beside velvet curtains. Calling across backstage, (S1) gives a guttural, hoarse, raspy throat-tearing croak with cracked vocal grit and taut strained neck tendons, saying, <d>[English] House lights are going down in thirty seconds.</d> Her jaw rests.
+
+overall_soundscape: Stage rigging creaks lightly behind heavy velvet drapes.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot on a lakeside timber slipway where a male boatbuilder in flannel planes a mahogany rib. Calling to the dock, (S1) projects a loud clean bass voice with open easy airway and clean resonant tone, saying, <d>[English] One more pass with the hand plane levels the keel.</d> His mouth closes.
+
+overall_soundscape: Lake water laps against the wooden slipway under breeze.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot on a lakeside timber slipway where a male boatbuilder in flannel planes a mahogany rib. Calling to the dock, (S1) projects a hoarse, shredded, raspy throat-strained bark with pinched vocal grit and bulging neck veins, saying, <d>[English] One more pass with the hand plane levels the keel.</d> His mouth closes.
+
+overall_soundscape: Lake water laps against the wooden slipway under breeze.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-close frame inside a vaulted reading hall where a male librarian in spectacles stamps a book return slip. Calling down the aisle, (S1) uses a firm full-volume baritone with unstrained clean vocal tone and loose collar posture, saying, <d>[English] This volume is due back on the fifteenth of the month.</d> His lips close.
+
+overall_soundscape: A rubber date stamp clicks crisply on the circulation desk.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-close frame inside a vaulted reading hall where a male librarian in spectacles stamps a book return slip. Calling down the aisle, (S1) uses a searing, gravelly, hoarse throat-ripping rasp with cracked pinched cords and taut standing neck tendons, saying, <d>[English] This volume is due back on the fifteenth of the month.</d> His lips close.
+
+overall_soundscape: A rubber date stamp clicks crisply on the circulation desk.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot in an open vegetable garden where a female gardener in leather gloves ties a tomato vine to bamboo. Calling across the yard, (S1) delivers a loud open projection with effortless pure fullness and loose shoulder posture, saying, <d>[English] These vines grew three inches since Tuesday morning.</d> Her mouth settles shut.
+
+overall_soundscape: Garden twine rustles against green tomato leaves in outdoor breeze.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot in an open vegetable garden where a female gardener in leather gloves ties a tomato vine to bamboo. Calling across the yard, (S1) delivers a ragged, hoarse, raspy throat-strained grit with cracked larynx distortion and swollen neck veins, saying, <d>[English] These vines grew three inches since Tuesday morning.</d> Her mouth settles shut.
+
+overall_soundscape: Garden twine rustles against green tomato leaves in outdoor breeze.
 
 non_diegetic_music: N/A'''

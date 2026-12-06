@@ -64,6 +64,10 @@ COMPOSED_ERASURE_MAX_RANK: int = 16
 MIN_ERASURE_PAIRS: int = 6
 ERASURE_RIDGE_REL: float = 0.15
 ERASURE_MATCH_TAU: float = 0.15
+DEFAULT_CONTRASTIVE_ALPHA: float = 0.75
+DEFAULT_BUS_DESCAFFOLD_RANK: int = 16
+HOLD_CONFLICT_NORM_LOSS_PCT: float = 5.0
+BANK_ORTHO_WARN_COS: float = 0.55
 
 # Settled 4-bus Sound-Mixer architecture and Day-1 v1 active regime ("a" only).
 STEER_BUSES: tuple[str, ...] = ("look", "motion", "audio", "hold")

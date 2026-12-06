@@ -39,22 +39,174 @@ from .helpers import (
     _resolve_requested_families,
 )
 
+def _l49_cache_path(
+    cache_dir: Path,
+    stem: str,
+    encoder_path: Path,
+    pair_set: cv.PairSet,
+    *,
+    no_holds: bool,
+) -> Path:
+    enc_dig = cv.safetensors_recipe_digest(encoder_path)
+    key_raw = f"l49_v1|{enc_dig}|{pair_set.sha256}|{int(bool(no_holds))}"
+    digest = hashlib.sha256(key_raw.encode("utf-8")).hexdigest()[:24]
+    return cache_dir / f"{stem}__{digest}.pt"
+
+
+def _strip_span_dict_for_cache(spans: dict[str, Any]) -> dict[str, torch.Tensor]:
+    return {
+        k: v.detach().to(device="cpu", dtype=torch.bool).contiguous()
+        for k, v in spans.items()
+        if isinstance(v, torch.Tensor) and v.ndim == 1
+    }
+
+
+def _restore_span_dict_from_cache(
+    spans_plain: dict[str, torch.Tensor],
+    tok_ids: list[int],
+) -> dict[str, torch.Tensor]:
+    out = {k: v.clone() for k, v in spans_plain.items()}
+    if "scene" in out:
+        setattr(out["scene"], "_h3_token_ids", tuple(int(i) for i in tok_ids))
+    return out
+
+
+def _save_l49_cache(
+    cache_path: Path,
+    cached_pairs: list[dict[str, Any]],
+    cached_holds: list[dict[str, Any]],
+    enc_censuses: list[dict[str, float]],
+) -> None:
+    cache_path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "version": 1,
+        "pairs": [
+            {
+                "idx": int(cp["idx"]),
+                "enc_a": cp["enc_a"].detach().to(device="cpu", dtype=torch.bfloat16).contiguous(),
+                "enc_b": cp["enc_b"].detach().to(device="cpu", dtype=torch.bfloat16).contiguous(),
+                "tags_a": cp["tags_a"].detach().to(device="cpu").contiguous(),
+                "tags_b": cp["tags_b"].detach().to(device="cpu").contiguous(),
+                "ids_a": [int(x) for x in cp["ids_a"]],
+                "ids_b": [int(x) for x in cp["ids_b"]],
+                "spans_a": _strip_span_dict_for_cache(cp["spans_a"]),
+                "spans_b": _strip_span_dict_for_cache(cp["spans_b"]),
+                "first_diff": int(cp["first_diff"]),
+                "end_a": int(cp["end_a"]),
+                "end_b": int(cp["end_b"]),
+            }
+            for cp in cached_pairs
+        ],
+        "holds": [
+            {
+                "idx": int(ch.get("idx", i)),
+                "enc_a": ch["enc_a"].detach().to(device="cpu", dtype=torch.bfloat16).contiguous(),
+                "enc_b": ch["enc_b"].detach().to(device="cpu", dtype=torch.bfloat16).contiguous(),
+                "tags_a": ch["tags_a"].detach().to(device="cpu").contiguous(),
+                "tags_b": ch["tags_b"].detach().to(device="cpu").contiguous(),
+                "ids_a": [int(x) for x in ch["ids_a"]],
+                "ids_b": [int(x) for x in ch["ids_b"]],
+                "spans_a": _strip_span_dict_for_cache(ch["spans_a"]),
+                "spans_b": _strip_span_dict_for_cache(ch["spans_b"]),
+                "first_diff": int(ch["first_diff"]),
+                "end_a": int(ch["end_a"]),
+                "end_b": int(ch["end_b"]),
+            }
+            for i, ch in enumerate(cached_holds)
+        ],
+        "enc_censuses": enc_censuses,
+    }
+    tmp_path = cache_path.with_suffix(".pt.tmp")
+    torch.save(payload, str(tmp_path))
+    os.replace(tmp_path, cache_path)
+
+
+def _load_l49_cache(
+    cache_path: Path,
+    pair_set: cv.PairSet,
+    *,
+    no_holds: bool,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, float]], list[float]] | None:
+    if not cache_path.is_file():
+        return None
+    try:
+        data = torch.load(str(cache_path), map_location="cpu", weights_only=False)
+        if not isinstance(data, dict) or data.get("version") != 1:
+            return None
+        raw_pairs = data.get("pairs") or []
+        raw_holds = data.get("holds") or []
+        exp_holds = () if no_holds else pair_set.holds
+        if len(raw_pairs) != len(pair_set.pairs) or len(raw_holds) != len(exp_holds):
+            return None
+        cached_pairs: list[dict[str, Any]] = []
+        for item, rp in zip(pair_set.pairs, raw_pairs):
+            cached_pairs.append(
+                {
+                    "idx": int(rp["idx"]),
+                    "item": item,
+                    "enc_a": rp["enc_a"],
+                    "enc_b": rp["enc_b"],
+                    "tags_a": rp["tags_a"],
+                    "tags_b": rp["tags_b"],
+                    "ids_a": list(rp["ids_a"]),
+                    "ids_b": list(rp["ids_b"]),
+                    "spans_a": _restore_span_dict_from_cache(rp["spans_a"], rp["ids_a"]),
+                    "spans_b": _restore_span_dict_from_cache(rp["spans_b"], rp["ids_b"]),
+                    "first_diff": int(rp["first_diff"]),
+                    "end_a": int(rp["end_a"]),
+                    "end_b": int(rp["end_b"]),
+                }
+            )
+        cached_holds: list[dict[str, Any]] = []
+        for h_item, rh in zip(exp_holds, raw_holds):
+            cached_holds.append(
+                {
+                    "idx": int(rh["idx"]),
+                    "h_item": h_item,
+                    "enc_a": rh["enc_a"],
+                    "enc_b": rh["enc_b"],
+                    "tags_a": rh["tags_a"],
+                    "tags_b": rh["tags_b"],
+                    "ids_a": list(rh["ids_a"]),
+                    "ids_b": list(rh["ids_b"]),
+                    "spans_a": _restore_span_dict_from_cache(rh["spans_a"], rh["ids_a"]),
+                    "spans_b": _restore_span_dict_from_cache(rh["spans_b"], rh["ids_b"]),
+                    "first_diff": int(rh["first_diff"]),
+                    "end_a": int(rh["end_a"]),
+                    "end_b": int(rh["end_b"]),
+                }
+            )
+        return cached_pairs, cached_holds, list(data["enc_censuses"]), [float(p.weight) for p in pair_set.pairs]
+    except Exception:
+        return None
+
+
+def _toml_bus_sort_key(toml_path: Path) -> tuple[int, str]:
+    """Order `look` bus stems before `audio`/`motion` so freshly built Look PCs feed downstream de-scaffolding."""
+    try:
+        ps = cv.load_pairs(toml_path, bank_dir=cv_nodes.PROMPT_BANK_DIR)
+        bus = str(getattr(ps.routing, "bus", "look")).strip().lower()
+    except Exception:
+        bus = "look"
+    return (0 if bus == "look" else 1, toml_path.name)
+
+
 def cmd_build(args: argparse.Namespace) -> int:
     if getattr(args, "build_all", False):
         toml_dir = Path(getattr(args, "toml_dir", None) or cv_nodes.PAIR_BANK_DIR)
-        all_tomls = sorted(toml_dir.glob("*.toml"))
+        all_tomls = sorted(toml_dir.glob("*.toml"), key=_toml_bus_sort_key)
         if not all_tomls:
             raise ValueError(f"no .toml pair files found in {toml_dir}")
         encoder_name = getattr(args, "encoder", None) or h3_config.MODELS["clip"]
         t_batch_0 = time.perf_counter()
-        clip_shared = getattr(args, "_clip_override", None) or _h._load_clip(
-            encoder_name, device=args.device
-        )
+        clip_box: list[Any] = [getattr(args, "_clip_override", None)]
         refiner_cache: dict[Any, Any] = (
             args._refiner_cache
             if isinstance(getattr(args, "_refiner_cache", None), dict)
             else {}
         )
+        look_basis_cache: dict[Any, torch.Tensor] = {}
+        bank_vecs_cache: dict[Any, dict[str, torch.Tensor]] = {}
         all_rows: list[dict[str, Any]] = []
         print(
             f"=== Batch Building {len(all_tomls)} Control Vector Banks from {_display_path(toml_dir)} ==="
@@ -65,8 +217,11 @@ def cmd_build(args: argparse.Namespace) -> int:
             sub_args.source = str(toml_path)
             sub_args.name = None
             sub_args.output_name = ""
-            sub_args._clip_override = clip_shared
+            sub_args._clip_override = clip_box[0]
+            sub_args._clip_box = clip_box
             sub_args._refiner_cache = refiner_cache
+            sub_args._look_basis_cache = look_basis_cache
+            sub_args._bank_vecs_cache = bank_vecs_cache
             sub_args._summary_rows_out = all_rows
             cmd_build(sub_args)
         if getattr(args, "_summary_rows_out", None) is not None:
@@ -306,7 +461,32 @@ def cmd_build(args: argparse.Namespace) -> int:
     encoder_path = Path(_h.folder_paths.get_full_path_or_raise("text_encoders", encoder_name))
 
     t0 = time.perf_counter()
-    clip = getattr(args, "_clip_override", None) or _h._load_clip(encoder_name, device=args.device)
+    l49_cache_dir_raw = getattr(args, "l49_cache_dir", None)
+    l49_cache_path: Path | None = None
+    cached_l49_hit = None
+    if l49_cache_dir_raw and not getattr(args, "ref_images", None):
+        l49_cache_path = _l49_cache_path(
+            Path(l49_cache_dir_raw),
+            stem,
+            encoder_path,
+            pair_set,
+            no_holds=bool(getattr(args, "no_holds", False)),
+        )
+        cached_l49_hit = _load_l49_cache(
+            l49_cache_path,
+            pair_set,
+            no_holds=bool(getattr(args, "no_holds", False)),
+        )
+
+    clip = None
+    if cached_l49_hit is None:
+        clip_box_shared = getattr(args, "_clip_box", None)
+        if isinstance(clip_box_shared, list) and clip_box_shared and clip_box_shared[0] is not None:
+            clip = clip_box_shared[0]
+        else:
+            clip = getattr(args, "_clip_override", None) or _h._load_clip(encoder_name, device=args.device)
+            if isinstance(clip_box_shared, list) and clip_box_shared:
+                clip_box_shared[0] = clip
     t_clip = time.perf_counter()
 
     encoded_refs = None
@@ -340,20 +520,27 @@ def cmd_build(args: argparse.Namespace) -> int:
     if test_prompt_saved is not None:
         print(f"  test_prompt_file  : {_display_path(test_prompt_saved)}")
     print(f"  poolings          : {', '.join(poolings)}")
-    print(f"  encoder           : {encoder_path.name} (loaded in {t_clip - t0:.2f}s)")
+    enc_note = "L49 cache hit" if cached_l49_hit is not None else f"loaded in {t_clip - t0:.2f}s"
+    print(f"  encoder           : {encoder_path.name} ({enc_note})")
 
-    # Encode all pairs and holds once through Qwen3-VL layers.49
+    # Encode all pairs and holds once through Qwen3-VL layers.49 (or load from --l49-cache-dir)
     t_enc_start = time.perf_counter()
-    print(f"\n--- Encoding {len(pair_set.pairs)} Contrastive Pairs (Single Pass) ---")
-    cached_pairs, cached_holds, enc_censuses, weights_list = _h._encode_pair_set_through_clip(
-        clip,
-        pair_set,
-        encoded_refs=encoded_refs,
-        no_holds=bool(getattr(args, "no_holds", False)),
-        log_rows=True,
-    )
+    if cached_l49_hit is not None:
+        cached_pairs, cached_holds, enc_censuses, weights_list = cached_l49_hit
+        print(f"\n--- Loaded {len(pair_set.pairs)} Cached L49 Pairs ({l49_cache_path.name}) ---")
+    else:
+        print(f"\n--- Encoding {len(pair_set.pairs)} Contrastive Pairs (Single Pass) ---")
+        cached_pairs, cached_holds, enc_censuses, weights_list = _h._encode_pair_set_through_clip(
+            clip,
+            pair_set,
+            encoded_refs=encoded_refs,
+            no_holds=bool(getattr(args, "no_holds", False)),
+            log_rows=True,
+        )
+        if l49_cache_path is not None:
+            _save_l49_cache(l49_cache_path, cached_pairs, cached_holds, enc_censuses)
     t_enc_done = time.perf_counter()
-    if torch.cuda.is_available():
+    if cached_l49_hit is None and torch.cuda.is_available():
         torch.cuda.empty_cache()
     print(f"  encoded {len(pair_set.pairs)} pairs in {t_enc_done - t_enc_start:.2f}s")
 
@@ -448,7 +635,7 @@ def cmd_build(args: argparse.Namespace) -> int:
         for pool_mode in poolings:
             # The one pair build, shared with the node (`control_vectors.pool_pair_set`).
             use_unit_mean = bool(getattr(args, "unit_mean", False))
-            contrastive_alpha = float(getattr(args, "contrastive_alpha", 0.0))
+            contrastive_alpha = float(getattr(args, "contrastive_alpha", cv.DEFAULT_CONTRASTIVE_ALPHA))
             pooled = cv.pool_pair_set(
                 cached_pairs,
                 refined_pairs,
@@ -494,18 +681,80 @@ def cmd_build(args: argparse.Namespace) -> int:
                     prompt=prompt_build,
                     extra_dir=out_dir,
                 )
+
+            # Automatic cross-bus visual de-scaffolding (LookPC16 projected out of audio/motion erasure.vr)
+            routing_bus = str(getattr(pair_set.routing, "bus", "look")).strip().lower()
+            bus_descaffold_info: dict[str, Any] | None = None
+            if (
+                not bool(getattr(args, "no_bus_descaffold", False))
+                and routing_bus in ("audio", "motion")
+                and "erasure.vr" in tensors_to_save
+                and "erasure.diag" in tensors_to_save
+            ):
+                default_bank_dir = (
+                    Path(_h.folder_paths.get_folder_paths(cv_nodes.CONTROL_VECTORS_FOLDER)[0]) / "bank"
+                )
+                basis_dirs = [out_dir]
+                if default_bank_dir.is_dir() and default_bank_dir.resolve() != out_dir.resolve():
+                    basis_dirs.append(default_bank_dir)
+                lb_cache = getattr(args, "_look_basis_cache", None)
+                lb_key = (tuple(str(d.resolve()) for d in basis_dirs), family)
+                if isinstance(lb_cache, dict) and lb_key in lb_cache:
+                    look_basis = lb_cache[lb_key]
+                else:
+                    look_basis = cv.load_look_bus_erasure_basis(basis_dirs, family=family)
+                    if isinstance(lb_cache, dict):
+                        lb_cache[lb_key] = look_basis
+                ds_res = cv.descaffold_bus_erasure(
+                    tensors_to_save["erasure.vr"],
+                    tensors_to_save["erasure.diag"],
+                    bus=routing_bus,
+                    look_basis=look_basis,
+                )
+                if ds_res is not None:
+                    vr_ds, dg_ds, ov0, ov1 = ds_res
+                    tensors_to_save["erasure.vr"] = vr_ds
+                    tensors_to_save["erasure.diag"] = dg_ds
+                    bus_descaffold_info = {
+                        "rank": int(look_basis.shape[0]),
+                        "overlap_before": round(ov0, 4),
+                        "overlap_after": round(ov1, 6),
+                    }
+
             gen = torch.Generator(device="cpu").manual_seed(int(args.seed))
             q_report = cv.quality_report(a_mat, b_mat, w_vec, generator=gen)
+            if bus_descaffold_info is not None:
+                q_report["bus_descaffold"] = bus_descaffold_info
             raw_norm_before_holds = float(torch.linalg.vector_norm(pooled.raw_vec.to(dtype=torch.float64)).item())
             raw_norm = float(torch.linalg.vector_norm(final_vec.to(dtype=torch.float64)).item())
+            hold_conflict_info: dict[str, Any] | None = None
             if raw_norm_before_holds > 1e-6 and (pooled.hold_basis is not None or applied_holds_build):
-                hold_loss_pct = 100.0 * (1.0 - raw_norm / raw_norm_before_holds)
-                if hold_loss_pct > 25.0:
-                    print(
-                        f"  WARNING: holds stripped {hold_loss_pct:.1f}% of post_refiner norm "
-                        f"({raw_norm_before_holds:.2f} -> {raw_norm:.2f}); check for correlated [[hold]]s",
-                        file=sys.stderr,
-                    )
+                hold_conflict_info = cv.check_hold_conflict(
+                    pooled.raw_vec,
+                    final_vec,
+                    b_side=pair_set.b_side,
+                    family=family,
+                    j_lens_mod=j_lens,
+                )
+                q_report["hold_conflict"] = hold_conflict_info
+                if hold_conflict_info.get("warning"):
+                    print(f"  WARNING: {stem} ({family}): {hold_conflict_info['warning']}", file=sys.stderr)
+
+            # Bank cross-vector orthogonality gate (< 2 ms CPU, cached across batch builds)
+            bv_cache = getattr(args, "_bank_vecs_cache", None)
+            bv_key = (str(out_dir.resolve()), family)
+            if isinstance(bv_cache, dict) and bv_key in bv_cache:
+                bank_vecs = bv_cache[bv_key]
+            else:
+                bank_vecs = cv.load_family_bank_vectors(out_dir, family=family)
+                if isinstance(bv_cache, dict):
+                    bv_cache[bv_key] = bank_vecs
+            bank_ortho_info = cv.check_bank_orthogonality(
+                final_vec, stem=stem, bank_vectors=bank_vecs
+            )
+            q_report["bank_orthogonality"] = bank_ortho_info
+            if bank_ortho_info.get("warning"):
+                print(f"  WARNING: {stem} ({family}): {bank_ortho_info['warning']}", file=sys.stderr)
 
             points_meta: dict[str, Any] = {
                 "post_refiner": {
@@ -633,6 +882,13 @@ def cmd_build(args: argparse.Namespace) -> int:
                 metadata,
                 overwrite=bool(getattr(args, "overwrite", False)),
             )
+            # Keep batch caches fresh: update bank_vecs with new direction & invalidate Look basis on Look saves
+            if isinstance(bv_cache, dict) and bv_key in bv_cache and raw_norm > 1e-12:
+                bv_cache[bv_key][stem] = final_vec.detach().to(device="cpu", dtype=torch.float64).flatten() / raw_norm
+            lb_cache_post = getattr(args, "_look_basis_cache", None)
+            if isinstance(lb_cache_post, dict) and routing_bus == "look":
+                for k_lb in [k for k in lb_cache_post if k[1] == family]:
+                    lb_cache_post.pop(k_lb, None)
             # The band for the node's default norm-matched erasure/additive modes; the per-vector band for mode
             # `add` is in `rec_strength`'s text. Both from `control_vectors.strength_ranges`.
             rec_band = [round(x, 2) for x in cv.strength_ranges(raw_norm)[0]]
@@ -667,6 +923,9 @@ def cmd_build(args: argparse.Namespace) -> int:
                     "erasure_rank": erasure_rank,
                     "one_d_energy_pct": round(one_d_energy_pct, 1),
                     "mu_over_e_d": round(mu_over_e_d, 3),
+                    "bus_descaffold": bus_descaffold_info,
+                    "hold_conflict": hold_conflict_info,
+                    "bank_orthogonality": bank_ortho_info,
                     "j_lens": jl_build_readout,
                 }
             )
@@ -709,6 +968,18 @@ def cmd_build(args: argparse.Namespace) -> int:
             print(f"      j_lens (-): {jl_row['neg_summary']}")
             if b_aln.get("warning"):
                 print(f"      WARNING   : {b_aln['warning']}")
+        ds_row = row.get("bus_descaffold")
+        if isinstance(ds_row, dict):
+            print(
+                f"      bus_hygiene: LookPC{ds_row['rank']} overlap "
+                f"{ds_row['overlap_before']*100:.1f}% -> {ds_row['overlap_after']*100:.2f}%"
+            )
+        hc_row = row.get("hold_conflict")
+        if isinstance(hc_row, dict) and hc_row.get("warning"):
+            print(f"      HOLD WARN : {hc_row['warning']}")
+        bo_row = row.get("bank_orthogonality")
+        if isinstance(bo_row, dict) and bo_row.get("warning"):
+            print(f"      ORTHO WARN: {bo_row['warning']}")
     if test_prompt_saved is not None:
         print(f"\n  Test Scene Prompt saved to: {_display_path(test_prompt_saved)}")
     return 0
@@ -811,6 +1082,9 @@ def cmd_rebuild(args: argparse.Namespace) -> int:
         else {}
     )
 
+    look_basis_cache: dict[Any, torch.Tensor] = {}
+    bank_vecs_cache: dict[Any, dict[str, torch.Tensor]] = {}
+
     def _get_shared_clip() -> Any:
         if clip_box[0] is None:
             clip_box[0] = _h._load_clip(encoder_name, device=getattr(args, "device", "default"))
@@ -827,8 +1101,11 @@ def cmd_rebuild(args: argparse.Namespace) -> int:
         sub_args.families = families_arg
         sub_args.out_dir = str(vec_dir)
         sub_args.overwrite = True
-        sub_args._clip_override = _get_shared_clip()
+        sub_args._clip_override = clip_box[0]
+        sub_args._clip_box = clip_box
         sub_args._refiner_cache = refiner_cache
+        sub_args._look_basis_cache = look_basis_cache
+        sub_args._bank_vecs_cache = bank_vecs_cache
         sub_args._summary_rows_out = rows_out
         cmd_build(sub_args)
 
@@ -1119,7 +1396,14 @@ def cmd_rebuild(args: argparse.Namespace) -> int:
                 if resolved_t is not None:
                     toml_by_stem[stem] = resolved_t
 
-    all_stems = sorted(set(toml_by_stem.keys()) | set(vecs_by_stem.keys()))
+    def _stem_bus_sort_key(st: str) -> tuple[int, str]:
+        if st in toml_by_stem:
+            return _toml_bus_sort_key(toml_by_stem[st])
+        items_s = vecs_by_stem.get(st, [])
+        bus = str((items_s[0][2].get("routing") or {}).get("bus", "look")).strip().lower() if items_s else "look"
+        return (0 if bus == "look" else 1, st)
+
+    all_stems = sorted(set(toml_by_stem.keys()) | set(vecs_by_stem.keys()), key=_stem_bus_sort_key)
     if not all_stems:
         raise ValueError(f"no control vectors or pair TOMLs found in {vec_dir} or {toml_dir}")
 
@@ -1431,7 +1715,9 @@ def cmd_status(args: argparse.Namespace) -> int:
                 seed=0,
                 device="default",
                 refiner_device="auto",
-                contrastive_alpha=float(getattr(args, "contrastive_alpha", 0.75)),
+                contrastive_alpha=float(getattr(args, "contrastive_alpha", cv.DEFAULT_CONTRASTIVE_ALPHA)),
+                no_bus_descaffold=bool(getattr(args, "no_bus_descaffold", False)),
+                l49_cache_dir=getattr(args, "l49_cache_dir", None),
             )
             cmd_rebuild(reb_args)
         bundle_issues, bundle_perms, bundle_info = _inspect_bundle_status(bundle_path)

@@ -399,7 +399,12 @@ def _resolve_inference_and_hbar_masks(
             if isinstance(vis_t, torch.Tensor) and vis_t.shape == scene_t.shape
             else (steerable & (tags_2d[0] != 0)).to(device=device)
         )
-        if L > 1 and int(tags_2d[0, 0].item()) != 0 and bool(prose_rows[1:].any()):
+        if (
+            L > 1
+            and int(tags_2d[0, 0].item()) != 0
+            and not bool(getattr(scene_t, "_h3_row0_dropped", False))
+            and bool(prose_rows[1:].any())
+        ):
             prose_rows = prose_rows.clone()
             prose_rows[0] = False
         sel = _spans.split_fields_mask(sp.mask)
