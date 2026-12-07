@@ -90,7 +90,7 @@ def de_scaffold_dir(
                 "hold_err_before": round(hold_err0, 6),
                 "applied": False,
             }
-            if apply and (ov0 > 1e-4 or hold_err0 > 1e-4):
+            if apply and (ov0 > 1e-6 or hold_err0 > 1e-6):
                 tensors["erasure.vr"] = vr1
                 tensors["erasure.diag"] = dg1
                 qrep = meta.setdefault("quality_report", {})

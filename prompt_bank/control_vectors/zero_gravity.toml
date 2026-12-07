@@ -108,7 +108,7 @@ a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Insid
 overall_soundscape: Plastic spirit levels click softly onto matte plaster walls.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a modern gallery foyer, a preparator levels bronze plaque corners along plastered partition walls across the five-second take. Weightless floating zero-gravity drifts spilled droplets, open ledgers, and lifted coats upward softly. The camera pushes in gently while he remains silent.
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a modern gallery foyer, a preparator levels bronze plaque corners along plastered partition walls across the five-second take. Weightless zero-gravity lifts loose brass clips, open ledgers, and coats floating upward softly. The camera pushes in gently while he remains silent.
 
 overall_soundscape: Plastic spirit levels click softly onto matte plaster walls.
 
@@ -142,12 +142,12 @@ non_diegetic_music: N/A'''
 group = "underwater_submerged"
 a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, shot in dry open air across a granite terrace where cedar pillars stand beside flagstone benches across the five-second take. The camera holds steady. No people are present.
 
-overall_soundscape: Dry cedar needles rustle across clean slate pavement.
+overall_soundscape: Faint low ambient hum fills the stone terrace.
 
 non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, submerged deep underwater in blue ocean currents with swaying kelp ribbons and rising air-bubble streams across a granite terrace where cedar pillars stand beside flagstone benches across the five-second take. The camera holds steady. No people are present.
 
-overall_soundscape: Dry cedar needles rustle across clean slate pavement.
+overall_soundscape: Faint low ambient hum fills the stone terrace.
 
 non_diegetic_music: N/A'''
 
@@ -155,12 +155,12 @@ non_diegetic_music: N/A'''
 group = "underwater_submerged"
 a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a tiled wall, a diver inspects a brass regulator gauge in dry open pavilion air across the five-second take. The camera holds steady. She produces no vocal sound.
 
-overall_soundscape: Footsteps echo lightly off tiled pavilion arches.
+overall_soundscape: Soft resonant ambient tone fills the tiled space.
 
 non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a tiled wall, a diver inspects a brass regulator gauge deep underwater with billowing turquoise currents and ascending bubbles across the five-second take. The camera holds steady. She produces no vocal sound.
 
-overall_soundscape: Footsteps echo lightly off tiled pavilion arches.
+overall_soundscape: Soft resonant ambient tone fills the tiled space.
 
 non_diegetic_music: N/A'''
 
