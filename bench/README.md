@@ -10,7 +10,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 
 | lane | `--lane` | scripts | checks | scope |
 |---|---|---|---|---|
-| [Audio & Covers](#audio--covers) | `audio` | 30 | 11 | Audio prep, music covers, audio freeze/refine, sound cues, loudness, lip-sync & voice spans. |
+| [Audio & Covers](#audio--covers) | `audio` | 32 | 12 | Audio prep, music covers, audio freeze/refine, sound cues, loudness, lip-sync & voice spans. |
 | [Steering & Control Vectors](#steering--control-vectors) | `steering` | 33 | 16 | Control vectors, LSE surgery, QueryRouter, edit guidance, encoder lens, live policy & sensors. |
 | [Attention, Sol & Quantization](#attention-sol--quantization) | `attention` | 106 | 26 | Sol-Attn, SageAttention, VSA, channel balance, LoRA/checkpoint quant, activation captures & DiT math. |
 | [Images (H3-Image)](#images-h3-image) | `image` | 7 | 3 | MiniMax-H3-Image weights, VAE conversion/tiles, studio & image workflows. |
@@ -27,10 +27,12 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 |---|---|
 | [`analyze_audio_hum.py`](analyze_audio_hum.py) | Measure the narrowband hum in rendered clips, per arm. |
 | [`analyze_audio_spectral_tilt.py`](analyze_audio_spectral_tilt.py) | Spectral centroid over clip TIME, for any set of rendered H3 audio tracks. |
+| [`audio_lineage.py`](audio_lineage.py) | End-to-end Audio Lineage & Health Diagnostic for MiniMax H3 pipelines. |
 | [`audit_audio_freeze_control.py`](audit_audio_freeze_control.py) | The control for the audio-freeze node: the sibling pack's song node, bit for bit. |
 | [`audit_ref_audio_channels.py`](audit_ref_audio_channels.py) | What core does with a 1-, 2- and 6-channel reference waveform, measured. |
 | [`audit_ref_audio_crop.py`](audit_ref_audio_crop.py) | What the generic VAE crop does to a reference waveform on the H3 audio path. |
 | [`check_audio_freeze.py`](check_audio_freeze.py) | The audio-freeze node's contract, and the two ways a graph can silently unfreeze. |
+| [`check_audio_lineage.py`](check_audio_lineage.py) | Offline CPU checks for `bench/audio_lineage.py` end-to-end audio lineage & health reports. |
 | [`check_audio_refine.py`](check_audio_refine.py) | Offline unit tests for `MiniMaxH3AudioRefineMask`. |
 | [`check_audio_rules.py`](check_audio_rules.py) | Offline checks & deterministic wiki generator for `h3_audio_rules.py` and `bench/preflight_audio.py`. |
 | [`check_dual_channel_cover.py`](check_dual_channel_cover.py) | Offline CPU tests for `dual_channel_cover.py` (`MiniMaxH3FreezeAudioChannel`, `MiniMaxH3UnfreezeAudioChannel`). |
@@ -748,6 +750,18 @@ Arm manifests, baselines and the like; a manifest's line is its own `what`.
 | [`migrations/0002_lines_of_files_and_kept_pieces.sql`](lane_db/migrations/0002_lines_of_files_and_kept_pieces.sql) | The lane's record, second migration: more than one project, and more than one video, in one file. |
 | [`migrations/0003_footage_facts_by_plan.sql`](lane_db/migrations/0003_footage_facts_by_plan.sql) | The lane's record, third migration: a footage fact said in a plan file is that plan's word, and the latest stands. |
 | [`prove.py`](lane_db/prove.py) | Hold a build of a closed project to what today's tools made from its files: the delivery table of its final cut. |
+
+### lineage
+
+| file | what it says |
+|---|---|
+| [`__init__.py`](lineage/__init__.py) | End-to-end MiniMax H3 audio lineage, transform & health diagnostic package. |
+| [`cli.py`](lineage/cli.py) | CLI runner for MiniMax H3 end-to-end audio lineage diagnostics. |
+| [`formatters.py`](lineage/formatters.py) | Terminal text, Markdown, and structured JSON formatters for `LineageReport`. |
+| [`graph_trace.py`](lineage/graph_trace.py) | ComfyUI API graph, job output, standalone media file, and top-level lineage builders. |
+| [`models.py`](lineage/models.py) | Data models and diagnostic thresholds for MiniMax H3 audio lineage reports. |
+| [`prep_trace.py`](lineage/prep_trace.py) | Stage-1 track prep (`audio_prep`) and cover-pack slice lineage builders. |
+| [`probe.py`](lineage/probe.py) | Single-pass PCM probing, cached ffprobe metadata, path scrubbing, and cache/source discovery. |
 
 ### marker_corpus
 
