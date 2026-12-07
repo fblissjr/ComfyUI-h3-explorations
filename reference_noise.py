@@ -61,7 +61,9 @@ class MiniMaxH3ReferenceNoise(io.ComfyNode):
             node_id="MiniMaxH3ReferenceNoise",
             display_name="MiniMax H3 Reference Noise",
             category="model/conditioning/minimax",
+            is_deprecated=True,
             description=(
+                "Deprecated — superseded by MiniMaxH3ReleaseReferences (step-timed reference release). "
                 "How closely the model is shown its picture and video references. Lower the level and every "
                 "reference still and reference video is mixed with more noise and labelled less clean, so the "
                 "render follows them less closely; the prompt and the references themselves do not change."),

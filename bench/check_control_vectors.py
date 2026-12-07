@@ -5651,11 +5651,11 @@ def check_runtime_nodes_arm_and_cli() -> list[str]:
     if (
         arm["115"]["inputs"]["vector"] != "film_16mm_1974"
         or arm["115"]["inputs"]["strength"] != 0.75
-        or arm["115"]["inputs"]["target"] != "scene_only"
+        or arm["115"]["inputs"]["target"] != "auto"
         or arm["115"]["inputs"]["mode"] != "add_norm_matched_erasure"
         or arm["115"]["inputs"]["start_percent"] != 0.0
         or arm["115"]["inputs"]["end_percent"] != 1.0
-        or arm["115"]["inputs"]["streams"] != "both"
+        or arm["115"]["inputs"]["streams"] != "auto"
     ):
         errs.append(f"unexpected node 115 inputs: {arm['115']['inputs']}")
     if "MiniMaxH3SageAttention" in {n["class_type"] for n in arm.values()}:
@@ -5717,7 +5717,7 @@ def check_runtime_nodes_arm_and_cli() -> list[str]:
         if got != want:
             errs.append(f"control_vector fields={given!r} wrote {got!r} onto node 115, expected {want!r}")
     arm_fields = bw.build_control_vector_arm("t2v", vector_name="film_16mm_1974__fl2va.safetensors", strength=1.0, fields=["description"])
-    if arm_fields["115"]["inputs"].get("fields") != {"__value__": ["description"]} or arm_fields["115"]["inputs"].get("target") != "scene_only":
+    if arm_fields["115"]["inputs"].get("fields") != {"__value__": ["description"]} or arm_fields["115"]["inputs"].get("target") != "auto":
         errs.append(f"build_control_vector_arm(fields=...) did not write the selection beside target: {arm_fields['115']['inputs']}")
     try:
         bw.build_h3_image_api("h3img_edit", control_vector=dict(cv_spec, fields=["wardrobe"]))

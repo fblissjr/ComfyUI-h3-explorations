@@ -294,6 +294,7 @@ class MiniMaxH3ProvenanceStamp(io.ComfyNode):
             node_id="MiniMaxH3ProvenanceStamp",
             display_name="MiniMax H3 Provenance Stamp (bench)",
             category="model/debug/minimax",
+            is_dev_only=True,
             description=(
                 "BENCH ONLY. Writes a JSON sidecar recording what this render's "
                 "settings resolved to -- sparse-step count, Sol closure values, "

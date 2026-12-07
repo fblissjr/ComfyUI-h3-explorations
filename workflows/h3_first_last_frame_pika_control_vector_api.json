@@ -230,12 +230,12 @@
         0
       ],
       "vector": "noir",
-      "strength": 1.55,
+      "strength": 1.2,
       "mode": "add_norm_matched_erasure",
-      "target": "scene_only",
+      "target": "auto",
       "start_percent": 0.0,
       "end_percent": 1.0,
-      "streams": "both",
+      "streams": "auto",
       "hold_words": "",
       "hold_alpha": 1.0,
       "allow_recipe_mismatch": true
@@ -248,7 +248,7 @@
         "115",
         0
       ],
-      "end_percent": 0.33,
+      "end_percent": 1.0,
       "clean_level": 0.999
     }
   },

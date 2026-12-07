@@ -1192,11 +1192,10 @@ class MiniMaxH3ArticulationRouter(io.ComfyNode):
             description=(
                 "Surgical reverse Sound -> Sight (`Q_vid -> K_aud`) control using Sweep 1D's 9/2,800 "
                 "(0.32%) cross-scene articulation heads via positive-convex LSE composition. "
-                "`boost_articulation` boosts only ARTIC_9 via +log(gain) while delegating all 56 heads "
-                "through MiniMaxH3Sol / comfy kitchen (~0.3% extra FLOPs, full 243f-345f Sol speed); "
-                "`preserve_articulation` keeps only ARTIC_9 open while sealing 99.68% of audio-to-background "
-                "bleed; `mute_articulation` cuts only ARTIC_9 (also Sol-native) to stop off-screen vocals "
-                "from making B-roll characters lip-flap."
+                "`mute_articulation` (verified mode, Sol-native) cuts only ARTIC_9 to stop off-screen "
+                "vocals from making B-roll characters lip-flap; `preserve_articulation` keeps only "
+                "ARTIC_9 open while sealing 99.68% of audio-to-background bleed; `boost_articulation` "
+                "(parked/experimental after null Pass-1 lift) scales ARTIC_9 by +log(gain) via Sol/Sage."
             ),
             inputs=[
                 io.Model.Input("model", tooltip="MiniMax H3 model (wire before KSampler / BasicGuider)."),
@@ -1204,7 +1203,7 @@ class MiniMaxH3ArticulationRouter(io.ComfyNode):
                     "mode",
                     options=list(ARTIC_MODES),
                     default="preserve_articulation",
-                    tooltip="preserve_articulation: keep only ARTIC_9 open; boost_articulation: keep all heads via Sol/Sage and scale ARTIC_9 by articulation_gain; mute_articulation: cut only ARTIC_9 via Sol-native post-splice; zero_all: full reverse firewall.",
+                    tooltip="mute_articulation (verified): cut only ARTIC_9 so off-screen speech/B-roll stops lip-flapping; preserve_articulation: keep only ARTIC_9 open; boost_articulation (experimental/parked — null Pass-1 lift): scale ARTIC_9 by articulation_gain; zero_all: full reverse firewall.",
                 ),
                 io.Float.Input(
                     "articulation_gain",
@@ -1212,7 +1211,7 @@ class MiniMaxH3ArticulationRouter(io.ComfyNode):
                     min=0.25,
                     max=8.0,
                     step=0.25,
-                    tooltip="Attention multiplier applied to ARTIC_9 heads in preserve_articulation and boost_articulation modes (1.0 = native, 2.0-3.0 = crisper lip/beat lock).",
+                    tooltip="Attention multiplier applied to ARTIC_9 heads in preserve_articulation and experimental boost_articulation modes (1.0 = native).",
                 ),
                 io.Boolean.Input(
                     "seal_txt_to_aud",
@@ -1317,7 +1316,7 @@ class MiniMaxH3ClauseVolume(io.ComfyNode):
                 io.Boolean.Input(
                     "seal_ramp_qtxt",
                     default=False,
-                    tooltip="Opt-in Sweep 3 q1 temporal-horizon seal on ramps: blocks Q_txt -> K_vid/K_aud past the ramp midpoint so late storm/event tokens do not bleed into early frames (single-shot ramps; leave False on multi-shot or late-dialogue prompts).",
+                    tooltip="Optional temporal-horizon seal on ramps: blocks text tokens from reading late-half frames so ramped storm/event phrases do not bleed into early frames (single-shot ramps only; leave False on multi-shot or late-dialogue prompts).",
                 ),
             ],
             outputs=[

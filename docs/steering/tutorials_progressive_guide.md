@@ -66,7 +66,7 @@ Inspect the four diagnostic lines in the output:
 
 ### Step 1.2 — Queue the 1-Click Same-Seed Split-Screen Workflow
 
-Load [`workflows/h3_text_to_video_pika_1d_vs_erasure_ab_api.json`](../../workflows/h3_text_to_video_pika_1d_vs_erasure_ab_api.json) in ComfyUI (`:8188`).
+Historical benchmark graph: `workflows/h3_text_to_video_pika_1d_vs_erasure_ab_api.json` *(retired 2026-12-07; for single-vector steering use [`workflows/h3_text_to_video_pika_control_vector_api.json`](../../workflows/h3_text_to_video_pika_control_vector_api.json))*.
 
 - **How it is wired:** One `MiniMaxH3Conditioning` (`t2va_sitcom_kitchen`, `1152x768 @ 141f`) and one `RandomNoise` (`seed = 730451892`) fan into two parallel 6-step Pika sampler branches:
   - **Branch A (Left):** `MiniMaxH3Steer(vector_name="noir", strength=1.55, mode="add_norm_matched", target="scene_only")`
@@ -99,7 +99,7 @@ Look at `erases (Pole A) : video, live, alive, outdoors, animated, scene, three,
 
 What if you want to test a brand-new idea right now without building a 10-pair `.toml` on the GPU?
 
-Load [`workflows/h3_text_to_video_pika_word_vector_erasure_api.json`](../../workflows/h3_text_to_video_pika_word_vector_erasure_api.json) (`prompt_bank/t2va_hardware_aisle_short.txt`, `1152x768 @ 141f`).
+Historical experimental lab graph: `workflows/h3_text_to_video_pika_word_vector_erasure_api.json` *(retired 2026-12-07; `MiniMaxH3WordVector` is now marked `is_experimental=True` and remains available for quick CPU word sketching)*.
 
 - **What changed under the hood (`steering/xray.py::synthesize_from_words`):**
   1. **Multi-token & 2-word `Model2Vec` lexicon:** Single-token words (`noir`, `frost`, `grain`) resolve from the `24,912`-word Wiener table, while multi-token BPE words and 2-word terms (`claymation`, `muppet`, `chiaroscuro`, `plasticine`, `halation`, `silver gelatin`, `liquid chrome`, `direct flash`) resolve automatically from `$H3_MODEL_STORE/j_lens/model2vec_h3_lexicon.safetensors` (with BPE subword SIF fallback if absent).
@@ -145,7 +145,7 @@ CUDA_VISIBLE_DEVICES="" "$PY" bench/control_vectors.py sculpt \
 
 ### Step 4.1 — `ColQwen`-Style Visual Contrast Slider on `<Picture 1>` (`ref2va_scene_kitchen`)
 
-Load [`workflows/h3_image_ref_make_media_erasure_pika_api.json`](../../workflows/h3_image_ref_make_media_erasure_pika_api.json) (`1152x768 @ 141f`, `ref2va_scene_kitchen`).
+Historical 2-still contrast lab graph: `workflows/h3_image_ref_make_media_erasure_pika_api.json` *(retired 2026-12-07; `MiniMaxH3MakeMediaControlVector` is now marked `is_deprecated=True` — use an 8–10 pair `.toml` build or [`workflows/h3_image_ref_plus_text_to_video_pika_control_vector_api.json`](../../workflows/h3_image_ref_plus_text_to_video_pika_control_vector_api.json))*.
 
 - **How it works:** Instead of writing text pairs, `MiniMaxH3MakeMediaControlVector` encodes `image_a` (Pole A baseline look) and `image_b` (Pole B target grade/lighting) as M-RoPE-aligned `<Picture 1>` conditioning sequences and extracts both `vector.post_refiner` and rank-8 patch/token `erasure.{mu_d,vr,diag}`.
 - **Two-gear `<Picture 1>` rule:**

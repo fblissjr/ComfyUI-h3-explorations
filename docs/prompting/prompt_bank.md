@@ -44,9 +44,9 @@
 | [`t2va_cartoon_vaudeville`](#t2va-cartoon-vaudeville) | t2va | 345 | 14.375 | pinned | 0 | — | 265 | 2 | 1 | English | Pull Out, Pan Right, Static Shot | N/A | clean |
 | [`t2va_castle_rampart`](#t2va-castle-rampart) | t2va | 345 | 14.375 | pinned | 0 | — | 314 | 3 | 2 | English | Zoom Out, Pedestal Up, Static Shot | scored | clean |
 | [`t2va_clinic_corridor`](#t2va-clinic-corridor) | t2va | 345 | 14.375 | yes | 0 | — | 205 | 3 | 2 | English | Truck Right | N/A | clean |
-| [`t2va_cooking_show_meltdown`](#t2va-cooking-show-meltdown) | t2va | 345 | 14.375 | pinned | 2 | — | 299 | 3 | 1 | English | Zoom In, Push In, Static Shot | scored | clean |
+| [`t2va_cooking_show_meltdown`](#t2va-cooking-show-meltdown) | t2va | 345 | 14.375 | pinned | 1 | — | 299 | 3 | 1 | English | Zoom In, Push In, Static Shot | scored | clean |
 | [`t2va_courtroom_verdict`](#t2va-courtroom-verdict) | t2va | 345 | 14.375 | pinned | 0 | — | 294 | 3 | 2 | English | Push In, Truck Right, Static Shot | scored | clean |
-| [`t2va_covered_market`](#t2va-covered-market) | t2va | 345 | 14.375 | yes | 17 | — | 249 | 3 | 2 | English | Truck Left, Static Shot | N/A | clean |
+| [`t2va_covered_market`](#t2va-covered-market) | t2va | 345 | 14.375 | yes | 16 | — | 249 | 3 | 2 | English | Truck Left, Static Shot | N/A | clean |
 | [`t2va_crowd_churn_long`](#t2va-crowd-churn-long) | t2va | 345 | 14.375 | yes | 0 | — | 373 | 1 | 0 | — | Shake Strongly | N/A | clean |
 | [`t2va_cyber_hacker_den`](#t2va-cyber-hacker-den) | t2va | 345 | 14.375 | pinned | 0 | — | 306 | 3 | 1 | English | Push In, Truck Right, Static Shot | scored | clean |
 | [`t2va_cyberpunk_music_video`](#t2va-cyberpunk-music-video) | t2va | 345 | 14.375 | pinned | 0 | — | 257 | 3 | 1 | English | Push In, Arc Shot, Tracking Shot | scored | clean |
@@ -61,7 +61,7 @@
 | [`t2va_frontier_standoff`](#t2va-frontier-standoff) | t2va | 345 | 14.375 | pinned | 2 | — | 315 | 3 | 2 | English | Zoom In, Tilt Down, Pedestal Down, Static Shot | scored | clean |
 | [`t2va_gladiator_arena_tunnel`](#t2va-gladiator-arena-tunnel) | t2va | 345 | 14.375 | pinned | 0 | — | 312 | 3 | 2 | Latin | Push In, Pedestal Down, Static Shot | scored | clean |
 | [`t2va_hardware_aisle_long`](#t2va-hardware-aisle-long) | t2va | 345 | 14.375 | yes | 0 | — | 452 | 3 | 2 | English | Push In, Truck Left, Static Shot | N/A | clean |
-| [`t2va_hardware_aisle_short`](#t2va-hardware-aisle-short) | t2va | 345 | 14.375 | yes | 1 | — | 257 | 3 | 2 | English | Push In, Truck Left, Static Shot | N/A | clean |
+| [`t2va_hardware_aisle_short`](#t2va-hardware-aisle-short) | t2va | 345 | 14.375 | yes | 0 | — | 257 | 3 | 2 | English | Push In, Truck Left, Static Shot | N/A | clean |
 | [`t2va_hiphop_rooftop_cypher`](#t2va-hiphop-rooftop-cypher) | t2va | 345 | 14.375 | pinned | 0 | — | 298 | 3 | 1 | English | Zoom In, Pull Out, Tracking Shot, Static Shot | N/A | clean |
 | [`t2va_hospital_fire_escape`](#t2va-hospital-fire-escape) | t2va | 345 | 14.375 | yes | 0 | — | 199 | 3 | 2 | English | Push In, Shake Slightly | N/A | clean |
 | [`t2va_kpop_dance_studio`](#t2va-kpop-dance-studio) | t2va | 345 | 14.375 | pinned | 0 | — | 289 | 3 | 1 | English, Korean | Push In, Pull Out, Pan Right, Static Shot | scored | clean |
@@ -100,13 +100,13 @@
 | [`t2va_safehouse_kitchen`](#t2va-safehouse-kitchen) | t2va | 345 | 14.375 | yes | 0 | — | 189 | 3 | 2 | English | Push In, Pan Left | N/A | clean |
 | [`t2va_samurai_bamboo_duel`](#t2va-samurai-bamboo-duel) | t2va | 345 | 14.375 | pinned | 0 | — | 322 | 3 | 2 | Japanese | Zoom In, Pedestal Down, Static Shot | scored | clean |
 | [`t2va_screwball_restaurant`](#t2va-screwball-restaurant) | t2va | 345 | 14.375 | pinned | 0 | — | 287 | 3 | 2 | English | Zoom In, Pan Left, Static Shot | scored | clean |
-| [`t2va_sitcom_kitchen`](#t2va-sitcom-kitchen) | t2va | 345 | 14.375 | pinned | 1 | — | 281 | 3 | 2 | English | Zoom In, Pan Left, Static Shot | scored | clean |
+| [`t2va_sitcom_kitchen`](#t2va-sitcom-kitchen) | t2va | 345 | 14.375 | pinned | 0 | — | 281 | 3 | 2 | English | Zoom In, Pan Left, Static Shot | scored | clean |
 | [`t2va_slapstick_moving_piano`](#t2va-slapstick-moving-piano) | t2va | 345 | 14.375 | pinned | 0 | — | 362 | 3 | 2 | English | Zoom In, Pedestal Down, Static Shot | scored | clean |
 | [`t2va_song_flicker_lists`](#t2va-song-flicker-lists) | t2va | 345 | 14.375 | yes | 0 | — | 130 | 2 | 1 | — | Truck Left, Static Shot | scored | clean |
 | [`t2va_sortline_long`](#t2va-sortline-long) | t2va | 345 | 14.375 | yes | 0 | — | 453 | 3 | 2 | English | Pull Out, Truck Right, Static Shot | N/A | clean |
 | [`t2va_sortline_short`](#t2va-sortline-short) | t2va | 345 | 14.375 | yes | 0 | — | 275 | 3 | 2 | English | Pull Out, Truck Right, Static Shot | N/A | clean |
 | [`t2va_speakeasy_heist`](#t2va-speakeasy-heist) | t2va | 345 | 14.375 | pinned | 0 | — | 291 | 3 | 2 | English | Truck Right, Tilt Up, Static Shot | scored | clean |
-| [`t2va_stairwell_dialogue`](#t2va-stairwell-dialogue) | t2va | 345 | 14.375 | yes | 2 | — | 193 | 3 | 2 | English | Shake Slightly | N/A | clean |
+| [`t2va_stairwell_dialogue`](#t2va-stairwell-dialogue) | t2va | 345 | 14.375 | yes | 3 | — | 193 | 3 | 2 | English | Shake Slightly | N/A | clean |
 | [`t2va_steampunk_airship_bridge`](#t2va-steampunk-airship-bridge) | t2va | 345 | 14.375 | pinned | 0 | — | 309 | 3 | 2 | English | Push In, Static Shot, Roll Clockwise | scored | clean |
 | [`t2va_studio_dancer`](#t2va-studio-dancer) | t2va | 345 | 14.375 | pinned | 0 | — | 180 | 2 | 0 | — | Push In, Static Shot | N/A | clean |
 | [`t2va_studio_dancer_close`](#t2va-studio-dancer-close) | t2va | 345 | 14.375 | pinned | 1 | — | 199 | 2 | 0 | — | Push In, Static Shot | N/A | clean |
@@ -144,12 +144,12 @@
 | [`ref2va_genie_world_targets`](#ref2va-genie-world-targets) | ref2va | 141 | 5.875 | yes | 1 | `h3_image_ref_dpad_sound_pika_api` | 373 | 1 | 0 | — | Static Shot | N/A | clean |
 | [`ref2va_spatial_reality_portal`](#ref2va-spatial-reality-portal) | ref2va | 141 | 5.875 | yes | 1 | `h3_image_ref_plus_text_to_video_pika_api` | 352 | 1 | 0 | — | Static Shot | N/A | clean |
 | [`ref2va_continue_with_audio`](#ref2va-continue-with-audio) | ref2va | 158 | 6.583 | yes | 0 | `h3_ref_video_continue_api` | 352 | 1 | 1 | Portuguese | Push In | N/A | clean |
-| [`ref2va_3ref_cover_2pass`](#ref2va-3ref-cover-2pass) | ref2va | 192 | 8.000 | yes | 1 | `h3_ref2v_3ref_cover_2pass_api` | 63 | 1 | 1 | English | Static Shot | scored | 0 FAIL, 1 WARN (recorded; see the entry) |
-| [`ref2va_3ref_cover_pass1`](#ref2va-3ref-cover-pass1) | ref2va | 192 | 8.000 | yes | 1 | `h3_image_ref_plus_text_to_video_api` | 60 | 1 | 1 | English | Static Shot | N/A | 0 FAIL, 1 WARN (recorded; see the entry) |
+| [`ref2va_3ref_cover_2pass`](#ref2va-3ref-cover-2pass) | ref2va | 192 | 8.000 | yes | 1 | `h3_ref2v_3ref_cover_2pass_api` | 63 | 1 | 1 | English | Static Shot | scored | clean |
+| [`ref2va_3ref_cover_pass1`](#ref2va-3ref-cover-pass1) | ref2va | 192 | 8.000 | yes | 1 | `h3_image_ref_plus_text_to_video_api` | 60 | 1 | 1 | English | Static Shot | N/A | clean |
 | [`ref2va_masked_lead_turns_away`](#ref2va-masked-lead-turns-away) | ref2va | 192 | 8.000 | pinned | 0 | `h3_probe_refview2_dancer_api` | 380 | 1 | 1 | — | Static Shot | N/A | clean |
 | [`ref2va_storyboard_bakery`](#ref2va-storyboard-bakery) | ref2va | 192 | 8.000 | yes | 0 | `h3_probe_capture_ref3_api` | 409 | 2 | 1 | English | Push In, Static Shot | scored | clean |
 | [`ref2va_quarry_continuation`](#ref2va-quarry-continuation) | ref2va | 209 | 8.708 | yes | 0 | `h3_ref_video_only_api` | 372 | 2 | 0 | — | Push In, Pull Out, Tracking Shot, Roll Clockwise | scored | clean |
-| [`ref2va_dual_channel_cover`](#ref2va-dual-channel-cover) | ref2va | 243 | 10.125 | yes | 1 | `h3_ref2v_dual_channel_cover_api` | 69 | 1 | 1 | English | Static Shot | N/A | 0 FAIL, 1 WARN (recorded; see the entry) |
+| [`ref2va_dual_channel_cover`](#ref2va-dual-channel-cover) | ref2va | 243 | 10.125 | yes | 1 | `h3_ref2v_dual_channel_cover_api` | 69 | 1 | 1 | English | Static Shot | N/A | clean |
 | [`ref2va_pika_motion_transfer`](#ref2va-pika-motion-transfer) | ref2va | 243 | 10.125 | pinned | 0 | `h3_probe_r2v_pika_motion_transfer_6step_api` | 479 | 1 | 0 | — | Static Shot | N/A | 1 FAIL, 0 WARN |
 | [`ref2va_radio_handover`](#ref2va-radio-handover) | ref2va | 243 | 10.125 | pinned | 0 | `h3_ref2v_market_api` | 443 | 3 | 2 | English | Push In, Pull Out, Truck Right, Static Shot | scored | clean |
 | [`ref2va_woman_blonde_street`](#ref2va-woman-blonde-street) | ref2va | 243 | 10.125 | yes | 0 | `h3_ref2v_market_api` | 365 | 1 | 1 | English | Push In, Tracking Shot | N/A | clean |
@@ -161,7 +161,7 @@
 | [`ref2va_diner_breakup_refs`](#ref2va-diner-breakup-refs) | ref2va | 345 | 14.375 | yes | 1 | `h3_probe_refview2_diner_api` | 482 | 3 | 2 | English | Push In, Pull Out, Static Shot | scored | clean |
 | [`ref2va_five_label`](#ref2va-five-label) | ref2va | 345 | 14.375 | yes | 0 | `h3_ref_image_video_audio_api` | 432 | 3 | 2 | English | Push In, Tracking Shot, Static Shot | scored | clean |
 | [`ref2va_image_audio_music`](#ref2va-image-audio-music) | ref2va | 345 | 14.375 | yes | 1 | `h3_ref_image_audio_api` | 42 | 1 | 0 | — | Truck Right | scored | 0 FAIL, 1 WARN (recorded; see the entry) |
-| [`ref2va_image_audio_voice`](#ref2va-image-audio-voice) | ref2va | 345 | 14.375 | yes | 1 | `h3_ref_audio_voice_api` | 68 | 1 | 1 | English | Truck Right | N/A | 0 FAIL, 1 WARN (recorded; see the entry) |
+| [`ref2va_image_audio_voice`](#ref2va-image-audio-voice) | ref2va | 345 | 14.375 | yes | 1 | `h3_ref_audio_voice_api` | 68 | 1 | 1 | English | Truck Right | N/A | clean |
 | [`ref2va_image_ref_default`](#ref2va-image-ref-default) | ref2va | 345 | 14.375 | pinned | 1 | `h3_image_ref_plus_text_to_video_api` | 410 | 1 | 0 | — | Push In, Truck Right, Static Shot | N/A | clean |
 | [`ref2va_image_video_audio_music`](#ref2va-image-video-audio-music) | ref2va | 345 | 14.375 | yes | 3 | `h3_ref_image_video_audio_api` | 49 | 1 | 0 | — | Truck Right | scored | 0 FAIL, 1 WARN (recorded; see the entry) |
 | [`ref2va_image_video_structure`](#ref2va-image-video-structure) | ref2va | 345 | 14.375 | yes | 1 | `h3_ref_video_to_video_api` | 49 | 1 | 0 | — | Truck Right | N/A | 0 FAIL, 1 WARN (recorded; see the entry) |
@@ -183,7 +183,7 @@
 | [`ref2va_night_porter_refs`](#ref2va-night-porter-refs) | ref2va | 345 | 14.375 | yes | 1 | `h3_probe_refview2_porter_api` | 352 | 2 | 1 | English | Zoom In, Static Shot | N/A | clean |
 | [`ref2va_role_character_environment`](#ref2va-role-character-environment) | ref2va | 345 | 14.375 | yes | 3 | `h3_image_ref_plus_text_to_video_api` | 42 | 1 | 0 | — | Truck Right | N/A | 0 FAIL, 1 WARN (recorded; see the entry) |
 | [`ref2va_role_character_garment_environment`](#ref2va-role-character-garment-environment) | ref2va | 345 | 14.375 | yes | 9 | `h3_probe_capture_ref3_api` | 45 | 1 | 0 | — | Truck Right | N/A | 0 FAIL, 1 WARN (recorded; see the entry) |
-| [`ref2va_scene_kitchen`](#ref2va-scene-kitchen) | ref2va | 345 | 14.375 | yes | 9 | `h3_ref2v_scene_kitchen_api` | 468 | 4 | 2 | English | Push In, Pedestal Up | N/A | clean |
+| [`ref2va_scene_kitchen`](#ref2va-scene-kitchen) | ref2va | 345 | 14.375 | yes | 8 | `h3_ref2v_scene_kitchen_api` | 468 | 4 | 2 | English | Push In, Pedestal Up | N/A | clean |
 | [`ref2va_scene_subway`](#ref2va-scene-subway) | ref2va | 345 | 14.375 | yes | 1 | `h3_ref2v_scene_subway_api` | 434 | 4 | 3 | English |  | N/A | clean |
 | [`ref2va_stairwell_dialogue`](#ref2va-stairwell-dialogue) | ref2va | 345 | 14.375 | yes | 1 | `h3_image_ref_plus_text_to_video_dialogue_api` | 431 | 3 | 2 | English | Shake Slightly | N/A | clean |
 | [`ref2va_stairwell_dialogue_backstage`](#ref2va-stairwell-dialogue-backstage) | ref2va | 345 | 14.375 | yes | 1 | `h3_probe_refview2_stairwell_backstage_api` | 427 | 3 | 2 | English | Shake Slightly | N/A | clean |
@@ -1020,7 +1020,7 @@ N/A
 
 ## t2va_cooking_show_meltdown
 
-**t2va, 345 frames, 14.375 s.** Morning TV cooking show disaster; 3 shots; French chef comedic blender explosion; on-screen logo; silent co-host; push in, zoom in, static shot; scored. Ships in: `h3_text_to_video_pika_stacked_erasure_api`, `h3_text_to_video_pika_vector_lens_claymation_api`.
+**t2va, 345 frames, 14.375 s.** Morning TV cooking show disaster; 3 shots; French chef comedic blender explosion; on-screen logo; silent co-host; push in, zoom in, static shot; scored. Ships in: `h3_text_to_video_pika_stacked_erasure_api`.
 
 Derived: camera: Zoom In, Push In, Static Shot; speakers: S1; languages: English; cuts: the shot transitions to, the shot changes to; on-screen text: "MORNING BITES"; 299 words in the main field; 2376 characters in all.
 
@@ -1058,7 +1058,7 @@ non_diegetic_music: A brooding orchestral string motif at a slow tempo, driven b
 
 ## t2va_covered_market
 
-**t2va, 345 frames, 14.375 s.** Live-action handheld; covered market aisle; the scene every shipped t2v graph carried until 2026-09-03 and the one every real-activation Sol record came from **Tests:** the busy wide scene every shipped t2v graph carried: many small figures, clutter, handheld motion; the scene most speedups were tuned on until 2026-09-03. Ships in: `h3_candidate_t2v_sol_only_api`, `h3_preview_pika_t2v_api`, `h3_probe_t2v_base_euler32_api`, `h3_probe_t2v_base_euler32_savelat_api`, `h3_probe_t2v_base_euler32_x0_api`, `h3_probe_t2v_exact_tail_api`, `h3_probe_t2v_sage_rotate_api`, `h3_probe_t2v_sol_nosage_api`, `h3_text_to_video_api`, `h3_text_to_video_audio_freeze_2windows_api`, `h3_text_to_video_audio_freeze_api`, `h3_text_to_video_pika_api`, `h3_text_to_video_pika_auto_edit_guidance_api`, `h3_text_to_video_pika_control_vector_api`, `h3_text_to_video_pika_dual_control_vectors_api`, `h3_text_to_video_pika_edit_guidance_api`, `h3_text_to_video_savelat_api`.
+**t2va, 345 frames, 14.375 s.** Live-action handheld; covered market aisle; the scene every shipped t2v graph carried until 2026-09-03 and the one every real-activation Sol record came from **Tests:** the busy wide scene every shipped t2v graph carried: many small figures, clutter, handheld motion; the scene most speedups were tuned on until 2026-09-03. Ships in: `h3_candidate_t2v_sol_only_api`, `h3_preview_pika_t2v_api`, `h3_probe_t2v_base_euler32_api`, `h3_probe_t2v_base_euler32_savelat_api`, `h3_probe_t2v_base_euler32_x0_api`, `h3_probe_t2v_exact_tail_api`, `h3_probe_t2v_sage_rotate_api`, `h3_probe_t2v_sol_nosage_api`, `h3_text_to_video_api`, `h3_text_to_video_audio_freeze_2windows_api`, `h3_text_to_video_audio_freeze_api`, `h3_text_to_video_pika_api`, `h3_text_to_video_pika_auto_edit_guidance_api`, `h3_text_to_video_pika_control_vector_api`, `h3_text_to_video_pika_edit_guidance_api`, `h3_text_to_video_savelat_api`.
 
 Derived: camera: Truck Left, Static Shot; speakers: S1, S2; languages: English; cuts: the shot cuts to; 249 words in the main field; 1641 characters in all.
 
@@ -1346,7 +1346,7 @@ non_diegetic_music: N/A
 
 ## t2va_hardware_aisle_short
 
-**t2va, 345 frames, 14.375 s.** Live-action handheld; hardware aisle; the SHORT conditioning arm of the length-of-conditioning pair Ships in: `h3_text_to_video_pika_word_vector_erasure_api`.
+**t2va, 345 frames, 14.375 s.** Live-action handheld; hardware aisle; the SHORT conditioning arm of the length-of-conditioning pair
 
 Derived: camera: Push In, Truck Left, Static Shot; speakers: S1, S2; languages: English; cuts: the shot cuts to, the shot changes to; 257 words in the main field; 1628 characters in all.
 
@@ -2099,7 +2099,7 @@ non_diegetic_music: A whimsical, brisk orchestral comedy caper cue at a fast tem
 
 ## t2va_sitcom_kitchen
 
-**t2va, 345 frames, 14.375 s.** 1970s TV sitcom; 3 shots; comedic dialogue banter; on-screen text; silent pet; studio audience laughter in soundscape; pan left, zoom in, static shot; scored. Ships in: `h3_text_to_video_pika_1d_vs_erasure_ab_api`.
+**t2va, 345 frames, 14.375 s.** 1970s TV sitcom; 3 shots; comedic dialogue banter; on-screen text; silent pet; studio audience laughter in soundscape; pan left, zoom in, static shot; scored.
 
 Derived: camera: Zoom In, Pan Left, Static Shot; speakers: S1, S2; languages: English; cuts: the shot transitions to, the shot changes to; on-screen text: "SUNBEAM"; 281 words in the main field; 2177 characters in all.
 
@@ -2213,7 +2213,7 @@ non_diegetic_music: A melancholic muted trumpet melody at a slow tempo, supporte
 
 ## t2va_stairwell_dialogue
 
-**t2va, 345 frames, 14.375 s.** Live-action handheld 35mm; two-person stairwell dialogue, three shots with cuts, S1/S2 tags **Tests:** the shipped dialogue scene: close-up two-person dialogue in a hard room tone, no music; lines spoken on- and OFF-screen, so attribution and correctness of each line and the look of the cuts are the test. Quiet and close, so it renders well; not apples to apples against a busy scene. Ships in: `h3_text_to_video_dialogue_api`, `h3_text_to_video_pika_query_router_api`.
+**t2va, 345 frames, 14.375 s.** Live-action handheld 35mm; two-person stairwell dialogue, three shots with cuts, S1/S2 tags **Tests:** the shipped dialogue scene: close-up two-person dialogue in a hard room tone, no music; lines spoken on- and OFF-screen, so attribution and correctness of each line and the look of the cuts are the test. Quiet and close, so it renders well; not apples to apples against a busy scene. Ships in: `h3_text_to_video_dialogue_api`, `h3_text_to_video_pika_query_router_api`, `h3_text_to_video_pika_query_router_lipsync_api`.
 
 Derived: camera: Shake Slightly; speakers: S1, S2; languages: English; cuts: the camera cuts to; 193 words in the main field; 1428 characters in all.
 
@@ -3055,7 +3055,7 @@ Derived: camera: Static Shot; speakers: S1; languages: English; task: [reference
 
 ```
 python bench/grade_prompt_text.py --mode ref2va --length 192 --like h3_ref2v_3ref_cover_2pass_api prompt_bank/ref2va_3ref_cover_2pass.txt
-  0 FAIL, 1 WARN
+  0 FAIL, 0 WARN
 ```
 
 ```text
@@ -3095,7 +3095,7 @@ Derived: camera: Static Shot; speakers: S1; languages: English; task: [reference
 
 ```
 python bench/grade_prompt_text.py --mode ref2va --length 192 --like h3_image_ref_plus_text_to_video_api prompt_bank/ref2va_3ref_cover_pass1.txt
-  0 FAIL, 1 WARN
+  0 FAIL, 0 WARN
 ```
 
 ```text
@@ -3229,7 +3229,7 @@ Derived: camera: Static Shot; speakers: S1; languages: English; task: [reference
 
 ```
 python bench/grade_prompt_text.py --mode ref2va --length 243 --like h3_ref2v_dual_channel_cover_api prompt_bank/ref2va_dual_channel_cover.txt
-  0 FAIL, 1 WARN
+  0 FAIL, 0 WARN
 ```
 
 ```text
@@ -3664,7 +3664,7 @@ Derived: camera: Truck Right; speakers: S1; languages: English; task: [reference
 
 ```
 python bench/grade_prompt_text.py --mode ref2va --length 345 --like h3_ref_audio_voice_api prompt_bank/ref2va_image_audio_voice.txt
-  0 FAIL, 1 WARN
+  0 FAIL, 0 WARN
 ```
 
 ```text
@@ -4383,7 +4383,7 @@ N/A
 
 ## ref2va_scene_kitchen
 
-**ref2va, 345 frames, 14.375 s, donor `h3_ref2v_scene_kitchen_api`.** The kitchen stress scene: four shots, the lyrics, caption and cutoff markers together, and a character reference carried through all of them. Ships in: `h3_guide_video_edit_api`, `h3_image_ref_make_media_erasure_pika_api`, `h3_image_ref_plus_text_to_video_pika_api`, `h3_image_ref_plus_text_to_video_pika_auto_edit_guidance_api`, `h3_image_ref_plus_text_to_video_pika_control_vector_api`, `h3_image_ref_plus_text_to_video_pika_edit_guidance_api`, `h3_image_ref_plus_text_to_video_pika_query_router_api`, `h3_preview_pika_ref2va_api`, `h3_ref2v_scene_kitchen_api`.
+**ref2va, 345 frames, 14.375 s, donor `h3_ref2v_scene_kitchen_api`.** The kitchen stress scene: four shots, the lyrics, caption and cutoff markers together, and a character reference carried through all of them. Ships in: `h3_guide_video_edit_api`, `h3_image_ref_plus_text_to_video_pika_api`, `h3_image_ref_plus_text_to_video_pika_auto_edit_guidance_api`, `h3_image_ref_plus_text_to_video_pika_control_vector_api`, `h3_image_ref_plus_text_to_video_pika_edit_guidance_api`, `h3_image_ref_plus_text_to_video_pika_query_router_api`, `h3_preview_pika_ref2va_api`, `h3_ref2v_scene_kitchen_api`.
 
 Derived: camera: Push In, Pedestal Up; speakers: S1, S2; languages: English; cuts: the shot cuts to, the shot changes to; on-screen text: "TABLE 12 - 2 COVERS - FIRE"; task: [reference generation]; labels: <Picture 1>; 468 words in the main field; 3359 characters in all.
 

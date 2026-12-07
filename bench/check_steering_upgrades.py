@@ -1504,6 +1504,135 @@ def test_drop_row0_no_double_exclusion() -> list[str]:
     return errs
 
 
+def test_auto_routing_steer_and_self_mask() -> list[str]:
+    """Verify `'auto'` routing on MiniMaxH3Steer, MixerCompiler, and MiniMaxH3SelfMaskRouter."""
+    from steering import hooks as _hooks
+    from steering import live_policy as _lp
+    from steering import mixer as _mixer
+
+    errs: list[str] = []
+
+    # 1. MiniMaxH3Steer._resolve_auto_steer_routing across video, h3_image, and non-hookable mocks
+    orig_is_img = cv_nodes._is_minimax_h3_image
+    orig_is_hook = _hooks.is_hookable_dit
+    try:
+        # Hookable video DiT
+        cv_nodes._is_minimax_h3_image = lambda _dm: False
+        _hooks.is_hookable_dit = lambda _dm: True
+        cases = [
+            ("film_16mm_1974", ("scene_only", "video_only", "mid_late_20_49")),
+            ("reverb_cathedral", ("soundscape_only", "audio_only", "all")),
+            ("chaos_panic", ("description_only", "both", "all")),
+        ]
+        for stem, expected in cases:
+            got = cv_nodes._resolve_auto_steer_routing(
+                cv_nodes.H3VectorSpec(kind="file", vector_name=stem),
+                object(),
+                target="auto",
+                streams="auto",
+                block_band="auto",
+            )
+            if got != expected:
+                errs.append(f"video auto-routing for {stem!r}: got {got}, expected {expected}")
+
+        # Explicit overrides win over 'auto'
+        got_ovr = cv_nodes._resolve_auto_steer_routing(
+            cv_nodes.H3VectorSpec(kind="file", vector_name="film_16mm_1974"),
+            object(),
+            target="description_only",
+            streams="both",
+            block_band="all",
+        )
+        if got_ovr != ("description_only", "both", "all"):
+            errs.append(f"explicit overrides lost: got {got_ovr}")
+
+        # Hookable h3_image DiT: clamps streams -> 'both', keeps block_band ('mid_late_20_49')
+        cv_nodes._is_minimax_h3_image = lambda _dm: True
+        _hooks.is_hookable_dit = lambda _dm: True
+        got_img = cv_nodes._resolve_auto_steer_routing(
+            cv_nodes.H3VectorSpec(kind="file", vector_name="film_16mm_1974"),
+            object(),
+            target="auto",
+            streams="auto",
+            block_band="auto",
+        )
+        if got_img != ("scene_only", "both", "mid_late_20_49"):
+            errs.append(f"h3_image auto-routing mismatch: got {got_img}")
+
+        # Non-hookable mock DiT: clamps both streams -> 'both' and block_band -> 'all'
+        cv_nodes._is_minimax_h3_image = lambda _dm: False
+        _hooks.is_hookable_dit = lambda _dm: False
+        got_mock = cv_nodes._resolve_auto_steer_routing(
+            cv_nodes.H3VectorSpec(kind="file", vector_name="film_16mm_1974"),
+            object(),
+            target="auto",
+            streams="auto",
+            block_band="auto",
+        )
+        if got_mock != ("scene_only", "both", "all"):
+            errs.append(f"non-hookable auto-routing mismatch: got {got_mock}")
+    finally:
+        cv_nodes._is_minimax_h3_image = orig_is_img
+        _hooks.is_hookable_dit = orig_is_hook
+
+    # 2. MixerCompiler treats 'auto' identically to None
+    mc = _mixer.MixerCompiler()
+    plan_auto = mc.compile(
+        [{"vector": "film_16mm_1974", "strength": 1.0, "target": "auto", "streams": "auto", "block_band": "auto"}],
+        family="fl2va",
+    )
+    if len(plan_auto.steer_nodes) != 1:
+        errs.append(f"MixerCompiler 'auto' returned {len(plan_auto.steer_nodes)} nodes")
+    else:
+        n0 = plan_auto.steer_nodes[0]
+        if (n0.target, n0.streams, n0.block_band) != ("scene_only", "video_only", "mid_late_20_49"):
+            errs.append(f"MixerCompiler 'auto' resolved to {(n0.target, n0.streams, n0.block_band)}")
+
+    # 3. SelfMaskRouter head_preset='auto' layout switching
+    vid_layout = SimpleNamespace(
+        segments=[(0, 12, "text"), (12, 52, "video"), (52, 72, "audio")],
+        signature=(12, 10, 4, 4, 10),
+    )
+    img_layout = SimpleNamespace(
+        segments=[(0, 12, "text"), (12, 16, "video")],
+        signature=(12, 1, 4, 4, 0),
+    )
+    h_vid = _lp._Step0HarvestState(
+        mask_source="text_phrase",
+        noun_indices=[2],
+        harvest_blocks=frozenset({35, 40}),
+        harvest_heads=None,
+        auto_movers_capable=True,
+    )
+    h_vid.register_layout(vid_layout)
+    if h_vid.harvest_blocks != frozenset({45}) or h_vid.harvest_heads != [43]:
+        errs.append(f"SelfMask auto on video lt=10: got blocks={h_vid.harvest_blocks}, heads={h_vid.harvest_heads}")
+
+    h_img = _lp._Step0HarvestState(
+        mask_source="text_phrase",
+        noun_indices=[2],
+        harvest_blocks=frozenset({35, 40}),
+        harvest_heads=None,
+        auto_movers_capable=True,
+    )
+    h_img.register_layout(img_layout)
+    if h_img.harvest_blocks != frozenset({35, 40}) or h_img.harvest_heads is not None:
+        errs.append(f"SelfMask auto on image lt=1: got blocks={h_img.harvest_blocks}, heads={h_img.harvest_heads}")
+
+    h_spk = _lp._Step0HarvestState(
+        mask_source="active_speaker",
+        noun_indices=[],
+        harvest_blocks=frozenset({35, 40}),
+        harvest_heads=None,
+        auto_movers_capable=True,
+    )
+    h_spk.register_layout(vid_layout)
+    if h_spk.harvest_blocks != frozenset({35, 40}) or h_spk.harvest_heads is not None:
+        errs.append(f"SelfMask auto on active_speaker: got blocks={h_spk.harvest_blocks}, heads={h_spk.harvest_heads}")
+
+    return errs
+
+
 def main() -> int:
     suites = [
         ("row0_exclusion_sectionless", test_row0_exclusion_sectionless),
@@ -1517,6 +1646,7 @@ def main() -> int:
         ("stacked_rms_cap_and_per_spec_holds", test_stacked_rms_cap_and_per_spec_holds),
         ("stage5_hook_matrix_and_conflict_guards", test_stage5_hook_matrix_and_conflict_guards),
         ("drop_row0_no_double_exclusion", test_drop_row0_no_double_exclusion),
+        ("auto_routing_steer_and_self_mask", test_auto_routing_steer_and_self_mask),
     ]
     total_errs = 0
     for name, fn in suites:

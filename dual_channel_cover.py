@@ -128,7 +128,9 @@ class MiniMaxH3FreezeAudioChannel(io.ComfyNode):
             node_id="MiniMaxH3FreezeAudioChannel",
             display_name="MiniMax H3 Freeze Audio Channel",
             category="model/latent/minimax",
+            is_experimental=True,
             description=(
+                "Experimental (parked asymmetric dual-channel cover lane). "
                 "Encode an audio slice and freeze only one stereo latent channel "
                 "(left or right) while leaving the opposite channel open (mask=1.0) "
                 "for joint Stage-1 synthesis before unfreezing."
@@ -260,7 +262,9 @@ class MiniMaxH3UnfreezeAudioChannel(io.ComfyNode):
             node_id="MiniMaxH3UnfreezeAudioChannel",
             display_name="MiniMax H3 Unfreeze Audio Channel",
             category="model/latent/minimax",
+            is_experimental=True,
             description=(
+                "Experimental (parked asymmetric dual-channel cover lane). "
                 "Hand off Stage-1 output (`samples` and `denoised` from SamplerCustomAdvanced) "
                 "to Stage-2 stereo sampling: fills the frozen channel with the open channel's clean "
                 "x0 prediction, strips `noise_mask`, and returns a selective `NOISE` generator that "

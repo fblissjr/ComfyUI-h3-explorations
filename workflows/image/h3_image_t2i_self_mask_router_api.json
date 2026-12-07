@@ -205,7 +205,7 @@
       "replay_step0": true,
       "step0_critic": false,
       "contrast_phrase": "",
-      "head_preset": "shipped_b35_b40",
+      "head_preset": "auto",
       "region_conditioning": [
         "148",
         0

@@ -149,6 +149,7 @@ class MiniMaxH3CoreSparseCapture(io.ComfyNode):
             node_id="MiniMaxH3CoreSparseCapture",
             display_name="MiniMax H3 Core Sparse Capture",
             category="MiniMax H3/debug",
+            is_dev_only=True,
             description=(
                 "Put after core's Block Sparse Attention to capture the fused q/k/v it "
                 "never materialises, when H3_CAPTURE (with pre=1 or pre=only) is set in "

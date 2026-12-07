@@ -361,45 +361,36 @@ DECLARED: dict[tuple[str, str], tuple] = {
                 "the bf16 ceiling at the three lopsided blocks (2026-09-15)"),
     ("MiniMaxH3Steer", "vector"):
         ("ARM", "the bare post-refiner control-vector stem ('film_16mm_1974', plus "
-                "'reverb_cathedral' on the second chained node of "
-                "h3_text_to_video_pika_dual_control_vectors, 'noir'/'chaos_panic'/'reverb_cathedral' "
-                "on h3_text_to_video_pika_stacked_erasure, and 'noir' on "
-                "h3_first_last_frame_pika_control_vector, h3_spatial_portal_pika_erasure, and "
-                "h3_image_t2i_control_vector, "
+                "'noir'/'chaos_panic'/'reverb_cathedral' on h3_text_to_video_pika_stacked_erasure, "
+                "and 'noir' on h3_first_last_frame_pika_control_vector, "
+                "h3_spatial_portal_pika_erasure, and h3_image_t2i_control_vector, "
                 "auto-resolved at run time to the loaded fl2va/ref2va/h3_image + LoRA sibling) applied on "
                 "h3_text_to_video_pika_control_vector, "
-                "h3_text_to_video_pika_dual_control_vectors, "
                 "h3_text_to_video_pika_stacked_erasure, "
                 "h3_first_last_frame_pika_control_vector, "
                 "h3_image_ref_plus_text_to_video_pika_control_vector, "
                 "h3_spatial_portal_pika_erasure, "
                 "h3_image_t2i_control_vector, "
                 "h3_image_edit_control_vector, "
-                "h3_p_h3_image_t2i_control_vector, "
-                "h3_p_h3_image_edit_control_vector, "
                 "h3_pika_image_t2i_control_vector, "
                 "h3_pika_image_edit_control_vector, and "
                 "h3_probe_pika_image_guide_edit_control_vector, against the node default 'none' "
-                "(2026-11-11, docs/steering.md)"),
+                "(2026-11-11, 2026-12-07, docs/steering.md)"),
     ("MiniMaxH3Steer", "strength"):
-        ("ARM", "the arm's post-refiner control-vector multiplier in add_norm_matched_erasure / "
-                "add_norm_matched units (+1.15 on film_16mm_1974 across the t2va, dual t2va, ref2va, "
-                "H3-Image, P-H3-Image, Pika image, and Pika guide-edit arms and on noir in "
-                "h3_image_t2i_control_vector, +1.25 on reverb_cathedral on "
-                "the dual/stacked t2va arms, +1.55 on noir and +0.90 on chaos_panic in "
-                "h3_text_to_video_pika_stacked_erasure, +1.55 on noir in "
-                "h3_first_last_frame_pika_control_vector, and +1.6 on noir in "
+        ("ARM", "the arm's post-refiner control-vector multiplier in add_norm_matched_erasure "
+                "units (+1.15 on film_16mm_1974 across the t2va, ref2va, H3-Image, Pika image, "
+                "and Pika guide-edit arms and on noir in h3_image_t2i_control_vector; "
+                "+0.90 on noir and +0.85 on chaos_panic in RMS-balanced "
+                "h3_text_to_video_pika_stacked_erasure; +1.20 on noir in "
+                "h3_first_last_frame_pika_control_vector; and +1.25 on noir in "
                 "h3_spatial_portal_pika_erasure), "
-                "against the node default 1.0 (2026-11-11, docs/steering.md)"),
+                "against the node default 1.0 (2026-11-11, 2026-12-07, docs/steering.md)"),
     ("MiniMaxH3Steer", "target"):
-        ("ARM", "task-specific prompt-row targets against the node default 'scene_only': "
+        ("ARM", "task-specific prompt-row target overrides against the node default 'auto': "
                 "'description_only' on h3_image_ref_plus_text_to_video_pika_control_vector and "
                 "h3_pika_image_edit_control_vector so film_16mm_1974 grades the room/lighting "
-                "while leaving <Subject 1>'s <Picture 1> definition clean; and "
-                "'soundscape_only' on node 125 of h3_text_to_video_pika_dual_control_vectors and "
-                "node 126 of h3_text_to_video_pika_stacked_erasure so "
-                "reverb_cathedral steers overall_soundscape independently of the visual prose "
-                "(2026-11-11, docs/steering.md)"),
+                "while leaving <Subject 1>'s <Picture 1> definition clean "
+                "(2026-11-11, 2026-12-07, docs/steering.md)"),
     ("MiniMaxH3Steer", "edit_pass"):
         ("ARM", "'edited_only' on h3_spatial_portal_pika_erasure against the node default 'both': "
                 "applies Pole-A erasure noir steering exclusively inside the MiniMaxH3EditGuider "
@@ -441,12 +432,11 @@ DECLARED: dict[tuple[str, str], tuple] = {
                 "against the node default 0 on the frame-0 visual guide graphs "
                 "(2026-11-12, docs/research/2026-11-12_guide_sound_islands_and_kinematic_dpad.md)."),
     ("MiniMaxH3ReleaseReferences", "end_percent"):
-        ("ARM", "0.33 on h3_first_last_frame_pika_control_vector and 0.50 on "
-                "h3_image_edit_control_vector and h3_r2v_dual_ref_spatial_split_pika, "
+        ("ARM", "0.50 on h3_image_edit_control_vector and h3_r2v_dual_ref_spatial_split_pika, "
                 "against the node default 1.0: "
-                "releases first/last-frame or <Picture N> VAE reference locks mid-denoise "
+                "releases <Picture N> VAE reference locks mid-denoise "
                 "so style/world routing blends naturally while preserving framing and "
-                "early subject identity (2026-11-21, 2026-11-26)."),
+                "early subject identity (2026-11-21, 2026-11-26, 2026-12-07)."),
     ("MiniMaxH3ReleaseReferences", "audio_end_percent"):
         ("ARM", "0.60 (h3_config.SOUND_GUIDE_AUDIO_RELEASE_END) on "
                 "h3_text_to_video_pika_sound_guide and h3_image_ref_dpad_sound_pika, and "
@@ -515,39 +505,6 @@ DECLARED: dict[tuple[str, str], tuple] = {
                 "h3_spatial_portal_pika_erasure and custom L->R circular Reality Lens sweep "
                 "(x = 0.22 -> 0.50 -> 0.78) on h3_text_to_video_pika_audio_freeze_spatial_portal "
                 "against DEFAULT_DIRECTOR_EVENTS_JSON (2026-11-21, 2026-11-26)."),
-    ("MiniMaxH3Steer", "mode"):
-        ("ARM", "'add_norm_matched' on the baseline 1D branch (node 170) of "
-                "h3_text_to_video_pika_1d_vs_erasure_ab so one click compares legacy 1D "
-                "against the right-hand 'add_norm_matched_erasure' default on identical "
-                "seed and sigmas (2026-11-21, docs/steering/tutorials_progressive_guide.md)"),
-    ("MiniMaxH3Steer", "hold_words"):
-        ("ARM", "'coat, parka' on h3_text_to_video_pika_word_vector_erasure against the empty "
-                "default: scrubs winter-parka garment drift per token row while steering the "
-                "hardware aisle into a snowstorm (2026-11-21, docs/steering/j_lens_diagnostics_and_word_lab.md)"),
-    ("MiniMaxH3Steer", "hold_alpha"):
-        ("ARM", "0.5 soft per-row hold scrubbing on h3_text_to_video_pika_word_vector_erasure "
-                "against the node default 1.0 (2026-11-21, docs/steering/j_lens_diagnostics_and_word_lab.md)"),
-    ("MiniMaxH3WordVector", "words"):
-        ("ARM", "positive target words ('blizzard, snowstorm, frost, freezing, gale') on "
-                "h3_text_to_video_pika_word_vector_erasure against the empty default "
-                "(2026-11-21, docs/steering/tutorials_progressive_guide.md)"),
-    ("MiniMaxH3WordVector", "against_words"):
-        ("ARM", "'@replace_digital, sunny, warm, indoor, afternoon' on "
-                "h3_text_to_video_pika_word_vector_erasure against the empty default: "
-                "builds an on-CPU rank-r against-SVD erasure subspace in < 2 ms "
-                "(2026-11-21, docs/steering/tutorials_progressive_guide.md)"),
-    ("MiniMaxH3MakeMediaControlVector", "scene_prompt"):
-        ("ARM", "the graph's ref2va scene prompt on h3_image_ref_make_media_erasure_pika "
-                "against the empty default: required text context when encoding <Picture 1> "
-                "image_a vs image_b pairs (2026-11-21, docs/steering/building_pairs_and_vectors.md)"),
-    ("MiniMaxH3MakeMediaControlVector", "overwrite"):
-        ("ARM", "True on h3_image_ref_make_media_erasure_pika against the node default False "
-                "so re-queuing the playground overwrites media_contrast__ref2va cleanly "
-                "(2026-11-21, docs/steering/tutorials_progressive_guide.md)"),
-    ("MiniMaxH3DirectorHUD", "hud_layout"):
-        ("ARM", "'split_ab_card' on h3_text_to_video_pika_1d_vs_erasure_ab against the node "
-                "default 'director_card': renders baseline_images (1D) and images (Pole-A Erasure) "
-                "side by side in one comparison MP4 (2026-11-21)"),
     ("MiniMaxH3DirectorHUD", "title"):
         ("ARM", "Scene-specific HUD header title on h3_spatial_portal_pika, "
                 "h3_spatial_portal_pika_erasure, "
@@ -584,14 +541,9 @@ DECLARED: dict[tuple[str, str], tuple] = {
     ("MiniMaxH3SpatialQueryRouter", "audio_zone"):
         ("ARM", "Per-arm 40 Hz audio routing: 'follow_mask' on "
                 "h3_text_to_video_pika_multishot_spatial_cut, h3_r2v_midas_walk_spatial_wake_pika, "
-                "and h3_i2v_pika_moge2_portal_tear, "
+                "and h3_i2v_pika_moge2_portal_tear, and "
                 "'binaural_split' on h3_text_to_video_pika_binaural_dialogue_split and "
-                "h3_r2v_dual_ref_spatial_split_pika, and 'region' on "
-                "h3_text_to_video_pika_vector_lens_claymation, against default 'base' (2026-11-26)."),
-    ("MiniMaxH3SpatialQueryRouter", "invert"):
-        ("ARM", "True on h3_text_to_video_pika_vector_lens_claymation so base receives "
-                "MiniMaxH3Steer(claymation_stopmotion) on the left half while region preserves "
-                "unsteered live action + audio on the right, against default False (2026-11-26)."),
+                "h3_r2v_dual_ref_spatial_split_pika, against default 'base' (2026-11-26, 2026-12-07)."),
     ("MiniMaxH3SpatialQueryRouter", "x_start"):
         ("ARM", "0.0 on mask-driven full-canvas spatial workflows "
                 "(h3_text_to_video_pika_multishot_spatial_cut, "
@@ -635,9 +587,6 @@ DECLARED: dict[tuple[str, str], tuple] = {
     ("MiniMaxH3SelfMaskRouter", "contrast_phrase"):
         ("ARM", "'man, yellow, raincoat' on h3_text_to_video_pika_self_mask_contrastive_edit_guider "
                 "for two-stage bystander exclusion, against empty default (2026-12-01)."),
-    ("MiniMaxH3SelfMaskRouter", "head_preset"):
-        ("ARM", "'movers_b45_h43' on h3_text_to_video_pika_self_mask_contrastive_edit_guider "
-                "for moving-subject localization, against node default 'shipped_b35_b40' (2026-12-01)."),
     ("MiniMaxH3QueryRouter", "aud_to_vid_gain"):
         ("ARM", "0.0 on h3_text_to_video_pika_query_router_lipsync to seal visual ambience bleed "
                 "under Track C2 preserve_lip_sync firewall, against node default 1.0 (2026-12-06)."),

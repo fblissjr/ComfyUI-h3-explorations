@@ -258,7 +258,7 @@
       "replay_step0": false,
       "step0_critic": false,
       "contrast_phrase": "man, yellow, raincoat",
-      "head_preset": "movers_b45_h43",
+      "head_preset": "auto",
       "clip": [
         "2",
         0

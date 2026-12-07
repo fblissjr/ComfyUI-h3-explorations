@@ -1082,7 +1082,9 @@ class MiniMaxH3LayerNormMatch(io.ComfyNode):
             node_id="MiniMaxH3LayerNormMatch",
             display_name="MiniMax H3 Layer Norm Match",
             category="model/conditioning/minimax",
+            is_deprecated=True,
             description=(
+                "Deprecated: superseded by MiniMaxH3HiddenPreamble / MiniMaxH3EncoderLens (norm='body_keep_first'). "
                 "Scales the tag-1 text rows of an earlier encoder layer's conditioning "
                 "(from CLIPSetLastLayer, E4.3) so their median L2 norm (excluding row 0) "
                 "matches the layer-50 reference conditioning or an explicit target norm, "

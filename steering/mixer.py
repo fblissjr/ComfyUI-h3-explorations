@@ -489,18 +489,21 @@ class MixerCompiler:
             if mode not in STEER_MODES:
                 raise ValueError(f"mode must be one of {STEER_MODES}, got {mode!r}")
 
-            target = st.target or rt.target
+            raw_target = None if st.target in (None, "", "auto") else st.target
+            target = raw_target or rt.target
             if target not in STEER_TARGETS:
                 raise ValueError(f"target must be one of {STEER_TARGETS}, got {target!r}")
             fields_tup = st.fields if st.fields is not None else rt.fields
 
-            streams = st.streams or rt.streams
+            raw_streams = None if st.streams in (None, "", "auto") else st.streams
+            streams = raw_streams or rt.streams
             if fam_norm == "h3_image":
                 streams = "both"
             if streams not in STEER_STREAMS:
                 raise ValueError(f"streams must be one of {STEER_STREAMS}, got {streams!r}")
 
-            block_band = validate_block_band(st.block_band or rt.block_band)
+            raw_bb = None if st.block_band in (None, "", "auto") else st.block_band
+            block_band = validate_block_band(raw_bb or rt.block_band)
             nrr = rt.needs_ref_release if st.needs_ref_release is None else bool(st.needs_ref_release)
             if nrr and eff_strength > 0.0:
                 any_needs_release = True

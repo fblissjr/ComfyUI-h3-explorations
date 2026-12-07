@@ -79,7 +79,7 @@ $ CUDA_VISIBLE_DEVICES="" "$PY" bench/control_vectors.py inspect noir --prompt p
 
 Notice what the word readout reveals (`cos(mu_d, v_1d)` median is `0.9935` across the bank, with the largest `mu_d` improvements on multi-facet concepts where 1D averaging washed out core nouns):
 - **Sharper target push (`mu_d`):** Softmax token matching at `tau = 0.15` rescues `black (+1.52)`, `footage (+1.49)`, and `archival (+1.23)` into `noir`'s top-8 readout (and rescues `grain, tape` on `film_16mm_1974` and `puppet` on `claymation_stopmotion`).
-- **Surgical prompt erasure (`erases=[...]`):** On `t2va_sitcom_kitchen.txt`, `erasure.vr` concentrates its subtraction on `wall (0.41)`, `warm (0.36)`, `brown (0.33)`, and `tungsten (0.33)` while leaving scene entities (`father`, `retriever`, `daughter`) untouched. Remember that the word readout is a linear approximation of what the text encoder would predict next — always confirm visual behavior on a render ([`workflows/h3_text_to_video_pika_1d_vs_erasure_ab_api.json`](../../workflows/h3_text_to_video_pika_1d_vs_erasure_ab_api.json)).
+- **Surgical prompt erasure (`erases=[...]`):** On `t2va_sitcom_kitchen.txt`, `erasure.vr` concentrates its subtraction on `wall (0.41)`, `warm (0.36)`, `brown (0.33)`, and `tungsten (0.33)` while leaving scene entities (`father`, `retriever`, `daughter`) untouched. Remember that the word readout is a linear approximation of what the text encoder would predict next — always confirm visual behavior on a render ([`workflows/h3_text_to_video_pika_control_vector_api.json`](../../workflows/h3_text_to_video_pika_control_vector_api.json); historical 1D A/B `workflows/h3_text_to_video_pika_1d_vs_erasure_ab_api.json` retired 2026-12-07).
 
 ---
 

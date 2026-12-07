@@ -83,7 +83,7 @@ DEFAULT_CONTRAST_HEADS: tuple[tuple[int, int], ...] = (
     (48, 29),
     (47, 17),
 )
-HEAD_PRESETS: tuple[str, ...] = ("shipped_b35_b40", "movers_b45_h43")
+HEAD_PRESETS: tuple[str, ...] = ("shipped_b35_b40", "movers_b45_h43", "auto")
 FRAME_PER_TOKEN: tuple[int, ...] = (1, 4, 4, 4, 4)
 FRAME_RESCALE: float = 5.0 / 3.0
 AUDIO_HZ: float = 40.0
@@ -1638,12 +1638,14 @@ class _Step0HarvestState:
         harvest_heads: Sequence[int] | None = None,
         contrast_indices: Sequence[int] | None = None,
         contrast_heads: Sequence[tuple[int, int]] | None = None,
+        auto_movers_capable: bool = False,
     ) -> None:
         self.mask_source = mask_source
         self.noun_indices = [int(i) for i in noun_indices]
         self.harvest_blocks = harvest_blocks
         # `text_phrase` only: read these attention heads instead of the mean over all of them.
         self.harvest_heads = sorted({int(h) for h in harvest_heads}) if harvest_heads else None
+        self.auto_movers_capable = bool(auto_movers_capable)
         self.contrast_indices = [int(i) for i in contrast_indices] if contrast_indices else None
         by_blk: dict[int, list[int]] = {}
         if contrast_heads:
@@ -1685,6 +1687,9 @@ class _Step0HarvestState:
         self.patch_h = max(1, int(lh) // 2)
         self.patch_w = max(1, int(lw) // 2)
         self.audio_t = max(0, int(at))
+        if self.auto_movers_capable and self.mask_source == "text_phrase" and self.latent_t > 1:
+            self.harvest_blocks = frozenset({45})
+            self.harvest_heads = [43]
 
     def probe_block(self, block_index: int, q_p: torch.Tensor, k_p: torch.Tensor, scale: float | None) -> None:
         if self.mask_source == "audio_transients":
@@ -1962,6 +1967,7 @@ def attach_self_mask_router(
     contrast_indices: Sequence[int] | None = None,
     contrast_heads: Sequence[tuple[int, int]] | None = None,
     contrast_threshold_z: float | None = None,
+    auto_head_preset: bool = False,
 ) -> tuple[Any, H3LivePolicy]:
     """Clone `model` and attach zero-coordinate Self-Masked Routing + live `H3LivePolicy` bus.
 
@@ -2096,6 +2102,18 @@ def attach_self_mask_router(
     iso_set = parse_isolation_blocks(iso_mode, n_blocks)
     shield_region = iso_mode.endswith("_shield")
     h_blocks = _resolve_harvest_blocks(n_blocks, harvest_blocks)
+    auto_movers_capable = False
+    if auto_head_preset and src == "text_phrase" and n_blocks > 45:
+        try:
+            _steer_hooks.require_head_geometry(
+                {45: (43,)},
+                dm,
+                what="MiniMaxH3SelfMaskRouter auto head_preset",
+                atlas_preset=True,
+            )
+            auto_movers_capable = True
+        except Exception:
+            auto_movers_capable = False
     c_heads: list[tuple[int, int]] | None = None
     if has_contrast:
         if contrast_heads is not None and len(contrast_heads) > 0:
@@ -2397,7 +2415,7 @@ def attach_self_mask_router(
                 )
 
         # Phase 1 (Step 0, or before a mask has been harvested): unmutated pass harvesting B35 + B40
-        # (or capturing PackedLayout dims for post-CFG `audio_transients` burst synthesis).
+        # (or B45 H43 when head_preset='auto' sees multi-frame video, or PackedLayout dims for `audio_transients`).
         replayed_step0 = False
         if policy.harvested_mask_frames is None:
             with _steer_hooks.pause_malloc_graph_ctx(), torch.no_grad():
@@ -2412,6 +2430,7 @@ def attach_self_mask_router(
                     harvest_heads=h_heads,
                     contrast_indices=c_idxs,
                     contrast_heads=c_heads,
+                    auto_movers_capable=auto_movers_capable,
                 )
                 to_next = dict(transformer_options or {})
                 to_next[LIVE_POLICY_KEY] = policy
@@ -2440,9 +2459,9 @@ def attach_self_mask_router(
                                 {
                                     "step": cur_step,
                                     "phase": "harvest",
-                                    "blocks": sorted(h_blocks),
+                                    "blocks": sorted(harvest.harvest_blocks),
                                     "noun_indices": idxs,
-                                    **({"heads": h_heads} if h_heads else {}),
+                                    **({"heads": harvest.harvest_heads} if harvest.harvest_heads else {}),
                                     **(
                                         {
                                             "contrast_indices": c_idxs,
@@ -2477,7 +2496,7 @@ def attach_self_mask_router(
                                 "[h3] SelfMaskRouter harvested 0 attention maps on Step %d (blocks=%s); "
                                 "subsequent steps will pass through unchanged.",
                                 cur_step,
-                                sorted(h_blocks),
+                                sorted(harvest.harvest_blocks),
                             )
             ctx_sc, critic_replay = _maybe_run_step0_critic_and_scrub(out, context)
             if critic_replay:
@@ -2575,6 +2594,7 @@ def attach_self_mask_router(
                     harvest_heads=h_heads,
                     contrast_indices=c_idxs_again,
                     contrast_heads=c_heads,
+                    auto_movers_capable=auto_movers_capable,
                 )
                 to_next["_h3_self_mask_harvest"] = reharvest_state
                 to_next["optimized_attention_override"] = _make_harvest_attn_override(
@@ -2916,12 +2936,13 @@ class MiniMaxH3SelfMaskRouter(io.ComfyNode):
                 io.Combo.Input(
                     "head_preset",
                     options=list(HEAD_PRESETS),
-                    default="shipped_b35_b40",
+                    default="auto",
                     optional=True,
                     tooltip=(
-                        "'shipped_b35_b40' (default): calibrated B35+B40 all-head mean (general/static/audio). "
-                        "'movers_b45_h43': specialist Block 45 Head 43 moving-subject detector (text_phrase only; "
-                        "pair with threshold_z=1.80, dilation_passes=1, and optional contrast_phrase)."
+                        "'auto' (default): picks movers_b45_h43 automatically on multi-frame video text_phrase "
+                        "and shipped_b35_b40 on static stills or audio/speaker mask sources. "
+                        "'shipped_b35_b40': calibrated B35+B40 all-head mean (general/static/audio). "
+                        "'movers_b45_h43': specialist Block 45 Head 43 moving-subject detector (text_phrase only)."
                     ),
                 ),
             ],
@@ -2948,13 +2969,14 @@ class MiniMaxH3SelfMaskRouter(io.ComfyNode):
         replay_step0: bool = False,
         step0_critic: bool = False,
         contrast_phrase: str = "",
-        head_preset: str = "shipped_b35_b40",
+        head_preset: str = "auto",
     ) -> io.NodeOutput:
-        preset = str(head_preset or "shipped_b35_b40").strip()
+        preset = str(head_preset or "auto").strip()
         if preset not in HEAD_PRESETS:
             raise ValueError(f"MiniMaxH3SelfMaskRouter head_preset must be one of {HEAD_PRESETS}, got {head_preset!r}")
         h_blocks_arg: list[int] | None = None
         h_heads_arg: list[int] | None = None
+        auto_hp = preset == "auto"
         if preset == "movers_b45_h43":
             if str(mask_source or "text_phrase").strip() != "text_phrase":
                 raise ValueError(
@@ -2983,5 +3005,6 @@ class MiniMaxH3SelfMaskRouter(io.ComfyNode):
             harvest_blocks=h_blocks_arg,
             harvest_heads=h_heads_arg,
             contrast_phrase=contrast_phrase,
+            auto_head_preset=auto_hp,
         )
         return io.NodeOutput(routed)

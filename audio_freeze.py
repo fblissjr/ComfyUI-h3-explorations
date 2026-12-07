@@ -766,7 +766,9 @@ class MiniMaxH3AudioAttentionGain(io.ComfyNode):
             node_id="MiniMaxH3AudioAttentionGain",
             display_name="MiniMax H3 Audio Attention Gain",
             category="model/patches/minimax",
+            is_deprecated=True,
             description=(
+                "Deprecated — superseded by MiniMaxH3QueryRouter and MiniMaxH3ClauseVolume. "
                 "A knob on how much the audio rows weigh in attention (docs/core/h3_audio_freeze.md, "
                 "the lane's 'more audio influence' ask). In 'kv_scale' mode, key_gain scales the audio "
                 "rows' keys and value_gain scales what they contribute; in 'lse_balance' mode, key_gain "

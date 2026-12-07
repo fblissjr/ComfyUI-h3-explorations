@@ -25,6 +25,7 @@ from comfy.patcher_extension import CallbacksMP, WrappersMP
 from comfy_api.latest import io
 
 from . import hooks as _steer_hooks
+from . import mixer as _mixer
 from . import xray as _j_lens
 from .constants import import_repo_module as _repo
 from .encode import (
@@ -73,6 +74,9 @@ STEER_TARGETS: tuple[str, ...] = (
     "vision_tokens",
 )
 STEER_STREAMS: tuple[str, ...] = ("both", "video_only", "audio_only")
+STEER_NODE_TARGETS: tuple[str, ...] = (*STEER_TARGETS, "auto")
+STEER_NODE_STREAMS: tuple[str, ...] = (*STEER_STREAMS, "auto")
+STEER_NODE_BLOCK_BANDS: tuple[str, ...] = (*_steer_hooks.STEER_BLOCK_BANDS, "auto")
 STEER_EDIT_PASSES: tuple[str, ...] = ("both", "edited_only", "original_only")
 H3ControlVector = io.Custom("MINIMAX_H3_CONTROL_VECTOR")
 H3EditPlan = io.Custom("MINIMAX_H3_EDIT_PLAN")
@@ -3139,7 +3143,10 @@ class MiniMaxH3MakeMediaControlVector(io.ComfyNode):
             node_id="MiniMaxH3MakeMediaControlVector",
             display_name="MiniMax H3 Make Media Control Vector",
             category="model/conditioning/minimax",
+            is_deprecated=True,
             description=(
+                "Deprecated: cross-modal <Picture> patch-to-text erasure came back GPU null against "
+                "10-pair text erasure (docs/steering.md). "
                 "Extracts a post-refiner control vector (B - A) from contrasting reference "
                 "images (image_a baseline vs. image_b positive/steered) with zero .toml "
                 "file required. Resizes both sides to an identical 32-px-snapped "
@@ -3373,7 +3380,10 @@ class MiniMaxH3WordVector(io.ComfyNode):
             node_id="MiniMaxH3WordVector",
             display_name="MiniMax H3 Word Vector (J-Lens)",
             category="model/conditioning/minimax",
+            is_experimental=True,
             description=(
+                "Experimental <2 ms CPU sketcher (static against_words erasure had no GPU effect; "
+                "promote winners to a 10-pair .toml for strong overrides). "
                 "Synthesizes a post-refiner steering direction in <2 ms on CPU from single-token "
                 "concept words via J-Lens, with zero .safetensors build required. Wire into "
                 "MiniMaxH3Steer.custom_vector to steer, or MiniMaxH3Steer.hold_vector to protect "
@@ -3517,6 +3527,67 @@ class MiniMaxH3WordVector(io.ComfyNode):
         )
 
 
+def _resolve_auto_steer_routing(
+    primary_spec: H3VectorSpec,
+    dm: Any,
+    *,
+    target: str,
+    streams: str,
+    block_band: str,
+) -> tuple[str, str, str]:
+    """Resolve `'auto'` target/streams/block_band from embedded `.safetensors` / TOML `[routing]`."""
+    if target != "auto" and streams != "auto" and block_band != "auto":
+        return target, streams, block_band
+
+    mod = _self_mod()
+    is_h3_img = bool(mod._is_minimax_h3_image(dm))
+    hookable = bool(_steer_hooks.is_hookable_dit(dm))
+
+    if primary_spec.kind == "file" and primary_spec.vector_name and primary_spec.vector_name != "none":
+        st_path: Path | None = None
+        try:
+            st_path = mod.resolve_vector_file_path(
+                primary_spec.vector_name,
+                preferred_family=("h3_image" if is_h3_img else None),
+                log_swap=False,
+            )
+        except Exception:
+            st_path = None
+        rt = _mixer.resolve_vector_routing(primary_spec.vector_name, safetensors_path=st_path)
+    else:
+        rt = _mixer.default_fallback_routing(primary_spec.vector_name or "custom")
+
+    res_target = rt.target if target == "auto" else target
+    if res_target not in STEER_TARGETS:
+        res_target = "scene_only"
+
+    res_streams = rt.streams if streams == "auto" else streams
+    if streams == "auto" and (is_h3_img or not hookable):
+        res_streams = "both"
+    if res_streams not in STEER_STREAMS:
+        res_streams = "both"
+
+    res_band = rt.block_band if block_band == "auto" else block_band
+    if block_band == "auto" and not hookable:
+        res_band = "all"
+
+    logger.info(
+        "[h3] MiniMaxH3Steer auto-routing %r (bus=%s, h3_image=%s, hookable=%s): "
+        "target=%s->%s streams=%s->%s block_band=%s->%s",
+        primary_spec.vector_name or primary_spec.kind,
+        rt.bus,
+        is_h3_img,
+        hookable,
+        target,
+        res_target,
+        streams,
+        res_streams,
+        block_band,
+        res_band,
+    )
+    return res_target, res_streams, res_band
+
+
 class MiniMaxH3Steer(io.ComfyNode):
     @classmethod
     def define_schema(cls):
@@ -3573,12 +3644,13 @@ class MiniMaxH3Steer(io.ComfyNode):
                 ),
                 io.Combo.Input(
                     "target",
-                    options=list(STEER_TARGETS),
-                    default="scene_only",
+                    options=list(STEER_NODE_TARGETS),
+                    default=_rules.STEER_DEFAULTS["target"],
                     optional=True,
                     tooltip=(
                         "Preset prompt rows to steer when 'fields' below has none ticked: "
-                        "'scene_only' (default: all visual prose in subject_definitions, summary, and "
+                        "'auto' (default: reads the vector's embedded [routing].target metadata, falling back to "
+                        "'scene_only'), 'scene_only' (all visual prose in subject_definitions, summary, and "
                         "description while leaving tag-0 vision, retention_analysis contracts, "
                         "<d> dialogue, soundscape, and music untouched), 'description_only' "
                         "(events/actions prose), 'look_only' (subject_definitions + summary), "
@@ -3621,14 +3693,15 @@ class MiniMaxH3Steer(io.ComfyNode):
                 ),
                 io.Combo.Input(
                     "streams",
-                    options=list(STEER_STREAMS),
-                    default="both",
+                    options=list(STEER_NODE_STREAMS),
+                    default=_rules.STEER_DEFAULTS["streams"],
                     optional=True,
                     tooltip=(
-                        "Which generated stream(s) receive this steer: 'both' (default, single DiT pass "
-                        "per step), 'video_only' (steers video and keeps audio unsteered across all active "
-                        "steps; runs 2 DiT passes per active step), or 'audio_only' (steers audio and keeps "
-                        "video unsteered; runs 2 DiT passes per active step)."
+                        "Which generated stream(s) receive this steer: 'auto' (default: reads the vector's "
+                        "embedded [routing].streams metadata; coerces to 'both' on h3_image), 'both' (single "
+                        "DiT pass steering video and audio), 'video_only' (steers video and keeps audio "
+                        "unsteered in 1x via split_backend='auto_1x_kv'), or 'audio_only' (steers audio and "
+                        "keeps video unsteered in 1x via split_backend='auto_1x_kv')."
                     ),
                 ),
                 io.String.Input(
@@ -3706,13 +3779,15 @@ class MiniMaxH3Steer(io.ComfyNode):
                 ),
                 io.Combo.Input(
                     "block_band",
-                    options=list(_steer_hooks.STEER_BLOCK_BANDS),
-                    default="all",
+                    options=list(STEER_NODE_BLOCK_BANDS),
+                    default="auto",
                     optional=True,
                     tooltip=(
-                        "DiT block band to steer: 'all' (default, all 50 blocks via zero-overhead prelude), "
-                        "'mid_late_20_49' (blocks 20..49 only, keeping blocks 0..19 base identity/pose untouched), "
-                        "'late_30_49' (blocks 30..49 late finish only), or 'early_0_19' (blocks 0..19 layout only)."
+                        "DiT block band to steer: 'auto' (default: reads the vector's embedded "
+                        "[routing].block_band metadata), 'all' (all 50 blocks "
+                        "via zero-overhead prelude), 'mid_late_20_49' (blocks 20..49 only, keeping blocks "
+                        "0..19 base identity/pose untouched), 'late_30_49' (blocks 30..49 late finish only), "
+                        "or 'early_0_19' (blocks 0..19 layout only)."
                     ),
                 ),
                 io.Combo.Input(
@@ -3774,13 +3849,13 @@ class MiniMaxH3Steer(io.ComfyNode):
         h_str = str(hold_words or "").strip()
         ep_str = str(kwargs.get("edit_pass", "both") or "both").strip()
         tf_f = float(kwargs.get("token_focus", 1.0))
-        bb_str = str(kwargs.get("block_band", "all") or "all").strip()
+        bb_str = str(kwargs.get("block_band", "auto") or "auto").strip()
         sb_str = str(kwargs.get("split_backend", "auto_1x_kv") or "auto_1x_kv").strip()
         tp_str = str(kwargs.get("target_phrases", "") or "").strip()
         xp_str = str(kwargs.get("exclude_phrases", "") or "").strip()
         pr_str = str(kwargs.get("prompt", "") or "").strip()
         if not tp_str and not xp_str and not pr_str:
-            if bb_str == "all" and sb_str == "auto_1x_kv":
+            if bb_str in ("all", "auto") and sb_str == "auto_1x_kv":
                 if not h_str and ep_str == "both" and abs(tf_f - 1.0) <= 1e-9:
                     return vec_fp
                 if ep_str == "both" and abs(tf_f - 1.0) <= 1e-9:
@@ -3797,16 +3872,16 @@ class MiniMaxH3Steer(io.ComfyNode):
         vector="none",
         strength=1.0,
         mode=_rules.STEER_DEFAULTS["mode"],
-        target="scene_only",
+        target=_rules.STEER_DEFAULTS["target"],
         fields=[],  # noqa: B006
         start_percent=0.0,
         end_percent=1.0,
-        streams="both",
+        streams=_rules.STEER_DEFAULTS["streams"],
         hold_words="",
         hold_alpha=1.0,
         edit_pass="both",
         token_focus=1.0,
-        block_band="all",
+        block_band="auto",
         split_backend="auto_1x_kv",
         **kwargs,
     ) -> bool | str:
@@ -3820,8 +3895,8 @@ class MiniMaxH3Steer(io.ComfyNode):
                 return str(exc)
         if mode not in STEER_MODES:
             return f"mode must be one of {STEER_MODES}, got {mode!r}"
-        if streams not in STEER_STREAMS:
-            return f"streams must be one of {STEER_STREAMS}, got {streams!r}"
+        if streams not in STEER_NODE_STREAMS:
+            return f"streams must be one of {STEER_NODE_STREAMS}, got {streams!r}"
         if edit_pass not in STEER_EDIT_PASSES:
             return f"edit_pass must be one of {STEER_EDIT_PASSES}, got {edit_pass!r}"
         if fields:
@@ -3829,10 +3904,11 @@ class MiniMaxH3Steer(io.ComfyNode):
                 _spans.fields_mask(fields if isinstance(fields, (list, tuple)) else [fields])
             except ValueError as exc:
                 return str(exc)
-        elif target not in STEER_TARGETS:
-            return f"target must be one of {STEER_TARGETS}, got {target!r}"
+        elif target not in STEER_NODE_TARGETS:
+            return f"target must be one of {STEER_NODE_TARGETS}, got {target!r}"
         try:
-            _steer_hooks.validate_block_band(block_band)
+            if str(block_band or "auto").strip() != "auto":
+                _steer_hooks.validate_block_band(block_band)
             sb_norm = str(split_backend if split_backend is not None else "auto_1x_kv").strip() or "auto_1x_kv"
             if sb_norm not in _steer_hooks.STEER_SPLIT_BACKENDS:
                 return f"split_backend must be one of {_steer_hooks.STEER_SPLIT_BACKENDS}, got {split_backend!r}"
@@ -3862,11 +3938,11 @@ class MiniMaxH3Steer(io.ComfyNode):
         vector="none",
         strength=1.0,
         mode=_rules.STEER_DEFAULTS["mode"],
-        target="scene_only",
+        target=_rules.STEER_DEFAULTS["target"],
         fields=[],  # noqa: B006 — read-only default matching io.MultiCombo schema default []
         start_percent=0.0,
         end_percent=1.0,
-        streams="both",
+        streams=_rules.STEER_DEFAULTS["streams"],
         hold_words="",
         hold_alpha=1.0,
         allow_recipe_mismatch=_rules.STEER_DEFAULTS["allow_recipe_mismatch"],
@@ -3874,7 +3950,7 @@ class MiniMaxH3Steer(io.ComfyNode):
         hold_vector=None,
         edit_pass="both",
         token_focus=1.0,
-        block_band="all",
+        block_band="auto",
         split_backend="auto_1x_kv",
         target_phrases="",
         exclude_phrases="",
@@ -3887,21 +3963,15 @@ class MiniMaxH3Steer(io.ComfyNode):
             raise ValueError("MiniMaxH3Steer requires a MiniMax H3 diffusion model")
         if mode not in STEER_MODES:
             raise ValueError(f"mode must be one of {STEER_MODES}, got {mode!r}")
-        if streams not in STEER_STREAMS:
-            raise ValueError(f"streams must be one of {STEER_STREAMS}, got {streams!r}")
+        if streams not in STEER_NODE_STREAMS:
+            raise ValueError(f"streams must be one of {STEER_NODE_STREAMS}, got {streams!r}")
         if edit_pass not in STEER_EDIT_PASSES:
             raise ValueError(f"edit_pass must be one of {STEER_EDIT_PASSES}, got {edit_pass!r}")
-        if fields:
-            eff_mask = _spans.fields_mask(fields if isinstance(fields, (list, tuple)) else [fields])
-            logger.info(
-                "[h3] MiniMaxH3Steer: using ticked fields -> mask=%s (overriding target=%r)",
-                eff_mask,
-                target,
-            )
-        else:
-            if target not in STEER_TARGETS:
-                raise ValueError(f"target must be one of {STEER_TARGETS}, got {target!r}")
-            eff_mask = target
+        if not fields and target not in STEER_NODE_TARGETS:
+            raise ValueError(f"target must be one of {STEER_NODE_TARGETS}, got {target!r}")
+        raw_bb = str(block_band or "auto").strip()
+        if raw_bb != "auto":
+            _steer_hooks.validate_block_band(raw_bb)
 
         s_val = float(strength)
         if not math.isfinite(s_val):
@@ -3945,6 +4015,23 @@ class MiniMaxH3Steer(io.ComfyNode):
                 return io.NodeOutput(model.clone())
             primary_spec = H3VectorSpec(kind="file", vector_name=raw_vec)
 
+        resolved_target, eff_streams, eff_block_band = _resolve_auto_steer_routing(
+            primary_spec,
+            dm,
+            target=target,
+            streams=streams,
+            block_band=raw_bb,
+        )
+        if fields:
+            eff_mask = _spans.fields_mask(fields if isinstance(fields, (list, tuple)) else [fields])
+            logger.info(
+                "[h3] MiniMaxH3Steer: using ticked fields -> mask=%s (overriding target=%r)",
+                eff_mask,
+                resolved_target,
+            )
+        else:
+            eff_mask = resolved_target
+
         wired_holds = _flatten_hold_specs(primary_spec.holds, hold_vector, ha_f)
         eff_hold_words = primary_spec.hold_words
         eff_hold_alpha = primary_spec.hold_alpha
@@ -3967,9 +4054,9 @@ class MiniMaxH3Steer(io.ComfyNode):
                 "(use hold_words to orthogonalize the vector before removing it from the prompt)"
             )
 
-        if streams == "video_only":
+        if eff_streams == "video_only":
             v_scale, a_scale = 1.0, 0.0
-        elif streams == "audio_only":
+        elif eff_streams == "audio_only":
             v_scale, a_scale = 0.0, 1.0
         else:
             v_scale, a_scale = 1.0, 1.0
@@ -3990,7 +4077,7 @@ class MiniMaxH3Steer(io.ComfyNode):
             edit_pass=edit_pass,
             token_focus=tf_f,
             extra_hold_words=tuple(extra_hw),
-            block_band=block_band,
+            block_band=eff_block_band,
             split_backend=split_backend,
             target_phrases=str(target_phrases or ""),
             exclude_phrases=str(exclude_phrases or ""),
@@ -4011,7 +4098,7 @@ class MiniMaxH3Steer(io.ComfyNode):
                 audio_scale=a_scale,
                 edit_pass=edit_pass,
                 token_focus=tf_f,
-                block_band=block_band,
+                block_band=eff_block_band,
                 split_backend=split_backend,
                 target_phrases=str(target_phrases or ""),
                 exclude_phrases=str(exclude_phrases or ""),

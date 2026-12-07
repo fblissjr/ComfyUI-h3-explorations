@@ -161,7 +161,7 @@ class MiniMaxH3ExactBlocks(io.ComfyNode):
             node_id="MiniMaxH3ExactBlocks",
             display_name="MiniMax H3 Exact Blocks",
             category="model/attention/minimax",
-            is_experimental=True,
+            is_dev_only=True,
             description=(
                 "Run the named DiT blocks on ComfyUI's own attention, with "
                 "neither SageAttention nor Sol-Attn. Sol's `dense_blocks` does "

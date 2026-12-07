@@ -85,6 +85,7 @@ class MiniMaxH3StepX0Observer(io.ComfyNode):
             node_id="MiniMaxH3StepX0Observer",
             display_name="MiniMax H3 Step x0 Observer",
             category="MiniMax H3/debug",
+            is_dev_only=True,
             description=(
                 "Saves each sampling step's x0 prediction as a latent file (about 40 MB "
                 "a step at 1344x768 x 345), and returns it unchanged. A diagnostic: it "

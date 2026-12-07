@@ -227,12 +227,12 @@
         0
       ],
       "vector": "noir",
-      "strength": 1.55,
+      "strength": 0.9,
       "mode": "add_norm_matched_erasure",
-      "target": "scene_only",
+      "target": "auto",
       "start_percent": 0.0,
       "end_percent": 1.0,
-      "streams": "both",
+      "streams": "auto",
       "hold_words": "",
       "hold_alpha": 1.0,
       "allow_recipe_mismatch": true
@@ -246,12 +246,12 @@
         0
       ],
       "vector": "chaos_panic",
-      "strength": 0.9,
+      "strength": 0.85,
       "mode": "add_norm_matched_erasure",
-      "target": "scene_only",
+      "target": "auto",
       "start_percent": 0.0,
       "end_percent": 1.0,
-      "streams": "both",
+      "streams": "auto",
       "hold_words": "",
       "hold_alpha": 1.0,
       "allow_recipe_mismatch": true
@@ -265,12 +265,12 @@
         0
       ],
       "vector": "reverb_cathedral",
-      "strength": 1.25,
+      "strength": 1.0,
       "mode": "add_norm_matched_erasure",
-      "target": "soundscape_only",
+      "target": "auto",
       "start_percent": 0.0,
       "end_percent": 1.0,
-      "streams": "both",
+      "streams": "auto",
       "hold_words": "",
       "hold_alpha": 1.0,
       "allow_recipe_mismatch": true

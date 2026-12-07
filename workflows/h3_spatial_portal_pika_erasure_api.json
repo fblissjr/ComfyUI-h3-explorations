@@ -244,12 +244,12 @@
         0
       ],
       "vector": "noir",
-      "strength": 1.6,
+      "strength": 1.25,
       "mode": "add_norm_matched_erasure",
-      "target": "scene_only",
+      "target": "auto",
       "start_percent": 0.0,
       "end_percent": 1.0,
-      "streams": "both",
+      "streams": "auto",
       "hold_words": "",
       "hold_alpha": 1.0,
       "allow_recipe_mismatch": true,
@@ -313,7 +313,7 @@
       ],
       "hud_layout": "director_card",
       "title": "ZERO-REWRITE NOIR WIPE · POLE-A ERASURE",
-      "subtitle": "Right of wipe: MiniMaxH3Steer(noir +1.6, edited_only) | Left: 1970s disco gold",
+      "subtitle": "Right of wipe: MiniMaxH3Steer(noir +1.25, edited_only) | Left: 1970s disco gold",
       "ring_opacity": 0.85
     }
   },
