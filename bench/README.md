@@ -16,7 +16,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [Images (H3-Image)](#images-h3-image) | `image` | 7 | 3 | MiniMax-H3-Image weights, VAE conversion/tiles, studio & image workflows. |
 | [Prompting, Workflows & Preflight](#prompting-workflows--preflight) | `prompting` | 61 | 31 | Prompt grading/bank/catalogue, preflight, Ref2VA contracts, markers, Qwen grids & graph/widget checks. |
 | [Studio & Director](#studio--director) | `studio` | 11 | 6 | Spatial Director, director studio, MoGe-2 depth, depth beat masks, Heylook presets & film runners. |
-| [Repo Hygiene, Evaluation & Ops](#repo-hygiene-evaluation--ops) | `ops` | 66 | 19 | Doc links, inventory, commits, indexes, blind panels/evals, GPU gate, telemetry & environment. |
+| [Repo Hygiene, Evaluation & Ops](#repo-hygiene-evaluation--ops) | `ops` | 69 | 20 | Doc links, inventory, commits, indexes, blind panels/evals, GPU gate, telemetry & environment. |
 | [Masked V2V (Parked)](#masked-v2v-parked) | `masked_v2v` | 182 | 86 | Parked masked video-to-video lane: SAM 3/Sapiens2 tracking, delivery tables, cast/shots/review pages & lane_db. |
 
 ## Audio & Covers
@@ -336,6 +336,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [`check_data_results_lookup.py`](check_data_results_lookup.py) | That `bench/_lib/results.py` finds archived run data where the archive move put it, and nowhere else. |
 | [`check_doc_inventory.py`](check_doc_inventory.py) | Every check on disk has a row in the index, and every row names a real file. |
 | [`check_doc_links.py`](check_doc_links.py) | Fail when a doc points at a file or line that is not there any more. |
+| [`check_eval_flywheel.py`](check_eval_flywheel.py) | Offline CPU tests and security/privacy guards for `bench/eval_rubrics.py` and `bench/eval_flywheel.py`. |
 | [`check_gpu_gate.py`](check_gpu_gate.py) | Check the gate for a GPU job that runs outside the `:8188` queue (`bench/_lib/gpu_gate.py`). |
 | [`check_h3_env.py`](check_h3_env.py) | That this machine's locations stay out of git: `h3.env`, `h3.env.example`, `workflows/h3_env.py` and `bench/write_h3_env.py`. |
 | [`check_head_atlas.py`](check_head_atlas.py) | Check the 50x56 head-atlas exporter and code-vs-connectome preset drift (`bench/export_head_atlas.py`). |
@@ -352,6 +353,8 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [`de_scaffold_bank_buses.py`](de_scaffold_bank_buses.py) | Pure-CPU cross-bus erasure de-scaffolding (`Look` top-16 visual PCs projected out of `audio` & `motion` buses). |
 | [`decode_draft_keepers.py`](decode_draft_keepers.py) | Give draft renders their real decode, from the latents the drafts saved. |
 | [`encode_format_ab.py`](encode_format_ab.py) | #38: which save format removes the dark blocking, at what size. |
+| [`eval_flywheel.py`](eval_flywheel.py) | Model-agnostic multimodal evaluation flywheel CLI. |
+| [`eval_rubrics.py`](eval_rubrics.py) | Generic, model-agnostic multimodal evaluation rubrics and roll-up rules. |
 | [`export_head_atlas.py`](export_head_atlas.py) | Export compact 50x56 H3 DiT head-atlas JSON from untracked Sweep 1B-1D `.npz` arrays. |
 | [`frontier_table.py`](frontier_table.py) | Speed beside what the owner noticed, per scene, per arm. Never pass/fail. |
 | [`gen_figures.py`](gen_figures.py) | Inline-SVG figure primitives, plus the figures for the 2026-08-20 postmortem. |
