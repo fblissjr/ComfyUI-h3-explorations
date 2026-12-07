@@ -13,8 +13,8 @@ Name sections, not rules: a rule restated here is a second place to edit.
 ## The one authority
 
 `docs/cross_modal_reinterpretation.md` is the master guide and source of truth
-for Pure-H3 (undistilled Base `euler`/`simple`, `denoise = 1.0`; `--steps 28`
-in all verified open proofs, `16` vs `28` A/B `[OPEN]`) 2-pass covers (`Pass 1`
+for Pure-H3 (undistilled Base `euler`/`simple`, `denoise = 1.0`, `steps = 16`
+from `workflows/h3_config.py::SAMPLING`) 2-pass covers (`Pass 1`
 `MiniMaxH3FreezeAudio` -> `Pass 2` `MiniMaxH3AudioRefineMask` +
 `MiniMaxH3AudioRefRouter` -> `MiniMaxH3DecodeAudio`, supporting `2`-ref or
 `3`-ref `<Audio 1..3>` within `<= 3` clips / `<= 15.0 s` / `<= target_dur` per

@@ -608,7 +608,7 @@ def cmd_cover_pack(args: argparse.Namespace) -> int:
     }
     if ref3_rel and ref3_dur > 0.0:
         h3_cover_hints["three_ref_flags"] = (
-            f"--mode 2pass --steps 28 --length {length} "
+            f"--mode 2pass --length {length} "
             f"--ref-audio {ref1_voc_rel} --ref-audio-start-s 0.0 --ref-audio-dur-s {ref1_short_dur:.2f} "
             f"--source-audio {pass1_guide} --source-start-s 0.0 "
             f"--ref-audio-3 {ref3_rel} --ref-audio-3-start-s 0.0 --ref-audio-3-dur-s {ref3_dur:.2f}"

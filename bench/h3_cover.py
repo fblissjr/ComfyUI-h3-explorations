@@ -11,12 +11,8 @@ is run inside `h3_cover.py` (callers may pass `--cover-pack <manifest.json>`
 from `bench/prep_audio.py cover-pack` or pass prepared `32 kHz` float32 stems
 directly via `--source-audio` / `--pass2-source-audio`).
 
-Pipeline (undistilled Base `euler` `simple`; never Pika on covers):
-  Note on step count (`[OPEN]`): `DEFAULT_STEPS = 16` matches the repo's Base
-  default (`workflows/h3_config.py::SAMPLING`, which itself notes 16 Euler steps
-  has not been ear-judged on Base), while every ear-verified open cover proof
-  through `2026-12-03` ran `--steps 28`. A clean 1-variable `16` vs `28` A/B on
-  full-stereo 2-pass remains open.
+Pipeline (undistilled Base `euler` `simple`, `DEFAULT_STEPS = 16` from
+`workflows/h3_config.py::SAMPLING`; never Pika on covers):
 
   Default (`--mode 2pass`):
     Pass 1 (`Base`, `euler`/`simple`): freezes `source_audio` at
@@ -1348,7 +1344,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--ref1-stem", choices=["auto", "mix", "vocals"], default="auto", help="Which <Audio 1> stem to read from --cover-pack ('auto' honors manifest ref1_stem else 'mix').")
     p.add_argument("--use-inst-ref3", action="store_true", help="When --cover-pack contains src_inst_ref3, wire it as <Audio 3> (kept 0->100%% under Regime A while <Audio 2> drops).")
     p.add_argument("--use-melody-shelf", action="store_true", help="When --cover-pack contains src_vocals_melody_shelf, select it for Pass-2 <Audio 2> / Stage-1 guide.")
-    p.add_argument("--unfreeze-step", type=int, default=None, help="SplitSigmas step where dual_channel unfreezes (default: scaled ~sigma_a 0.64..0.66, e.g. 10 at 16 steps, 17 at 28 steps).")
+    p.add_argument("--unfreeze-step", type=int, default=None, help="SplitSigmas step where dual_channel unfreezes (default: scaled ~sigma_a 0.64..0.66, e.g. 10 at 16 steps).")
     p.add_argument("--source-gain-db", type=float, default=None, help="Gain (dB) on frozen channel in dual_channel mode (default: 0.0 with --cover-pack; -10.0 on bare raw masters).")
     p.add_argument("--frozen-channel", choices=["left", "right"], default="left", help="Frozen ear in dual_channel mode.")
     p.add_argument("--ref-images", nargs="+", required=True, help="Comfy input-relative reference images (<Picture 1..N>).")
@@ -1369,7 +1365,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--width", type=int, default=DEFAULT_WIDTH)
     p.add_argument("--height", type=int, default=DEFAULT_HEIGHT)
     p.add_argument("--seed", type=int, default=DEFAULT_SEED)
-    p.add_argument("--steps", type=int, default=None, help=f"Undistilled Base euler step count (default: {DEFAULT_STEPS}; 28 also supported).")
+    p.add_argument("--steps", type=int, default=None, help=f"Undistilled Base euler step count (default: {DEFAULT_STEPS} from workflows/h3_config.py::SAMPLING).")
     p.add_argument("--pass1-query-router", action="store_true", help="Wire MiniMaxH3QueryRouter(soundscape_to_audio) on Pass 1.")
     p.add_argument("--pass1-audio-key-gain", type=float, default=1.0, help="[DEPRECATED / FLASH RISK on comfy kitchen] Pass-1 MiniMaxH3AudioAttentionGain(blocks=0-29) key_gain.")
     p.add_argument("--pass1-audio-value-gain", type=float, default=1.0, help="[DEPRECATED / FLASH RISK on comfy kitchen] Pass-1 MiniMaxH3AudioAttentionGain(blocks=0-29) value_gain.")

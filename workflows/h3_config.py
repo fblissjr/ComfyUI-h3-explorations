@@ -1183,8 +1183,8 @@ AUDIO_REFINE = dict(steps=6, sampler="euler", scheduler="simple", denoise=0.5,
 #: Stage 1 freezes one channel on the source guide up to `unfreeze_step` while
 #: the open channel and video synthesize jointly against `<Audio 1>` + `<d>`;
 #: Stage 2 unfreezes at `unfreeze_step` for native stereo finishing.
-DUAL_CHANNEL_COVER_DEFAULTS = dict(steps=28, unfreeze_step=20, length=243,
-                                   width=1024, height=768)
+DUAL_CHANNEL_COVER_DEFAULTS = dict(steps=SAMPLING["steps"], unfreeze_step=10,
+                                   length=243, width=1024, height=768)
 
 #: 2-pass 3-audio-ref full-stereo cover defaults (`audio_ref_router.py`,
 #: `audio_refine.py`, `audio_freeze.py`, `h3_audio_vae.py`). Pass 1 freezes
@@ -1195,7 +1195,7 @@ DUAL_CHANNEL_COVER_DEFAULTS = dict(steps=28, unfreeze_step=20, length=243,
 #: `8.00 s`, dropped at `40%`), and `<Audio 3>` (persistent instrumental bed,
 #: `2.50 s`, `0 -> 100%`) = `15.00 s <= 15.0 s` across `<= 3` clips (`192f = 8.000 s`).
 THREE_REF_COVER_DEFAULTS = dict(
-    steps=28,
+    steps=SAMPLING["steps"],
     length=192,
     width=1024,
     height=768,
