@@ -416,6 +416,7 @@ class MiniMaxH3MakeControlVector(io.ComfyNode):
             node_id="MiniMaxH3MakeControlVector",
             display_name="MiniMax H3 Make Control Vector",
             category="model/conditioning/minimax",
+            is_experimental=True,
             description=(
                 "Measures a contrastive control vector from a pair TOML file under "
                 "data/control_vectors/ or prompt_bank/control_vectors/ (or compiles pairs "
@@ -915,6 +916,7 @@ class MiniMaxH3LoadControlVector(io.ComfyNode):
             node_id="MiniMaxH3LoadControlVector",
             display_name="MiniMax H3 Load Control Vector",
             category="model/conditioning/minimax",
+            is_experimental=True,
             description=(
                 "Loads a saved control vector stem from models/control_vectors/ as a family-agnostic "
                 "handle for MiniMaxH3Steer (custom_vector or hold_vector). Family (fl2va / ref2va) "

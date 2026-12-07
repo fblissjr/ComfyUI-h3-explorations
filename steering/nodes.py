@@ -3595,7 +3595,14 @@ class MiniMaxH3Steer(io.ComfyNode):
             node_id="MiniMaxH3Steer",
             display_name="MiniMax H3 Steer",
             category="model/conditioning/minimax",
+            is_experimental=True,
             description=(
+                "Experimental 1× post-refiner 1D push (erasure.mu_d) + rank-8 Pole-A subspace "
+                "erasure: verified effective on narrow global optical/palette/texture grades "
+                "(noir, knitted_wool_world), whereas medium/material rewrites, weather/motion, "
+                "and audio-space overrides usually lose to explicit scene prose and K_vid "
+                "ambience — prefer MiniMaxH3PromptExpander, MiniMaxH3ClauseVolume, "
+                "MiniMaxH3QueryRouter, and 2× MiniMaxH3EditGuider for reliable transforms. "
                 "Steers a MiniMax H3 model's refined prompt conditioning using a saved control "
                 "vector stem (or a wired custom_vector from MiniMaxH3WordVector / "
                 "MiniMaxH3LoadControlVector / MiniMaxH3MakeControlVector). Leaves tag-0 vision "
