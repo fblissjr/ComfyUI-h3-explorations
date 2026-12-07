@@ -203,11 +203,68 @@ def closed_set_pins() -> None:
           not extra, f"{sorted(extra)}")
 
 
+def word_budget_cases() -> None:
+    concise_cover = (
+        "subject_definitions:\n"
+        "<Subject 1> is the vocalist in <Picture 1>, whose face, hair, and clothing are carried into the target video.\n"
+        "<Subject 2> is the live room in <Picture 2>, which provides the setting for the target video.\n"
+        "<Audio 1> is the vocal timbre reference for <Subject 1> (S1).\n\n"
+        "summary:\n"
+        "[reference generation + audio reference] <Subject 1> sings in <Subject 2> using <Audio 1>'s vocal timbre.\n\n"
+        "retention_analysis:\n"
+        "<Subject 1> (appears in [Shot 1]): fully_preserved - face, hair, and clothing from <Picture 1> are retained.\n"
+        "<Subject 2> (appears in [Shot 1]): fully_preserved - setting and lighting from <Picture 2> are retained.\n"
+        "<Audio 1>: reference - only vocal timbre is referenced, without copying the original signal.\n\n"
+        "detailed_description:\n"
+        "The target video is in a cinematic live-action style.\n"
+        "[Shot 1] A steady medium shot frames <Subject 1> at a microphone in <Subject 2>. "
+        "<Subject 1> (S1) sings in the vocal timbre referenced from <Audio 1>: "
+        "<d>[English] Hold the lantern through the quiet rain tonight.</d> Her lips close softly.\n\n"
+        "overall_soundscape:\n"
+        "Quiet wood-paneled room tone continues throughout the shot.\n\n"
+        "non_diegetic_music:\n"
+        "N/A"
+    )
+    r_dlg = gpt.grade_text(concise_cover, "ref2va", "h3_ref2v_dual_channel_cover_api", 243)
+    dlg_fails = [m for lv, m in r_dlg["findings"] if lv == "FAIL"]
+    dlg_warns = [m for lv, m in r_dlg["findings"] if lv == "WARN"]
+    check("budget: concise <d> singing/cover ref2va prompt grades 0 FAIL and 0 WARN",
+          not dlg_fails and not dlg_warns, f"fails={dlg_fails} warns={dlg_warns}")
+
+    # > 500 words must STILL warn even with <d> present.
+    filler = " ".join(["Warm amber stage lamps illuminate <Subject 1> standing quietly beside the brass microphone stand in <Subject 2>."] * 35)
+    bloated_cover = concise_cover.replace("Her lips close softly.", f"Her lips close softly. {filler}")
+    r_bloat = gpt.grade_text(bloated_cover, "ref2va", "h3_ref2v_dual_channel_cover_api", 243)
+    bloat_warns = [m for lv, m in r_bloat["findings"] if lv == "WARN"]
+    check("budget: >500-word <d> ref2va prompt still WARNs on ceiling",
+          any("> 500 ceiling" in m for m in bloat_warns), f"warns={bloat_warns}")
+
+    # Non-dialogue concise ref2va prompt must STILL warn on < 350 words.
+    concise_nodlg = concise_cover.replace(
+        "<Subject 1> (S1) sings in the vocal timbre referenced from <Audio 1>: "
+        "<d>[English] Hold the lantern through the quiet rain tonight.</d> Her lips close softly.",
+        "<Subject 1> listens quietly as <Audio 1> plays softly in the background. <Subject 1> produces no vocal sound.",
+    )
+    r_nodlg = gpt.grade_text(concise_nodlg, "ref2va", "h3_ref2v_dual_channel_cover_api", 243)
+    nodlg_warns = [m for lv, m in r_nodlg["findings"] if lv == "WARN"]
+    check("budget: concise non-dialogue ref2va generation prompt still WARNs under 350 words",
+          any("350-500" in m for m in nodlg_warns), f"warns={nodlg_warns}")
+
+    # [video editing] exemption still passes concise non-dialogue prompts with 0 WARN.
+    concise_edit = concise_nodlg.replace("[reference generation + audio reference]", "[video editing + audio reference]")
+    r_edit = gpt.grade_text(concise_edit, "ref2va", "h3_ref2v_dual_channel_cover_api", 243)
+    edit_fails = [m for lv, m in r_edit["findings"] if lv == "FAIL"]
+    edit_warns = [m for lv, m in r_edit["findings"] if lv == "WARN"]
+    check("budget: [video editing] ref2va prompt remains exempt (0 FAIL, 0 WARN)",
+          not edit_fails and not edit_warns, f"fails={edit_fails} warns={edit_warns}")
+
+
 def main() -> int:
     header_cases()
     speaker_cases()
     song_cases()
     closed_set_pins()
+    word_budget_cases()
     if problems:
         print(f"  FAIL  {len(problems)} problem(s):")
         for p in problems:
@@ -215,7 +272,7 @@ def main() -> int:
         return 1
     print("  ok    every stamped-header spelling fails and the three legal forms pass; a compound id "
           "in retention_analysis fails; a song graph's prompts are graded and each mutation fails; the "
-          "grader's copies of the guide's sets match the guide")
+          "grader's copies of the guide's sets match the guide; <d> dialogue/cover ref2va floor exemption and >500 ceiling pass")
     return 0
 
 

@@ -331,6 +331,8 @@ Full per-check history, 2026-08-23 amendments, and `"claims block"` notes are sh
 | `check_bench_lanes.py` | domain-lane classification (`bench/_lib/bench_lanes.py`) shared by `bench/build_index.py` and `bench/run_checks.py --lane`: unique slugs/anchors, `masked_v2v` parked last, disambiguation pins (`grade_channel_balance.py` / `check_lse_balance.py` -> `attention`, `probe_yin_f0_drift.py` -> `steering`), full coverage of tracked `bench/` scripts, and `--list-lanes` / `--lane` filtering | `bench/_lib`; no CUDA, no server | no |
 | `audio_lineage.py` | **not a gate -- end-to-end audio lineage diagnostic** (thin CLI over `bench/lineage/`). Traces raw sources -> `1->2` RoFormer stems -> slices -> graphs -> FLAC/MP4 against `h3_audio_rules.py` | `bench/lineage`, `h3_audio_rules`, `preflight_audio`, `ffprobe`/`ffmpeg`, `numpy`; no CUDA | no |
 | `check_audio_lineage.py` | `bench/lineage/` + `bench/audio_lineage.py`: `1->2` RoFormer split, `1x`/`2x` resample, single-pass decode & lazy hash, `TrimAudioDuration` guard, `BigVGAN` `>= 0.99` sat, `h3_audio_rules` & CLI scrub | `bench/_lib`, `numpy`, `ffmpeg`/`ffprobe`; no CUDA | no |
+| `check_steering_upgrades.py` | CPU unit & contract tests for row-0 sink exclusion, `target_phrases` / `exclude_phrases` + `h_bar_mask`, Contrastive PCA `erasure.vr`, and Regime-B half-wave gating | `bench/_lib`, `torch`; no CUDA | yes |
+| `check_eval_flywheel.py` | offline CPU tests and security/privacy guards for `bench/eval_rubrics.py` and `bench/eval_flywheel.py` | `numpy`, `scipy`; no CUDA | no |
 
 ## What is deliberately not checked
 

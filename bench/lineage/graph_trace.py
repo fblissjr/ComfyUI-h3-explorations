@@ -103,6 +103,8 @@ def walk_graph_audio_nodes(graph: dict[str, Any]) -> dict[str, Any]:
     sol = None
     sched = None
     decode = None
+    unfreeze = None
+    split_step = None
     for nid, node in sorted(graph.items()):
         if not isinstance(node, dict):
             continue
@@ -146,6 +148,17 @@ def walk_graph_audio_nodes(graph: dict[str, Any]) -> dict[str, Any]:
                 "class_type": cls,
                 "level": ins.get("level", "stock_std5_crush" if cls == "VAEDecodeAudio" else "raw"),
             }
+        elif cls == "MiniMaxH3UnfreezeAudioChannel":
+            unfreeze = {
+                "node_id": nid,
+                "channel": ins.get("channel", "from_mask"),
+                "noise_seed": ins.get("noise_seed"),
+            }
+        elif cls == "SplitSigmas":
+            split_step = ins.get("step")
+
+    if unfreeze is not None and split_step is not None:
+        unfreeze["step"] = split_step
 
     return {
         "length": pa._find_target_length(graph),
@@ -154,6 +167,7 @@ def walk_graph_audio_nodes(graph: dict[str, Any]) -> dict[str, Any]:
         "sol": sol,
         "scheduler": sched,
         "decode": decode,
+        "unfreeze": unfreeze,
     }
 
 
@@ -169,6 +183,12 @@ def build_lineage_for_job_dir(
     acm = json.loads(acm_path.read_text()) if acm_path.is_file() else {}
     p1_path = job_dir / "pass1_graph.json"
     p2_path = job_dir / "pass2_graph.json"
+    if not p2_path.is_file():
+        for alt_name in ("dual_channel_graph.json", "1pass_graph.json"):
+            cand = job_dir / alt_name
+            if cand.is_file():
+                p2_path = cand
+                break
     p1_graph = json.loads(p1_path.read_text()) if p1_path.is_file() else None
     p2_graph = json.loads(p2_path.read_text()) if p2_path.is_file() else None
 
@@ -213,10 +233,17 @@ def build_lineage_for_job_dir(
             p = pa.resolve_media_path(src_spec) if src_spec else None
             fname = p.name if p else Path(src_spec).name
             role = str(ch["role"])
+            cins = ch.get("consumer_inputs") or {}
             vol_db = float(ch.get("volume_db") or 0.0)
+            if role == "freeze_audio" and cins.get("gain_db") is not None:
+                vol_db += float(cins["gain_db"])
             st_s = float(ch.get("start_s") or 0.0)
+            if role == "freeze_audio" and cins.get("start_seconds") is not None and st_s == 0.0:
+                st_s = float(cins["start_seconds"])
             dur_s = ch.get("trim_duration_s")
-            has_trim = bool(ch.get("has_trim"))
+            if role == "freeze_audio" and dur_s is None and isinstance(ginfo.get("length"), int):
+                dur_s = round(ginfo["length"] / float(ar.VIDEO_FPS), 4)
+            has_trim = bool(ch.get("has_trim")) or (role == "freeze_audio" and (st_s > 0.0 or dur_s is not None))
 
             p_stream = probe_stream_details(p) if (p and p.is_file()) else {}
             parent_id = slice_map.get(fname)
@@ -400,6 +427,7 @@ def build_lineage_for_job_dir(
             "scheduler": p2_info["scheduler"] if p2_info else None,
             "sol": p2_info["sol"] if p2_info else None,
             "router": p2_info["router"] if p2_info else None,
+            "unfreeze": p2_info.get("unfreeze") if p2_info else None,
             "decode": p2_info["decode"] if p2_info else None,
         } if p2_info else None,
     }
@@ -438,6 +466,11 @@ def build_lineage_for_job_dir(
             p2_desc.append(
                 f"AudioRefRouter(gains={g}, drop@{rt.get('melody_end_percent')}, end={rt.get('end_percent')}, "
                 f"route_active={rt.get('any_non_identity_gain')})"
+            )
+        if p2_info and p2_info.get("unfreeze"):
+            uf = p2_info["unfreeze"]
+            p2_desc.append(
+                f"DualChannelUnfreeze(step={uf.get('step')}, ch={uf.get('channel')})"
             )
         if p2_info and p2_info.get("sol"):
             sl = p2_info["sol"]
@@ -565,6 +598,7 @@ def build_lineage_for_graph(
         "scheduler": ginfo["scheduler"],
         "sol": ginfo["sol"],
         "router": ginfo["router"],
+        "unfreeze": ginfo.get("unfreeze"),
         "decode": ginfo["decode"],
     }
 

@@ -576,7 +576,57 @@ def check_validators_and_repair() -> None:
             "> 500 ceiling")
     ve_short_reply = short_fresh_reply.replace("[reference generation]", "[video editing]")
     ok(len(aep.validate_fresh_h3_prompt(ve_short_reply, n_images=2, enforce_min_words=True)["changed_sections"]) == 6,
-       "[video editing] ref2va task is exempt from the 350-500 word generation budget (matching preflight_graph.py:1387)")
+       "[video editing] ref2va task is exempt from the 350-500 word generation budget (matching preflight_graph.py)")
+
+    # Concise <d> dialogue/singing ref2va prompt is exempt from the <350 word floor (ref_en.md:242),
+    # passes with 0 FAIL / 0 WARN, while >500 words still trips the ceiling and advisory warnings omit "target requires".
+    import h3_prompt_contract as _pc_chk
+    short_dialogue_reply = fresh_reply.replace(
+        long_desc,
+        "The target video is in a cinematic live-action style.\n"
+        "[Shot 1] A steady medium shot frames <Subject 1> and <Subject 2> at the glasshouse table. "
+        "<Subject 1> (S1) sings softly: <d>[English] Hold the lantern through the quiet rain tonight.</d> "
+        "Her lips close after the last word.\n\n",
+    )
+    res_short_dlg = aep.validate_fresh_h3_prompt(short_dialogue_reply, n_images=2, enforce_min_words=True)
+    dlg_fails_f, dlg_warns_f = _pc_chk.validate_h3_prompt_mechanics(
+        res_short_dlg["edited_prompt"], mode="ref2va", enforce_min_words=False
+    )
+    dlg_fails_t, dlg_warns_t = _pc_chk.validate_h3_prompt_mechanics(
+        res_short_dlg["edited_prompt"], mode="ref2va", enforce_min_words=True
+    )
+    ok(
+        len(res_short_dlg["changed_sections"]) == 6
+        and not dlg_fails_f and not dlg_warns_f
+        and not dlg_fails_t and not dlg_warns_t,
+        "concise <d> dialogue/singing ref2va prompt passes validate_h3_prompt_mechanics & validate_fresh_h3_prompt with 0 FAIL and 0 WARN",
+        f"f=({dlg_fails_f}, {dlg_warns_f}) t=({dlg_fails_t}, {dlg_warns_t})",
+    )
+    over_long_dialogue_reply = fresh_reply.replace(
+        long_desc,
+        "The target video is in a cinematic live-action style.\n[Shot 1] "
+        "<Subject 1> (S1) sings: <d>[English] Hold the lantern through the quiet rain tonight.</d> "
+        + " ".join(["<Subject 1> and <Subject 2> walk slowly beneath glass conservatory arches in warm golden mist."] * 40)
+        + "\n\n",
+    )
+    refuses("over-long (>500 word) <d> ref2va with enforce_min_words=True still trips > 500 ceiling",
+            lambda: aep.validate_fresh_h3_prompt(over_long_dialogue_reply, n_images=2, enforce_min_words=True),
+            "> 500 ceiling")
+    short_nd_res = aep.validate_fresh_h3_prompt(short_fresh_reply, n_images=2, enforce_min_words=False)
+    nd_fails, nd_warns = _pc_chk.validate_h3_prompt_mechanics(
+        short_nd_res["edited_prompt"], mode="ref2va", enforce_min_words=False
+    )
+    ok(
+        not nd_fails and len(nd_warns) == 1 and "target requires" not in nd_warns[0] and "advisory" in nd_warns[0].lower(),
+        "enforce_min_words=False emits advisory non-dialogue warning without misleading 'target requires' wording",
+        f"fails={nd_fails} warns={nd_warns}",
+    )
+    empty_dd_fails, empty_dd_warns = _pc_chk.validate_h3_prompt_mechanics(
+        "just a loose prompt with no sections", mode="ref2va", enforce_min_words=False
+    )
+    ok(bool(empty_dd_fails) and not empty_dd_warns,
+       "missing detailed_description fails cleanly without a spurious '0 words' warning",
+       f"fails={empty_dd_fails} warns={empty_dd_warns}")
     refuses("fresh prompt referencing nonexistent <Picture 3> refuses",
             lambda: aep.validate_fresh_h3_prompt(
                 fresh_reply.replace("<Picture 2>", "<Picture 2> and <Picture 3>"),

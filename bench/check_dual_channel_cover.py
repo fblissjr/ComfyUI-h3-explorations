@@ -211,7 +211,7 @@ class _StubH3Model(mb.MiniMaxH3):
         out["minimax_payload"] = comfy.conds.CONDConstant({"audio_scale": self.audio_scale()})
         denoise_mask = kwargs.get("denoise_mask")
         if denoise_mask is not None:
-            out.update(self._denoise_mask_conds(denoise_mask, latent_shapes))
+            out.update(self.denoise_mask_conds(denoise_mask, latent_shapes))
         return out
 
 

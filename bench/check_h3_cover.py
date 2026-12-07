@@ -138,6 +138,8 @@ N/A
 
 
 def check_prompt_file_validation_and_no_boilerplate() -> None:
+    import contextlib
+    import io
     import tempfile
 
     # Hardcoded boilerplate prompt builders must stay deleted so cover runs always use real authored prompts.
@@ -154,12 +156,15 @@ def check_prompt_file_validation_and_no_boilerplate() -> None:
         p_dc.write_text(_SAMPLE_SINGLE_AUDIO_PROMPT, encoding="utf-8")
         p_bad.write_text("just a loose unformatted prompt with no sections", encoding="utf-8")
 
-        txt1 = cov.load_and_validate_prompt(p1, n_pictures=2, n_audios=0, length=243, label="pass1")
-        assert "<d>[English]" in txt1 and "<Audio " not in txt1
-        txt2 = cov.load_and_validate_prompt(p2, n_pictures=2, n_audios=2, length=243, label="pass2")
-        assert "<Audio 1>" in txt2 and "<Audio 2>" in txt2
-        txtdc = cov.load_and_validate_prompt(p_dc, n_pictures=2, n_audios=1, length=243, label="dc")
-        assert "<Audio 1>" in txtdc and "<Audio 2>" not in txtdc
+        err_buf = io.StringIO()
+        with contextlib.redirect_stderr(err_buf):
+            txt1 = cov.load_and_validate_prompt(p1, n_pictures=2, n_audios=0, length=243, label="pass1")
+            assert "<d>[English]" in txt1 and "<Audio " not in txt1
+            txt2 = cov.load_and_validate_prompt(p2, n_pictures=2, n_audios=2, length=243, label="pass2")
+            assert "<Audio 1>" in txt2 and "<Audio 2>" in txt2
+            txtdc = cov.load_and_validate_prompt(p_dc, n_pictures=2, n_audios=1, length=243, label="dc")
+            assert "<Audio 1>" in txtdc and "<Audio 2>" not in txtdc
+        assert err_buf.getvalue() == "", f"concise <d> cover prompts should emit 0 warnings, got: {err_buf.getvalue()!r}"
 
         # Unformatted prompt or ref-count mismatch must fail contract validation.
         _assert_raises(cov.load_and_validate_prompt, p_bad, n_pictures=2, n_audios=1, length=243)
@@ -461,7 +466,9 @@ def check_graphs_and_preflight() -> None:
         assert len(carriers) == 1, f"{name}: expected 1 prompt carrier"
         results = pg.grade(carriers[0], g, name)
         fails = [msg for lvl, msg in results if lvl == "FAIL"]
+        warns = [msg for lvl, msg in results if lvl == "WARN"]
         assert not fails, f"{name} preflight FAILs: {fails}"
+        assert not warns, f"{name} preflight WARNs on concise <d> cover prompt: {warns}"
         price_lines = pg.price(carriers[0], g)
         assert price_lines, f"{name} preflight price returned empty"
 
@@ -499,8 +506,11 @@ def check_graphs_and_preflight() -> None:
     assert "43_trim2" not in g_dc
     dc_carriers = [n for n in g_dc.values() if n["class_type"] == "MiniMaxH3PromptOnReferences"]
     assert len(dc_carriers) == 1
-    dc_fails = [msg for lvl, msg in pg.grade(dc_carriers[0], g_dc, "dual_channel") if lvl == "FAIL"]
+    dc_results = pg.grade(dc_carriers[0], g_dc, "dual_channel")
+    dc_fails = [msg for lvl, msg in dc_results if lvl == "FAIL"]
+    dc_warns = [msg for lvl, msg in dc_results if lvl == "WARN"]
     assert not dc_fails, f"dual_channel preflight FAILs: {dc_fails}"
+    assert not dc_warns, f"dual_channel preflight WARNs on concise <d> cover prompt: {dc_warns}"
 
     m_dc = cov.build_audio_chain_manifest(
         mode="dual_channel",

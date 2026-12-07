@@ -1401,24 +1401,34 @@ def grade(node: dict, graph: dict, stem: str = "") -> list[tuple[str, str]]:
     # The 350-500 budget is vendor_guides/ref_en.md:242 and has no counterpart in base-en,
     # so it is NOT applied to a base-format prompt. Applying it there would be
     # inventing a rule -- the mirror image of inventing an exemption, and the
-    # same defect.
+    # same defect. Within ref_en.md:242 itself, two exemptions are stated explicitly:
+    # (1) video-editing descriptions scale with source complexity (exempt from the full
+    # range), and (2) dialogue- or lyric-bearing (<d>...</d>) content prioritizes fitting
+    # the complete spoken/sung timeline rather than mechanically reaching the 350-word
+    # floor (the > 500 bloat ceiling still applies).
     if dd and guide == "ref":
         n = len(dd.split())
-        editing = "video editing" in sec.get("summary", "")
-        if not editing and not (350 <= n <= 500):
-            out.append(("WARN", f"detailed_description is {n} words; the guide "
-                                f"asks 350-500 for generation tasks "
-                                f"(vendor_guides/ref_en.md:242)"))
+        editing = "video editing" in sec.get("summary", "").lower()
+        has_dialogue = bool(re.search(r"<d>.*?</d>", dd, re.S))
+        if not editing and ((n < 350 and not has_dialogue) or n > 500):
+            if n < 350:
+                out.append(("WARN", f"detailed_description is {n} words; the guide "
+                                    f"asks 350-500 for generation tasks "
+                                    f"(non-dialogue, vendor_guides/ref_en.md:242)"))
+            else:
+                out.append(("WARN", f"detailed_description is {n} words (> 500 ceiling); "
+                                    f"the guide asks 350-500 for generation tasks "
+                                    f"(vendor_guides/ref_en.md:242)"))
             # A single frame deviates from that deliberately, and the warning
             # STAYS -- annotated, not suppressed. The distinction matters and
             # is worth keeping straight: the audio sections are exempted above
             # because they are structurally impossible (no decoder, nothing to
             # describe), whereas a word budget is perfectly possible on a still
             # and has simply been judged wrong for it. The guide exempts
-            # editing tasks and says nothing about stills, so silencing this
-            # would be inventing an exemption -- the exact move this repo
-            # criticised the third-party prompt pack for. Annotating keeps the
-            # signal honest without crying wolf.
+            # editing tasks and dialogue-dense timelines, and says nothing about
+            # stills, so silencing this on stills would be inventing an exemption
+            # -- the exact move this repo criticised the third-party prompt pack
+            # for. Annotating keeps the signal honest without crying wolf.
             if _single_frame(node, graph):
                 out.append(("note", "single frame: the image path deviates "
                                     "here on purpose (a still has no shot "

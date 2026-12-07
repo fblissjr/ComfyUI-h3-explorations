@@ -489,23 +489,37 @@ def validate_h3_prompt_mechanics(
             fails.append("detailed_description must contain '[Shot 1]'")
         fails.extend(_header_problems(main_body))
         fails.extend(_speaker_id_fails(main_body, require_ref_sx=True))
-        desc_words = len(main_body.split())
-        editing_task = "video editing" in sections.get("summary", "").lower()
-        if not editing_task and not (350 <= desc_words <= 500):
-            if desc_words < 350:
-                msg = (
-                    f"detailed_description is {desc_words} words; target requires "
-                    "350-500 words of concrete multi-beat staging, camera motion, lighting, and foley"
-                )
-            else:
-                msg = (
-                    f"detailed_description is {desc_words} words (> 500 ceiling); target "
-                    "requires 350-500 words — tighten prose without dropping shot structure or speaker tags"
-                )
-            if enforce_min_words:
-                fails.append(msg)
-            else:
-                warns.append(msg)
+        if main_body:
+            desc_words = len(main_body.split())
+            editing_task = "video editing" in sections.get("summary", "").lower()
+            has_dialogue = bool(re.search(r"<d>.*?</d>", main_body, re.S))
+            if not editing_task and ((desc_words < 350 and not has_dialogue) or desc_words > 500):
+                if desc_words < 350:
+                    if enforce_min_words:
+                        msg = (
+                            f"detailed_description is {desc_words} words; non-dialogue generation target "
+                            "expects 350-500 words of concrete multi-beat staging, camera motion, lighting, and foley"
+                        )
+                    else:
+                        msg = (
+                            f"detailed_description is {desc_words} words (advisory: non-dialogue generation tasks "
+                            "normally run 350-500 words; concise single-beat prompts do not need padding)"
+                        )
+                else:
+                    if enforce_min_words:
+                        msg = (
+                            f"detailed_description is {desc_words} words (> 500 ceiling); tighten prose "
+                            "to 350-500 words without dropping shot structure or speaker tags"
+                        )
+                    else:
+                        msg = (
+                            f"detailed_description is {desc_words} words (> 500 ceiling; advisory: generation tasks "
+                            "normally stay within 350-500 words — tighten prose without dropping shot structure or speaker tags)"
+                        )
+                if enforce_min_words:
+                    fails.append(msg)
+                else:
+                    warns.append(msg)
 
         if manifest is not None and manifest.has_any:
             for kind, wired, rx in (

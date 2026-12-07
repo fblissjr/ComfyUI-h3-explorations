@@ -149,7 +149,7 @@ If we instead wanted to fix SAM 3 / 3.1 **directly in ComfyUI core with the smal
 
 ## 4. What These 6 Minimal Core Fixes Do Not Cover (and Why That Stays in Custom Nodes)
 
-Even with all 6 fixes above applied to ComfyUI core (and even in Meta's own `Sam3VideoPredictor` in `coderef/sam3`), the built-in video tracking loop (`comfy/ldm/sam3/tracker.py:1636-1802`) assumes a **single continuous shot**:
+Even with all 6 fixes above applied to ComfyUI core (and even in Meta's own `Sam3VideoPredictor` in `coderef/sam3`), the built-in video tracking loop (`comfy/ldm/sam3/tracker.py:1636-1798`) assumes a **single continuous shot**:
 - It has no concept of hard camera cuts (`ShotTable` in `shot_table.py:34-420`), so memory features from before a cut bleed across the cut.
 - It enforces a hard 64-object lifetime cap across the entire video (`INTERNAL_MAX_OBJECTS = 64` at `comfy/ldm/sam3/tracker.py:1555`), silently dropping new detections once 64 objects have appeared across cuts.
 - Its `keep_alive` counter (`MAX_KEEP_ALIVE = 8`, `MIN_KEEP_ALIVE = -4` at `comfy/ldm/sam3/tracker.py:1602-1603`) and `HIGH_CONF = 0.8` mask overwrite (`comfy/ldm/sam3/tracker.py:1600, 1720-1732`) drop subjects during brief occlusions or overwrite multi-part masks with single-part detections.
