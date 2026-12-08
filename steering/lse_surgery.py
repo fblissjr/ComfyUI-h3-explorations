@@ -1192,9 +1192,9 @@ class MiniMaxH3ArticulationRouter(io.ComfyNode):
             description=(
                 "Surgical reverse Sound -> Sight (`Q_vid -> K_aud`) control using Sweep 1D's 9/2,800 "
                 "(0.32%) cross-scene articulation heads via positive-convex LSE composition. "
-                "`mute_articulation` (verified mode, Sol-native) cuts only ARTIC_9 to stop off-screen "
+                "`mute_articulation` (verified mode, Sol-native; mute-random-9 control pending) cuts only ARTIC_9 to stop off-screen "
                 "vocals from making B-roll characters lip-flap; `preserve_articulation` keeps only "
-                "ARTIC_9 open while sealing 99.68% of audio-to-background bleed; `boost_articulation` "
+                "ARTIC_9 open while sealing the remaining 99.68% of heads (~96.8% of total V->Aud mass); `boost_articulation` "
                 "(parked/experimental after null Pass-1 lift) scales ARTIC_9 by +log(gain) via Sol/Sage."
             ),
             inputs=[
