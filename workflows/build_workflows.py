@@ -372,6 +372,37 @@ MV_VIOLIN_BEATDROP_PROMPT = (
     "playing an illuminated crystal violin aggressively on the downbeat, glowing laser beams sweeping behind him.\n\n"
     "overall_soundscape:\nMassive reverberant stadium electronic rock drop with crisp violin lead.\n\nnon_diegetic_music:\nN/A"
 )
+MV_REF2V_FREEZE_BASE_PROMPT = (
+    "subject_definitions:\n"
+    "<Subject 1> is the person shown in <Picture 1>, wearing a tailored dark olive wool coat and playing an aged honey-spruce violin.\n\n"
+    "summary:\n"
+    "[reference generation] In one continuous medium tracking shot along a sunlit cobblestone alley at golden hour, "
+    "<Subject 1> plays an antique violin in crisp synchronized rhythm with the frozen groove track.\n\n"
+    "retention_analysis:\n"
+    "<Subject 1> (appears in [Shot 1]): partially_preserved - facial identity, hair, and build from <Picture 1>; "
+    "wardrobe adapted to the wool coat and violin performance.\n\n"
+    "detailed_description:\n"
+    "[Shot 1] Live-action, warm 35mm film grain, a medium tracking shot along a sunlit rustic European cobblestone alley at golden hour "
+    "frames <Subject 1> playing an aged honey-spruce violin in crisp synchronized rhythm with a driving instrumental groove, his bow arm "
+    "drawing swift rhythmic strokes across the strings while warm dust motes glint in slanted sunlight. He keeps his lips closed and produces no vocal sound.\n\n"
+    "overall_soundscape: Driving percussive acoustic groove with crisp bowed violin rhythm in open cobblestone alley air.\n\n"
+    "non_diegetic_music: N/A"
+)
+MV_REF2V_BEATDROP_PROMPT = (
+    "subject_definitions:\n"
+    "<Subject 1> is the exact same person shown in <Picture 1>, wearing a sleek black iridescent jacket and playing a honey-spruce violin on a midnight neon rooftop.\n\n"
+    "summary:\n"
+    "[reference generation] In a dramatic sweeping rooftop shot at midnight, <Subject 1> plays violin intensely through neon-lit rain mist on the musical drop.\n\n"
+    "retention_analysis:\n"
+    "<Subject 1> (appears in [Shot 1]): partially_preserved - facial identity, hair, and build from <Picture 1>; "
+    "lighting and setting replaced by the rain-drenched midnight neon rooftop.\n\n"
+    "detailed_description:\n"
+    "[Shot 1] Live-action, anamorphic 35mm cinema, a sweeping low-angle shot on a rain-drenched midnight neon rooftop overlooking glowing skyscrapers "
+    "frames <Subject 1> playing the violin aggressively on a massive downbeat as pulsing cyan and violet rim light cuts through sparkling rain mist "
+    "and wet concrete reflections. The camera arcs swiftly around him. He keeps his lips closed and produces no vocal sound.\n\n"
+    "overall_soundscape: Massive reverberant electronic-orchestral drop with soaring violin lead and rushing midnight rooftop rain.\n\n"
+    "non_diegetic_music: N/A"
+)
 MIDAS_WALK_WINTER_REF2V_PROMPT = (
     "subject_definitions:\n"
     "<Subject 1> is the tortoise carrying a single lit white birthday candle on its domed shell from <Picture 1>, "
@@ -2946,9 +2977,9 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
         cur_lat = list(g["26"]["inputs"]["samples"])
         for idx, (f_idx, img_name) in enumerate(mid_guides):
             f_int = int(f_idx)
-            if f_int <= 0 or f_int >= length - 1 or (f_int % 17) != 0:
+            if f_int < 0 or f_int >= length - 1 or (f_int % 17) != 0:
                 raise SystemExit(
-                    f"mid_guides[{idx}] frame_idx={f_int} must be a 17*m anchor strictly inside (0, {length - 1})"
+                    f"mid_guides[{idx}] frame_idx={f_int} must be a 17*m anchor inside [0, {length - 1})"
                 )
             load_nid = str(185 + idx)
             guide_nid = "70" if idx == 0 else str(150 + idx - 1)
@@ -6964,6 +6995,36 @@ def main():
               ),
               out_prefix="Video/h3_t2v_pika_audio_freeze_beat_cut"),
          "1x beat-drop music-video smash cut at causal f85 (3.54 s downbeat) over a frozen audio track (`MiniMaxH3FreezeAudio` + lossless mux) via `MiniMaxH3DepthBeatMask(mode='audio_beat_cut', cut_frame=85, audio=LoadAudio)` + `MiniMaxH3SpatialQueryRouter(isolation='all_0_49', audio_zone='base')` on Pika H3 Flex 6-step LCM"),
+        ("h3_r2v_pika_audio_freeze_beat_cut.json", "r2v-pika-audio-freeze-beat-cut", "r2v",
+         MV_REF2V_FREEZE_BASE_PROMPT,
+         dict(width=1344, height=768, length=192,
+              ref_images=(PLACEHOLDER_IMAGE_A,), ref_image_count=1,
+              split_references=True,
+              mid_guides=((0, PLACEHOLDER_IMAGE_B),),
+              lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
+              ref_size_policy=PIKA_REF_SIZE_POLICY, ref_upscale=PIKA_REF_UPSCALE,
+              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              manual_sigmas=PIKA_MANUAL_SIGMAS,
+              freeze_audio=True,
+              freeze_track="h3_trio_groove_20261123.wav",
+              spatial_query_router=dict(
+                  region_prompt=MV_REF2V_BEATDROP_PROMPT,
+                  x_start=0.00,
+                  x_end=1.00,
+                  y_start=0.00,
+                  y_end=1.00,
+                  invert=False,
+                  isolation="all_0_49",
+                  audio_zone="base",
+                  depth_beat_mask=dict(
+                      mode="audio_beat_cut",
+                      beat_timing="manual_frame",
+                      cut_frame=85,
+                      audio_from_freeze=True,
+                  ),
+              ),
+              out_prefix="Video/h3_r2v_pika_audio_freeze_beat_cut"),
+         "1x face-locked Ref2VA beat-drop music-video smash cut (`192f` dual-clock, `<Picture 1>` cast ref at `1024` shared across Base & Region via `MiniMaxH3EncodeReferences` + `MiniMaxH3PromptOnReferences`, `MiniMaxH3GuideLatent(frame_idx=0)` for multi-beat `f191 -> f0` continuity, `MiniMaxH3FreezeAudio`, and `MiniMaxH3DepthBeatMask(cut_frame=85)` -> `MiniMaxH3SpatialQueryRouter(isolation='all_0_49')`) on Pika H3 Flex 6-step LCM"),
         ("h3_text_to_video_pika_audio_freeze_spatial_portal.json", "t2v-pika-audio-freeze-spatial-portal", "t2v",
          MV_VIOLIN_FREEZE_BASE_PROMPT,
          dict(width=1344, height=768, length=141,

@@ -16,7 +16,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [Images (H3-Image)](#images-h3-image) | `image` | 7 | 3 | MiniMax-H3-Image weights, VAE conversion/tiles, studio & image workflows. |
 | [Prompting, Workflows & Preflight](#prompting-workflows--preflight) | `prompting` | 61 | 31 | Prompt grading/bank/catalogue, preflight, Ref2VA contracts, markers, Qwen grids & graph/widget checks. |
 | [Studio & Director](#studio--director) | `studio` | 11 | 6 | Spatial Director, director studio, MoGe-2 depth, depth beat masks, Heylook presets & film runners. |
-| [Repo Hygiene, Evaluation & Ops](#repo-hygiene-evaluation--ops) | `ops` | 66 | 19 | Doc links, inventory, commits, indexes, blind panels/evals, GPU gate, telemetry & environment. |
+| [Repo Hygiene, Evaluation & Ops](#repo-hygiene-evaluation--ops) | `ops` | 68 | 20 | Doc links, inventory, commits, indexes, blind panels/evals, GPU gate, telemetry & environment. |
 | [Masked V2V (Parked)](#masked-v2v-parked) | `masked_v2v` | 182 | 86 | Parked masked video-to-video lane: SAM 3/Sapiens2 tracking, delivery tables, cast/shots/review pages & lane_db. |
 
 ## Audio & Covers
@@ -340,6 +340,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [`check_h3_env.py`](check_h3_env.py) | That this machine's locations stay out of git: `h3.env`, `h3.env.example`, `workflows/h3_env.py` and `bench/write_h3_env.py`. |
 | [`check_head_atlas.py`](check_head_atlas.py) | Check the 50x56 head-atlas exporter and code-vs-connectome preset drift (`bench/export_head_atlas.py`). |
 | [`check_imports.py`](check_imports.py) | Static AST check over tracked root `*.py` and `bench/*.py` (`C61` item 2a). |
+| [`check_multibeat_mv.py`](check_multibeat_mv.py) | Offline checks for bench/run_multibeat_mv.py (fl2va + ref2va beat-cut chaining). |
 | [`check_no_owner_paths.py`](check_no_owner_paths.py) | Reject machine-owner home paths in repository text artifacts. |
 | [`check_output_dir_resolution.py`](check_output_dir_resolution.py) | No script derives the render output directory by counting `..`. |
 | [`check_pipeline_telemetry.py`](check_pipeline_telemetry.py) | Controls for `pipeline_telemetry.py` and `bench/telemetry_report.py`. |
@@ -374,6 +375,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [`restart_comfy.sh`](restart_comfy.sh) | DISABLED 2026-09-02, owner's call: this script hangs on every run and is |
 | [`run_checks.py`](run_checks.py) | Run every `bench/check_*.py` with the card masked, and say what is red that should not be. |
 | [`run_graph_arms.py`](run_graph_arms.py) | Time shipped graph files as bench arms, with widget patches, to JSONL. |
+| [`run_multibeat_mv.py`](run_multibeat_mv.py) | Multi-Beat Stage 2 Music Video runner (`fl2va` or face-locked `ref2va`). |
 | [`run_with_preview_gate.py`](run_with_preview_gate.py) | Run an API workflow through live ComfyUI WebSocket events with a tiny-VAE preview gate. |
 | [`score_output_distance.py`](score_output_distance.py) | Score renders by their saved latents' distance from a reference render at the same seed. |
 | [`score_session.py`](score_session.py) | Join an exported blind scoring file with the sealed key into a verdict. |

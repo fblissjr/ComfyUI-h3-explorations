@@ -545,10 +545,11 @@ DECLARED: dict[tuple[str, str], tuple] = {
                 "shipped auto-edit guidance graphs against the node default 'none' (2026-11-19)."),
     ("MiniMaxH3SpatialQueryRouter", "isolation"):
         ("ARM", "Per-arm block-band isolation schedule: 'all_0_49' on "
-                "h3_text_to_video_pika_multishot_spatial_cut and "
-                "h3_text_to_video_pika_audio_freeze_beat_cut for zero-bleed 1-frame hard cuts, "
+                "h3_text_to_video_pika_multishot_spatial_cut, "
+                "h3_text_to_video_pika_audio_freeze_beat_cut, and "
+                "h3_r2v_pika_audio_freeze_beat_cut for zero-bleed 1-frame hard cuts, "
                 "and 'mid_20_34' on h3_r2v_midas_walk_spatial_wake_pika so winter/spring geometry "
-                "stays grounded while trailing blooms emerge, against default 'early_0_24' (2026-11-26)."),
+                "stays grounded while trailing blooms emerge, against default 'early_0_24' (2026-11-26, 2026-12-08)."),
     ("MiniMaxH3SpatialQueryRouter", "audio_zone"):
         ("ARM", "Per-arm 40 Hz audio routing: 'follow_mask' on "
                 "h3_text_to_video_pika_multishot_spatial_cut, h3_r2v_midas_walk_spatial_wake_pika, "
@@ -559,9 +560,10 @@ DECLARED: dict[tuple[str, str], tuple] = {
         ("ARM", "0.0 on mask-driven full-canvas spatial workflows "
                 "(h3_text_to_video_pika_multishot_spatial_cut, "
                 "h3_text_to_video_pika_audio_freeze_beat_cut, "
+                "h3_r2v_pika_audio_freeze_beat_cut, "
                 "h3_r2v_midas_walk_spatial_wake_pika, and "
                 "h3_i2v_pika_moge2_portal_tear) "
-                "where connected MASK overrides box bounds, against default 0.5 (2026-11-26)."),
+                "where connected MASK overrides box bounds, against default 0.5 (2026-11-26, 2026-12-08)."),
     ("MiniMaxH3SpatialDirector", "invert_mask"):
         ("ARM", "True on h3_r2v_midas_walk_spatial_wake_pika so left-of-wipe pixels (the "
                 "tortoise's trailing wake) activate Region Spring Bloom (1.0) while ahead-of-wipe "
@@ -627,13 +629,15 @@ DECLARED: dict[tuple[str, str], tuple] = {
     ("MiniMaxH3DepthBeatMask", "mode"):
         ("ARM", "'depth_band_on_beat' on h3_i2v_pika_moge2_portal_tear to mask the far wall depth "
                 "band starting at the 0.5s portal-tear beat, and 'audio_beat_cut' on "
-                "h3_text_to_video_pika_multishot_spatial_cut and h3_text_to_video_pika_audio_freeze_beat_cut "
-                "for resolution-linked hard cuts at f85, against node default 'depth_band' (2026-11-27)."),
+                "h3_text_to_video_pika_multishot_spatial_cut, h3_text_to_video_pika_audio_freeze_beat_cut, "
+                "and h3_r2v_pika_audio_freeze_beat_cut for resolution-linked hard cuts at f85, "
+                "against node default 'depth_band' (2026-11-27, 2026-12-08)."),
     ("MiniMaxH3DepthBeatMask", "beat_timing"):
         ("ARM", "'manual_frame' on h3_i2v_pika_moge2_portal_tear (cut_frame=12 matching 0.5s slam), "
-                "h3_text_to_video_pika_multishot_spatial_cut (cut_frame=85), and "
-                "h3_text_to_video_pika_audio_freeze_beat_cut (deterministic f85 downbeat with audio wired "
-                "for 1-click auto_from_audio), against node default 'auto_from_audio' (2026-11-27)."),
+                "h3_text_to_video_pika_multishot_spatial_cut (cut_frame=85), "
+                "h3_text_to_video_pika_audio_freeze_beat_cut, and h3_r2v_pika_audio_freeze_beat_cut "
+                "(deterministic f85 downbeat with audio wired for 1-click auto_from_audio), "
+                "against node default 'auto_from_audio' (2026-11-27, 2026-12-08)."),
     ("MiniMaxH3DepthBeatMask", "cut_frame"):
         ("ARM", "12 (0.50 s at 24 fps) on h3_i2v_pika_moge2_portal_tear matching the `0.5s: slam` "
                 "SoundCue, against node default 85 (2026-11-26)."),
