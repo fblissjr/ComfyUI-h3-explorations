@@ -1674,12 +1674,14 @@ PIKA_MANUAL_SIGMAS = ", ".join(
 )
 assert PIKA_MANUAL_SIGMAS == "1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0"
 #: How `MiniMaxH3AppendRefImage` sizes a still on a Pika H3 Flex ref2va video graph:
-#: `max` (`dit_short_edge = h3_rules.REF_DIT_SHORT_EDGE = 1024`, `allow_upscale = False`).
-#: Switched from `"tiered"` (which enlarged to 2048 on 768p canvases, adding +5.5k..+9.7k
-#: DiT ref tokens) on 2026-12-08 (owner go) after matched-seed live timing showed 1.36x-1.60x
-#: faster sampling at 1024 across two high-res portraits (1 seed, 90f Pika). Single-frame Pika
-#: edits keep `match`.
+#: `max` at `dit_short_edge = h3_rules.REF_DIT_SHORT_EDGE = 1024` with `allow_upscale = True`
+#: (`PIKA_REF_UPSCALE`). Switched from `"tiered"` (which enlarged to 2048 on 768p canvases,
+#: adding +5.5k..+9.7k DiT ref tokens) on 2026-12-08 after 1-seed live timing showed
+#: 1.36x-1.60x faster sampling at 1024 across two high-res portraits (90f Pika); keeping
+#: `allow_upscale = True` at 1024 preserves Pika's small-still enlargement to Pika's own lower
+#: tier (`1024`, `reference_geometry.py::tier_short_edge`). Single-frame Pika edits keep `match`.
 PIKA_REF_SIZE_POLICY = "max"
+PIKA_REF_UPSCALE = True
 
 #: The still-image VAE every image graph loads (MiniMax-H3-Image and Pika one-frame):
 #: 36-layer 32-head (`dim=2048`) still-image decoder in int8 ConvRot paired with the

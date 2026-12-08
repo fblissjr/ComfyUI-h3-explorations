@@ -232,12 +232,18 @@ DECLARED: dict[tuple[str, str], tuple] = {
                   "node's first option. docs/h3_resolutions.md.",
          "1024x768  4/3  768 tok/frame  0.58x"),
     ("MiniMaxH3AppendRefImage", "size_policy.allow_upscale"):
-        ("ARM", "True on h3_probe_reference_upscale (the probe that tests the "
-                "non-default upscale behavior), on h3_probe_refview2_* ('parity' "
-                "arm), Pika motion-transfer showcases, masked-song head-crop "
-                "graphs, and byte-pinned _savelat/_x0/_stamped instruments. "
-                "The node default is False since 2026-11-15 (owner decision "
+        ("ARM", "True on the 13 Pika ref2va video graphs (h3_config.PIKA_REF_UPSCALE, "
+                "enlarging small <1024 stills to 1024), on h3_probe_reference_upscale "
+                "(probing 2048 upscale), on h3_probe_refview2_* ('parity' arm), "
+                "masked-song head-crop graphs, and byte-pinned _savelat/_x0/_stamped "
+                "instruments. The node default is False since 2026-11-15 (owner decision "
                 "following sglang #47907)."),
+    ("MiniMaxH3AppendRefImage", "size_policy.dit_short_edge"):
+        ("ARM", "2048 on the 13 byte-pinned historical instruments (_stamped), "
+                "h3_probe_reference_upscale, h3_probe_refview2_*, and masked-song "
+                "head-crop graphs, against the local node default 1024 "
+                "(h3_rules.REF_DIT_SHORT_EDGE, 2026-12-08) so earlier matched-seed "
+                "comparisons remain unchanged."),
     ("ManualSigmas", "sigmas"):
         ("RESOLVED", "h3_config.PIKA_MANUAL_SIGMAS on the Pika H3 Flex graphs, its "
                      "six shift-12 sigmas; bench/check_distill_settings.py's Pika "
@@ -423,7 +429,9 @@ DECLARED: dict[tuple[str, str], tuple] = {
                 "was not rendered on this graph (docs/image/h3_image_editing.md). The "
                 "generator passes ref_size_policy='match' for it. "
                 "All Pika and Base ref2va video graphs use the node default 'max' at "
-                "h3_rules.REF_DIT_SHORT_EDGE = 1024 (owner decision 2026-12-08)."),
+                "h3_rules.REF_DIT_SHORT_EDGE = 1024 (local speed default 2026-12-08; "
+                "Pika sets allow_upscale=True, and 13 byte-pinned probes/instruments/"
+                "masked crops hold dit_short_edge=2048)."),
     ("MiniMaxH3GuideLatent", "frame_idx"):
         ("ARM", "24, 54, and 96 across the three chained audio-guide islands on "
                 "h3_text_to_video_pika_sound_guide (h3_config.SOUND_GUIDE_ISLANDS), "

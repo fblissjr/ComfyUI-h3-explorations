@@ -52,7 +52,7 @@ Plain-English map of the active H3 creative tools: **which workflow file to open
 
 | Setting (`MiniMaxH3AppendRefImage`) | When to Use It | Measured Speed vs. `2048` (`90f` Pika, 1 seed)* |
 | :--- | :--- | :--- |
-| **`size_policy="max"`, `dit_short_edge=1024`, `allow_upscale=False`** *(pack default since `2026-12-08`)* | Everyday `ref2va` subject & cast lock (4× fewer DiT ref tokens than `2048` on high-res portraits). | **`1.36×–1.60×` faster** (`32s` vs `51s`; `29s` vs `39s`) |
+| **`size_policy="max"`, `dit_short_edge=1024`** *(pack default since `2026-12-08`; Pika sets `allow_upscale=True`, Base sets `False`)* | Everyday `ref2va` subject & cast lock (4× fewer DiT ref tokens than `2048` on high-res portraits; Pika enlarges `<1024` stills to `1024`). | **`1.36×–1.60×` faster** (`32s` vs `51s`; `29s` vs `39s`) |
 | **`dit_short_edge=512`, `allow_upscale=False`** | Fast motion/staging drafts with tight VAE geometry. | **`1.49×–1.84×` faster** (`26–28s`) |
 | **`use_vae=False`** (`qwen_short_edge=512`) | **Style-only reference** (`weak_reference` + matching style prose) or loose likeness with zero reference-background bleed. | **`1.53×–1.94×` faster** (`26s`; `+1s` over plain `t2va`) |
 | **`dit_short_edge=2048`** | Fine print/logos or small `<1024` stills where `1024` softens detail. | `1.00×` baseline (`39–51s`) |

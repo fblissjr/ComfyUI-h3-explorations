@@ -119,7 +119,7 @@ from h3_config import (  # noqa: E402
     sol_for_graph,
     AUDIO_REFINE, LORA_BRANCH_NODE,
     PIKA_FL2VA_LORA, PIKA_FL2VA_SVD995_LORA, PIKA_REF2VA_LORA, PIKA_REF2VA_SVD995_LORA,
-    PIKA_STRENGTH, PIKA_STEPS, PIKA_SAMPLER, PIKA_REF_SIZE_POLICY,
+    PIKA_STRENGTH, PIKA_STEPS, PIKA_SAMPLER, PIKA_REF_SIZE_POLICY, PIKA_REF_UPSCALE,
     PIKA_MANUAL_SIGMAS, PIKA_MOTION_TRANSFER_IMAGES, PIKA_MOTION_TRANSFER_VIDEO,
     IMAGE_GRAPH_VAE,
     H3_IMAGE_UNET, H3_IMAGE_UNET_BF16, H3_IMAGE_ENCODER, H3_IMAGE_REFERENCES, H3_IMAGE_VAE, H3_IMAGE_SAMPLER, H3_IMAGE_MANUAL_SIGMAS,
@@ -868,7 +868,8 @@ def _ref_image_slots(ref_images_on: bool, ref_image_count: int,
 
 
 def _append_image_inputs(load_id: str, chain, ref_upscale: bool, ref_qwen_short_edge: int,
-                         size_policy: str = "max") -> dict:
+                         size_policy: str = "max",
+                         ref_short_edge: int | None = None) -> dict:
     """API inputs of one `MiniMaxH3AppendRefImage`: its loader, the chain so far, its sizing.
 
     One spelling for every graph that appends a still -- the reference graphs
@@ -894,7 +895,9 @@ def _append_image_inputs(load_id: str, chain, ref_upscale: bool, ref_qwen_short_
     if chain is not None:
         inputs["references"] = chain
     if size_policy == "max":
-        inputs["size_policy.dit_short_edge"] = _ref_short_edge()
+        inputs["size_policy.dit_short_edge"] = (
+            _ref_short_edge() if ref_short_edge is None else int(ref_short_edge)
+        )
         inputs["size_policy.allow_upscale"] = ref_upscale
     if ref_qwen_short_edge:
         inputs["qwen_view"] = "separate"
@@ -1671,9 +1674,10 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
               # ComfyUI (`docs/upstream/topics/reference_sizing.md`).
               # Historical byte-pinned instruments (`_savelat`, `_x0`,
               # `_stamped`), `h3_probe_refview2_*`, `h3_probe_reference_upscale`,
-              # Pika motion-transfer parity arms, and masked-song head-crop
-              # graphs explicitly pass `ref_upscale=True`.
+              # and masked-song head-crop graphs explicitly pass
+              # `ref_upscale=True, ref_short_edge=2048` to hold their 2048 baseline.
               ref_upscale: bool = False,
+              ref_short_edge: int | None = None,
               manual_sigmas: str | None = None,
               ref_video_policy: str = "comfy",
               ref_image_policy: str = "comfy",
@@ -2115,7 +2119,8 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
             g[append_id] = {"class_type": "MiniMaxH3AppendRefImage",
                             "inputs": _append_image_inputs(load_id, chain, ref_upscale,
                                                            ref_qwen_short_edge,
-                                                           size_policy=ref_size_policy)}
+                                                           size_policy=ref_size_policy,
+                                                           ref_short_edge=ref_short_edge)}
             chain = [append_id, 0]
         pic_chain = chain
         if ref_video:
@@ -3052,7 +3057,8 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
                 g[append_id] = {"class_type": "MiniMaxH3AppendRefImage",
                                 "inputs": _append_image_inputs(load_id, chain, ref_upscale,
                                                                ref_qwen_short_edge,
-                                                               size_policy=ref_size_policy)}
+                                                               size_policy=ref_size_policy,
+                                                               ref_short_edge=ref_short_edge)}
                 chain = [append_id, 0]
             g["74"]["inputs"]["references"] = chain
         if freeze_song_lists:
@@ -6035,7 +6041,7 @@ def main():
          dict(sampler_name="euler", unet=MODELS["unet_ref2va"], steps=MASKED_MOTION_STEPS,
               freeze_song=True, freeze_song_seconds=30.0,
               freeze_song_refs=(PLACEHOLDER_IMAGE_A,), freeze_song_source=True,
-              ref_upscale=True,
+              ref_upscale=True, ref_short_edge=2048,
               masked_prompt=MASKED_PROMPT, masked_review=True,
               freeze_mask=0.0, freeze_context=39, length=LONG_WINDOW,
               out_prefix="Video/h3_v2v_masked_review"),
@@ -6059,7 +6065,7 @@ def main():
          dict(sampler_name="euler", unet=MODELS["unet_ref2va"], steps=MASKED_MOTION_STEPS,
               freeze_song=True, freeze_song_seconds=30.0,
               freeze_song_refs=(PLACEHOLDER_IMAGE_A,), freeze_song_source=True,
-              ref_upscale=True,
+              ref_upscale=True, ref_short_edge=2048,
               masked_source=MASKED_MOTION_SOURCE, masked_prompt=MASKED_PROMPT,
               freeze_mask=0.0, freeze_context=39, length=LONG_WINDOW,
               out_prefix="Video/h3_v2v_masked_song_ref2va_motion"),
@@ -6076,7 +6082,7 @@ def main():
          dict(sampler_name="euler", unet=MODELS["unet_ref2va"], steps=MASKED_MOTION_STEPS,
               freeze_song=True, freeze_song_seconds=30.0,
               freeze_song_refs=(PLACEHOLDER_IMAGE_A,), freeze_song_source=True,
-              ref_upscale=True,
+              ref_upscale=True, ref_short_edge=2048,
               masked_source=MASKED_UPPER_SOURCE, masked_parts=MASKED_UPPER_PARTS,
               masked_prompt=MASKED_UPPER_PROMPT,
               freeze_mask=0.0, freeze_context=39, length=LONG_WINDOW,
@@ -6271,7 +6277,7 @@ def main():
                   # Pinned: "as built" is the manifest's `parity` arm, and it
                   # means the 2026-09-13 values, not whatever the node
                   # default is now.
-                  ref_upscale=True,
+                  ref_upscale=True, ref_short_edge=2048,
                   ref_qwen_short_edge=0,
                   out_prefix=f"Video/h3_probe_refview2_{tag}"),
              f"reference-view ablation scene: {prompt_id}")
@@ -6550,7 +6556,7 @@ def main():
         # upscaling BACK ON so it continues to probe the non-default choice.
         # `bench/refview2_arms.json` is the ablation that answers it across scenes.
         ("h3_probe_reference_upscale.json", "r2v-upscale", "r2v", _ref_prompt(images=True),
-         dict(ref_upscale=True, out_prefix="Video/h3_probe_ref_upscale"),
+         dict(ref_upscale=True, ref_short_edge=2048, out_prefix="Video/h3_probe_ref_upscale"),
          "same references, WITH the reference pipeline's 2048 short-edge upscale"),
 
         # TWO graphs turn Sol-Attn ON. Both are probes; everything else ships
@@ -6741,7 +6747,7 @@ def main():
          dict(ref_images=SCENE_REF_IMAGES["kitchen"], ref_image_count=1,
               split_references=True,
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              ref_size_policy=PIKA_REF_SIZE_POLICY,
+              ref_size_policy=PIKA_REF_SIZE_POLICY, ref_upscale=PIKA_REF_UPSCALE,
               steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               out_prefix="Video/h3_r2v_pika"),
@@ -6902,7 +6908,7 @@ def main():
               ),
               sound_cues="0.5s: thud @0.8\n1.5s: thud @0.8\n2.5s: thud @0.8\n3.5s: thud @0.8\n4.5s: thud @0.8",
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              ref_size_policy=PIKA_REF_SIZE_POLICY,
+              ref_size_policy=PIKA_REF_SIZE_POLICY, ref_upscale=PIKA_REF_UPSCALE,
               steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               release_references=dict(end_percent=0.33, audio_end_percent=0.33),
@@ -7147,7 +7153,7 @@ def main():
          DUAL_REF_SPLIT_LEFT_PROMPT,
          dict(width=1344, height=768, length=141,
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              ref_size_policy=PIKA_REF_SIZE_POLICY,
+              ref_size_policy=PIKA_REF_SIZE_POLICY, ref_upscale=PIKA_REF_UPSCALE,
               ref_images=("old_man.jpg", "woman_blonde.jpg"),
               ref_image_count=2,
               split_references=True,
@@ -7191,7 +7197,7 @@ def main():
               split_references=True,
               width=1344, height=768, length=192,
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              ref_size_policy=PIKA_REF_SIZE_POLICY,
+              ref_size_policy=PIKA_REF_SIZE_POLICY, ref_upscale=PIKA_REF_UPSCALE,
               steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               query_router=dict(
@@ -7226,7 +7232,7 @@ def main():
          dict(ref_images=SCENE_REF_IMAGES["kitchen"], ref_image_count=1,
               split_references=True,
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              ref_size_policy=PIKA_REF_SIZE_POLICY,
+              ref_size_policy=PIKA_REF_SIZE_POLICY, ref_upscale=PIKA_REF_UPSCALE,
               steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               control_vector=dict(
@@ -7254,7 +7260,7 @@ def main():
          _ref_prompt(images=("character",), scene="kitchen"),
          dict(ref_images=SCENE_REF_IMAGES["kitchen"], ref_image_count=1,
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              ref_size_policy=PIKA_REF_SIZE_POLICY,
+              ref_size_policy=PIKA_REF_SIZE_POLICY, ref_upscale=PIKA_REF_UPSCALE,
               steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               edit_guidance=dict(
@@ -7286,7 +7292,7 @@ def main():
          "The character from Picture 1 cooks in a rain-drenched neon cyberpunk night market kitchen, stirring a glowing wok.",
          dict(ref_images=SCENE_REF_IMAGES["kitchen"], ref_image_count=1,
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              ref_size_policy=PIKA_REF_SIZE_POLICY,
+              ref_size_policy=PIKA_REF_SIZE_POLICY, ref_upscale=PIKA_REF_UPSCALE,
               steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               width=1152, height=768, length=192,
@@ -7309,7 +7315,7 @@ def main():
          _ref_prompt(images=("character",), scene="kitchen"),
          dict(ref_images=SCENE_REF_IMAGES["kitchen"], ref_image_count=1,
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              ref_size_policy=PIKA_REF_SIZE_POLICY,
+              ref_size_policy=PIKA_REF_SIZE_POLICY, ref_upscale=PIKA_REF_UPSCALE,
               steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               release_references=True,
@@ -7328,7 +7334,7 @@ def main():
          dict(ref_images=SCENE_REF_IMAGES["kitchen"], ref_image_count=1,
               guide_video=True,
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              ref_size_policy=PIKA_REF_SIZE_POLICY,
+              ref_size_policy=PIKA_REF_SIZE_POLICY, ref_upscale=PIKA_REF_UPSCALE,
               steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               out_prefix="Video/h3_guide_video_edit"),
@@ -7361,7 +7367,7 @@ def main():
               sprite_trajectory=True,
               sound_cues=DPAD_SOUND_CUES,
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              ref_size_policy=PIKA_REF_SIZE_POLICY,
+              ref_size_policy=PIKA_REF_SIZE_POLICY, ref_upscale=PIKA_REF_UPSCALE,
               steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               release_references=dict(
@@ -7429,7 +7435,7 @@ def main():
               sprite_trajectory="from_director",
               sound_cues="from_director",
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              ref_size_policy=PIKA_REF_SIZE_POLICY,
+              ref_size_policy=PIKA_REF_SIZE_POLICY, ref_upscale=PIKA_REF_UPSCALE,
               steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               release_references=dict(
@@ -7452,7 +7458,7 @@ def main():
          dict(length=141,
               ref_images=SPATIAL_PORTAL_REF_IMAGES, ref_image_count=1,
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              ref_size_policy=PIKA_REF_SIZE_POLICY,
+              ref_size_policy=PIKA_REF_SIZE_POLICY, ref_upscale=PIKA_REF_UPSCALE,
               steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               spatial_director=True,
@@ -7967,7 +7973,7 @@ def main():
                        sol=None, prompt=prompt, stamp=True,
                        # A bench graph is an instrument: historical 2048-upscale
                        # shared copy, as every record taken on it was.
-                       ref_upscale=True,
+                       ref_upscale=True, ref_short_edge=2048,
                        ref_qwen_short_edge=0)
         p = bench / fname
         written.append((f"{task}-stamped", p, wf))

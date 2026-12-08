@@ -307,9 +307,10 @@ def main():
                 assert got == cfg.PIKA_STRENGTH, (
                     f"{path.name}: Pika H3 Flex strength {got}, want {cfg.PIKA_STRENGTH}")
                 # A ref2va video still is sized by `h3_config.PIKA_REF_SIZE_POLICY`
-                # (`max` at `h3_config.REF_DIT_SHORT_EDGE = 1024`, `allow_upscale=False`,
-                # owner decision 2026-12-08; explicit `allow_upscale=True` parity arms
-                # also sit on `max` at `REF_DIT_SHORT_EDGE`). Single-frame edits keep `match`.
+                # (`max` at `h3_config.REF_DIT_SHORT_EDGE = 1024`) with
+                # `h3_config.PIKA_REF_UPSCALE = True` (enlarging small <1024 stills
+                # to Pika's lower tier 1024 while shrinking large portraits from 2048).
+                # Single-frame edits keep `match`.
                 single_frame = any(n.get("inputs", {}).get("single_frame") is True for n in nodes)
                 if pika_files[distill_loras[0]] == "unet_ref2va" and not single_frame:
                     for n in nodes:
@@ -319,10 +320,12 @@ def main():
                         ok_sizing = (
                             i.get("size_policy") == cfg.PIKA_REF_SIZE_POLICY
                             and i.get("size_policy.dit_short_edge") == cfg.REF_DIT_SHORT_EDGE
+                            and i.get("size_policy.allow_upscale") is cfg.PIKA_REF_UPSCALE
                         )
                         assert ok_sizing, (
                             f"{path.name}: a Pika ref2va still is sized "
                             f"{cfg.PIKA_REF_SIZE_POLICY!r} at dit_short_edge={cfg.REF_DIT_SHORT_EDGE}, "
+                            f"allow_upscale={cfg.PIKA_REF_UPSCALE}, "
                             f"graph sends { {k: v for k, v in i.items() if k.startswith('size_policy')} }")
                 distilled_graphs[path.name] = (found, pika)
                 continue

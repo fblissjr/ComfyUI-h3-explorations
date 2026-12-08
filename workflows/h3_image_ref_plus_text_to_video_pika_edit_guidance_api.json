@@ -171,7 +171,7 @@
       ],
       "size_policy": "max",
       "size_policy.dit_short_edge": 1024,
-      "size_policy.allow_upscale": false,
+      "size_policy.allow_upscale": true,
       "qwen_view": "separate",
       "qwen_view.qwen_short_edge": 512
     }
