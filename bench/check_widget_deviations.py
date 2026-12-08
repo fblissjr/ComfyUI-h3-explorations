@@ -427,8 +427,13 @@ DECLARED: dict[tuple[str, str], tuple] = {
     ("MiniMaxH3GuideLatent", "frame_idx"):
         ("ARM", "24, 54, and 96 across the three chained audio-guide islands on "
                 "h3_text_to_video_pika_sound_guide (h3_config.SOUND_GUIDE_ISLANDS), "
+                "and 17*m mid-beat anchor 85 on h3_still_to_video_fl2va_midguide_pika, "
                 "against the node default 0 on the frame-0 visual guide graphs "
-                "(2026-11-12, docs/research/2026-11-12_guide_sound_islands_and_kinematic_dpad.md)."),
+                "(2026-11-12, 2026-12-08)."),
+    ("MiniMaxH3ReleaseReferences", "guide_end_percent"):
+        ("ARM", "0.33 on h3_still_to_video_fl2va_midguide_pika, against the node default 1.0: "
+                "releases mid-clip 17*m visual guide waypoints after step 1 (b = 0.50) "
+                "so composition locks early without freezing motion (2026-11-23, 2026-12-08)."),
     ("MiniMaxH3ReleaseReferences", "end_percent"):
         ("ARM", "0.50 on h3_image_edit_control_vector and h3_r2v_dual_ref_spatial_split_pika, "
                 "against the node default 1.0: "

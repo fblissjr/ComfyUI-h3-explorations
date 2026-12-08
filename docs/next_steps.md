@@ -5,9 +5,9 @@
 ## Recommended Next Moves (`2026-12-08`)
 
 - **Step 1 — Done (`2026-12-08`):** Switched `MiniMaxH3AppendRefImage` and all shipped Pika/Base `ref2va` video workflows off `"tiered"`/`2048` to `size_policy="max"`, `dit_short_edge = h3_rules.REF_DIT_SHORT_EDGE = 1024`, `allow_upscale = False` (`1.36×–1.60×` faster sampling on 1-seed `90f` high-res portraits); landed Tier 1 non-breaking fixes (`SelfMask -> SpatialQueryRouter` attach guard, removed `advanced=True` on `MiniMaxH3EditGuider.align_positions`, fixed `MiniMaxH3FreezeAudio` multichannel tooltip, stripped dead `in_ref_img_damp`/`in_ref_aud_iso` hooks); added 1-page [`director_cheat_sheet.md`](director_cheat_sheet.md). Self-attention / `ARTIC_9` audit is closed (`53a2b664`).
-- **Step 2 — 1-Click "Direct a Still → Fork to Video" (Biggest Creative Unlock; `0` new ComfyUI nodes):**
-  - Add `forkStillToVideo(shot, role: first_frame | last_frame | mid_beat | ref_cast)` in H3 Studio (`app/web/src/store.ts` + `TakeInspector.tsx`), carrying the directed still + prompt + any active World Split / Type-a-Noun zone straight into Video.
-  - Wire optional `17*m` mid-beat `MiniMaxH3GuideLatent` waypoints (`guide_end_percent = 0.33`) + optional `> 362f` `MiniMaxH3ContextWindows` toggle in `app/graph_builder.py` (with a ~10-line sigma guard in `steering/hooks.py::step_in_window` for `sequential_steps > 0`), and ship 2 reference ComfyUI workflows.
+- **Step 2 — Done (`2026-12-08`):** Shipped 1-click **"Direct a Still → Fork to Video"** (`0` new ComfyUI custom nodes):
+  - H3 Studio (`app/`): 1-click **"Animate Still → Video"** action bar (`Start Here`, `End Here`, `Mid Beat (17*m)`, `Cast Ref`) on finished Image takes via `forkStillToVideo()` (`store.ts` + `TakeInspector.tsx`) plus optional `17*m` mid-beat `MiniMaxH3GuideLatent` waypoints + `guide_end_percent = 0.33` in `MediaTray.tsx` + `app/graph_builder.py` (OpenAPI + generated TS types synced).
+  - Main pack: shipped reference workflow `workflows/h3_still_to_video_fl2va_midguide_pika_api.json` (`192f` FL2VA + `f85` `17*m` mid-beat guide released at `0.33`, validated live against `:8188`). *(Long-shot `MiniMaxH3ContextWindows` deferred to a dedicated worktree until live-rendered.)*
 - **Step 3 — Multi-Beat Stage 2 Music Videos (Revive the Nov 26 Thread):**
   - Stitch 3–6 frozen-audio beats (`MiniMaxH3FreezeAudio` + `SpatialQR` `17*m` beat cuts + directed hero stills) into a complete 30–60 s music video with untouched master WAV audio.
 - **Step 4 — Zero-LLM `HiddenPreamble + LensBlend` Concept Roulette (Single 4-Clip Check Only):**

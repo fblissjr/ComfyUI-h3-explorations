@@ -1851,6 +1851,7 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
               guide_image: bool = False,
               guide_file: str | None = None,
               guide_audio: tuple[tuple[int, str], ...] | None = None,
+              mid_guides: tuple[tuple[int, str], ...] | None = None,
               sound_cues: str | dict | None = None,
               sprite_trajectory: bool | str | dict | None = None,
               spatial_director: bool | dict | None = None,
@@ -2509,11 +2510,14 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
             aep = float(release_references.get("audio_end_percent", RELEASE_REFERENCES_DEFAULTS["audio_end_percent"]))
             acl = float(release_references.get("audio_clean_level", RELEASE_REFERENCES_DEFAULTS["audio_clean_level"]))
             vep = float(release_references.get("video_end_percent", RELEASE_REFERENCES_DEFAULTS["video_end_percent"]))
+            gep = float(release_references.get("guide_end_percent", RELEASE_REFERENCES_DEFAULTS["guide_end_percent"]))
             if "audio_end_percent" in release_references or "audio_clean_level" in release_references or aep < 1.0 or acl < 1.0:
                 rel_in["audio_end_percent"] = aep
                 rel_in["audio_clean_level"] = acl
             if "video_end_percent" in release_references or vep < 1.0:
                 rel_in["video_end_percent"] = vep
+            if "guide_end_percent" in release_references or gep < 1.0:
+                rel_in["guide_end_percent"] = gep
         else:
             raise SystemExit(f"release_references must be bool or dict, got {release_references!r}")
         g["135"] = {"class_type": RELEASE_REFERENCES_NODE, "inputs": {"model": model_src, **rel_in}}
@@ -2925,6 +2929,40 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
                 cur_lat = [guide_nid, 1]
             g["26"]["inputs"]["conditioning"] = cur_cond
             g["26"]["inputs"]["samples"] = cur_lat
+
+    if mid_guides:
+        if single_frame:
+            raise SystemExit("mid_guides requires single_frame=False")
+        if guide_video or guide_image or guide_audio or sound_cues:
+            raise SystemExit("mid_guides does not compose with guide_video/guide_image/guide_audio/sound_cues here")
+        if len(mid_guides) > 6:
+            raise SystemExit(f"at most 6 mid_guides supported here (ids 70 and 150-154); got {len(mid_guides)}")
+        cur_cond = list(g["26"]["inputs"]["conditioning"])
+        cur_lat = list(g["26"]["inputs"]["samples"])
+        for idx, (f_idx, img_name) in enumerate(mid_guides):
+            f_int = int(f_idx)
+            if f_int <= 0 or f_int >= length - 1 or (f_int % 17) != 0:
+                raise SystemExit(
+                    f"mid_guides[{idx}] frame_idx={f_int} must be a 17*m anchor strictly inside (0, {length - 1})"
+                )
+            load_nid = str(185 + idx)
+            guide_nid = "70" if idx == 0 else str(150 + idx - 1)
+            g[load_nid] = {"class_type": "LoadImage", "inputs": {"image": str(img_name)}}
+            g[guide_nid] = {
+                "class_type": GUIDE_LATENT_NODE,
+                "inputs": {
+                    "positive": cur_cond,
+                    "vae": vae_enc,
+                    "latent": cur_lat,
+                    "guide": [load_nid, 0],
+                    "frame_idx": f_int,
+                    "single_frame": False,
+                },
+            }
+            cur_cond = [guide_nid, 0]
+            cur_lat = [guide_nid, 1]
+        g["26"]["inputs"]["conditioning"] = cur_cond
+        g["26"]["inputs"]["samples"] = cur_lat
 
     if freeze_windows:
         if freeze_audio or single_frame or split_at or stamp:
@@ -6690,6 +6728,14 @@ def main():
               steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
               manual_sigmas=PIKA_MANUAL_SIGMAS),
          "first frame + last frame + text -> video + audio on Pika H3 Flex 6-step LCM (SVD995 branch)"),
+        ("h3_still_to_video_fl2va_midguide_pika.json", "fl2v-pika-midguide", "i2v", None,
+         dict(last_frame=True, length=192, out_prefix="Video/h3_still_to_video_fl2va_midguide_pika", **FL2V_CANVAS,
+              mid_guides=((85, PLACEHOLDER_IMAGE_B),),
+              release_references=dict(guide_end_percent=0.33),
+              lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
+              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              manual_sigmas=PIKA_MANUAL_SIGMAS),
+         "Still-to-Video FL2VA + 17*m mid-beat waypoint (192f dual-clock, Pika 6-step LCM): first_frame + last_frame + MiniMaxH3GuideLatent(frame_idx=85) + MiniMaxH3ReleaseReferences(guide_end_percent=0.33)"),
         ("h3_image_ref_plus_text_to_video_pika.json", "r2v-pika", "r2v",
          _ref_prompt(images=("character",), scene="kitchen"),
          dict(ref_images=SCENE_REF_IMAGES["kitchen"], ref_image_count=1,
