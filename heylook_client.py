@@ -941,7 +941,8 @@ def build_heylook_request_body(
     if allowed_set is not None:
         sampler_keys = (
             "max_tokens", "temperature", "top_p", "top_k", "min_p",
-            "repetition_penalty", "repetition_context_size", "presence_penalty", "seed",
+            "repetition_penalty", "repetition_context_size", "presence_penalty",
+            "loop_contrast", "layer_contrast", "seed",
         )
         for k in sampler_keys:
             if k in body and k not in allowed_set:

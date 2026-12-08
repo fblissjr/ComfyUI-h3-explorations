@@ -1,0 +1,141 @@
+# Canonical `heylook` preset catalog for `docs/system_prompts/`.
+#
+# Single source of truth consumed by:
+#   - `heylook presets sync docs/system_prompts/presets.toml ...` (`heylookitsanllm >= v2.0.343`)
+#   - `bench/sync_heylook_presets.py` (standalone sync & `PRESET_CATALOG` loader)
+#   - `bench/check_heylook_prompts.py` & `bench/check_sync_heylook_presets.py`
+#
+# Paths are relative to this manifest (`docs/system_prompts/`).
+# Optional per-preset key: `fenced_block_index = <int>` to extract a specific ```text block.
+
+# Standalone H3 Video prompts (pure plain-text section output)
+[[presets]]
+name = "h3-video-t2va"
+group = "video"
+path = "h3_video/t2va_system_prompt.md"
+description = "T2VA 3-section video+audio prompt"
+
+[[presets]]
+name = "h3-video-i2va"
+group = "video"
+path = "h3_video/i2va_system_prompt.md"
+description = "I2VA first-frame video+audio prompt"
+
+[[presets]]
+name = "h3-video-fl2va"
+group = "video"
+path = "h3_video/fl2va_system_prompt.md"
+description = "FL2VA first+last frame video+audio prompt"
+
+[[presets]]
+name = "h3-video-l2va"
+group = "video"
+path = "h3_video/l2va_system_prompt.md"
+description = "L2VA last-frame video+audio prompt"
+
+[[presets]]
+name = "h3-video-ref2va"
+group = "video"
+path = "h3_video/ref2va_system_prompt.md"
+description = "Ref2VA 6-section multimodal video+audio prompt"
+
+# Standalone MiniMax-H3-Image + general ref-image prompts
+[[presets]]
+name = "h3-image-t2i"
+group = "image"
+path = "h3_image/t2i_system_prompt.md"
+description = "MiniMax-H3-Image general T2I prompt"
+
+[[presets]]
+name = "h3-image-t2i-ar"
+group = "image"
+path = "h3_image/t2i_aspect_ratio_system_prompt.md"
+description = "MiniMax-H3-Image general T2I + aspect_ratio"
+
+[[presets]]
+name = "h3-image-t2i-design"
+group = "image"
+path = "h3_image/t2i_design_system_prompt.md"
+description = "MiniMax-H3-Image design/typography T2I"
+
+[[presets]]
+name = "h3-image-t2i-design-ar"
+group = "image"
+path = "h3_image/t2i_design_aspect_ratio_system_prompt.md"
+description = "MiniMax-H3-Image design T2I + aspect_ratio"
+
+[[presets]]
+name = "h3-image-edit"
+group = "image"
+path = "h3_image/edit_system_prompt.md"
+description = "MiniMax-H3-Image 1..16 ref edit prompt"
+
+[[presets]]
+name = "h3-image-edit-ar"
+group = "image"
+path = "h3_image/edit_aspect_ratio_system_prompt.md"
+description = "MiniMax-H3-Image 1..16 ref edit + aspect_ratio"
+
+[[presets]]
+name = "h3-general-image-edit"
+group = "image"
+path = "general_image_edit_system_prompt.md"
+description = "Pika ref2va 4-section visual edit prompt"
+
+# Steering & masked guidance prompts
+[[presets]]
+name = "h3-control-vector"
+group = "steering"
+path = "h3_control_vector_standalone_system_prompt.md"
+description = "Contrastive control-vector pair & edit-list prompt"
+
+[[presets]]
+name = "h3-masked-edit-steering"
+group = "steering"
+path = "h3_masked_region_edit_system_prompt.md"
+description = "Masked spatial/temporal region & beat-timed edit prompt"
+
+# 2x Surgical Auto-Edit rewrite prompts
+[[presets]]
+name = "h3-auto-edit-sections"
+group = "auto_edit_2x"
+path = "h3_auto_edit/section_edits_system_prompt.md"
+description = "2x AutoEditPrompt section-rewrite prompt"
+
+[[presets]]
+name = "h3-auto-edit-lines"
+group = "auto_edit_2x"
+path = "h3_auto_edit/edit_lines_system_prompt.md"
+description = "2x AutoEditPrompt edit-lines prompt"
+
+# Interactive Director spatial & multi-shot continuity prompts
+[[presets]]
+name = "h3-director-reticle-suggest"
+group = "director"
+path = "h3_director/reticle_suggest_system_prompt.md"
+description = "Director reticle+ROI grounded action suggestion prompt"
+
+[[presets]]
+name = "h3-director-scene-suggest"
+group = "director"
+path = "h3_director/scene_suggest_system_prompt.md"
+description = "Director scene-grounded action suggestion prompt"
+
+[[presets]]
+name = "h3-director-shot-continue"
+group = "director"
+path = "h3_director/shot_continuation_system_prompt.md"
+description = "Director closed-loop tail-frame shot continuation prompt"
+
+# Cross-modal Query Router zero-visual-edit diff prompts
+[[presets]]
+name = "h3-query-router-dub"
+group = "query_router"
+path = "h3_query_router/dub_dialogue_system_prompt.md"
+description = "Query Router strict dialogue-only dub/code-switch rewrite"
+
+[[presets]]
+name = "h3-query-router-soundscape"
+group = "query_router"
+path = "h3_query_router/swap_soundscape_system_prompt.md"
+description = "Query Router strict soundscape/music-only rewrite"

@@ -38,7 +38,8 @@ def _mock_client(remote_presets: list[dict], ops: list[tuple[str, str, dict | No
                 if row["id"] == pid:
                     row["name"] = body["name"]
                     row["system_prompt"] = body["system_prompt"]
-                    row["params"] = body["params"]
+                    if "params" in body:
+                        row["params"] = body["params"]
                     return httpx.Response(200, json=row)
             return httpx.Response(404, json={"detail": "not found"})
         return httpx.Response(404, json={"detail": f"unhandled {request.method} {path}"})
@@ -47,10 +48,16 @@ def _mock_client(remote_presets: list[dict], ops: list[tuple[str, str, dict | No
 
 
 def check_catalog_and_fenced_blocks() -> str:
+    assert shp.PRESETS_MANIFEST == REPO / "docs" / "system_prompts" / "presets.toml"
+    assert shp.PRESETS_MANIFEST.is_file()
+    reloaded = shp.load_preset_catalog(shp.PRESETS_MANIFEST, repo=REPO)
+    assert reloaded == shp.PRESET_CATALOG and len(reloaded) == 21, len(reloaded)
+
     specs = shp.filter_catalog(None, repo=REPO)
     assert len(specs) == 21, len(specs)
     texts: dict[str, str] = {}
     for spec in specs:
+        assert spec.rel_path.startswith("docs/system_prompts/"), spec.rel_path
         txt = shp.read_spec_text(spec, repo=REPO)
         assert len(txt) > 80, (spec.name, len(txt))
         assert not txt.startswith("```"), (spec.name, txt[:40])
@@ -64,13 +71,40 @@ def check_catalog_and_fenced_blocks() -> str:
     assert shp.format_target_name("h3-director-reticle-suggest", "h3app_") == "h3app_director_reticle_suggest"
     assert shp.format_target_name("h3-query-router-dub", "h3app_") == "h3app_query_router_dub"
     assert shp.format_target_name("h3-query-router-soundscape", "h3app_") == "h3app_query_router_soundscape"
-    return "21 catalog prompts (including 3 h3_director + 2 h3_query_router prompts) load & format names"
+
+    # Verify manifest-relative path resolution + optional fenced_block_index loading
+    with tempfile.TemporaryDirectory() as td:
+        td_p = Path(td)
+        sub = td_p / "prompts" / "nested"
+        sub.mkdir(parents=True)
+        (sub / "fenced.md").write_text(
+            "Intro\n```text\nBlock zero text.\n```\n```text\nBlock one text.\n```\n",
+            encoding="utf-8",
+        )
+        manifest = td_p / "prompts" / "presets.toml"
+        manifest.write_text(
+            '[[presets]]\nname = "demo-fenced"\ngroup = "demo"\n'
+            'path = "nested/fenced.md"\ndescription = "Demo fenced"\nfenced_block_index = 1\n',
+            encoding="utf-8",
+        )
+        demo_specs = shp.load_preset_catalog(manifest, repo=td_p)
+        assert len(demo_specs) == 1 and demo_specs[0].rel_path == "prompts/nested/fenced.md"
+        assert shp.read_spec_text(demo_specs[0], repo=td_p) == "Block one text."
+
+    return "21 presets.toml catalog entries (manifest-relative + fenced_block_index) load & format names"
 
 
 def check_exact_matching_and_param_preservation() -> str:
     # Existing underscore `h3_image_t2i` MUST NOT match hyphenated `h3-image-t2i`.
-    # Sync writes canonical `.md` prompts verbatim (stripping any legacy HTML sentinels)
-    # while preserving sanitized remote sampler `params` unless `--reset-params` is set.
+    # Sync writes canonical `.md` prompts verbatim (stripping any legacy HTML sentinels),
+    # omits `"params"` on PUT unless `--reset-params` is passed (never stripping remote sampler
+    # keys such as `loop_contrast` / `layer_contrast`), and prints `Params:` diffs on `--reset-params`.
+    assert shp.DEFAULT_PRESET_PARAMS == {}, shp.DEFAULT_PRESET_PARAMS
+    assert {"loop_contrast", "layer_contrast"} <= shp.VALID_PRESET_PARAM_KEYS
+    assert shp.sanitize_preset_params(
+        {"temperature": 0.42, "loop_contrast": 0.25, "layer_contrast": 0.15, "bogus_key": 99, "top_p": None}
+    ) == {"temperature": 0.42, "loop_contrast": 0.25, "layer_contrast": 0.15}
+
     legacy_pre = "<!-- H3_LOCAL_PREAMBLE_START -->\nFavor 35mm film grain.\n<!-- H3_LOCAL_PREAMBLE_END -->"
     legacy_add = "<!-- H3_LOCAL_ADDENDUM_START -->\nPreserve subject lighting.\n<!-- H3_LOCAL_ADDENDUM_END -->"
     remote = [
@@ -84,7 +118,7 @@ def check_exact_matching_and_param_preservation() -> str:
             "id": "p-native-edit",
             "name": "h3-image-edit",
             "system_prompt": f"{legacy_pre}\n\nOutdated body text that must be replaced.\n\n{legacy_add}\n",
-            "params": {"temperature": 0.42, "bogus_key": 99, "top_p": None},
+            "params": {"temperature": 0.42, "loop_contrast": 0.3, "layer_contrast": 0.2, "top_p": None},
         },
         {
             "id": "p-unfenced",
@@ -98,14 +132,12 @@ def check_exact_matching_and_param_preservation() -> str:
     specs = shp.filter_catalog(["h3-image-t2i", "h3-image-edit", "h3-image-t2i-ar"], repo=REPO)
     edit_spec = next(s for s in specs if s.name == "h3-image-edit")
 
-    assert shp.DEFAULT_PRESET_PARAMS == {"temperature": 1.0, "top_p": 0.95, "max_tokens": 16000}
-
-    # Default (overwrite=False): insert missing presets only; skip existing without PUT!
+    # Default (overwrite=False): insert missing presets only with sparse {}; skip existing without PUT!
     acts_default = shp.execute_sync("http://127.0.0.1:8080", specs, apply=False, client=client, repo=REPO)
     assert all(m == "GET" for m, _, _ in ops), ops
     by_def = {a.target_name: a for a in acts_default}
     assert by_def["h3-image-t2i"].action == "create"
-    assert by_def["h3-image-t2i"].new_params == shp.DEFAULT_PRESET_PARAMS
+    assert by_def["h3-image-t2i"].new_params == {}
     assert by_def["h3-image-edit"].action == "skip_existing"
     assert by_def["h3-image-t2i-ar"].action == "skip_existing"
 
@@ -113,36 +145,72 @@ def check_exact_matching_and_param_preservation() -> str:
     acts_insert = shp.execute_sync("http://127.0.0.1:8080", specs, apply=True, client=client, repo=REPO)
     by_ins = {a.target_name: a for a in acts_insert}
     assert by_ins["h3-image-t2i"].action == "create"
-    assert by_ins["h3-image-t2i"].new_params == shp.DEFAULT_PRESET_PARAMS
+    assert by_ins["h3-image-t2i"].new_params == {}
     assert by_ins["h3-image-edit"].action == "skip_existing"
     assert by_ins["h3-image-t2i-ar"].action == "skip_existing"
     assert [m for m, _, _ in ops] == ["GET", "POST"], ops
-    assert ops[1][2]["params"] == shp.DEFAULT_PRESET_PARAMS
+    assert ops[1][2]["params"] == {}
     assert "Outdated body text that must be replaced." in remote[1]["system_prompt"]
     assert "Old text." in remote[2]["system_prompt"]
 
-    # Re-plan with overwrite=True: strips sentinels, replaces body text, preserves remote overrides + backfills defaults
+    # Apply with overwrite=True (no --reset-params): replaces prompt verbatim, OMITS "params" on PUT
     ops.clear()
-    acts = shp.execute_sync("http://127.0.0.1:8080", specs, apply=False, overwrite=True, client=client, repo=REPO)
-    assert all(m == "GET" for m, _, _ in ops), ops
-    by_name = {a.target_name: a for a in acts}
-    assert by_name["h3-image-t2i"].action == "unchanged"
-    assert remote[0]["system_prompt"] == "EXISTING P-H3 PROMPT (must stay untouched)"
-    assert by_name["h3-image-edit"].action == "update"
-    assert by_name["h3-image-edit"].new_system_prompt == shp.read_spec_text(edit_spec, repo=REPO)
-    assert "H3_LOCAL_PREAMBLE" not in by_name["h3-image-edit"].new_system_prompt
-    assert "H3_LOCAL_ADDENDUM" not in by_name["h3-image-edit"].new_system_prompt
-    assert "Outdated body text that must be replaced." not in by_name["h3-image-edit"].new_system_prompt
-    assert by_name["h3-image-edit"].new_params == {"temperature": 0.42, "top_p": 0.95, "max_tokens": 16000}
-    assert "Old text." not in by_name["h3-image-t2i-ar"].new_system_prompt
-
-    acts_reset = shp.execute_sync(
-        "http://127.0.0.1:8080", specs, apply=False, overwrite=True, reset_params=True, client=client, repo=REPO
+    acts_put = shp.execute_sync(
+        "http://127.0.0.1:8080", specs, apply=True, overwrite=True, client=client, repo=REPO
     )
-    by_name_reset = {a.target_name: a for a in acts_reset}
-    assert by_name_reset["h3-image-edit"].new_params == shp.DEFAULT_PRESET_PARAMS
+    by_put = {a.target_name: a for a in acts_put}
+    assert by_put["h3-image-t2i"].action == "unchanged"
+    assert remote[0]["system_prompt"] == "EXISTING P-H3 PROMPT (must stay untouched)"
+    assert by_put["h3-image-edit"].action == "update"
+    assert by_put["h3-image-edit"].new_system_prompt == shp.read_spec_text(edit_spec, repo=REPO)
+    assert "H3_LOCAL_PREAMBLE" not in by_put["h3-image-edit"].new_system_prompt
+    assert "H3_LOCAL_ADDENDUM" not in by_put["h3-image-edit"].new_system_prompt
+    assert "Outdated body text that must be replaced." not in by_put["h3-image-edit"].new_system_prompt
+    assert "Old text." not in by_put["h3-image-t2i-ar"].new_system_prompt
+
+    put_ops = [(p, b) for m, p, b in ops if m == "PUT"]
+    assert len(put_ops) == 2, ops
+    for _path, pbody in put_ops:
+        assert "params" not in pbody, f"PUT without --reset-params must omit params: {pbody}"
+    # Remote sampler knobs (including loop_contrast & layer_contrast) remain untouched on server!
+    assert remote[1]["params"]["temperature"] == 0.42
+    assert remote[1]["params"]["loop_contrast"] == 0.3
+    assert remote[1]["params"]["layer_contrast"] == 0.2
+
+    # Re-plan without --reset-params: prompt matches, so even with non-empty remote params -> unchanged!
+    ops.clear()
+    acts_after = shp.execute_sync("http://127.0.0.1:8080", specs, apply=False, overwrite=True, client=client, repo=REPO)
+    assert all(a.action == "unchanged" and a.diff_text == "" for a in acts_after), [
+        (a.target_name, a.action, a.diff_text) for a in acts_after
+    ]
+
+    # Params-only diff with --reset-params (prompts already identical): diff_text MUST show Params: diff!
+    ops.clear()
+    acts_reset_dry = shp.execute_sync(
+        "http://127.0.0.1:8080", specs, apply=False, overwrite=False, reset_params=True, client=client, repo=REPO
+    )
+    by_rd = {a.target_name: a for a in acts_reset_dry}
+    assert by_rd["h3-image-t2i"].action == "unchanged" and by_rd["h3-image-t2i"].diff_text == ""
+    assert by_rd["h3-image-t2i-ar"].action == "unchanged" and by_rd["h3-image-t2i-ar"].diff_text == ""
+    assert by_rd["h3-image-edit"].action == "skip_existing"
+    assert by_rd["h3-image-edit"].new_params == {}
+    assert by_rd["h3-image-edit"].diff_text.startswith("Params:\n"), by_rd["h3-image-edit"].diff_text
+    assert '"loop_contrast": 0.3' in by_rd["h3-image-edit"].diff_text
+    assert '"temperature": 0.42' in by_rd["h3-image-edit"].diff_text
+
+    # Apply with --overwrite --reset-params: PUT sends "params": {} and resets remote params
+    ops.clear()
+    acts_reset_apply = shp.execute_sync(
+        "http://127.0.0.1:8080", specs, apply=True, overwrite=True, reset_params=True, client=client, repo=REPO
+    )
+    by_ra = {a.target_name: a for a in acts_reset_apply}
+    assert by_ra["h3-image-edit"].action == "update"
+    reset_puts = [(p, b) for m, p, b in ops if m == "PUT"]
+    assert len(reset_puts) == 1 and reset_puts[0][1].get("params") == {}, reset_puts
+    assert remote[1]["params"] == {}
+
     assert shp.main(["--list", "--overwrite"]) == 0
-    return "insert-only default skips existing, new presets get default params, --overwrite backfills/preserves & --reset-params restores defaults"
+    return "insert-only default with sparse {}, prompt-only PUT preserves remote params (incl. loop/layer_contrast), & --reset-params emits Params: diffs"
 
 
 def check_prefix_and_idempotency() -> str:
@@ -587,7 +655,51 @@ def check_insert_md_option() -> str:
         assert len(acts_2) == 21 and all(a.action == "unchanged" for a in acts_2)
         assert ops == [("GET", "/v1/presets", None)], ops
 
-    return "--insert-md injects block with blank-line separation across all 21 presets, re-syncs idempotently, and rejects missing/empty files"
+        # Generalized placement modes: --insert-marker, --insert-after, --insert-before, --insert-at, --insert-strict
+        sample = "Para 1 intro.\n\n## Rules\nRule body.\n\n<!-- SLOT -->\n\n## Output\nEmit plain text."
+        assert shp.inject_prompt_block(sample, loaded, insert_marker="<!-- SLOT -->") == (
+            f"Para 1 intro.\n\n## Rules\nRule body.\n\n{block_text}\n\n## Output\nEmit plain text."
+        )
+        assert shp.inject_prompt_block(sample, loaded, insert_after=r"^## Rules") == (
+            f"Para 1 intro.\n\n## Rules\nRule body.\n\n{block_text}\n\n<!-- SLOT -->\n\n## Output\nEmit plain text."
+        )
+        assert shp.inject_prompt_block(sample, loaded, insert_before=r"^## Output") == (
+            f"Para 1 intro.\n\n## Rules\nRule body.\n\n<!-- SLOT -->\n\n{block_text}\n\n## Output\nEmit plain text."
+        )
+        assert shp.inject_prompt_block(sample, loaded, insert_at="top").startswith(f"{block_text}\n\nPara 1 intro.")
+        assert shp.inject_prompt_block(sample, loaded, insert_at="bottom").endswith(f"Emit plain text.\n\n{block_text}")
+        assert shp.inject_prompt_block(sample, loaded, insert_at="after-first").startswith(
+            f"Para 1 intro.\n\n{block_text}\n\n## Rules"
+        )
+        # Strict mode rejects missing marker/regex; non-strict falls back to after-first
+        assert shp.inject_prompt_block(sample, loaded, insert_after=r"^## Missing").startswith(
+            f"Para 1 intro.\n\n{block_text}\n\n## Rules"
+        )
+        for bad_kwargs in (
+            {"insert_marker": "<!-- NOPE -->", "insert_strict": True},
+            {"insert_after": r"^## Missing", "insert_strict": True},
+            {"insert_before": r"^## Missing", "insert_strict": True},
+            {"insert_after": r"^## Rules", "insert_before": r"^## Output"},
+            {"insert_at": "middle"},
+        ):
+            try:
+                shp.inject_prompt_block(sample, loaded, **bad_kwargs)
+                raise AssertionError(f"expected ValueError for {bad_kwargs}")
+            except ValueError:
+                pass
+
+        # CLI enforces placement flags require --insert-md and are mutually exclusive
+        for bad_argv in (
+            ["--insert-at", "top", "--list"],
+            ["--insert-md", str(insert_p), "--insert-at", "top", "--insert-after", "^##", "--list"],
+        ):
+            try:
+                shp.main(bad_argv)
+                raise AssertionError(f"expected SystemExit for {bad_argv}")
+            except SystemExit as exc:
+                assert exc.code == 2, (bad_argv, exc)
+
+    return "--insert-md supports default anchor + marker/after/before/at/strict placement, re-syncs idempotently, and rejects bad flags"
 
 
 def main() -> int:
