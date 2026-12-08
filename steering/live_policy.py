@@ -1807,6 +1807,8 @@ class _Step0HarvestState:
 class _SelfMaskBlockPatch:
     """Stateless per-clone `patches_replace['dit'][('double_block', i)]` dual-phase adapter."""
 
+    _is_self_mask_block_patch: bool = True
+
     def __init__(self, block_index: int, previous: Any = None) -> None:
         self.block_index = int(block_index)
         self.previous = previous

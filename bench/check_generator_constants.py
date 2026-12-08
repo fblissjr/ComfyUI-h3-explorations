@@ -96,21 +96,22 @@ def ref_short_edge_in(graph):
     return found
 
 
-print("reference short edge follows comfy_extras.nodes_minimax_h3:")
-original = core.REF_IMAGE_SHORT_EDGE
+print("reference short edge follows h3_rules.REF_DIT_SHORT_EDGE:")
+import h3_rules as _h3_rules  # noqa: E402
+original = _h3_rules.REF_DIT_SHORT_EDGE
 try:
     before = ref_short_edge_in(bw.build_api("r2v"))
-    check("the graph carries upstream's value", before == {original},
-          f"graph {before}, upstream {original}")
+    check("the graph carries h3_rules's value", before == {original},
+          f"graph {before}, h3_rules {original}")
 
     # Force the disagreement. A generator that hardcodes stays at `original`
     # here, and that is the only observable difference between the two.
-    setattr(core, "REF_IMAGE_SHORT_EDGE", original + 512)
+    setattr(_h3_rules, "REF_DIT_SHORT_EDGE", original + 512)
     moved = ref_short_edge_in(bw.build_api("r2v"))
-    check("it follows when upstream moves", moved == {original + 512},
-          f"graph {moved}, upstream {original + 512}")
+    check("it follows when h3_rules moves", moved == {original + 512},
+          f"graph {moved}, h3_rules {original + 512}")
 finally:
-    setattr(core, "REF_IMAGE_SHORT_EDGE", original)
+    setattr(_h3_rules, "REF_DIT_SHORT_EDGE", original)
 
 restored = ref_short_edge_in(bw.build_api("r2v"))
 check("and follows back", restored == {original}, f"graph {restored}")

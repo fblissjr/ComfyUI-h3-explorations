@@ -1026,8 +1026,6 @@ class H3SteerRuntime:
             bufs.h_shadow_b.copy_(x_full[tx_a:tx_b])
 
         in_aud = bool(au_spans) and (block_index in self.aud_split_blocks)
-        in_ref_img_damp = False
-        in_ref_aud_iso = False
         in_aud_unswapped = bool(au_spans) and (not in_aud) and (block_index in self.aud_unswapped_blocks)
         is_last = block_index >= (self.n_blocks - 1)
 
@@ -1050,7 +1048,7 @@ class H3SteerRuntime:
             and ((self.fork_b_at_block is None) or (block_index >= self.fork_b_at_block))
             and (in_aud or not is_last)
         )
-        if not need_a_kv and not need_b_kv and not in_aud_unswapped and not in_ref_img_damp and not in_ref_aud_iso:
+        if not need_a_kv and not need_b_kv and not in_aud_unswapped:
             return
 
         if not need_a_kv and not need_b_kv:
@@ -1072,8 +1070,6 @@ class H3SteerRuntime:
                 "vid_spans": vid_spans,
                 "ref_img_spans": ref_img_spans,
                 "ref_audio_spans": ref_audio_spans,
-                "in_ref_img_damp": in_ref_img_damp,
-                "in_ref_aud_iso": in_ref_aud_iso,
                 "mod_txt_a": (),
                 "mod_txt_b": (),
                 "gate_msa": None,
@@ -1146,8 +1142,6 @@ class H3SteerRuntime:
             "vid_spans": vid_spans,
             "ref_img_spans": ref_img_spans,
             "ref_audio_spans": ref_audio_spans,
-            "in_ref_img_damp": in_ref_img_damp,
-            "in_ref_aud_iso": in_ref_aud_iso,
             "mod_txt_a": mod_txt_a,
             "mod_txt_b": mod_txt_b,
             "gate_msa": gate_msa,
@@ -1207,8 +1201,6 @@ class H3SteerRuntime:
         vid_spans = cur["vid_spans"]
         ref_img_spans = cur["ref_img_spans"]
         ref_audio_spans = cur["ref_audio_spans"]
-        in_ref_img_damp = bool(cur.get("in_ref_img_damp", False))
-        in_ref_aud_iso = bool(cur.get("in_ref_aud_iso", False))
         block_index = cur["block_index"]
         in_swap = block_index in self.swap_blocks
         in_aud = bool(au_spans) and (block_index in self.aud_split_blocks)

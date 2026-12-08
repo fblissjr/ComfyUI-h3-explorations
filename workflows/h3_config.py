@@ -1674,13 +1674,12 @@ PIKA_MANUAL_SIGMAS = ", ".join(
 )
 assert PIKA_MANUAL_SIGMAS == "1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0"
 #: How `MiniMaxH3AppendRefImage` sizes a still on a Pika H3 Flex ref2va video graph:
-#: `tiered`, the release's own rule (a 2048 short edge from the 768 tier up, 1024
-#: below; `coderef/Pika-H3-Flex/src/pika_h3/core/buckets.py::reference_short_edge_for_canvas`,
-#: ported as `reference_geometry.py::tier_short_edge`), so a small still is enlarged.
-#: sglang's Pika has done the same since `44a391941a` (#51935). Native H3 graphs stay
-#: on `max` without enlarging (sglang #47907), and single-frame Pika edits keep
-#: `match`. Owner's go 2026-11-22 (`docs/upstream/topics/reference_sizing.md`).
-PIKA_REF_SIZE_POLICY = "tiered"
+#: `max` (`dit_short_edge = h3_rules.REF_DIT_SHORT_EDGE = 1024`, `allow_upscale = False`).
+#: Switched from `"tiered"` (which enlarged to 2048 on 768p canvases, adding +5.5k..+9.7k
+#: DiT ref tokens) on 2026-12-08 (owner go) after matched-seed live timing showed 1.36x-1.60x
+#: faster sampling at 1024 across two high-res portraits (1 seed, 90f Pika). Single-frame Pika
+#: edits keep `match`.
+PIKA_REF_SIZE_POLICY = "max"
 
 #: The still-image VAE every image graph loads (MiniMax-H3-Image and Pika one-frame):
 #: 36-layer 32-head (`dim=2048`) still-image decoder in int8 ConvRot paired with the
@@ -2247,6 +2246,16 @@ def output_dir() -> Path:
 
 def _ref_qwen_short_edge() -> int:
     return int(_h3_rules().REF_QWEN_SHORT_EDGE)
+
+
+def _ref_dit_short_edge() -> int:
+    return int(_h3_rules().REF_DIT_SHORT_EDGE)
+
+
+#: Default video-model short-edge ceiling for `MiniMaxH3AppendRefImage` (`size_policy = "max"`,
+#: `allow_upscale = False`) across shipped Base and Pika `ref2va` graphs (1024 since 2026-12-08;
+#: read from `h3_rules.REF_DIT_SHORT_EDGE` so the node and generator share one constant).
+REF_DIT_SHORT_EDGE = _ref_dit_short_edge()
 
 
 #: The encoder's own view of a still, as a short edge: the append node's

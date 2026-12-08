@@ -1,6 +1,6 @@
 # Reference stills: how each implementation sizes them (H3 video ref2va)
 
-last updated: 2026-11-22 (Pika ref2va graphs moved to `tiered` on the owner's go, "2026-11-22: Pika" below; sglang's Pika enlarges small stills again, citing Pika's release); 2026-11-15 (owner decided to flip `MiniMaxH3AppendRefImage.allow_upscale` default to `False` following sglang #47907)
+last updated: 2026-12-08 (pack default and Pika/Base `ref2va` workflows moved to `max`, `dit_short_edge = 1024`, `allow_upscale = False` — see "2026-12-08: Local `1024` speed default" below; upstream serving engines remain at `2048` / `tiered`); 2026-11-22 (Pika `tiered`); 2026-11-15 (`allow_upscale=False`)
 
 **Scope: H3 video ref2va reference stills**, the `<Picture N>` images that ride beside the target rows on every
 step. It does not cover MiniMax-H3-Image edit references (their own bounds:
@@ -35,7 +35,7 @@ Every mode keeps the aspect ratio and rounds each axis to 32.
 | ComfyUI core | trusted least | **not enlarged** in either `ref_image_size` mode (`match` default, `max`) | `comfy_extras/nodes_minimax_h3.py`, the reference-to-video node's `ref_image_size` and `ref_image` tooltips |
 | DiffSynth | periphery | **enlarged**: `scale = short_edge / min(w, h)`, unclamped, short edge 2048 | `coderef/DiffSynth-Studio/diffsynth/pipelines/minimax_h3_audio_video.py::_resolve_reference_image_shape` |
 | LightX2V | periphery | **enlarged** (`diffusers` mode) | `coderef/LightX2V/lightx2v/models/networks/minimax_h3/packing_ref2av.py::DEFAULT_REFERENCE_IMAGE_RESIZE_MODE` |
-| **this pack** | | **not enlarged** (`size_policy=max`, `dit_short_edge=2048`, `allow_upscale=False` default since 2026-11-15; `True` kept opt-in and pinned on historical instruments & masked head crops). **Pika ref2va graphs enlarge** (`size_policy=tiered`, `h3_config.PIKA_REF_SIZE_POLICY`) since 2026-11-22 | `reference_conditioning.py` (`allow_upscale` input); `reference_geometry.py` |
+| **this pack** | | **not enlarged** (`size_policy=max`, `dit_short_edge=1024`, `allow_upscale=False` default since 2026-12-08 across Base & Pika `ref2va` video graphs; diverges from upstream `2048`/`tiered` for speed — see `2026-12-08` below; `512` for drafts, `2048` opt-in for tiny fine print) | `h3_rules.py::REF_DIT_SHORT_EDGE`; `reference_conditioning.py`; `workflows/h3_config.py::PIKA_REF_SIZE_POLICY` |
 
 By the owner's ranking ([`../README.md`](../README.md), "When upstreams disagree"), the top two engines and core now
 agree on not enlarging for native H3, and only the third engine and the periphery still enlarge. *2026-11-22: for
@@ -135,3 +135,21 @@ its go, and the move followed. The 2026-11-15 decision stands for native H3 and 
   `+1.89 s/step` (`8.53 -> 10.42 s/step`, `+22.2%`) and `+250 MiB` peak VRAM (`23,872 -> 24,122 MiB`), with clean
   identity, speech, and slightly crisper blazer/background detail (`Laplacian 71.42` vs `61.44`). `362f`, smaller
   stills, and multi-still loads were not rendered.
+
+## 2026-12-08: Local `1024` speed default (diverges from upstream `2048` / `tiered`)
+
+**Moved 2026-12-08:** `h3_rules.REF_DIT_SHORT_EDGE = 1024`, `MiniMaxH3AppendRefImage.dit_short_edge` default = `1024`,
+and `workflows/h3_config.PIKA_REF_SIZE_POLICY = "max"` (`allow_upscale = False`) across shipped Pika and Base `ref2va`
+video graphs (single-frame Pika edits keep `match`; explicit `allow_upscale=True` parity/masked arms keep `True` at
+`1024`).
+
+- **What was measured (`2026-12-08`, RTX 4090, 90f @ 1344x768, 6-step Pika, `seed = 730451892`, `qwen_view="separate"` `512`):**
+  Across two high-res portraits (`old_man.jpg` `3200x1344` and `woman_blonde.jpg` `1792x2400`), `1024` cut DiT reference
+  tokens `4×` (`+9,728 -> +2,432` and `+5,504 -> +1,376`) and sped sampling up **`1.36×–1.60×`** (`51 s -> 32 s`,
+  `39 s -> 29 s`). `512` ran `1.49×–1.84×` faster (`26–28 s`, slight face drift on `old_man` by `f89`); `use_vae=False`
+  ran `1.53×–1.94×` faster (`26 s`, `0` VAE tokens; useful for loose likeness or `weak_reference` style refs).
+- **Honest scope / untested cases:** Upstream serving engines still default to `2048` (`max` on native sglang/vllm-omni,
+  `diffusers`/`tiered` on Pika). This local default was measured only on **Pika `90f`** with stills **larger than
+  `1024`** on the short edge — **Base `ref2va` graphs and small `< 1024` stills** (which no longer enlarge under
+  `allow_upscale=False`) were not A/B tested here. Revert this single commit or override `dit_short_edge = 2048` /
+  `size_policy = "tiered"` on any project where fine-print or small-still identity softens.

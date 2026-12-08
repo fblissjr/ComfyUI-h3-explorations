@@ -279,7 +279,7 @@ class MiniMaxH3FreezeAudio(io.ComfyNode):
             inputs=[
                 io.Latent.Input("latent", tooltip="The joint video+audio latent from the H3 conditioner."),
                 io.Vae.Input("audio_vae", tooltip="The H3 audio VAE."),
-                io.Audio.Input("audio", tooltip="The track. Mono is duplicated to stereo; more than two channels is refused."),
+                io.Audio.Input("audio", tooltip="The track. Mono is duplicated to stereo; multichannel (>2 ch) is downmixed to stereo."),
                 io.Float.Input("start_seconds", default=0.0, min=0.0, max=36000.0, step=0.025,
                                tooltip=("Where in the track this window starts. Snaps to the "
                                         "audio latent grid (one step per 1/40 s). For a loop, "

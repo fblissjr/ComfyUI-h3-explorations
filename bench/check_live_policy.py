@@ -1574,6 +1574,32 @@ def main() -> int:
     )
     print("[ok] 17. SelfMaskRouter resolves shifted row indices from h3_span_masks._h3_token_ids after drop_row0")
 
+    # 18. Regression guard: non-thermostat SelfMaskRouter upstream of SpatialQueryRouter must raise ValueError,
+    #     while thermostat_only SelfMaskRouter upstream of SpatialQueryRouter still composes cleanly.
+    p_guard = _MiniPatcher(_MockDM(n_blocks=6, hidden=32, heads=4), latent_shapes=[v_shape, a_shape])
+    p_guard_sm, _ = lp.attach_self_mask_router(
+        p_guard,
+        region_conditioning=reg_cond,
+        mask_source="text_phrase",
+        target_phrase="crimson scarf",
+        base_prompt=real_prompt,
+        clip=SimpleNamespace(tokenizer=real_tok),
+        isolation="early_0_24_shield",
+        harvest_heads=[2],
+        harvest_blocks=(2,),
+    )
+    try:
+        sqr.attach_spatial_query_router(p_guard_sm, region_conditioning=reg_cond)
+        raise AssertionError("Expected ValueError when stacking SpatialQueryRouter downstream of non-thermostat SelfMaskRouter")
+    except ValueError as exc:
+        assert "SelfMaskRouter" in str(exc), str(exc)
+
+    p_thermo = _MiniPatcher(_MockDM(n_blocks=6, hidden=32, heads=4), latent_shapes=[v_shape, a_shape])
+    p_thermo_sm, _ = lp.attach_self_mask_router(p_thermo, region_conditioning=None, mask_source="thermostat_only")
+    p_thermo_sqr = sqr.attach_spatial_query_router(p_thermo_sm, region_conditioning=reg_cond)
+    assert p_thermo_sqr is not None
+    print("[ok] 18. SpatialQueryRouter refuses non-thermostat upstream SelfMaskRouter while allowing thermostat_only")
+
     print("ALL H3 LivePolicy & SelfMaskRouter CPU checks passed!")
     return 0
 

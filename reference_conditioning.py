@@ -63,7 +63,7 @@ from .h3_audio_rules import (
     PEAK_CLIP_CEILING,
     RESAMPLE_MARGIN_SECONDS,
 )
-from .h3_rules import (REF_QWEN_SHORT_EDGE, aspect_in_range,
+from .h3_rules import (REF_DIT_SHORT_EDGE, REF_QWEN_SHORT_EDGE, aspect_in_range,
                        describe_aspect_range,
                        normalize_prompt)
 from .reference_order import AudioRef, ImageRef, VideoRef, assign_labels
@@ -101,7 +101,7 @@ class RuntimeImageReference:
 
     image: Any
     size_policy: str
-    short_edge: int = REF_IMAGE_SHORT_EDGE
+    short_edge: int = REF_DIT_SHORT_EDGE
     allow_upscale: bool = False
     # A separate view for the encoder. 0 means Qwen sees the VAE view, which
     # is what every serving implementation does and the node default since
@@ -935,16 +935,16 @@ class MiniMaxH3AppendRefImage(io.ComfyNode):
                     options=[
                         io.DynamicCombo.Option("max", [
                             io.Int.Input(
-                                # `dit_short_edge`, not `short_edge`: it sits
-                                # beside `qwen_short_edge` and the pair size two
-                                # DIFFERENT copies, this one the video model's.
-                                # The default is the release pipeline's own
-                                # constant (comfy_extras REF_IMAGE_SHORT_EDGE).
-                                "dit_short_edge", default=REF_IMAGE_SHORT_EDGE,
+                                # Default is `h3_rules.REF_DIT_SHORT_EDGE` (1024, owner
+                                # decision 2026-12-08: 1.36x-1.60x faster than 2048 on
+                                # 1-seed portrait timing; 512 is a fast draft setting).
+                                "dit_short_edge", default=REF_DIT_SHORT_EDGE,
                                 min=CANVAS_MULTIPLE, max=4096, step=32,
                                 tooltip=(
                                     "Shorter side, in pixels, of the video "
-                                    "model's copy, rounded to 32.\n\n"
+                                    "model's copy, rounded to 32 (default 1024; "
+                                    "512 for fast drafts; 2048 only for extreme "
+                                    "fine-print close-ups).\n\n"
                                     "With allow_upscale on, every still is "
                                     "scaled to this size. With it off, this is "
                                     "a ceiling: a smaller still is left as it "
@@ -1080,7 +1080,7 @@ class MiniMaxH3AppendRefImage(io.ComfyNode):
             allow_upscale = bool(size_policy["allow_upscale"])
         elif policy == "max":
             # The bare selection: the schema's own defaults.
-            short_edge, allow_upscale = REF_IMAGE_SHORT_EDGE, False
+            short_edge, allow_upscale = REF_DIT_SHORT_EDGE, False
         elif policy == "tiered":
             # `tiered` computes 1024 (<= 544) or 2048 (> 544) from the canvas at conditioning time.
             short_edge, allow_upscale = REF_IMAGE_SHORT_EDGE, True

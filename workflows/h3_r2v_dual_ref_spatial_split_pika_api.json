@@ -162,7 +162,9 @@
         "15",
         0
       ],
-      "size_policy": "tiered",
+      "size_policy": "max",
+      "size_policy.dit_short_edge": 1024,
+      "size_policy.allow_upscale": false,
       "qwen_view": "separate",
       "qwen_view.qwen_short_edge": 512
     }
@@ -174,11 +176,13 @@
         "16",
         0
       ],
-      "size_policy": "tiered",
+      "size_policy": "max",
       "references": [
         "50",
         0
       ],
+      "size_policy.dit_short_edge": 1024,
+      "size_policy.allow_upscale": false,
       "qwen_view": "separate",
       "qwen_view.qwen_short_edge": 512
     }

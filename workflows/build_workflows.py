@@ -1210,46 +1210,15 @@ def _require_core_encoder(name: str) -> str:
 
 
 def _ref_short_edge():
-    """ComfyUI's reference short edge, read rather than repeated.
+    """The pack's reference VAE short edge (`h3_rules.REF_DIT_SHORT_EDGE`), read rather than repeated.
 
-    `MiniMaxH3AppendRefImage` defaults this input to core's
-    `REF_IMAGE_SHORT_EDGE`. Writing 2048 into the graph as a literal would be
-    a second place to edit that agrees with the first only by inspection --
-    if core ever moves the constant, the node's default moves and the shipped
-    graphs quietly do not. There is no test that could tell those apart,
-    because a duplicated decision has no observable disagreement until the
-    day it disagrees.
+    `MiniMaxH3AppendRefImage` defaults `dit_short_edge` to `h3_rules.REF_DIT_SHORT_EDGE`
+    (1024 since 2026-12-08; 512 for fast drafts). Reading the constant here keeps
+    the node schema and every generated workflow locked to one source of truth.
     """
-    # This script is designed to run without ComfyUI importable -- it
-    # validates over HTTP -- so put the root on the path just for this, and
-    # at position 0: the repo root is already there (`sys.path.insert` near
-    # the top), and `nodes_minimax_h3` does a bare `import nodes` that finds
-    # THIS PACK's `nodes.py` if the repo wins. That is the `import nodes`
-    # trap in `docs/ops/comfy_notes.md`.
-    #
-    # **Found by marker, not by counting `..`.** It was `HERE.parent.parent
-    # .parent` until 2026-09-03, which is the ComfyUI root only when the pack
-    # sits directly in `custom_nodes/`; from a git worktree of this repo it
-    # resolves three levels short and the generator cannot run at all. The
-    # walk returns the same directory in the ordinary layout.
-    # **Not finding one is not an error here.** A caller can have made the
-    # module importable already -- `bench/check_generator_constants.py`
-    # imports core BEFORE this module for exactly the shadowing reason above,
-    # so by the time this runs it is a `sys.modules` hit and no path work is
-    # needed. Raising when the walk comes up empty made that green check go
-    # red, which is the "a correct fix moves where a constraint applies"
-    # rule in CLAUDE.md: let the import decide, and it raises on its own if
-    # ComfyUI really is unreachable.
-    root = next((p for p in HERE.parents
-                 if (p / "comfy_extras" / "nodes_minimax_h3.py").is_file()), None)
-    if root is not None and sys.path[0] != str(root):
-        sys.path.insert(0, str(root))
-    # The import pulls `comfy.model_management`; this function needs one
-    # constant and no device (`_core_cpu_when_no_card`).
-    _core_cpu_when_no_card()
-    from comfy_extras.nodes_minimax_h3 import REF_IMAGE_SHORT_EDGE
+    import h3_rules as _h3_rules
 
-    return REF_IMAGE_SHORT_EDGE
+    return _h3_rules.REF_DIT_SHORT_EDGE
 
 
 def _check_single_frame(single_frame, length, *, guide_image: bool = False):

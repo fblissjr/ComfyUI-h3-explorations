@@ -714,20 +714,22 @@ def append_node_defaults_are_the_serving_defaults():
     by_id = {spec.id: spec for spec in schema.inputs}
     size_policy, qwen_view = by_id["size_policy"], by_id["qwen_view"]
 
+    h3_rules = importlib.import_module(f"{_REPO.name}.h3_rules")
     assert size_policy.options[0].key == "max", (
         [option.key for option in size_policy.options])
     nested = {spec.id: spec.default for spec in size_policy.options[0].inputs}
-    assert nested == {"dit_short_edge": 2048, "allow_upscale": False}, nested
+    assert nested == {"dit_short_edge": h3_rules.REF_DIT_SHORT_EDGE, "allow_upscale": False}, nested
+    assert h3_rules.REF_DIT_SHORT_EDGE == 1024, (
+        "the schema default is h3_rules.REF_DIT_SHORT_EDGE (1024 since 2026-12-08); "
+        "if it moved, this case and the node's tooltip both need to say so")
     assert R.REF_IMAGE_SHORT_EDGE == 2048, (
-        "the schema default is the release constant; if the constant moved, "
-        "this case and the node's tooltip both need to say so")
+        "upstream core REF_IMAGE_SHORT_EDGE stays 2048 for tiered/upstream parity")
 
     assert [option.key for option in qwen_view.options] == ["separate", "shared"], (
         [option.key for option in qwen_view.options])
     by_key = {option.key: option for option in qwen_view.options}
     assert by_key["shared"].inputs == [], "shared carries no size member"
     nested = {spec.id: spec.default for spec in by_key["separate"].inputs}
-    h3_rules = importlib.import_module(f"{_REPO.name}.h3_rules")
     assert nested == {"qwen_short_edge": h3_rules.REF_QWEN_SHORT_EDGE}, nested
 
     # And the executor agrees with the schema: a bare selection with no
@@ -736,7 +738,7 @@ def append_node_defaults_are_the_serving_defaults():
     record = R.MiniMaxH3AppendRefImage.execute(
         _frames(1, 64, 64), "max", "separate").args[0][-1]
     assert (record.size_policy, record.short_edge, record.allow_upscale,
-            record.qwen_short_edge) == ("max", 2048, False, h3_rules.REF_QWEN_SHORT_EDGE), record
+            record.qwen_short_edge) == ("max", h3_rules.REF_DIT_SHORT_EDGE, False, h3_rules.REF_QWEN_SHORT_EDGE), record
     shared = R.MiniMaxH3AppendRefImage.execute(
         _frames(1, 64, 64), "max", "shared").args[0][-1]
     assert shared.qwen_short_edge == 0, shared

@@ -710,7 +710,7 @@ class MiniMaxH3EditGuider(io.ComfyNode):
                              tooltip="The first sampling step that uses the edit. Earlier steps run the original "
                                      "prompt alone, which keeps its framing and pose."),
                 io.Boolean.Input("align_positions", default=_rules.EDIT_GUIDANCE_DEFAULTS["align_positions"],
-                                 optional=True, advanced=True,
+                                 optional=True,
                                  tooltip="Give both prompts the same starting position for the video and audio "
                                          "rows when their lengths differ. Untested on renders."),
                 io.Int.Input("last_step", default=_rules.EDIT_GUIDANCE_DEFAULTS["last_step"], min=0, max=1000,

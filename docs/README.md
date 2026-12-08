@@ -28,6 +28,7 @@ Master router for `ComfyUI-h3-explorations`. Root [`../README.md`](../README.md)
 
 | Page | Role |
 | :--- | :--- |
+| [`director_cheat_sheet.md`](director_cheat_sheet.md) | **1-Page Director's Cheat Sheet (`2026-12-08`)**: Plain-English intent → node → 2–3 knobs → what composes vs. collides, `1024`/`512`/`use_vae=False` ref sizing, and zero-LLM roulette dials |
 | [`what_works.md`](what_works.md) | **What Works Right Now**: Structured capability-first tour with visual proof boards across Self-Steering, Query/Spatial Routing, `MiniMaxH3DepthBeatMask`, Stage 2 Music-Video / Re-Score, H3 Studio 2.0, & Spatial Director |
 | [`../AGENTS.md`](../AGENTS.md) | Mandatory session rules, peer collaboration norms, and H3 clock/frame/mask cheat sheet |
 | [`core/h3_fundamentals.md`](core/h3_fundamentals.md) | **Always-On H3 Architectural & Generation Fundamentals**: Single-stream `50`-block AV DiT + audio-deaf `Qwen3-VL-32B`, `24 fps` (`17n + 5`) vs. `40 Hz` (`39 + 51m` + `0.250 s` `5`-clock) clocks, 3D MM-RoPE (`PackedLayout` prefix vs. `cond_audio` collision & L/R same-`t`), `12.0`/`3.0` flow shift & `b ~ 0.50` release, `32 kHz` `pcm_f32le` `.wav` + stem hygiene + unity `MiniMaxH3DecodeAudio`, and vendor prompt invariants |

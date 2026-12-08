@@ -100,6 +100,23 @@ MAX_DURATION = MAX_LENGTH / FPS  # 15.083s
 #: cite it as a result.
 REF_QWEN_SHORT_EDGE = 512
 
+#: Shorter side, in pixels, of the video model's VAE copy of a `<Picture N>`
+#: still under `MiniMaxH3AppendRefImage` (`size_policy = "max"`, `allow_upscale = False`).
+#:
+#: Local speed default (diverges from upstream serving engines' `2048` / Pika
+#: `"tiered"` policy; see `docs/upstream/topics/reference_sizing.md`): lowered on
+#: 2026-12-08 after 1-seed live timing across 2 high-res portraits (`old_man.jpg`
+#: 3200x1344 and `woman_blonde.jpg` 1792x2400; 90f 1344x768 6-step Pika, seed
+#: 730451892) where `1024` cut DiT ref tokens 4x (`+9,728 -> +2,432` and
+#: `+5,504 -> +1,376`) and sped sampling up 1.36x-1.60x (`51s -> 32s`,
+#: `39s -> 29s`). Scope caveat: Base `ref2va` and small `< 1024` stills were not
+#: tested. Use `512` for fast drafts (1.49x-1.84x), `use_vae=False` for loose
+#: likeness / style refs, or `2048` / `tiered` for fine-print or small-still lock.
+#:
+#: Owned HERE alongside `REF_QWEN_SHORT_EDGE` so `reference_conditioning.py` and
+#: `workflows/build_workflows.py` read one constant without importing ComfyUI core.
+REF_DIT_SHORT_EDGE = 1024
+
 # diffusers' hard-coded `max_duration`. Kept, and kept SEPARATE, for the one
 # question it answers: would a graph exported from here also run in the
 # reference pipeline. That is portability, not legality -- see the docstring.

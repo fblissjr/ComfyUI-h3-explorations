@@ -1247,6 +1247,18 @@ def _has_spatial_block_patch(patch: Any) -> bool:
     return False
 
 
+def _has_self_mask_block_patch_in_chain(patch: Any) -> bool:
+    """Walk `.previous` chain to detect an upstream `_SelfMaskBlockPatch` (no circular import)."""
+    cur = patch
+    seen: set[int] = set()
+    while cur is not None and id(cur) not in seen:
+        if getattr(cur, "_is_self_mask_block_patch", False) or type(cur).__name__ == "_SelfMaskBlockPatch":
+            return True
+        seen.add(id(cur))
+        cur = getattr(cur, "previous", None)
+    return False
+
+
 def attach_spatial_query_router(
     model: Any,
     *,
@@ -1306,6 +1318,13 @@ def attach_spatial_query_router(
         _has_spatial_block_patch(b_patch) for b_patch in dit_replaces.values()
     ):
         raise ValueError("MiniMaxH3SpatialQueryRouter cannot be stacked twice on the same model")
+
+    if any(_has_self_mask_block_patch_in_chain(b_patch) for b_patch in dit_replaces.values()):
+        raise ValueError(
+            "MiniMaxH3SpatialQueryRouter cannot be stacked downstream of MiniMaxH3SelfMaskRouter "
+            "(both install double_block patches driving `_h3_spatial_qr_rt`; use mask_source='thermostat_only' "
+            "or a single spatial router per pass)"
+        )
 
     for b_patch in dit_replaces.values():
         b_mod = getattr(b_patch, "__module__", "") or ""

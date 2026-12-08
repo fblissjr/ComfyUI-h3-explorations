@@ -207,7 +207,7 @@
         0
       ],
       "size_policy": "max",
-      "size_policy.dit_short_edge": 2048,
+      "size_policy.dit_short_edge": 1024,
       "size_policy.allow_upscale": false,
       "qwen_view": "separate",
       "qwen_view.qwen_short_edge": 512
@@ -225,7 +225,7 @@
         "50",
         0
       ],
-      "size_policy.dit_short_edge": 2048,
+      "size_policy.dit_short_edge": 1024,
       "size_policy.allow_upscale": false,
       "qwen_view": "separate",
       "qwen_view.qwen_short_edge": 512
@@ -243,7 +243,7 @@
         "51",
         0
       ],
-      "size_policy.dit_short_edge": 2048,
+      "size_policy.dit_short_edge": 1024,
       "size_policy.allow_upscale": false,
       "qwen_view": "separate",
       "qwen_view.qwen_short_edge": 512
