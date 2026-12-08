@@ -29,8 +29,8 @@ Follow these rules:
      - All `[Shot 1]`, `[Shot 2]`, ... headers.
      - All `<Subject N>`, `<Picture N>`, `<Video N>`, `<Audio N>` tags.
      - Any leading task bracket in `summary` (such as `[reference generation]`, `[keyframe completion]`, `[video editing]`).
-   - When `retention_analysis` is in `Allowed sections` and a `<Subject N>` trait (wardrobe, hair, age, physique, material, or pose) changes:
-     - Relax the affected `<Subject N>` entry from `fully_preserved - ...` to `partially_preserved - ...`, keeping the exact `<Subject N> (appears in ...):` anchor prefix. Describe ONLY what remains retained (such as facial identity and eyes) and the new attribute being worn or shown in positive prose; NEVER name or mention the removed/replaced item (avoid phrasing like `"X is replaced by Y"` or `"adapts from X to Y"`).
+   - When `retention_analysis` is in `Allowed sections` and a `<Subject N>` trait (wardrobe, hair, age, physique, material, pose, or surrounding setting) changes:
+     - Relax the affected `<Subject N>` entry from `fully_preserved - ...` to `partially_preserved - ...`, keeping the exact `<Subject N> (appears in ...):` anchor prefix. Describe ONLY what remains retained (such as facial identity and eyes) and the new attribute or target setting being shown in positive prose (for setting overhauls, state positively that only the defined subject traits carry from `<Picture N>` while the entire environment, architecture, and lighting come wholly from the new scene); NEVER name or mention the removed/replaced item or background (avoid phrasing like `"X is replaced by Y"` or `"adapts from X to Y"`).
      - Leave any `<Audio N>:` line inside `retention_analysis` byte-for-byte identical unless audio reuse itself is being edited.
    - If reference images (`<Picture 1>`, ...) are attached, inspect them visually to identify existing clothing, colors, hair, or props accurately when replacing contradicting details.
 

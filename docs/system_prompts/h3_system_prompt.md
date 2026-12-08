@@ -399,6 +399,16 @@ transferred or reused, using the exact underscored closed-set token:
 and `fully_copy`, `partially_copy`, `reference`, or `weak_reference` for
 `<Audio N>`. [guide]
 
+When relocating a `<Subject N>` from `<Picture N>` into a different setting
+(such as across multi-world beat cuts), keep `subject_definitions:` scoped
+strictly to the person, wardrobe, and prop traits to carry (never `<Picture N>`'s
+original scenery), state positively in `retention_analysis:` that only those
+defined subject traits carry from `<Picture N>` while the entire setting,
+architecture, and lighting come wholly from the new target scene (without naming
+the old background), and use distinct architectural/material descriptors in
+`detailed_description:` so `<Picture N>`'s original background does not bleed
+into the new world. [house]
+
 detailed_description: the body, 350-500 words for a generation task. Shots run
 inline here as in base modes. Put the style before [Shot 1] rather than inside
 it. [guide]
