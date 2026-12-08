@@ -151,5 +151,6 @@ video graphs (single-frame Pika edits keep `match`; explicit `allow_upscale=True
 - **Honest scope / untested cases:** Upstream serving engines still default to `2048` (`max` on native sglang/vllm-omni,
   `diffusers`/`tiered` on Pika). This local default was measured only on **Pika `90f`** with stills **larger than
   `1024`** on the short edge — **Base `ref2va` graphs and small `< 1024` stills** (which no longer enlarge under
-  `allow_upscale=False`) were not A/B tested here. Revert this single commit or override `dit_short_edge = 2048` /
-  `size_policy = "tiered"` on any project where fine-print or small-still identity softens.
+  `allow_upscale=False`) were not A/B tested here. To undo globally, set `h3_rules.REF_DIT_SHORT_EDGE = 2048` and
+  `workflows/h3_config.PIKA_REF_SIZE_POLICY = "tiered"` and re-run `workflows/build_workflows.py` (or override
+  `dit_short_edge = 2048` / `size_policy = "tiered"` per graph).
