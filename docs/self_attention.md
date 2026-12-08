@@ -27,23 +27,22 @@ distributed**, and **completely freezing `Q_txt → K_vid` (`Sweep 3`) decouples
 `B00–B19` `Q_txt → K_vid` (`79–83%` mass) is how prompt tokens ground themselves onto the canvas.
 
 > [!IMPORTANT]
-> ### Living Frontier: Next Moves & Open Questions *(as of `2026-12-05`)*
+> ### Living Frontier: Next Moves & Open Questions *(as of `2026-12-08`)*
 > *Maintenance rule for the next agent: **overwrite or delete entries as they resolve — never append**, so this stays a tight horizon above the fold rather than a changelog. Consumable pickup reminder lives in [`docs/handoffs/2026-12-01_self_attention_next_moves.md`](handoffs/2026-12-01_self_attention_next_moves.md) (delete when absorbed); broader multi-track backlog lives in [`docs/next_steps.md`](next_steps.md).*
 >
 > **Recently closed (`2026-12-05`, `data/results/records/2026-12-05_vision_gain_and_q1_ramp.md`, `data/results/records/2026-12-05_critic_rescue_and_artic9_gate.md`):**
 > - **Shipped (opt-in):** Sweep 3 `q1` temporal-horizon seal (`Q_txt -> K_vid/K_aud` past the clamped ramp midpoint `0.5 * (ramp_start_frac + ramp_end_frac)`) promoted into [`MiniMaxH3ClauseVolume`](../steering/lse_surgery.py) as append-only `seal_ramp_qtxt` (`default=False` for multi-shot/late-`<d>` safety; calibrated sweet spot `ramp_end_gain = 8.0` on single-shot storm ramps: Kyoto `+18.6 dB / +249.3% d2` with `gt200 = 0.021` zero whiteout; held-out harbor storm showed a tradeoff: `+70.7%` vs `+18.5%` stock visual `d2` surge, while early audio was `+8.2 dB` louder than stock `-35.8` vs `-44.0 dBFS`).
-> - **`ARTIC_9` 2-pair gate + E2 `RAND_9` control (split verdict):** **`mute_articulation` VERIFIED & HEAD-SPECIFIC** on `345f` `prompt_bank/t2va_freight_elevator.txt` (`MAE = 32.64`, completely sealed the visible `(S1)` woman's lips during off-screen `(S2)` dialogue at `f72–f112` while also closing Shot-1/3 lips as a whole-clip control; matched-depth `mute_random_9` control [`MAE = 20.08`, `2026-12-08`] still lip-flapped identically to stock across `f82–f112` — keep for B-roll / off-screen narration); **`boost_articulation 2.5×` PARKED** for Pass-1 cover lip inertia (`w01` `243f`, `MAE = 10.51`, visually indistinguishable mouth aperture).
+> - **`ARTIC_9` 2-pair gate + E2 `RAND_9` control (split verdict):** **`mute_articulation` VERIFIED** on `345f` `prompt_bank/t2va_freight_elevator.txt` (`MAE = 32.64`, completely sealed the visible `(S1)` woman's lips during off-screen `(S2)` dialogue at `f72–f112` while also closing Shot-1/3 lips as a whole-clip control; matched-depth `mute_random_9` control [`MAE = 20.08`, `2026-12-08`] still moved her mouth like stock across `f82–f112` — head-specific on this test [1 seed, 1 scene, 1 random-9 draw]; keep for B-roll / off-screen narration, with optional `start_frac`/`end_frac` windowing as the only follow-up if needed for multi-shot dialogue); **`boost_articulation 2.5×` PARKED** for Pass-1 cover lip inertia (`w01` `243f`, `MAE = 10.51`, visually indistinguishable mouth aperture).
 > - **Killed (`m > 1`):** Boosting `±log(m)` (`m ∈ {2, 4, 8}`) on `tag == 0` Qwen vision tokens (`use_vae=False`) is binary off/on on neutral image prompts (saturated at `1×`) and fails to break `v1` Prose-Override on opposing image/video prompts up to `8×` (`m ∈ (0, 1)` sub-unity attenuation remains untested/parked).
 >
-> **What we'd run next (ordered by payoff):**
-> 1. **Query-vs-Key causal swaps & optional zero-ASR `B31 H17` sensor (parked/optional):** Adapt `coderef/sauers/attention_introspection/mechinterp/qk_all.py` across `B45 H43`, `DEFAULT_CONTRAST_HEADS`, `DEFAULT_LIP_SYNC_HEADS`, `ARTIC_9`, `B23 H50`, **`B26 H37`** (now 5-way super-hub), and the `570×` `17n`-lattice heads (`B03 H29`, `B01 H16`); optionally expose `B31 H17` (`r = +0.989` spoken / `+0.931` sung) as a `< 1 ms` read-only word-timing sensor in `H3LivePolicy`.
-> 2. **H3 Studio 2.0 live smoke (`app/` `136d996`):** Restart live Studio (`comfy app h3-image restart`, with owner go) and verify `MiniMaxH3ClauseVolume` + `MiniMaxH3ArticulationRouter` disclosures end-to-end on `:8188`.
+> **What we'd run next (ordered by payoff — research frontier largely settled; prioritize applied Studio/speed wins):**
+> 1. **Optional `ARTIC_9` temporal window (`start_frac`/`end_frac`):** Only if multi-shot off-screen dialogue muting is needed without closing on-screen speakers' lips in adjacent shots.
+> 2. **Parked / optional mechanistic probes (not active):** `B31 H17` word-timing readout (note `r = +0.989` comes from `centroid_s`, which proves monotonic word *order*, not calibrated wall-clock seconds — requires a timing check via `data/head_atlas_2026-11-27/sweep3_qtxt_lib.py`, not `bench/probe_h3_sensors.py`); single-head `B26 H37` mute; Q/K swaps; `17n`-lattice scaling.
 >
-> **Open mechanistic questions:**
+> **Open mechanistic questions (parked unless a feature decision depends on them):**
 > - **Why are cross-modal bridges sparse (`0.04–0.36%`) while intra-video & reference memory are redundantly distributed?** Is extreme head sparsity specific to *inter-stream translation* (`V↔A`, `V→T`, `<d>→A`) vs. *intra-stream spatiotemporal denoising*?
-> - **Is `B26 H37` causally load-bearing?** Out of `2,800` heads, `B26 H37` is the sole **5-way** cross-modal super-hub (`V→Txt`, `V→RefImg`, `V→Aud`, `A→Txt`, plus `Q_txt→K_aud 2.89×`, `Q_txt→K_ref_aud 2.65×`, and `2.66×` `anchor_t0`) — what breaks if `B26 H37` alone is muted or Q/K-swapped?
-> - **Do the `570×` `17n` Causal-VAE clip-start lattice heads (`B03 H29`, `B01 H16`, `B10 H18`) causally gate shot cuts** — i.e., does scaling their cross-boundary mass soften or harden `17·m` transitions?
-> - **How should `AudioRefRouter` + `preserve_lip_sync` + `MiniMaxH3ClauseVolume` compose cleanly** without `audio_ref_router.py:576-585`'s `rt.splice_post_attention` overwriting upstream non-`1.0` `Q_aud` edits?
+> - **Is `B26 H37` causally load-bearing?** Out of `2,800` heads, `B26 H37` is the sole **5-way** cross-modal super-hub (`V→Txt`, `V→RefImg`, `V→Aud`, `A→Txt`, plus `Q_txt→K_aud 2.89×`, `Q_txt→K_ref_aud 2.65×`, and `2.66×` `anchor_t0`).
+> - **Do the `570×` `17n` Causal-VAE clip-start lattice heads (`B03 H29`, `B01 H16`, `B10 H18`) causally gate shot cuts?** (`17·m` cuts already work cleanly via `MiniMaxH3SpatialQueryRouter`.)
 
 Every measurement on this page comes directly from seven dated silicon records (no prose-only claims):
 - **Sweep 1A & Self-Mask Campaign (`2026-11-27`..`11-30`):**
@@ -448,6 +447,7 @@ Base-28 + `MiniMaxH3Sol`) verified and promoted both levers to live ComfyUI node
 1. **Causal Double Dissociation on Reverse `Sound -> Sight` (`ARTIC_9 = 9 / 2,800` heads = `0.32%`):**
    Locking audio with `MiniMaxH3FreezeAudio(audio_mask = 0.0)` on two unseen scenes (library close-up speaker +
    loft drummer), selecting the `9` cross-scene Sweep 1D interior articulation heads
+   (`mouth >= 2.9×, min_scene(int_f) > 0.70, min_scene(tc) > 0.60` — picking on spatial mouth focus and temporal audio correlation rather than raw `V->Aud` mass, so rank-475 `B31 H12` makes the cut while rank-2 `B28 H33` does not):
    `ARTIC_9 = ((22, 22), (23, 50), (31, 12), (31, 48), (32, 16), (32, 51), (34, 53), (40, 21), (41, 44))`:
    - **Sufficiency (`keep_only ARTIC_9` — seal `99.68%` of heads / `~96.8%` of `V->Aud` mass + `100%` of `1`-hop `Q_txt -> K_aud`):**
      Preserved exact phoneme-for-phoneme lip-sync on the unseen speaker (`f52` open vowel with visible teeth,
@@ -455,7 +455,7 @@ Base-28 + `MiniMaxH3Sol`) verified and promoted both levers to live ComfyUI node
      random heads / `35.53` `zero_all`; `best_corr = +0.370`, rising to **`+0.400`** at `+log(3)` boost) AND
      reproduced the drummer's exact crash-cymbal & snare stick strikes (`roi_motion = 5.81` vs. stock `6.08`,
      `best_corr = +0.423`, vs. `3.95` random-9 / `3.66` `zero_all`).
-   - **Necessity (`mute_only ARTIC_9` — cut ONLY `0.32%` of heads / `3.22%` of `V->Aud` mass, leave `99.68%` / `2,791` heads open; head-specificity verified `2026-12-08` via matched-depth `mute_random_9` on `345f` freight elevator):**
+   - **Necessity (`mute_only ARTIC_9` — cut ONLY `0.32%` of heads / `3.22%` of `V->Aud` mass, leave `99.68%` / `2,791` heads open; head-specific on the `2026-12-08` `345f` freight elevator test vs. 1 matched-depth `RAND_9` draw at 1 seed):**
      Broke phoneme lip-sync immediately (`roi_aud_corr_lag0: +0.165 -> -0.051`, wrong pursed lip shape at `f52`,
      lost `"w"` pout), shifting the mouth ROI **`1.60×` more** than the rest of the frame (`roi_MAE = 27.95` vs.
      `frame_MAE = 17.46`) — an exact spatial double dissociation against `keep_only` (`19.24` vs. `27.96`).
