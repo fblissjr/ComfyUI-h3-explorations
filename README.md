@@ -182,6 +182,7 @@ with none is a helper the others import.
 | [`sam31_corrections.py`](sam31_corrections.py) | `MiniMaxH3SAM31Corrections` | Corrections for ComfyUI's departures from Meta's SAM 3.1 code, attached as ComfyUI object patches. |
 | [`sam3d_body_vith.py`](sam3d_body_vith.py) | `MiniMaxH3SAM3DBodyViTHLoader` | SAM 3D Body's ViT-H release behind core's heads, predictor and renderers. |
 | [`sapiens2_parts.py`](sapiens2_parts.py) | `MiniMaxH3Sapiens2Loader`, `MiniMaxH3SubjectParts` | Body parts and a soft matte on one tracked person, from Sapiens2. |
+| [`scene_geometry.py`](scene_geometry.py) |  | Unified metric 3D scene geometry core shared across ComfyUI nodes and H3 Studio. |
 | [`shot_table.py`](shot_table.py) | `MiniMaxH3SaveShotTable` | A clip's shots as a table a person can review once: who was found in each, who was taken, and why. |
 | [`sound_cues.py`](sound_cues.py) | `MiniMaxH3SoundCues` | Zero-file procedural sound-island conditioning (`MiniMaxH3SoundCues`). |
 | [`sparse_table.py`](sparse_table.py) |  | Per-head tau tables for the sparse attention node: the format, the loader, the refusals. |
@@ -229,7 +230,7 @@ with none is a helper the others import.
 | `vendor_config/` | 8 | [below](#vendor_config) |
 | `vendor_guides/` | 19 | [below](#vendor_guides) |
 | `web/` | 3 | [below](#web) |
-| `workflows/` | 139 | [`workflows/README.md`](workflows/README.md) |
+| `workflows/` | 141 | [`workflows/README.md`](workflows/README.md) |
 
 ## .claude/
 

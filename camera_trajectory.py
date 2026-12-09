@@ -34,7 +34,7 @@ from comfy_api.latest import io, ui
 
 try:
     from . import h3_rules as _rules
-    from .depth_beat_mask import resolve_moge2_checkpoint
+    from . import scene_geometry as _geom
     from .reference_conditioning import (
         H3References,
         REFERENCES_CHAIN_TOOLTIP,
@@ -45,7 +45,7 @@ try:
     )
 except ImportError:  # run from the repo root by a check
     import h3_rules as _rules
-    from depth_beat_mask import resolve_moge2_checkpoint
+    import scene_geometry as _geom
     from reference_conditioning import (
         H3References,
         REFERENCES_CHAIN_TOOLTIP,
@@ -68,11 +68,7 @@ CAMERA_PRESETS: tuple[str, ...] = (
     "custom_keyframes",
 )
 
-FOV_MODES: tuple[str, ...] = (
-    "cinema_50",
-    "auto_moge",
-    "custom",
-)
+FOV_MODES: tuple[str, ...] = _geom.FOV_MODES
 
 VOID_FILL_MODES: tuple[str, ...] = (
     "blur_inpaint",
@@ -337,6 +333,32 @@ def _fit_cover_tensor(image: torch.Tensor, width: int, height: int) -> torch.Ten
     return nchw.clamp(0.0, 1.0).contiguous()
 
 
+def lift_scene_geometry(
+    nchw_rgb: torch.Tensor,
+    *,
+    fov_mode: str = "cinema_50",
+    fov_x_deg: float = 50.0,
+    checkpoint: Path | str | None = None,
+    device: str = "auto",
+    apply_border_hygiene: bool = True,
+    _model: Any = None,
+) -> _geom.SceneDepthLift:
+    """Run HyDen MoGe-2 on `[1, 3, H, W]` RGB `[0, 1]` via the shared `scene_geometry.MoGeSession`."""
+    with _geom.MoGeSession(
+        device=device,
+        prefer_cuda=(device != "cpu"),
+        checkpoint=checkpoint,
+        model=_model,
+    ) as moge:
+        return moge.infer_nchw(
+            nchw_rgb,
+            fov_mode=fov_mode,
+            fov_x_deg=float(fov_x_deg),
+            apply_border_hygiene=apply_border_hygiene,
+            output_device=moge.device,
+        )
+
+
 def infer_moge2_points(
     nchw_rgb: torch.Tensor,
     *,
@@ -347,62 +369,16 @@ def infer_moge2_points(
     _model: Any = None,
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, tuple[float, float], float]:
     """Run HyDen MoGe-2 on `[1, 3, H, W]` raw RGB `[0, 1]`, returning `(points, depth, K, valid, fov_xy, elapsed_s)`."""
-    if device == "auto":
-        run_dev = "cuda" if torch.cuda.is_available() else "cpu"
-    else:
-        run_dev = device
-
-    if fov_mode == "cinema_50":
-        fov_arg: float | None = 50.0
-    elif fov_mode == "custom":
-        fov_arg = float(fov_x_deg)
-    elif fov_mode == "auto_moge":
-        fov_arg = None
-    else:
-        raise ValueError(f"Unknown fov_mode {fov_mode!r} (expected one of {FOV_MODES})")
-
-    try:
-        from .vendor.meta_moge2.hyden_moge2 import fov_deg_from_intrinsics, load_hyden_moge2
-    except ImportError:
-        repo_str = str(_REPO_ROOT)
-        if repo_str not in sys.path:
-            sys.path.append(repo_str)
-        from vendor.meta_moge2.hyden_moge2 import fov_deg_from_intrinsics, load_hyden_moge2
-
-    loaded_here = _model is None
-    if loaded_here:
-        ckpt = resolve_moge2_checkpoint(checkpoint)
-        model = load_hyden_moge2(ckpt, device=run_dev)
-    else:
-        model = _model.to(run_dev)
-
-    t0 = time.perf_counter()
-    try:
-        with torch.inference_mode():
-            out = model.infer(nchw_rgb.to(device=run_dev), fov_x=fov_arg, apply_mask=False)
-        points_hw3 = out["points"][0].detach().to(dtype=torch.float32)
-        depth_hw = out["depth"][0].detach().to(dtype=torch.float32)
-        K_3x3 = out["intrinsics"][0].detach().to(dtype=torch.float32)
-        valid_hw = (
-            (out["mask"][0].detach() > 0.5)
-            if "mask" in out and torch.is_tensor(out["mask"])
-            else torch.ones_like(depth_hw, dtype=torch.bool)
-        )
-        valid_hw = valid_hw & torch.isfinite(depth_hw) & (depth_hw > 0.05)
-        fx_t, fy_t = fov_deg_from_intrinsics(out["intrinsics"].detach())
-        fov_xy = (float(fx_t[0].item()), float(fy_t[0].item()))
-    finally:
-        elapsed = time.perf_counter() - t0
-        if loaded_here:
-            try:
-                model.to("cpu")
-            except Exception:
-                pass
-            del model
-            if run_dev.startswith("cuda") and torch.cuda.is_available():
-                torch.cuda.empty_cache()
-
-    return points_hw3, depth_hw, K_3x3, valid_hw, fov_xy, elapsed
+    lift = lift_scene_geometry(
+        nchw_rgb,
+        fov_mode=fov_mode,
+        fov_x_deg=fov_x_deg,
+        checkpoint=checkpoint,
+        device=device,
+        apply_border_hygiene=True,
+        _model=_model,
+    )
+    return lift.points_hw3, lift.depth_hw, lift.K_3x3, lift.valid_hw, lift.fov_xy, lift.elapsed_s
 
 
 def build_oriented_2d_surfels(
@@ -411,8 +387,16 @@ def build_oriented_2d_surfels(
     valid_hw: torch.Tensor,
     K_3x3: torch.Tensor,
     edge_rel_thresh: float = 0.035,
+    *,
+    sky_hw: torch.Tensor | None = None,
+    sky_dome_z: float | None = None,
 ) -> dict[str, torch.Tensor]:
-    """Build depth-edge-pruned oriented 2D Gaussian surfels from metric 3D points."""
+    """Build depth-edge-pruned oriented 2D Gaussian surfels from metric 3D points.
+
+    When `sky_hw` and `sky_dome_z` are provided, masked sky pixels are projected onto a
+    distant sky dome (`z = sky_dome_z`) along their exact camera rays so outdoor horizons
+    occlude crisply without leaving 20%+ Telea-blurred sky voids.
+    """
     H, W, _ = points_hw3.shape
     z = points_hw3[..., 2].clamp(min=1e-3)
 
@@ -469,11 +453,42 @@ def build_oriented_2d_surfels(
     if not bool(keep.any()):
         keep = valid_hw & torch.isfinite(z) & (z > 0.05)
 
+    pos_out = points_hw3[keep].contiguous()
+    tu_out = tu[keep].contiguous()
+    tv_out = tv[keep].contiguous()
+    rgb_out = rgb_hw3[keep].contiguous()
+
+    if sky_hw is not None and sky_dome_z is not None and float(sky_dome_z) > 0.5:
+        sky_mask = sky_hw.to(device=points_hw3.device, dtype=torch.bool) & (~keep)
+        if bool(sky_mask.any()):
+            dev = points_hw3.device
+            z_sky = float(sky_dome_z)
+            fx_n = max(float(K_3x3[0, 0].item()), 1e-4)
+            fy_n = max(float(K_3x3[1, 1].item()), 1e-4)
+            cx_n = float(K_3x3[0, 2].item())
+            cy_n = float(K_3x3[1, 2].item())
+            ys, xs = torch.nonzero(sky_mask, as_tuple=True)
+            u_n = (xs.to(dtype=torch.float32) + 0.5) / float(W)
+            v_n = (ys.to(dtype=torch.float32) + 0.5) / float(H)
+            x_sky = ((u_n - cx_n) / fx_n) * z_sky
+            y_sky = ((v_n - cy_n) / fy_n) * z_sky
+            z_vec = torch.full_like(x_sky, z_sky)
+            sky_pos = torch.stack([x_sky, y_sky, z_vec], dim=-1)
+            sky_tu = torch.zeros_like(sky_pos)
+            sky_tu[:, 0] = (1.30 * z_sky) / fx
+            sky_tv = torch.zeros_like(sky_pos)
+            sky_tv[:, 1] = (1.30 * z_sky) / fy
+            sky_rgb = rgb_hw3[ys, xs].to(device=dev, dtype=torch.float32)
+            pos_out = torch.cat([pos_out, sky_pos], dim=0).contiguous()
+            tu_out = torch.cat([tu_out, sky_tu], dim=0).contiguous()
+            tv_out = torch.cat([tv_out, sky_tv], dim=0).contiguous()
+            rgb_out = torch.cat([rgb_out, sky_rgb], dim=0).contiguous()
+
     return {
-        "pos": points_hw3[keep].contiguous(),
-        "tu": tu[keep].contiguous(),
-        "tv": tv[keep].contiguous(),
-        "rgb": rgb_hw3[keep].contiguous(),
+        "pos": pos_out,
+        "tu": tu_out,
+        "tv": tv_out,
+        "rgb": rgb_out,
     }
 
 
@@ -607,17 +622,15 @@ def fill_disocclusion_voids(img_rgb: np.ndarray, alpha: np.ndarray, mode: str = 
     return np.clip(img_rgb * a + blurred * (1.0 - a), 0.0, 1.0)
 
 
-def _depth_turbo_rgb(depth_hw: np.ndarray, valid_hw: np.ndarray) -> np.ndarray:
-    """Colorize inverse metric depth with TURBO colormap as uint8 RGB."""
-    inv_d = 1.0 / np.clip(depth_hw, 0.1, None)
-    ok = valid_hw & np.isfinite(inv_d)
-    if bool(ok.any()):
-        lo, hi = np.percentile(inv_d[ok], [2, 98])
-    else:
-        lo, hi = 0.0, 1.0
-    d_norm = np.clip((inv_d - lo) / max(float(hi - lo), 1e-5), 0.0, 1.0)
-    bgr = cv2.applyColorMap((d_norm * 255.0).astype(np.uint8), cv2.COLORMAP_TURBO)
-    return cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+def _depth_turbo_rgb(
+    depth_hw: np.ndarray,
+    valid_hw: np.ndarray,
+    *,
+    sky_hw: np.ndarray | None = None,
+    border_hw: np.ndarray | None = None,
+) -> np.ndarray:
+    """Colorize inverse metric depth with TURBO colormap (delegates to shared `scene_geometry`)."""
+    return _geom.depth_to_turbo_rgb(depth_hw, valid_hw, sky_hw=sky_hw, border_hw=border_hw)
 
 
 def _make_topdown_cloud_base(
@@ -650,16 +663,28 @@ def _make_topdown_cloud_base(
         py = int(round(out_h - pad_px - (z_m - z_min) * scale))
         return px, py
 
-    # Faint 1-meter gridlines
-    grid_step = 1.0 if z_span <= 10.0 else 2.0
+    # Scale-invariant logarithmic world gridlines (1-2-5 x 10^k meters)
+    grid_step = _geom.nice_grid_step(z_span, target_lines=6)
     z_g = 0.0
-    while z_g <= z_max:
+    while z_g <= z_max + 1e-6:
         _, py = to_px(0.0, z_g)
         if 0 <= py < out_h:
             cv2.line(canvas, (0, py), (out_w - 1, py), (30, 34, 46), 1)
+            if 14 <= py <= out_h - 6:
+                cv2.putText(
+                    canvas,
+                    _geom.format_meters_label(z_g),
+                    (4, py - 3),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.30,
+                    (92, 102, 122),
+                    1,
+                    cv2.LINE_AA,
+                )
         z_g += grid_step
-    for x_g in np.arange(-math.ceil(x_abs), math.ceil(x_abs) + 1, grid_step):
-        px, _ = to_px(float(x_g), 0.0)
+    x_count = min(20, int(math.ceil(x_abs / max(grid_step, 1e-3))))
+    for ix in range(-x_count, x_count + 1):
+        px, _ = to_px(float(ix) * grid_step, 0.0)
         if 0 <= px < out_w:
             cv2.line(canvas, (px, 0), (px, out_h - 1), (30, 34, 46), 1)
 
@@ -803,32 +828,33 @@ def render_camera_trajectory_with_diagnostics(
     moge_w, moge_h = cw * ss, ch * ss
 
     nchw = _fit_cover_tensor(image, moge_w, moge_h)
-    points_hw3, depth_hw, K_3x3, valid_hw, fov_xy, moge_s = infer_moge2_points(
+    lift = lift_scene_geometry(
         nchw,
         fov_mode=fov_mode,
         fov_x_deg=float(fov_x_deg),
         checkpoint=checkpoint,
         device=device,
+        apply_border_hygiene=True,
         _model=_model,
     )
+    points_hw3 = lift.points_hw3
+    depth_hw = lift.depth_hw
+    K_3x3 = lift.K_3x3
+    valid_hw = lift.valid_hw
+    sky_hw = lift.sky_hw
+    border_hw = lift.border_hw
+    fov_xy = lift.fov_xy
+    moge_s = lift.elapsed_s
     run_dev = points_hw3.device
     rgb_hw3 = nchw[0].permute(1, 2, 0).to(device=run_dev, dtype=torch.float32)
 
-    # Foreground-aware pivot depth (`p15` in wide mid-lower ROI so empty-center rooms anchor on furniture, not bare rear walls)
-    y0, y1 = int(moge_h * 0.22), int(moge_h * 0.92)
-    x0, x1 = int(moge_w * 0.15), int(moge_w * 0.85)
-    c_z = depth_hw[y0:y1, x0:x1]
-    c_ok = valid_hw[y0:y1, x0:x1]
-    if bool(c_ok.any()):
-        pivot_z = float(torch.quantile(c_z[c_ok], 0.15).item())
-    elif bool(valid_hw.any()):
-        pivot_z = float(torch.quantile(depth_hw[valid_hw], 0.25).item())
-    else:
-        pivot_z = 2.5
-    pivot_z = max(0.35, pivot_z)
-    bg_p90 = float(torch.quantile(depth_hw[valid_hw], 0.90).item()) if bool(valid_hw.any()) else pivot_z * 2.0
-    depth_ratio = max(1.0, bg_p90 / max(pivot_z, 0.35))
+    pivot_z = lift.pivot_z_m
+    bg_p90 = lift.bg_p90_m
+    depth_ratio = lift.depth_ratio
     depth_boost = 1.0 if preset in ("custom_keyframes", "dolly_in") else _depth_boost_for_ratio(depth_ratio)
+    sky_dome_z = max(bg_p90 * 2.8, pivot_z * 5.0)
+    letterbox_frac = float(border_hw.float().mean().item())
+    sky_frac = float(sky_hw.float().mean().item())
 
     kfs = (
         parse_camera_keyframes(keyframes, n_frames)
@@ -836,7 +862,14 @@ def render_camera_trajectory_with_diagnostics(
         else build_preset_keyframes(preset, n_frames, strength=float(strength), depth_ratio=depth_ratio)
     )
 
-    surfels = build_oriented_2d_surfels(points_hw3, rgb_hw3, valid_hw, K_3x3)
+    surfels = build_oriented_2d_surfels(
+        points_hw3,
+        rgb_hw3,
+        valid_hw,
+        K_3x3,
+        sky_hw=sky_hw,
+        sky_dome_z=sky_dome_z,
+    )
     num_surfels = int(surfels["pos"].shape[0])
 
     fx = float(K_3x3[0, 0].item()) * cw
@@ -889,6 +922,10 @@ def render_camera_trajectory_with_diagnostics(
         splat_hud_np = np.empty((n_frames, hud_h, hud_w * 3, 3), dtype=np.float32)
         pts_np = surfels["pos"].detach().cpu().numpy()
         rgb_np = surfels["rgb"].detach().cpu().numpy()
+        rigid_cloud = pts_np[:, 2] < (sky_dome_z * 0.92)
+        if bool(rigid_cloud.any()):
+            pts_np = pts_np[rigid_cloud]
+            rgb_np = rgb_np[rigid_cloud]
         stride = max(1, int(pts_np.shape[0] // 80000))
         pts_xz = pts_np[::stride, [0, 2]]
         rgb_sub = rgb_np[::stride]
@@ -959,6 +996,8 @@ def render_camera_trajectory_with_diagnostics(
         "void_fill": void_fill,
         "void_frac_f0": round(void_fracs[0], 4),
         "void_frac_max": round(max(void_fracs), 4),
+        "letterbox_frac": round(letterbox_frac, 4),
+        "sky_frac": round(sky_frac, 4),
         "moge_seconds": round(moge_s, 3),
         "splat_seconds": round(max(0.0, splat_s), 3),
         "hud_seconds": round(hud_s, 3),
@@ -970,7 +1009,12 @@ def render_camera_trajectory_with_diagnostics(
     preview_sheet_t: torch.Tensor | None = None
     splat_hud_t: torch.Tensor | None = None
     if build_diagnostics and splat_hud_np is not None and topdown_end_rgb is not None and raw_end_01 is not None:
-        depth_rgb = _depth_turbo_rgb(depth_hw.detach().cpu().numpy(), valid_hw.detach().cpu().numpy())
+        depth_rgb = _depth_turbo_rgb(
+            depth_hw.detach().cpu().numpy(),
+            valid_hw.detach().cpu().numpy(),
+            sky_hw=sky_hw.detach().cpu().numpy(),
+            border_hw=border_hw.detach().cpu().numpy(),
+        )
         preview_sheet_t = _build_node_preview_sheet(depth_rgb, topdown_end_rgb, raw_end_01, out_frames[-1], stats)
         splat_hud_t = torch.from_numpy(splat_hud_np).contiguous()
 

@@ -34,6 +34,7 @@ import torch  # noqa: E402
 
 _PKG = REPO_DIR.name
 cam_mod = importlib.import_module(f"{_PKG}.camera_trajectory")
+geom_mod = importlib.import_module(f"{_PKG}.scene_geometry")
 reference_order = importlib.import_module(f"{_PKG}.reference_order")
 rc_mod = importlib.import_module(f"{_PKG}.reference_conditioning")
 moge_mod = importlib.import_module(f"{_PKG}.vendor.meta_moge2.hyden_moge2")
@@ -205,19 +206,19 @@ def test_node_execute_and_static_graph() -> None:
     assert torch.isfinite(frames).all() and stats["canvas"] == [128, 128]
 
     # 2. Full MiniMaxH3AppendCameraTrajectory.execute chained after MiniMaxH3AppendRefImage
-    orig_infer = cam_mod.infer_moge2_points
+    orig_lift = cam_mod.lift_scene_geometry
 
-    def _tiny_infer(nchw_rgb, **kwargs):
+    def _tiny_lift(nchw_rgb, **kwargs):
         kwargs["device"] = "cpu"
         kwargs["_model"] = tiny
-        return orig_infer(nchw_rgb, **kwargs)
+        return orig_lift(nchw_rgb, **kwargs)
 
     still_out = MiniMaxH3AppendRefImage.execute(
         fake_img,
         {"size_policy": "max", "dit_short_edge": 1024, "allow_upscale": False},
         {"qwen_view": "separate", "qwen_short_edge": 512},
     )
-    with mock.patch.object(cam_mod, "infer_moge2_points", side_effect=_tiny_infer):
+    with mock.patch.object(cam_mod, "lift_scene_geometry", side_effect=_tiny_lift):
         out = cam_mod.MiniMaxH3AppendCameraTrajectory.execute(
             fake_img,
             length=12,
@@ -279,34 +280,104 @@ def test_node_execute_and_static_graph() -> None:
         raise AssertionError("missing image link on MiniMaxH3AppendCameraTrajectory must raise ChainError")
 
 
+def test_scene_geometry_hygiene_sky_dome_and_grid() -> None:
+    # 1. Letterbox border detection excludes black cinema bars without masking uniform synthetic frames
+    H, W = 120, 200
+    rng = np.random.default_rng(42)
+    scene = rng.uniform(0.2, 0.9, size=(H, W, 3)).astype(np.float32)
+    scene[:16, :, :] = 0.0
+    scene[-16:, :, :] = 0.0
+    lb = geom_mod.detect_letterbox_mask(scene)
+    assert bool(lb[:14, :].all()) and bool(lb[-14:, :].all()), "top/bottom cinema bars must be detected"
+    assert not bool(lb[22:-22, :].any()), "active scene interior must stay unmasked"
+    # Uniform blank frame must NOT be fully masked
+    blank = np.zeros((H, W, 3), dtype=np.float32)
+    assert not bool(geom_mod.detect_letterbox_mask(blank).any())
+
+    # 2. Depth TURBO colormap pins masked sky to far navy (never bright foreground red) and letterbox to charcoal
+    depth = np.full((H, W), 4.0, dtype=np.float32)
+    depth[16:40, :] = 0.0  # masked sky band
+    depth[60:90, 70:130] = 1.2  # near foreground
+    moge_ok = np.ones((H, W), dtype=bool)
+    moge_ok[16:40, :] = False
+    val, sky, border = geom_mod.clean_depth_masks(scene, depth, moge_ok, apply_border_hygiene=True)
+    assert bool(border[:14, :].all()) and bool(sky[20:36, :].all())
+    turbo = geom_mod.depth_to_turbo_rgb(depth, val, sky_hw=sky, border_hw=border)
+    sky_patch = turbo[22:34, 50:150]
+    assert int(sky_patch[..., 0].mean()) < 50 and int(sky_patch[..., 2].mean()) >= int(sky_patch[..., 0].mean()), (
+        f"sky pixels must stay cool/dark navy, not foreground red: {sky_patch.mean(axis=(0, 1))}"
+    )
+
+    # 3. Sky-dome surfels fill outdoor horizons cleanly under camera orbit
+    fx_n, fy_n = 1.0, 1.5
+    K = torch.tensor([[fx_n, 0.0, 0.5], [0.0, fy_n, 0.5], [0.0, 0.0, 1.0]], dtype=torch.float32)
+    ys = (torch.arange(H, dtype=torch.float32) + 0.5) / H
+    xs = (torch.arange(W, dtype=torch.float32) + 0.5) / W
+    yy, xx = torch.meshgrid(ys, xs, indexing="ij")
+    d_t = torch.from_numpy(np.where(val, depth, 4.0))
+    pts = torch.stack([(xx - 0.5) / fx_n * d_t, (yy - 0.5) / fy_n * d_t, d_t], dim=-1)
+    rgb_t = torch.from_numpy(scene)
+    s_no_sky = cam_mod.build_oriented_2d_surfels(pts, rgb_t, torch.from_numpy(val), K)
+    s_with_sky = cam_mod.build_oriented_2d_surfels(
+        pts, rgb_t, torch.from_numpy(val), K, sky_hw=torch.from_numpy(sky), sky_dome_z=30.0
+    )
+    assert int(s_with_sky["pos"].shape[0]) > int(s_no_sky["pos"].shape[0])
+    # Splat at f0: sky-dome drops void fraction across the sky band dramatically
+    eye0 = np.zeros(3, dtype=np.float32)
+    R0, t0 = cam_mod._look_at_w2c(eye0, np.array([0.0, 0.0, 2.0], dtype=np.float32))
+    _, a_no = cam_mod.splat_2d_gaussian_frame(s_no_sky, torch.from_numpy(R0), torch.from_numpy(t0), fx_n * W, fy_n * H, 0.5 * W, 0.5 * H, W, H)
+    _, a_yes = cam_mod.splat_2d_gaussian_frame(s_with_sky, torch.from_numpy(R0), torch.from_numpy(t0), fx_n * W, fy_n * H, 0.5 * W, 0.5 * H, W, H)
+    assert float((a_yes[20:36, :] < 0.25).mean()) < float((a_no[20:36, :] < 0.25).mean()) - 0.5
+
+    # 4. Logarithmic grid step scales cleanly from macro (0.8m) to alpine (500m)
+    assert geom_mod.nice_grid_step(0.8) <= 0.25
+    assert geom_mod.nice_grid_step(12.0) == 2.0
+    assert 50.0 <= geom_mod.nice_grid_step(500.0) <= 100.0
+
+
 def test_shipped_camera_splat_workflow() -> None:
-    wf_path = REPO_DIR / "workflows" / "h3_image_ref_camera_splat_pika_api.json"
-    assert wf_path.is_file(), f"missing shipped workflow {wf_path}"
-    g = json.loads(wf_path.read_text(encoding="utf-8"))
-    assert g["51"]["class_type"] == "MiniMaxH3AppendCameraTrajectory"
-    assert g["70"]["class_type"] == "MiniMaxH3GuideLatent"
-    assert g["70"]["inputs"]["frame_idx"] == 0 and g["70"]["inputs"]["single_frame"] is False
-    assert g["135"]["class_type"] == "MiniMaxH3ReleaseReferences"
-    assert math.isclose(float(g["135"]["inputs"]["video_end_percent"]), 0.33, abs_tol=1e-6)
-    labels = wired_labels(g["5"]["inputs"], g)
-    assert labels == ["<Picture 1>", "<Video 1>"], labels
-    media, _policies, typed = _reference_media(g["5"]["inputs"], g)
-    assert typed is True and "ref_videos.ref_video_0" in media
-    rep = "\n".join(reference_video_report(media, g, 141))
-    assert "448x256" in rep, rep
+    for fname, expect_extract, expect_base in (
+        ("h3_image_ref_camera_splat_pika_api.json", False, False),
+        ("h3_video_extract_camera_transfer_pika_api.json", True, False),
+        ("h3_image_ref_camera_splat_base_api.json", False, True),
+    ):
+        wf_path = REPO_DIR / "workflows" / fname
+        assert wf_path.is_file(), f"missing shipped workflow {wf_path}"
+        g = json.loads(wf_path.read_text(encoding="utf-8"))
+        assert g["51"]["class_type"] == "MiniMaxH3AppendCameraTrajectory", fname
+        assert g["70"]["class_type"] == "MiniMaxH3GuideLatent", fname
+        assert g["70"]["inputs"]["frame_idx"] == 0 and g["70"]["inputs"]["single_frame"] is False, fname
+        assert g["135"]["class_type"] == "MiniMaxH3ReleaseReferences", fname
+        assert math.isclose(float(g["135"]["inputs"]["video_end_percent"]), 0.33, abs_tol=1e-6), fname
+        if expect_extract:
+            assert g["214"]["class_type"] == "MiniMaxH3ExtractCameraTrajectory", fname
+            assert g["51"]["inputs"]["preset"] == "custom_keyframes", fname
+            assert g["51"]["inputs"]["keyframes"] == ["214", 0], fname
+            assert g["51"]["inputs"]["fov_mode"] == "custom", fname
+            assert g["51"]["inputs"]["fov_x_deg"] == ["214", 1], fname
+        if expect_base:
+            assert not any(n.get("class_type") == "MiniMaxH3LoRABranch" for n in g.values()), fname
+        labels = wired_labels(g["5"]["inputs"], g)
+        assert labels == ["<Picture 1>", "<Video 1>"], (fname, labels)
+        media, _policies, typed = _reference_media(g["5"]["inputs"], g)
+        assert typed is True and "ref_videos.ref_video_0" in media
+        rep = "\n".join(reference_video_report(media, g, 141))
+        assert "448x256" in rep, (fname, rep)
 
 
 def main() -> int:
     test_keyframes_and_presets()
-    print("[1/5 OK] keyframe parsing, refusals, presets & cosine interpolation")
+    print("[1/6 OK] keyframe parsing, refusals, presets & cosine interpolation")
     test_beat_progress_curve()
-    print("[2/5 OK] WAV beat-flux progress curve (identity at 0.0, monotonic acceleration on hits)")
+    print("[2/6 OK] WAV beat-flux progress curve (identity at 0.0, monotonic acceleration on hits)")
     test_2d_surfel_parallax_and_void_fill()
-    print("[3/5 OK] oriented 2D-Gaussian surfels: depth-edge pruning, opposite-side parallax voids & fill modes")
+    print("[3/6 OK] oriented 2D-Gaussian surfels: depth-edge pruning, opposite-side parallax voids & fill modes")
+    test_scene_geometry_hygiene_sky_dome_and_grid()
+    print("[4/6 OK] scene_geometry hygiene (letterbox mask, non-red sky depth, sky-dome surfels, nice grid)")
     test_node_execute_and_static_graph()
-    print("[4/5 OK] HyDenMoGe.tiny_for_tests() execute(), H3References chain & static preflight resolution")
+    print("[5/6 OK] HyDenMoGe.tiny_for_tests() execute(), H3References chain & static preflight resolution")
     test_shipped_camera_splat_workflow()
-    print("[5/5 OK] h3_image_ref_camera_splat_pika_api.json wiring + static reference walkers")
+    print("[6/6 OK] shipped camera splat workflows (pika, steal-transfer, base 16-step) + static walkers")
     return 0
 
 

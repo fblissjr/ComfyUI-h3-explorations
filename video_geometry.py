@@ -45,8 +45,10 @@ import torch
 
 try:
     from . import camera_trajectory as _cam
+    from . import scene_geometry as _geom
 except ImportError:  # standalone script invocation from repo root
     import camera_trajectory as _cam
+    import scene_geometry as _geom
 
 try:
     from comfy_api.latest import io as _comfy_io, ui as _comfy_ui
@@ -55,19 +57,10 @@ except Exception:  # pragma: no cover - pure offline Python without comfy_api
     _comfy_ui = None
 
 
-_MOGE_MIN_FREE_VRAM_GB = 2.5
-_SPLAT_MIN_FREE_VRAM_GB = 0.4
+_MOGE_MIN_FREE_VRAM_GB = _geom.MOGE_MIN_FREE_VRAM_GB
+_SPLAT_MIN_FREE_VRAM_GB = _geom.SPLAT_MIN_FREE_VRAM_GB
 
-
-def pick_geometry_device(prefer_cuda: bool = True, *, min_free_gb: float = _MOGE_MIN_FREE_VRAM_GB) -> str:
-    """Select `'cuda'` only when free VRAM comfortably exceeds `min_free_gb`; otherwise `'cpu'`."""
-    if not prefer_cuda or not torch.cuda.is_available():
-        return "cpu"
-    try:
-        free_bytes, _ = torch.cuda.mem_get_info()
-    except Exception:
-        return "cpu"
-    return "cuda" if free_bytes >= int(min_free_gb * (1024**3)) else "cpu"
+pick_geometry_device = _geom.pick_geometry_device
 
 
 def _even_fit_size(src_w: int, src_h: int, max_edge: int) -> tuple[int, int]:
@@ -205,70 +198,51 @@ def sample_video_frames_from_bytes(
             pass
 
 
+def _lift_to_numpy(
+    lift: _geom.SceneDepthLift,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, tuple[float, float], str, float]:
+    return (
+        lift.points_hw3.detach().to(device="cpu", dtype=torch.float32).numpy(),
+        lift.depth_hw.detach().to(device="cpu", dtype=torch.float32).numpy(),
+        lift.K_3x3.detach().to(device="cpu", dtype=torch.float32).numpy(),
+        lift.valid_hw.detach().to(device="cpu", dtype=torch.bool).numpy(),
+        (float(lift.fov_xy[0]), float(lift.fov_xy[1])),
+        str(lift.device),
+        float(lift.elapsed_s),
+    )
+
+
 def _infer_frame_moge2_safe(
     rgb_u8: np.ndarray,
     *,
-    fov_mode: str = "auto_moge",
+    fov_mode: str = "cinema_50",
     fov_x_deg: float = 50.0,
     prefer_cuda: bool = True,
     _model: Any = None,
+    session: _geom.MoGeSession | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, tuple[float, float], str, float]:
-    """Run HyDen MoGe-2 on one RGB u8 frame with VRAM headroom guard & OOM CPU fallback."""
-    run_dev = "cpu" if _model is not None else pick_geometry_device(prefer_cuda, min_free_gb=_MOGE_MIN_FREE_VRAM_GB)
-    nchw = (
-        torch.from_numpy(np.ascontiguousarray(rgb_u8, dtype=np.float32) / 255.0)
-        .permute(2, 0, 1)
-        .unsqueeze(0)
-        .contiguous()
-    )
-    try:
-        pts, dep, K, val, fov_xy, elapsed = _cam.infer_moge2_points(
-            nchw,
+    """Run HyDen MoGe-2 on one RGB u8 frame via shared `MoGeSession` (reuses session if provided)."""
+    if session is not None:
+        lift = session.infer_rgb_u8(
+            rgb_u8,
             fov_mode=fov_mode,
             fov_x_deg=float(fov_x_deg),
-            device=run_dev,
-            _model=_model,
+            apply_border_hygiene=True,
         )
-    except torch.cuda.OutOfMemoryError:
-        torch.cuda.empty_cache()
-        run_dev = "cpu"
-        pts, dep, K, val, fov_xy, elapsed = _cam.infer_moge2_points(
-            nchw,
+        return _lift_to_numpy(lift)
+    with _geom.MoGeSession(prefer_cuda=prefer_cuda, model=_model) as moge:
+        lift = moge.infer_rgb_u8(
+            rgb_u8,
             fov_mode=fov_mode,
             fov_x_deg=float(fov_x_deg),
-            device="cpu",
-            _model=_model,
+            apply_border_hygiene=True,
         )
-    return (
-        pts.detach().to(device="cpu", dtype=torch.float32).numpy(),
-        dep.detach().to(device="cpu", dtype=torch.float32).numpy(),
-        K.detach().to(device="cpu", dtype=torch.float32).numpy(),
-        val.detach().to(device="cpu", dtype=torch.bool).numpy(),
-        (float(fov_xy[0]), float(fov_xy[1])),
-        run_dev,
-        float(elapsed),
-    )
+        return _lift_to_numpy(lift)
 
 
 def _compute_pivot_z(depth_hw: np.ndarray, valid_hw: np.ndarray) -> tuple[float, float, float]:
-    """Return `(pivot_z_m, bg_p90_m, depth_ratio)` matching `camera_trajectory.py`."""
-    h, w = depth_hw.shape[:2]
-    y0, y1 = int(h * 0.22), int(h * 0.92)
-    x0, x1 = int(w * 0.15), int(w * 0.85)
-    c_z = depth_hw[y0:y1, x0:x1]
-    c_ok = valid_hw[y0:y1, x0:x1]
-    if bool(c_ok.any()):
-        pivot_z = float(np.quantile(c_z[c_ok], 0.15))
-    elif bool(valid_hw.any()):
-        pivot_z = float(np.quantile(depth_hw[valid_hw], 0.25))
-    else:
-        pivot_z = 2.5
-    pivot_z = max(0.35, pivot_z) if math.isfinite(pivot_z) else 2.5
-    bg_p90 = float(np.quantile(depth_hw[valid_hw], 0.90)) if bool(valid_hw.any()) else pivot_z * 2.0
-    if not math.isfinite(bg_p90) or bg_p90 <= 0.0:
-        bg_p90 = pivot_z * 2.0
-    depth_ratio = max(1.0, bg_p90 / max(pivot_z, 0.35))
-    return pivot_z, bg_p90, depth_ratio
+    """Return `(pivot_z_m, bg_p90_m, depth_ratio)` via shared `scene_geometry.compute_pivot_z`."""
+    return _geom.compute_pivot_z(depth_hw, valid_hw)
 
 
 def _depth_interior_mask(depth_hw: np.ndarray, valid_hw: np.ndarray) -> np.ndarray:
@@ -392,6 +366,8 @@ def estimate_relative_pose_pnp(
         "num_inliers": 0,
         "inlier_ratio": 0.0,
         "reproj_px": 99.0,
+        "spatial_spread": 0.0,
+        "bg_inlier_frac": 0.0,
         "is_cut": True,
     }
     if not pts_a_list:
@@ -406,46 +382,97 @@ def estimate_relative_pose_pnp(
     obj = points_a[yi, xi].astype(np.float64)
     ok_3d = valid_a[yi, xi] & np.all(np.isfinite(obj), axis=1) & (obj[:, 2] > 0.05)
     obj = obj[ok_3d]
+    img_a = pa[ok_3d].astype(np.float64)
     img_b = pb[ok_3d].astype(np.float64)
     n_matches = int(obj.shape[0])
     if n_matches < 12:
         identity_out["num_matches"] = n_matches
         return identity_out
 
-    # Solve rigid pose via EPNP + RANSAC + LM refinement
     reproj_thresh = max(2.5, 0.008 * float(max(w, h)))
-    ok_pnp, rvec, tvec, inliers = cv2.solvePnPRansac(
-        obj,
-        img_b,
-        K_px,
-        None,
-        iterationsCount=300,
-        reprojectionError=reproj_thresh,
-        confidence=0.995,
-        flags=cv2.SOLVEPNP_EPNP,
+
+    def _grid_spread(pts_2d: np.ndarray) -> float:
+        if pts_2d.shape[0] == 0:
+            return 0.0
+        gx = np.clip((pts_2d[:, 0] * 3.0 / max(1.0, float(w))).astype(np.int32), 0, 2)
+        gy = np.clip((pts_2d[:, 1] * 3.0 / max(1.0, float(h))).astype(np.int32), 0, 2)
+        return float(len(set(zip(gx.tolist(), gy.tolist())))) / 9.0
+
+    def _solve_pool(pool_obj: np.ndarray, pool_img_b: np.ndarray):
+        ok_p, rv, tv, inl = cv2.solvePnPRansac(
+            pool_obj,
+            pool_img_b,
+            K_px,
+            None,
+            iterationsCount=300,
+            reprojectionError=reproj_thresh,
+            confidence=0.995,
+            flags=cv2.SOLVEPNP_EPNP,
+        )
+        if not ok_p or inl is None or len(inl) < 10:
+            return None
+        ii = inl.reshape(-1)
+        if len(ii) >= 6:
+            try:
+                rv, tv = cv2.solvePnPRefineLM(pool_obj[ii], pool_img_b[ii], K_px, None, rv, tv)
+            except Exception:
+                pass
+        Rm, _ = cv2.Rodrigues(rv)
+        ta = tv.reshape(3).astype(np.float64)
+        if not (np.all(np.isfinite(Rm)) and np.all(np.isfinite(ta))):
+            return None
+        return rv, tv, Rm, ta, ii
+
+    # Solve full-frame rigid consensus first so static multi-depth scenes retain full foreground+background
+    # parallax leverage. Only switch to a background-only RANSAC pool when moving foreground subjects
+    # split consensus (`all_inlier_ratio < 0.62` or `< 35%` of inliers come from the background).
+    val_depths = depth_a[valid_a]
+    z_p35 = float(np.quantile(val_depths, 0.35)) if val_depths.size > 0 else float(pivot_z)
+    z_bg_thresh = max(float(pivot_z) * 1.12, z_p35)
+    bg_mask = obj[:, 2] >= z_bg_thresh
+    bg_spread = _grid_spread(img_a[bg_mask]) if int(bg_mask.sum()) >= 30 else 0.0
+
+    cand_all = _solve_pool(obj, img_b)
+    all_inlier_ratio = (float(len(cand_all[4])) / float(max(1, n_matches))) if cand_all is not None else 0.0
+    all_bg_frac = (
+        float(np.mean(obj[cand_all[4], 2] >= z_bg_thresh))
+        if cand_all is not None and len(cand_all[4]) > 0
+        else 0.0
     )
-    if not ok_pnp or inliers is None or len(inliers) < 10:
+
+    solved = cand_all
+    used_bg_pool = False
+    need_bg_rescue = cand_all is None or all_inlier_ratio < 0.62 or all_bg_frac < 0.35
+    if need_bg_rescue and int(bg_mask.sum()) >= 30 and bg_spread >= (3.0 / 9.0):
+        cand_bg = _solve_pool(obj[bg_mask], img_b[bg_mask])
+        if cand_bg is not None:
+            rv_bg, tv_bg, Rm_bg, ta_bg, ii_bg = cand_bg
+            bg_inlier_ratio = float(len(ii_bg)) / float(int(bg_mask.sum()))
+            if (
+                len(ii_bg) >= 14
+                and bg_inlier_ratio >= 0.40
+                and (cand_all is None or bg_inlier_ratio > all_inlier_ratio + 0.06 or all_bg_frac < 0.35)
+            ):
+                proj_all, _ = cv2.projectPoints(obj, rv_bg, tv_bg, K_px, None)
+                err_all = np.linalg.norm(proj_all.reshape(-1, 2) - img_b, axis=1)
+                inl_all = np.flatnonzero(err_all <= reproj_thresh * 1.25)
+                if len(inl_all) >= 12:
+                    solved = (rv_bg, tv_bg, Rm_bg, ta_bg, inl_all)
+                    used_bg_pool = True
+
+    if solved is None:
         identity_out["num_matches"] = n_matches
         return identity_out
 
-    inl_idx = inliers.reshape(-1)
-    if len(inl_idx) >= 6:
-        try:
-            rvec, tvec = cv2.solvePnPRefineLM(obj[inl_idx], img_b[inl_idx], K_px, None, rvec, tvec)
-        except Exception:
-            pass
+    rvec, tvec, R_mat, t_arr, inl_idx = solved
 
-    R_mat, _ = cv2.Rodrigues(rvec)
-    t_arr = tvec.reshape(3).astype(np.float64)
-    if not (np.all(np.isfinite(R_mat)) and np.all(np.isfinite(t_arr))):
-        identity_out["num_matches"] = n_matches
-        return identity_out
-
-    # Compute exact inlier reprojection error
+    # Compute exact inlier reprojection error, spatial coverage, and background share
     proj, _ = cv2.projectPoints(obj[inl_idx], rvec, tvec, K_px, None)
     reproj_err = float(np.median(np.linalg.norm(proj.reshape(-1, 2) - img_b[inl_idx], axis=1)))
     n_inliers = int(len(inl_idx))
     inlier_ratio = float(n_inliers) / float(max(1, n_matches))
+    spatial_spread = _grid_spread(img_a[inl_idx])
+    bg_inlier_frac = float(np.mean(obj[inl_idx, 2] >= z_p35)) if n_inliers > 0 else 0.0
 
     # Physical plausibility check: reject wild degenerate solutions / hard scene cuts
     cos_ang = max(-1.0, min(1.0, 0.5 * (float(np.trace(R_mat)) - 1.0)))
@@ -467,6 +494,9 @@ def estimate_relative_pose_pnp(
             "num_inliers": n_inliers,
             "inlier_ratio": round(inlier_ratio, 4),
             "reproj_px": round(reproj_err, 3),
+            "spatial_spread": round(spatial_spread, 3),
+            "bg_inlier_frac": round(bg_inlier_frac, 3),
+            "used_bg_pool": used_bg_pool,
             "is_cut": True,
         }
 
@@ -478,6 +508,9 @@ def estimate_relative_pose_pnp(
         "num_inliers": n_inliers,
         "inlier_ratio": round(inlier_ratio, 4),
         "reproj_px": round(reproj_err, 3),
+        "spatial_spread": round(spatial_spread, 3),
+        "bg_inlier_frac": round(bg_inlier_frac, 3),
+        "used_bg_pool": used_bg_pool,
         "is_cut": False,
     }
 
@@ -664,55 +697,34 @@ def extract_camera_trajectory_from_video(
     if len(frames) < 2:
         raise ValueError("Need at least 2 video frames to extract a camera trajectory")
 
-    # Anchor 0: lift metric 3D points + intrinsics
-    pts_anc, dep_anc, K_norm, val_anc, fov_xy, run_dev, moge_s = _infer_frame_moge2_safe(
-        frames[0],
-        fov_mode=fov_mode,
-        fov_x_deg=fov_x_deg,
-        prefer_cuda=prefer_cuda,
-        _model=_model,
-    )
-    moge_calls = 1
-    pivot_z, bg_p90, depth_ratio = _compute_pivot_z(dep_anc, val_anc)
-
-    R_anc_world = np.eye(3, dtype=np.float64)
-    t_anc_world = np.zeros(3, dtype=np.float64)
-    anc_rgb = frames[0]
-
-    poses_raw: list[dict[str, float]] = [
-        {"yaw": 0.0, "pitch": 0.0, "dolly": 0.0, "truck": 0.0, "rise": 0.0}
-    ]
-    inlier_ratios: list[float] = [1.0]
-    cuts_detected: list[int] = []
-
-    prev_R_world = np.eye(3, dtype=np.float64)
-    prev_t_world = np.zeros(3, dtype=np.float64)
-
-    for idx in range(1, len(frames)):
-        res = estimate_relative_pose_pnp(
-            anc_rgb,
-            frames[idx],
-            pts_anc,
-            dep_anc,
-            val_anc,
-            K_norm,
-            pivot_z=pivot_z,
+    # Single-load MoGe-2 session shared across Anchor 0 and any adaptive re-anchors
+    with _geom.MoGeSession(prefer_cuda=prefer_cuda, model=_model) as moge:
+        pts_anc, dep_anc, K_norm, val_anc, fov_xy, run_dev, moge_s = _infer_frame_moge2_safe(
+            frames[0],
+            fov_mode=fov_mode,
+            fov_x_deg=fov_x_deg,
+            prefer_cuda=prefer_cuda,
+            session=moge,
         )
+        moge_calls = 1
+        pivot_z, bg_p90, depth_ratio = _compute_pivot_z(dep_anc, val_anc)
 
-        # Adaptive re-anchor when wide motion thins direct overlap from Anchor 0
-        if (not res["ok"] or res["inlier_ratio"] < 0.28) and idx > 1 and moge_calls < 4:
-            anc_rgb = frames[idx - 1]
-            pts_anc, dep_anc, _, val_anc, _, _, extra_s = _infer_frame_moge2_safe(
-                anc_rgb,
-                fov_mode="custom",
-                fov_x_deg=fov_xy[0],
-                prefer_cuda=prefer_cuda,
-                _model=_model,
-            )
-            moge_s += extra_s
-            moge_calls += 1
-            R_anc_world = prev_R_world.copy()
-            t_anc_world = prev_t_world.copy()
+        R_anc_world = np.eye(3, dtype=np.float64)
+        t_anc_world = np.zeros(3, dtype=np.float64)
+        anc_rgb = frames[0]
+
+        poses_raw: list[dict[str, float]] = [
+            {"yaw": 0.0, "pitch": 0.0, "dolly": 0.0, "truck": 0.0, "rise": 0.0}
+        ]
+        inlier_ratios: list[float] = [1.0]
+        spatial_spreads: list[float] = [1.0]
+        cuts_detected: list[int] = []
+        valid_pairs = 0
+
+        prev_R_world = np.eye(3, dtype=np.float64)
+        prev_t_world = np.zeros(3, dtype=np.float64)
+
+        for idx in range(1, len(frames)):
             res = estimate_relative_pose_pnp(
                 anc_rgb,
                 frames[idx],
@@ -723,25 +735,98 @@ def extract_camera_trajectory_from_video(
                 pivot_z=pivot_z,
             )
 
-        if res["ok"]:
-            R_rel = res["R"].astype(np.float64)
-            t_rel = res["t"].astype(np.float64)
-            R_cur = R_rel @ R_anc_world
-            t_cur = R_rel @ t_anc_world + t_rel
-            prev_R_world = R_cur
-            prev_t_world = t_cur
-            poses_raw.append(decompose_w2c_to_h3_pose(R_cur, t_cur, pivot_z, clamp=True))
-            inlier_ratios.append(float(res["inlier_ratio"]))
-        else:
-            # Hard cut or degenerate dark frame: hold last valid pose cleanly
-            cuts_detected.append(int(frame_idxs[idx]))
-            poses_raw.append(dict(poses_raw[-1]))
-            inlier_ratios.append(float(res["inlier_ratio"]))
+            # Adaptive re-anchor when wide motion thins direct overlap from Anchor 0
+            if (not res["ok"] or res["inlier_ratio"] < 0.28) and idx > 1 and moge_calls < 4:
+                anc_rgb = frames[idx - 1]
+                pts_anc, dep_anc, _, val_anc, _, _, extra_s = _infer_frame_moge2_safe(
+                    anc_rgb,
+                    fov_mode="custom",
+                    fov_x_deg=fov_xy[0],
+                    prefer_cuda=prefer_cuda,
+                    session=moge,
+                )
+                moge_s += extra_s
+                moge_calls += 1
+                R_anc_world = prev_R_world.copy()
+                t_anc_world = prev_t_world.copy()
+                res = estimate_relative_pose_pnp(
+                    anc_rgb,
+                    frames[idx],
+                    pts_anc,
+                    dep_anc,
+                    val_anc,
+                    K_norm,
+                    pivot_z=pivot_z,
+                )
+
+            if res["ok"]:
+                valid_pairs += 1
+                R_rel = res["R"].astype(np.float64)
+                t_rel = res["t"].astype(np.float64)
+                R_cur = R_rel @ R_anc_world
+                t_cur = R_rel @ t_anc_world + t_rel
+                prev_R_world = R_cur
+                prev_t_world = t_cur
+                poses_raw.append(decompose_w2c_to_h3_pose(R_cur, t_cur, pivot_z, clamp=True))
+                inlier_ratios.append(float(res["inlier_ratio"]))
+                spatial_spreads.append(float(res.get("spatial_spread", 1.0)))
+            else:
+                # Hard cut or degenerate dark frame: hold last valid pose cleanly
+                cuts_detected.append(int(frame_idxs[idx]))
+                poses_raw.append(dict(poses_raw[-1]))
+                inlier_ratios.append(float(res["inlier_ratio"]))
+                spatial_spreads.append(float(res.get("spatial_spread", 0.0)))
+
+    mean_inlier = float(np.mean(inlier_ratios[1:])) if len(inlier_ratios) > 1 else 1.0
+    mean_spread = float(np.mean(spatial_spreads[1:])) if len(spatial_spreads) > 1 else 1.0
+
+    # Honest confidence classification: surface blank-background / foreground-dominated / cut clips
+    reasons: list[str] = []
+    if valid_pairs == 0:
+        reasons.append("no rigid camera lock across sampled frames")
+    if mean_inlier < 0.45:
+        reasons.append(f"weak rigid background lock ({mean_inlier * 100:.0f}% inliers)")
+    if len(cuts_detected) >= 2:
+        reasons.append(f"{len(cuts_detected)} discontinuities/cuts detected")
+    if mean_spread < 0.38 and mean_inlier < 0.62:
+        reasons.append(f"sparse background coverage ({mean_spread * 100:.0f}% of frame)")
+
+    low_confidence = bool(reasons)
+    if low_confidence:
+        confidence = "low"
+        confidence_reason = (
+            "Low camera-lock confidence (" + "; ".join(reasons) + ") — "
+            "clip may have a blank background, hard cuts, or heavy foreground subject motion."
+        )
+        # Damp spurious accumulated drift when tracking collapsed so bogus wild orbits aren't applied silently
+        if len(cuts_detected) >= 2 or mean_inlier < 0.35 or valid_pairs == 0:
+            damp = max(0.0, min(0.45, (mean_inlier - 0.25) / 0.35))
+            damped_poses: list[dict[str, float]] = []
+            for p in poses_raw:
+                damped_poses.append(
+                    {
+                        "yaw": round(p["yaw"] * damp, 2),
+                        "pitch": round(p["pitch"] * damp, 2),
+                        "dolly": round(p["dolly"] * damp, 3),
+                        "truck": round(p["truck"] * damp, 3),
+                        "rise": round(p["rise"] * damp, 3),
+                    }
+                )
+            poses_raw = damped_poses
+    elif mean_inlier < 0.62 or len(cuts_detected) == 1:
+        confidence = "medium"
+        confidence_reason = (
+            f"Moderate camera lock ({mean_inlier * 100:.0f}% inliers"
+            + (f", {len(cuts_detected)} cut" if cuts_detected else "")
+            + ") — check the splat preview before rendering."
+        )
+    else:
+        confidence = "high"
+        confidence_reason = ""
 
     poses_smooth = _smooth_poses(poses_raw, smoothing=smoothing)
     keyframes_text = format_keyframes_schedule(poses_smooth, target_length=target_length)
     summary = _summarize_camera_motion(poses_smooth)
-    mean_inlier = float(np.mean(inlier_ratios[1:])) if len(inlier_ratios) > 1 else 1.0
     elapsed_s = time.perf_counter() - t0
 
     return {
@@ -758,7 +843,11 @@ def extract_camera_trajectory_from_video(
         "bg_p90_m": round(bg_p90, 3),
         "depth_ratio": round(depth_ratio, 3),
         "mean_inlier_ratio": round(mean_inlier, 3),
+        "mean_spatial_spread": round(mean_spread, 3),
         "cuts_detected": cuts_detected,
+        "confidence": confidence,
+        "low_confidence": low_confidence,
+        "confidence_reason": confidence_reason,
         "motion_summary": summary,
         "end_pose": poses_smooth[-1],
         "poses": poses_smooth,
@@ -805,7 +894,6 @@ def score_video_3d_consistency(
     if len(frames) < 2:
         raise ValueError("Need at least 2 video frames to score 3D consistency")
 
-    splat_dev = "cpu" if _model is not None else pick_geometry_device(prefer_cuda, min_free_gb=_SPLAT_MIN_FREE_VRAM_GB)
     pair_metrics: list[dict[str, Any]] = []
     accum_poses: list[dict[str, float]] = [
         {"yaw": 0.0, "pitch": 0.0, "dolly": 0.0, "truck": 0.0, "rise": 0.0}
@@ -816,100 +904,108 @@ def score_video_3d_consistency(
     first_fov = (50.0, 30.0)
     run_dev = "cpu"
 
-    for i in range(len(frames) - 1):
-        fa = frames[i]
-        fb = frames[i + 1]
-        h, w = fa.shape[:2]
-        if fb.shape[:2] != (h, w):
-            fb = cv2.resize(fb, (w, h), interpolation=cv2.INTER_AREA)
-
-        pts_a, dep_a, K_norm, val_a, fov_xy, run_dev, _ = _infer_frame_moge2_safe(
-            fa,
-            fov_mode=fov_mode if i == 0 else "custom",
-            fov_x_deg=fov_x_deg if i == 0 else first_fov[0],
-            prefer_cuda=prefer_cuda,
-            _model=_model,
+    # Load HyDen MoGe-2 ONCE across all sampled anchor pairs instead of reloading per frame (~4x faster)
+    with _geom.MoGeSession(prefer_cuda=prefer_cuda, model=_model) as moge:
+        run_dev = moge.device
+        splat_dev = (
+            "cuda"
+            if run_dev.startswith("cuda")
+            else ("cpu" if _model is not None else pick_geometry_device(prefer_cuda, min_free_gb=_SPLAT_MIN_FREE_VRAM_GB))
         )
-        pz, _, _ = _compute_pivot_z(dep_a, val_a)
-        if i == 0:
-            first_pivot = pz
-            first_fov = fov_xy
+        for i in range(len(frames) - 1):
+            fa = frames[i]
+            fb = frames[i + 1]
+            h, w = fa.shape[:2]
+            if fb.shape[:2] != (h, w):
+                fb = cv2.resize(fb, (w, h), interpolation=cv2.INTER_AREA)
 
-        pose_res = estimate_relative_pose_pnp(fa, fb, pts_a, dep_a, val_a, K_norm, pivot_z=pz)
-        R_rel = pose_res["R"]
-        t_rel = pose_res["t"]
-        if pose_res["ok"]:
-            R_acc = R_rel.astype(np.float64) @ R_acc
-            t_acc = R_rel.astype(np.float64) @ t_acc + t_rel.astype(np.float64)
-        accum_poses.append(decompose_w2c_to_h3_pose(R_acc, t_acc, first_pivot, clamp=True))
+            pts_a, dep_a, K_norm, val_a, fov_xy, run_dev, _ = _infer_frame_moge2_safe(
+                fa,
+                fov_mode=fov_mode if i == 0 else "custom",
+                fov_x_deg=fov_x_deg if i == 0 else first_fov[0],
+                prefer_cuda=prefer_cuda,
+                session=moge,
+            )
+            pz, _, _ = _compute_pivot_z(dep_a, val_a)
+            if i == 0:
+                first_pivot = pz
+                first_fov = fov_xy
 
-        # Build oriented 2D surfels on Frame A and forward-splat into Frame B's camera pose
-        rgb_a_f = torch.from_numpy(fa.astype(np.float32) / 255.0)
-        surfels = _cam.build_oriented_2d_surfels(
-            torch.from_numpy(pts_a),
-            rgb_a_f,
-            torch.from_numpy(val_a),
-            torch.from_numpy(K_norm),
-        )
-        fx = float(K_norm[0, 0]) * w
-        fy = float(K_norm[1, 1]) * h
-        cx = float(K_norm[0, 2]) * w
-        cy = float(K_norm[1, 2]) * h
+            pose_res = estimate_relative_pose_pnp(fa, fb, pts_a, dep_a, val_a, K_norm, pivot_z=pz)
+            R_rel = pose_res["R"]
+            t_rel = pose_res["t"]
+            if pose_res["ok"]:
+                R_acc = R_rel.astype(np.float64) @ R_acc
+                t_acc = R_rel.astype(np.float64) @ t_acc + t_rel.astype(np.float64)
+            accum_poses.append(decompose_w2c_to_h3_pose(R_acc, t_acc, first_pivot, clamp=True))
 
-        def _splat_pair(dev: str) -> tuple[np.ndarray, np.ndarray]:
-            s_run = {k: v.to(device=dev) for k, v in surfels.items()} if dev != "cpu" else surfels
+            # Build oriented 2D surfels on Frame A and forward-splat into Frame B's camera pose
+            rgb_a_f = torch.from_numpy(fa.astype(np.float32) / 255.0)
+            surfels = _cam.build_oriented_2d_surfels(
+                torch.from_numpy(pts_a),
+                rgb_a_f,
+                torch.from_numpy(val_a),
+                torch.from_numpy(K_norm),
+            )
+            fx = float(K_norm[0, 0]) * w
+            fy = float(K_norm[1, 1]) * h
+            cx = float(K_norm[0, 2]) * w
+            cy = float(K_norm[1, 2]) * h
+
+            def _splat_pair(dev: str) -> tuple[np.ndarray, np.ndarray]:
+                s_run = {k: v.to(device=dev) for k, v in surfels.items()} if dev != "cpu" else surfels
+                try:
+                    return _cam.splat_2d_gaussian_frame(
+                        s_run,
+                        torch.from_numpy(R_rel).to(device=dev),
+                        torch.from_numpy(t_rel).to(device=dev),
+                        fx,
+                        fy,
+                        cx,
+                        cy,
+                        w,
+                        h,
+                    )
+                finally:
+                    if dev != "cpu":
+                        del s_run
+                        torch.cuda.empty_cache()
+
             try:
-                return _cam.splat_2d_gaussian_frame(
-                    s_run,
-                    torch.from_numpy(R_rel).to(device=dev),
-                    torch.from_numpy(t_rel).to(device=dev),
-                    fx,
-                    fy,
-                    cx,
-                    cy,
-                    w,
-                    h,
-                )
-            finally:
-                if dev != "cpu":
-                    del s_run
-                    torch.cuda.empty_cache()
+                splat_img, splat_alpha = _splat_pair(splat_dev)
+            except torch.cuda.OutOfMemoryError:
+                torch.cuda.empty_cache()
+                splat_dev = "cpu"
+                splat_img, splat_alpha = _splat_pair("cpu")
 
-        try:
-            splat_img, splat_alpha = _splat_pair(splat_dev)
-        except torch.cuda.OutOfMemoryError:
-            torch.cuda.empty_cache()
-            splat_dev = "cpu"
-            splat_img, splat_alpha = _splat_pair("cpu")
+            vis_mask = splat_alpha > 0.70
+            vis_frac = float(vis_mask.mean())
+            fb_f = fb.astype(np.float32) / 255.0
 
-        vis_mask = splat_alpha > 0.70
-        vis_frac = float(vis_mask.mean())
-        fb_f = fb.astype(np.float32) / 255.0
-
-        if vis_frac >= 0.05:
-            diff_l1 = np.abs(splat_img - fb_f).mean(axis=-1)[vis_mask]
-            # Trimmed mean (lowest 88% of visible pixels) so clean moving foreground subjects aren't penalized
-            k_keep = max(1, int(round(0.88 * diff_l1.size)))
-            if k_keep < diff_l1.size:
-                trimmed_l1 = float(np.partition(diff_l1, k_keep - 1)[:k_keep].mean())
+            if vis_frac >= 0.05:
+                diff_l1 = np.abs(splat_img - fb_f).mean(axis=-1)[vis_mask]
+                # Trimmed mean (lowest 88% of visible pixels) so clean moving foreground subjects aren't penalized
+                k_keep = max(1, int(round(0.88 * diff_l1.size)))
+                if k_keep < diff_l1.size:
+                    trimmed_l1 = float(np.partition(diff_l1, k_keep - 1)[:k_keep].mean())
+                else:
+                    trimmed_l1 = float(diff_l1.mean())
             else:
-                trimmed_l1 = float(diff_l1.mean())
-        else:
-            trimmed_l1 = 0.40
+                trimmed_l1 = 0.40
 
-        delta_pose = decompose_w2c_to_h3_pose(R_rel, t_rel, pz, clamp=True)
-        pair_metrics.append(
-            {
-                "frame_a": int(frame_idxs[i]),
-                "frame_b": int(frame_idxs[i + 1]),
-                "rigid_ok": bool(pose_res["ok"]),
-                "inlier_ratio": float(pose_res["inlier_ratio"]),
-                "reproj_px": float(pose_res["reproj_px"]),
-                "visible_frac": round(vis_frac, 3),
-                "trimmed_l1": round(trimmed_l1, 4),
-                "pose_delta": delta_pose,
-            }
-        )
+            delta_pose = decompose_w2c_to_h3_pose(R_rel, t_rel, pz, clamp=True)
+            pair_metrics.append(
+                {
+                    "frame_a": int(frame_idxs[i]),
+                    "frame_b": int(frame_idxs[i + 1]),
+                    "rigid_ok": bool(pose_res["ok"]),
+                    "inlier_ratio": float(pose_res["inlier_ratio"]),
+                    "reproj_px": float(pose_res["reproj_px"]),
+                    "visible_frac": round(vis_frac, 3),
+                    "trimmed_l1": round(trimmed_l1, 4),
+                    "pose_delta": delta_pose,
+                }
+            )
 
     # Combine rigid inlier support + visible photogeometric reprojection into 0..100 stability score
     pair_scores: list[float] = []
@@ -984,19 +1080,20 @@ def _render_topdown_floorplan_png(
         py = int(round(height - 24 - (wz - min_z) * scale))
         return px, py
 
-    # 1m / 2m world grid + depth rings
-    z_step = 2.0 if max_z > 6.5 else 1.0
+    # Scale-invariant logarithmic world grid (1-2-5 x 10^k meters)
+    z_step = _geom.nice_grid_step(max_z - min_z, target_lines=5)
     z_val = 0.0
-    while z_val <= max_z:
+    while z_val <= max_z + 1e-6:
         _, py = to_xy(0.0, z_val)
         if 18 <= py <= height - 18:
             draw.line([(0, py), (width, py)], fill=(34, 38, 48), width=1)
-            draw.text((6, max(2, py - 11)), f"{z_val:.0f}m", fill=(115, 125, 145))
+            draw.text((6, max(2, py - 11)), _geom.format_meters_label(z_val), fill=(115, 125, 145))
         z_val += z_step
 
-    max_x = int(math.ceil(width / max(2.0 * scale, 1.0)))
-    for xv in range(-max_x, max_x + 1):
-        px, _ = to_xy(float(xv), 0.0)
+    max_x_m = width / max(2.0 * scale, 1e-4)
+    x_count = min(16, int(math.ceil(max_x_m / max(z_step, 1e-3))))
+    for ix in range(-x_count, x_count + 1):
+        px, _ = to_xy(float(ix) * z_step, 0.0)
         if 0 <= px < width:
             draw.line([(px, 18), (px, height - 16)], fill=(28, 32, 42), width=1)
 
@@ -1189,6 +1286,63 @@ def describe_scene_spatial_3d(
     }
 
 
+def describe_camera_trajectory_brief(
+    camera_trajectory: dict[str, Any] | None,
+    *,
+    length: int = 141,
+) -> tuple[str, str]:
+    """Build a canonical camera-movement prompt brief + short UI badge for active 3D Camera Trajectory.
+
+    Returns `(prompt_brief, short_summary)` — both empty strings when inactive.
+    """
+    if not isinstance(camera_trajectory, dict) or not camera_trajectory.get("enabled"):
+        return "", ""
+    preset = str(camera_trajectory.get("preset") or "orbit_right").strip().lower()
+    strength = float(camera_trajectory.get("strength") or 1.0)
+    release_pct = int(round(float(camera_trajectory.get("video_end_percent") or 0.33) * 100.0))
+    keyframes_txt = str(camera_trajectory.get("keyframes") or "").strip()
+
+    poses_for_summary: list[dict[str, float]] = []
+    if preset == "custom_keyframes" and keyframes_txt:
+        try:
+            kfs = _cam.parse_camera_keyframes(keyframes_txt, max(5, int(length)))
+            poses_for_summary = [
+                {
+                    "yaw": float(k.yaw),
+                    "pitch": float(k.pitch),
+                    "dolly": float(k.dolly),
+                    "truck": float(k.truck),
+                    "rise": float(k.rise),
+                }
+                for k in kfs
+            ]
+        except Exception:
+            poses_for_summary = []
+    elif preset in _cam._PRESET_TARGETS:
+        tgt = _cam._PRESET_TARGETS[preset]
+        poses_for_summary = [
+            {"yaw": 0.0, "pitch": 0.0, "dolly": 0.0, "truck": 0.0, "rise": 0.0},
+            {
+                "yaw": float(tgt["yaw"]) * strength,
+                "pitch": float(tgt["pitch"]) * strength,
+                "dolly": float(tgt["dolly"]) * strength,
+                "truck": float(tgt["truck"]) * strength,
+                "rise": float(tgt["rise"]) * strength,
+            },
+        ]
+
+    move_desc = _summarize_camera_motion(poses_for_summary) if poses_for_summary else preset.replace("_", " ")
+    label = "custom 3D path" if preset == "custom_keyframes" else f"{preset.replace('_', ' ')} ({strength:.2f}x)"
+    short_summary = f"3D Cam: {move_desc}"
+    brief = (
+        f"ACTIVE 3D CAMERA TRAJECTORY (<Video 1> 2D-Gaussian splat proxy, released at {release_pct}%):\n"
+        f"- Planned camera move ({label}): {move_desc}.\n"
+        f"- Match the prompt's camera movement prose directly to this 3D trajectory (do NOT write 'static' or "
+        f"'locked-off camera' or a contradictory opposite pan/dolly when this move is active)."
+    )
+    return brief, short_summary
+
+
 if _comfy_io is not None:
 
     class MiniMaxH3ExtractCameraTrajectory(_comfy_io.ComfyNode):
@@ -1278,29 +1432,34 @@ if _comfy_io is not None:
             smoothing: float = 0.45,
             score_consistency: bool = True,
         ) -> _comfy_io.NodeOutput:
-            ext = extract_camera_trajectory_from_video(
-                images,
-                num_keyframes=int(num_keyframes),
-                target_length=int(target_length),
-                fov_mode=str(fov_mode),
-                fov_x_deg=float(fov_x_deg),
-                smoothing=float(smoothing),
-            )
-            report_obj: dict[str, Any] = dict(ext)
-            score_note = ""
-            if score_consistency:
-                sc = score_video_3d_consistency(
+            # Share one MoGeSession across trajectory extraction + 3D consistency scoring
+            with _geom.MoGeSession(prefer_cuda=True) as moge:
+                ext = extract_camera_trajectory_from_video(
                     images,
-                    num_pairs=min(4, max(1, int(num_keyframes) - 1)),
-                    fov_mode="custom",
-                    fov_x_deg=float(ext["fov_x_deg"]),
+                    num_keyframes=int(num_keyframes),
+                    target_length=int(target_length),
+                    fov_mode=str(fov_mode),
+                    fov_x_deg=float(fov_x_deg),
+                    smoothing=float(smoothing),
+                    _model=moge.active_model,
                 )
-                report_obj["consistency"] = sc
-                score_note = f", 3D score={sc['score']:.1f}/100 ({sc['verdict']})"
+                report_obj: dict[str, Any] = dict(ext)
+                score_note = ""
+                if score_consistency:
+                    sc = score_video_3d_consistency(
+                        images,
+                        num_pairs=min(4, max(1, int(num_keyframes) - 1)),
+                        fov_mode="custom",
+                        fov_x_deg=float(ext["fov_x_deg"]),
+                        _model=moge.active_model,
+                    )
+                    report_obj["consistency"] = sc
+                    score_note = f", 3D score={sc['score']:.1f}/100 ({sc['verdict']})"
+            conf_note = f" [LOW CONFIDENCE: {ext['confidence_reason']}]" if ext.get("low_confidence") else ""
             summary = (
                 f"Extracted {len(ext['poses'])} keyframes ({ext['motion_summary']}, "
                 f"fov={ext['fov_x_deg']:.0f}d, pivot={ext['pivot_z_m']:.1f}m, "
-                f"inliers={ext['mean_inlier_ratio']*100:.0f}%{score_note})"
+                f"inliers={ext['mean_inlier_ratio']*100:.0f}%{score_note}){conf_note}"
             )
             return _comfy_io.NodeOutput(
                 ext["keyframes"],

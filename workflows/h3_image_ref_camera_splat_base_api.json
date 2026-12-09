@@ -1,0 +1,323 @@
+{
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "2": {
+    "class_type": "MiniMaxH3EncoderLoader",
+    "inputs": {
+      "encoder_name": "qwen3vl_32b_minimax_h3_bf16_pruned.safetensors",
+      "device": "default"
+    }
+  },
+  "3": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "minimax_h3_video_vae_int8_convrot.safetensors"
+    }
+  },
+  "4": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "minimax_h3_audio_vae_fp32.safetensors"
+    }
+  },
+  "6": {
+    "class_type": "RandomNoise",
+    "inputs": {
+      "noise_seed": 730451892
+    }
+  },
+  "7": {
+    "class_type": "KSamplerSelect",
+    "inputs": {
+      "sampler_name": "euler"
+    }
+  },
+  "8": {
+    "class_type": "BasicScheduler",
+    "inputs": {
+      "model": [
+        "135",
+        0
+      ],
+      "scheduler": "simple",
+      "steps": 16,
+      "denoise": 1.0
+    }
+  },
+  "9": {
+    "class_type": "BasicGuider",
+    "inputs": {
+      "model": [
+        "135",
+        0
+      ],
+      "conditioning": [
+        "26",
+        0
+      ]
+    }
+  },
+  "10": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": [
+        "6",
+        0
+      ],
+      "guider": [
+        "9",
+        0
+      ],
+      "sampler": [
+        "7",
+        0
+      ],
+      "sigmas": [
+        "8",
+        0
+      ],
+      "latent_image": [
+        "26",
+        1
+      ]
+    }
+  },
+  "11": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "10",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    }
+  },
+  "12": {
+    "class_type": "MiniMaxH3DecodeAudio",
+    "inputs": {
+      "audio_vae": [
+        "4",
+        0
+      ],
+      "samples": [
+        "10",
+        0
+      ],
+      "level": "clip_guard"
+    }
+  },
+  "13": {
+    "class_type": "VHS_VideoCombine",
+    "inputs": {
+      "images": [
+        "11",
+        0
+      ],
+      "audio": [
+        "12",
+        0
+      ],
+      "frame_rate": 24.0,
+      "loop_count": 0,
+      "filename_prefix": "Video/h3_r2v_camera_splat_base",
+      "format": "video/h264-mp4",
+      "pix_fmt": "yuv420p",
+      "crf": 19,
+      "save_metadata": true,
+      "trim_to_audio": false,
+      "pingpong": false,
+      "save_output": true
+    }
+  },
+  "27": {
+    "class_type": "MiniMaxH3Resolution",
+    "inputs": {
+      "shape": "wide",
+      "shape.wide_resolution": "1344x768  7/4  1008 tok/frame  1.00x",
+      "length": 141
+    }
+  },
+  "5": {
+    "class_type": "MiniMaxH3ReferenceConditioning",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ],
+      "audio_vae": [
+        "4",
+        0
+      ],
+      "references": [
+        "51",
+        0
+      ],
+      "prompt": "subject_definitions:\n<Subject 1> is the mid-century furniture arrangement in <Picture 1>, consisting of the low rectangular walnut coffee table with two stacked hardcover art books on a woven off-white area rug, the tufted cognac brown leather armchair angled at left, and the long walnut credenza with two flat cabinet doors flanking three central drawers, topped with a matte black cone-shaded table lamp on its left end and three stacked thin books on its right end.\n<Subject 2> is the sunlit minimalist study room in <Picture 1>, with pale cream matte walls, blonde oak plank floorboards, white baseboards, a closed walnut-grained wooden door framed in white trim with a round dark brass doorknob at right, and a tall white-framed right casement window casting crisp diagonal bars of warm afternoon sunlight across the door and floor.\n<Video 1> is the camera-movement reference defining the continuous three-dimensional camera motion trajectory, framing rate, speed, and perspective parallax across [Shot 1].\n\nsummary:\n[reference generation] In a single continuous six-second architectural interior shot inside <Subject 2>, warm afternoon sunlight illuminates <Subject 1> while the camera smoothly follows the exact continuous movement trajectory and perspective shift of <Video 1>.\n\nretention_analysis:\n<Subject 1> (appears in [Shot 1]): fully_preserved - the low walnut coffee table, two stacked hardcover books, cream woven area rug, tufted cognac brown leather armchair, long walnut credenza, matte black cone-shaded metal table lamp, and three side-stacked books are retained from <Picture 1>.\n<Subject 2> (appears in [Shot 1]): fully_preserved - the pale cream matte plaster walls, blonde oak plank floorboards, white-trimmed closed walnut wooden door with its dark round knob, tall white-framed right casement window, and crisp diagonal bars of afternoon sunlight are retained from <Picture 1>.\n<Video 1> (camera movement): attribute_transfer - only the continuous three-dimensional camera trajectory, travel velocity, framing, and architectural perspective parallax are transferred to [Shot 1], while all straight wall edges, door frames, wood grain, leather sheen, and sunlit gradients remain crisp and naturalistic.\n\ndetailed_description:\nThe target video is in a cinematic, naturalistic live-action architectural style captured on 35mm film with warm natural afternoon daylight, fine organic film grain, razor-sharp straight architectural verticals, balanced contrast, and rich optical clarity across foreground, middle ground, and rear surfaces.\n[Shot 1] A calm wide interior architectural shot opens inside <Subject 2> framing <Subject 1> across the peaceful sunlit study room in crisp afternoon stillness. Warm golden daylight pours unobstructed through the tall white-framed casement window along the right wall, throwing sharp diagonal geometric bars of bright afternoon sunlight across the rich vertical wood grain of the closed walnut door panel, along the painted white trim and baseboard, and in long angled ribbons across the pale blonde oak floorboards and woven off-white area rug. Tiny translucent dust motes drift slowly and lazily through the brightest slanting sunbeams near the window and doorway, catching faint warm highlights in the quiet air while the room remains completely still and uninhabited. In the foreground on the textured off-white flat-woven rug stands the low rectangular walnut coffee table supported on slender tapered wooden legs, holding two neatly aligned hardcover art books with a dark monochrome cover resting on top. Angled thoughtfully beside the rug in the left middle ground sits the tailored cognac brown leather armchair with deep button tufting across its backrest, soft natural creases catching warm window reflections along its smooth armrests and seat cushion, and sturdy dark wooden legs planted firmly on the floorboards. Centered cleanly against the smooth pale cream matte rear wall stretches the long mid-century walnut credenza with two flush wooden cabinet doors flanking three slim central drawers fitted with small dark circular pulls, balanced gracefully on slender splayed legs; on its left corner rests the crisp matte black cone-shaded metal table lamp on a thin vertical stem, and on its right corner sits a tidy horizontal stack of three slender books. Throughout the entire six-second single take, the cinema camera glides with fluid mechanical precision along the exact continuous three-dimensional camera trajectory, speed curve, framing, and perspective parallax established in <Video 1>, revealing authentic spatial depth separation between the foreground coffee table, the cognac leather armchair, the walnut credenza, the black cone lamp, and the sunlit rear plaster wall, walnut door, and tall window frame while every vertical architectural line and wood surface remains steady, solid, and sharply resolved.\n\noverall_soundscape:\nQuiet airy interior room tone inside a calm sunlit house, with gentle distant outdoor afternoon breeze brushing faintly against the closed glass windowpane, subtle muted distant birdsong far outside, and soft warm acoustic stillness across the wooden floor and plaster walls.\n\nnon_diegetic_music:\nN/A",
+      "width": [
+        "27",
+        0
+      ],
+      "height": [
+        "27",
+        1
+      ],
+      "length": [
+        "27",
+        2
+      ],
+      "video_policy": "comfy",
+      "image_policy": "comfy"
+    }
+  },
+  "15": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "portal_tear_sunny_study_room.png"
+    }
+  },
+  "50": {
+    "class_type": "MiniMaxH3AppendRefImage",
+    "inputs": {
+      "image": [
+        "15",
+        0
+      ],
+      "size_policy": "max",
+      "size_policy.dit_short_edge": 1024,
+      "size_policy.allow_upscale": false,
+      "qwen_view": "separate",
+      "qwen_view.qwen_short_edge": 512
+    }
+  },
+  "51": {
+    "class_type": "MiniMaxH3AppendCameraTrajectory",
+    "inputs": {
+      "image": [
+        "15",
+        0
+      ],
+      "length": [
+        "27",
+        2
+      ],
+      "preset": "orbit_right",
+      "strength": 1.0,
+      "keyframes": "0: yaw=0.0, pitch=0.0, dolly=0.0, truck=0.0, rise=0.0\n140: yaw=11.0, pitch=0.0, dolly=0.24, truck=0.0, rise=0.05",
+      "fov_mode": "cinema_50",
+      "fov_x_deg": 50.0,
+      "void_fill": "blur_inpaint",
+      "canvas_width": 448,
+      "canvas_height": 256,
+      "beat_speed_gain": 0.0,
+      "use_vae": true,
+      "references": [
+        "50",
+        0
+      ]
+    }
+  },
+  "19": {
+    "class_type": "MiniMaxH3SigmaShift",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "shift_video": 12.0,
+      "shift_audio": 3.0
+    }
+  },
+  "58": {
+    "class_type": "ModelAttentionBackend",
+    "inputs": {
+      "model": [
+        "19",
+        0
+      ],
+      "attention": "comfy kitchen attention"
+    }
+  },
+  "21": {
+    "class_type": "MiniMaxH3Sol",
+    "inputs": {
+      "model": [
+        "58",
+        0
+      ],
+      "tau": 1.0,
+      "start_percent": 0.2,
+      "end_percent": 1.0,
+      "min_tokens": 12288,
+      "sink_conditioning": "exact_kv_and_all_rows",
+      "verbose": true,
+      "dense_blocks": "49",
+      "quantizer": "rotated",
+      "token_routing": "off",
+      "rows": "per segment",
+      "rows.text_rows": "exact",
+      "rows.reference_rows": "exact",
+      "rows.audio_rows": "exact",
+      "rows.video_reference_rows": "routed"
+    }
+  },
+  "135": {
+    "class_type": "MiniMaxH3ReleaseReferences",
+    "inputs": {
+      "model": [
+        "21",
+        0
+      ],
+      "end_percent": 1.0,
+      "clean_level": 0.999,
+      "video_end_percent": 0.33
+    }
+  },
+  "26": {
+    "class_type": "MiniMaxH3Preflight",
+    "inputs": {
+      "conditioning": [
+        "70",
+        0
+      ],
+      "samples": [
+        "70",
+        1
+      ]
+    }
+  },
+  "70": {
+    "class_type": "MiniMaxH3GuideLatent",
+    "inputs": {
+      "positive": [
+        "5",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ],
+      "latent": [
+        "5",
+        1
+      ],
+      "guide": [
+        "15",
+        0
+      ],
+      "frame_idx": 0,
+      "single_frame": false
+    }
+  }
+}

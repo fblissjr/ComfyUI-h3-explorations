@@ -81,7 +81,8 @@ _OUR_NODES = {
     "MiniMaxH3EncodeTrack", "MiniMaxH3AudioAttentionGain",
     "MiniMaxH3AudioFreezeSong", "MiniMaxH3PromptList",
     "MiniMaxH3GuideLatent",
-    "MiniMaxH3SoundCues", "MiniMaxH3AppendSpriteTrajectory", "MiniMaxH3AppendCameraTrajectory",
+    "MiniMaxH3SoundCues", "MiniMaxH3AppendSpriteTrajectory",
+    "MiniMaxH3AppendCameraTrajectory", "MiniMaxH3ExtractCameraTrajectory",
     "MiniMaxH3ImageSize", "MiniMaxH3ImageDownscale", "MiniMaxH3ImagePromptExpander",
     "MiniMaxH3EncodeImageReferences", "MiniMaxH3PromptOnImageReferences",
     "MiniMaxH3EncoderLens", "MiniMaxH3HiddenPreamble", "MiniMaxH3LensBlend", "MiniMaxH3EmptyLatent",
@@ -127,7 +128,9 @@ from h3_config import (  # noqa: E402
     GUIDE_LATENT_NODE, GUIDE_CHARACTER_SWAP_LORA, GUIDE_TASK_LORAS,
     SOUND_GUIDE_ISLANDS, SOUND_GUIDE_AUDIO_RELEASE_END, SOUND_GUIDE_EDIT_GUIDANCE,
     SOUND_CUES_NODE, SOUND_CUES_DEFAULTS, SPRITE_TRAJECTORY_NODE, SPRITE_TRAJECTORY_DEFAULTS,
-    CAMERA_TRAJECTORY_NODE, CAMERA_TRAJECTORY_DEFAULTS, CAMERA_SPLAT_REF_IMAGES, CAMERA_SPLAT_VIDEO_RELEASE_END,
+    CAMERA_TRAJECTORY_NODE, CAMERA_TRAJECTORY_DEFAULTS,
+    EXTRACT_CAMERA_TRAJECTORY_NODE, EXTRACT_CAMERA_TRAJECTORY_DEFAULTS,
+    CAMERA_SPLAT_REF_IMAGES, CAMERA_SPLAT_VIDEO_RELEASE_END,
     DPAD_SOUND_REF_IMAGES, DPAD_SOUND_CUES, DPAD_VIDEO_RELEASE_END,
     SPATIAL_DIRECTOR_NODE, DEPTH_BEAT_MASK_NODE, SPATIAL_DIRECTOR_DEFAULTS,
     DIRECTOR_HUD_NODE, DIRECTOR_HUD_DEFAULTS,
@@ -1892,6 +1895,7 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
               sound_cues: str | dict | None = None,
               sprite_trajectory: bool | str | dict | None = None,
               camera_trajectory: bool | str | dict | None = None,
+              extract_camera_video: bool | str | dict | None = None,
               guide_first_ref_frame: bool = False,
               spatial_director: bool | dict | None = None,
               director_hud: bool | dict | None = None,
@@ -2255,14 +2259,59 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
                     f"camera_trajectory must be bool, preset str, or dict; got {camera_trajectory!r}"
                 )
             append_id = next(append_ids)
+            has_extract_cam = extract_camera_video is not None and extract_camera_video is not False
+            if has_extract_cam:
+                ext_cfg = dict(EXTRACT_CAMERA_TRAJECTORY_DEFAULTS)
+                ext_video_file = PLACEHOLDER_VIDEO_SILENT
+                if isinstance(extract_camera_video, str):
+                    ext_video_file = extract_camera_video
+                elif isinstance(extract_camera_video, dict):
+                    ext_video_file = str(extract_camera_video.get("video", PLACEHOLDER_VIDEO_SILENT))
+                    for ek, ev in extract_camera_video.items():
+                        if ek == "video":
+                            continue
+                        if ek not in EXTRACT_CAMERA_TRAJECTORY_DEFAULTS:
+                            raise SystemExit(
+                                f"extract_camera_video dict has unknown key {ek!r}; "
+                                f"expected ['video', *{sorted(EXTRACT_CAMERA_TRAJECTORY_DEFAULTS)}]"
+                            )
+                        ext_cfg[ek] = ev
+                elif extract_camera_video is not True:
+                    raise SystemExit(
+                        f"extract_camera_video must be bool, video path str, or dict; got {extract_camera_video!r}"
+                    )
+                g["28"] = {
+                    "class_type": REF_VIDEO_LOADER,
+                    "inputs": {
+                        "video": ext_video_file,
+                        "force_rate": REF_VIDEO_FORCE_RATE,
+                        "custom_width": 0,
+                        "custom_height": 0,
+                        "frame_load_cap": length,
+                        "start_time": 0.0,
+                        "format": "AnimateDiff",
+                    },
+                }
+                g["214"] = {
+                    "class_type": EXTRACT_CAMERA_TRAJECTORY_NODE,
+                    "inputs": {
+                        "images": ["28", 0],
+                        "num_keyframes": int(ext_cfg["num_keyframes"]),
+                        "target_length": ["27", 2],
+                        "fov_mode": str(ext_cfg["fov_mode"]),
+                        "fov_x_deg": float(ext_cfg["fov_x_deg"]),
+                        "smoothing": float(ext_cfg["smoothing"]),
+                        "score_consistency": bool(ext_cfg["score_consistency"]),
+                    },
+                }
             cam_inputs: dict[str, Any] = {
                 "image": [slots[0][0], 0],
                 "length": ["27", 2],
-                "preset": str(cam_cfg["preset"]),
+                "preset": "custom_keyframes" if has_extract_cam else str(cam_cfg["preset"]),
                 "strength": float(cam_cfg["strength"]),
-                "keyframes": str(cam_cfg["keyframes"]),
-                "fov_mode": str(cam_cfg["fov_mode"]),
-                "fov_x_deg": float(cam_cfg["fov_x_deg"]),
+                "keyframes": ["214", 0] if has_extract_cam else str(cam_cfg["keyframes"]),
+                "fov_mode": "custom" if has_extract_cam else str(cam_cfg["fov_mode"]),
+                "fov_x_deg": ["214", 1] if has_extract_cam else float(cam_cfg["fov_x_deg"]),
                 "void_fill": str(cam_cfg["void_fill"]),
                 "canvas_width": int(cam_cfg["canvas_width"]),
                 "canvas_height": int(cam_cfg["canvas_height"]),
@@ -7513,7 +7562,30 @@ def main():
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               release_references=dict(video_end_percent=CAMERA_SPLAT_VIDEO_RELEASE_END),
               out_prefix="Video/h3_r2v_camera_splat_pika"),
-         "single still -> zero-file interactive 3D camera trajectory (`MiniMaxH3AppendCameraTrajectory`: HyDen MoGe-2 metric 3D points -> depth-edge-pruned oriented 2D Gaussian surfels -> depth-adaptive `orbit_right`/`orbit_left`/`dolly_in`/`crane_up`/`truck_right`/`truck_left`/`custom_keyframes` + live on-card 2x2 splat preview & animated `splat_hud` output) + Frame-0 `MiniMaxH3GuideLatent` + `MiniMaxH3ReleaseReferences(video_end_percent=0.33)` on Pika H3 Flex 6-step LCM"),
+         "single still -> zero-file interactive 3D camera trajectory (`MiniMaxH3AppendCameraTrajectory`: HyDen MoGe-2 metric 3D points + letterbox/sky-dome hygiene -> depth-edge-pruned oriented 2D Gaussian surfels -> depth-adaptive `orbit_right`/`orbit_left`/`dolly_in`/`crane_up`/`truck_right`/`truck_left`/`custom_keyframes` + live on-card 2x2 splat preview & animated `splat_hud` output) + Frame-0 `MiniMaxH3GuideLatent` + `MiniMaxH3ReleaseReferences(video_end_percent=0.33)` on Pika H3 Flex 6-step LCM"),
+        ("h3_video_extract_camera_transfer_pika.json", "r2v-pika-camera-transfer", "r2v",
+         CAMERA_SPLAT_REF2V_PROMPT,
+         dict(length=141,
+              ref_images=CAMERA_SPLAT_REF_IMAGES, ref_image_count=1,
+              camera_trajectory=True,
+              extract_camera_video=True,
+              guide_first_ref_frame=True,
+              lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
+              ref_size_policy=PIKA_REF_SIZE_POLICY, ref_upscale=PIKA_REF_UPSCALE,
+              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              manual_sigmas=PIKA_MANUAL_SIGMAS,
+              release_references=dict(video_end_percent=CAMERA_SPLAT_VIDEO_RELEASE_END),
+              out_prefix="Video/h3_r2v_camera_transfer_pika"),
+         "steal-and-transfer 3D camera choreography: any reference video (`VHS_LoadVideoFFmpeg`) -> `MiniMaxH3ExtractCameraTrajectory` (single-load MoGe-2 + background-weighted RANSAC PnP + 0..100 3D consistency report) -> `MiniMaxH3AppendCameraTrajectory(preset=custom_keyframes, fov_mode=custom)` on `<Picture 1>` + Frame-0 `MiniMaxH3GuideLatent` + `MiniMaxH3ReleaseReferences(video_end_percent=0.33)` on Pika H3 Flex 6-step LCM"),
+        ("h3_image_ref_camera_splat_base.json", "r2v-base-camera-splat", "r2v",
+         CAMERA_SPLAT_REF2V_PROMPT,
+         dict(length=141,
+              ref_images=CAMERA_SPLAT_REF_IMAGES, ref_image_count=1,
+              camera_trajectory=True,
+              guide_first_ref_frame=True,
+              release_references=dict(video_end_percent=CAMERA_SPLAT_VIDEO_RELEASE_END),
+              out_prefix="Video/h3_r2v_camera_splat_base"),
+         "single still -> zero-file interactive 3D camera trajectory (`MiniMaxH3AppendCameraTrajectory`: HyDen MoGe-2 + sky-dome & letterbox hygiene + oriented 2D Gaussian surfels) + Frame-0 `MiniMaxH3GuideLatent` + `MiniMaxH3ReleaseReferences(video_end_percent=0.33)` on undistilled Base Ref2VA (16-step `euler`/`simple`, maximum cinema fidelity)"),
         ("h3_spatial_portal_pika.json", "t2v-pika-spatial-portal", "t2v",
          SPATIAL_PORTAL_T2V_PROMPT,
          dict(length=141,

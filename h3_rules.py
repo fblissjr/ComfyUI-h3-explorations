@@ -666,6 +666,16 @@ CAMERA_TRAJECTORY_DEFAULTS = dict(
     use_vae=True,
 )
 
+#: `MiniMaxH3ExtractCameraTrajectory` schema defaults (`video_geometry.py`).
+EXTRACT_CAMERA_TRAJECTORY_DEFAULTS = dict(
+    num_keyframes=7,
+    target_length=141,
+    fov_mode="cinema_50",
+    fov_x_deg=50.0,
+    smoothing=0.45,
+    score_consistency=True,
+)
+
 #: Canonical JSON choreography payload and defaults for `MiniMaxH3SpatialDirector`
 #: and `MiniMaxH3DirectorHUD` (`spatial_director.py`), kept here as one copy so the
 #: nodes, `workflows/h3_config.py`, and `workflows/build_workflows.py` stay aligned.

@@ -39,6 +39,7 @@ import torch  # noqa: E402
 
 _PKG = REPO_DIR.name
 cam = importlib.import_module(f"{_PKG}.camera_trajectory")
+geom = importlib.import_module(f"{_PKG}.scene_geometry")
 vg = importlib.import_module(f"{_PKG}.video_geometry")
 
 
@@ -68,6 +69,42 @@ def _textured_room_rgb(w: int, h: int) -> np.ndarray:
     return (np.clip(img, 0.0, 1.0) * 255.0).astype(np.uint8)
 
 
+class _FakeRoomMoGe:
+    """Deterministic offline MoGe-2 stand-in exercised through real `MoGeSession` lifecycle."""
+
+    def __init__(self) -> None:
+        self.infer_calls = 0
+
+    def to(self, _dev):
+        return self
+
+    def infer(self, nchw_rgb: torch.Tensor, fov_x: float | None = None, apply_mask: bool = False):
+        _ = apply_mask
+        self.infer_calls += 1
+        h, w = int(nchw_rgb.shape[2]), int(nchw_rgb.shape[3])
+        fx_deg = float(fov_x) if fov_x is not None else 50.0
+        fx = 0.5 / math.tan(math.radians(fx_deg) * 0.5)
+        fy = fx * (float(w) / float(h))
+        K = torch.tensor([[fx, 0.0, 0.5], [0.0, fy, 0.5], [0.0, 0.0, 1.0]], dtype=torch.float32)
+
+        ys = torch.linspace(0.0, 1.0, h, dtype=torch.float32).unsqueeze(1).expand(h, w)
+        xs = torch.linspace(0.0, 1.0, w, dtype=torch.float32).unsqueeze(0).expand(h, w)
+        depth = 2.6 + 2.8 * xs
+        fg = (xs < 0.36) & (ys > 0.25) & (ys < 0.90)
+        depth = torch.where(fg, torch.full_like(depth, 1.8), depth)
+
+        X = (xs - 0.5) / fx * depth
+        Y = (ys - 0.5) / fy * depth
+        points = torch.stack([X, Y, depth], dim=-1)
+        mask = torch.ones((h, w), dtype=torch.float32)
+        return {
+            "points": points.unsqueeze(0),
+            "depth": depth.unsqueeze(0),
+            "intrinsics": K.unsqueeze(0),
+            "mask": mask.unsqueeze(0),
+        }
+
+
 def _synthetic_room_moge(
     nchw_rgb: torch.Tensor,
     *,
@@ -77,27 +114,14 @@ def _synthetic_room_moge(
     device: str = "auto",
     _model=None,
 ):
-    """Deterministic metric 3D room: left foreground object (1.8m), center desk (2.8m), right wall (5.4m)."""
+    """Deterministic metric 3D room helper returning `(points, depth, K, valid, fov_xy, elapsed)`."""
     _ = (checkpoint, device, _model)
-    h, w = int(nchw_rgb.shape[2]), int(nchw_rgb.shape[3])
+    fake = _FakeRoomMoGe()
+    out = fake.infer(nchw_rgb, fov_x=(float(fov_x_deg) if fov_mode == "custom" else 50.0))
+    K = out["intrinsics"][0]
     fx_deg = float(fov_x_deg) if fov_mode == "custom" else 50.0
-    fx = 0.5 / math.tan(math.radians(fx_deg) * 0.5)
-    fy = fx * (float(w) / float(h))
-    K = torch.tensor([[fx, 0.0, 0.5], [0.0, fy, 0.5], [0.0, 0.0, 1.0]], dtype=torch.float32)
-    fov_y_deg = float(math.degrees(2.0 * math.atan(0.5 / fy)))
-
-    ys = torch.linspace(0.0, 1.0, h, dtype=torch.float32).unsqueeze(1).expand(h, w)
-    xs = torch.linspace(0.0, 1.0, w, dtype=torch.float32).unsqueeze(0).expand(h, w)
-    # Slanted room depth + left foreground block
-    depth = 2.6 + 2.8 * xs
-    fg = (xs < 0.36) & (ys > 0.25) & (ys < 0.90)
-    depth = torch.where(fg, torch.full_like(depth, 1.8), depth)
-
-    X = (xs - 0.5) / fx * depth
-    Y = (ys - 0.5) / fy * depth
-    points = torch.stack([X, Y, depth], dim=-1)
-    valid = torch.ones((h, w), dtype=torch.bool)
-    return points, depth, K, valid, (fx_deg, fov_y_deg), 0.003
+    fov_y_deg = float(math.degrees(2.0 * math.atan(0.5 / float(K[1, 1].item()))))
+    return out["points"][0], out["depth"][0], K, (out["mask"][0] > 0.5), (fx_deg, fov_y_deg), 0.003
 
 
 def _render_synthetic_camera_clip(
@@ -136,7 +160,26 @@ def _render_synthetic_camera_clip(
 
 
 def main() -> int:
-    with mock.patch.object(cam, "infer_moge2_points", side_effect=_synthetic_room_moge):
+    load_count = {"n": 0}
+    fake_moge = _FakeRoomMoGe()
+
+    def _fake_load(_ckpt, device="cpu"):
+        _ = device
+        load_count["n"] += 1
+        return fake_moge
+
+    def _fake_fov(K_batch: torch.Tensor):
+        fx = K_batch[:, 0, 0].clamp(min=1e-4)
+        fy = K_batch[:, 1, 1].clamp(min=1e-4)
+        return (
+            torch.rad2deg(2.0 * torch.atan(0.5 / fx)),
+            torch.rad2deg(2.0 * torch.atan(0.5 / fy)),
+        )
+
+    with (
+        mock.patch.object(geom, "_import_hyden_moge2", return_value=(_fake_fov, _fake_load)),
+        mock.patch.object(geom, "resolve_moge2_checkpoint", return_value=Path("/tmp/fake_moge.pt")),
+    ):
         rgb = _textured_room_rgb(384, 224)
 
         # 1. Exact round-trip synthetic pose recovery (orbit_right + dolly_in AND crane_up)
@@ -144,6 +187,7 @@ def main() -> int:
         ext = vg.extract_camera_trajectory_from_video(orbit_clip, num_keyframes=7, target_length=141, smoothing=0.35)
         assert ext["ok"] is True
         assert ext["mean_inlier_ratio"] > 0.55, f"low inliers on rigid clip: {ext}"
+        assert ext["low_confidence"] is False and ext["confidence"] in ("high", "medium"), ext
         ep = ext["end_pose"]
         assert 6.0 <= ep["yaw"] <= 16.5, f"expected positive orbit_right yaw near 11d, got {ep}"
         assert 0.08 <= ep["dolly"] <= 0.30, f"expected positive dolly near 0.18, got {ep}"
@@ -154,12 +198,14 @@ def main() -> int:
         crane_clip = _render_synthetic_camera_clip(rgb, yaw_end=0.0, dolly_end=0.10, rise_end=0.14, n_frames=7)
         ext_c = vg.extract_camera_trajectory_from_video(crane_clip, num_keyframes=6, target_length=90)
         assert ext_c["end_pose"]["rise"] > 0.07, f"expected positive crane rise, got {ext_c['end_pose']}"
-        print(f"[1/5 OK] synthetic PnP pose recovery (orbit yaw={ep['yaw']:+.1f}d dolly={ep['dolly']:+.2f}, crane rise={ext_c['end_pose']['rise']:+.2f})")
+        print(f"[1/6 OK] synthetic PnP pose recovery (orbit yaw={ep['yaw']:+.1f}d dolly={ep['dolly']:+.2f}, crane rise={ext_c['end_pose']['rise']:+.2f})")
 
-        # 2. Long-tail edge cases: black clip, hard scene cut, 2-frame clip, portrait 9:16
+        # 2. Long-tail edge cases: black clip (low_confidence!), hard scene cut, 2-frame clip, portrait 9:16
         black_clip = torch.zeros((6, 128, 128, 3), dtype=torch.float32)
         ext_blk = vg.extract_camera_trajectory_from_video(black_clip, num_keyframes=4, target_length=39)
         assert ext_blk["ok"] is True and all(math.isfinite(v) for v in ext_blk["end_pose"].values())
+        assert ext_blk["low_confidence"] is True and ext_blk["confidence"] == "low", ext_blk
+        assert ext_blk["confidence_reason"], ext_blk
         cam.parse_camera_keyframes(ext_blk["keyframes"], 39)
 
         cut_clip = orbit_clip.clone()
@@ -176,16 +222,19 @@ def main() -> int:
         portrait_clip = _render_synthetic_camera_clip(portrait_rgb, yaw_end=-9.0, dolly_end=0.12, n_frames=5)
         ext_port = vg.extract_camera_trajectory_from_video(portrait_clip, num_keyframes=5, target_length=90)
         assert ext_port["end_pose"]["yaw"] < -4.0, f"expected negative orbit_left on portrait clip, got {ext_port['end_pose']}"
-        print("[2/5 OK] long-tail guards (blank frames, hard cut, 2-frame clip, 9:16 portrait)")
+        print("[2/6 OK] long-tail guards + low_confidence flagging (blank, hard cut, 2-frame, 9:16 portrait)")
 
-        # 3. 3D Consistency Scorer discrimination (rigid vs. scrambled/warped)
+        # 3. 3D Consistency Scorer discrimination + SINGLE-LOAD MoGeSession check (1 load for 4 pairs!)
+        before_loads = load_count["n"]
         sc_good = vg.score_video_3d_consistency(orbit_clip, num_pairs=4)
+        after_loads = load_count["n"]
+        assert after_loads - before_loads == 1, f"expected 1 MoGeSession load across 4 pairs, got {after_loads - before_loads}"
         sc_bad = vg.score_video_3d_consistency(cut_clip, num_pairs=4)
         assert sc_good["score"] >= 74.0 and sc_good["verdict"] == "rock_solid", sc_good
         assert sc_bad["score"] < sc_good["score"] - 20.0, f"expected sharp drop on cut/noise clip: good={sc_good['score']} bad={sc_bad['score']}"
-        print(f"[3/5 OK] 3D consistency scorer (rigid={sc_good['score']:.1f}/{sc_good['verdict']} vs broken={sc_bad['score']:.1f}/{sc_bad['verdict']})")
+        print(f"[3/6 OK] 3D consistency scorer single-load (rigid={sc_good['score']:.1f}/{sc_good['verdict']} vs broken={sc_bad['score']:.1f}/{sc_bad['verdict']})")
 
-        # 4. Metric 3D spatial brief + top-down floorplan PNG for heylook
+        # 4. Metric 3D spatial brief + top-down floorplan PNG + camera-aware prompt brief
         sp = vg.describe_scene_spatial_3d(rgb, include_floorplan=True)
         assert sp["ok"] is True
         assert sp["zones"]["left"]["median_m"] < sp["zones"]["right"]["median_m"], sp["zones"]
@@ -193,18 +242,35 @@ def main() -> int:
         assert "METRIC 3D SPATIAL MEASUREMENTS" in sp["spatial_brief"]
         assert sp["floorplan_png_bytes"].startswith(b"\x89PNG\r\n\x1a\n")
         assert sp["floorplan_data_url"].startswith("data:image/png;base64,")
-        print(f"[4/5 OK] metric 3D spatial brief (fov={sp['fov_deg'][0]}d, focal={sp['focal_35mm']}mm, {sp['lr_note']})")
+        cam_brief, cam_short = vg.describe_camera_trajectory_brief(
+            {"enabled": True, "preset": "orbit_right", "strength": 1.2, "video_end_percent": 0.33},
+            length=141,
+        )
+        assert "ACTIVE 3D CAMERA TRAJECTORY" in cam_brief and "orbit right" in cam_short.lower(), (cam_brief, cam_short)
+        assert vg.describe_camera_trajectory_brief({"enabled": False}) == ("", "")
+        print(f"[4/6 OK] metric 3D spatial brief + camera-aware prompt brief ({cam_short})")
 
-        # 5. Additive ComfyUI node MiniMaxH3ExtractCameraTrajectory schema & execution
+        # 5. Additive ComfyUI node MiniMaxH3ExtractCameraTrajectory schema & single-session execution
         schema = vg.MiniMaxH3ExtractCameraTrajectory.define_schema()
         assert schema.node_id == "MiniMaxH3ExtractCameraTrajectory"
+        before_node_loads = load_count["n"]
         out = vg.MiniMaxH3ExtractCameraTrajectory.execute(orbit_clip, num_keyframes=6, target_length=141, score_consistency=True)
+        assert load_count["n"] - before_node_loads == 1, "node execute() must reuse one MoGeSession across extract + score"
         kfs_out, fov_out, report_str = out.args
         rep = json.loads(report_str)
         assert rep["ok"] is True and "consistency" in rep and rep["consistency"]["score"] >= 74.0
         assert 40.0 <= fov_out <= 60.0
         cam.parse_camera_keyframes(kfs_out, 141)
-        print("[5/5 OK] MiniMaxH3ExtractCameraTrajectory schema & execute()")
+        print("[5/6 OK] MiniMaxH3ExtractCameraTrajectory schema & single-session execute()")
+
+        # 6. Top-down floorplan handles distant 250m alpine scale without crashing or hanging
+        far_pts = np.zeros((32, 48, 3), dtype=np.float32)
+        far_pts[..., 2] = 240.0
+        far_rgb = np.full((32, 48, 3), 120, dtype=np.uint8)
+        far_val = np.ones((32, 48), dtype=bool)
+        fp_far = vg._render_topdown_floorplan_png(far_pts, far_rgb, far_val, pivot_z=216.0, bg_p90=490.0, fov_x_deg=50.0)
+        assert fp_far.startswith(b"\x89PNG\r\n\x1a\n")
+        print("[6/6 OK] distant 216m landscape top-down floorplan renders cleanly with logarithmic grid")
 
     return 0
 
