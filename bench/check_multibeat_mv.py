@@ -85,11 +85,90 @@ def main() -> int:
         assert gr["198"]["inputs"]["cut_frame"] == 51
         print("  ok    ref2va dry-run wiring (<Picture 1>, GuideLatent f0 carry, ReleaseReferences 0.33)")
 
-        # 3. Refusal guards: off-grid beat_frames and off-17*m cut_frame
+        # 2b. Ref2VA multi-beat with beat-reactive 3D camera chaining + smash-cut AND continuous non-cut beat
+        def _assert_acyclic(graph: dict) -> None:
+            adj = {nid: [] for nid in graph}
+            indeg = {nid: 0 for nid in graph}
+            for nid, node in graph.items():
+                for val in (node.get("inputs") or {}).values():
+                    if isinstance(val, list) and len(val) == 2 and str(val[0]) in graph:
+                        adj[str(val[0])].append(nid)
+                        indeg[nid] += 1
+            q = [nid for nid, deg in indeg.items() if deg == 0]
+            vis = 0
+            while q:
+                cur = q.pop()
+                vis += 1
+                for nxt in adj[cur]:
+                    indeg[nxt] -= 1
+                    if indeg[nxt] == 0:
+                        q.append(nxt)
+            assert vis == len(graph), "graph contains a cycle"
+
+        cam_plan = mv.validate_storyboard({
+            "title": "Check Ref2VA 3D Beat Camera Chain",
+            "mode": "ref2va",
+            "audio": str(audio),
+            "beat_frames": 192,
+            "hero_still": {"prompt_file": str(hero)},
+            "cast_ref": "from_hero_still_crop",
+            "camera": {"beat_speed_gain": 0.9, "video_end_percent": 0.33},
+            "beats": [
+                {
+                    "name": "cam_b1_cut",
+                    "cut_frame": 85,
+                    "base_prompt_file": str(base),
+                    "region_prompt_file": str(reg),
+                    "camera": {"preset": "orbit_right", "strength": 1.15},
+                },
+                {
+                    "name": "cam_b2_cont",
+                    "cut_frame": "none",
+                    "base_prompt_file": str(base),
+                    "camera": {
+                        "preset": "custom_keyframes",
+                        "keyframes": "0: yaw=0, dolly=0\n-1: yaw=14, dolly=0.30, rise=0.05",
+                    },
+                },
+            ],
+        })
+        res_cam = mv.run_storyboard(cam_plan, base_url="http://127.0.0.1:8188", dry_run=True, dry_run_dir=tmp / "cam")
+        assert len(res_cam["graphs"]) == 3
+
+        gc1 = json.loads((tmp / "cam/cam_b1_cut.json").read_text(encoding="utf-8"))
+        _assert_acyclic(gc1)
+        assert gc1["51"]["class_type"] == "MiniMaxH3AppendCameraTrajectory"
+        assert gc1["51"]["inputs"]["image"] == ["185", 0], "camera trajectory must splat beat f0 carry frame (node 185)"
+        assert gc1["51"]["inputs"]["references"] == ["50", 0]
+        assert gc1["51"]["inputs"]["audio"] == ["48", 0], "Beat 1 (start=0s) wires LoadAudio directly"
+        assert gc1["51"]["inputs"]["beat_speed_gain"] == 0.9
+        assert gc1["132"]["inputs"]["references"] == ["51", 0]
+        assert gc1["67"]["class_type"] == "MiniMaxH3ReleaseReferences"
+        assert gc1["67"]["inputs"]["video_end_percent"] == 0.33
+        assert gc1["67"]["inputs"]["guide_end_percent"] == 1.0
+        assert gc1["149"]["inputs"]["model"] == ["67", 0]
+        assert gc1["198"]["inputs"]["cut_frame"] == 85
+
+        gc2 = json.loads((tmp / "cam/cam_b2_cont.json").read_text(encoding="utf-8"))
+        _assert_acyclic(gc2)
+        assert gc2["51"]["class_type"] == "MiniMaxH3AppendCameraTrajectory"
+        assert gc2["51"]["inputs"]["image"] == ["185", 0], "Beat 2 splats Beat 1's f_last carry frame"
+        assert gc2["51"]["inputs"]["preset"] == "custom_keyframes"
+        assert gc2["212"]["class_type"] == "TrimAudioDuration"
+        assert gc2["212"]["inputs"]["start_index"] == 8.0
+        assert gc2["212"]["inputs"]["duration"] == 8.0
+        assert gc2["51"]["inputs"]["audio"] == ["212", 0], "Beat 2 wires cycle-free TrimAudioDuration"
+        assert "149" not in gc2 and "198" not in gc2 and "148" not in gc2, "cut_frame='none' strips beat-cut router"
+        assert gc2["9"]["inputs"]["model"] == ["67", 0], "BasicGuider receives ReleaseReferences directly"
+        print("  ok    ref2va 3D beat-reactive camera + smash-cut & continuous non-cut chaining")
+
+        # 3. Refusal guards: off-grid beat_frames, off-17*m cut_frame, and invalid camera configs
         for bad_name, bad_patch in [
             ("off-grid beat_frames", {"beat_frames": 124}),
             ("off-17*m cut_frame", {"beats": [{"name": "x", "cut_frame": 80, "base_prompt_file": str(base), "region_prompt_file": str(reg)}]}),
             ("missing cast_ref in ref2va", {"mode": "ref2va"}),
+            ("camera on fl2va", {"camera": {"preset": "orbit_right"}}),
+            ("invalid camera preset", {"mode": "ref2va", "cast_ref": "from_hero_still_crop", "camera": {"preset": "barrel_roll"}}),
         ]:
             payload = {
                 "mode": "fl2va",

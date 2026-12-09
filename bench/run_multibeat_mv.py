@@ -32,6 +32,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import os
 import subprocess
@@ -46,7 +47,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 import h3_rules
-from workflows import h3_env
+from workflows import h3_config, h3_env
 
 IMAGE_WORKFLOW = REPO_ROOT / "workflows/image/h3_image_t2i_api.json"
 FL2VA_BEAT_WORKFLOW = REPO_ROOT / "workflows/h3_text_to_video_pika_audio_freeze_beat_cut_api.json"
@@ -66,6 +67,104 @@ def _expand_path(raw: str, base_dir: Path | None = None) -> Path:
         if cand.exists():
             return cand
     return p
+
+
+def _load_camera_trajectory():
+    """Import the pack's `camera_trajectory` module cleanly from a standalone CLI script."""
+    from bench._lib import COMFY, bootstrap
+
+    custom_nodes = str(REPO_ROOT.parent)
+    if custom_nodes not in sys.path:
+        sys.path.append(custom_nodes)
+    bootstrap(cpu=True)
+    if str(COMFY) != sys.path[0]:
+        sys.path.insert(0, str(COMFY))
+    return importlib.import_module(f"{REPO_ROOT.name}.camera_trajectory")
+
+
+def _normalize_beat_camera(
+    plan_cam: Any,
+    beat_cam: Any,
+    *,
+    beat_frames: int,
+    mode: str,
+    beat_name: str,
+) -> dict[str, Any] | None:
+    """Merge optional plan-level & per-beat `camera` dicts into a validated `MiniMaxH3AppendCameraTrajectory` config."""
+    if beat_cam is False:
+        return None
+    if beat_cam is None and not plan_cam:
+        return None
+    merged: dict[str, Any] = {}
+    if isinstance(plan_cam, dict):
+        merged.update(plan_cam)
+    elif plan_cam not in (None, False):
+        raise ValueError("storyboard 'camera' must be an object")
+    if isinstance(beat_cam, dict):
+        merged.update(beat_cam)
+    elif beat_cam is not None:
+        raise ValueError(f"beat {beat_name!r}: 'camera' must be an object or false")
+    if merged.get("enabled") is False:
+        return None
+    if mode != "ref2va":
+        raise ValueError(
+            f"beat {beat_name!r}: 3D camera trajectory requires mode='ref2va' (got mode={mode!r})"
+        )
+
+    cam_mod = _load_camera_trajectory()
+
+    preset = str(merged.get("preset", "orbit_right")).strip().lower()
+    if preset not in cam_mod.CAMERA_PRESETS:
+        raise ValueError(
+            f"beat {beat_name!r}: camera.preset must be one of {cam_mod.CAMERA_PRESETS}, got {preset!r}"
+        )
+    strength = float(merged.get("strength", 1.0))
+    if not (0.1 <= strength <= 2.0):
+        raise ValueError(f"beat {beat_name!r}: camera.strength must lie in [0.1, 2.0], got {strength}")
+    fov_mode = str(merged.get("fov_mode", "cinema_50")).strip().lower()
+    if fov_mode not in cam_mod.FOV_MODES:
+        raise ValueError(
+            f"beat {beat_name!r}: camera.fov_mode must be one of {cam_mod.FOV_MODES}, got {fov_mode!r}"
+        )
+    fov_x_deg = float(merged.get("fov_x_deg", 50.0))
+    if not (20.0 <= fov_x_deg <= 110.0):
+        raise ValueError(f"beat {beat_name!r}: camera.fov_x_deg must lie in [20.0, 110.0], got {fov_x_deg}")
+    void_fill = str(merged.get("void_fill", "blur_inpaint")).strip().lower()
+    if void_fill not in cam_mod.VOID_FILL_MODES:
+        raise ValueError(
+            f"beat {beat_name!r}: camera.void_fill must be one of {cam_mod.VOID_FILL_MODES}, got {void_fill!r}"
+        )
+    beat_speed_gain = float(merged.get("beat_speed_gain", 0.0))
+    if not (0.0 <= beat_speed_gain <= 2.0):
+        raise ValueError(
+            f"beat {beat_name!r}: camera.beat_speed_gain must lie in [0.0, 2.0], got {beat_speed_gain}"
+        )
+    video_end_percent = float(merged.get("video_end_percent", 0.33))
+    if not (0.0 < video_end_percent <= 1.0):
+        raise ValueError(
+            f"beat {beat_name!r}: camera.video_end_percent must lie in (0.0, 1.0], got {video_end_percent}"
+        )
+    keyframes = str(
+        merged.get(
+            "keyframes",
+            "0: yaw=0.0, pitch=0.0, dolly=0.0, truck=0.0, rise=0.0\n"
+            "-1: yaw=12.0, pitch=0.0, dolly=0.28, truck=0.0, rise=0.04",
+        )
+    )
+    if preset == "custom_keyframes":
+        cam_mod.parse_camera_keyframes(keyframes, beat_frames)
+
+    return {
+        "preset": preset,
+        "strength": round(strength, 4),
+        "keyframes": keyframes,
+        "fov_mode": fov_mode,
+        "fov_x_deg": round(fov_x_deg, 2),
+        "void_fill": void_fill,
+        "beat_speed_gain": round(beat_speed_gain, 4),
+        "video_end_percent": round(video_end_percent, 4),
+        "use_vae": bool(merged.get("use_vae", True)),
+    }
 
 
 def validate_storyboard(plan: dict[str, Any], plan_dir: Path | None = None) -> dict[str, Any]:
@@ -90,6 +189,7 @@ def validate_storyboard(plan: dict[str, Any], plan_dir: Path | None = None) -> d
     if not isinstance(beats, list) or not beats:
         raise ValueError("storyboard must contain a non-empty 'beats' list")
 
+    plan_camera = plan.get("camera")
     resolved_beats: list[dict[str, Any]] = []
     for idx, raw_b in enumerate(beats, start=1):
         if not isinstance(raw_b, dict):
@@ -97,7 +197,11 @@ def validate_storyboard(plan: dict[str, Any], plan_dir: Path | None = None) -> d
         name = str(raw_b.get("name") or f"beat{idx}").strip()
         label = str(raw_b.get("label") or name).strip()
         cut_raw = raw_b.get("cut_frame", "auto")
-        if isinstance(cut_raw, str) and cut_raw.strip().lower() == "auto":
+        cut_frame: int | None
+        if cut_raw is None or (isinstance(cut_raw, str) and cut_raw.strip().lower() in ("none", "off")):
+            beat_timing = "none"
+            cut_frame = None
+        elif isinstance(cut_raw, str) and cut_raw.strip().lower() == "auto":
             beat_timing = "auto_from_audio"
             cut_frame = 85
         else:
@@ -106,14 +210,27 @@ def validate_storyboard(plan: dict[str, Any], plan_dir: Path | None = None) -> d
             if cut_frame <= 0 or cut_frame >= beat_frames - 1 or (cut_frame % 17) != 0:
                 raise ValueError(
                     f"beat {name!r}: cut_frame={cut_frame} must be a 17*m causal anchor "
-                    f"strictly inside (0, {beat_frames - 1}) or 'auto'"
+                    f"strictly inside (0, {beat_frames - 1}), 'auto', or 'none'"
                 )
         base_pf = _expand_path(raw_b["base_prompt_file"], plan_dir)
-        reg_pf = _expand_path(raw_b["region_prompt_file"], plan_dir)
         if not base_pf.is_file():
             raise FileNotFoundError(f"beat {name!r}: missing base_prompt_file {base_pf}")
-        if not reg_pf.is_file():
-            raise FileNotFoundError(f"beat {name!r}: missing region_prompt_file {reg_pf}")
+        reg_prompt = ""
+        reg_pf_str = ""
+        if beat_timing != "none":
+            reg_pf = _expand_path(raw_b["region_prompt_file"], plan_dir)
+            if not reg_pf.is_file():
+                raise FileNotFoundError(f"beat {name!r}: missing region_prompt_file {reg_pf}")
+            reg_prompt = reg_pf.read_text(encoding="utf-8").strip()
+            reg_pf_str = str(reg_pf)
+
+        beat_cam = _normalize_beat_camera(
+            plan_camera,
+            raw_b.get("camera"),
+            beat_frames=beat_frames,
+            mode=mode,
+            beat_name=name,
+        )
 
         resolved_beats.append({
             "idx": idx,
@@ -124,9 +241,10 @@ def validate_storyboard(plan: dict[str, Any], plan_dir: Path | None = None) -> d
             "cut_frame": cut_frame,
             "seed": int(raw_b.get("seed", 730451891 + idx)),
             "base_prompt_file": str(base_pf),
-            "region_prompt_file": str(reg_pf),
+            "region_prompt_file": reg_pf_str,
             "base_prompt": base_pf.read_text(encoding="utf-8").strip(),
-            "region_prompt": reg_pf.read_text(encoding="utf-8").strip(),
+            "region_prompt": reg_prompt,
+            "camera": beat_cam,
         })
 
     hero = plan.get("hero_still")
@@ -256,18 +374,79 @@ def build_beat_graph(
             }
             g["149"]["inputs"]["model"] = ["67", 0]
 
+        cam = beat.get("camera")
+        if cam is not None:
+            # Append 2D-Gaussian 3D camera trajectory splatted from the beat's opening frame (node 185 = f0 carry)
+            # while <Picture 1> (node 15) stays anchored for cast identity.
+            cam_inputs: dict[str, Any] = {
+                "image": ["185", 0],
+                "length": ["27", 2],
+                "preset": cam["preset"],
+                "strength": float(cam["strength"]),
+                "keyframes": cam["keyframes"],
+                "fov_mode": cam["fov_mode"],
+                "fov_x_deg": float(cam["fov_x_deg"]),
+                "void_fill": cam["void_fill"],
+                "canvas_width": int(h3_config.CAMERA_TRAJECTORY_DEFAULTS["canvas_width"]),
+                "canvas_height": int(h3_config.CAMERA_TRAJECTORY_DEFAULTS["canvas_height"]),
+                "beat_speed_gain": float(cam["beat_speed_gain"]),
+                "references": list(g["132"]["inputs"]["references"]),
+                "use_vae": bool(cam["use_vae"]),
+            }
+            if float(cam["beat_speed_gain"]) > 0.0:
+                start_s = float(beat["start_seconds"])
+                if start_s > 1e-6:
+                    g["212"] = {
+                        "class_type": "TrimAudioDuration",
+                        "inputs": {
+                            "audio": ["48", 0],
+                            "start_index": round(start_s, 3),
+                            "duration": round(float(plan["beat_frames"]) / float(h3_rules.FPS), 3),
+                        },
+                    }
+                    cam_inputs["audio"] = ["212", 0]
+                else:
+                    cam_inputs["audio"] = ["48", 0]
+
+            g["51"] = {
+                "class_type": h3_config.CAMERA_TRAJECTORY_NODE,
+                "inputs": cam_inputs,
+            }
+            g["132"]["inputs"]["references"] = ["51", 0]
+
+            # Release <Video 1> mid-sample (default 0.33) while preserving f0 carry (guide=1.0) & cast ref policy
+            if "67" in g:
+                g["67"]["inputs"]["video_end_percent"] = float(cam["video_end_percent"])
+            else:
+                g["67"] = {
+                    "class_type": "MiniMaxH3ReleaseReferences",
+                    "inputs": {
+                        "model": g["149"]["inputs"]["model"],
+                        "end_percent": 1.0,
+                        "audio_end_percent": 1.0,
+                        "video_end_percent": float(cam["video_end_percent"]),
+                        "guide_end_percent": 1.0,
+                    },
+                }
+                g["149"]["inputs"]["model"] = ["67", 0]
+
     # Frozen audio slice
     g["48"]["inputs"]["audio"] = audio_input_name
     g["49"]["inputs"]["start_seconds"] = float(beat["start_seconds"])
     g["49"]["inputs"]["audio_mask"] = 0.0
     g["49"]["inputs"]["level"] = "clip_guard"
 
-    # Beat-cut mask & SpatialQueryRouter
-    g["198"]["inputs"]["mode"] = "audio_beat_cut"
-    g["198"]["inputs"]["beat_timing"] = beat["beat_timing"]
-    g["198"]["inputs"]["cut_frame"] = int(beat["cut_frame"])
-    g["149"]["inputs"]["isolation"] = "all_0_49"
-    g["149"]["inputs"]["audio_zone"] = "base"
+    # Beat-cut mask & SpatialQueryRouter (optional: omit on pure continuous 3D tracking beats with cut_frame='none')
+    if beat["beat_timing"] == "none":
+        g["9"]["inputs"]["model"] = g["149"]["inputs"]["model"]
+        for gone in ("149", "198", "148"):
+            g.pop(gone, None)
+    else:
+        g["198"]["inputs"]["mode"] = "audio_beat_cut"
+        g["198"]["inputs"]["beat_timing"] = beat["beat_timing"]
+        g["198"]["inputs"]["cut_frame"] = int(beat["cut_frame"])
+        g["149"]["inputs"]["isolation"] = "all_0_49"
+        g["149"]["inputs"]["audio_zone"] = "base"
     return g
 
 
@@ -438,15 +617,24 @@ def _build_contact_sheet(plan: dict[str, Any], records: list[dict[str, Any]], ou
     )
     last_f = plan["beat_frames"] - 1
     for r_idx, rec in enumerate(records):
-        cut = int(rec["cut_frame"])
-        mid_b = min(last_f, cut + (last_f - cut) // 2)
-        picks = [
-            (0, "f000 (anchor)"),
-            (max(1, cut - 4), f"f{cut - 4:03d} (pre-cut)"),
-            (cut, f"f{cut:03d} (CUT)"),
-            (mid_b, f"f{mid_b:03d} (world B)"),
-            (last_f, f"f{last_f:03d} (carry)"),
-        ]
+        if rec.get("cut_frame") is None:
+            picks = [
+                (0, "f000 (anchor)"),
+                (last_f // 4, f"f{last_f // 4:03d} (25%)"),
+                (last_f // 2, f"f{last_f // 2:03d} (50%)"),
+                ((3 * last_f) // 4, f"f{(3 * last_f) // 4:03d} (75%)"),
+                (last_f, f"f{last_f:03d} (carry)"),
+            ]
+        else:
+            cut = int(rec["cut_frame"])
+            mid_b = min(last_f, cut + (last_f - cut) // 2)
+            picks = [
+                (0, "f000 (anchor)"),
+                (max(1, cut - 4), f"f{cut - 4:03d} (pre-cut)"),
+                (cut, f"f{cut:03d} (CUT)"),
+                (mid_b, f"f{mid_b:03d} (world B)"),
+                (last_f, f"f{last_f:03d} (carry)"),
+            ]
         y_top = header_h + r_idx * (label_h + tile_h + pad)
         draw.text((pad, y_top + 8), f"{rec['label']}  |  {rec['elapsed_s']:.1f}s", fill=(255, 220, 125), font=font_row)
         cap = cv2.VideoCapture(str(rec["mp4_path"]))
