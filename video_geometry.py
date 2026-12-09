@@ -602,23 +602,30 @@ def _summarize_camera_motion(poses: list[dict[str, float]]) -> str:
     if not poses:
         return "Static / locked camera"
     end = poses[-1]
-    peak_yaw = max(poses, key=lambda p: abs(p["yaw"]))["yaw"]
-    peak_dolly = max(poses, key=lambda p: abs(p["dolly"]))["dolly"]
-    peak_truck = max(poses, key=lambda p: abs(p["truck"]))["truck"]
-    peak_rise = max(poses, key=lambda p: abs(p["rise"]))["rise"]
-    peak_pitch = max(poses, key=lambda p: abs(p["pitch"]))["pitch"]
 
-    parts: list[str] = []
-    if abs(peak_yaw) >= 2.5:
-        parts.append(f"orbit {'right' if peak_yaw > 0 else 'left'} ({end['yaw']:+.1f}d)")
-    if abs(peak_dolly) >= 0.04:
-        parts.append(f"dolly {'in' if peak_dolly > 0 else 'out'} ({end['dolly'] * 100:+.0f}%)")
-    if abs(peak_truck) >= 0.04:
-        parts.append(f"truck {'right' if peak_truck > 0 else 'left'} ({end['truck'] * 100:+.0f}%)")
-    if abs(peak_rise) >= 0.035:
-        parts.append(f"crane {'up' if peak_rise > 0 else 'down'} ({end['rise'] * 100:+.0f}%)")
-    if abs(peak_pitch) >= 2.5:
-        parts.append(f"tilt {'up' if peak_pitch > 0 else 'down'} ({end['pitch']:+.1f}d)")
+    def _axis(key: str, thresh: float, pos_lbl: str, neg_lbl: str, *, pct: bool = False) -> str | None:
+        end_v = float(end[key])
+        peak_v = float(max(poses, key=lambda p: abs(p[key]))[key])
+        if abs(peak_v) < thresh:
+            return None
+        # Always match the direction word to the signed number being shown (never e.g. "dolly out (+17%)").
+        use_end = abs(end_v) >= thresh * 0.6
+        val = end_v if use_end else peak_v
+        lbl = pos_lbl if val >= 0 else neg_lbl
+        fmt = f"{val * 100:+.0f}%" if pct else f"{val:+.1f}d"
+        return f"{lbl} ({fmt})" if use_end else f"{lbl} (peak {fmt})"
+
+    parts = [
+        p
+        for p in (
+            _axis("yaw", 2.5, "orbit right", "orbit left", pct=False),
+            _axis("dolly", 0.04, "dolly in", "dolly out", pct=True),
+            _axis("truck", 0.04, "truck right", "truck left", pct=True),
+            _axis("rise", 0.035, "crane up", "crane down", pct=True),
+            _axis("pitch", 2.5, "tilt up", "tilt down", pct=False),
+        )
+        if p is not None
+    ]
     return ", ".join(parts) if parts else "Static / locked camera"
 
 

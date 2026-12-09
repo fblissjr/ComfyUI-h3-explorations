@@ -248,6 +248,13 @@ def main() -> int:
         )
         assert "ACTIVE 3D CAMERA TRAJECTORY" in cam_brief and "orbit right" in cam_short.lower(), (cam_brief, cam_short)
         assert vg.describe_camera_trajectory_brief({"enabled": False}) == ("", "")
+        # Direction word in motion summary must never contradict the printed sign on mid-clip reversals
+        rev_sum = vg._summarize_camera_motion([
+            {"yaw": 0.0, "pitch": 0.0, "dolly": 0.0, "truck": 0.0, "rise": 0.0},
+            {"yaw": 0.0, "pitch": 0.0, "dolly": -0.20, "truck": 0.0, "rise": 0.0},
+            {"yaw": 0.0, "pitch": 0.0, "dolly": +0.17, "truck": 0.0, "rise": 0.0},
+        ])
+        assert "dolly in (+17%)" in rev_sum and "dolly out (+17%)" not in rev_sum, rev_sum
         print(f"[4/6 OK] metric 3D spatial brief + camera-aware prompt brief ({cam_short})")
 
         # 5. Additive ComfyUI node MiniMaxH3ExtractCameraTrajectory schema & single-session execution
