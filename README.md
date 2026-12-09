@@ -139,6 +139,13 @@ with none is a helper the others import.
 | [`subject_track.py`](subject_track.py) | `MiniMaxH3SubjectTrack` | One person, followed through a clip with cuts, as one mask per frame. |
 | [`subject_tracks.py`](subject_tracks.py) |  | What can be said about a tracked subject without a model: is a mask a subject at all, does anything still agree with a track, and where in the clip does a correction point. |
 
+### video_*
+
+| module | nodes it defines | what it says it does |
+|---|---|---|
+| [`video_geometry.py`](video_geometry.py) | `MiniMaxH3ExtractCameraTrajectory` | Shared metric 3D geometry & 2D-Gaussian surfel intelligence for everyday photos and videos. |
+| [`video_mask.py`](video_mask.py) | `MiniMaxH3MaskedSource` | A source video and a subject mask, for masked video-to-video. |
+
 ### the rest
 
 | module | nodes it defines | what it says it does |
@@ -185,7 +192,6 @@ with none is a helper the others import.
 | [`substrate.py`](substrate.py) |  | What produced a number: the substrate block, and nothing else. |
 | [`vae_precision.py`](vae_precision.py) | `MiniMaxH3VAEPrecision` | Split the H3 video VAE's encode precision from its decode precision. |
 | [`vendor_config.py`](vendor_config.py) |  | The release's own configuration, vendored, and the readers for it. |
-| [`video_mask.py`](video_mask.py) | `MiniMaxH3MaskedSource` | A source video and a subject mask, for masked video-to-video. |
 
 ## Other files at the root
 
@@ -209,7 +215,7 @@ with none is a helper the others import.
 | `.claude/` | 2 | [below](#claude) |
 | `.gemini/` | 8 | [below](#gemini) |
 | `assets/` | 1 | [below](#assets) |
-| `bench/` | 648 | [`bench/README.md`](bench/README.md) |
+| `bench/` | 649 | [`bench/README.md`](bench/README.md) |
 | `changelog.d/` | | [`changelog.d/README.md`](changelog.d/README.md), one file per changelog entry; not listed and not counted |
 | `contact_sheets/` | 1 | [below](#contact_sheets) |
 | `data/` | 1 | [below](#data) |

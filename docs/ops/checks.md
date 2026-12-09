@@ -333,6 +333,8 @@ Full per-check history, 2026-08-23 amendments, and `"claims block"` notes are sh
 | `audio_lineage.py` | **not a gate -- end-to-end audio lineage diagnostic** (thin CLI over `bench/lineage/`). Traces raw sources -> `1->2` RoFormer stems -> slices -> graphs -> FLAC/MP4 against `h3_audio_rules.py` | `bench/lineage`, `h3_audio_rules`, `preflight_audio`, `ffprobe`/`ffmpeg`, `numpy`; no CUDA | no |
 | `check_audio_lineage.py` | `bench/lineage/` + `bench/audio_lineage.py`: `1->2` RoFormer split, `1x`/`2x` resample, single-pass decode & lazy hash, `TrimAudioDuration` guard, `BigVGAN` `>= 0.99` sat, `h3_audio_rules` & CLI scrub | `bench/_lib`, `numpy`, `ffmpeg`/`ffprobe`; no CUDA | no |
 | `check_steering_upgrades.py` | CPU unit & contract tests for row-0 sink exclusion, `target_phrases` / `exclude_phrases` + `h_bar_mask`, Contrastive PCA `erasure.vr`, and Regime-B half-wave gating | `bench/_lib`, `torch`; no CUDA | yes |
+| `check_video_geometry.py` | `video_geometry.py` (`MiniMaxH3ExtractCameraTrajectory`): synthetic PnP camera recovery, long-tail guards, 3D consistency scorer & metric `heylook` spatial brief ([detail](checks/index_15.md)) | `bench/_lib`, `comfy`, `torch`, `cv2`, `numpy`, `PIL`; no CUDA | yes |
+| `check_multibeat_mv.py` | `bench/run_multibeat_mv.py` FL2VA/Ref2VA multi-beat chaining, beat-reactive 3D camera trajectories, continuous non-cut beats & refusals ([detail](checks/index_15.md)) | `bench/_lib`, `h3_rules`, `h3_config`; no CUDA | no |
 
 ## What is deliberately not checked
 

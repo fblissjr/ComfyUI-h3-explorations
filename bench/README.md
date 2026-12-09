@@ -16,7 +16,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [Images (H3-Image)](#images-h3-image) | `image` | 7 | 3 | MiniMax-H3-Image weights, VAE conversion/tiles, studio & image workflows. |
 | [Prompting, Workflows & Preflight](#prompting-workflows--preflight) | `prompting` | 61 | 31 | Prompt grading/bank/catalogue, preflight, Ref2VA contracts, markers, Qwen grids & graph/widget checks. |
 | [Studio & Director](#studio--director) | `studio` | 12 | 7 | Spatial Director, director studio, MoGe-2 depth, depth beat masks, Heylook presets & film runners. |
-| [Repo Hygiene, Evaluation & Ops](#repo-hygiene-evaluation--ops) | `ops` | 68 | 20 | Doc links, inventory, commits, indexes, blind panels/evals, GPU gate, telemetry & environment. |
+| [Repo Hygiene, Evaluation & Ops](#repo-hygiene-evaluation--ops) | `ops` | 69 | 21 | Doc links, inventory, commits, indexes, blind panels/evals, GPU gate, telemetry & environment. |
 | [Masked V2V (Parked)](#masked-v2v-parked) | `masked_v2v` | 182 | 86 | Parked masked video-to-video lane: SAM 3/Sapiens2 tracking, delivery tables, cast/shots/review pages & lane_db. |
 
 ## Audio & Covers
@@ -349,6 +349,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [`check_provenance_stamp.py`](check_provenance_stamp.py) | Check that `provenance.py` records the knobs that actually ran. |
 | [`check_retraction_consumers.py`](check_retraction_consumers.py) | Fail when a retracted claim reaches a file nobody signed off on. |
 | [`check_skill_routes.py`](check_skill_routes.py) | Fail when a skill routes an agent to a path that does not exist. |
+| [`check_video_geometry.py`](check_video_geometry.py) | Offline CPU checks for `video_geometry.py` (#3 Steal Camera Move, #5 3D Consistency Scorer, #1 Spatial Sight). |
 | [`compare_clip_pixels.py`](compare_clip_pixels.py) | Are two rendered clips the same render? Decoded pixels and samples, never bytes. |
 | [`compare_dit_checkpoints.py`](compare_dit_checkpoints.py) | Compare two H3 DiT safetensors files without downloading them. |
 | [`de_scaffold_bank_buses.py`](de_scaffold_bank_buses.py) | Pure-CPU cross-bus erasure de-scaffolding (`Look` top-16 visual PCs projected out of `audio` & `motion` buses). |

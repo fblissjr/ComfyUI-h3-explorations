@@ -514,6 +514,23 @@
       "Output"
     ]
   },
+  "MiniMaxH3ExtractCameraTrajectory": {
+    "inputs": [
+      "images",
+      "num_keyframes",
+      "target_length",
+      "fov_mode",
+      "fov_x_deg",
+      "smoothing",
+      "score_consistency"
+    ],
+    "node_id": "MiniMaxH3ExtractCameraTrajectory",
+    "outputs": [
+      "keyframes",
+      "fov_x_deg",
+      "report"
+    ]
+  },
   "MiniMaxH3FillPromptLists": {
     "inputs": [
       "prompt",
