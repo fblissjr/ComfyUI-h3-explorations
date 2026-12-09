@@ -633,7 +633,7 @@ def extract_camera_trajectory_from_video(
     *,
     num_keyframes: int = 7,
     target_length: int = 141,
-    fov_mode: str = "auto_moge",
+    fov_mode: str = "cinema_50",
     fov_x_deg: float = 50.0,
     smoothing: float = 0.45,
     max_edge: int = 448,
@@ -770,7 +770,7 @@ def score_video_3d_consistency(
     source: str | Path | bytes | torch.Tensor,
     *,
     num_pairs: int = 4,
-    fov_mode: str = "auto_moge",
+    fov_mode: str = "cinema_50",
     fov_x_deg: float = 50.0,
     max_edge: int = 384,
     prefer_cuda: bool = True,
@@ -1046,9 +1046,9 @@ def _render_topdown_floorplan_png(
 
 
 def describe_scene_spatial_3d(
-    image_source: bytes | np.ndarray | torch.Tensor,
+    image_source: str | Path | bytes | np.ndarray | torch.Tensor,
     *,
-    fov_mode: str = "auto_moge",
+    fov_mode: str = "cinema_50",
     fov_x_deg: float = 50.0,
     max_edge: int = 448,
     include_floorplan: bool = True,
@@ -1060,7 +1060,10 @@ def describe_scene_spatial_3d(
     Handles long-tail inputs gracefully (flat 2D drawings, macro shots, low valid depth, portrait/wide).
     """
     t0 = time.perf_counter()
-    if isinstance(image_source, (bytes, bytearray)):
+    if isinstance(image_source, (str, Path)):
+        with Image.open(image_source) as im:
+            rgb_u8 = np.asarray(ImageOps.exif_transpose(im).convert("RGB"), dtype=np.uint8)
+    elif isinstance(image_source, (bytes, bytearray)):
         with Image.open(_io.BytesIO(bytes(image_source))) as im:
             rgb_u8 = np.asarray(ImageOps.exif_transpose(im).convert("RGB"), dtype=np.uint8)
     elif torch.is_tensor(image_source):
@@ -1226,8 +1229,11 @@ if _comfy_io is not None:
                     _comfy_io.Combo.Input(
                         "fov_mode",
                         options=list(_cam.FOV_MODES),
-                        default="auto_moge",
-                        tooltip="Camera intrinsics mode (`auto_moge` estimates focal length directly from the clip).",
+                        default="cinema_50",
+                        tooltip=(
+                            "Camera intrinsics mode (`cinema_50` recommended — prevents MoGe-2 wide-FOV "
+                            "over-estimation on stylized/indoor clips; `auto_moge` for genuine wide/action cams)."
+                        ),
                     ),
                     _comfy_io.Float.Input(
                         "fov_x_deg",
@@ -1267,7 +1273,7 @@ if _comfy_io is not None:
             images,
             num_keyframes: int = 7,
             target_length: int = 141,
-            fov_mode: str = "auto_moge",
+            fov_mode: str = "cinema_50",
             fov_x_deg: float = 50.0,
             smoothing: float = 0.45,
             score_consistency: bool = True,
