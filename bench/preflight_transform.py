@@ -263,9 +263,9 @@ def _trace_visual_source(graph: dict[str, Any], link: Any) -> dict[str, Any]:
             skip_first = int(ins.get("skip_first_frames", 0) or 0)
             frame_cap = int(ins.get("frame_load_cap", 0) or 0)
             break
-        if cls == "MiniMaxH3AppendSpriteTrajectory":
+        if cls in ("MiniMaxH3AppendSpriteTrajectory", "MiniMaxH3AppendCameraTrajectory"):
             source_class = cls
-            resize_ops.append("sprite_traj")
+            resize_ops.append("camera_splat" if cls == "MiniMaxH3AppendCameraTrajectory" else "sprite_traj")
             cur = _as_link(ins.get("image"))
             continue
         if cls in ("ImageScale", "ImageScaleBy", "ResizeImageMaskNode", "ImageResizeKJ", "ImageResizeKJv2"):
@@ -994,14 +994,26 @@ def inspect_graph(raw: dict[str, Any], *, label: str = "<graph>") -> dict[str, A
                         _add_visual_input(role=f"<Picture {img_idx}> ref", traced=tr, is_image_still=True, resampled_to_24fps=True, policy=pol)
                     elif kind == "video":
                         vid_idx += 1
-                        tr = _trace_visual_source(raw, eins.get("frames"))
-                        _add_visual_input(
-                            role=f"<Video {vid_idx}> ref",
-                            traced=tr,
-                            is_image_still=False,
-                            resampled_to_24fps=True,
-                            expected_note="node resamples -> 24fps, 17n+5",
-                        )
+                        ecls = enode.get("class_type")
+                        if ecls in ("MiniMaxH3AppendSpriteTrajectory", "MiniMaxH3AppendCameraTrajectory"):
+                            tr = _trace_visual_source(raw, eins.get("image"))
+                            tag = "camera_splat" if ecls == "MiniMaxH3AppendCameraTrajectory" else "sprite"
+                            _add_visual_input(
+                                role=f"<Video {vid_idx}> {tag}",
+                                traced=tr,
+                                is_image_still=True,
+                                resampled_to_24fps=True,
+                                expected_note="24fps synthetic trajectory",
+                            )
+                        else:
+                            tr = _trace_visual_source(raw, eins.get("frames"))
+                            _add_visual_input(
+                                role=f"<Video {vid_idx}> ref",
+                                traced=tr,
+                                is_image_still=False,
+                                resampled_to_24fps=True,
+                                expected_note="node resamples -> 24fps, 17n+5",
+                            )
                     elif kind == "sprite_trajectory":
                         vid_idx += 1
                         tr = _trace_visual_source(raw, eins.get("image"))

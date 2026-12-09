@@ -394,7 +394,11 @@ def read(job_folder: Path, load: str, stage: str = "render", *, inputs: Path | N
         raise SystemExit(f"{graph_file.name} holds {len(sources)} Masked Source and {len(songs)} song nodes; a load has one of each")
     appended = [
         nid for nid, n in g.items()
-        if n["class_type"] in ("MiniMaxH3AppendRefVideo", "MiniMaxH3AppendSpriteTrajectory")
+        if n["class_type"] in (
+            "MiniMaxH3AppendRefVideo",
+            "MiniMaxH3AppendSpriteTrajectory",
+            "MiniMaxH3AppendCameraTrajectory",
+        )
     ]
     if appended:
         raise SystemExit(f"{graph_file.name} appends a reference video (node {', '.join(appended)}): the node's <Video k> labels then "

@@ -456,12 +456,14 @@ DECLARED: dict[tuple[str, str], tuple] = {
                 "mid-denoise so foley timing locks without muting inter-event ambience (2026-11-12, "
                 "docs/steering/research/2026-11-12_sound_cues_dpad_and_033_release_law.md)."),
     ("MiniMaxH3ReleaseReferences", "video_end_percent"):
-        ("ARM", "0.33 (h3_config.DPAD_VIDEO_RELEASE_END) on h3_image_ref_dpad_sound_pika, "
-                "against the node default 1.0: releases the synthetic 2D cutout <Video 1> "
-                "from MiniMaxH3AppendSpriteTrajectory after step 1 (the exact b = 0.50 "
+        ("ARM", "0.33 (h3_config.DPAD_VIDEO_RELEASE_END / CAMERA_SPLAT_VIDEO_RELEASE_END) on "
+                "h3_image_ref_dpad_sound_pika and h3_image_ref_camera_splat_pika, "
+                "against the node default 1.0: releases the synthetic <Video 1> "
+                "(2D cutout from MiniMaxH3AppendSpriteTrajectory or 2D-Gaussian-splat 3D camera "
+                "trajectory from MiniMaxH3AppendCameraTrajectory) after step 1 (the exact b = 0.50 "
                 "base flow-time midpoint, sigma_v = 0.9231) while holding <Picture 1> at "
-                "end_percent = 1.0 across all 6 steps, unlocking articulated backward leg "
-                "strides on steps 2..5 instead of a static cutout glide (2026-11-12)."),
+                "end_percent = 1.0 across all 6 steps, unlocking articulated motion and crisp "
+                "disocclusion inpainting on steps 2..5 (2026-11-12, 2026-12-09)."),
     ("MiniMaxH3SoundCues", "cues"):
         ("ARM", "'54: hop' (h3_config.DPAD_SOUND_CUES) on h3_image_ref_dpad_sound_pika, "
                 "'0.5s: slam' on h3_i2v_pika_moge2_portal_tear, and "

@@ -81,7 +81,7 @@ _OUR_NODES = {
     "MiniMaxH3EncodeTrack", "MiniMaxH3AudioAttentionGain",
     "MiniMaxH3AudioFreezeSong", "MiniMaxH3PromptList",
     "MiniMaxH3GuideLatent",
-    "MiniMaxH3SoundCues", "MiniMaxH3AppendSpriteTrajectory",
+    "MiniMaxH3SoundCues", "MiniMaxH3AppendSpriteTrajectory", "MiniMaxH3AppendCameraTrajectory",
     "MiniMaxH3ImageSize", "MiniMaxH3ImageDownscale", "MiniMaxH3ImagePromptExpander",
     "MiniMaxH3EncodeImageReferences", "MiniMaxH3PromptOnImageReferences",
     "MiniMaxH3EncoderLens", "MiniMaxH3HiddenPreamble", "MiniMaxH3LensBlend", "MiniMaxH3EmptyLatent",
@@ -127,6 +127,7 @@ from h3_config import (  # noqa: E402
     GUIDE_LATENT_NODE, GUIDE_CHARACTER_SWAP_LORA, GUIDE_TASK_LORAS,
     SOUND_GUIDE_ISLANDS, SOUND_GUIDE_AUDIO_RELEASE_END, SOUND_GUIDE_EDIT_GUIDANCE,
     SOUND_CUES_NODE, SOUND_CUES_DEFAULTS, SPRITE_TRAJECTORY_NODE, SPRITE_TRAJECTORY_DEFAULTS,
+    CAMERA_TRAJECTORY_NODE, CAMERA_TRAJECTORY_DEFAULTS, CAMERA_SPLAT_REF_IMAGES, CAMERA_SPLAT_VIDEO_RELEASE_END,
     DPAD_SOUND_REF_IMAGES, DPAD_SOUND_CUES, DPAD_VIDEO_RELEASE_END,
     SPATIAL_DIRECTOR_NODE, DEPTH_BEAT_MASK_NODE, SPATIAL_DIRECTOR_DEFAULTS,
     DIRECTOR_HUD_NODE, DIRECTOR_HUD_DEFAULTS,
@@ -312,6 +313,7 @@ def sol_api_inputs(sol):
 LONG_T2V_PROMPT = _bank_prompt("t2va_covered_market")
 SOUND_GUIDE_T2V_PROMPT = _bank_prompt("t2va_offpath_tortoise_sound_guide")
 DPAD_SOUND_REF2V_PROMPT = _bank_prompt("ref2va_dpad_tortoise_sound_cues")
+CAMERA_SPLAT_REF2V_PROMPT = _bank_prompt("ref2va_camera_splat_study_room")
 SPATIAL_PORTAL_T2V_PROMPT = _bank_prompt("t2va_spatial_reality_portal")
 SPATIAL_PORTAL_REF2V_PROMPT = _bank_prompt("ref2va_spatial_reality_portal")
 SPATIAL_PORTAL_I2V_PROMPT = _bank_prompt("i2va_spatial_reality_portal")
@@ -1889,6 +1891,8 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
               mid_guides: tuple[tuple[int, str], ...] | None = None,
               sound_cues: str | dict | None = None,
               sprite_trajectory: bool | str | dict | None = None,
+              camera_trajectory: bool | str | dict | None = None,
+              guide_first_ref_frame: bool = False,
               spatial_director: bool | dict | None = None,
               director_hud: bool | dict | None = None,
               ab_baseline_control_vector: dict | None = None,
@@ -2061,10 +2065,11 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
     if ref:
         slots = _ref_image_slots(ref_images_on, ref_image_count, ref_images)
         has_sprite = sprite_trajectory is not None and sprite_trajectory is not False
-        if has_sprite and ref_video:
-            raise SystemExit("ref_video and sprite_trajectory are mutually exclusive in make_graph")
+        has_camera = camera_trajectory is not None and camera_trajectory is not False
+        if sum(bool(x) for x in (ref_video, has_sprite, has_camera)) > 1:
+            raise SystemExit("ref_video, sprite_trajectory, and camera_trajectory are mutually exclusive in make_graph")
         n_audio_refs = 3 if (ref_audio and three_ref_cover) else int(ref_audio)
-        n_refs = len(slots) + int(ref_video) + int(has_sprite) + n_audio_refs
+        n_refs = len(slots) + int(ref_video) + int(has_sprite) + int(has_camera) + n_audio_refs
         # A guide graph on `unet_ref2va` may carry no reference: the guide is
         # the picture/clip being edited, so node 5 conditions on the prompt
         # alone via `MiniMaxH3Conditioning` (or core's `MiniMaxH3ReferenceToVideo`
@@ -2082,7 +2087,7 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
         # None, and a `null` literal is what it rejects.
         cond_vaes = ({"vae": vae_enc, "audio_vae": ["4", 0]}
                      if ref_latents else {})
-        if native_ref and (ref_video or has_sprite or ref_audio):
+        if native_ref and (ref_video or has_sprite or has_camera or ref_audio):
             raise SystemExit(
                 "native_ref emits core's still sockets only; wire a video or "
                 "audio reference through the typed chain")
@@ -2229,6 +2234,46 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
             g[append_id] = {
                 "class_type": SPRITE_TRAJECTORY_NODE,
                 "inputs": sprite_inputs,
+            }
+            chain = [append_id, 0]
+        if has_camera:
+            if not slots:
+                raise SystemExit("camera_trajectory requires at least one reference image slot (<Picture 1>)")
+            cam_cfg = dict(CAMERA_TRAJECTORY_DEFAULTS)
+            if isinstance(camera_trajectory, str):
+                cam_cfg["preset"] = camera_trajectory
+            elif isinstance(camera_trajectory, dict):
+                bad_cm = sorted(set(camera_trajectory) - set(CAMERA_TRAJECTORY_DEFAULTS))
+                if bad_cm:
+                    raise SystemExit(
+                        f"camera_trajectory dict has unknown keys {bad_cm}; "
+                        f"expected {sorted(CAMERA_TRAJECTORY_DEFAULTS)}"
+                    )
+                cam_cfg.update(camera_trajectory)
+            elif camera_trajectory is not True:
+                raise SystemExit(
+                    f"camera_trajectory must be bool, preset str, or dict; got {camera_trajectory!r}"
+                )
+            append_id = next(append_ids)
+            cam_inputs: dict[str, Any] = {
+                "image": [slots[0][0], 0],
+                "length": ["27", 2],
+                "preset": str(cam_cfg["preset"]),
+                "strength": float(cam_cfg["strength"]),
+                "keyframes": str(cam_cfg["keyframes"]),
+                "fov_mode": str(cam_cfg["fov_mode"]),
+                "fov_x_deg": float(cam_cfg["fov_x_deg"]),
+                "void_fill": str(cam_cfg["void_fill"]),
+                "canvas_width": int(cam_cfg["canvas_width"]),
+                "canvas_height": int(cam_cfg["canvas_height"]),
+                "beat_speed_gain": float(cam_cfg["beat_speed_gain"]),
+                "use_vae": bool(cam_cfg["use_vae"]),
+            }
+            if chain is not None:
+                cam_inputs["references"] = chain
+            g[append_id] = {
+                "class_type": CAMERA_TRAJECTORY_NODE,
+                "inputs": cam_inputs,
             }
             chain = [append_id, 0]
         if ref_audio:
@@ -2866,12 +2911,30 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
     elif freeze_guide:
         raise SystemExit("freeze_guide needs freeze_audio")
 
-    if guide_video or guide_image or guide_audio or sound_cues:
-        if sum(bool(x) for x in (guide_video, guide_image, guide_audio, sound_cues)) > 1:
-            raise SystemExit("guide_video, guide_image, guide_audio and sound_cues are mutually exclusive")
+    if guide_video or guide_image or guide_audio or sound_cues or guide_first_ref_frame:
+        if sum(bool(x) for x in (guide_video, guide_image, guide_audio, sound_cues, guide_first_ref_frame)) > 1:
+            raise SystemExit("guide_video, guide_image, guide_audio, sound_cues and guide_first_ref_frame are mutually exclusive")
         if freeze_guide or freeze_song:
-            raise SystemExit("guide_video/guide_image/guide_audio/sound_cues do not compose with freeze_guide or freeze_song")
-        if guide_video:
+            raise SystemExit("guide_video/guide_image/guide_audio/sound_cues/guide_first_ref_frame do not compose with freeze_guide or freeze_song")
+        if guide_first_ref_frame:
+            if not ref or not slots:
+                raise SystemExit("guide_first_ref_frame requires an r2v graph with at least one reference image (<Picture 1>)")
+            if single_frame:
+                raise SystemExit("guide_first_ref_frame requires single_frame=False")
+            g["70"] = {
+                "class_type": GUIDE_LATENT_NODE,
+                "inputs": {
+                    "positive": ["5", 0],
+                    "vae": vae_enc,
+                    "latent": ["5", 1],
+                    "guide": [slots[0][0], 0],
+                    "frame_idx": 0,
+                    "single_frame": False,
+                },
+            }
+            g["26"]["inputs"]["conditioning"] = ["70", 0]
+            g["26"]["inputs"]["samples"] = ["70", 1]
+        elif guide_video:
             g["71"] = {"class_type": REF_VIDEO_LOADER,
                        "inputs": {"video": PLACEHOLDER_VIDEO_SILENT,
                                   "force_rate": REF_VIDEO_FORCE_RATE,
@@ -7438,6 +7501,19 @@ def main():
               edit_guidance=SOUND_GUIDE_EDIT_GUIDANCE,
               out_prefix="Video/h3_r2v_dpad_sound_pika"),
          "reference image + zero-file 2D sprite kinematic D-pad + touchdown sound cue -> video + native foley on Pika H3 Flex 6-step LCM (SVD995 branch): <Picture 1> held at end_percent=1.0, <Video 1> from MiniMaxH3AppendSpriteTrajectory released at video_end_percent=0.33 (b=0.50 flow midpoint) to unlock articulated backward leg strides, and MiniMaxH3SoundCues('54: hop') + MiniMaxH3EditGuider(streams=video_only, scale=1.6, last_step=3)"),
+        ("h3_image_ref_camera_splat_pika.json", "r2v-pika-camera-splat", "r2v",
+         CAMERA_SPLAT_REF2V_PROMPT,
+         dict(length=141,
+              ref_images=CAMERA_SPLAT_REF_IMAGES, ref_image_count=1,
+              camera_trajectory=True,
+              guide_first_ref_frame=True,
+              lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
+              ref_size_policy=PIKA_REF_SIZE_POLICY, ref_upscale=PIKA_REF_UPSCALE,
+              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              manual_sigmas=PIKA_MANUAL_SIGMAS,
+              release_references=dict(video_end_percent=CAMERA_SPLAT_VIDEO_RELEASE_END),
+              out_prefix="Video/h3_r2v_camera_splat_pika"),
+         "single still -> zero-file interactive 3D camera trajectory (`MiniMaxH3AppendCameraTrajectory`: HyDen MoGe-2 metric 3D points -> depth-edge-pruned oriented 2D Gaussian surfels -> depth-adaptive `orbit_right`/`orbit_left`/`dolly_in`/`crane_up`/`truck_right`/`truck_left`/`custom_keyframes` + live on-card 2x2 splat preview & animated `splat_hud` output) + Frame-0 `MiniMaxH3GuideLatent` + `MiniMaxH3ReleaseReferences(video_end_percent=0.33)` on Pika H3 Flex 6-step LCM"),
         ("h3_spatial_portal_pika.json", "t2v-pika-spatial-portal", "t2v",
          SPATIAL_PORTAL_T2V_PROMPT,
          dict(length=141,

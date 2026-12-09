@@ -1397,6 +1397,15 @@
       "donor": "h3_ref2v_3ref_cover_2pass_api",
       "brief": "Song-agnostic Pass-2 3-audio-ref cover prompt (<Picture 1..2> + <Audio 1> isolated vocal timbre 4.50s + <Audio 2> dropped vocal melody guide 8.00s + <Audio 3> kept instrumental backing bed 2.50s = 15.00s) paired with MiniMaxH3AudioRefineMask + MiniMaxH3AudioRefRouter at 192f (8.000s).",
       "recorded_findings": "detailed_description is intentionally concise (< 350 words) and reference-first per docs/cross_modal_reinterpretation.md §4.1-§4.5."
+    },
+    {
+      "id": "ref2va_camera_splat_study_room",
+      "mode": "ref2va",
+      "frames": 141,
+      "donor": "h3_image_ref_camera_splat_pika_api",
+      "brief": "Direction-neutral architectural interior prompt for zero-file 3D camera trajectory steering: <Picture 1> + Frame-0 MiniMaxH3GuideLatent supply the sunlit minimalist study room while MiniMaxH3AppendCameraTrajectory lifts the still via HyDen MoGe-2 into depth-edge-pruned 2D Gaussian surfels and appends a depth-calibrated 448x256 <Video 1> released at video_end_percent=0.33.",
+      "tests": "Zero-file 2D-Gaussian-splat 3D camera steering (`camera_trajectory.py`, 2026-12-09): switching preset (`orbit_right`, `orbit_left`, `dolly_in`, `crane_up`, `truck_right`, `truck_left`, or `custom_keyframes`) drives bold opposite-direction 3D camera parallax (MAE 44.4-56.7 / 255 across orbit_right vs orbit_left vs crane_up) from byte-for-byte identical neutral prompt and seed while preserving straight architectural verticals.",
+      "recorded_findings": "The bank's shape rule reads no camera motion on purpose: the shot follows <Video 1>'s 3D camera trajectory verbatim so any MiniMaxH3AppendCameraTrajectory preset (`orbit_right`, `orbit_left`, `dolly_in`, `crane_up`, `truck_right`, `truck_left`, or `custom_keyframes`) steers camera motion without contradicting prompt text."
     }
   ]
 }

@@ -645,6 +645,27 @@ SPRITE_TRAJECTORY_DEFAULTS = dict(
     use_vae=True,
 )
 
+#: `MiniMaxH3AppendCameraTrajectory` schema defaults (`camera_trajectory.py`).
+#: Matches the Pilot A verified `448x256` (exact 7:4 aspect, 672 Qwen rows,
+#: 4,704 DiT rows at 141f, never upscaled) 2D-Gaussian splat camera proxy paired
+#: with `MiniMaxH3ReleaseReferences(end_percent=1.0, video_end_percent=0.33)`.
+CAMERA_TRAJECTORY_DEFAULTS = dict(
+    length=141,
+    preset="orbit_right",
+    strength=1.0,
+    keyframes=(
+        "0: yaw=0.0, pitch=0.0, dolly=0.0, truck=0.0, rise=0.0\n"
+        "140: yaw=11.0, pitch=0.0, dolly=0.24, truck=0.0, rise=0.05"
+    ),
+    fov_mode="cinema_50",
+    fov_x_deg=50.0,
+    void_fill="blur_inpaint",
+    canvas_width=448,
+    canvas_height=256,
+    beat_speed_gain=0.0,
+    use_vae=True,
+)
+
 #: Canonical JSON choreography payload and defaults for `MiniMaxH3SpatialDirector`
 #: and `MiniMaxH3DirectorHUD` (`spatial_director.py`), kept here as one copy so the
 #: nodes, `workflows/h3_config.py`, and `workflows/build_workflows.py` stay aligned.

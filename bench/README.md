@@ -15,7 +15,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [Attention, Sol & Quantization](#attention-sol--quantization) | `attention` | 106 | 26 | Sol-Attn, SageAttention, VSA, channel balance, LoRA/checkpoint quant, activation captures & DiT math. |
 | [Images (H3-Image)](#images-h3-image) | `image` | 7 | 3 | MiniMax-H3-Image weights, VAE conversion/tiles, studio & image workflows. |
 | [Prompting, Workflows & Preflight](#prompting-workflows--preflight) | `prompting` | 61 | 31 | Prompt grading/bank/catalogue, preflight, Ref2VA contracts, markers, Qwen grids & graph/widget checks. |
-| [Studio & Director](#studio--director) | `studio` | 11 | 6 | Spatial Director, director studio, MoGe-2 depth, depth beat masks, Heylook presets & film runners. |
+| [Studio & Director](#studio--director) | `studio` | 12 | 7 | Spatial Director, director studio, MoGe-2 depth, depth beat masks, Heylook presets & film runners. |
 | [Repo Hygiene, Evaluation & Ops](#repo-hygiene-evaluation--ops) | `ops` | 68 | 20 | Doc links, inventory, commits, indexes, blind panels/evals, GPU gate, telemetry & environment. |
 | [Masked V2V (Parked)](#masked-v2v-parked) | `masked_v2v` | 182 | 86 | Parked masked video-to-video lane: SAM 3/Sapiens2 tracking, delivery tables, cast/shots/review pages & lane_db. |
 
@@ -299,6 +299,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 
 | script | what it says it does |
 |---|---|
+| [`check_camera_trajectory.py`](check_camera_trajectory.py) | Offline CPU check for `MiniMaxH3AppendCameraTrajectory` (`camera_trajectory.py`). |
 | [`check_depth_beat_mask.py`](check_depth_beat_mask.py) | Offline CPU check for `MiniMaxH3DepthBeatMask` (`depth_beat_mask.py`). |
 | [`check_director_studio.py`](check_director_studio.py) | Two-tier contract, security, compiler, and live Chrome CDP checks for Spatial Director Studio (`director/`). |
 | [`check_heylook_prompts.py`](check_heylook_prompts.py) | Holistic zero-lore, exemplar-diversity, vendor-vocabulary, prefix, & HeylookProvenance check suite. |

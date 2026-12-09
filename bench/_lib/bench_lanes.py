@@ -149,6 +149,7 @@ _EXACT_LANE: dict[str, str] = {
     "test_lse_surgery": "steering",
     "verify_pole_a_erasure": "steering",
     # Studio / Director scripts
+    "check_camera_trajectory": "studio",
     "check_depth_beat_mask": "studio",
     "check_heylook_prompts": "studio",
     "check_measure_moge2_depth": "studio",

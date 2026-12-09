@@ -550,7 +550,7 @@ def _reference_media(inputs: dict, graph: dict):
                             if not isinstance(append_inputs.get("use_vae"), list) else True),
             }
         elif kind == "video":
-            if append.get("class_type") == "MiniMaxH3AppendSpriteTrajectory":
+            if append.get("class_type") in ("MiniMaxH3AppendSpriteTrajectory", "MiniMaxH3AppendCameraTrajectory"):
                 media[f"ref_videos.ref_video_{index}"] = [str(_nid), 1]
             else:
                 media[f"ref_videos.ref_video_{index}"] = append_inputs.get("frames")
@@ -946,17 +946,19 @@ def reference_video_report(
             continue
         label = key.split(".")[-1]
         src = graph[str(val[0])] if isinstance(val, list) else None
-        is_sprite = (src or {}).get("class_type") == "MiniMaxH3AppendSpriteTrajectory"
-        if is_sprite:
+        src_cls = (src or {}).get("class_type")
+        is_synthetic = src_cls in ("MiniMaxH3AppendSpriteTrajectory", "MiniMaxH3AppendCameraTrajectory")
+        if is_synthetic:
             s_ins = src.get("inputs", {})
-            cw_raw = s_ins.get("canvas_width", 384)
-            ch_raw = s_ins.get("canvas_height", 224)
+            def_w, def_h = (448, 256) if src_cls == "MiniMaxH3AppendCameraTrajectory" else (384, 224)
+            cw_raw = s_ins.get("canvas_width", def_w)
+            ch_raw = s_ins.get("canvas_height", def_h)
             dims = (
                 (max(128, (int(cw_raw) // 32) * 32), max(128, (int(ch_raw) // 32) * 32))
                 if not isinstance(cw_raw, list) and not isinstance(ch_raw, list)
                 else None
             )
-            name = f"<MiniMaxH3AppendSpriteTrajectory node {val[0]}>"
+            name = f"<{src_cls} node {val[0]}>"
         else:
             name = (src or {}).get("inputs", {}).get("video")
             path = resolve_image(name) if isinstance(name, str) else None
@@ -971,7 +973,7 @@ def reference_video_report(
         comfy_vae = (cw, ch)
         if w * h < cw * ch:                       # gap 6: never upscales
             comfy_vae = (max(32, round(w / 32) * 32), max(32, round(h / 32) * 32))
-        rel_vae = comfy_vae if is_sprite else (cw, ch)
+        rel_vae = comfy_vae if is_synthetic else (cw, ch)
 
         n = length if isinstance(length, int) else 0
         while n % 17 != 5 and n > 5:

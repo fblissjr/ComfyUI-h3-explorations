@@ -1,4 +1,29 @@
 {
+  "MiniMaxH3AppendCameraTrajectory": {
+    "inputs": [
+      "image",
+      "length",
+      "preset",
+      "strength",
+      "keyframes",
+      "fov_mode",
+      "fov_x_deg",
+      "void_fill",
+      "canvas_width",
+      "canvas_height",
+      "audio",
+      "beat_speed_gain",
+      "references",
+      "use_vae"
+    ],
+    "node_id": "MiniMaxH3AppendCameraTrajectory",
+    "outputs": [
+      "references",
+      "preview_frames",
+      "report",
+      "splat_hud"
+    ]
+  },
   "MiniMaxH3AppendRefAudio": {
     "inputs": [
       "audio",

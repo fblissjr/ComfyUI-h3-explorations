@@ -232,8 +232,13 @@ APPEND_KINDS = {
     "MiniMaxH3AppendRefImage": "image",
     "MiniMaxH3AppendRefVideo": "video",
     "MiniMaxH3AppendSpriteTrajectory": "video",
+    "MiniMaxH3AppendCameraTrajectory": "video",
     "MiniMaxH3AppendRefAudio": "audio",
 }
+SYNTHETIC_VIDEO_APPEND_CLASSES = frozenset({
+    "MiniMaxH3AppendSpriteTrajectory",
+    "MiniMaxH3AppendCameraTrajectory",
+})
 CHAIN_INPUT = "references"
 #: The input of `MiniMaxH3PromptOnReferences` that links to the node holding the chain
 #: (`reference_encode.py`).
@@ -405,7 +410,7 @@ def resolve_chain_entries(graph: dict, node_id: str) -> list[tuple[str, dict, st
     # caller cannot accept a chain that label assignment would refuse.
     for nid, node, kind in ordered:
         if kind == "video":
-            if node.get("class_type") == "MiniMaxH3AppendSpriteTrajectory":
+            if node.get("class_type") in SYNTHETIC_VIDEO_APPEND_CLASSES:
                 _assert_sprite_trajectory_inputs(nid, node.get("inputs", {}), graph)
             else:
                 _assert_video_ownership(nid, node.get("inputs", {}), graph)
@@ -442,7 +447,7 @@ def resolve_chain(graph: dict, node_id: str) -> list:
             records.append(ImageRef(name=str(nid)))
         elif kind == "audio":
             records.append(AudioRef(name=str(nid)))
-        elif node.get("class_type") == "MiniMaxH3AppendSpriteTrajectory":
+        elif node.get("class_type") in SYNTHETIC_VIDEO_APPEND_CLASSES:
             _assert_sprite_trajectory_inputs(nid, ins, graph)
             records.append(VideoRef(
                 name=str(nid),

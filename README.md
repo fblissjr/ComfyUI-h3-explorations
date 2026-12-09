@@ -148,6 +148,7 @@ with none is a helper the others import.
 | [`auto_edit_prompt.py`](auto_edit_prompt.py) | `MiniMaxH3AutoEditPrompt` | `heylook`-Driven Auto-Edit Guidance (`MiniMaxH3AutoEditPrompt`) and 4-Axis `EditPlan`. |
 | [`block_spec.py`](block_spec.py) |  | Parsing for the block-index specs several nodes take as a string widget. |
 | [`body_pose.py`](body_pose.py) | `MiniMaxH3BodyModelLoader`, `MiniMaxH3BodyPose`, `MiniMaxH3BodyMeshVideo` | A body mesh from frames and boxes, with the crop sampled the way Meta's SAM 3D Body code samples it. |
+| [`camera_trajectory.py`](camera_trajectory.py) | `MiniMaxH3AppendCameraTrajectory` | Zero-file 2D-Gaussian-splat 3D camera trajectory reference (`MiniMaxH3AppendCameraTrajectory`). |
 | [`channel_balance.py`](channel_balance.py) | `MiniMaxH3ChannelBalance` | Rebalance q/k channels before INT8 attention on the blocks whose K-norm is lopsided. |
 | [`clip_folder.py`](clip_folder.py) |  | The analysis folder of an input video: where it is, whose it is, and whether it is still that video's. |
 | [`conditioning.py`](conditioning.py) | `MiniMaxH3Conditioning` | fl2va conditioning with the geometry seams measured here closed at one node. |
@@ -208,13 +209,13 @@ with none is a helper the others import.
 | `.claude/` | 2 | [below](#claude) |
 | `.gemini/` | 8 | [below](#gemini) |
 | `assets/` | 1 | [below](#assets) |
-| `bench/` | 647 | [`bench/README.md`](bench/README.md) |
+| `bench/` | 648 | [`bench/README.md`](bench/README.md) |
 | `changelog.d/` | | [`changelog.d/README.md`](changelog.d/README.md), one file per changelog entry; not listed and not counted |
 | `contact_sheets/` | 1 | [below](#contact_sheets) |
 | `data/` | 1 | [below](#data) |
 | `director/` | 23 | [below](#director) |
 | `docs/` | 402 | [`docs/README.md`](docs/README.md), the hand-written LLM wiki router |
-| `prompt_bank/` | 254 | [`docs/prompting/prompt_bank.md`](docs/prompting/prompt_bank.md), the prompt catalogue |
+| `prompt_bank/` | 255 | [`docs/prompting/prompt_bank.md`](docs/prompting/prompt_bank.md), the prompt catalogue |
 | `sparse_tables/` | 1 | [below](#sparse_tables) |
 | `standalone/` | 4 | [below](#standalone) |
 | `steering/` | 15 | [below](#steering) |
@@ -222,7 +223,7 @@ with none is a helper the others import.
 | `vendor_config/` | 8 | [below](#vendor_config) |
 | `vendor_guides/` | 19 | [below](#vendor_guides) |
 | `web/` | 3 | [below](#web) |
-| `workflows/` | 138 | [`workflows/README.md`](workflows/README.md) |
+| `workflows/` | 139 | [`workflows/README.md`](workflows/README.md) |
 
 ## .claude/
 
