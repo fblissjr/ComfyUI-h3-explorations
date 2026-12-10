@@ -311,7 +311,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [`run_multishot_film_2026_11_23.py`](run_multishot_film_2026_11_23.py) | Shoot a diverse 4-shot (23.50s / 564f) H3 Sound-Mixer film on live ComfyUI (:8188). |
 | [`run_wave2_director_storyboard_redub.py`](run_wave2_director_storyboard_redub.py) | Wave 2 GPU Benchmark Runner & Analyzer: Exp 4, Exp 6 (A/B), and Exp 7. |
 | [`run_zero_code_gpu_trio_2026_11_23.py`](run_zero_code_gpu_trio_2026_11_23.py) | Run and analyze the Zero-Code GPU Trio on live ComfyUI (:8188). |
-| [`sync_heylook_presets.py`](sync_heylook_presets.py) | Sync tracked `docs/system_prompts/` presets to `heylook` (insert-only by default; `--overwrite` updates existing). |
+| [`sync_heylook_presets.py`](sync_heylook_presets.py) | Sync tracked `docs/system_prompts/` presets with `heylook` `/v1/presets` (3-way SHA-256 + `preset_id`). |
 
 ## Repo Hygiene, Evaluation & Ops
 

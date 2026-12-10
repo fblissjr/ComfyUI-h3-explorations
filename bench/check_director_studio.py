@@ -1522,23 +1522,49 @@ def check_server_routes_and_escalate() -> str:
                         seen_heylook["models_key"] = req.headers.get("x-api-key")
                         return web.json_response({"data": [{"id": "qwen-vision", "capabilities": ["chat", "vision"]}]})
 
+                    def _sse_bytes(text: str, *, thinking: str = "", model_id: str = "qwen-vision") -> bytes:
+                        evs = [
+                            ("message_start", {"type": "message_start", "message": {"model": model_id, "usage": {"input_tokens": 20}}}),
+                        ]
+                        if thinking:
+                            evs.append(("content_block_delta", {"type": "content_block_delta", "delta": {"type": "thinking_delta", "thinking": thinking}}))
+                        evs.extend([
+                            ("content_block_delta", {"type": "content_block_delta", "delta": {"type": "text_delta", "text": text}}),
+                            ("message_delta", {"type": "message_delta", "delta": {"stop_reason": "end_turn"}, "usage": {"output_tokens": 30}}),
+                            ("message_stop", {"type": "message_stop", "performance": {"generation_duration_ms": 25.0}}),
+                        ])
+                        return "".join(f"event: {ev}\ndata: {json.dumps(pay)}\n\n" for ev, pay in evs).encode("utf-8")
+
+                    hl_attempts = {"count": 0}
+
                     async def _hl_messages(req: web.Request) -> web.Response:
                         if req.headers.get("x-api-key") != dir_secret:
                             return web.json_response(
                                 {"error": {"code": "auth_required", "message": "auth required"}},
                                 status=401,
                             )
+                        hl_attempts["count"] += 1
+                        if hl_attempts["count"] == 1:
+                            return web.json_response(
+                                {"error": {"code": "model_overloaded", "message": "busy"}},
+                                status=503,
+                                headers={"Retry-After": "0.05"},
+                            )
                         seen_heylook["messages_key"] = req.headers.get("x-api-key")
                         seen_heylook["req_id"] = req.headers.get("X-Request-ID")
                         seen_heylook["body"] = await req.json()
+                        reply_txt = "## suggestions\n- title: Frost Bloom | target_prompt: frost petals expand rapidly | preset: sparkle_burst"
+                        if seen_heylook["body"].get("stream"):
+                            return web.Response(
+                                body=_sse_bytes(reply_txt, thinking="ignoring chain of thought"),
+                                status=200,
+                                content_type="text/event-stream",
+                            )
                         return web.json_response(
                             {
                                 "content": [
                                     {"type": "thinking", "thinking": "ignoring chain of thought"},
-                                    {
-                                        "type": "text",
-                                        "text": "## suggestions\n- title: Frost Bloom | target_prompt: frost petals expand rapidly | preset: sparkle_burst",
-                                    },
+                                    {"type": "text", "text": reply_txt},
                                 ]
                             }
                         )
@@ -1786,20 +1812,20 @@ def check_server_routes_and_escalate() -> str:
 
                     async def _hl_ret_messages(req: web.Request) -> web.Response:
                         seen_reticle["body"] = await req.json()
+                        ret_txt = (
+                            "scene_caption: Misty stone lake at dawn\n"
+                            "subject_label: mossy pier post\n\n"
+                            "## suggestions\n"
+                            "- title: Lantern Glow | target_prompt: warm lantern ignites cleanly | preset: sparkle_burst\n"
+                        )
+                        if seen_reticle["body"].get("stream"):
+                            return web.Response(
+                                body=_sse_bytes(ret_txt),
+                                status=200,
+                                content_type="text/event-stream",
+                            )
                         return web.json_response(
-                            {
-                                "content": [
-                                    {
-                                        "type": "text",
-                                        "text": (
-                                            "scene_caption: Misty stone lake at dawn\n"
-                                            "subject_label: mossy pier post\n\n"
-                                            "## suggestions\n"
-                                            "- title: Lantern Glow | target_prompt: warm lantern ignites cleanly | preset: sparkle_burst\n"
-                                        ),
-                                    }
-                                ]
-                            }
+                            {"content": [{"type": "text", "text": ret_txt}]}
                         )
 
                     hl_ret_stub = web.Application()

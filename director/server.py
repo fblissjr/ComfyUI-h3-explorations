@@ -40,6 +40,7 @@ if str(_REPO_ROOT) not in sys.path:
 from workflows.h3_env import load as load_h3_env  # noqa: E402
 
 load_h3_env()
+logger = logging.getLogger(__name__)
 
 from director import compiler, routes as director_routes  # noqa: E402
 from director.media import (  # noqa: E402
@@ -2124,212 +2125,171 @@ async def handle_context_suggest(request: web.Request) -> web.Response:
     except Exception as exc:
         return web.json_response({"ok": False, "error": str(exc)}, status=400)
 
-    heylook_url = await _probe_heylook_url(request.app)
-    if not heylook_url:
+    raw_hl_url = (os.environ.get("H3_HEYLOOK_URL") or "").strip().rstrip("/")
+    if not raw_hl_url:
         return web.json_response({"ok": True, "enabled": False, "suggestions": []})
 
-    session: ClientSession = request.app["http_client"]
-    hl_headers = _heylook_auth_headers()
-    try:
-        async with session.get(
-            f"{heylook_url}/v1/models",
-            headers=hl_headers,
-            allow_redirects=False,
-            timeout=ClientTimeout(total=1.5),
-        ) as resp:
-            if resp.status != 200:
-                return web.json_response({"ok": True, "enabled": False, "suggestions": []})
-            models_doc = await resp.json()
-        model_list = [m for m in (models_doc.get("data") or []) if isinstance(m, dict) and m.get("id")]
-        source_spec = body.get("source_ref") or body.get("anchor_image") or body.get("ref_image")
+    import httpx
+    import heylook_client as _hlc
 
-        def _caps(m: dict[str, Any]) -> set[str]:
-            raw_c = m.get("capabilities")
-            if isinstance(raw_c, list):
-                return {str(c).strip().lower() for c in raw_c}
-            return set()
+    source_spec = body.get("source_ref") or body.get("anchor_image") or body.get("ref_image")
+    reg = body.get("region") if isinstance(body.get("region"), dict) else {}
+    has_reticle = ("x" in body and "y" in body) or isinstance(body.get("region"), dict)
+    x_n = max(0.0, min(1.0, float(reg.get("x", body.get("x", 0.5)))))
+    y_n = max(0.0, min(1.0, float(reg.get("y", body.get("y", 0.5)))))
+    rx_n = max(0.03, min(0.85, float(reg.get("rx", body.get("rx", 0.22)))))
+    ry_n = max(0.03, min(0.85, float(reg.get("ry", body.get("ry", rx_n)))))
 
-        resident_ids: set[str] = set()
+    raw_img: bytes | None = None
+    if source_spec:
         try:
-            async with session.get(
-                f"{heylook_url}/v1/system/metrics",
-                headers=hl_headers,
-                allow_redirects=False,
-                timeout=ClientTimeout(total=1.0),
-            ) as mresp:
-                if mresp.status == 200:
-                    mdoc = await mresp.json()
-                    mmap = mdoc.get("models") if isinstance(mdoc, dict) else None
-                    if isinstance(mmap, dict):
-                        resident_ids = {str(k) for k in mmap.keys()}
+            _s_desc, st_s, fetched = await _fetch_image_with_temp_fallback(request.app, source_spec, default_type="input")
+            if st_s == 200 and fetched:
+                raw_img = fetched
         except Exception:
-            pass
+            raw_img = None
 
-        chat_models = [m for m in model_list if not _caps(m) or "chat" in _caps(m)]
-        vision_models = [m for m in chat_models if "vision" in _caps(m)] if source_spec else []
-        pool = vision_models if vision_models else chat_models
-        env_model = (os.environ.get("H3_HEYLOOK_MODEL") or "").strip()
-        chosen = None
-        if env_model and env_model.lower() != "auto":
-            chosen = next((m for m in pool if str(m.get("id") or "") == env_model), None)
-        if chosen is None and pool:
-            chosen = next((m for m in pool if str(m.get("id") or "") in resident_ids), pool[0])
-        model_id = str(chosen["id"]) if chosen else ""
-        if not model_id:
-            return web.json_response({"ok": True, "enabled": False, "suggestions": []})
+    prompt_ctx = str(body.get("original_prompt") or body.get("scene_prompt") or "").strip()[:800]
+    cur_target = str(body.get("prompt") or body.get("target_prompt") or "").strip()[:240]
+    user_text_parts = []
+    if prompt_ctx:
+        user_text_parts.append(f"Scene description:\n{prompt_ctx}")
+    if cur_target:
+        user_text_parts.append(f"Current user draft: {cur_target}")
 
-        use_vision = bool(source_spec and ("vision" in _caps(chosen)))
-        reg = body.get("region") if isinstance(body.get("region"), dict) else {}
-        has_reticle = ("x" in body and "y" in body) or isinstance(body.get("region"), dict)
-        x_n = max(0.0, min(1.0, float(reg.get("x", body.get("x", 0.5)))))
-        y_n = max(0.0, min(1.0, float(reg.get("y", body.get("y", 0.5)))))
-        rx_n = max(0.03, min(0.85, float(reg.get("rx", body.get("rx", 0.22)))))
-        ry_n = max(0.03, min(0.85, float(reg.get("ry", body.get("ry", rx_n)))))
+    token = _hlc.HeylookCancelToken()
 
-        content_blocks: list[dict[str, Any]] = []
-        if use_vision:
+    def _run_suggest_sync() -> dict[str, Any]:
+        base = _hlc.normalize_heylook_base_url(raw_hl_url)
+        timeout = httpx.Timeout(connect=3.0, read=45.0, write=10.0, pool=5.0)
+        with _hlc.make_heylook_client(base, timeout=timeout) as client:
+            token.attach_client(client)
             try:
-                _s_desc, st_s, raw_img = await _fetch_image_with_temp_fallback(request.app, source_spec, default_type="input")
-                if st_s == 200 and raw_img:
+                chosen: dict[str, Any] | None = None
+                if raw_img is not None:
+                    try:
+                        chosen = _hlc.discover_heylook_model(client, base, "", need=frozenset({"chat", "vision"}))
+                    except LookupError:
+                        chosen = None
+                if chosen is None:
+                    chosen = _hlc.discover_heylook_model(client, base, "", need=frozenset({"chat"}))
+
+                caps = {str(c).strip().lower() for c in (chosen.get("capabilities") or [])}
+                use_vision = bool(raw_img is not None and "vision" in caps)
+                vision_meta = (chosen.get("engine") or {}).get("vision") if isinstance(chosen.get("engine"), dict) else None
+
+                content_blocks: list[dict[str, Any]] = []
+                if use_vision and raw_img is not None:
                     content_blocks.extend(
-                        await asyncio.to_thread(
-                            prepare_vlm_reticle_images,
+                        prepare_vlm_reticle_images(
                             raw_img,
                             has_reticle=has_reticle,
                             x_n=x_n,
                             y_n=y_n,
                             rx_n=rx_n,
                             ry_n=ry_n,
+                            vision_meta=vision_meta,
                         )
                     )
-            except Exception:
-                pass
 
-        prompt_ctx = str(body.get("original_prompt") or body.get("scene_prompt") or "").strip()[:800]
-        cur_target = str(body.get("prompt") or body.get("target_prompt") or "").strip()[:240]
-        user_text_parts = []
-        if prompt_ctx:
-            user_text_parts.append(f"Scene description:\n{prompt_ctx}")
-        if cur_target:
-            user_text_parts.append(f"Current user draft: {cur_target}")
-        if use_vision and has_reticle:
-            user_text_parts.append(
-                f"Image 1 marks the selected target reticle in blue at normalized ({x_n:.2f}, {y_n:.2f}); "
-                "Image 2 is the zoomed crop of that target region. Reply in plain Markdown ONLY (no JSON, no code fences):\n"
-                "scene_caption: <one concise visual sentence describing the whole scene>\n"
-                "subject_label: <short noun phrase naming the subject inside the reticle>\n\n"
-                "## suggestions\n"
-                "- title: <2-4 word label> | target_prompt: <concise action inside reticle (under 12 words)> | preset: <click|step|snap|yank|hop|thud|slam|impact|yank_slam|none>"
-            )
-            local_system_msg = _load_director_system_prompt("reticle_suggest_system_prompt.md", _RETICLE_SUGGEST_FALLBACK)
-            canon_key = "director_reticle_suggest"
-        else:
-            user_text_parts.append(
-                "Reply in plain Markdown ONLY (no JSON, no code fences) with up to 3 concise world-event / "
-                "localized edit actions (under 12 words each) suited to this scene:\n"
-                "## suggestions\n"
-                "- title: <short 2-4 word label> | target_prompt: <concise action or localized edit> | preset: <click|step|snap|yank|hop|thud|slam|impact|yank_slam|none>"
-            )
-            local_system_msg = _load_director_system_prompt("scene_suggest_system_prompt.md", _SCENE_SUGGEST_FALLBACK)
-            canon_key = "director_scene_suggest"
-        content_blocks.append({"type": "text", "text": "\n\n".join(user_text_parts)})
+                parts = list(user_text_parts)
+                if use_vision and has_reticle:
+                    parts.append(
+                        f"Image 1 marks the selected target reticle in blue at normalized ({x_n:.2f}, {y_n:.2f}); "
+                        "Image 2 is the zoomed crop of that target region. Reply in plain Markdown ONLY (no JSON, no code fences):\n"
+                        "scene_caption: <one concise visual sentence describing the whole scene>\n"
+                        "subject_label: <short noun phrase naming the subject inside the reticle>\n\n"
+                        "## suggestions\n"
+                        "- title: <2-4 word label> | target_prompt: <concise action inside reticle (under 12 words)> | preset: <click|step|snap|yank|hop|thud|slam|impact|yank_slam|none>"
+                    )
+                    local_system_msg = _load_director_system_prompt("reticle_suggest_system_prompt.md", _RETICLE_SUGGEST_FALLBACK)
+                    canon_key = "director_reticle_suggest"
+                else:
+                    parts.append(
+                        "Reply in plain Markdown ONLY (no JSON, no code fences) with up to 3 concise world-event / "
+                        "localized edit actions (under 12 words each) suited to this scene:\n"
+                        "## suggestions\n"
+                        "- title: <short 2-4 word label> | target_prompt: <concise action or localized edit> | preset: <click|step|snap|yank|hop|thud|slam|impact|yank_slam|none>"
+                    )
+                    local_system_msg = _load_director_system_prompt("scene_suggest_system_prompt.md", _SCENE_SUGGEST_FALLBACK)
+                    canon_key = "director_scene_suggest"
+                content_blocks.append({"type": "text", "text": "\n\n".join(parts)})
 
-        import heylook_client as _hlc
+                canon_slug = _hlc.CANONICAL_PRESET_SLUGS.get(canon_key, "")
+                preset_fields, matched_preset_name = _hlc.try_inherit_heylook_preset(
+                    client, base, canon_slug, chosen
+                )
+                psys = str((preset_fields or {}).get("system") or "").strip()
+                system_msg, sys_source, extend_mode = _hlc.compose_preset_system_prompt(
+                    local_system_msg,
+                    psys,
+                    preset_name=matched_preset_name,
+                )
+                eff_preset_fields = (
+                    {k: v for k, v in preset_fields.items() if k != "system"}
+                    if (preset_fields and extend_mode is not None)
+                    else preset_fields
+                )
+                req_payload = _hlc.build_heylook_request_body(
+                    model_row=chosen,
+                    system_prompt=system_msg,
+                    user_prompt="",
+                    prepared_images=[],
+                    preset_fields=eff_preset_fields,
+                    sampler_mode="heylook / preset default",
+                    extra_user_content=content_blocks[:-1],
+                )
+                req_payload["messages"] = [{"role": "user", "content": content_blocks}]
 
-        system_msg = local_system_msg
-        sys_source = "local"
-        matched_preset_name = ""
-        preset_fields: dict[str, Any] | None = None
-        try:
-            canon_slug = _hlc.CANONICAL_PRESET_SLUGS.get(canon_key, "")
-            target_preset = _hlc.format_preset_target_name(canon_slug, _hlc.resolve_heylook_preset_prefix())
-            if target_preset:
-                async with session.get(
-                    f"{heylook_url}/v1/presets",
-                    headers=hl_headers,
-                    allow_redirects=False,
-                    timeout=ClientTimeout(total=1.5),
-                ) as presp:
-                    if presp.status == 200:
-                        pdoc = await presp.json()
-                        p_list = [p for p in (pdoc.get("presets") or []) if isinstance(p, dict)]
-                        matched_p = _hlc._match_preset_row(p_list, target_preset)
-                        if matched_p is not None:
-                            matched_preset_name = str(matched_p.get("name") or target_preset)
-                            preset_fields = _hlc._compile_preset_body_fields(matched_p, chosen)
-                            psys = str(matched_p.get("system_prompt") or "").strip()
-                            if psys:
-                                system_msg, sys_source, _ = _hlc.compose_preset_system_prompt(
-                                    local_system_msg, psys, preset_name=matched_preset_name
-                                )
-                                preset_fields = {k: v for k, v in preset_fields.items() if k != "system"}
-        except Exception:
-            pass
+                res = _hlc.with_heylook_backoff(
+                    lambda: _hlc.stream_heylook_message(
+                        base,
+                        req_payload,
+                        client=client,
+                        cancel_token=token,
+                    ),
+                    cancel_token=token,
+                )
+                scene_caption, subject_label, suggestions = _parse_context_suggest_reply(res.text)
+                if not suggestions and not scene_caption and not subject_label:
+                    raise ValueError("empty context_suggest reply")
+                req_model, _ = _hlc.resolve_heylook_model("")
+                provenance = _hlc.build_heylook_provenance(
+                    requested_model=req_model,
+                    res=res,
+                    model_row=chosen,
+                    preset=matched_preset_name,
+                    system_source=sys_source,
+                    system_prompt=system_msg,
+                    request_body=req_payload,
+                    repair_used=False,
+                )
+                return {
+                    "ok": True,
+                    "enabled": True,
+                    "suggestions": suggestions,
+                    "scene_caption": scene_caption,
+                    "subject_label": subject_label,
+                    "reticle_grounded": bool(use_vision and has_reticle),
+                    "provenance": provenance,
+                }
+            finally:
+                token.detach_client(client)
 
-        req_payload = _hlc.build_heylook_request_body(
-            model_row=chosen,
-            system_prompt=system_msg,
-            user_prompt="",
-            prepared_images=[],
-            preset_fields=preset_fields,
-            sampler_mode="heylook / preset default",
-        )
-        req_payload["messages"] = [{"role": "user", "content": content_blocks}]
-        req_payload["stream"] = False
-        allowed_fields = _hlc._fact_value(chosen.get("engine") or {}, "decoding", "request_fields")
-        if "max_tokens" not in req_payload and (
-            not isinstance(allowed_fields, list) or "max_tokens" in allowed_fields
-        ):
-            req_payload["max_tokens"] = 2048
-
-        async with session.post(
-            f"{heylook_url}/v1/messages",
-            headers={**hl_headers, "X-Request-ID": str(uuid.uuid4())},
-            json=req_payload,
-            allow_redirects=False,
-            timeout=ClientTimeout(total=30.0),
-        ) as resp:
-            if resp.status != 200:
-                return web.json_response({"ok": True, "enabled": False, "suggestions": []})
-            comp = await resp.json()
-
-        raw_blocks = comp.get("content")
-        if isinstance(raw_blocks, list):
-            raw_content = "".join(
-                str(b.get("text") or "")
-                for b in raw_blocks
-                if isinstance(b, dict) and b.get("type") == "text"
-            )
-        else:
-            raw_content = str(comp.get("text") or "")
-
-        scene_caption, subject_label, suggestions = _parse_context_suggest_reply(raw_content)
-        if not suggestions and not scene_caption and not subject_label:
-            raise ValueError("empty context_suggest reply")
-        comp_usage = comp.get("usage") if isinstance(comp.get("usage"), dict) else None
-        provenance = _hlc.build_heylook_provenance(
-            requested_model=env_model if (env_model and env_model.lower() != "auto") else "",
-            resolved_model=str(comp.get("model") or model_id),
-            model_row=chosen,
-            preset=matched_preset_name,
-            system_source=sys_source,
-            system_prompt=system_msg,
-            request_body=req_payload,
-            repair_used=False,
-            extra_usage=(comp_usage,) if comp_usage is not None else (),
-        )
-        return web.json_response(
-            {
-                "ok": True,
-                "enabled": True,
-                "suggestions": suggestions,
-                "scene_caption": scene_caption,
-                "subject_label": subject_label,
-                "reticle_grounded": bool(use_vision and has_reticle),
-                "provenance": provenance,
-            }
-        )
-    except Exception:
+    try:
+        result = await asyncio.to_thread(_run_suggest_sync)
+        return web.json_response(result)
+    except asyncio.CancelledError:
+        await asyncio.to_thread(token.cancel)
+        raise
+    except PermissionError as exc:
+        logger.warning("[director] heylook context_suggest auth/host blocked: %s", exc)
+        return web.json_response({"ok": True, "enabled": False, "suggestions": []})
+    except _hlc.HeylookOverloadedError as exc:
+        logger.warning("[director] heylook context_suggest overloaded (503): %s", exc)
+        return web.json_response({"ok": True, "enabled": False, "suggestions": []})
+    except Exception as exc:
+        logger.debug("[director] heylook context_suggest unavailable: %s", exc)
         return web.json_response({"ok": True, "enabled": False, "suggestions": []})
 
 

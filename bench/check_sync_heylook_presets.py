@@ -22,18 +22,18 @@ def _mock_client(remote_presets: list[dict], ops: list[tuple[str, str, dict | No
     def _handler(request: httpx.Request) -> httpx.Response:
         path = request.url.path
         if request.method == "GET" and path == "/v1/presets":
-            ops.append(("GET", path, None))
+            ops.append(("GET", path, dict(request.headers)))
             return httpx.Response(200, json={"presets": remote_presets, "total": len(remote_presets)})
         if request.method == "POST" and path == "/v1/presets":
             body = json.loads(request.content.decode("utf-8"))
-            ops.append(("POST", path, body))
+            ops.append(("POST", path, {"body": body, "req_id": request.headers.get("X-Request-ID")}))
             new_row = {"id": f"id-{len(remote_presets) + 1}", **body}
             remote_presets.append(new_row)
             return httpx.Response(201, json=new_row)
         if request.method == "PUT" and path.startswith("/v1/presets/"):
             pid = path.rsplit("/", 1)[-1]
             body = json.loads(request.content.decode("utf-8"))
-            ops.append(("PUT", path, body))
+            ops.append(("PUT", path, {"body": body, "req_id": request.headers.get("X-Request-ID")}))
             for row in remote_presets:
                 if row["id"] == pid:
                     row["name"] = body["name"]
@@ -149,7 +149,8 @@ def check_exact_matching_and_param_preservation() -> str:
     assert by_ins["h3-image-edit"].action == "skip_existing"
     assert by_ins["h3-image-t2i-ar"].action == "skip_existing"
     assert [m for m, _, _ in ops] == ["GET", "POST"], ops
-    assert ops[1][2]["params"] == {}
+    assert ops[1][2]["body"]["params"] == {}
+    assert ops[1][2]["req_id"] and ops[1][2]["req_id"] != ops[0][2].get("x-request-id"), ops
     assert "Outdated body text that must be replaced." in remote[1]["system_prompt"]
     assert "Old text." in remote[2]["system_prompt"]
 
@@ -168,7 +169,7 @@ def check_exact_matching_and_param_preservation() -> str:
     assert "Outdated body text that must be replaced." not in by_put["h3-image-edit"].new_system_prompt
     assert "Old text." not in by_put["h3-image-t2i-ar"].new_system_prompt
 
-    put_ops = [(p, b) for m, p, b in ops if m == "PUT"]
+    put_ops = [(p, b["body"]) for m, p, b in ops if m == "PUT"]
     assert len(put_ops) == 2, ops
     for _path, pbody in put_ops:
         assert "params" not in pbody, f"PUT without --reset-params must omit params: {pbody}"
@@ -205,7 +206,7 @@ def check_exact_matching_and_param_preservation() -> str:
     )
     by_ra = {a.target_name: a for a in acts_reset_apply}
     assert by_ra["h3-image-edit"].action == "update"
-    reset_puts = [(p, b) for m, p, b in ops if m == "PUT"]
+    reset_puts = [(p, b["body"]) for m, p, b in ops if m == "PUT"]
     assert len(reset_puts) == 1 and reset_puts[0][1].get("params") == {}, reset_puts
     assert remote[1]["params"] == {}
 
@@ -256,7 +257,7 @@ def check_prefix_and_idempotency() -> str:
         repo=REPO,
     )
     assert len(a2) == 21 and all(a.action == "unchanged" for a in a2), [(a.target_name, a.action) for a in a2]
-    assert ops == [("GET", "/v1/presets", None)], ops
+    assert len(ops) == 1 and ops[0][0] == "GET" and ops[0][1] == "/v1/presets", ops
 
     # Removed --overlays flag and 'overlay' filter selector must fail fast
     try:
@@ -653,7 +654,7 @@ def check_insert_md_option() -> str:
             repo=REPO,
         )
         assert len(acts_2) == 21 and all(a.action == "unchanged" for a in acts_2)
-        assert ops == [("GET", "/v1/presets", None)], ops
+        assert len(ops) == 1 and ops[0][0] == "GET" and ops[0][1] == "/v1/presets", ops
 
         # Generalized placement modes: --insert-marker, --insert-after, --insert-before, --insert-at, --insert-strict
         sample = "Para 1 intro.\n\n## Rules\nRule body.\n\n<!-- SLOT -->\n\n## Output\nEmit plain text."
@@ -702,6 +703,324 @@ def check_insert_md_option() -> str:
     return "--insert-md supports default anchor + marker/after/before/at/strict placement, re-syncs idempotently, and rejects bad flags"
 
 
+def check_steering_params_and_sync_params() -> str:
+    assert "steering" in shp.VALID_PRESET_PARAM_KEYS
+    sanitized = shp.sanitize_preset_params(
+        {"temperature": 0.4, "steering": {"calm": 1.5, "cinematic": -0.75}, "ignored_key": 123}
+    )
+    assert sanitized == {"temperature": 0.4, "steering": {"calm": 1.5, "cinematic": -0.75}}, sanitized
+    for bad_steer in (
+        {"calm": 3.5},
+        {"calm": "nan"},
+        {f"a{i}": 0.1 for i in range(33)},
+    ):
+        try:
+            shp.sanitize_preset_params({"steering": bad_steer})
+            raise AssertionError(f"expected ValueError for {bad_steer}")
+        except ValueError:
+            pass
+
+    with tempfile.TemporaryDirectory() as td:
+        td_p = Path(td)
+        p_dir = td_p / "prompts"
+        p_dir.mkdir(parents=True)
+        (p_dir / "steer.md").write_text("System body for steering test.", encoding="utf-8")
+        manifest = p_dir / "presets.toml"
+        manifest.write_text(
+            '[[presets]]\nname = "steer-preset"\ngroup = "demo"\npath = "steer.md"\ndescription = "Steer"\n'
+            '[[presets.system_media]]\ntype = "image"\n[presets.system_media.source]\ntype = "base64"\nmedia_type = "image/png"\ndata = "AA=="\n'
+            '[presets.params]\ntemperature = 0.55\n[presets.params.steering]\ncalm = 0.8\n',
+            encoding="utf-8",
+        )
+        specs = shp.load_preset_catalog(manifest, repo=td_p)
+        assert len(specs) == 1
+        assert specs[0].params == {"temperature": 0.55, "steering": {"calm": 0.8}}, specs[0].params
+        assert specs[0].system_media == [
+            {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": "AA=="}},
+        ], specs[0].system_media
+
+        remote: list[dict] = [
+            {
+                "id": "p-steer",
+                "name": "steer-preset",
+                "system_prompt": "Old body",
+                "params": {"temperature": 0.9},
+            }
+        ]
+        ops: list[tuple[str, str, dict | None]] = []
+        client = _mock_client(remote, ops)
+
+        # Default (no --sync-params): omits params
+        shp.execute_sync("http://127.0.0.1:8000", specs, apply=True, overwrite=True, client=client, repo=td_p)
+        put1 = [b for m, _, b in ops if m == "PUT"][0]
+        assert "params" not in put1["body"], put1
+        assert remote[0]["params"] == {"temperature": 0.9}
+
+        # With --sync-params: updates remote params from manifest
+        ops.clear()
+        shp.execute_sync(
+            "http://127.0.0.1:8000",
+            specs,
+            apply=True,
+            overwrite=True,
+            sync_params=True,
+            client=client,
+            repo=td_p,
+        )
+        put2 = [b for m, _, b in ops if m == "PUT"][0]
+        assert put2["body"]["params"] == {"temperature": 0.55, "steering": {"calm": 0.8}}, put2
+        assert put2["req_id"], "X-Request-ID attached on PUT"
+        assert remote[0]["params"] == {"temperature": 0.55, "steering": {"calm": 0.8}}
+
+        # --sync-params and --reset-params must be mutually exclusive
+        try:
+            shp.main(["--sync-params", "--reset-params", "--list"])
+            raise AssertionError("expected SystemExit for mutually exclusive --sync-params/--reset-params")
+        except SystemExit as exc:
+            assert exc.code == 2
+
+    return "steering param clamping/gating, PresetSpec params+system_media, --sync-params, & X-Request-ID verified"
+
+
+def check_three_way_sync_and_pull() -> str:
+    import heylook_presets as hp
+
+    with tempfile.TemporaryDirectory() as td:
+        td_p = Path(td)
+        p_dir = td_p / "prompts"
+        p_dir.mkdir(parents=True)
+        plain_fp = p_dir / "plain.md"
+        fenced_fp = p_dir / "fenced.md"
+        empty_fp = p_dir / "empty_override.md"
+        plain_fp.write_text("Plain prompt v1.\n", encoding="utf-8")
+        fenced_fp.write_text("Intro\n```text\nFenced v1.\n```\n", encoding="utf-8")
+        empty_fp.write_text("Empty override canonical v1.\n", encoding="utf-8")
+        specs = [
+            shp.PresetSpec(name="demo-plain", group="demo", rel_path="prompts/plain.md", description="Plain"),
+            shp.PresetSpec(
+                name="demo-fenced",
+                group="demo",
+                rel_path="prompts/fenced.md",
+                description="Fenced",
+                fenced_block_index=0,
+            ),
+            shp.PresetSpec(
+                name="demo-empty",
+                group="demo",
+                rel_path="prompts/empty_override.md",
+                description="Empty remote",
+            ),
+        ]
+        state_fp = td_p / "sync_state.json"
+        remote: list[dict] = [
+            {"id": "p-empty", "name": "demo-empty", "system_prompt": "", "params": {}},
+        ]
+        ops: list[tuple[str, str, dict | None]] = []
+        client = _mock_client(remote, ops)
+        base = "http://127.0.0.1:8080"
+
+        # 1. Missing -> create (plain & fenced); remote_empty -> keep_remote with seeded_sha256 == ""
+        a1 = hp.execute_sync(base, specs, apply=True, state_path=state_fp, client=client, repo=td_p)
+        by1 = {a.spec.name: a for a in a1}
+        assert by1["demo-plain"].action == "create" and by1["demo-plain"].status == "missing"
+        assert by1["demo-fenced"].action == "create"
+        assert by1["demo-empty"].action == "keep_remote" and by1["demo-empty"].status == "remote_empty"
+        store = hp.PresetSyncStateStore(state_fp)
+        assert store.get(base, "demo-plain").seeded_sha256 == _hc.system_prompt_sha256("Plain prompt v1.")
+        assert store.get(base, "demo-empty").seeded_sha256 == ""
+
+        # 2. Idempotent re-sync -> in_sync / unchanged
+        ops.clear()
+        a2 = hp.execute_sync(base, specs, apply=True, state_path=state_fp, client=client, repo=td_p)
+        assert {a.spec.name: a.action for a in a2} == {
+            "demo-plain": "unchanged",
+            "demo-fenced": "unchanged",
+            "demo-empty": "keep_remote",
+        }
+        assert [m for m, _, _ in ops] == ["GET"]
+
+        # 3. local_ahead -> auto update; --no-auto-update -> keep_remote
+        plain_fp.write_text("Plain prompt v2.\n", encoding="utf-8")
+        no_auto = hp.execute_sync(
+            base, specs, apply=False, auto_update=False, state_path=state_fp, client=client, repo=td_p
+        )
+        by_na = {a.spec.name: a for a in no_auto}
+        assert by_na["demo-plain"].status == "local_ahead" and by_na["demo-plain"].action == "keep_remote"
+
+        auto_up = hp.execute_sync(
+            base, specs, apply=True, auto_update=True, state_path=state_fp, client=client, repo=td_p
+        )
+        by_au = {a.spec.name: a for a in auto_up}
+        assert by_au["demo-plain"].action == "update"
+        assert next(r for r in remote if r["name"] == "demo-plain")["system_prompt"] == "Plain prompt v2."
+
+        # 4. remote_ahead -> keep_remote by default; --pull updates non-fenced local & skips fenced
+        next(r for r in remote if r["name"] == "demo-plain")["system_prompt"] = "Remote edited plain v3."
+        next(r for r in remote if r["name"] == "demo-fenced")["system_prompt"] = "Remote edited fenced."
+        keep_r = hp.execute_sync(base, specs, apply=False, state_path=state_fp, client=client, repo=td_p)
+        by_kr = {a.spec.name: a for a in keep_r}
+        assert by_kr["demo-plain"].status == "remote_ahead" and by_kr["demo-plain"].action == "keep_remote"
+
+        pulled = hp.execute_sync(base, specs, apply=True, pull=True, state_path=state_fp, client=client, repo=td_p)
+        by_pull = {a.spec.name: a for a in pulled}
+        assert by_pull["demo-plain"].action == "pull"
+        assert by_pull["demo-fenced"].action == "skip_pull_fenced"
+        assert plain_fp.read_text(encoding="utf-8").strip() == "Remote edited plain v3."
+        assert "Fenced v1." in fenced_fp.read_text(encoding="utf-8")
+
+        # 5. conflict -> both changed; preserved unless --overwrite
+        plain_fp.write_text("Local divergent v4.\n", encoding="utf-8")
+        next(r for r in remote if r["name"] == "demo-plain")["system_prompt"] = "Remote divergent v4."
+        conf = hp.execute_sync(base, specs, apply=True, state_path=state_fp, client=client, repo=td_p)
+        by_c = {a.spec.name: a for a in conf}
+        assert by_c["demo-plain"].status == "conflict" and by_c["demo-plain"].action == "conflict"
+        assert plain_fp.read_text(encoding="utf-8").strip() == "Local divergent v4."
+        assert next(r for r in remote if r["name"] == "demo-plain")["system_prompt"] == "Remote divergent v4."
+
+        ov = hp.execute_sync(base, specs, apply=True, overwrite=True, state_path=state_fp, client=client, repo=td_p)
+        assert next(a for a in ov if a.spec.name == "demo-plain").action == "update"
+        assert next(r for r in remote if r["name"] == "demo-plain")["system_prompt"] == "Local divergent v4."
+
+        # 6. CLI mutually exclusive validations: --pull + --insert-md and --pull + --overwrite
+        try:
+            shp.main(["--pull", "--overwrite", "--list"])
+            raise AssertionError("expected SystemExit for --pull + --overwrite")
+        except SystemExit as exc:
+            assert exc.code == 2
+        try:
+            shp.main(["--pull", "--insert-md", str(plain_fp), "--list"])
+            raise AssertionError("expected SystemExit for --pull + --insert-md")
+        except SystemExit as exc:
+            assert exc.code == 2
+
+    return "3-way sync state machine (create, local_ahead auto-update, remote_ahead + --pull, conflict, remote_empty, fenced skip)"
+
+
+def check_409_rename_and_security() -> str:
+    import os
+    from unittest import mock
+    import heylook_presets as hp
+
+    with tempfile.TemporaryDirectory() as td:
+        td_p = Path(td)
+        p_dir = td_p / "prompts"
+        p_dir.mkdir(parents=True)
+        (p_dir / "edit.md").write_text("Canonical edit v1.\n", encoding="utf-8")
+        (p_dir / "conflict.md").write_text("Canonical conflict local.\n", encoding="utf-8")
+        spec_edit = shp.PresetSpec(name="h3-image-edit", group="image", rel_path="prompts/edit.md", description="Edit")
+        spec_conf = shp.PresetSpec(name="h3-conflict", group="image", rel_path="prompts/conflict.md", description="Conf")
+
+        # 1. HTTP 409 race reconciliation (same -> adopted_existing; different -> conflict_409 with empty seed)
+        remote_409: list[dict] = []
+        race_remote_rows = {
+            "h3app_image_edit": {"id": "race-edit", "name": "h3app_image_edit", "system_prompt": "Canonical edit v1.", "params": {}},
+            "h3app_conflict": {"id": "race-conf", "name": "h3app_conflict", "system_prompt": "Remote different prompt.", "params": {}},
+        }
+
+        def _race_handler(request: httpx.Request) -> httpx.Response:
+            path = request.url.path
+            if request.method == "GET" and path == "/v1/presets":
+                return httpx.Response(200, json={"presets": remote_409})
+            if request.method == "POST" and path == "/v1/presets":
+                body = json.loads(request.content.decode("utf-8"))
+                row = race_remote_rows[body["name"]]
+                if row not in remote_409:
+                    remote_409.append(row)
+                return httpx.Response(409, json={"detail": "duplicate name"})
+            if request.method == "PUT" and path.startswith("/v1/presets/"):
+                pid = path.rsplit("/", 1)[-1]
+                body = json.loads(request.content.decode("utf-8"))
+                for row in remote_409:
+                    if row["id"] == pid:
+                        row["name"] = body["name"]
+                        row["system_prompt"] = body["system_prompt"]
+                        return httpx.Response(200, json=row)
+            return httpx.Response(404, json={"detail": "not found"})
+
+        race_client = httpx.Client(transport=httpx.MockTransport(_race_handler), trust_env=False)
+        state_fp = td_p / "race_state.json"
+        base = "http://127.0.0.1:8080"
+        a_409 = hp.execute_sync(
+            base,
+            [spec_edit, spec_conf],
+            apply=True,
+            prefix="h3app_",
+            state_path=state_fp,
+            client=race_client,
+            repo=td_p,
+        )
+        by_409 = {a.spec.name: a for a in a_409}
+        assert by_409["h3-image-edit"].action == "adopted_existing" and by_409["h3-image-edit"].remote_id == "race-edit"
+        assert by_409["h3-conflict"].action == "conflict_409" and by_409["h3-conflict"].remote_id == "race-conf"
+        store = hp.PresetSyncStateStore(state_fp)
+        assert store.get(base, "h3-image-edit", prefix="h3app_").seeded_sha256 == _hc.system_prompt_sha256("Canonical edit v1.")
+        assert store.get(base, "h3-conflict", prefix="h3app_").seeded_sha256 == ""
+
+        # 2. Rename survival across plan_sync, try_inherit_heylook_preset, expand_heylook_preset, & build_canonical_presets_map
+        remote_409[0]["name"] = "My Custom Edit Preset"
+        ops_r: list[tuple[str, str, dict | None]] = []
+        r_client = _mock_client(remote_409, ops_r)
+        (p_dir / "edit.md").write_text("Canonical edit v2.\n", encoding="utf-8")
+        a_ren = hp.execute_sync(
+            base, [spec_edit], apply=True, prefix="h3app_", state_path=state_fp, client=r_client, repo=td_p
+        )
+        assert a_ren[0].action == "update" and a_ren[0].renamed is True and a_ren[0].remote_name == "My Custom Edit Preset"
+        assert remote_409[0]["name"] == "My Custom Edit Preset" and remote_409[0]["system_prompt"] == "Canonical edit v2."
+
+        model_row = {"id": "qwen-mock", "capabilities": ["chat"], "engine": {"thinking": {"depth": None}}}
+        inh_fields, inh_name = _hc.try_inherit_heylook_preset(
+            r_client, base, "h3-image-edit", model_row, prefix="h3app_", state_path=state_fp
+        )
+        assert inh_name == "My Custom Edit Preset" and inh_fields == {"system": "Canonical edit v2."}, (inh_name, inh_fields)
+
+        for lookup_key in ("h3-image-edit", "h3app_image_edit", "My Custom Edit Preset"):
+            exp = _hc.expand_heylook_preset(r_client, base, lookup_key, model_row, state_path=state_fp)
+            assert exp == {"system": "Canonical edit v2."}, (lookup_key, exp)
+
+        with mock.patch.dict(os.environ, {"H3_HEYLOOK_PRESET_PREFIX": "h3app_"}):
+            canon = hp.build_canonical_presets_map(
+                base, {"reachable": True, "presets": remote_409}, state_path=state_fp
+            )
+            assert canon.get("edit", {}).get("id") == "race-edit", canon
+
+        # 3. Origin-pinned auth & IP scrubbing in sync_presets_against_server
+        captured_headers: list[dict[str, str]] = []
+
+        with mock.patch.dict(
+            os.environ,
+            {"H3_HEYLOOK_URL": "http://10.99.88.77:8080", "HEYLOOK_API_KEY": "secret-local-key"},
+        ), mock.patch.object(_hc, "make_heylook_client", side_effect=lambda base, **kw: (
+            captured_headers.append({"allow_key": str(bool(kw.get("allow_key")))}),
+            httpx.Client(transport=httpx.MockTransport(lambda req: (
+                captured_headers.append(dict(req.headers)),
+                httpx.Response(200, json={"presets": []}) if "198.51.100.77" in str(req.url) else (_ for _ in ()).throw(httpx.ConnectError(f"down at {req.url}"))
+            )[-1]), trust_env=False)
+        )[-1]):
+            res_untrusted = hp.sync_presets_against_server(
+                base_url="http://198.51.100.77:8080",
+                catalog=(spec_edit,),
+                state_path=state_fp,
+                apply=False,
+                repo=td_p,
+            )
+            assert res_untrusted["reachable"] is True
+            assert captured_headers[0]["allow_key"] == "False"
+            assert "x-api-key" not in {k.lower() for k in captured_headers[1]}
+
+            res_scrubbed = hp.sync_presets_against_server(
+                base_url="",
+                catalog=(spec_edit,),
+                state_path=state_fp,
+                apply=False,
+                repo=td_p,
+            )
+            assert res_scrubbed["reachable"] is False
+            assert "10.99.88.77" not in res_scrubbed["error"], res_scrubbed["error"]
+            assert "<configured-host>" in res_scrubbed["error"], res_scrubbed["error"]
+
+    return "HTTP 409 reconciliation, rename survival across all lookups, origin-pinned auth, & LAN IP scrubbing verified"
+
+
 def main() -> int:
     case("catalog_and_fenced_blocks", check_catalog_and_fenced_blocks)
     case("exact_matching_and_param_preservation", check_exact_matching_and_param_preservation)
@@ -709,6 +1028,9 @@ def main() -> int:
     case("access_gate_auth_forwarding", check_access_gate_auth_forwarding)
     case("downstream_auto_preset_inheritance", check_downstream_auto_preset_inheritance)
     case("insert_md_option", check_insert_md_option)
+    case("steering_params_and_sync_params", check_steering_params_and_sync_params)
+    case("three_way_sync_and_pull", check_three_way_sync_and_pull)
+    case("http_409_rename_and_security", check_409_rename_and_security)
     return finish()
 
 

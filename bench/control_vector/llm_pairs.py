@@ -276,21 +276,27 @@ def _generate_pairs_with_llm(
     concept_prompt: str,
     system_prompt: str | None = None,
     load_in_4bit: bool = True,
-    max_new_tokens: int = DEFAULT_LLM_MAX_TOKENS,
-    temperature: float = 0.7,
+    max_new_tokens: int | None = None,
+    temperature: float | None = None,
     top_p: float = 0.8,
     top_k: int = 20,
     rep_p: float = 1.05,
     seed: int = 42,
     exl3_root: str | None = None,
     heylook_url: str = "",
+    preset: str = "",
     thinking: str = "model default",
     reasoning_effort: str = "",
     thinking_budget: int | None = None,
+    sampler_overrides: Mapping[str, Any] | None = None,
+    steering_overrides: Mapping[str, Any] | None = None,
+    fallback_models: tuple[str, ...] = (),
+    extra_messages: list[dict[str, Any]] | None = None,
     llm_cache: dict[tuple[str, str, bool], Any] | None = None,
     cancel_token: Any = None,
     interrupt_check: Callable[[], None] | None = None,
     on_request_id: Callable[[str], None] | None = None,
+    on_event: Callable[[dict[str, Any]], None] | None = None,
 ) -> dict[str, Any]:
     """Generate H3 control-vector Markdown pairs using a user-selected `provider` (`transformers`,
     `exllamav3`, or `heylook`) and any user-specified `model_spec`.
@@ -372,6 +378,9 @@ def _generate_pairs_with_llm(
             eff_thinking = "model default"
         eff_effort = "" if eff_thinking == "off" else str(reasoning_effort or "").strip()
         eff_budget = int(thinking_budget) if (thinking_budget is not None and eff_thinking != "off") else None
+        eff_preset_req = str(preset or "").strip()
+        eff_fallbacks = tuple(dict.fromkeys([hlc.DEFAULT_HEYLOOK_MODEL, *fallback_models]))
+        stream_res = None
         with hlc.make_heylook_client(
             base,
             event_hooks=hooks,
@@ -383,13 +392,24 @@ def _generate_pairs_with_llm(
                     base,
                     mspec,
                     need=frozenset({"chat"}),
-                    fallback_models=(hlc.DEFAULT_HEYLOOK_MODEL,),
+                    fallback_models=eff_fallbacks,
                 )
                 preset_fields: dict[str, Any] | None = None
-                eff_preset_name = ""
+                eff_preset_name = eff_preset_req
                 sys_source = "custom" if explicit_sys else "local"
                 eff_sys_prompt = sys_txt
-                if not explicit_sys:
+                if eff_preset_req:
+                    preset_fields = hlc.expand_heylook_preset(client, base, eff_preset_req, model_row)
+                    if preset_fields and not explicit_sys:
+                        preset_sys = str(preset_fields.get("system") or "").strip()
+                        if preset_sys:
+                            eff_sys_prompt, sys_source, _ = hlc.compose_preset_system_prompt(
+                                sys_txt,
+                                preset_sys,
+                                preset_name=eff_preset_name,
+                            )
+                            preset_fields = {k: v for k, v in preset_fields.items() if k != "system"}
+                elif not explicit_sys:
                     preset_fields, eff_preset_name = hlc.try_inherit_heylook_preset(
                         client,
                         base,
@@ -410,9 +430,17 @@ def _generate_pairs_with_llm(
                 if interrupt_check is not None:
                     interrupt_check()
                 mspec = str(model_row["id"])
-                overrides: dict[str, Any] = {"max_tokens": int(max_new_tokens)}
+                overrides: dict[str, Any] = {}
+                if isinstance(sampler_overrides, Mapping):
+                    for sk, sv in sampler_overrides.items():
+                        if sv is not None:
+                            overrides[sk] = sv
+                if max_new_tokens is not None:
+                    overrides["max_tokens"] = int(max_new_tokens)
                 if temperature is not None:
                     overrides["temperature"] = float(temperature)
+                has_steering = bool(isinstance(steering_overrides, Mapping) and any(v is not None for v in steering_overrides.values()))
+                eff_sampler_mode = "custom" if overrides else "heylook / preset default"
                 body = hlc.build_heylook_request_body(
                     model_row=model_row,
                     system_prompt=eff_sys_prompt,
@@ -421,31 +449,35 @@ def _generate_pairs_with_llm(
                     thinking=eff_thinking,
                     request_seed=int(seed) if seed is not None else None,
                     preset_fields=preset_fields,
-                    sampler_mode="custom",
-                    sampler_overrides=overrides,
+                    sampler_mode=eff_sampler_mode,
+                    sampler_overrides=overrides or None,
                     reasoning_effort_override=eff_effort,
                     default_reasoning_effort=eff_effort,
                     thinking_budget=eff_budget,
+                    steering_overrides=steering_overrides if has_steering else None,
+                    extra_messages=extra_messages,
                 )
-                res = hlc.with_heylook_backoff(
+                stream_res = hlc.with_heylook_backoff(
                     lambda: hlc.stream_heylook_message(
                         base,
                         body,
                         client=client,
                         interrupt_check=interrupt_check,
                         cancel_token=cancel_token,
+                        on_event=on_event,
                     ),
                     interrupt_check=interrupt_check,
                     cancel_token=cancel_token,
                 )
-                mspec = str(res.model or mspec)
+                mspec = str(stream_res.model or mspec)
+                sys_for_prov, _ = hlc._extract_system_text(body.get("system"))
                 provenance = hlc.build_heylook_provenance(
                     requested_model=requested_model_raw,
-                    res=res,
+                    res=stream_res,
                     model_row=model_row,
                     preset=eff_preset_name,
                     system_source=sys_source,
-                    system_prompt=str(body.get("system") or eff_sys_prompt or ""),
+                    system_prompt=str(sys_for_prov or eff_sys_prompt or ""),
                     request_body=body,
                     thinking=eff_thinking,
                     reasoning_effort=eff_effort,
@@ -458,7 +490,7 @@ def _generate_pairs_with_llm(
             finally:
                 if cancel_token is not None and attached_client:
                     cancel_token.detach_client(client)
-        markdown_out = res.text.strip()
+        markdown_out = stream_res.text.strip()
     elif prov == "exllamav3":
         ex_root = _resolve_exl3_library_root(exl3_root)
         if ex_root is not None and str(ex_root) not in sys.path:
@@ -627,11 +659,13 @@ def _generate_pairs_with_llm(
         target_dev = next(hf_model.parameters()).device
         inputs = {k: v.to(target_dev) for k, v in inputs.items()}
         with torch.inference_mode():
+            eff_max = int(max_new_tokens if max_new_tokens is not None else DEFAULT_LLM_MAX_TOKENS)
+            eff_temp = float(temperature if temperature is not None else 0.7)
             out_ids = hf_model.generate(
                 **inputs,
-                max_new_tokens=int(max_new_tokens),
-                do_sample=float(temperature) > 0.0,
-                temperature=max(float(temperature), 1e-4),
+                max_new_tokens=eff_max,
+                do_sample=eff_temp > 0.0,
+                temperature=max(eff_temp, 1e-4),
                 top_p=float(top_p),
                 top_k=int(top_k),
                 repetition_penalty=float(rep_p),
@@ -656,6 +690,8 @@ def _generate_pairs_with_llm(
         "markdown": markdown_out,
         "elapsed_s": elapsed_s,
         "provenance": provenance,
+        "_stream_result": stream_res if prov == "heylook" else None,
+        "_initial_user_msg": user_msg if prov == "heylook" else None,
     }
 
 
@@ -724,9 +760,14 @@ def _generate_pairs_from_args(
     thinking: str | None = None,
     reasoning_effort: str | None = None,
     thinking_budget: int | None = None,
+    preset: str = "",
+    sampler_overrides: Mapping[str, Any] | None = None,
+    steering_overrides: Mapping[str, Any] | None = None,
+    fallback_models: tuple[str, ...] = (),
     cancel_token: Any = None,
     interrupt_check: Callable[[], None] | None = None,
     on_request_id: Callable[[str], None] | None = None,
+    on_event: Callable[[dict[str, Any]], None] | None = None,
 ) -> dict[str, Any]:
     """The LLM call `generate-pairs` makes, from a parsed namespace. `cmd_generate_pairs` prints or
     writes its Markdown; the studio's route hands it to the page's editor. `llm_cache` lets the
@@ -739,22 +780,30 @@ def _generate_pairs_from_args(
         reasoning_effort if reasoning_effort is not None else (getattr(args, "reasoning_effort", None) or "")
     )
     eff_budget = thinking_budget if thinking_budget is not None else getattr(args, "thinking_budget", None)
+    eff_preset = str(preset or getattr(args, "preset", "") or "").strip()
+    raw_max_new = getattr(args, "max_new_tokens", None)
+    raw_temp = getattr(args, "temperature", None)
     extra = {"llm_cache": llm_cache} if llm_cache is not None else {}
     res = _generate_pairs_with_llm(
         provider=args.llm_provider,
         model_spec=args.llm_model,
         concept_prompt=concept,
         load_in_4bit=not bool(getattr(args, "no_4bit", False)),
-        max_new_tokens=int(getattr(args, "max_new_tokens", DEFAULT_LLM_MAX_TOKENS)),
-        temperature=float(getattr(args, "temperature", 0.7)),
+        max_new_tokens=int(raw_max_new) if raw_max_new is not None else None,
+        temperature=float(raw_temp) if raw_temp is not None else None,
         exl3_root=getattr(args, "exl3_root", None) or None,
         heylook_url=str(getattr(args, "heylook_url", "") or ""),
+        preset=eff_preset,
         thinking=eff_thinking,
         reasoning_effort=eff_effort,
         thinking_budget=eff_budget,
+        sampler_overrides=sampler_overrides,
+        steering_overrides=steering_overrides,
+        fallback_models=fallback_models,
         cancel_token=cancel_token,
         interrupt_check=interrupt_check,
         on_request_id=on_request_id,
+        on_event=on_event,
         **extra,
     )
     lint_warns = _lint_markdown_pairs_text(res["markdown"])
@@ -764,21 +813,38 @@ def _generate_pairs_from_args(
         if interrupt_check is not None:
             interrupt_check()
         repair_prompt = build_control_vector_repair_prompt(concept, lint_warns, res["markdown"])
+        extra_rep_msgs = None
+        rep_concept_prompt = repair_prompt
+        if str(args.llm_provider or "").strip().lower() in ("heylook", "heylookitsanllm") and res.get("_stream_result") is not None:
+            import heylook_client as hlc
+            init_user = str(res.get("_initial_user_msg") or concept)
+            rep_concept_prompt, extra_rep_msgs = hlc.build_heylook_repair_turn(
+                init_user, res["_stream_result"], repair_prompt
+            )
+        rep_temp: float | None = None
+        if raw_temp is not None:
+            rep_temp = max(0.2, min(float(raw_temp), 0.5))
         rep_res = _generate_pairs_with_llm(
             provider=args.llm_provider,
             model_spec=args.llm_model,
-            concept_prompt=repair_prompt,
+            concept_prompt=rep_concept_prompt,
             load_in_4bit=not bool(getattr(args, "no_4bit", False)),
-            max_new_tokens=int(getattr(args, "max_new_tokens", DEFAULT_LLM_MAX_TOKENS)),
-            temperature=max(0.2, min(float(getattr(args, "temperature", 0.7)), 0.5)),
+            max_new_tokens=int(raw_max_new) if raw_max_new is not None else None,
+            temperature=rep_temp,
             exl3_root=getattr(args, "exl3_root", None) or None,
             heylook_url=str(getattr(args, "heylook_url", "") or ""),
+            preset=eff_preset,
             thinking=eff_thinking,
             reasoning_effort=eff_effort,
             thinking_budget=eff_budget,
+            sampler_overrides=sampler_overrides,
+            steering_overrides=steering_overrides,
+            fallback_models=fallback_models,
+            extra_messages=extra_rep_msgs,
             cancel_token=cancel_token,
             interrupt_check=interrupt_check,
             on_request_id=on_request_id,
+            on_event=on_event,
             **extra,
         )
         rep_warns = _lint_markdown_pairs_text(rep_res["markdown"])

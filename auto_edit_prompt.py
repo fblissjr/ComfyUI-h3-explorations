@@ -41,20 +41,26 @@ try:
     from . import h3_spans as _spans  # noqa: E402
     from .heylook_client import (  # noqa: E402
         CANONICAL_PRESET_SLUGS,
+        DEFAULT_HEYLOOK_MODEL,
         SAMPLER_MODES,
         THINKING_MODES,
         HeylookCancelToken,
         HeylookStreamResult,
         _comfy_interrupt_check,
         _extract_inline_thinking,
+        _extract_system_text,
+        assistant_replay_message,
         build_heylook_provenance,
+        build_heylook_repair_turn,
         build_heylook_request_body,
+        build_heylook_video_blocks,
         compose_preset_system_prompt,
         discover_heylook_model,
         expand_heylook_preset,
         format_heylook_report,
         make_heylook_client,
         parse_extend_directive,
+        prepare_heylook_image,
         prepare_heylook_tensor,
         probe_heylook_server_info,
         resolve_heylook_base_url,
@@ -72,20 +78,26 @@ except ImportError:  # run from the repo root by a check or script
     import h3_spans as _spans  # noqa: E402
     from heylook_client import (  # noqa: E402
         CANONICAL_PRESET_SLUGS,
+        DEFAULT_HEYLOOK_MODEL,
         SAMPLER_MODES,
         THINKING_MODES,
         HeylookCancelToken,
         HeylookStreamResult,
         _comfy_interrupt_check,
         _extract_inline_thinking,
+        _extract_system_text,
+        assistant_replay_message,
         build_heylook_provenance,
+        build_heylook_repair_turn,
         build_heylook_request_body,
+        build_heylook_video_blocks,
         compose_preset_system_prompt,
         discover_heylook_model,
         expand_heylook_preset,
         format_heylook_report,
         make_heylook_client,
         parse_extend_directive,
+        prepare_heylook_image,
         prepare_heylook_tensor,
         probe_heylook_server_info,
         resolve_heylook_base_url,
@@ -1713,6 +1725,41 @@ def validate_fresh_h3_prompt(
     }
 
 
+def _extract_vision_items_from_references(
+    references: Any,
+    *,
+    max_total_frames: int = 16,
+) -> tuple[list[Any], list[tuple[int, list[tuple[Any, float]]]]]:
+    """Collect still tensors and `(video_index, [(frame_tensor, timestamp_s), ...])` from `H3References`."""
+    if not references or not isinstance(references, (tuple, list)):
+        return [], []
+    image_tensors: list[Any] = []
+    video_items: list[tuple[int, list[tuple[Any, float]]]] = []
+    used = 0
+    vid_idx = 0
+    for item in references:
+        if used >= max_total_frames:
+            break
+        if hasattr(item, "image") and getattr(item, "image", None) is not None:
+            image_tensors.append(item.image)
+            used += 1
+        elif hasattr(item, "frames") and getattr(item, "frames", None) is not None:
+            frames = item.frames
+            if hasattr(frames, "shape") and len(frames.shape) == 4 and int(frames.shape[0]) > 0:
+                vid_idx += 1
+                n_f = int(frames.shape[0])
+                sample_idxs = sorted({0, n_f // 2, n_f - 1})
+                picked: list[tuple[Any, float]] = []
+                for s_idx in sample_idxs:
+                    if used >= max_total_frames:
+                        break
+                    picked.append((frames[s_idx : s_idx + 1], float(s_idx) / 24.0))
+                    used += 1
+                if picked:
+                    video_items.append((vid_idx, picked))
+    return image_tensors, video_items
+
+
 def _extract_vision_tensors_from_references(
     references: Any,
     *,
@@ -1823,10 +1870,11 @@ def run_auto_edit_rewrite(
     enabled: bool = True,
     base_url: str = "",
     model: str = "",
-    thinking: str = "on",
-    reasoning_effort: str = "medium",
+    thinking: str = "model default",
+    reasoning_effort: str = "",
     seed: int = 0,
     images: Any = None,
+    raw_image_bytes: Sequence[bytes] | None = None,
     target_scope: str = "auto",
     rewrite_mode: str = "section_edits",
     allow_retention_relax: bool = True,
@@ -1835,6 +1883,11 @@ def run_auto_edit_rewrite(
     sampler_mode: str = "heylook / preset default",
     temperature: float = 0.7,
     max_tokens: int = 4096,
+    sampler_overrides: Mapping[str, Any] | None = None,
+    thinking_budget: int | None = None,
+    steering_overrides: Mapping[str, Any] | None = None,
+    fallback_models: tuple[str, ...] = (),
+    on_event: Callable[[dict[str, Any]], None] | None = None,
     custom_system_prompt: str = "",
     prompt_layout: str = "system_and_user",
     concepts_dir: Path | None = None,
@@ -1910,19 +1963,23 @@ def run_auto_edit_rewrite(
         )
     )
 
+    raw_blobs = [bytes(b) for b in (raw_image_bytes or ()) if b]
+    if raw_blobs and len(raw_blobs) > MAX_AUTO_EDIT_IMAGES:
+        raise ValueError(
+            f"MiniMaxH3AutoEditPrompt accepts at most {MAX_AUTO_EDIT_IMAGES} images, got {len(raw_blobs)}"
+        )
     names = sorted(images or {}, key=lambda nm: int(nm.rsplit("_", 1)[-1]))
     raw_images = [images[nm] for nm in names if images[nm] is not None]
     if len(raw_images) > MAX_AUTO_EDIT_IMAGES:
         raise ValueError(
             f"MiniMaxH3AutoEditPrompt accepts at most {MAX_AUTO_EDIT_IMAGES} images, got {len(raw_images)}"
         )
-    ref_tensors = _extract_vision_tensors_from_references(references)
-    vision_tensors = ref_tensors if ref_tensors else raw_images
-    prepared_images = [prepare_heylook_tensor(t, index=i) for i, t in enumerate(vision_tensors, start=1)]
-    image_hashes = tuple(hashlib.sha256(b64.encode("ascii")).hexdigest()[:16] for b64, _ in prepared_images)
+    ref_img_tensors, ref_video_items = _extract_vision_items_from_references(references)
+    vision_tensors = ref_img_tensors if ref_img_tensors else raw_images
+    has_any_visual_media = bool(raw_blobs or vision_tensors or ref_video_items)
 
     eff_length = int(length)
-    manifest = _pc.describe_references(references, n_extra_images=len(raw_images))
+    manifest = _pc.describe_references(references, n_extra_images=max(len(raw_blobs), len(raw_images)))
     resolved_mode = _pc.resolve_prompt_mode(
         prompt_mode,
         original=orig_norm,
@@ -1942,7 +1999,7 @@ def run_auto_edit_rewrite(
         else:
             allowed_sections = _pc.BASE_SECTIONS
             is_sectioned = True
-        has_refs = bool(manifest.has_any or prepared_images or resolved_mode in ("ref2va", "i2va", "fl2va", "l2va"))
+        has_refs = bool(manifest.has_any or has_any_visual_media or resolved_mode in ("ref2va", "i2va", "fl2va", "l2va"))
         orig_chunks = ()
     else:
         resolved_scope, allowed_sections = resolve_allowed_sections(
@@ -1952,7 +2009,7 @@ def run_auto_edit_rewrite(
             concept_brief=concept_brief,
             has_edit_intent=bool(intent_clean),
         )
-        has_refs = _detect_has_references(orig_norm, prepared_images) or manifest.has_any
+        has_refs = bool(has_any_visual_media or _MEDIA_REF_TAG_RE.search(orig_norm) or _detect_has_references(orig_norm, [])) or manifest.has_any
         _lead, orig_chunks = parse_h3_sections(orig_norm)
         is_sectioned = not (len(orig_chunks) == 1 and orig_chunks[0].name == "_unsectioned")
 
@@ -1960,11 +2017,22 @@ def run_auto_edit_rewrite(
     preset_name = (preset or "").strip()
     req_seed = int(seed) & 0x7FFFFFFF
     eff_effort = (reasoning_effort or "").strip()
-    sampler_tuple = (
-        (float(temperature), int(max_tokens))
-        if sampler_mode == "custom"
-        else ()
+    explicit_sampler_overrides: dict[str, Any] | None = (
+        {k: v for k, v in sampler_overrides.items() if v is not None}
+        if isinstance(sampler_overrides, Mapping)
+        else ({"temperature": float(temperature), "max_tokens": int(max_tokens)} if sampler_mode == "custom" else None)
     )
+    eff_budget = int(thinking_budget) if (thinking_budget is not None and thinking != "off") else None
+    clean_steering = (
+        {str(k): v for k, v in steering_overrides.items() if v is not None}
+        if isinstance(steering_overrides, Mapping)
+        else {}
+    )
+    eff_sampler_mode = sampler_mode
+    if explicit_sampler_overrides and eff_sampler_mode != "custom":
+        eff_sampler_mode = "custom"
+    sampler_tuple = tuple(sorted((explicit_sampler_overrides or {}).items()))
+    steering_tuple = tuple(sorted(clean_steering.items()))
     eff_model_cache, _ = resolve_heylook_model(model)
     eff_prefix = resolve_heylook_preset_prefix()
     base_cache_key = (
@@ -1979,13 +2047,14 @@ def run_auto_edit_rewrite(
         rewrite_mode,
         bool(allow_retention_relax),
         eff_exemplars,
-        image_hashes,
         thinking,
         eff_effort,
+        eff_budget,
         req_seed,
         preset_name,
-        sampler_mode,
+        eff_sampler_mode,
         sampler_tuple,
+        steering_tuple,
         (custom_system_prompt or "").strip(),
         prompt_layout,
         resolved_mode,
@@ -2037,10 +2106,11 @@ def run_auto_edit_rewrite(
         preset_sys = str((preset_fields or {}).get("system") or "").strip()
         extend_mode, _extend_body = parse_extend_directive(preset_sys) if preset_sys else (None, "")
         eff_preset_fields = preset_fields
+        n_imgs_for_prompt = max(len(raw_blobs), len(vision_tensors)) + sum(len(v_fr) for _, v_fr in ref_video_items)
         if is_fresh_mode:
             local_sys = resolve_fresh_system_prompt(
                 resolved_mode,
-                has_images=bool(prepared_images),
+                has_images=has_any_visual_media,
             )
             if custom_sys and custom_extend_mode is not None:
                 base_sys_prompt, sys_source, _ = compose_preset_system_prompt(
@@ -2077,7 +2147,7 @@ def run_auto_edit_rewrite(
             user_prompt = build_fresh_prompt_user_prompt(
                 concept_brief=concept_brief,
                 edit_intent=intent_clean,
-                n_images=len(prepared_images),
+                n_images=n_imgs_for_prompt,
                 resolved_mode=resolved_mode,
                 manifest=manifest,
                 length=eff_length,
@@ -2127,7 +2197,7 @@ def run_auto_edit_rewrite(
                 rewrite_mode=rewrite_mode,
                 concept_brief=concept_brief,
                 edit_intent=intent_clean,
-                has_images=bool(prepared_images),
+                has_images=has_any_visual_media,
             )
             use_native = False
         if prompt_layout == "user_only" and not custom_sys and base_sys_prompt:
@@ -2138,24 +2208,14 @@ def run_auto_edit_rewrite(
             eff_user = user_prompt
         return eff_sys, eff_user, sys_source, use_native, eff_preset_fields
 
-    if not preset_name:
-        pre_sys, pre_user, _pre_src, _pre_native, _pre_pf = _resolve_prompts_for_request(None)
-        cache_key = base_cache_key + (
-            hashlib.sha256(pre_sys.encode("utf-8")).hexdigest()[:16],
-            hashlib.sha256(pre_user.encode("utf-8")).hexdigest()[:16],
-            "",
-        )
-        hit = _hit_cached(cache_key)
-        if hit is not None:
-            return hit
-
     sys_prompt = ""
     final_user_prompt = ""
     sys_source = "local"
     use_native = False
 
-    need_caps = frozenset({"chat", "vision"} if prepared_images else {"chat"})
+    need_caps = frozenset({"chat", "vision"} if has_any_visual_media else {"chat"})
     allow_audio_ret = target_scope == "all_sections"
+    prepared_images: list[tuple[str, str]] = []
 
     def _run_validator(raw_text: str) -> dict[str, Any]:
         if is_fresh_mode:
@@ -2207,8 +2267,11 @@ def run_auto_edit_rewrite(
     effective_sys_for_hash = ""
     final_req_body: dict[str, Any] = {}
     model_row: dict[str, Any] = {}
+    model_fallback_warning = ""
+    cache_key: tuple[Any, ...] = base_cache_key
     req_effort = "" if thinking == "off" else eff_effort
     eff_interrupt = interrupt_check if interrupt_check is not None else _comfy_interrupt_check
+    eff_fallbacks = tuple(dict.fromkeys([DEFAULT_HEYLOOK_MODEL, *fallback_models]))
     client_cm = (
         contextlib.nullcontext(client)
         if client is not None
@@ -2221,10 +2284,49 @@ def run_auto_edit_rewrite(
             else False
         )
         try:
-            model_row = discover_heylook_model(req_client, base, model, need=need_caps)
+            model_row = discover_heylook_model(
+                req_client,
+                base,
+                model,
+                need=need_caps,
+                fallback_models=eff_fallbacks,
+            )
+            resolved_row_id = str(model_row.get("id") or "")
+            if model and model in fallback_models and resolved_row_id and resolved_row_id != model:
+                model_fallback_warning = (
+                    f"Saved model '{model}' is unavailable on Heylook — fell back to Auto ({resolved_row_id})."
+                )
+            vision_meta = (model_row.get("engine") or {}).get("vision") if isinstance(model_row.get("engine"), Mapping) else None
+            if raw_blobs:
+                prepared_images = [prepare_heylook_image(b, vision_meta=vision_meta) for b in raw_blobs]
+            elif vision_tensors:
+                prepared_images = [prepare_heylook_tensor(t, index=i, vision_meta=vision_meta) for i, t in enumerate(vision_tensors, start=1)]
+            else:
+                prepared_images = []
+
+            extra_media_blocks: list[dict[str, Any]] = []
+            vid_hashes: list[str] = []
+            for vid_idx, frame_pairs in ref_video_items:
+                prep_vid = [prepare_heylook_tensor(ft, index=k, vision_meta=vision_meta) for k, (ft, _ts) in enumerate(frame_pairs, start=1)]
+                for vb64, _ in prep_vid:
+                    vid_hashes.append(hashlib.sha256(vb64.encode("ascii")).hexdigest()[:16])
+                extra_media_blocks.extend(
+                    build_heylook_video_blocks(
+                        prep_vid,
+                        model_row=model_row,
+                        fps=2.0,
+                        video_label=f"<Video {vid_idx}>",
+                        frame_timestamps_s=[ts for _ft, ts in frame_pairs],
+                    )
+                )
+            image_hashes = tuple(
+                [hashlib.sha256(b64.encode("ascii")).hexdigest()[:16] for b64, _ in prepared_images]
+                + vid_hashes
+            )
+
             if is_fresh_mode:
                 auto_slug = (
-                    ("h3-image-edit" if prepared_images else "h3-image-t2i")
+                    ("h3-image-edit" if has_any_visual_media else "h3-image-t2i")
                     if resolved_mode == "single_frame"
                     else CANONICAL_PRESET_SLUGS.get(resolved_mode, "")
                 )
@@ -2254,26 +2356,19 @@ def run_auto_edit_rewrite(
                 if eff_preset_name
                 else ""
             )
-            preset_sig_hash = (
-                hashlib.sha256(f"{model_row.get('id', '')}|{resolved_preset_sig}".encode("utf-8")).hexdigest()[:16]
-                if eff_preset_name
-                else ""
-            )
+            preset_sig_hash = hashlib.sha256(
+                f"{resolved_row_id}|{resolved_preset_sig}".encode("utf-8")
+            ).hexdigest()[:16]
             cache_key = base_cache_key + (
+                image_hashes,
                 hashlib.sha256(sys_prompt.encode("utf-8")).hexdigest()[:16],
                 hashlib.sha256(final_user_prompt.encode("utf-8")).hexdigest()[:16],
                 preset_sig_hash,
             )
-            if eff_preset_name:
-                hit = _hit_cached(cache_key)
-                if hit is not None:
-                    return hit
+            hit = _hit_cached(cache_key)
+            if hit is not None:
+                return hit
 
-            sampler_overrides = (
-                {"temperature": float(temperature), "max_tokens": int(max_tokens)}
-                if sampler_mode == "custom"
-                else None
-            )
             body = build_heylook_request_body(
                 model_row=model_row,
                 system_prompt=sys_prompt,
@@ -2282,24 +2377,33 @@ def run_auto_edit_rewrite(
                 thinking=thinking,
                 request_seed=req_seed,
                 preset_fields=preset_fields,
-                sampler_mode=sampler_mode,
-                sampler_overrides=sampler_overrides,
+                sampler_mode=eff_sampler_mode,
+                sampler_overrides=explicit_sampler_overrides,
                 reasoning_effort_override=req_effort,
                 default_reasoning_effort=req_effort,
+                thinking_budget=eff_budget,
+                steering_overrides=clean_steering or None,
+                extra_user_content=extra_media_blocks or None,
             )
             final_req_body = body
+            body_sys_txt, _body_media_cnt = _extract_system_text(body.get("system"))
             effective_sys_for_hash = str(
-                body.get("system")
+                body_sys_txt
                 or sys_prompt
                 or (
-                    resolve_fresh_system_prompt(resolved_mode, has_images=bool(prepared_images))
+                    resolve_fresh_system_prompt(resolved_mode, has_images=has_any_visual_media)
                     if is_fresh_mode
                     else _read_system_prompt_file(rewrite_mode)
                 )
             )
             res: HeylookStreamResult = with_heylook_backoff(
                 lambda: stream_heylook_message(
-                    base, body, client=req_client, interrupt_check=eff_interrupt, cancel_token=cancel_token
+                    base,
+                    body,
+                    client=req_client,
+                    interrupt_check=eff_interrupt,
+                    cancel_token=cancel_token,
+                    on_event=on_event,
                 ),
                 interrupt_check=eff_interrupt,
                 cancel_token=cancel_token,
@@ -2330,27 +2434,35 @@ def run_auto_edit_rewrite(
                     allowed_sections=allowed_sections,
                     orig_section_names=[c.name for c in orig_chunks],
                 )
+                rep_user_prompt, rep_extra_msgs = build_heylook_repair_turn(
+                    final_user_prompt, res, repair_msg
+                )
                 repair_body = build_heylook_request_body(
                     model_row=model_row,
                     system_prompt=sys_prompt,
-                    user_prompt=final_user_prompt,
+                    user_prompt=rep_user_prompt,
                     prepared_images=prepared_images,
                     thinking=thinking,
                     request_seed=req_seed,
                     preset_fields=preset_fields,
-                    sampler_mode=sampler_mode,
-                    sampler_overrides=sampler_overrides,
+                    sampler_mode=eff_sampler_mode,
+                    sampler_overrides=explicit_sampler_overrides,
                     reasoning_effort_override=req_effort,
                     default_reasoning_effort=req_effort,
-                    extra_messages=[
-                        {"role": "assistant", "content": res.text},
-                        {"role": "user", "content": repair_msg},
-                    ],
+                    thinking_budget=eff_budget,
+                    steering_overrides=clean_steering or None,
+                    extra_user_content=extra_media_blocks or None,
+                    extra_messages=rep_extra_msgs,
                 )
                 final_req_body = repair_body
                 res = with_heylook_backoff(
                     lambda: stream_heylook_message(
-                        base, repair_body, client=req_client, interrupt_check=eff_interrupt, cancel_token=cancel_token
+                        base,
+                        repair_body,
+                        client=req_client,
+                        interrupt_check=eff_interrupt,
+                        cancel_token=cancel_token,
+                        on_event=on_event,
                     ),
                     interrupt_check=eff_interrupt,
                     cancel_token=cancel_token,
@@ -2447,6 +2559,7 @@ def run_auto_edit_rewrite(
         "edit_plan": plan,
         "cache_hit": False,
         "report": full_report,
+        **({"model_fallback_warning": model_fallback_warning} if model_fallback_warning else {}),
     }
 
 
@@ -2527,7 +2640,7 @@ class MiniMaxH3AutoEditPrompt(io.ComfyNode):
                     default="",
                     tooltip=(
                         "Optional heylook server URL override. Leave blank to read H3_HEYLOOK_URL from "
-                        "your environment / gitignored h3.env, falling back to http://127.0.0.1:8080."
+                        "your environment / gitignored h3.env, falling back to http://127.0.0.1:8000."
                     ),
                 ),
                 io.String.Input(
@@ -2541,7 +2654,7 @@ class MiniMaxH3AutoEditPrompt(io.ComfyNode):
                 io.Combo.Input(
                     "thinking",
                     options=list(THINKING_MODES),
-                    default="on",
+                    default="model default",
                     tooltip=(
                         "Thinking switch on models advertising 'thinking'. Thinking blocks are routed "
                         "to the 'thinking' output and never reach H3 conditioning."
@@ -2549,7 +2662,7 @@ class MiniMaxH3AutoEditPrompt(io.ComfyNode):
                 ),
                 io.String.Input(
                     "reasoning_effort",
-                    default="medium",
+                    default="",
                     tooltip=(
                         "Reasoning depth vocabulary word (e.g. 'medium' on Qwen3.8). Automatically "
                         "capability-gated and omitted on models without depth support (e.g. Gemma-4)."
@@ -2673,8 +2786,8 @@ class MiniMaxH3AutoEditPrompt(io.ComfyNode):
         enabled: bool = True,
         base_url: str = "",
         model: str = "",
-        thinking: str = "on",
-        reasoning_effort: str = "medium",
+        thinking: str = "model default",
+        reasoning_effort: str = "",
         seed: int = 0,
         images: io.Autogrow.Type = None,
         target_scope: str = "auto",
@@ -2722,14 +2835,32 @@ class MiniMaxH3AutoEditPrompt(io.ComfyNode):
 
 def build_auto_edit_catalog(base_url: str = "") -> dict[str, Any]:
     """Return concept stems plus best-effort live `heylook` models & presets for UI autofill."""
+    heylook_info = probe_heylook_server_info(base_url, fallback_env=True)
+    try:
+        try:
+            from . import heylook_presets as _hp
+        except ImportError:
+            import heylook_presets as _hp
+        canonical_presets = _hp.build_canonical_presets_map(base_url, heylook_info)
+    except Exception:
+        canonical_presets = {}
     return {
         "concepts": list_concept_options(),
-        "heylook": probe_heylook_server_info(base_url, fallback_env=True),
+        "canonical_presets": canonical_presets,
+        "heylook": heylook_info,
     }
 
 
 def register_auto_edit_routes() -> None:
-    """Register `GET /h3_auto_edit/catalog` on ComfyUI's `PromptServer` when running inside ComfyUI."""
+    """Register `GET /h3_auto_edit/catalog` and shared `/h3_heylook/presets/*` routes on ComfyUI."""
+    try:
+        try:
+            from . import heylook_presets as _hp
+        except ImportError:
+            import heylook_presets as _hp
+        _hp.register_heylook_preset_routes()
+    except Exception:
+        pass
     try:
         import asyncio
         from aiohttp import web

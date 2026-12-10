@@ -931,10 +931,9 @@ def run_heylook_step0_critic(
             else np.clip(np.rint(rgb * 255.0), 0.0, 255.0).astype(np.uint8)
         )
         img = Image.fromarray(u8, mode="RGB")
-        img.thumbnail((max(128, int(max_edge)), max(128, int(max_edge))), Image.Resampling.LANCZOS)
-        buf = _pyio.BytesIO()
-        img.save(buf, format="JPEG", quality=85)
-        b64_img = base64.b64encode(buf.getvalue()).decode("ascii")
+        buf_raw = _pyio.BytesIO()
+        img.save(buf_raw, format="PNG")
+        raw_png_bytes = buf_raw.getvalue()
 
         base = hc.resolve_heylook_base_url(base_url)
         timeout = httpx.Timeout(connect=5.0, read=max(3.0, float(timeout_s)), write=10.0, pool=5.0)
@@ -946,16 +945,31 @@ def run_heylook_step0_critic(
                 need=frozenset({"chat", "vision"}),
                 api_key=api_key,
             )
+            vision_meta = (model_row.get("engine") or {}).get("vision") if isinstance(model_row.get("engine"), dict) else None
+            b64_img, media_type = hc.prepare_heylook_image(
+                raw_png_bytes,
+                vision_meta=vision_meta,
+                max_edge=max(128, int(max_edge)),
+            )
             body = hc.build_heylook_request_body(
                 model_row=model_row,
                 system_prompt=_STEP0_CRITIC_SYSTEM_PROMPT,
                 user_prompt=_STEP0_CRITIC_USER_PROMPT,
-                prepared_images=[(b64_img, "image/jpeg")],
+                prepared_images=[(b64_img, media_type)],
                 thinking="off",
                 sampler_mode="custom",
                 sampler_overrides={"max_tokens": 140, "temperature": 0.0},
             )
-            res = hc.stream_heylook_message(base, body, client=client, api_key=api_key)
+            res = hc.with_heylook_backoff(
+                lambda: hc.stream_heylook_message(
+                    base,
+                    body,
+                    client=client,
+                    interrupt_check=hc._comfy_interrupt_check,
+                    api_key=api_key,
+                ),
+                interrupt_check=hc._comfy_interrupt_check,
+            )
         parsed = _parse_step0_critic_json(res.text)
         parsed["model"] = str(res.model or model_row.get("id") or "")
         parsed["latency_ms"] = round((time.perf_counter() - t0) * 1000.0, 1)

@@ -1,0 +1,283 @@
+// Shared catalog & widget autofill helpers for H3 Heylook ComfyUI nodes.
+
+export function findWidget(node, name) {
+    return (node.widgets || []).find((w) => w.name === name);
+}
+
+export function withSuppressedAutofill(node, fn) {
+    const prev = Boolean(node.__h3SuppressAutofill);
+    node.__h3SuppressAutofill = true;
+    try {
+        return fn();
+    } finally {
+        node.__h3SuppressAutofill = prev;
+    }
+}
+
+export function isExtendOverlayPrompt(text) {
+    return /^\s*(?:@extend:(?:prepend|append)(?:\s|$)|<!--\s*H3_EXTEND:(?:prepend|append)\s*-->)/i.test(
+        text || "",
+    );
+}
+
+export function notifyToast(app, severity, summary, detail) {
+    app?.extensionManager?.toast?.add?.({
+        severity,
+        summary,
+        detail,
+        life: severity === "warn" || severity === "error" ? 6000 : 4000,
+    });
+}
+
+export function upgradeToCombo(node, widgetName, rawValues, onUserChange) {
+    const existing = findWidget(node, widgetName);
+    if (!existing) return null;
+    const current = existing.value ?? "";
+    const unique = [];
+    const seen = new Set([""]);
+    if (current && !seen.has(current)) {
+        unique.push(current);
+        seen.add(current);
+    }
+    for (const v of rawValues || []) {
+        const s = typeof v === "string" ? v : String(v ?? "");
+        if (s && !seen.has(s)) {
+            unique.push(s);
+            seen.add(s);
+        }
+    }
+    const values = ["", ...unique];
+
+    if (existing.type === "combo") {
+        existing.options = { ...(existing.options || {}), values };
+        if (!values.includes(existing.value)) {
+            withSuppressedAutofill(node, () => {
+                existing.value = "";
+            });
+        }
+        node.setDirtyCanvas(true, true);
+        return existing;
+    }
+
+    const idx = node.widgets.indexOf(existing);
+    if (idx < 0) return existing;
+    const label = existing.label || widgetName;
+    existing.name = `__h3_replacing_${widgetName}`;
+    let combo;
+    try {
+        combo = node.addWidget(
+            "combo",
+            widgetName,
+            values.includes(current) ? current : "",
+            function (val) {
+                node.setDirtyCanvas(true, true);
+                if (!node.__h3SuppressAutofill && onUserChange) {
+                    onUserChange(val);
+                }
+            },
+            { values },
+        );
+    } catch (err) {
+        existing.name = widgetName;
+        throw err;
+    }
+    combo.name = widgetName;
+    combo.label = label;
+    if (existing.tooltip && !combo.tooltip) {
+        combo.tooltip = existing.tooltip;
+    }
+    node.widgets[idx] = combo;
+    const tailIdx = node.widgets.lastIndexOf(combo);
+    if (tailIdx > idx) {
+        node.widgets.splice(tailIdx, 1);
+    }
+    node.setDirtyCanvas(true, true);
+    return combo;
+}
+
+export function updateConceptCombo(node, concepts) {
+    const widget = findWidget(node, "concept");
+    if (!widget || !Array.isArray(concepts) || concepts.length === 0) return;
+    const values = [...concepts];
+    const cur = typeof widget.value === "string" ? widget.value : "";
+    if (cur && !values.includes(cur)) {
+        values.push(cur);
+    }
+    widget.options = { ...(widget.options || {}), values };
+    node.setDirtyCanvas(true, true);
+}
+
+export function resolveActiveModelRow(node, catalog, hasVisionInput = false) {
+    const models = catalog?.heylook?.models || [];
+    if (!models.length) return null;
+    const wanted = (findWidget(node, "model")?.value || "").trim();
+    if (wanted) {
+        return models.find((m) => m.id === wanted) || null;
+    }
+    const fit = hasVisionInput
+        ? models.filter((m) => Array.isArray(m.capabilities) && m.capabilities.includes("vision"))
+        : models;
+    const pool = fit.length ? fit : models;
+    const resident = new Set(catalog?.heylook?.resident_models || []);
+    return pool.find((m) => resident.has(m.id)) || pool[0] || null;
+}
+
+export function findPresetEntry(presetValue, catalog) {
+    const presets = catalog?.heylook?.presets || [];
+    const wanted = (presetValue || "").trim();
+    if (!wanted) return null;
+    const lower = wanted.toLowerCase();
+    return (
+        presets.find((p) => p.id === wanted || p.name === wanted) ||
+        presets.find((p) => (p.name || "").toLowerCase() === lower) ||
+        null
+    );
+}
+
+export function isKnownCatalogPrompt(text, catalog) {
+    const trimmed = (text || "").trim();
+    if (!trimmed || !catalog) return false;
+    const locals = catalog.local_prompts || {};
+    for (const v of Object.values(locals)) {
+        if ((v || "").trim() === trimmed) return true;
+    }
+    const footers = catalog.aspect_ratio_footers || {};
+    const footerList = [footers.t2i, footers.edit].filter((f) => typeof f === "string" && f.trim());
+    const presets = catalog.heylook?.presets || [];
+    for (const p of presets) {
+        const pTrim = (p?.system_prompt || "").trim();
+        if (!pTrim) continue;
+        if (pTrim === trimmed) return true;
+        for (const f of footerList) {
+            if (`${pTrim}\n\n${f.trim()}` === trimmed) return true;
+        }
+    }
+    const canon = catalog.canonical_presets || {};
+    for (const entry of Object.values(canon)) {
+        const cTrim = (typeof entry === "object" ? entry?.system_prompt : "")?.trim() || "";
+        if (cTrim && cTrim === trimmed) return true;
+    }
+    return false;
+}
+
+export function resolveCanonicalPrompt(mode, catalog) {
+    if (!catalog) return "";
+    const canon = catalog.canonical_presets?.[mode];
+    if (canon && typeof canon === "object") {
+        const live = canon.id || canon.name ? findPresetEntry(canon.id || canon.name, catalog) : null;
+        const sys = ((live?.system_prompt ?? canon.system_prompt) || "").trim();
+        if (sys && !isExtendOverlayPrompt(sys)) {
+            return sys;
+        }
+    } else if (typeof canon === "string" && canon.trim()) {
+        const entry = findPresetEntry(canon, catalog);
+        const sys = (entry?.system_prompt || "").trim();
+        if (sys && !isExtendOverlayPrompt(sys)) {
+            return sys;
+        }
+    }
+    return catalog.local_prompts?.[mode] || "";
+}
+
+export function syncDepthWidget(node, modelRow, onUserChange) {
+    const effortW = findWidget(node, "reasoning_effort");
+    if (!effortW) return;
+    const depth = modelRow?.thinking_depth || {};
+    const values = Array.isArray(depth.values)
+        ? depth.values
+        : Array.isArray(modelRow?.depth_values)
+          ? modelRow.depth_values
+          : [];
+    const offSet = new Set((depth.off || []).map((v) => String(v).toLowerCase()));
+    const filtered = values.filter((v) => !offSet.has(String(v).toLowerCase()));
+    if (filtered.length > 0 && depth.unknown !== "verbatim") {
+        const cur = typeof effortW.value === "string" ? effortW.value.trim() : "";
+        const aliases = depth.aliases && typeof depth.aliases === "object" ? depth.aliases : {};
+        if (cur && !filtered.includes(cur) && !Object.prototype.hasOwnProperty.call(aliases, cur)) {
+            withSuppressedAutofill(node, () => {
+                effortW.value = "";
+            });
+        }
+        upgradeToCombo(node, "reasoning_effort", filtered, onUserChange);
+    }
+}
+
+export function attachSyncPresetsButton(node, { api, app, onSynced } = {}) {
+    if (!node) return () => {};
+    let syncResetTimer = null;
+    const existing = findWidget(node, "sync_heylook_presets");
+    if (existing) {
+        return () => clearTimeout(syncResetTimer);
+    }
+
+    const syncBtn = node.addWidget(
+        "button",
+        "sync_heylook_presets",
+        "Sync presets with heylook",
+        async () => {
+            if (node.__h3Syncing || node.__h3Removed) return;
+            node.__h3Syncing = true;
+            clearTimeout(syncResetTimer);
+            syncBtn.label = "Syncing presets...";
+            node.setDirtyCanvas(true, true);
+            try {
+                const baseUrl = (findWidget(node, "base_url")?.value || "").trim();
+                const resp = await api.fetchApi("/h3_heylook/presets/sync", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ base_url: baseUrl }),
+                });
+                let data = null;
+                try {
+                    data = await resp.json();
+                } catch (_) {
+                    data = null;
+                }
+                if (node.__h3Removed) return;
+                if (!resp.ok || !data?.reachable) {
+                    const errMsg = data?.error || `HTTP ${resp.status}`;
+                    syncBtn.label = "Sync failed (offline)";
+                    notifyToast(app, "warn", "Heylook preset sync failed", errMsg);
+                    return;
+                }
+                const counts = data.counts || {};
+                const parts = Object.entries(counts)
+                    .filter(([, count]) => Number(count) > 0)
+                    .map(([outcome, count]) => `${count} ${outcome}`);
+                const summary = parts.length ? parts.join(", ") : "0 presets processed";
+                const hasWarnings = Boolean(
+                    counts.conflict ||
+                    counts.conflict_409 ||
+                    counts.keep_remote ||
+                    (Array.isArray(data.presets) && data.presets.some((row) => row?.warning)),
+                );
+                if (onSynced) {
+                    await onSynced(data);
+                }
+                if (node.__h3Removed) return;
+                syncBtn.label = hasWarnings ? `Synced (${summary})` : "Presets synced";
+                notifyToast(app, hasWarnings ? "warn" : "info", "Heylook presets synced", summary);
+            } catch (err) {
+                if (!node.__h3Removed) {
+                    const errMsg = err?.message || String(err);
+                    syncBtn.label = "Sync failed (offline)";
+                    notifyToast(app, "warn", "Heylook preset sync failed", errMsg);
+                }
+            } finally {
+                node.__h3Syncing = false;
+                if (!node.__h3Removed) {
+                    node.setDirtyCanvas(true, true);
+                    syncResetTimer = setTimeout(() => {
+                        if (node.__h3Removed) return;
+                        syncBtn.label = "Sync presets with heylook";
+                        node.setDirtyCanvas(true, true);
+                    }, 4000);
+                }
+            }
+        },
+    );
+    syncBtn.serialize = false;
+    return () => {
+        clearTimeout(syncResetTimer);
+    };
+}

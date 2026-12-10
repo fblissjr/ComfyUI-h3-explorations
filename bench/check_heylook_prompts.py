@@ -647,29 +647,29 @@ def check_provenance_and_llm_pairs_contracts() -> str:
             body = json.loads(self.rfile.read(n).decode("utf-8"))
             call_state["posted"].append(body)
             sys_txt = str(body.get("system") or "")
-            if not body.get("stream", True):
-                # Non-streaming director context_suggest call
-                self._json(
-                    200,
-                    {
-                        "model": "gemma-4-27b-it-mlx",
-                        "usage": {"input_tokens": 210, "output_tokens": 64},
-                        "content": [
-                            {
-                                "type": "text",
-                                "text": (
-                                    "scene_caption: Sunlit timber boatshop beside calm water\n"
-                                    "subject_label: brass bevel gauge\n\n"
-                                    "## suggestions\n"
-                                    "- title: Tighten Wingnut | target_prompt: brass wingnut turns clockwise and clicks tight | preset: click\n"
-                                ),
-                            }
-                        ],
-                    },
+            msg_json = json.dumps(body.get("messages") or [])
+            model_id = "Swift-1.5-Qwen3.8-27B-MLX-8bit"
+            if (not body.get("stream", True)) or ("scene_caption:" in sys_txt) or ("scene_caption:" in msg_json):
+                dir_text = (
+                    "scene_caption: Sunlit timber boatshop beside calm water\n"
+                    "subject_label: brass bevel gauge\n\n"
+                    "## suggestions\n"
+                    "- title: Tighten Wingnut | target_prompt: brass wingnut turns clockwise and clicks tight | preset: click\n"
                 )
-                return
-
-            if "### Contrastive Pairs" in sys_txt:
+                if not body.get("stream", True):
+                    self._json(
+                        200,
+                        {
+                            "model": "gemma-4-27b-it-mlx",
+                            "usage": {"input_tokens": 210, "output_tokens": 64},
+                            "content": [{"type": "text", "text": dir_text}],
+                        },
+                    )
+                    return
+                model_id = "gemma-4-27b-it-mlx"
+                reply_text = dir_text
+                in_t, out_t = 210, 64
+            elif "### Contrastive Pairs" in sys_txt:
                 reply_text = f"```\n{pair_md}\n```"
                 in_t, out_t = 420, 680
             elif "## section:" in sys_txt:
@@ -713,7 +713,7 @@ def check_provenance_and_llm_pairs_contracts() -> str:
                     {
                         "type": "message_start",
                         "message": {
-                            "model": "Swift-1.5-Qwen3.8-27B-MLX-8bit",
+                            "model": model_id,
                             "usage": {"input_tokens": in_t},
                         },
                     },
@@ -875,7 +875,9 @@ def check_provenance_and_llm_pairs_contracts() -> str:
                         assert dprov["resolved_model"] == "gemma-4-27b-it-mlx"
                         assert dprov["input_tokens"] == 210 and dprov["output_tokens"] == 64
                         last_dir_body = call_state["posted"][-1]
-                        assert last_dir_body.get("max_tokens") == 2048, last_dir_body
+                        assert "max_tokens" not in last_dir_body, (
+                            f"director should omit max_tokens for cascade unless explicitly set: {last_dir_body}"
+                        )
                         assert "temperature" not in last_dir_body, (
                             f"director should not hardcode temperature=0.6 without preset: {last_dir_body}"
                         )

@@ -37,6 +37,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Callable, Sequence
 
@@ -70,6 +71,7 @@ from h3_config import (  # noqa: E402
 try:
     from .heylook_client import (  # noqa: E402
         CANONICAL_PRESET_SLUGS,
+        DEFAULT_HEYLOOK_MODEL,
         HEYLOOK_IMAGE_MAX_EDGE,
         HEYLOOK_JPEG_QUALITY,
         SAMPLER_MODES,
@@ -79,10 +81,13 @@ try:
         HeylookStreamResult,
         _comfy_interrupt_check,
         _extract_inline_thinking,
+        _extract_system_text,
         _fact_value,
         _http_error,
         _iter_sse,
+        assistant_replay_message,
         build_heylook_provenance,
+        build_heylook_repair_turn,
         build_heylook_request_body,
         cancel_heylook_request,
         compose_preset_system_prompt,
@@ -94,6 +99,7 @@ try:
         parse_extend_directive,
         prepare_heylook_image,
         prepare_heylook_tensor,
+        probe_heylook_catalog,
         probe_heylook_server_info,
         resolve_heylook_base_url,
         stream_heylook_message,
@@ -108,6 +114,7 @@ try:
 except ImportError:  # run from the repo root by a check
     from heylook_client import (  # noqa: E402
         CANONICAL_PRESET_SLUGS,
+        DEFAULT_HEYLOOK_MODEL,
         HEYLOOK_IMAGE_MAX_EDGE,
         HEYLOOK_JPEG_QUALITY,
         SAMPLER_MODES,
@@ -117,10 +124,13 @@ except ImportError:  # run from the repo root by a check
         HeylookStreamResult,
         _comfy_interrupt_check,
         _extract_inline_thinking,
+        _extract_system_text,
         _fact_value,
         _http_error,
         _iter_sse,
+        assistant_replay_message,
         build_heylook_provenance,
+        build_heylook_repair_turn,
         build_heylook_request_body,
         cancel_heylook_request,
         compose_preset_system_prompt,
@@ -132,6 +142,7 @@ except ImportError:  # run from the repo root by a check
         parse_extend_directive,
         prepare_heylook_image,
         prepare_heylook_tensor,
+        probe_heylook_catalog,
         probe_heylook_server_info,
         resolve_heylook_base_url,
         stream_heylook_message,
@@ -483,6 +494,7 @@ def expand_image_prompt(
     preset: str = "",
     custom_system_prompt: str = "",
     raw_images: Sequence[Any] | None = None,
+    raw_image_bytes: Sequence[bytes] | None = None,
     prepared_images: list[tuple[str, str]] | None = None,
     sampler_mode: str = "heylook / preset default",
     temperature: float = 0.7,
@@ -493,6 +505,11 @@ def expand_image_prompt(
     repetition_penalty: float = 1.0,
     presence_penalty: float = 0.0,
     reasoning_effort: str = "",
+    thinking_budget: int | None = None,
+    steering_overrides: Mapping[str, Any] | None = None,
+    fallback_models: tuple[str, ...] = (),
+    on_event: Callable[[dict[str, Any]], None] | None = None,
+    repair: bool = False,
     client: httpx.Client | None = None,
     interrupt_check: Callable[[], None] | None = None,
     cancel_token: HeylookCancelToken | None = None,
@@ -534,22 +551,32 @@ def expand_image_prompt(
     if not user_text and concept_brief is None:
         raise ValueError("MiniMaxH3ImagePromptExpander: enter a 'prompt' or choose a 'concept'")
 
+    img_tensors: list[Any] = []
+    raw_blobs: list[bytes] = []
+    n_input_images = 0
     if prepared_images is not None:
         if len(prepared_images) > MAX_H3_IMAGE_REFS:
             raise ValueError(
                 f"MiniMaxH3ImagePromptExpander takes at most {MAX_H3_IMAGE_REFS} images, got {len(prepared_images)}"
             )
-        prepared = list(prepared_images)
-    else:
-        img_list = [img for img in (raw_images or ()) if img is not None]
-        if len(img_list) > MAX_H3_IMAGE_REFS:
+        n_input_images = len(prepared_images)
+    elif raw_image_bytes is not None:
+        raw_blobs = [bytes(b) for b in raw_image_bytes if b]
+        if len(raw_blobs) > MAX_H3_IMAGE_REFS:
             raise ValueError(
-                f"MiniMaxH3ImagePromptExpander takes at most {MAX_H3_IMAGE_REFS} images, got {len(img_list)}"
+                f"MiniMaxH3ImagePromptExpander takes at most {MAX_H3_IMAGE_REFS} images, got {len(raw_blobs)}"
             )
-        prepared = [prepare_heylook_tensor(t, index=i) for i, t in enumerate(img_list, start=1)]
+        n_input_images = len(raw_blobs)
+    else:
+        img_tensors = [img for img in (raw_images or ()) if img is not None]
+        if len(img_tensors) > MAX_H3_IMAGE_REFS:
+            raise ValueError(
+                f"MiniMaxH3ImagePromptExpander takes at most {MAX_H3_IMAGE_REFS} images, got {len(img_tensors)}"
+            )
+        n_input_images = len(img_tensors)
 
     preset_name = (preset or "").strip()
-    has_images = len(prepared) > 0
+    has_images = n_input_images > 0
     if concept_brief is not None:
         concept_block = format_concept_brief_block(concept_brief, mode="image")
         if user_text:
@@ -582,9 +609,61 @@ def expand_image_prompt(
     base = resolve_heylook_base_url(base_url)
     need_caps = frozenset({"chat", "vision"} if has_images else {"chat"})
     int_cb = interrupt_check if interrupt_check is not None else _comfy_interrupt_check
+    eff_fallbacks = tuple(dict.fromkeys([DEFAULT_HEYLOOK_MODEL, *fallback_models]))
 
-    def _run_with_client(http_client: httpx.Client) -> tuple[HeylookStreamResult, dict, str, str, bool]:
-        model_row = discover_heylook_model(http_client, base, model, need=need_caps)
+    def _strip_plain_fallback_text(raw_text: str) -> str:
+        raw_plain = (raw_text or "").strip()
+        while raw_plain.startswith("<think>"):
+            end_tk = raw_plain.find("</think>")
+            if end_tk < 0:
+                raw_plain = ""
+                break
+            raw_plain = raw_plain[end_tk + len("</think>") :].strip()
+        if "</think>" in raw_plain and "<think>" not in raw_plain.split("</think>", 1)[0]:
+            raw_plain = raw_plain.split("</think>", 1)[1].strip()
+        if "<think>" in raw_plain:
+            raw_plain = ""
+        if raw_plain.startswith("```") and raw_plain.endswith("```"):
+            first_nl = raw_plain.find("\n")
+            if first_nl > 0:
+                inner = raw_plain[first_nl + 1 : -3].strip()
+                if "```" not in inner:
+                    raw_plain = inner
+        return raw_plain
+
+    def _validate_image_reply(raw_text: str, *, allow_plain: bool) -> tuple[str, str]:
+        if allow_plain:
+            try:
+                return parse_expander_reply(raw_text)
+            except ValueError as exc:
+                clean_plain = _strip_plain_fallback_text(raw_text)
+                if not clean_plain:
+                    raise ValueError(f"heylook returned no usable prompt ({exc})") from exc
+                return clean_plain, ""
+        return parse_expander_reply(raw_text)
+
+    def _run_with_client(http_client: httpx.Client):
+        model_row = discover_heylook_model(
+            http_client,
+            base,
+            model,
+            need=need_caps,
+            fallback_models=eff_fallbacks,
+        )
+        resolved_row_id = str(model_row.get("id") or "")
+        model_fallback_warning = ""
+        if model and model in fallback_models and resolved_row_id and resolved_row_id != model:
+            model_fallback_warning = (
+                f"Saved model '{model}' is unavailable on Heylook — fell back to Auto ({resolved_row_id})."
+            )
+        vision_meta = (model_row.get("engine") or {}).get("vision") if isinstance(model_row.get("engine"), Mapping) else None
+        if prepared_images is not None:
+            prepared = list(prepared_images)
+        elif raw_blobs:
+            prepared = [prepare_heylook_image(b, vision_meta=vision_meta) for b in raw_blobs]
+        else:
+            prepared = [prepare_heylook_tensor(t, index=i, vision_meta=vision_meta) for i, t in enumerate(img_tensors, start=1)]
+
         auto_slug = ""
         if not preset_name and not (uses_server_preset and not sys_prompt) and not custom_clean:
             lookup_key = (resolved_mode_override or resolved_mode or "").strip()
@@ -693,6 +772,8 @@ def expand_image_prompt(
                 else None
             )
         )
+        req_effort = "" if thinking == "off" else (reasoning_effort or "").strip()
+        eff_budget = thinking_budget if (thinking_budget is not None and thinking != "off") else None
         body = build_heylook_request_body(
             model_row=model_row,
             system_prompt=eff_sys_prompt,
@@ -703,17 +784,94 @@ def expand_image_prompt(
             preset_fields=active_preset_fields,
             sampler_mode=sampler_mode,
             sampler_overrides=sampler_overrides,
-            reasoning_effort_override=reasoning_effort,
-            default_reasoning_effort=reasoning_effort,
+            reasoning_effort_override=req_effort,
+            default_reasoning_effort=req_effort,
+            thinking_budget=eff_budget,
+            steering_overrides=steering_overrides,
         )
         res = with_heylook_backoff(
             lambda: stream_heylook_message(
-                base, body, client=http_client, interrupt_check=int_cb, cancel_token=cancel_token
+                base,
+                body,
+                client=http_client,
+                interrupt_check=int_cb,
+                cancel_token=cancel_token,
+                on_event=on_event,
             ),
             interrupt_check=int_cb,
             cancel_token=cancel_token,
         )
-        eff_sys_for_hash = str(body.get("system") or eff_sys_prompt or "")
+        thinking_parts: list[str] = []
+        t1 = res.thinking or _extract_inline_thinking(res.text)
+        if t1:
+            thinking_parts.append(t1)
+        prior_usages: list[dict[str, Any]] = []
+        final_body = body
+        repair_used = False
+        allow_plain = bool(allow_plain_fallback or preset_won)
+        try:
+            clean_prompt, ratio = _validate_image_reply(res.text, allow_plain=allow_plain)
+        except ValueError as exc:
+            if res.stop_reason == "max_tokens":
+                suffix = (
+                    "Raise max_tokens in your heylook model/preset config or set thinking='off'."
+                    if not allow_plain
+                    else "Raise max_tokens in your heylook model/preset config or set thinking='off'."
+                )
+                msg_kind = "producing a prompt" if allow_plain else "completing a valid caption"
+                raise RuntimeError(
+                    f"heylook stopped at max_tokens before {msg_kind} ({exc}). {suffix}"
+                ) from exc
+            if not repair:
+                raise
+            int_cb()
+            if cancel_token is not None:
+                cancel_token.check()
+            repair_used = True
+            if isinstance(res.usage, Mapping):
+                prior_usages.append(dict(res.usage))
+            repair_msg = (
+                f"Your output failed validation: {exc}\n"
+                "Fix ONLY this validation error and output ONLY the final still-image caption "
+                "(plus `aspect_ratio:` on the last line if requested), with no Markdown headings, "
+                "no unclosed thinking tags, and no extra commentary."
+            )
+            rep_user_prompt, rep_extra_msgs = build_heylook_repair_turn(eff_user_text, res, repair_msg)
+            final_body = build_heylook_request_body(
+                model_row=model_row,
+                system_prompt=eff_sys_prompt,
+                user_prompt=rep_user_prompt,
+                prepared_images=prepared,
+                thinking=thinking,
+                request_seed=int(seed) & 0x7FFFFFFF,
+                preset_fields=active_preset_fields,
+                sampler_mode=sampler_mode,
+                sampler_overrides=sampler_overrides,
+                reasoning_effort_override=req_effort,
+                default_reasoning_effort=req_effort,
+                thinking_budget=eff_budget,
+                steering_overrides=steering_overrides,
+                extra_messages=rep_extra_msgs,
+            )
+            res = with_heylook_backoff(
+                lambda: stream_heylook_message(
+                    base,
+                    final_body,
+                    client=http_client,
+                    interrupt_check=int_cb,
+                    cancel_token=cancel_token,
+                    on_event=on_event,
+                ),
+                interrupt_check=int_cb,
+                cancel_token=cancel_token,
+            )
+            t2 = res.thinking or _extract_inline_thinking(res.text)
+            if t2:
+                thinking_parts.append(t2)
+            clean_prompt, ratio = _validate_image_reply(res.text, allow_plain=allow_plain)
+
+        eff_sys_txt, _ = _extract_system_text(final_body.get("system"))
+        eff_sys_for_hash = eff_sys_txt or eff_sys_prompt or ""
         provenance = build_heylook_provenance(
             requested_model=model,
             res=res,
@@ -721,21 +879,33 @@ def expand_image_prompt(
             preset=eff_preset_name,
             system_source=sys_source,
             system_prompt=eff_sys_for_hash,
-            request_body=body,
+            request_body=final_body,
             thinking=thinking,
-            reasoning_effort=reasoning_effort,
-            repair_used=False,
+            reasoning_effort=req_effort,
+            repair_used=repair_used,
+            extra_usage=prior_usages,
         )
-        return res, model_row, eff_resolved_mode, sys_source, preset_won, provenance
+        return (
+            res,
+            model_row,
+            eff_resolved_mode,
+            sys_source,
+            clean_prompt,
+            ratio,
+            "\n\n---\n\n".join(thinking_parts),
+            repair_used,
+            provenance,
+            model_fallback_warning,
+        )
 
     try:
         if client is not None:
-            res, model_row, eff_resolved_mode, sys_source, preset_won, provenance = _run_with_client(client)
+            res, model_row, eff_resolved_mode, sys_source, clean_prompt, ratio, think_trace, repair_used, provenance, model_fallback_warning = _run_with_client(client)
         else:
             with make_heylook_client(base) as own_client:
                 attached_own = cancel_token.attach_client(own_client) if cancel_token is not None else False
                 try:
-                    res, model_row, eff_resolved_mode, sys_source, preset_won, provenance = _run_with_client(own_client)
+                    res, model_row, eff_resolved_mode, sys_source, clean_prompt, ratio, think_trace, repair_used, provenance, model_fallback_warning = _run_with_client(own_client)
                 finally:
                     if cancel_token is not None and attached_own:
                         cancel_token.detach_client(own_client)
@@ -744,56 +914,14 @@ def expand_image_prompt(
             cancel_token.check()
         raise
 
-    think_trace = res.thinking or _extract_inline_thinking(res.text)
-    ratio = ""
-    if allow_plain_fallback or preset_won:
-        try:
-            clean_prompt, ratio = parse_expander_reply(res.text)
-        except ValueError as exc:
-            raw_plain = (res.text or "").strip()
-            while raw_plain.startswith("<think>"):
-                end_tk = raw_plain.find("</think>")
-                if end_tk < 0:
-                    raw_plain = ""
-                    break
-                raw_plain = raw_plain[end_tk + len("</think>") :].strip()
-            if "</think>" in raw_plain and "<think>" not in raw_plain.split("</think>", 1)[0]:
-                raw_plain = raw_plain.split("</think>", 1)[1].strip()
-            if "<think>" in raw_plain:
-                raw_plain = ""
-            if raw_plain.startswith("```") and raw_plain.endswith("```"):
-                first_nl = raw_plain.find("\n")
-                if first_nl > 0:
-                    inner = raw_plain[first_nl + 1 : -3].strip()
-                    if "```" not in inner:
-                        raw_plain = inner
-            clean_prompt = raw_plain
-            if not clean_prompt:
-                if res.stop_reason == "max_tokens":
-                    raise RuntimeError(
-                        f"heylook stopped at max_tokens before producing a prompt ({exc}). "
-                        "Raise max_tokens in your heylook model/preset config or set thinking='off'."
-                    ) from exc
-                raise ValueError(f"heylook returned no usable prompt ({exc})") from exc
-    else:
-        try:
-            clean_prompt, ratio = parse_expander_reply(res.text)
-        except ValueError as exc:
-            if res.stop_reason == "max_tokens":
-                raise RuntimeError(
-                    f"heylook stopped at max_tokens before completing a valid caption ({exc}). "
-                    "Raise max_tokens in your heylook model/preset config or set thinking='off'."
-                ) from exc
-            raise
-
     report_str = format_heylook_report(
         res,
         resolved_mode=eff_resolved_mode,
         shape=ratio,
         system_source=sys_source,
         concept=concept_brief.stem if concept_brief is not None else None,
-    )
-    return {
+    ) + (" [repaired]" if repair_used else "")
+    out: dict[str, Any] = {
         "prompt": clean_prompt,
         "shape": ratio or "",
         "thinking": think_trace,
@@ -801,7 +929,11 @@ def expand_image_prompt(
         "resolved_mode": eff_resolved_mode,
         "model": res.model or model_row.get("id", ""),
         "provenance": provenance,
+        "repair_used": repair_used,
     }
+    if model_fallback_warning:
+        out["model_fallback_warning"] = model_fallback_warning
+    return out
 
 
 class MiniMaxH3ImagePromptExpander(io.ComfyNode):
@@ -844,7 +976,7 @@ class MiniMaxH3ImagePromptExpander(io.ComfyNode):
                     default="",
                     tooltip=(
                         "Optional heylookitsanllm server URL override. Leave blank to read H3_HEYLOOK_URL "
-                        "from your environment or gitignored h3.env, falling back to http://127.0.0.1:8080 "
+                        "from your environment or gitignored h3.env, falling back to http://127.0.0.1:8000 "
                         "(or http://<lan-or-tailscale-ip>:<port> on another machine)."
                     ),
                 ),
@@ -1083,8 +1215,17 @@ def build_expander_catalog(base_url: str = "") -> dict:
     """Return local system prompts plus best-effort live `heylook` models & presets for UI autofill."""
     local_prompts = {name: _read_local_prompt(name) for name in EXPANDER_PROMPT_FILES}
     heylook_info = probe_heylook_server_info(base_url, fallback_env=True)
+    try:
+        try:
+            from . import heylook_presets as _hp
+        except ImportError:
+            import heylook_presets as _hp
+        canonical_presets = _hp.build_canonical_presets_map(base_url, heylook_info)
+    except Exception:
+        canonical_presets = {}
     return {
         "local_prompts": local_prompts,
+        "canonical_presets": canonical_presets,
         "concepts": list_concept_options(),
         "aspect_ratio_footers": {
             "t2i": ASPECT_RATIO_FOOTER_T2I,
@@ -1095,7 +1236,15 @@ def build_expander_catalog(base_url: str = "") -> dict:
 
 
 def register_expander_routes() -> None:
-    """Register `GET /h3_image/expander_catalog` on ComfyUI's `PromptServer` when running inside ComfyUI."""
+    """Register `GET /h3_image/expander_catalog` and shared `/h3_heylook/presets/*` routes on ComfyUI."""
+    try:
+        try:
+            from . import heylook_presets as _hp
+        except ImportError:
+            import heylook_presets as _hp
+        _hp.register_heylook_preset_routes()
+    except Exception:
+        pass
     try:
         import asyncio
         from aiohttp import web

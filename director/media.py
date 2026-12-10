@@ -588,9 +588,11 @@ def prepare_vlm_reticle_images(
     y_n: float,
     rx_n: float,
     ry_n: float,
+    vision_meta: Mapping[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Build full-scene (with blue/white reticle) + zoomed 512px ROI crop blocks for local VLM grounding."""
     from PIL import Image, ImageDraw, ImageOps
+    import heylook_client as _hlc
 
     blocks: list[dict[str, Any]] = []
     with Image.open(io.BytesIO(raw_img)) as im:
@@ -612,13 +614,14 @@ def prepare_vlm_reticle_images(
 
         buf_scene = io.BytesIO()
         scene_im.save(buf_scene, format="JPEG", quality=85)
+        b64_scene, mt_scene = _hlc.prepare_heylook_image(buf_scene.getvalue(), vision_meta=vision_meta, max_edge=1024)
         blocks.append(
             {
                 "type": "image",
                 "source": {
                     "type": "base64",
-                    "media_type": "image/jpeg",
-                    "data": base64.b64encode(buf_scene.getvalue()).decode("ascii"),
+                    "media_type": mt_scene,
+                    "data": b64_scene,
                 },
             }
         )
@@ -636,13 +639,14 @@ def prepare_vlm_reticle_images(
                 roi_im.thumbnail((512, 512), Image.Resampling.LANCZOS)
                 buf_roi = io.BytesIO()
                 roi_im.save(buf_roi, format="JPEG", quality=85)
+                b64_roi, mt_roi = _hlc.prepare_heylook_image(buf_roi.getvalue(), vision_meta=vision_meta, max_edge=512)
                 blocks.append(
                     {
                         "type": "image",
                         "source": {
                             "type": "base64",
-                            "media_type": "image/jpeg",
-                            "data": base64.b64encode(buf_roi.getvalue()).decode("ascii"),
+                            "media_type": mt_roi,
+                            "data": b64_roi,
                         },
                     }
                 )

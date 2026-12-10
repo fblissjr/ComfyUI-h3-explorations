@@ -95,6 +95,13 @@ with none is a helper the others import.
 | [`h3_spans.py`](h3_spans.py) |  | Partition an H3 conditioning token sequence into mutually exclusive span masks. |
 | [`h3_trace.py`](h3_trace.py) |  | Record the shape of every H3 attention call, for someone else's bench. |
 
+### heylook_*
+
+| module | nodes it defines | what it says it does |
+|---|---|---|
+| [`heylook_client.py`](heylook_client.py) |  | Shared `heylookitsanllm` (`POST /v1/messages`) HTTP/SSE client and capability-gating helpers. |
+| [`heylook_presets.py`](heylook_presets.py) |  | 3-way SHA-256 preset sync engine between `docs/system_prompts/` and `heylook` `/v1/presets`. |
+
 ### loop_*
 
 | module | nodes it defines | what it says it does |
@@ -165,7 +172,6 @@ with none is a helper the others import.
 | [`edit_guidance.py`](edit_guidance.py) | `MiniMaxH3PromptEdit`, `MiniMaxH3EditGuider` | Steer a render with an edited copy of its own prompt, with no control vector. |
 | [`exact_blocks.py`](exact_blocks.py) | `MiniMaxH3ExactBlocks` | Run named DiT blocks on EXACT attention -- neither sage nor Sol-Attn. |
 | [`guide_latent.py`](guide_latent.py) | `MiniMaxH3GuideLatent` | Guide-latent conditioning for MiniMax H3 video and single-frame editing. |
-| [`heylook_client.py`](heylook_client.py) |  | Shared `heylookitsanllm` (`POST /v1/messages`) HTTP/SSE client and capability-gating helpers. |
 | [`j_lens.py`](j_lens.py) |  | Thin backward-compatibility shim aliasing `steering.xray` (J-Lens X-Ray & WordVector synthesizer). |
 | [`keyframe_canvas.py`](keyframe_canvas.py) |  | Resolve an H3 canvas from a keyframe, the way the reference pipeline does. |
 | [`lora_branch.py`](lora_branch.py) | `MiniMaxH3LoRABranch` | Apply an H3 LoRA as a separate low-rank branch, so none of it is lost to the int8 grid. |
@@ -229,7 +235,7 @@ with none is a helper the others import.
 | `vendor/` | 15 | [below](#vendor) |
 | `vendor_config/` | 8 | [below](#vendor_config) |
 | `vendor_guides/` | 19 | [below](#vendor_guides) |
-| `web/` | 3 | [below](#web) |
+| `web/` | 4 | [below](#web) |
 | `workflows/` | 146 | [`workflows/README.md`](workflows/README.md) |
 
 ## .claude/
@@ -396,6 +402,7 @@ with none is a helper the others import.
 | file | what it says |
 |---|---|
 | [`h3_auto_edit_heylook.js`](web/h3_auto_edit_heylook.js) | import { app } from "../../scripts/app.js"; |
+| [`h3_heylook_shared.js`](web/h3_heylook_shared.js) | Shared catalog & widget autofill helpers for H3 Heylook ComfyUI nodes. |
 | [`h3_image_heylook.js`](web/h3_image_heylook.js) | import { app } from "../../scripts/app.js"; |
 | [`h3_spatial_director.js`](web/h3_spatial_director.js) | MiniMax H3 Spatial World Director — Interactive ComfyUI Stage Extension |
 

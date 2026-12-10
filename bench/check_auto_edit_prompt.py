@@ -926,8 +926,8 @@ def check_url_resolution_and_mock_sse() -> None:
             ok(u_file == "http://127.0.0.1:49999"
                and u_env == "http://127.0.0.1:48888"
                and u_arg == "http://127.0.0.1:47777"
-               and u_def == "http://127.0.0.1:8080",
-               "resolve_heylook_base_url enforces arg > env > h3.env > 127.0.0.1:8080 priority")
+               and u_def == "http://127.0.0.1:8000",
+               "resolve_heylook_base_url enforces arg > env > h3.env > 127.0.0.1:8000 priority")
         finally:
             if old_env_file is None:
                 os.environ.pop("H3_ENV_FILE", None)
@@ -1469,14 +1469,14 @@ def check_url_resolution_and_mock_sse() -> None:
         ok(len(state["deletes"]) == 1 and state["deletes"][0].startswith("/v1/requests/"),
            "cancel sends DELETE /v1/requests/{id} cleanly")
 
-        # 8. Bounded default stream timeout on make_heylook_client
+        # 8. Unlimited read timeout on make_heylook_client (for slow cold loads / long thinking)
         with hlc.make_heylook_client(srv_url) as def_c:
             ok(
-                def_c.timeout.read == 300.0
+                def_c.timeout.read is None
                 and def_c.timeout.connect == 10.0
                 and def_c.timeout.write == 30.0
                 and def_c.timeout.pool == 10.0,
-                "make_heylook_client defaults to bounded DEFAULT_STREAM_TIMEOUT (read=300s)",
+                "make_heylook_client defaults to DEFAULT_STREAM_TIMEOUT (read=None)",
             )
 
         # 9. Pre-POST interrupt_check prevents POST /v1/messages & DELETE
@@ -1641,6 +1641,118 @@ def check_url_resolution_and_mock_sse() -> None:
             "cancelled",
         )
         ok(len(state["posts"]) == 0, "llm_pairs pre-cancelled token sends 0 POSTs")
+
+        # 14. Heylook 2.0.379 features: off_rejects_depth, depth=None, steering gating/clamping, loop/layer contrast,
+        # system_media compilation, patch_align_px resize, video blocks, ThinkingBlock replay, & catalog origin-pinning.
+        off_row = {
+            "id": "qwen4-off-rejects",
+            "capabilities": ["chat", "vision", "thinking", "thinking_budget", "steering", "loop_contrast", "layer_contrast"],
+            "engine": {
+                "thinking": {
+                    "switch": True,
+                    "off_rejects_depth": True,
+                    "depth": {"values": ["low", "high"], "off": ["none"], "unknown": "verbatim"},
+                },
+                "vision": {"supports_system_media": True, "supports_video": True, "patch_align_px": 32, "min_pixels": 64 * 64, "max_pixels": 512 * 512},
+                "steering": {"axes": [{"name": "calm", "min_weight": -1.5, "max_weight": 1.5}, "cinematic"]},
+            },
+        }
+        b_off = hlc.build_heylook_request_body(
+            model_row=off_row,
+            system_prompt="base sys",
+            user_prompt="usr",
+            prepared_images=[],
+            thinking="off",
+            sampler_mode="custom",
+            reasoning_effort_override="incompatible_depth",
+            default_reasoning_effort="high",
+            steering_overrides={"calm": 9.0, "cinematic": -0.5, "unknown_axis": 0.8},
+            sampler_overrides={"loop_contrast": 0.4, "layer_contrast": 0.25},
+        )
+        ok(
+            b_off.get("thinking") is False
+            and "reasoning_effort" not in b_off
+            and b_off.get("steering") == {"calm": 1.5, "cinematic": -0.5}
+            and b_off.get("loop_contrast") == 0.4
+            and b_off.get("layer_contrast") == 0.25,
+            "off strips invalid reasoning_effort, steering clamps/filters axes, loop/layer contrast gated cleanly",
+        )
+        b_none_fold = hlc.build_heylook_request_body(
+            model_row=off_row,
+            system_prompt="base sys",
+            user_prompt="usr",
+            prepared_images=[],
+            thinking="model default",
+            sampler_mode="custom",
+            reasoning_effort_override="none",
+        )
+        ok(b_none_fold.get("thinking") is False and "reasoning_effort" not in b_none_fold, "depth.off folds 'none' into thinking=False")
+        b_verb = hlc.build_heylook_request_body(
+            model_row=off_row,
+            system_prompt="base sys",
+            user_prompt="usr",
+            prepared_images=[],
+            thinking="on",
+            sampler_mode="custom",
+            reasoning_effort_override="ultra_deep",
+            preset_fields={"_system_media": [{"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": "AA=="}}]},
+        )
+        ok(
+            b_verb.get("reasoning_effort") == "ultra_deep"
+            and isinstance(b_verb.get("system"), list)
+            and len(b_verb["system"]) == 2
+            and b_verb["system"][0]["type"] == "image",
+            "depth.unknown=='verbatim' preserves custom depth & _system_media compiles into system blocks",
+        )
+        b_nocap_sys = hlc.build_heylook_request_body(
+            model_row={"id": "plain", "capabilities": ["chat"], "engine": {"thinking": {"depth": None}}},
+            system_prompt="base sys",
+            user_prompt="usr",
+            prepared_images=[],
+            preset_fields={"_system_media": [{"type": "image"}], "loop_contrast": 0.5, "layer_contrast": 0.3, "reasoning_effort": "high"},
+            steering_overrides={"calm": 0.5},
+        )
+        ok(
+            isinstance(b_nocap_sys.get("system"), str)
+            and "loop_contrast" not in b_nocap_sys
+            and "layer_contrast" not in b_nocap_sys
+            and "steering" not in b_nocap_sys
+            and "reasoning_effort" not in b_nocap_sys,
+            "unsupported system_media, contrast, steering, and depth=None fields are stripped cleanly",
+        )
+        # Patch-aligned resize
+        import io as _io
+        from PIL import Image as _Image
+        im_buf = _io.BytesIO()
+        _Image.new("RGB", (601, 403), (80, 90, 100)).save(im_buf, format="PNG")
+        _b64_resized, _mt = hlc.prepare_heylook_image(im_buf.getvalue(), vision_meta=off_row["engine"]["vision"])
+        import base64 as _b64
+        r_img = _Image.open(_io.BytesIO(_b64.b64decode(_b64_resized)))
+        ok(r_img.width % 32 == 0 and r_img.height % 32 == 0, f"patch_align_px=32 snapped size to {r_img.size}")
+        # Video blocks vs fallback
+        vblocks_native = hlc.build_heylook_video_blocks([("AA==", "image/jpeg")], model_row=off_row, fps=2.0)
+        vblocks_fallback = hlc.build_heylook_video_blocks([("AA==", "image/jpeg")], model_row={"id": "no-vid", "capabilities": ["chat", "vision"]}, fps=2.0)
+        ok(
+            len(vblocks_native) == 2
+            and vblocks_native[0] == {"type": "text", "text": "<Video 1>:"}
+            and vblocks_native[1]["type"] == "video"
+            and len(vblocks_fallback) == 2 and vblocks_fallback[0]["type"] == "text" and "keyframe" in vblocks_fallback[0]["text"],
+            "build_heylook_video_blocks emits native video block when supported else labeled keyframe fallback",
+        )
+        # Assistant ThinkingBlock replay on repair
+        replay = hlc.assistant_replay_message(hlc.HeylookStreamResult(text="bad", thinking="step 1 reason", model="qwen-mock", stop_reason="end_turn", usage={}))
+        ok(
+            isinstance(replay.get("content"), list)
+            and replay["content"][0] == {"type": "thinking", "thinking": "step 1 reason"}
+            and replay["content"][1] == {"type": "text", "text": "bad"},
+            "assistant_replay_message preserves ThinkingBlock before text",
+        )
+        # Catalog probe preserves request_fields=None and detects singular 'embedding'
+        cat_mock = hlc.probe_heylook_catalog(srv_url)
+        ok(
+            cat_mock["reachable"] is True and any(m.get("request_fields") is None for m in cat_mock["models"]),
+            f"probe_heylook_catalog preserves request_fields=None: {cat_mock['models']}",
+        )
     finally:
         aep.clear_rewrite_cache()
         srv.shutdown()
@@ -2077,6 +2189,100 @@ def check_cache_invalidation_and_custom_extend() -> None:
         srv.server_close()
 
 
+def check_hardening_pass_contracts() -> None:
+    print("[7/7] preset param validation, decoupled reasoning_effort, & empty-text repair turn")
+    import math
+    import heylook_client as hlc
+
+    # 1. validate_preset_params strict vs non-strict + _compile_preset_body_fields
+    for bad_label, bad_params in [
+        ("bool_temp", {"temperature": True}),
+        ("bool_top_k", {"top_k": False}),
+        ("nan_top_p", {"top_p": math.nan}),
+        ("bad_rep_pen", {"repetition_penalty": 0.05}),
+        ("bad_rep_ctx", {"repetition_context_size": 0}),
+        ("too_many_steering", {"steering": {f"ax{i}": 0.1 for i in range(33)}}),
+    ]:
+        raised = False
+        try:
+            hlc.validate_preset_params(bad_params, strict=True, label=bad_label)
+        except ValueError:
+            raised = True
+        ok(raised, f"validate_preset_params(strict=True) rejects {bad_label}")
+
+    dirty_remote = {
+        "name": "remote_dirty",
+        "system_prompt": "Follow directions.",
+        "params": {
+            "temperature": True,
+            "top_p": 0.9,
+            "repetition_penalty": 9.9,
+            "repetition_context_size": 0,
+            "max_tokens": float("inf"),
+            "min_p": 0.05,
+            "bogus_field": "drop-me",
+            "steering": {f"ax{i}": 0.1 for i in range(33)},
+        },
+    }
+    clean_non_strict = hlc.validate_preset_params(dirty_remote["params"], strict=False, label="remote_dirty")
+    ok(
+        clean_non_strict == {"top_p": 0.9, "min_p": 0.05},
+        "validate_preset_params(strict=False) strips invalid/out-of-range keys cleanly",
+    )
+    compiled = hlc._compile_preset_body_fields(
+        dirty_remote,
+        {"id": "qwen-mock", "capabilities": ["chat"], "engine": {"thinking": {"depth": None}}},
+    )
+    ok(
+        compiled == {"system": "Follow directions.", "top_p": 0.9, "min_p": 0.05},
+        "_compile_preset_body_fields sanitizes remote preset params so /v1/messages never hits 422",
+    )
+
+    # 2. reasoning_effort_override honored even when sampler_mode == "heylook / preset default"
+    depth_model = {
+        "id": "qwen-depth",
+        "capabilities": ["chat", "thinking", "reasoning_effort"],
+        "engine": {"thinking": {"switch": "enable_thinking", "depth": {"values": ["low", "medium", "high"]}}},
+    }
+    b_decoupled = hlc.build_heylook_request_body(
+        model_row=depth_model,
+        system_prompt="sys",
+        user_prompt="usr",
+        prepared_images=[],
+        thinking="model default",
+        sampler_mode="heylook / preset default",
+        sampler_overrides={"temperature": 0.9},
+        reasoning_effort_override="high",
+    )
+    ok(
+        b_decoupled.get("reasoning_effort") == "high" and "temperature" not in b_decoupled,
+        "reasoning_effort_override applies in 'heylook / preset default' while numeric sampler_overrides stay ignored",
+    )
+
+    # 3. assistant_replay_message & build_heylook_repair_turn
+    res_think_only = hlc.HeylookStreamResult(text="", thinking="pondered", model="m")
+    replay_empty = hlc.assistant_replay_message(res_think_only)
+    ok(
+        replay_empty == {"role": "assistant", "content": [{"type": "thinking", "thinking": "pondered"}]},
+        "assistant_replay_message omits empty text block when res.text is blank",
+    )
+    res_with_text = hlc.HeylookStreamResult(text="bad json", thinking="pondered", model="m")
+    u_nonempty, ext_nonempty = hlc.build_heylook_repair_turn("orig user", res_with_text, "fix schema")
+    u_empty, ext_empty = hlc.build_heylook_repair_turn("orig user", res_think_only, "fix schema")
+    ok(
+        u_nonempty == "orig user"
+        and isinstance(ext_nonempty, list)
+        and len(ext_nonempty) == 2
+        and ext_nonempty[0]["content"][1] == {"type": "text", "text": "bad json"}
+        and ext_nonempty[1] == {"role": "user", "content": "fix schema"}
+        and ext_empty is None
+        and "orig user" in u_empty
+        and "no visible text" in u_empty
+        and "fix schema" in u_empty,
+        "build_heylook_repair_turn keeps KV replay when text exists and skips empty assistant turn when blank",
+    )
+
+
 def main() -> int:
     check_concepts_and_sections()
     check_validators_and_repair()
@@ -2084,6 +2290,7 @@ def main() -> int:
     check_url_resolution_and_mock_sse()
     check_shipped_workflows()
     check_cache_invalidation_and_custom_extend()
+    check_hardening_pass_contracts()
     if FAILURES:
         print(f"\n{len(FAILURES)} failure(s): {FAILURES}")
         return 1

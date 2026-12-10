@@ -1,5 +1,18 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
+import {
+    attachSyncPresetsButton,
+    findPresetEntry,
+    findWidget,
+    isExtendOverlayPrompt,
+    isKnownCatalogPrompt,
+    resolveActiveModelRow,
+    resolveCanonicalPrompt,
+    syncDepthWidget,
+    updateConceptCombo,
+    upgradeToCombo,
+    withSuppressedAutofill,
+} from "./h3_heylook_shared.js";
 
 // Live catalog & autofill for MiniMaxH3ImagePromptExpander:
 // - Fetches local system prompts plus live heylook /v1/models, /v1/system/metrics, and /v1/presets
@@ -22,29 +35,11 @@ const SAMPLER_NUMERIC_KEYS = [
     "presence_penalty",
 ];
 
-function findWidget(node, name) {
-    return node.widgets?.find((w) => w.name === name);
-}
-
 function hasWiredImages(node) {
     if (!Array.isArray(node.inputs)) return false;
     return node.inputs.some(
         (inp) => inp && typeof inp.name === "string" && inp.name.startsWith("images.") && inp.link != null,
     );
-}
-
-function withSuppressedAutofill(node, fn) {
-    const prev = Boolean(node.__h3SuppressAutofill);
-    node.__h3SuppressAutofill = true;
-    try {
-        return fn();
-    } finally {
-        node.__h3SuppressAutofill = prev;
-    }
-}
-
-function isExtendOverlayPrompt(text) {
-    return /^\s*(?:@extend:(?:prepend|append)(?:\s|$)|<!--\s*H3_EXTEND:(?:prepend|append)\s*-->)/i.test(text || "");
 }
 
 function appendAspectRatioFooter(text, hasImages, footers) {
@@ -55,88 +50,12 @@ function appendAspectRatioFooter(text, hasImages, footers) {
     return clean ? `${clean}\n\n${footer}` : footer;
 }
 
-function upgradeToCombo(node, widgetName, rawValues, onUserChange) {
-    const existing = findWidget(node, widgetName);
-    if (!existing) return null;
-    const current = existing.value ?? "";
-    const unique = [];
-    const seen = new Set([""]);
-    if (current && !seen.has(current)) {
-        unique.push(current);
-        seen.add(current);
-    }
-    for (const v of rawValues) {
-        if (v && !seen.has(v)) {
-            unique.push(v);
-            seen.add(v);
-        }
-    }
-    const values = ["", ...unique];
-
-    if (existing.type === "combo") {
-        existing.options.values = values;
-        if (!values.includes(existing.value)) {
-            withSuppressedAutofill(node, () => {
-                existing.value = "";
-            });
-        }
-        node.setDirtyCanvas(true, true);
-        return existing;
-    }
-
-    const idx = node.widgets.indexOf(existing);
-    const label = existing.label || widgetName;
-    const combo = node.addWidget(
-        "combo",
-        widgetName,
-        values.includes(current) ? current : "",
-        function (val) {
-            node.setDirtyCanvas(true, true);
-            if (!node.__h3SuppressAutofill && onUserChange) {
-                onUserChange(val);
-            }
-        },
-        { values },
-    );
-    combo.label = label;
-    node.widgets[idx] = combo;
-    node.widgets.pop();
-    node.setDirtyCanvas(true, true);
-    return combo;
-}
-
-function resolveActiveModelRow(node, catalog) {
-    const models = catalog?.heylook?.models || [];
-    if (!models.length) return null;
-    const wanted = (findWidget(node, "model")?.value || "").trim();
-    if (wanted) {
-        return models.find((m) => m.id === wanted) || null;
-    }
-    const needVision = hasWiredImages(node);
-    const fit = needVision
-        ? models.filter((m) => Array.isArray(m.capabilities) && m.capabilities.includes("vision"))
-        : models;
-    const pool = fit.length ? fit : models;
-    const resident = new Set(catalog?.heylook?.resident_models || []);
-    return pool.find((m) => resident.has(m.id)) || pool[0] || null;
-}
-
-function findPresetEntry(presetValue, catalog) {
-    const presets = catalog?.heylook?.presets || [];
-    const wanted = (presetValue || "").trim();
-    if (!wanted) return null;
-    const lower = wanted.toLowerCase();
-    return (
-        presets.find((p) => p.id === wanted || p.name === wanted) ||
-        presets.find((p) => (p.name || "").toLowerCase() === lower) ||
-        null
-    );
-}
-
-function applySamplerFields(node, catalog, { flipToCustom = false } = {}) {
-    const modelRow = resolveActiveModelRow(node, catalog);
+function applySamplerFields(node, catalog, { resetThinking = false } = {}) {
+    const modelRow = resolveActiveModelRow(node, catalog, hasWiredImages(node));
     const presetVal = findWidget(node, "preset")?.value || "";
     const presetEntry = findPresetEntry(presetVal, catalog);
+
+    syncDepthWidget(node, modelRow);
 
     const defaults = modelRow?.sampler_defaults || {};
     const params = presetEntry?.params || {};
@@ -152,13 +71,13 @@ function applySamplerFields(node, catalog, { flipToCustom = false } = {}) {
         if (effortW) {
             effortW.value = typeof params.reasoning_effort === "string" ? params.reasoning_effort : "";
         }
-        if (typeof params.enable_thinking === "boolean") {
-            const thinkW = findWidget(node, "thinking");
-            if (thinkW) thinkW.value = params.enable_thinking ? "on" : "off";
-        }
-        if (flipToCustom) {
-            const smW = findWidget(node, "sampler_mode");
-            if (smW) smW.value = "custom";
+        const thinkW = findWidget(node, "thinking");
+        if (thinkW) {
+            if (typeof params.enable_thinking === "boolean") {
+                thinkW.value = params.enable_thinking ? "on" : "off";
+            } else if (resetThinking) {
+                thinkW.value = "model default";
+            }
         }
     });
     node.setDirtyCanvas(true, true);
@@ -178,19 +97,28 @@ function applySystemPromptForSelection(node, catalog, { forceAuto = false } = {}
     let nextText = null;
     const curEntry = findPresetEntry(presetW?.value, catalog);
     const curIsExtend = Boolean(curEntry?.system_prompt && isExtendOverlayPrompt(curEntry.system_prompt));
+    const isAutoPrompt = Boolean(
+        sysW.value &&
+        (
+            sysW.value === node.__h3LastAutoPrompt ||
+            isKnownCatalogPrompt(sysW.value, catalog) ||
+            isExtendOverlayPrompt(sysW.value)
+        ),
+    );
+
     if (curIsExtend && (mode === "heylook preset" || mode === "heylook preset + aspect_ratio")) {
         withSuppressedAutofill(node, () => {
             modeW.value = "auto";
         });
-        if (!sysW.value || sysW.value === node.__h3LastAutoPrompt || isExtendOverlayPrompt(sysW.value)) {
+        if (!sysW.value || isAutoPrompt) {
             nextText = "";
         }
     } else if (Object.prototype.hasOwnProperty.call(localPrompts, mode)) {
-        nextText = curIsExtend ? "" : localPrompts[mode];
+        nextText = curIsExtend ? "" : resolveCanonicalPrompt(mode, catalog);
     } else if (mode === "auto") {
         if (forceAuto && !curIsExtend) {
-            nextText = localPrompts[hasImages ? "edit + aspect_ratio" : "t2i + aspect_ratio"] || "";
-        } else if (sysW.value && (sysW.value === node.__h3LastAutoPrompt || curIsExtend)) {
+            nextText = resolveCanonicalPrompt(hasImages ? "edit + aspect_ratio" : "t2i + aspect_ratio", catalog) || "";
+        } else if (isAutoPrompt) {
             nextText = "";
         }
     } else if (mode === "heylook preset" || mode === "heylook preset + aspect_ratio") {
@@ -219,6 +147,7 @@ function applySystemPromptForSelection(node, catalog, { forceAuto = false } = {}
 }
 
 async function fetchCatalog(node) {
+    if (node.__h3Removed) return null;
     if (node.__h3FetchAbort) {
         node.__h3FetchAbort.abort();
     }
@@ -231,6 +160,7 @@ async function fetchCatalog(node) {
         const resp = await api.fetchApi(url, { signal: controller.signal });
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const data = await resp.json();
+        if (node.__h3Removed) return null;
         node.__h3Catalog = data;
         return data;
     } catch (err) {
@@ -241,27 +171,16 @@ async function fetchCatalog(node) {
     }
 }
 
-function updateConceptCombo(node, concepts) {
-    const widget = findWidget(node, "concept");
-    if (!widget || !Array.isArray(concepts) || concepts.length === 0) return;
-    const values = [...concepts];
-    const cur = typeof widget.value === "string" ? widget.value : "";
-    if (cur && !values.includes(cur)) {
-        values.push(cur);
-    }
-    widget.options = { ...(widget.options || {}), values };
-    node.setDirtyCanvas(true, true);
-}
-
 async function refreshDropdowns(node, handlers) {
     const catalog = await fetchCatalog(node);
-    if (!catalog) return null;
+    if (!catalog || node.__h3Removed) return null;
     updateConceptCombo(node, catalog.concepts);
     if (catalog.heylook?.reachable) {
         const modelIds = (catalog.heylook.models || []).map((m) => m.id);
         const presetNames = (catalog.heylook.presets || []).map((p) => p.name || p.id);
         upgradeToCombo(node, "model", modelIds, handlers.onModelChange);
         upgradeToCombo(node, "preset", presetNames, handlers.onPresetChange);
+        syncDepthWidget(node, resolveActiveModelRow(node, catalog, hasWiredImages(node)));
     }
     return catalog;
 }
@@ -276,6 +195,19 @@ app.registerExtension({
             return withSuppressedAutofill(this, () =>
                 origOnConfigure ? origOnConfigure.apply(this, arguments) : undefined,
             );
+        };
+
+        const origOnConnectionsChange = nodeType.prototype.onConnectionsChange;
+        nodeType.prototype.onConnectionsChange = function () {
+            const ret = origOnConnectionsChange ? origOnConnectionsChange.apply(this, arguments) : undefined;
+            if (!this.__h3SuppressAutofill && this.__h3Catalog && !this.__h3Removed) {
+                applySystemPromptForSelection(this, this.__h3Catalog, { forceAuto: false });
+                syncDepthWidget(this, resolveActiveModelRow(this, this.__h3Catalog, hasWiredImages(this)));
+                if (findWidget(this, "sampler_mode")?.value !== "custom") {
+                    applySamplerFields(this, this.__h3Catalog);
+                }
+            }
+            return ret;
         };
 
         const origOnNodeCreated = nodeType.prototype.onNodeCreated;
@@ -294,21 +226,50 @@ app.registerExtension({
             const handlers = {
                 onModeChange: async () => {
                     const catalog = node.__h3Catalog || (await refreshDropdowns(node, handlers));
-                    if (!catalog) return;
+                    if (!catalog || node.__h3Removed) return;
                     applySystemPromptForSelection(node, catalog, { forceAuto: false });
                     const modeVal = findWidget(node, "mode")?.value;
-                    if (modeVal === "heylook preset" || modeVal === "heylook preset + aspect_ratio") {
-                        const entry = findPresetEntry(findWidget(node, "preset")?.value, catalog);
-                        const hasSamplerParams = entry && Object.keys(entry.params || {}).length > 0;
-                        applySamplerFields(node, catalog, { flipToCustom: Boolean(hasSamplerParams) });
+                    if (
+                        (modeVal === "heylook preset" || modeVal === "heylook preset + aspect_ratio") &&
+                        findWidget(node, "sampler_mode")?.value !== "custom"
+                    ) {
+                        applySamplerFields(node, catalog);
                     }
                 },
                 onPresetChange: async (presetVal) => {
                     const catalog = node.__h3Catalog || (await refreshDropdowns(node, handlers));
-                    if (!catalog) return;
+                    if (!catalog || node.__h3Removed) return;
                     const trimmed = (presetVal || "").trim();
                     if (!trimmed) {
-                        applySamplerFields(node, catalog, { flipToCustom: false });
+                        const modeW = findWidget(node, "mode");
+                        if (modeW && (modeW.value === "heylook preset" || modeW.value === "heylook preset + aspect_ratio")) {
+                            withSuppressedAutofill(node, () => {
+                                modeW.value = "auto";
+                            });
+                        }
+                        const smW = findWidget(node, "sampler_mode");
+                        if (smW && smW.value !== "heylook / preset default") {
+                            withSuppressedAutofill(node, () => {
+                                smW.value = "heylook / preset default";
+                            });
+                        }
+                        const sysW = findWidget(node, "custom_system_prompt");
+                        if (
+                            sysW &&
+                            sysW.value &&
+                            (
+                                sysW.value === node.__h3LastAutoPrompt ||
+                                isKnownCatalogPrompt(sysW.value, catalog) ||
+                                isExtendOverlayPrompt(sysW.value)
+                            )
+                        ) {
+                            withSuppressedAutofill(node, () => {
+                                sysW.value = "";
+                                node.__h3LastAutoPrompt = "";
+                            });
+                        }
+                        applySystemPromptForSelection(node, catalog, { forceAuto: false });
+                        applySamplerFields(node, catalog, { resetThinking: true });
                         return;
                     }
                     const hasImages = hasWiredImages(node);
@@ -321,7 +282,15 @@ app.registerExtension({
                             });
                         }
                         const sysW = findWidget(node, "custom_system_prompt");
-                        if (sysW && (!sysW.value || sysW.value === node.__h3LastAutoPrompt || isExtendOverlayPrompt(sysW.value))) {
+                        if (
+                            sysW &&
+                            (
+                                !sysW.value ||
+                                sysW.value === node.__h3LastAutoPrompt ||
+                                isKnownCatalogPrompt(sysW.value, catalog) ||
+                                isExtendOverlayPrompt(sysW.value)
+                            )
+                        ) {
                             withSuppressedAutofill(node, () => {
                                 sysW.value = "";
                                 node.__h3LastAutoPrompt = "";
@@ -351,14 +320,18 @@ app.registerExtension({
                             });
                         }
                     }
-                    const hasSamplerParams = entry && Object.keys(entry.params || {}).length > 0;
-                    applySamplerFields(node, catalog, { flipToCustom: Boolean(hasSamplerParams) });
+                    // Keep sampler_mode on 'heylook / preset default' so Heylook owns the cascade.
+                    if (findWidget(node, "sampler_mode")?.value !== "custom") {
+                        applySamplerFields(node, catalog, { resetThinking: true });
+                    }
                 },
                 onModelChange: async () => {
                     const catalog = node.__h3Catalog || (await refreshDropdowns(node, handlers));
-                    if (!catalog) return;
+                    if (!catalog || node.__h3Removed) return;
+                    const modelRow = resolveActiveModelRow(node, catalog, hasWiredImages(node));
+                    syncDepthWidget(node, modelRow);
                     if (findWidget(node, "sampler_mode")?.value !== "custom") {
-                        applySamplerFields(node, catalog, { flipToCustom: false });
+                        applySamplerFields(node, catalog);
                     }
                 },
             };
@@ -385,7 +358,8 @@ app.registerExtension({
                 }, DEBOUNCE_MS);
             });
 
-            for (const key of [...SAMPLER_NUMERIC_KEYS, "reasoning_effort"]) {
+            // Editing reasoning_effort alone stays on 'heylook / preset default' so numeric sampler cascade stays owned by heylook.
+            for (const key of SAMPLER_NUMERIC_KEYS) {
                 wrapWidget(key, () => {
                     const smW = findWidget(node, "sampler_mode");
                     if (smW && smW.value !== "custom") {
@@ -403,18 +377,30 @@ app.registerExtension({
                 "↻ Populate prompt & sampler from mode / heylook",
                 async () => {
                     const catalog = await refreshDropdowns(node, handlers);
-                    if (!catalog) return;
+                    if (!catalog || node.__h3Removed) return;
                     applySystemPromptForSelection(node, catalog, { forceAuto: true });
-                    const presetVal = (findWidget(node, "preset")?.value || "").trim();
-                    const entry = findPresetEntry(presetVal, catalog);
-                    const hasSamplerParams = entry && Object.keys(entry.params || {}).length > 0;
-                    applySamplerFields(node, catalog, { flipToCustom: Boolean(hasSamplerParams) });
+                    applySamplerFields(node, catalog, { resetThinking: true });
                 },
             );
             btn.serialize = false;
 
+            const clearSyncTimer = attachSyncPresetsButton(node, {
+                api,
+                app,
+                onSynced: () => refreshDropdowns(node, handlers),
+            });
+
+            const origOnRemoved = node.onRemoved;
+            node.onRemoved = function () {
+                node.__h3Removed = true;
+                clearTimeout(urlTimer);
+                clearSyncTimer();
+                if (node.__h3FetchAbort) node.__h3FetchAbort.abort();
+                return origOnRemoved ? origOnRemoved.apply(this, arguments) : undefined;
+            };
+
             setTimeout(() => {
-                refreshDropdowns(node, handlers);
+                if (!node.__h3Removed) refreshDropdowns(node, handlers);
             }, 0);
 
             return ret;

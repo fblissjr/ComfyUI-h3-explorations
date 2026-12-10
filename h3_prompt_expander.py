@@ -77,8 +77,8 @@ def expand_video_prompt(
     enabled: bool = True,
     base_url: str = "",
     model: str = "",
-    thinking: str = "on",
-    reasoning_effort: str = "medium",
+    thinking: str = "model default",
+    reasoning_effort: str = "",
     seed: int = 0,
     references: Any = None,
     first_frame: Any = None,
@@ -251,7 +251,7 @@ class MiniMaxH3PromptExpander(io.ComfyNode):
                     default="",
                     tooltip=(
                         "Optional heylook server URL override. Leave blank to read H3_HEYLOOK_URL "
-                        "from environment / gitignored h3.env, falling back to http://127.0.0.1:8080."
+                        "from environment / gitignored h3.env, falling back to http://127.0.0.1:8000."
                     ),
                 ),
                 io.String.Input(
@@ -265,7 +265,7 @@ class MiniMaxH3PromptExpander(io.ComfyNode):
                 io.Combo.Input(
                     "thinking",
                     options=list(THINKING_MODES),
-                    default="on",
+                    default="model default",
                     tooltip=(
                         "Thinking switch on models advertising 'thinking'. Reasoning blocks are "
                         "routed to the 'thinking' output and never reach H3 conditioning."
@@ -273,7 +273,7 @@ class MiniMaxH3PromptExpander(io.ComfyNode):
                 ),
                 io.String.Input(
                     "reasoning_effort",
-                    default="medium",
+                    default="",
                     tooltip=(
                         "Reasoning depth vocabulary word (e.g. 'medium'). Capability-gated and "
                         "omitted on models without depth support (e.g. Gemma-4)."
@@ -363,8 +363,8 @@ class MiniMaxH3PromptExpander(io.ComfyNode):
         enabled: bool = True,
         base_url: str = "",
         model: str = "",
-        thinking: str = "on",
-        reasoning_effort: str = "medium",
+        thinking: str = "model default",
+        reasoning_effort: str = "",
         seed: int = 0,
         references: Any = None,
         first_frame: Any = None,

@@ -25,6 +25,7 @@ import hashlib
 import io as _pyio
 import json
 import logging
+import math
 import os
 import socket
 import sys
@@ -48,9 +49,194 @@ import h3_env  # noqa: E402
 HEYLOOK_IMAGE_MAX_EDGE = 2048
 HEYLOOK_JPEG_QUALITY = 85
 DEFAULT_HEYLOOK_MODEL = ""
-DEFAULT_STREAM_TIMEOUT = httpx.Timeout(connect=10.0, read=300.0, write=30.0, pool=10.0)
+DEFAULT_STREAM_TIMEOUT = httpx.Timeout(connect=10.0, read=None, write=30.0, pool=10.0)
 THINKING_MODES: tuple[str, ...] = ("model default", "on", "off")
 SAMPLER_MODES: tuple[str, ...] = ("heylook / preset default", "custom")
+
+STANDARD_SAMPLER_KEYS: tuple[str, ...] = (
+    "max_tokens",
+    "temperature",
+    "top_p",
+    "top_k",
+    "min_p",
+    "repetition_penalty",
+    "presence_penalty",
+)
+ADVANCED_DECODING_KEYS: tuple[str, ...] = (
+    "repetition_context_size",
+    "loop_contrast",
+    "layer_contrast",
+)
+ALL_OVERRIDE_SAMPLER_KEYS: tuple[str, ...] = STANDARD_SAMPLER_KEYS + ADVANCED_DECODING_KEYS
+STEERING_WEIGHT_MIN = -2.0
+STEERING_WEIGHT_MAX = 2.0
+STEERING_MAX_AXES = 32
+
+VALID_PRESET_PARAM_KEYS: frozenset[str] = frozenset(
+    {
+        "temperature",
+        "top_p",
+        "top_k",
+        "min_p",
+        "max_tokens",
+        "repetition_penalty",
+        "repetition_context_size",
+        "presence_penalty",
+        "loop_contrast",
+        "layer_contrast",
+        "steering",
+        "enable_thinking",
+        "reasoning_effort",
+        "seed",
+        "thinking_budget_tokens",
+    }
+)
+
+_PRESET_FLOAT_BOUNDS: dict[str, tuple[float, float]] = {
+    "temperature": (0.0, 2.0),
+    "top_p": (0.0, 1.0),
+    "min_p": (0.0, 1.0),
+    "repetition_penalty": (0.1, 2.0),
+    "presence_penalty": (0.0, 2.0),
+    "loop_contrast": (0.0, 2.0),
+    "layer_contrast": (0.0, 2.0),
+}
+_PRESET_INT_BOUNDS: dict[str, tuple[int, int | None]] = {
+    "top_k": (0, None),
+    "max_tokens": (1, None),
+    "repetition_context_size": (1, None),
+    "thinking_budget_tokens": (1, None),
+}
+
+
+def validate_preset_params(
+    params: Mapping[str, Any] | None,
+    *,
+    strict: bool = True,
+    allow_unknown: bool = False,
+    label: str = "preset",
+) -> dict[str, Any]:
+    """Validate and normalize a `heylook` preset `params` mapping.
+
+    When `strict=True`, raises `ValueError` on unknown keys or invalid/out-of-range values.
+    When `strict=False`, logs warnings and drops offending keys so remote store entries
+    never trigger HTTP 422 on `POST /v1/messages`.
+    """
+    if params is None:
+        return {}
+    if not isinstance(params, Mapping):
+        if strict:
+            raise ValueError(f"{label}: preset params must be a mapping, got {type(params).__name__}")
+        logger.warning("Ignoring non-mapping preset params for %s: %r", label, type(params).__name__)
+        return {}
+
+    cleaned: dict[str, Any] = {}
+    for raw_k, val in params.items():
+        key = str(raw_k)
+        if key not in VALID_PRESET_PARAM_KEYS:
+            msg = f"{label}: unknown preset param {key!r} (allowed: {sorted(VALID_PRESET_PARAM_KEYS)})"
+            if strict and not allow_unknown:
+                raise ValueError(msg)
+            logger.warning("Ignoring %s", msg)
+            continue
+        if val is None:
+            continue
+
+        if key in _PRESET_FLOAT_BOUNDS:
+            lo, hi = _PRESET_FLOAT_BOUNDS[key]
+            if isinstance(val, bool) or not isinstance(val, (int, float)):
+                msg = f"{label}: preset param {key}={val!r} must be a number in [{lo}, {hi}]"
+                if strict:
+                    raise ValueError(msg)
+                logger.warning("Ignoring %s", msg)
+                continue
+            fval = float(val)
+            if not math.isfinite(fval) or fval < lo or fval > hi:
+                msg = f"{label}: preset param {key}={val!r} out of range [{lo}, {hi}]"
+                if strict:
+                    raise ValueError(msg)
+                logger.warning("Ignoring %s", msg)
+                continue
+            cleaned[key] = fval
+        elif key in _PRESET_INT_BOUNDS:
+            lo_i, hi_i = _PRESET_INT_BOUNDS[key]
+            if isinstance(val, bool) or not isinstance(val, int):
+                bound_s = f"[{lo_i}, {hi_i}]" if hi_i is not None else f">= {lo_i}"
+                msg = f"{label}: preset param {key}={val!r} must be an integer ({bound_s})"
+                if strict:
+                    raise ValueError(msg)
+                logger.warning("Ignoring %s", msg)
+                continue
+            if val < lo_i or (hi_i is not None and val > hi_i):
+                bound_s = f"[{lo_i}, {hi_i}]" if hi_i is not None else f">= {lo_i}"
+                msg = f"{label}: preset param {key}={val!r} out of range ({bound_s})"
+                if strict:
+                    raise ValueError(msg)
+                logger.warning("Ignoring %s", msg)
+                continue
+            cleaned[key] = int(val)
+        elif key == "seed":
+            if isinstance(val, bool) or not isinstance(val, int):
+                msg = f"{label}: preset param seed={val!r} must be an integer"
+                if strict:
+                    raise ValueError(msg)
+                logger.warning("Ignoring %s", msg)
+                continue
+            cleaned[key] = int(val)
+        elif key == "enable_thinking":
+            if not isinstance(val, bool):
+                msg = f"{label}: preset param enable_thinking={val!r} must be a bool"
+                if strict:
+                    raise ValueError(msg)
+                logger.warning("Ignoring %s", msg)
+                continue
+            cleaned[key] = val
+        elif key == "reasoning_effort":
+            if not isinstance(val, str) or not val.strip():
+                msg = f"{label}: preset param reasoning_effort={val!r} must be a non-empty string"
+                if strict:
+                    raise ValueError(msg)
+                logger.warning("Ignoring %s", msg)
+                continue
+            cleaned[key] = val.strip()
+        elif key == "steering":
+            if not isinstance(val, Mapping):
+                msg = f"{label}: preset param steering={val!r} must be an axis->weight mapping"
+                if strict:
+                    raise ValueError(msg)
+                logger.warning("Ignoring %s", msg)
+                continue
+            if len(val) > STEERING_MAX_AXES:
+                msg = f"{label}: preset param steering has {len(val)} axes (max {STEERING_MAX_AXES})"
+                if strict:
+                    raise ValueError(msg)
+                logger.warning("Ignoring %s", msg)
+                continue
+            steering_clean: dict[str, float] = {}
+            bad_steering = False
+            for axis_k, axis_v in val.items():
+                axis = str(axis_k or "").strip()
+                if not axis or isinstance(axis_v, bool) or not isinstance(axis_v, (int, float)):
+                    bad_steering = True
+                    break
+                faxis = float(axis_v)
+                if not math.isfinite(faxis) or faxis < STEERING_WEIGHT_MIN or faxis > STEERING_WEIGHT_MAX:
+                    bad_steering = True
+                    break
+                steering_clean[axis] = faxis
+            if bad_steering:
+                msg = (
+                    f"{label}: preset param steering={val!r} must map non-empty axis names "
+                    f"to numbers in [{STEERING_WEIGHT_MIN}, {STEERING_WEIGHT_MAX}]"
+                )
+                if strict:
+                    raise ValueError(msg)
+                logger.warning("Ignoring %s", msg)
+                continue
+            if steering_clean:
+                cleaned[key] = steering_clean
+
+    return cleaned
 
 HEYLOOK_PROVENANCE_KEYS: tuple[str, ...] = (
     "author_kind",
@@ -272,6 +458,11 @@ class HeylookStreamResult:
     stop_sequence: str | None = None
     usage: dict = field(default_factory=dict)
     performance: dict = field(default_factory=dict)
+    cache_read_input_tokens: int = 0
+    vision_cached_images: int = 0
+    decoding: dict[str, Any] = field(default_factory=dict)
+    prefill_processed: int = 0
+    prefill_total: int = 0
 
 
 def _extract_inline_thinking(raw_text: str) -> str:
@@ -321,6 +512,55 @@ def _origin_tuple(url: str) -> tuple[str, str | None, int]:
     host = (p.hostname or "").lower() or None
     port = p.port or (443 if scheme == "https" else 80)
     return (scheme, host, port)
+
+
+def is_trusted_heylook_url(url: str, configured_base_url: str | None = None) -> bool:
+    """Return True if `url` shares the configured origin or targets loopback (safe for configured API key)."""
+    norm = normalize_heylook_base_url(url)
+    scheme, host, port = _origin_tuple(norm)
+    if configured_base_url:
+        try:
+            cfg = _origin_tuple(normalize_heylook_base_url(configured_base_url))
+            if (scheme, host, port) == cfg:
+                return True
+        except ValueError:
+            pass
+    return host in ("127.0.0.1", "localhost", "::1")
+
+
+def _resolve_allow_key(raw_url: str, *, api_key: str | None = None) -> bool:
+    """Allow ambient API-key injection only when `raw_url` is blank, loopback, or matches `H3_HEYLOOK_URL`."""
+    if api_key and api_key.strip():
+        return True
+    raw = (raw_url or "").strip()
+    if not raw:
+        return True
+    try:
+        env_default = resolve_heylook_base_url("")
+    except ValueError:
+        env_default = None
+    return is_trusted_heylook_url(raw, configured_base_url=env_default)
+
+
+def sanitize_heylook_error(message: str, base_url: str) -> str:
+    """Scrub non-loopback `base_url` hosts/IPs from error strings returned to UI clients."""
+    msg = str(message or "")
+    raw_base = str(base_url or "").strip().rstrip("/")
+    if not msg or not raw_base:
+        return msg
+    parsed = urllib.parse.urlsplit(raw_base)
+    host = parsed.hostname or ""
+    if not host or host in ("127.0.0.1", "localhost", "::1"):
+        return msg
+    port = f":{parsed.port}" if parsed.port else ""
+    masked_host = f"<configured-host>{port}"
+    masked_url = f"{parsed.scheme}://{masked_host}"
+    msg = msg.replace(raw_base + "/", masked_url + "/").replace(raw_base, masked_url)
+    if parsed.netloc:
+        msg = msg.replace(parsed.netloc, masked_host)
+    if len(host) > 4:
+        msg = msg.replace(host, "<configured-host>")
+    return msg
 
 
 def _read_h3_env_key_file() -> str:
@@ -399,8 +639,12 @@ def _req_headers(
     *,
     client: httpx.Client | None = None,
     api_key: str | None = None,
+    allow_key: bool = True,
 ) -> dict[str, str]:
     hdrs = dict(extra or {})
+    client_allow = getattr(client, "_h3_allow_key", True) if client is not None else True
+    if (not allow_key or not client_allow) and not (api_key and api_key.strip()):
+        return hdrs
     low_keys = {k.lower() for k in hdrs}
     if client is not None:
         low_keys |= {k.lower() for k in client.headers.keys()}
@@ -414,11 +658,13 @@ def make_heylook_client(
     *,
     timeout: Any = None,
     api_key: str | None = None,
+    allow_key: bool = True,
     event_hooks: dict[str, list[Any]] | None = None,
 ) -> httpx.Client:
     """Create a redirect-disabled, origin-scoped `httpx.Client` injecting `x-api-key` only for `base`'s origin."""
     expected_origin = _origin_tuple(normalize_heylook_base_url(base))
-    key, _src = resolve_heylook_api_key(api_key)
+    use_key = bool(allow_key) or bool(api_key and api_key.strip())
+    key, _src = resolve_heylook_api_key(api_key) if use_key else (None, "none")
 
     def _auth_origin_hook(request: httpx.Request) -> None:
         if _origin_tuple(str(request.url)) == expected_origin:
@@ -433,27 +679,107 @@ def make_heylook_client(
         merged_hooks[hook_name] = list(fn_list)
     merged_hooks["request"] = [_auth_origin_hook, *merged_hooks.get("request", [])]
 
-    return httpx.Client(
+    c = httpx.Client(
         trust_env=False,
         follow_redirects=False,
         timeout=timeout if timeout is not None else DEFAULT_STREAM_TIMEOUT,
         event_hooks=merged_hooks,
     )
+    setattr(c, "_h3_allow_key", use_key)
+    return c
 
 
-def prepare_heylook_image(path_or_bytes: bytes | str | Path) -> tuple[str, str]:
+def _snap_dimensions_to_patch_align(
+    orig_w: int,
+    orig_h: int,
+    *,
+    max_edge: int = HEYLOOK_IMAGE_MAX_EDGE,
+    patch_align_px: int | None = None,
+    min_pixels: int | None = None,
+    max_pixels: int | None = None,
+) -> tuple[int, int]:
+    """Compute target `(w, h)` bounded by `max_edge`/`max_pixels` and optionally snapped to `patch_align_px`."""
+    w = max(1, int(orig_w))
+    h = max(1, int(orig_h))
+    if max(w, h) > max_edge:
+        scale = float(max_edge) / float(max(w, h))
+        w = max(1, int(round(w * scale)))
+        h = max(1, int(round(h * scale)))
+    if max_pixels and max_pixels > 0 and (w * h) > int(max_pixels):
+        scale = math.sqrt(float(max_pixels) / float(w * h))
+        w = max(1, int(w * scale))
+        h = max(1, int(h * scale))
+    align = int(patch_align_px) if patch_align_px and int(patch_align_px) > 1 else 0
+    if not align:
+        return w, h
+    tw = max(align, int(round(w / align)) * align)
+    th = max(align, int(round(h / align)) * align)
+    while max(tw, th) > max_edge and (tw > align or th > align):
+        if tw >= th and tw > align:
+            tw -= align
+        elif th > align:
+            th -= align
+        else:
+            break
+    if max_pixels and max_pixels > 0:
+        while (tw * th) > int(max_pixels) and (tw > align or th > align):
+            if tw >= th and tw > align:
+                tw -= align
+            elif th > align:
+                th -= align
+            else:
+                break
+    if min_pixels and min_pixels > 0:
+        min_px = int(min_pixels)
+        while (tw * th) < min_px:
+            cand_w = tw + align if (tw * orig_h <= th * orig_w) else tw
+            cand_h = th if cand_w != tw else (th + align)
+            if max(cand_w, cand_h) > max_edge or (max_pixels and cand_w * cand_h > int(max_pixels)):
+                alt_w = tw if cand_w != tw else (tw + align)
+                alt_h = th + align if (alt_w == tw) else th
+                if max(alt_w, alt_h) > max_edge or (max_pixels and alt_w * alt_h > int(max_pixels)):
+                    break
+                tw, th = alt_w, alt_h
+            else:
+                tw, th = cand_w, cand_h
+    return tw, th
+
+
+def prepare_heylook_image(
+    path_or_bytes: bytes | str | Path,
+    *,
+    vision_meta: Mapping[str, Any] | None = None,
+    max_edge: int | None = None,
+) -> tuple[str, str]:
     """Downscale a file/bytes image for `heylook` `/v1/messages` (`(raw_base64, media_type)`).
 
-    Matches `heylook`'s frontend contract: read `.format` BEFORE `exif_transpose`
-    (which drops `.format` to `None`), apply EXIF orientation, bound the longest
-    edge at 2048 px with Lanczos without enlarging, keep PNG as PNG, and encode
-    everything else as quality-85 RGB JPEG.
+    Applies EXIF orientation after inspecting `.format`, bounds longest edge at
+    `max_edge` (default 2048 px), optionally snaps `(w, h)` to `engine.vision.patch_align_px`
+    and `>= min_pixels` for MLX zero-resample fast path, keeps PNG as PNG, and
+    encodes everything else as quality-85 RGB JPEG.
     """
     src = _pyio.BytesIO(path_or_bytes) if isinstance(path_or_bytes, bytes) else path_or_bytes
     with Image.open(src) as opened:
         keep_png = (opened.format or "").upper() == "PNG"
         img = ImageOps.exif_transpose(opened)
-    img.thumbnail((HEYLOOK_IMAGE_MAX_EDGE, HEYLOOK_IMAGE_MAX_EDGE), Image.Resampling.LANCZOS)
+    eff_max = max(32, int(max_edge)) if max_edge is not None else HEYLOOK_IMAGE_MAX_EDGE
+    vmeta = vision_meta if isinstance(vision_meta, Mapping) else {}
+    patch_align = vmeta.get("patch_align_px")
+    min_px = vmeta.get("min_pixels")
+    max_px = vmeta.get("max_pixels")
+    if patch_align or min_px or max_px:
+        tw, th = _snap_dimensions_to_patch_align(
+            img.width,
+            img.height,
+            max_edge=eff_max,
+            patch_align_px=patch_align,
+            min_pixels=min_px,
+            max_pixels=max_px,
+        )
+        if (tw, th) != (img.width, img.height):
+            img = img.resize((tw, th), Image.Resampling.LANCZOS)
+    else:
+        img.thumbnail((eff_max, eff_max), Image.Resampling.LANCZOS)
     buf = _pyio.BytesIO()
     if keep_png:
         img.save(buf, format="PNG", optimize=True)
@@ -464,7 +790,13 @@ def prepare_heylook_image(path_or_bytes: bytes | str | Path) -> tuple[str, str]:
     return base64.b64encode(buf.getvalue()).decode("ascii"), media_type
 
 
-def prepare_heylook_tensor(img_tensor: Any, *, index: int = 1) -> tuple[str, str]:
+def prepare_heylook_tensor(
+    img_tensor: Any,
+    *,
+    index: int = 1,
+    vision_meta: Mapping[str, Any] | None = None,
+    max_edge: int | None = None,
+) -> tuple[str, str]:
     """Downscale a ComfyUI `[1, H, W, C]` float image tensor to `(raw_base64, media_type)`."""
     shape = tuple(int(d) for d in img_tensor.shape)
     if len(shape) != 4 or shape[0] != 1 or shape[3] not in (3, 4):
@@ -476,7 +808,24 @@ def prepare_heylook_tensor(img_tensor: Any, *, index: int = 1) -> tuple[str, str
     has_alpha = u8.shape[2] == 4 and bool(np.any(u8[:, :, 3] < 255))
     pil_mode = "RGBA" if has_alpha else "RGB"
     img = Image.fromarray(u8 if has_alpha else u8[:, :, :3], mode=pil_mode)
-    img.thumbnail((HEYLOOK_IMAGE_MAX_EDGE, HEYLOOK_IMAGE_MAX_EDGE), Image.Resampling.LANCZOS)
+    eff_max = max(32, int(max_edge)) if max_edge is not None else HEYLOOK_IMAGE_MAX_EDGE
+    vmeta = vision_meta if isinstance(vision_meta, Mapping) else {}
+    patch_align = vmeta.get("patch_align_px")
+    min_px = vmeta.get("min_pixels")
+    max_px = vmeta.get("max_pixels")
+    if patch_align or min_px or max_px:
+        tw, th = _snap_dimensions_to_patch_align(
+            img.width,
+            img.height,
+            max_edge=eff_max,
+            patch_align_px=patch_align,
+            min_pixels=min_px,
+            max_pixels=max_px,
+        )
+        if (tw, th) != (img.width, img.height):
+            img = img.resize((tw, th), Image.Resampling.LANCZOS)
+    else:
+        img.thumbnail((eff_max, eff_max), Image.Resampling.LANCZOS)
     buf = _pyio.BytesIO()
     if has_alpha:
         img.save(buf, format="PNG", optimize=True)
@@ -485,6 +834,58 @@ def prepare_heylook_tensor(img_tensor: Any, *, index: int = 1) -> tuple[str, str
         img.save(buf, format="JPEG", quality=HEYLOOK_JPEG_QUALITY)
         media_type = "image/jpeg"
     return base64.b64encode(buf.getvalue()).decode("ascii"), media_type
+
+
+def build_heylook_video_blocks(
+    frames: list[tuple[str, str]],
+    *,
+    model_row: Mapping[str, Any] | None = None,
+    fps: float = 2.0,
+    video_label: str = "<Video 1>",
+    frame_timestamps_s: list[float] | None = None,
+) -> list[dict[str, Any]]:
+    """Build native MLX `video` frame-burst content blocks when supported, else labeled keyframes."""
+    if not frames:
+        return []
+    engine = (model_row or {}).get("engine") if isinstance(model_row, Mapping) else {}
+    vmeta = engine.get("vision") if isinstance(engine, Mapping) and isinstance(engine.get("vision"), Mapping) else {}
+    if vmeta.get("supports_video"):
+        seq = list(frames)
+        t_patch = int(vmeta.get("temporal_patch_size") or 1)
+        if t_patch > 1 and len(seq) >= 1:
+            rem = len(seq) % t_patch
+            if rem != 0:
+                seq.extend([seq[-1]] * (t_patch - rem))
+        return [
+            {"type": "text", "text": f"{video_label}:"},
+            {
+                "type": "video",
+                "source": {
+                    "type": "frames",
+                    "frames": [{"media_type": mt, "data": b64} for b64, mt in seq],
+                    "fps": float(fps),
+                },
+            },
+        ]
+    blocks: list[dict[str, Any]] = []
+    for idx, (b64_data, media_type) in enumerate(frames):
+        ts = (
+            f" t={frame_timestamps_s[idx]:.2f}s"
+            if frame_timestamps_s is not None and idx < len(frame_timestamps_s)
+            else f" frame {idx + 1}"
+        )
+        blocks.append({"type": "text", "text": f"{video_label} keyframe{ts}:"})
+        blocks.append(
+            {
+                "type": "image",
+                "source": {
+                    "type": "base64",
+                    "media_type": media_type,
+                    "data": b64_data,
+                },
+            }
+        )
+    return blocks
 
 
 def _fact_value(node: Any, *keys: str) -> Any:
@@ -683,12 +1084,104 @@ def discover_heylook_model(
     return next((row for row in fit if row["id"] in resident), fit[0])
 
 
+def _normalize_steering_axes(steering_meta: Mapping[str, Any] | None) -> dict[str, tuple[float, float]]:
+    """Return `{axis_name: (min_weight, max_weight)}` from `engine.steering`."""
+    if not isinstance(steering_meta, Mapping):
+        return {}
+    try:
+        top_min = float(steering_meta.get("min_weight", STEERING_WEIGHT_MIN))
+    except (TypeError, ValueError):
+        top_min = STEERING_WEIGHT_MIN
+    try:
+        top_max = float(steering_meta.get("max_weight", STEERING_WEIGHT_MAX))
+    except (TypeError, ValueError):
+        top_max = STEERING_WEIGHT_MAX
+    out: dict[str, tuple[float, float]] = {}
+    raw_axes = steering_meta.get("axes")
+    if isinstance(raw_axes, Mapping):
+        for k, meta in raw_axes.items():
+            name = str(k or "").strip()
+            if not name:
+                continue
+            lo, hi = top_min, top_max
+            if isinstance(meta, Mapping):
+                try:
+                    lo = float(meta.get("min_weight", lo))
+                except (TypeError, ValueError):
+                    pass
+                try:
+                    hi = float(meta.get("max_weight", hi))
+                except (TypeError, ValueError):
+                    pass
+            out[name] = (lo, hi)
+        return out
+    if isinstance(raw_axes, list):
+        for item in raw_axes:
+            if isinstance(item, str):
+                name = item.strip()
+                if name:
+                    out[name] = (top_min, top_max)
+            elif isinstance(item, Mapping):
+                name = str(item.get("name") or item.get("id") or "").strip()
+                if not name:
+                    continue
+                lo, hi = top_min, top_max
+                try:
+                    lo = float(item.get("min_weight", lo))
+                except (TypeError, ValueError):
+                    pass
+                try:
+                    hi = float(item.get("max_weight", hi))
+                except (TypeError, ValueError):
+                    pass
+                out[name] = (lo, hi)
+    return out
+
+
+def filter_steering_for_model(
+    raw_steering: Mapping[str, Any] | None,
+    model_row: Mapping[str, Any] | None,
+) -> dict[str, float]:
+    """Capability-gate and clamp `{axis: weight}` against `model_row.engine.steering`."""
+    if not isinstance(raw_steering, Mapping) or not raw_steering:
+        return {}
+    row = model_row or {}
+    caps = set(row.get("capabilities") or ())
+    if "steering" not in caps:
+        return {}
+    steering_meta = ((row.get("engine") or {}).get("steering")) if isinstance(row.get("engine"), Mapping) else None
+    axis_bounds = _normalize_steering_axes(steering_meta)
+    filtered: dict[str, float] = {}
+    for k, v in raw_steering.items():
+        axis = str(k or "").strip()
+        if not axis or v is None:
+            continue
+        if axis_bounds and axis not in axis_bounds:
+            continue
+        try:
+            fval = float(v)
+        except (TypeError, ValueError):
+            continue
+        if not math.isfinite(fval):
+            continue
+        lo, hi = axis_bounds.get(axis, (STEERING_WEIGHT_MIN, STEERING_WEIGHT_MAX))
+        clamped = max(lo, min(hi, fval))
+        filtered[axis] = clamped
+        if len(filtered) >= STEERING_MAX_AXES:
+            break
+    return filtered
+
+
 def _compile_preset_body_fields(preset: dict, model_row: dict) -> dict:
     """Compile capability- and depth-filtered request body defaults from a `/v1/presets` dict."""
-    params = dict(preset.get("params") or {})
+    label = str(preset.get("name") or preset.get("id") or "preset")
+    params = validate_preset_params(preset.get("params"), strict=False, label=label)
     body: dict = {}
     if preset.get("system_prompt"):
         body["system"] = preset["system_prompt"]
+    sys_media = preset.get("system_media")
+    if isinstance(sys_media, list) and sys_media:
+        body["_system_media"] = list(sys_media)
 
     caps = set(model_row.get("capabilities") or [])
     switch = params.pop("enable_thinking", None)
@@ -701,15 +1194,33 @@ def _compile_preset_body_fields(preset: dict, model_row: dict) -> dict:
         body["thinking"] = bool(switch)
 
     effort = params.pop("reasoning_effort", None)
-    depth = ((model_row.get("engine") or {}).get("thinking") or {}).get("depth") or {}
-    if effort is not None and (
-        depth.get("unknown") == "verbatim"
-        or effort in (depth.get("values") or [])
-        or effort in (depth.get("aliases") or {})
-    ):
-        body["reasoning_effort"] = effort
+    depth = ((model_row.get("engine") or {}).get("thinking") or {}).get("depth")
+    thinking_disabled = body.get("thinking") is False or (
+        isinstance(body.get("thinking"), dict) and body["thinking"].get("type") == "disabled"
+    )
+    if isinstance(depth, Mapping) and effort is not None:
+        eff_str = str(effort).strip()
+        off_set = {str(v).lower() for v in (depth.get("off") or [])}
+        if eff_str and eff_str.lower() in off_set:
+            if "thinking" in caps:
+                body["thinking"] = False
+            elif not body.get("thinking"):
+                body["reasoning_effort"] = eff_str
+        elif not thinking_disabled and eff_str and (
+            str(depth.get("unknown") or "").lower() == "verbatim"
+            or eff_str in (depth.get("values") or [])
+            or eff_str in (depth.get("aliases") or {})
+        ):
+            body["reasoning_effort"] = eff_str
 
-    body.update(params)
+    raw_steering = params.pop("steering", None)
+    for k, v in params.items():
+        if v is not None:
+            body[k] = v
+    if isinstance(raw_steering, Mapping):
+        gated_steering = filter_steering_for_model(raw_steering, model_row)
+        if gated_steering:
+            body["steering"] = gated_steering
     return body
 
 
@@ -726,6 +1237,29 @@ def _match_preset_row(presets: list[dict], wanted: str) -> dict | None:
     return preset
 
 
+def _lookup_tracked_preset_id(
+    base: str,
+    slug: str,
+    *,
+    prefix: str | None = "",
+    state_path: Path | None = None,
+) -> str | None:
+    """Look up a previously synced remote `preset_id` from `PresetSyncStateStore` so renames survive."""
+    try:
+        try:
+            from . import heylook_presets as _hp
+        except ImportError:
+            import heylook_presets as _hp
+
+        path = state_path if state_path is not None else _hp.DEFAULT_STATE_PATH
+        if not Path(path).is_file():
+            return None
+        store = _hp.PresetSyncStateStore(path)
+        return store.get_preset_id(base, slug, prefix=prefix)
+    except Exception:
+        return None
+
+
 def expand_heylook_preset(
     client: httpx.Client,
     base: str,
@@ -733,6 +1267,7 @@ def expand_heylook_preset(
     model_row: dict,
     *,
     api_key: str | None = None,
+    state_path: Path | None = None,
 ) -> dict:
     """Expand a `/v1/presets` entry client-side with capability & depth filtering."""
     req_hdrs = _req_headers({"Accept": "application/json"}, client=client, api_key=api_key)
@@ -749,6 +1284,14 @@ def expand_heylook_preset(
         )
     preset = _match_preset_row(presets, wanted)
     if preset is None:
+        prefixes: tuple[str | None, ...] = tuple(dict.fromkeys([resolve_heylook_preset_prefix(), "", None]))
+        for pfx in prefixes:
+            tracked_id = _lookup_tracked_preset_id(base, wanted, prefix=pfx, state_path=state_path)
+            if tracked_id:
+                preset = next((p for p in presets if p.get("id") == tracked_id), None)
+                if preset is not None:
+                    break
+    if preset is None:
         raise ValueError(f"heylook preset {wanted!r} not found at {base}/v1/presets; available: {avail}")
     return _compile_preset_body_fields(preset, model_row)
 
@@ -761,9 +1304,12 @@ def try_inherit_heylook_preset(
     *,
     prefix: str = "",
     api_key: str | None = None,
+    state_path: Path | None = None,
 ) -> tuple[dict | None, str]:
     """Best-effort lookup of a synced canonical preset on `/v1/presets` for downstream inheritance.
 
+    Checks `PresetSyncStateStore` for a tracked `preset_id` first (so remote renames keep
+    resolving) before falling back to formatted name lookup.
     Returns `(expanded_preset_fields, resolved_preset_name)` when present on the server,
     or `(None, "")` when the preset has not been synced or `/v1/presets` is unavailable.
     Auth/host errors (`PermissionError`) still propagate cleanly.
@@ -779,7 +1325,10 @@ def try_inherit_heylook_preset(
         if r.status_code >= 400:
             raise _http_error(r, base, "/v1/presets")
         presets = [p for p in (r.json().get("presets") or []) if isinstance(p, dict)]
-        preset = _match_preset_row(presets, target_name)
+        tracked_id = _lookup_tracked_preset_id(base, slug, prefix=eff_prefix, state_path=state_path)
+        preset = next((p for p in presets if tracked_id and p.get("id") == tracked_id), None)
+        if preset is None:
+            preset = _match_preset_row(presets, target_name)
         if preset is not None:
             resolved_name = str(preset.get("name") or target_name)
             return _compile_preset_body_fields(preset, model_row), resolved_name
@@ -862,6 +1411,8 @@ def build_heylook_request_body(
     reasoning_effort_override: str = "",
     default_reasoning_effort: str = "",
     thinking_budget: int | None = None,
+    steering_overrides: Mapping[str, Any] | None = None,
+    extra_user_content: list[dict[str, Any]] | None = None,
     extra_messages: list[dict] | None = None,
 ) -> dict:
     """Assemble a capability-gated `POST /v1/messages` request body."""
@@ -876,36 +1427,78 @@ def build_heylook_request_body(
     allowed_set = set(allowed_fields) if isinstance(allowed_fields, list) else None
 
     body: dict = dict(preset_fields or {})
+    preset_sys_media = body.pop("_system_media", None)
     if system_prompt:
         body["system"] = system_prompt
 
+    preset_steering = body.pop("steering", None)
+    req_steering: dict[str, Any] = {}
+    if isinstance(preset_steering, Mapping):
+        req_steering.update(preset_steering)
     if sampler_mode == "custom" and sampler_overrides:
-        body.update(sampler_overrides)
+        for k, v in sampler_overrides.items():
+            if k == "steering" and isinstance(v, Mapping):
+                req_steering.update(v)
+            elif v is not None:
+                body[k] = v
+    if isinstance(steering_overrides, Mapping):
+        for k, v in steering_overrides.items():
+            if v is None:
+                req_steering.pop(k, None)
+            else:
+                req_steering[k] = v
+
+    gated_steering = filter_steering_for_model(req_steering, model_row)
+    if gated_steering:
+        body["steering"] = gated_steering
+
+    if body.get("loop_contrast") is not None and "loop_contrast" not in caps:
+        body.pop("loop_contrast", None)
+    if body.get("layer_contrast") is not None and "layer_contrast" not in caps:
+        body.pop("layer_contrast", None)
 
     thinking_meta = engine.get("thinking") or {}
-    depth = thinking_meta.get("depth") or {}
-    eff = (reasoning_effort_override or "").strip() if sampler_mode == "custom" else ""
+    depth_raw = thinking_meta.get("depth")
+    depth: dict[str, Any] = dict(depth_raw) if isinstance(depth_raw, Mapping) else {}
+    depth_values = [str(v) for v in (depth.get("values") or [])]
+    depth_aliases = dict(depth.get("aliases") or {}) if isinstance(depth.get("aliases"), Mapping) else {}
+    depth_off = [str(v) for v in (depth.get("off") or [])]
+    depth_off_lower = {v.lower() for v in depth_off}
+    depth_unknown = str(depth.get("unknown") or "").lower()
+
+    if not depth:
+        body.pop("reasoning_effort", None)
+
+    eff = "" if thinking == "off" else (reasoning_effort_override or "").strip()
+    if eff and eff.lower() in depth_off_lower and thinking == "model default":
+        thinking = "off"
+        eff = ""
+
     if eff:
-        if (
-            depth.get("unknown") == "verbatim"
-            or eff in (depth.get("values") or [])
-            or eff in (depth.get("aliases") or {})
+        if not depth:
+            body.pop("reasoning_effort", None)
+        elif (
+            depth_unknown == "verbatim"
+            or eff in depth_values
+            or eff in depth_aliases
         ):
             body["reasoning_effort"] = eff
-        elif depth.get("values"):
+        elif depth_values:
             raise ValueError(
                 f"model {model_row['id']!r} does not offer reasoning_effort={eff!r}; "
-                f"valid depth values: {depth.get('values')}"
+                f"valid depth values: {depth_values}"
             )
     else:
         def_eff = (default_reasoning_effort or "").strip()
         if (
             def_eff
+            and depth
             and thinking != "off"
             and "reasoning_effort" not in body
             and (
-                def_eff in (depth.get("values") or [])
-                or def_eff in (depth.get("aliases") or {})
+                depth_unknown == "verbatim"
+                or def_eff in depth_values
+                or def_eff in depth_aliases
             )
         ):
             body["reasoning_effort"] = def_eff
@@ -919,13 +1512,21 @@ def build_heylook_request_body(
                 body["thinking"] = {**existing, "type": "enabled"}
             else:
                 body["thinking"] = want_on
+            if not want_on:
+                # Avoid HTTP 400 on templates where `off_rejects_depth` is true (e.g. Qwen4).
+                body.pop("reasoning_effort", None)
         elif not want_on:
-            off_words = depth.get("off") or []
-            if off_words:
-                body["reasoning_effort"] = off_words[0]
+            if depth_off:
+                body["reasoning_effort"] = depth_off[0]
+            else:
+                body.pop("reasoning_effort", None)
             body.pop("thinking", None)
         else:
             body.pop("thinking", None)
+    elif body.get("thinking") is False or (
+        isinstance(body.get("thinking"), dict) and body["thinking"].get("type") == "disabled"
+    ):
+        body.pop("reasoning_effort", None)
 
     if thinking_budget is not None and thinking != "off" and "thinking_budget" in caps:
         existing_t = body.get("thinking")
@@ -939,17 +1540,26 @@ def build_heylook_request_body(
         body["seed"] = int(request_seed) & 0x7FFFFFFF
 
     if allowed_set is not None:
-        sampler_keys = (
-            "max_tokens", "temperature", "top_p", "top_k", "min_p",
-            "repetition_penalty", "repetition_context_size", "presence_penalty",
-            "loop_contrast", "layer_contrast", "seed",
-        )
-        for k in sampler_keys:
+        for k in ALL_OVERRIDE_SAMPLER_KEYS + ("seed",):
             if k in body and k not in allowed_set:
                 del body[k]
 
+    vision_meta = engine.get("vision") if isinstance(engine.get("vision"), Mapping) else None
+    supports_sys_media = (
+        bool(vision_meta.get("supports_system_media"))
+        if vision_meta is not None
+        else ("vision" in caps)
+    )
+    if isinstance(preset_sys_media, list) and preset_sys_media and supports_sys_media:
+        sys_blocks = [dict(b) for b in preset_sys_media if isinstance(b, Mapping)]
+        eff_sys_str = body.get("system")
+        if isinstance(eff_sys_str, str) and eff_sys_str.strip():
+            sys_blocks.append({"type": "text", "text": eff_sys_str})
+        if sys_blocks:
+            body["system"] = sys_blocks
+
+    content: list[dict[str, Any]] = []
     if prepared_images:
-        content: list[dict] = []
         for idx, (b64_data, media_type) in enumerate(prepared_images, start=1):
             content.append({"type": "text", "text": f"<Picture {idx}>:"})
             content.append({
@@ -960,6 +1570,9 @@ def build_heylook_request_body(
                     "data": b64_data,
                 },
             })
+    if extra_user_content:
+        content.extend(extra_user_content)
+    if content:
         content.append({"type": "text", "text": user_prompt})
         messages: list[dict] = [{"role": "user", "content": content}]
     else:
@@ -1006,7 +1619,8 @@ def cancel_heylook_request(
             r = c.delete(url, headers=req_hdrs)
     if r.status_code == 404:
         return False
-    r.raise_for_status()
+    if r.status_code >= 400:
+        raise _http_error(r, base, f"/v1/requests/{encoded}", sent_auth=None)
     if r.status_code == 204 or not (r.content or b"").strip():
         return True
     try:
@@ -1059,6 +1673,7 @@ def stream_heylook_message(
     interrupt_check: Callable[[], None] | None = None,
     cancel_token: HeylookCancelToken | None = None,
     api_key: str | None = None,
+    on_event: Callable[[dict[str, Any]], None] | None = None,
 ) -> HeylookStreamResult:
     """Stream one `POST /v1/messages` request with a fresh `X-Request-ID` and cancel-on-abort."""
     req_id = str(uuid.uuid4())
@@ -1077,6 +1692,14 @@ def stream_heylook_message(
     server_rejected = False
     upstream_confirmed = False
     tracked_id = req_id
+
+    def _emit(ev_dict: dict[str, Any]) -> None:
+        if on_event is None:
+            return
+        try:
+            on_event(ev_dict)
+        except Exception:
+            pass
 
     def _check_abort() -> None:
         if interrupt_check is not None:
@@ -1135,7 +1758,28 @@ def stream_heylook_message(
                     cancel_token.check()
 
                 for event, data in _iter_sse(r.iter_lines(), interrupt_check=eff_sse_check):
-                    if event == "message_start":
+                    if event == "heylook_progress":
+                        prefill = data.get("prefill") if isinstance(data.get("prefill"), Mapping) else data
+                        phase = str(data.get("phase") or "prefill").strip()
+                        try:
+                            proc = int((prefill or {}).get("processed") or 0)
+                        except (TypeError, ValueError):
+                            proc = 0
+                        try:
+                            tot = int((prefill or {}).get("total") or 0)
+                        except (TypeError, ValueError):
+                            tot = 0
+                        out.prefill_processed = proc
+                        out.prefill_total = tot
+                        _emit({
+                            "event": "heylook_progress",
+                            "phase": phase,
+                            "processed": proc,
+                            "total": tot,
+                            "model": out.model,
+                            "request_id": tracked_id,
+                        })
+                    elif event == "message_start":
                         msg = data.get("message") if isinstance(data.get("message"), dict) else {}
                         srv_model = str(msg.get("model") or "").strip()
                         if srv_model:
@@ -1143,6 +1787,24 @@ def stream_heylook_message(
                         start_usage = msg.get("usage")
                         if isinstance(start_usage, dict):
                             out.usage = {**out.usage, **start_usage}
+                            if start_usage.get("cache_read_input_tokens") is not None:
+                                out.cache_read_input_tokens = max(
+                                    out.cache_read_input_tokens,
+                                    int(start_usage.get("cache_read_input_tokens") or 0),
+                                )
+                        _emit({
+                            "event": "message_start",
+                            "phase": "prefill",
+                            "model": out.model,
+                            "request_id": tracked_id,
+                        })
+                    elif event == "content_block_start":
+                        cblock = data.get("content_block") if isinstance(data.get("content_block"), dict) else {}
+                        btype = str(cblock.get("type") or "")
+                        if btype == "thinking":
+                            _emit({"event": "content_block_start", "phase": "thinking", "model": out.model, "request_id": tracked_id})
+                        elif btype == "text":
+                            _emit({"event": "content_block_start", "phase": "writing", "model": out.model, "request_id": tracked_id})
                     elif event == "content_block_delta":
                         delta = data.get("delta") or {}
                         dtype = delta.get("type")
@@ -1157,8 +1819,23 @@ def stream_heylook_message(
                         delta_usage = data.get("usage")
                         if isinstance(delta_usage, dict):
                             out.usage = {**out.usage, **delta_usage}
+                            if delta_usage.get("cache_read_input_tokens") is not None:
+                                out.cache_read_input_tokens = max(
+                                    out.cache_read_input_tokens,
+                                    int(delta_usage.get("cache_read_input_tokens") or 0),
+                                )
                     elif event == "message_stop":
-                        out.performance = data.get("performance") or {}
+                        perf = data.get("performance") or {}
+                        out.performance = perf
+                        if isinstance(perf, Mapping):
+                            if perf.get("vision_cached_images") is not None:
+                                try:
+                                    out.vision_cached_images = int(perf.get("vision_cached_images") or 0)
+                                except (TypeError, ValueError):
+                                    pass
+                            if isinstance(perf.get("decoding"), Mapping):
+                                out.decoding = dict(perf["decoding"])
+                        _emit({"event": "message_stop", "phase": "", "model": out.model, "request_id": tracked_id})
                         finished = True
                         break
                     elif event == "error":
@@ -1175,10 +1852,11 @@ def stream_heylook_message(
                     cancel_token.cancel_if_needed()
                 elif not upstream_confirmed:
                     try:
+                        # Always use a fresh short-timeout client so a broken stream socket cannot drop DELETE.
                         cancel_heylook_request(
                             base,
                             tracked_id,
-                            client=c if client is not None else None,
+                            client=None,
                             api_key=api_key,
                         )
                     except Exception:
@@ -1235,7 +1913,8 @@ def format_heylook_report(
     if out_tok is not None:
         parts.append(f"out={out_tok}")
 
-    perf = res.performance if isinstance(res.performance, dict) else {}
+    raw_perf = getattr(res, "performance", None)
+    perf = raw_perf if isinstance(raw_perf, dict) else {}
     gen_tps = perf.get("generation_tps")
     gen_ms = perf.get("generation_duration_ms")
     if gen_tps is None and out_tok is not None and gen_ms is not None and gen_ms > 0:
@@ -1278,6 +1957,25 @@ def _normalize_thinking_provenance(
     return label or "model default"
 
 
+def _extract_system_text(raw_system: Any) -> tuple[str, int]:
+    """Return `(plain_text, media_block_count)` from a `system` str or list of Anthropic content blocks."""
+    if isinstance(raw_system, str):
+        return raw_system, 0
+    if isinstance(raw_system, list):
+        texts: list[str] = []
+        media_count = 0
+        for item in raw_system:
+            if not isinstance(item, Mapping):
+                continue
+            itype = str(item.get("type") or "").strip().lower()
+            if itype == "text" and item.get("text"):
+                texts.append(str(item["text"]))
+            elif itype in ("image", "video"):
+                media_count += 1
+        return "\n\n".join(texts), media_count
+    return "", 0
+
+
 def build_heylook_provenance(
     *,
     requested_model: str = "",
@@ -1298,7 +1996,7 @@ def build_heylook_provenance(
     extra_usage: list[Mapping[str, Any]] | tuple[Mapping[str, Any], ...] = (),
     created_utc: str | None = None,
 ) -> dict[str, Any]:
-    """Build canonical 14-key `HeylookProvenance` dict for A/B model and prompt reproducibility."""
+    """Build canonical `HeylookProvenance` dict for A/B model and prompt reproducibility."""
     eff_resolved = str(
         (res.model if res is not None and res.model else "")
         or resolved_model
@@ -1306,11 +2004,10 @@ def build_heylook_provenance(
         or ""
     ).strip()
     eff_req = str(requested_model or "").strip()
-    eff_sys = str(
-        system_prompt
-        or ((request_body or {}).get("system") if isinstance(request_body, Mapping) else "")
-        or ""
+    body_sys_text, sys_media_count = _extract_system_text(
+        (request_body or {}).get("system") if isinstance(request_body, Mapping) else None
     )
+    eff_sys = str(system_prompt or body_sys_text or "")
     eff_effort = str(
         ((request_body or {}).get("reasoning_effort") if isinstance(request_body, Mapping) else "")
         or reasoning_effort
@@ -1340,10 +2037,20 @@ def build_heylook_provenance(
         if isinstance(extra, Mapping):
             usage_rows.append(extra)
 
+    cached_tok = max(
+        0,
+        sum(int(u.get("cache_read_input_tokens") or 0) for u in usage_rows),
+    )
     in_tok = (
         max(0, int(input_tokens))
         if input_tokens is not None
-        else max(0, sum(int(u.get("input_tokens") or 0) for u in usage_rows))
+        else max(
+            0,
+            sum(
+                int(u.get("input_tokens") or 0) + int(u.get("cache_read_input_tokens") or 0)
+                for u in usage_rows
+            ),
+        )
     )
     out_tok = (
         max(0, int(output_tokens))
@@ -1355,7 +2062,7 @@ def build_heylook_provenance(
         if created_utc
         else datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     )
-    return {
+    prov: dict[str, Any] = {
         "author_kind": "heylook",
         "requested_model": eff_req,
         "resolved_model": eff_resolved,
@@ -1371,6 +2078,15 @@ def build_heylook_provenance(
         "output_tokens": out_tok,
         "created_utc": ts,
     }
+    if cached_tok > 0:
+        prov["cache_read_input_tokens"] = cached_tok
+    if sys_media_count > 0:
+        prov["system_media_count"] = sys_media_count
+    raw_decoding = getattr(res, "decoding", None)
+    decoding_info = raw_decoding if isinstance(raw_decoding, Mapping) and raw_decoding else None
+    if decoding_info:
+        prov["decoding"] = dict(decoding_info)
+    return prov
 
 
 def format_heylook_provenance_toml(provenance: Mapping[str, Any]) -> str:
@@ -1393,6 +2109,204 @@ def format_heylook_provenance_toml(provenance: Mapping[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _normalize_catalog_model(r: Mapping[str, Any]) -> dict[str, Any]:
+    """Normalize one `/v1/models` row into rich client/UI metadata (preserving `request_fields: list | None`)."""
+    caps = [str(c) for c in (r.get("capabilities") or [])]
+    engine = r.get("engine") if isinstance(r.get("engine"), Mapping) else {}
+    t_meta = engine.get("thinking") if isinstance(engine.get("thinking"), Mapping) else {}
+    depth_raw = t_meta.get("depth") if isinstance(t_meta.get("depth"), Mapping) else {}
+    dec_meta = engine.get("decoding") if isinstance(engine.get("decoding"), Mapping) else {}
+    rf_meta = dec_meta.get("request_fields")
+    rf_val = rf_meta.get("value") if isinstance(rf_meta, Mapping) else None
+    req_fields: list[str] | None = (
+        [str(x) for x in rf_val] if isinstance(rf_val, list) else None
+    )
+    depth_values = [str(v) for v in (depth_raw.get("values") or [])]
+    thinking_depth = {
+        "values": depth_values,
+        "default": str(depth_raw.get("default") or ""),
+        "variable": str(depth_raw.get("variable") or ""),
+        "aliases": (
+            {str(k): str(v) for k, v in depth_raw.get("aliases", {}).items()}
+            if isinstance(depth_raw.get("aliases"), Mapping)
+            else {}
+        ),
+        "off": [str(v) for v in (depth_raw.get("off") or [])],
+        "unknown": str(depth_raw.get("unknown") or ""),
+        "changes_prefix": bool(depth_raw.get("changes_prefix", False)),
+        "off_rejects_depth": bool(t_meta.get("off_rejects_depth") or depth_raw.get("off_rejects_depth")),
+    }
+    raw_vision = engine.get("vision")
+    vision_meta = dict(raw_vision) if isinstance(raw_vision, Mapping) else None
+    raw_steering = engine.get("steering")
+    steering_meta: dict[str, Any] | None = None
+    if isinstance(raw_steering, Mapping):
+        bounds = _normalize_steering_axes(raw_steering)
+        axes_list: list[dict[str, Any]] = []
+        raw_axes = raw_steering.get("axes")
+        if isinstance(raw_axes, list):
+            for item in raw_axes:
+                if isinstance(item, str) and item.strip():
+                    lo, hi = bounds.get(item.strip(), (STEERING_WEIGHT_MIN, STEERING_WEIGHT_MAX))
+                    axes_list.append({"name": item.strip(), "min_weight": lo, "max_weight": hi})
+                elif isinstance(item, Mapping):
+                    nm = str(item.get("name") or item.get("id") or "").strip()
+                    if not nm:
+                        continue
+                    lo, hi = bounds.get(nm, (STEERING_WEIGHT_MIN, STEERING_WEIGHT_MAX))
+                    entry: dict[str, Any] = {"name": nm, "min_weight": lo, "max_weight": hi}
+                    if item.get("description"):
+                        entry["description"] = str(item["description"])
+                    if item.get("default_weight") is not None:
+                        entry["default_weight"] = item["default_weight"]
+                    axes_list.append(entry)
+        elif isinstance(raw_axes, Mapping):
+            for k, item in raw_axes.items():
+                nm = str(k or "").strip()
+                if not nm:
+                    continue
+                lo, hi = bounds.get(nm, (STEERING_WEIGHT_MIN, STEERING_WEIGHT_MAX))
+                entry = {"name": nm, "min_weight": lo, "max_weight": hi}
+                if isinstance(item, Mapping) and item.get("description"):
+                    entry["description"] = str(item["description"])
+                axes_list.append(entry)
+        steering_meta = {
+            **{k: v for k, v in raw_steering.items() if k != "axes"},
+            "axes": axes_list,
+        }
+    raw_emb = engine.get("embedding")
+    emb_meta = dict(raw_emb) if isinstance(raw_emb, Mapping) else None
+    return {
+        "id": str(r["id"]),
+        "provider": str(r.get("provider") or ""),
+        "capabilities": caps,
+        "thinking_default": r.get("thinking_default"),
+        "thinking_switch": bool("thinking" in caps or t_meta.get("switch")),
+        "thinking_depth": thinking_depth,
+        "depth_values": depth_values,
+        "sampler_defaults": dict(r.get("sampler_defaults") or {}),
+        "sampler_sources": (
+            {str(k): str(v) for k, v in r.get("sampler_sources", {}).items()}
+            if isinstance(r.get("sampler_sources"), Mapping)
+            else {}
+        ),
+        "request_fields": req_fields,
+        "vision": vision_meta,
+        "steering": steering_meta,
+        "embedding": emb_meta,
+    }
+
+
+def probe_heylook_catalog(
+    base_url: str = "",
+    *,
+    fallback_env: bool = False,
+    api_key: str | None = None,
+    timeout: float = 3.0,
+    trust_base_url: bool = False,
+) -> dict[str, Any]:
+    """Canonical probe of `heylook` `/v1/models`, `/v1/system/metrics`, `/v1/presets`, and `/v1/capabilities`.
+
+    Origin-pins credentials: when `base_url` is supplied explicitly and points outside
+    the server-configured `H3_HEYLOOK_URL` origin and non-loopback hosts, configured
+    `HEYLOOK_API_KEY` is omitted unless `trust_base_url=True` (server-configured host).
+    """
+    raw_url = (base_url or "").strip()
+    allow_key = True
+    configured_base: str | None = None
+    try:
+        configured_base = resolve_heylook_base_url("")
+    except ValueError:
+        configured_base = None
+    if not trust_base_url and raw_url and not (api_key and api_key.strip()):
+        try:
+            allow_key = is_trusted_heylook_url(raw_url, configured_base)
+        except ValueError:
+            allow_key = False
+
+    key, key_source = resolve_heylook_api_key(api_key) if allow_key else (None, "none")
+    info: dict[str, Any] = {
+        "base_url": "",
+        "reachable": False,
+        "error": None,
+        "server_version": None,
+        "auth_configured": bool(key),
+        "auth_source": str(key_source or "none"),
+        "resident_models": [],
+        "models": [],
+        "embed_models": [],
+        "presets": [],
+        "raw_models": [],
+    }
+    if not raw_url and not fallback_env:
+        return info
+
+    try:
+        base = normalize_heylook_base_url(raw_url) if raw_url else resolve_heylook_base_url("")
+        info["base_url"] = base if raw_url else ""
+        hdrs = _req_headers({"Accept": "application/json"}, api_key=api_key, allow_key=allow_key)
+        with make_heylook_client(
+            base,
+            timeout=httpx.Timeout(timeout, connect=min(2.0, timeout)),
+            api_key=api_key,
+            allow_key=allow_key,
+        ) as client:
+            mr = client.get(f"{base}/v1/models", headers=hdrs)
+            if mr.status_code >= 400:
+                raise _http_error(mr, base, "/v1/models", sent_auth=bool(key))
+            rows = [r for r in (mr.json().get("data") or []) if isinstance(r, dict) and r.get("id")]
+            info["raw_models"] = rows
+            for r in rows:
+                norm = _normalize_catalog_model(r)
+                caps = set(norm["capabilities"])
+                if "chat" in caps:
+                    info["models"].append(norm)
+                if "embedding" in caps or "embeddings" in caps or "embed" in caps:
+                    info["embed_models"].append(norm)
+            try:
+                sr = client.get(f"{base}/v1/system/metrics", headers=hdrs)
+                if sr.status_code == 200:
+                    mmap = sr.json().get("models")
+                    if isinstance(mmap, dict):
+                        info["resident_models"] = list(mmap.keys())
+            except Exception:
+                pass
+            try:
+                cr = client.get(f"{base}/v1/capabilities", headers=hdrs)
+                if cr.status_code == 200:
+                    cdata = cr.json()
+                    if isinstance(cdata, dict) and cdata.get("server_version"):
+                        info["server_version"] = str(cdata["server_version"])
+            except Exception:
+                pass
+            try:
+                pr = client.get(f"{base}/v1/presets", headers=hdrs)
+                if pr.status_code == 200:
+                    presets_list: list[dict[str, Any]] = []
+                    for p in (pr.json().get("presets") or []):
+                        if not isinstance(p, dict) or not (p.get("name") or p.get("id")):
+                            continue
+                        sys_txt = str(p.get("system_prompt") or "")
+                        sys_media = p.get("system_media") if isinstance(p.get("system_media"), list) else []
+                        presets_list.append(
+                            {
+                                "id": p.get("id") or "",
+                                "name": p.get("name") or p.get("id") or "",
+                                "has_system_prompt": bool(sys_txt.strip()),
+                                "system_prompt": sys_txt,
+                                "system_media_count": len(sys_media),
+                                "params": dict(p.get("params") or {}),
+                            }
+                        )
+                    info["presets"] = presets_list
+            except Exception:
+                pass
+            info["reachable"] = True
+    except Exception as exc:
+        info["error"] = f"{type(exc).__name__}: {exc}"
+    return info
+
+
 def probe_heylook_server_info(
     base_url: str = "",
     *,
@@ -1404,74 +2318,452 @@ def probe_heylook_server_info(
     When `fallback_env=True` and `base_url` is blank, resolves via `resolve_heylook_base_url("")`
     server-side while returning `"base_url": ""` so host-specific LAN IPs stay out of client state.
     """
-    key, key_source = resolve_heylook_api_key(api_key)
-    heylook_info: dict = {
-        "base_url": "",
-        "reachable": False,
-        "error": None,
-        "auth_configured": bool(key),
-        "auth_source": key_source,
-        "resident_models": [],
-        "models": [],
-        "presets": [],
+    cat = probe_heylook_catalog(base_url, fallback_env=fallback_env, api_key=api_key)
+    return {
+        "base_url": cat["base_url"],
+        "reachable": cat["reachable"],
+        "error": cat["error"],
+        "server_version": cat.get("server_version"),
+        "auth_configured": cat["auth_configured"],
+        "auth_source": cat["auth_source"],
+        "resident_models": cat["resident_models"],
+        "models": cat["models"],
+        "presets": cat["presets"],
     }
-    raw_url = (base_url or "").strip()
-    if not raw_url and not fallback_env:
-        return heylook_info
 
+
+def load_heylook_model(
+    base_url: str,
+    model_id: str,
+    *,
+    warm: bool = True,
+    warm_vision: bool = False,
+    api_key: str | None = None,
+    timeout: float = 120.0,
+) -> dict[str, Any]:
+    """Call `POST /v1/models/{id}/load?warm=...&warm_vision=...` to load and optionally warm a model."""
+    mid = str(model_id or "").strip()
+    if not mid:
+        raise ValueError("model_id is required to load a Heylook model")
+    base = normalize_heylook_base_url(base_url)
+    encoded = urllib.parse.quote(mid, safe="")
+    qs = urllib.parse.urlencode(
+        {
+            "warm": "true" if warm else "false",
+            "warm_vision": "true" if warm_vision else "false",
+        }
+    )
+    url = f"{base}/v1/models/{encoded}/load?{qs}"
+    req_id = str(uuid.uuid4())
+    hdrs = _req_headers({"Accept": "application/json", "X-Request-ID": req_id}, api_key=api_key)
+    with make_heylook_client(base, timeout=timeout, api_key=api_key) as client:
+        r = client.post(url, headers=hdrs, json={})
+    if r.status_code >= 400:
+        raise _http_error(r, base, f"/v1/models/{encoded}/load")
     try:
-        base = normalize_heylook_base_url(raw_url) if raw_url else resolve_heylook_base_url("")
-        heylook_info["base_url"] = base if raw_url else ""
-        hdrs = _req_headers({"Accept": "application/json"}, api_key=api_key)
-        with make_heylook_client(base, timeout=httpx.Timeout(3.0, connect=2.0), api_key=api_key) as client:
-            mr = client.get(f"{base}/v1/models", headers=hdrs)
-            if mr.status_code >= 400:
-                raise _http_error(mr, base, "/v1/models", sent_auth=bool(key))
-            rows = [
-                r for r in (mr.json().get("data") or [])
-                if isinstance(r, dict) and r.get("id") and "chat" in (r.get("capabilities") or [])
+        return dict(r.json() or {})
+    except ValueError:
+        return {"ok": True, "model": mid}
+
+
+def warm_heylook_cache(
+    base_url: str,
+    body: Mapping[str, Any],
+    *,
+    api_key: str | None = None,
+    timeout: float = 60.0,
+) -> dict[str, Any]:
+    """Call `POST /v1/cache/warm` to prefill system/image/conversation prefixes into APC."""
+    base = normalize_heylook_base_url(base_url)
+    req_id = str(uuid.uuid4())
+    hdrs = _req_headers(
+        {"Content-Type": "application/json", "Accept": "application/json", "X-Request-ID": req_id},
+        api_key=api_key,
+    )
+    with make_heylook_client(base, timeout=timeout, api_key=api_key) as client:
+        r = client.post(f"{base}/v1/cache/warm", headers=hdrs, json=dict(body))
+    if r.status_code >= 400:
+        raise _http_error(r, base, "/v1/cache/warm")
+    try:
+        return dict(r.json() or {})
+    except ValueError:
+        return {"ok": True}
+
+
+def end_reasoning_heylook_request(
+    base_url: str,
+    request_id: str,
+    *,
+    api_key: str | None = None,
+) -> dict[str, Any]:
+    """Signal Heylook `POST /v1/requests/{id}/reasoning-end` to jump from thinking into answer tokens."""
+    rid = str(request_id or "").strip()
+    if not rid:
+        return {"ok": True, "ended": False, "request_id": ""}
+    base = normalize_heylook_base_url(base_url)
+    encoded = urllib.parse.quote(rid, safe="")
+    url = f"{base}/v1/requests/{encoded}/reasoning-end"
+    hdrs = _req_headers({"Accept": "application/json"}, api_key=api_key)
+    with make_heylook_client(base, timeout=5.0, api_key=api_key) as client:
+        r = client.post(url, headers=hdrs, json={})
+    if r.status_code == 404:
+        return {"ok": True, "ended": False, "request_id": rid}
+    if r.status_code >= 400:
+        raise _http_error(r, base, f"/v1/requests/{encoded}/reasoning-end")
+    return {"ok": True, "ended": True, "request_id": rid}
+
+
+def plan_heylook_images(
+    base_url: str,
+    model_id: str,
+    images_dims: list[tuple[int, int]],
+    *,
+    max_tokens: int | None = None,
+    api_key: str | None = None,
+) -> dict[str, Any]:
+    """Call `POST /v1/models/{id}/image-plan` (resident models; returns `{'resident': False}` on 409)."""
+    base = normalize_heylook_base_url(base_url)
+    encoded = urllib.parse.quote(str(model_id or "").strip(), safe="")
+    payload: dict[str, Any] = {
+        "images": [{"width": int(w), "height": int(h)} for w, h in images_dims],
+    }
+    if max_tokens is not None:
+        payload["max_tokens"] = int(max_tokens)
+    hdrs = _req_headers({"Content-Type": "application/json", "Accept": "application/json"}, api_key=api_key)
+    with make_heylook_client(base, timeout=10.0, api_key=api_key) as client:
+        r = client.post(f"{base}/v1/models/{encoded}/image-plan", headers=hdrs, json=payload)
+    if r.status_code == 409:
+        return {"resident": False, "images": []}
+    if r.status_code >= 400:
+        raise _http_error(r, base, f"/v1/models/{encoded}/image-plan")
+    return {"resident": True, **(r.json() or {})}
+
+
+def embed_heylook_items(
+    base_url: str,
+    model_id: str,
+    inputs: str | list[Any],
+    *,
+    dimensions: int | None = None,
+    api_key: str | None = None,
+    timeout: float = 30.0,
+) -> dict[str, Any]:
+    """Compute embeddings via `POST /v1/embeddings` (supports text and multimodal items)."""
+    base = normalize_heylook_base_url(base_url)
+    payload: dict[str, Any] = {"model": str(model_id or "").strip(), "input": inputs}
+    if dimensions is not None:
+        payload["dimensions"] = int(dimensions)
+    req_id = str(uuid.uuid4())
+    hdrs = _req_headers(
+        {"Content-Type": "application/json", "Accept": "application/json", "X-Request-ID": req_id},
+        api_key=api_key,
+    )
+    with make_heylook_client(base, timeout=timeout, api_key=api_key) as client:
+        r = client.post(f"{base}/v1/embeddings", headers=hdrs, json=payload)
+    if r.status_code >= 400:
+        raise _http_error(r, base, "/v1/embeddings")
+    return dict(r.json() or {})
+
+
+def assistant_replay_message(res: HeylookStreamResult) -> dict[str, Any]:
+    """Build assistant turn for repair/multi-turn keeping `thinking` blocks first so APC prefix matches."""
+    has_text = bool((res.text or "").strip())
+    if res.thinking:
+        blocks: list[dict[str, Any]] = [{"type": "thinking", "thinking": res.thinking}]
+        if has_text:
+            blocks.append({"type": "text", "text": res.text})
+        return {"role": "assistant", "content": blocks}
+    if not has_text:
+        return {"role": "assistant", "content": []}
+    return {"role": "assistant", "content": res.text}
+
+
+def build_heylook_repair_turn(
+    user_prompt: str,
+    res: HeylookStreamResult,
+    repair_msg: str,
+) -> tuple[str, list[dict[str, Any]] | None]:
+    """Build `(effective_user_prompt, extra_messages)` for a 1-shot validation repair pass.
+
+    When attempt 1 produced visible text, replays `[assistant_replay_message(res), {"role": "user", "content": repair_msg}]`
+    for KV-cache prefix reuse. When attempt 1 returned no visible text, skips the empty assistant
+    turn and folds `repair_msg` into the initial user turn instead.
+    """
+    if (res.text or "").strip():
+        return user_prompt, [
+            assistant_replay_message(res),
+            {"role": "user", "content": repair_msg},
+        ]
+    base_user = (user_prompt or "").rstrip()
+    suffix = f"[Previous attempt returned no visible text.]\n{repair_msg}".strip()
+    eff_user = f"{base_user}\n\n{suffix}" if base_user else suffix
+    return eff_user, None
+
+
+@dataclass
+class HeylookChatOptions:
+    base_url: str = ""
+    model: str = ""
+    preset: str = ""
+    canonical_slug: str = ""
+    local_system_prompt: str = ""
+    user_prompt: str = ""
+    prepared_images: list[tuple[str, str]] = field(default_factory=list)
+    raw_images: list[bytes | str | Path] = field(default_factory=list)
+    image_max_edge: int | None = None
+    extra_user_content: list[dict[str, Any]] | None = None
+    need_caps: frozenset[str] = frozenset({"chat"})
+    thinking: str = "model default"
+    reasoning_effort: str = ""
+    default_reasoning_effort: str = ""
+    thinking_budget: int | None = None
+    sampler_overrides: Mapping[str, Any] | None = None
+    steering_overrides: Mapping[str, Any] | None = None
+    sampler_mode: str | None = None
+    seed: int | None = None
+    fallback_models: tuple[str, ...] = ()
+    api_key: str | None = None
+
+
+@dataclass
+class HeylookChatOutcome:
+    res: HeylookStreamResult
+    model_row: dict[str, Any]
+    request_body: dict[str, Any]
+    system_source: str
+    system_prompt: str
+    system_media_count: int
+    preset_name: str
+    extend_mode: str | None
+    thinking_parts: list[str]
+    repair_used: bool
+    prior_usages: list[dict[str, Any]]
+    model_fallback_warning: str
+    validated: Any = None
+    provenance: dict[str, Any] = field(default_factory=dict)
+
+
+def run_heylook_chat(
+    options: HeylookChatOptions,
+    *,
+    client: httpx.Client | None = None,
+    interrupt_check: Callable[[], None] | None = None,
+    cancel_token: HeylookCancelToken | None = None,
+    on_event: Callable[[dict[str, Any]], None] | None = None,
+    build_user_prompt: Callable[[dict[str, Any] | None, str, str | None, str], str] | None = None,
+    validator: Callable[[str], Any] | None = None,
+    repair_prompt_builder: Callable[[Exception, Any], str] | None = None,
+) -> HeylookChatOutcome:
+    """Unified Heylook discovery -> preset -> image prep -> stream -> optional 1-shot repair pipeline."""
+    base = normalize_heylook_base_url(options.base_url) if (options.base_url or "").strip() else resolve_heylook_base_url("")
+    eff_fallbacks = tuple(dict.fromkeys([DEFAULT_HEYLOOK_MODEL, *options.fallback_models]))
+
+    def _run_with(c: httpx.Client) -> HeylookChatOutcome:
+        if cancel_token is not None:
+            cancel_token.check()
+        if interrupt_check is not None:
+            interrupt_check()
+
+        key_kw = {"api_key": options.api_key} if options.api_key is not None else {}
+        model_row = discover_heylook_model(
+            c,
+            base,
+            options.model,
+            need=options.need_caps,
+            fallback_models=eff_fallbacks,
+            **key_kw,
+        )
+        resolved_id = str(model_row.get("id") or "")
+        fallback_warn = ""
+        if options.model and options.model in options.fallback_models and resolved_id and resolved_id != options.model:
+            fallback_warn = (
+                f"Saved model '{options.model}' is unavailable on Heylook — fell back to Auto ({resolved_id})."
+            )
+
+        if cancel_token is not None:
+            cancel_token.check()
+        if interrupt_check is not None:
+            interrupt_check()
+
+        eff_preset_name = (options.preset or "").strip()
+        if eff_preset_name:
+            preset_fields = expand_heylook_preset(c, base, eff_preset_name, model_row, **key_kw)
+        else:
+            preset_fields, inherited_name = try_inherit_heylook_preset(
+                c,
+                base,
+                options.canonical_slug,
+                model_row,
+                **key_kw,
+            )
+            if inherited_name:
+                eff_preset_name = inherited_name
+
+        preset_sys = str((preset_fields or {}).get("system") or "").strip()
+        effective_sys, sys_source, extend_mode = compose_preset_system_prompt(
+            options.local_system_prompt,
+            preset_sys,
+            preset_name=eff_preset_name,
+        )
+
+        vision_meta = (model_row.get("engine") or {}).get("vision") if isinstance(model_row.get("engine"), Mapping) else None
+        prep_imgs = list(options.prepared_images)
+        if not prep_imgs and options.raw_images:
+            prep_imgs = [
+                prepare_heylook_image(raw, vision_meta=vision_meta, max_edge=options.image_max_edge)
+                for raw in options.raw_images
             ]
-            heylook_info["models"] = [
-                {
-                    "id": r["id"],
-                    "provider": r.get("provider") or "",
-                    "capabilities": list(r.get("capabilities") or []),
-                    "thinking_default": r.get("thinking_default"),
-                    "sampler_defaults": dict(r.get("sampler_defaults") or {}),
-                    "depth_values": list(
-                        (((r.get("engine") or {}).get("thinking") or {}).get("depth") or {}).get("values")
-                        or []
+
+        user_prompt = (
+            build_user_prompt(preset_fields, preset_sys, extend_mode, effective_sys)
+            if build_user_prompt is not None
+            else options.user_prompt
+        )
+
+        clean_overrides = (
+            {k: v for k, v in options.sampler_overrides.items() if v is not None}
+            if isinstance(options.sampler_overrides, Mapping)
+            else {}
+        )
+        req_effort = "" if options.thinking == "off" else (options.reasoning_effort or "").strip()
+        req_default_effort = "" if options.thinking == "off" else (options.default_reasoning_effort or "").strip()
+        has_budget = options.thinking_budget is not None and options.thinking != "off"
+        eff_sampler_mode = options.sampler_mode or (
+            "custom" if clean_overrides else "heylook / preset default"
+        )
+
+        body = build_heylook_request_body(
+            model_row=model_row,
+            system_prompt=effective_sys,
+            user_prompt=user_prompt,
+            prepared_images=prep_imgs,
+            thinking=options.thinking,
+            request_seed=options.seed,
+            preset_fields=preset_fields,
+            sampler_mode=eff_sampler_mode,
+            sampler_overrides=clean_overrides or None,
+            reasoning_effort_override=req_effort,
+            default_reasoning_effort=req_default_effort,
+            thinking_budget=options.thinking_budget if has_budget else None,
+            steering_overrides=options.steering_overrides,
+            extra_user_content=options.extra_user_content,
+        )
+
+        res = with_heylook_backoff(
+            lambda: stream_heylook_message(
+                base,
+                body,
+                client=c,
+                interrupt_check=interrupt_check,
+                cancel_token=cancel_token,
+                api_key=options.api_key,
+                on_event=on_event,
+            ),
+            interrupt_check=interrupt_check,
+            cancel_token=cancel_token,
+        )
+
+        thinking_parts: list[str] = []
+        prior_usages: list[dict[str, Any]] = []
+        final_body = body
+        t1 = res.thinking or _extract_inline_thinking(res.text)
+        if t1:
+            thinking_parts.append(t1)
+
+        repair_used = False
+        validated: Any = None
+        if validator is not None:
+            try:
+                validated = validator(res.text)
+            except Exception as first_err:
+                if res.stop_reason == "max_tokens":
+                    raise RuntimeError(
+                        f"heylook stopped at max_tokens before completing a valid reply ({first_err}). "
+                        "Turn thinking off or lower reasoning_effort in Settings."
+                    ) from first_err
+                if repair_prompt_builder is None:
+                    raise
+                if interrupt_check is not None:
+                    interrupt_check()
+                if cancel_token is not None:
+                    cancel_token.check()
+                repair_used = True
+                if isinstance(res.usage, dict):
+                    prior_usages.append(dict(res.usage))
+                repair_msg = repair_prompt_builder(first_err, res)
+                rep_user_prompt, rep_extra_msgs = build_heylook_repair_turn(user_prompt, res, repair_msg)
+                final_body = build_heylook_request_body(
+                    model_row=model_row,
+                    system_prompt=effective_sys,
+                    user_prompt=rep_user_prompt,
+                    prepared_images=prep_imgs,
+                    thinking=options.thinking,
+                    request_seed=options.seed,
+                    preset_fields=preset_fields,
+                    sampler_mode=eff_sampler_mode,
+                    sampler_overrides=clean_overrides or None,
+                    reasoning_effort_override=req_effort,
+                    default_reasoning_effort=req_default_effort,
+                    thinking_budget=options.thinking_budget if has_budget else None,
+                    steering_overrides=options.steering_overrides,
+                    extra_user_content=options.extra_user_content,
+                    extra_messages=rep_extra_msgs,
+                )
+                res = with_heylook_backoff(
+                    lambda: stream_heylook_message(
+                        base,
+                        final_body,
+                        client=c,
+                        interrupt_check=interrupt_check,
+                        cancel_token=cancel_token,
+                        api_key=options.api_key,
+                        on_event=on_event,
                     ),
-                }
-                for r in rows
-            ]
-            try:
-                sr = client.get(f"{base}/v1/system/metrics", headers=hdrs)
-                if sr.status_code == 200:
-                    mmap = sr.json().get("models")
-                    if isinstance(mmap, dict):
-                        heylook_info["resident_models"] = list(mmap.keys())
-            except Exception:
-                pass
-            try:
-                pr = client.get(f"{base}/v1/presets", headers=hdrs)
-                if pr.status_code == 200:
-                    heylook_info["presets"] = [
-                        {
-                            "id": p.get("id") or "",
-                            "name": p.get("name") or p.get("id") or "",
-                            "system_prompt": p.get("system_prompt") or "",
-                            "params": dict(p.get("params") or {}),
-                        }
-                        for p in (pr.json().get("presets") or [])
-                        if isinstance(p, dict) and (p.get("name") or p.get("id"))
-                    ]
-            except Exception:
-                pass
-            heylook_info["reachable"] = True
-    except Exception as exc:
-        heylook_info["error"] = f"{type(exc).__name__}: {exc}"
-    return heylook_info
+                    interrupt_check=interrupt_check,
+                    cancel_token=cancel_token,
+                )
+                t2 = res.thinking or _extract_inline_thinking(res.text)
+                if t2:
+                    thinking_parts.append(t2)
+                validated = validator(res.text)
+
+        _sys_txt, sys_media_cnt = _extract_system_text(final_body.get("system"))
+        prov = build_heylook_provenance(
+            requested_model=options.model,
+            res=res,
+            model_row=model_row,
+            preset=eff_preset_name,
+            system_source=sys_source,
+            system_prompt=effective_sys,
+            request_body=final_body,
+            thinking=options.thinking,
+            reasoning_effort=req_effort or req_default_effort,
+            seed=options.seed,
+            repair_used=repair_used,
+            extra_usage=prior_usages,
+        )
+        return HeylookChatOutcome(
+            res=res,
+            model_row=model_row,
+            request_body=final_body,
+            system_source=sys_source,
+            system_prompt=effective_sys,
+            system_media_count=sys_media_cnt,
+            preset_name=eff_preset_name,
+            extend_mode=extend_mode,
+            thinking_parts=thinking_parts,
+            repair_used=repair_used,
+            prior_usages=prior_usages,
+            model_fallback_warning=fallback_warn,
+            validated=validated,
+            provenance=prov,
+        )
+
+    if client is not None:
+        return _run_with(client)
+    allow_key = _resolve_allow_key(options.base_url, api_key=options.api_key)
+    with make_heylook_client(base, api_key=options.api_key, allow_key=allow_key) as owned:
+        return _run_with(owned)
 
 
 def _comfy_interrupt_check() -> None:
