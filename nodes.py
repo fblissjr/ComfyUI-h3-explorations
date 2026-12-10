@@ -92,6 +92,7 @@ from .vae_precision import MiniMaxH3VAEPrecision
 from .video_mask import MiniMaxH3MaskedSource
 from steering.live_policy import MiniMaxH3SelfMaskRouter
 from steering.lse_surgery import MiniMaxH3ArticulationRouter, MiniMaxH3ClauseVolume
+from steering.midlayer import MiniMaxH3SteerEncoder
 from steering.query_router import MiniMaxH3QueryRouter
 from steering.spatial_query_router import MiniMaxH3SpatialQueryRouter
 
@@ -171,6 +172,7 @@ class H3ExplorationsExtension(ComfyExtension):
             MiniMaxH3SelfMaskRouter,  # Zero-coordinate Step-0 self-masked router & H3LivePolicy bus
             MiniMaxH3ArticulationRouter,  # Reverse Sound -> Sight ARTIC_9 (9/2,800) LSE router
             MiniMaxH3ClauseVolume,  # Additive ±log(m) continuous clause volume knob & temporal ramp
+            MiniMaxH3SteerEncoder,  # Universal Qwen3-VL mid-layer (L15..L36) residual steering
             MiniMaxH3Steer,  # Post-refiner subspace erasure / 4-bus steering dial
             MiniMaxH3WordVector,  # J-Lens lexical contrastive vector synthesizer
             MiniMaxH3MakeMediaControlVector,  # Contrastive steering vector from media pairs

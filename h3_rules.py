@@ -594,6 +594,17 @@ STEER_DEFAULTS = dict(
     allow_recipe_mismatch=True,
 )
 
+#: `MiniMaxH3SteerEncoder` schema defaults (`steering/midlayer.py`). Universal
+#: Qwen3-VL mid-layer (`L15..L36`) residual steering across Image & Video.
+MIDLAYER_STEER_DEFAULTS = dict(
+    vector="none",
+    strength=1.0,
+    target="auto",
+    start_layer=15,
+    end_layer=36,
+    protect_dialogue=True,
+)
+
 #: `MiniMaxH3ReleaseReferences` schema defaults (`control_vector_nodes.py`).
 #: `clean_level` matches `VISUAL_COND_TIMESTEP = 0.999` and `audio_clean_level` matches
 #: `AUDIO_COND_TIMESTEP = 1.0` in `comfy/ldm/minimax/model.py:34-35`.

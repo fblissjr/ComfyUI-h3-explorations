@@ -136,7 +136,8 @@ from h3_config import (  # noqa: E402
     DIRECTOR_HUD_NODE, DIRECTOR_HUD_DEFAULTS,
     SPATIAL_PORTAL_REF_IMAGES, SPATIAL_PORTAL_EDIT_GUIDANCE, WORLD_TARGETS_EDIT_GUIDANCE,
     CONTROL_VECTOR_NODE, CONTROL_VECTOR_DEFAULTS, CONTROL_VECTOR_OPTIONAL_DEFAULTS, LAYER_NORM_MATCH_NODE,
-    STEER_NODE, STEER_DEFAULTS, QUERY_ROUTER_NODE, SPATIAL_QUERY_ROUTER_NODE, SELF_MASK_ROUTER_NODE,
+    STEER_NODE, STEER_DEFAULTS, MIDLAYER_STEER_NODE, MIDLAYER_STEER_DEFAULTS,
+    QUERY_ROUTER_NODE, SPATIAL_QUERY_ROUTER_NODE, SELF_MASK_ROUTER_NODE,
     RELEASE_REFERENCES_NODE, RELEASE_REFERENCES_DEFAULTS,
     WORD_VECTOR_NODE, WORD_VECTOR_DEFAULTS, LOAD_CONTROL_VECTOR_NODE,
     EDIT_GUIDANCE_STREAMS, EDIT_GUIDANCE_DEFAULTS,
@@ -1672,6 +1673,45 @@ def _wire_control_vectors(g: dict[str, Any], model_src: list[Any], control_vecto
     return model_src
 
 
+def _wire_midlayer_encoder_steer(g: dict[str, Any], midlayer_steer: Any) -> None:
+    """Splice one or more `MiniMaxH3SteerEncoder` nodes onto the CLIP wire (`["2", 0]`)
+    feeding conditioning / reference-encoder nodes in `g`."""
+    raw_items = [midlayer_steer] if isinstance(midlayer_steer, dict) else list(midlayer_steer)
+    if not raw_items:
+        return
+    clip_src: list[Any] = ["2", 0]
+    next_id = 220
+    created_ids: set[str] = set()
+    for item in raw_items:
+        if not isinstance(item, dict):
+            raise SystemExit(f"midlayer_steer entry must be a dict, got {item!r}")
+        bad_keys = sorted(set(item) - set(MIDLAYER_STEER_DEFAULTS))
+        if bad_keys:
+            raise SystemExit(
+                f"midlayer_steer dict has unknown keys {bad_keys}; "
+                f"expected {sorted(MIDLAYER_STEER_DEFAULTS)}"
+            )
+        while str(next_id) in g:
+            next_id += 1
+        nid = str(next_id)
+        next_id += 1
+        created_ids.add(nid)
+        node_in = dict(MIDLAYER_STEER_DEFAULTS)
+        node_in.update(item)
+        g[nid] = {
+            "class_type": MIDLAYER_STEER_NODE,
+            "inputs": {"clip": list(clip_src), **node_in},
+        }
+        clip_src = [nid, 0]
+
+    for nid, node in g.items():
+        if nid in created_ids or not isinstance(node, dict):
+            continue
+        ins = node.get("inputs")
+        if isinstance(ins, dict) and ins.get("clip") == ["2", 0]:
+            ins["clip"] = list(clip_src)
+
+
 def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
               length: int = LENGTH, seed: int = SEED,
               sol: dict | None = None, sol_impl: str = "ours",
@@ -1858,6 +1898,7 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
               # (vector_name, strength) tuple / dict of CONTROL_VECTOR_DEFAULTS
               # overrides, or a list/tuple of such specs.
               control_vector: tuple[str, float] | dict | list | None = None,
+              midlayer_steer: dict | Sequence[dict] | None = None,
               query_router: dict | None = None,
               spatial_query_router: dict | None = None,
               self_mask_router: dict | None = None,
@@ -3687,6 +3728,9 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
     if edit_guidance is not None:
         _wire_edit_guidance(g, prompt, edit_guidance)
 
+    if midlayer_steer is not None:
+        _wire_midlayer_encoder_steer(g, midlayer_steer)
+
     # A one-frame edit takes the edited picture's shape (owner, 2026-11-14): Resolution's "same as the
     # picture" picks the trained resolution nearest it, the picture being the guide (slot 16) or the first
     # reference image. Video graphs keep the resolution they ask for.
@@ -4340,6 +4384,7 @@ def build_h3_image_api(
     out_prefix: str | None = None,
     single_frame: bool = True,
     control_vector: dict | Sequence[dict] | None = None,
+    midlayer_steer: dict | Sequence[dict] | None = None,
     edit_guidance: dict | None = None,
     spatial_query_router: dict | None = None,
     self_mask_router: dict | None = None,
@@ -4621,6 +4666,8 @@ def build_h3_image_api(
     g["9"]["inputs"]["model"] = model_src
     if edit_guidance is not None:
         _wire_edit_guidance(g, resolved_prompt, edit_guidance)
+    if midlayer_steer is not None:
+        _wire_midlayer_encoder_steer(g, midlayer_steer)
     return g
 
 

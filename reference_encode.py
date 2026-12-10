@@ -433,6 +433,7 @@ def condition_prompt(encoded: EncodedReferences, text: str):
     te, sdclip, lm = _parts(clip)
     tokens = clip.tokenize(text)
     start, spans = encoded.length, encoded.spans
+    full_tokens = None
     with _Loaded(clip, tokens) as device:
         entries = [pair[0] for pair in tokens[te.clip_name][0]]
         embeds, _mask, _n, _info = sdclip.process_tokens([entries], device)
@@ -440,7 +441,20 @@ def condition_prompt(encoded: EncodedReferences, text: str):
         images = encoded.images()
         position_ids = _positions(images, start, count, device)
         past = (lambda i: _kept_layer(spans, i, device)) if spans else None
-        x, _new = _lm_pass(lm, embeds, position_ids, past=past, past_len=start, keep=False)
+        mid_ctx = contextlib.nullcontext()
+        if getattr(clip, "_h3_midlayer_specs", None):
+            from steering.midlayer import condition_prompt_midlayer_context
+
+            full_tokens = _tokenize_refs(
+                clip,
+                getattr(encoded, "ref_items", None) or [],
+                text,
+                picture_label=getattr(encoded, "picture_label", None),
+            )
+            full_tags = token_tags_from_embeds_info(start + count, images)
+            mid_ctx = condition_prompt_midlayer_context(clip, full_tokens, full_tags, start, count)
+        with mid_ctx:
+            x, _new = _lm_pass(lm, embeds, position_ids, past=past, past_len=start, keep=False)
         rows = x.float().to(mm.intermediate_device())
     cond = torch.cat([s.rows for s in spans] + [rows], dim=1)
     extra = {"pooled_output": None,
@@ -449,12 +463,13 @@ def condition_prompt(encoded: EncodedReferences, text: str):
     out_cond = [[cond, extra]]
     try:
         from .h3_spans import attach_span_masks
-        full_tokens = _tokenize_refs(
-            clip,
-            getattr(encoded, "ref_items", None) or [],
-            text,
-            picture_label=getattr(encoded, "picture_label", None),
-        )
+        if full_tokens is None:
+            full_tokens = _tokenize_refs(
+                clip,
+                getattr(encoded, "ref_items", None) or [],
+                text,
+                picture_label=getattr(encoded, "picture_label", None),
+            )
         attach_span_masks(out_cond, clip, full_tokens)
     except Exception:
         pass

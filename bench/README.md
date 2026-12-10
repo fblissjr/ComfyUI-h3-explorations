@@ -11,7 +11,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | lane | `--lane` | scripts | checks | scope |
 |---|---|---|---|---|
 | [Audio & Covers](#audio--covers) | `audio` | 32 | 12 | Audio prep, music covers, audio freeze/refine, sound cues, loudness, lip-sync & voice spans. |
-| [Steering & Control Vectors](#steering--control-vectors) | `steering` | 33 | 16 | Control vectors, LSE surgery, QueryRouter, edit guidance, encoder lens, live policy & sensors. |
+| [Steering & Control Vectors](#steering--control-vectors) | `steering` | 34 | 17 | Control vectors, LSE surgery, QueryRouter, edit guidance, encoder lens, live policy & sensors. |
 | [Attention, Sol & Quantization](#attention-sol--quantization) | `attention` | 106 | 26 | Sol-Attn, SageAttention, VSA, channel balance, LoRA/checkpoint quant, activation captures & DiT math. |
 | [Images (H3-Image)](#images-h3-image) | `image` | 7 | 3 | MiniMax-H3-Image weights, VAE conversion/tiles, studio & image workflows. |
 | [Prompting, Workflows & Preflight](#prompting-workflows--preflight) | `prompting` | 61 | 31 | Prompt grading/bank/catalogue, preflight, Ref2VA contracts, markers, Qwen grids & graph/widget checks. |
@@ -73,6 +73,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [`check_live_policy.py`](check_live_policy.py) | Offline CPU verification gate for Beat 3B `steering/live_policy.py` (`H3LivePolicy` & `MiniMaxH3SelfMaskRouter`). |
 | [`check_lse_surgery.py`](check_lse_surgery.py) | Run every `test_*` function of `bench/test_lse_surgery.py` as a check, one case each. |
 | [`check_m1_m2_probes.py`](check_m1_m2_probes.py) | Offline unit tests for M1 (`probe_dinov3_copy_freeze.py`) and M2 (`probe_yin_f0_drift.py`). |
+| [`check_midlayer_steering.py`](check_midlayer_steering.py) | Offline CPU verification for mid-layer Qwen3-VL (`L15..L36`) steering (`steering/midlayer.py`). |
 | [`check_probe_h3_sensors.py`](check_probe_h3_sensors.py) | Offline CPU verification for `bench/probe_h3_sensors.py` (4-sensor read-only calibration probe). |
 | [`check_query_router.py`](check_query_router.py) | Offline CPU verification gate (`0 GB` VRAM) for `MiniMaxH3QueryRouter` (`steering/query_router.py`), arbitrary-length shadow K/V support in `steering/hooks.py`, and mixed-band support in `steering/nodes.py`. |
 | [`check_spatial_query_router.py`](check_spatial_query_router.py) | Offline CPU verification for `MiniMaxH3SpatialQueryRouter` (`steering/spatial_query_router.py`). |

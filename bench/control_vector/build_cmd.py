@@ -1786,3 +1786,118 @@ def cmd_status(args: argparse.Namespace) -> int:
     return 0
 
 
+def _parse_layer_range(spec: str) -> tuple[int, ...]:
+    raw = str(spec or "15..36").strip()
+    if ".." in raw:
+        lo_s, hi_s = raw.split("..", 1)
+        lo, hi = int(lo_s), int(hi_s)
+        if lo > hi:
+            lo, hi = hi, lo
+        return tuple(range(lo, hi + 1))
+    return tuple(sorted({int(part.strip()) for part in raw.split(",") if part.strip()}))
+
+
+def cmd_build_midlayer(args: argparse.Namespace) -> int:
+    """Build universal Qwen3-VL mid-layer (`L15..L36`) `.safetensors` steering vectors."""
+    from steering import midlayer as ml
+
+    layers = _parse_layer_range(getattr(args, "layers", "15..36"))
+    body_frac = float(getattr(args, "body_frac", ml.MIDLAYER_BODY_FRAC_PER_LAYER))
+    out_dir = Path(args.out_dir) if getattr(args, "out_dir", None) else ml.midlayer_dir()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    force = bool(getattr(args, "force", False))
+
+    toml_paths: list[Path] = []
+    if getattr(args, "build_all", False):
+        toml_dir = Path(getattr(args, "toml_dir", None) or cv_nodes.PAIR_BANK_DIR)
+        toml_paths.extend(sorted(toml_dir.glob("*.toml")))
+        if not getattr(args, "toml_dir", None) and cv_nodes.USER_PAIR_BANK_DIR.is_dir():
+            seen_stems = {p.stem for p in toml_paths}
+            for up in sorted(cv_nodes.USER_PAIR_BANK_DIR.glob("*.toml")):
+                if up.stem not in seen_stems:
+                    toml_paths.append(up)
+    else:
+        raw_sources = list(getattr(args, "sources", None) or [])
+        if not raw_sources:
+            raise ValueError("Pass one or more .toml pair paths/stems, or --all")
+        for s in raw_sources:
+            toml_paths.append(cv_nodes.resolve_pair_file_path(s))
+
+    if not toml_paths:
+        raise ValueError("No .toml pair files found to build")
+
+    pending: list[tuple[cv.PairSet, str, Path]] = []
+    skipped = 0
+    for tp in toml_paths:
+        ps = cv.load_pairs(tp, bank_dir=cv_nodes.PROMPT_BANK_DIR)
+        out_path = out_dir / f"{ps.name}{ml.MIDLAYER_SUFFIX}"
+        if out_path.is_file() and not force:
+            try:
+                meta = ml.read_midlayer_metadata(out_path)
+                prev_sha = str((meta.get("pairs") or {}).get("sha256") or "")
+                prev_layers = meta.get("layers")
+                prev_frac = float(meta.get("body_frac_per_layer", -1.0))
+                if (
+                    prev_sha == ps.sha256
+                    and prev_layers == list(layers)
+                    and abs(prev_frac - body_frac) < 1e-6
+                ):
+                    skipped += 1
+                    continue
+            except Exception:
+                pass
+        pending.append((ps, _display_path(tp), out_path))
+
+    if not pending:
+        print(
+            f"=== Mid-Layer Build: all {skipped} vector(s) up to date in {_display_path(out_dir)} "
+            "(pass --force to rebuild) ==="
+        )
+        return 0
+
+    t0 = time.perf_counter()
+    encoder_name = getattr(args, "encoder", None) or h3_config.MODELS["clip"]
+    device = str(getattr(args, "device", "default") or "default")
+    print(
+        f"=== Building {len(pending)} Universal Mid-Layer Vector(s) "
+        f"(L{min(layers)}..L{max(layers)}, body_frac={body_frac:.4f}, skipped={skipped}) ==="
+    )
+    clip = _h._load_clip(encoder_name, device=device)
+
+    def _prog(chunk_idx: int, total_chunks: int, bsz: int, max_l: int) -> None:
+        print(
+            f"  [qwen batch {chunk_idx}/{total_chunks}] B={bsz} max_L={max_l} "
+            f"({time.perf_counter() - t0:.1f}s)",
+            flush=True,
+        )
+
+    vecs = ml.extract_midlayer_vectors_batch(
+        clip,
+        [(ps, src) for ps, src, _out in pending],
+        layers=layers,
+        body_frac_per_layer=body_frac,
+        progress_cb=_prog,
+    )
+
+    print(f"\n{'Concept':30s} {'Bus':7s} {'Target':16s} {'Pairs':>5s} {'Holds':>5s} {'PairCos':>8s} {'SplitCos':>8s} {'HoldLoss':>8s}")
+    for vec, (_ps, _src, out_path) in zip(vecs, pending):
+        ml.save_midlayer_vector(out_path, vec)
+        rt = vec.routing
+        m = vec.metadata.get("metrics") or {}
+        pinfo = vec.metadata.get("pairs") or {}
+        print(
+            f"{vec.name:30s} {str(rt.get('bus', 'look')):7s} {vec.default_target():16s} "
+            f"{int(pinfo.get('n_pairs', 0)):5d} {int(pinfo.get('n_holds', 0)):5d} "
+            f"{float(m.get('mean_pair_cos_mid', 0.0)):+8.3f} {float(m.get('split_half_cos_mid', 0.0)):+8.3f} "
+            f"{float(m.get('hold_max_norm_loss_pct', 0.0)):7.1f}%"
+        )
+
+    elapsed = time.perf_counter() - t0
+    print(
+        f"\n=== Mid-Layer Build Complete: wrote {len(vecs)} vector(s) to {_display_path(out_dir)} "
+        f"in {elapsed:.1f}s (skipped {skipped}) ==="
+    )
+    return 0
+
+
+

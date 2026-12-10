@@ -1222,6 +1222,8 @@ THREE_REF_COVER_DEFAULTS = dict(
 #: (`control_vector_nodes.py`, `h3_rules.py`, `docs/steering.md`).
 CONTROL_VECTOR_NODE = "MiniMaxH3Steer"
 STEER_NODE = "MiniMaxH3Steer"
+MIDLAYER_STEER_NODE = "MiniMaxH3SteerEncoder"
+MIDLAYER_STEER_DEFAULTS = dict(_h3_rules().MIDLAYER_STEER_DEFAULTS)
 QUERY_ROUTER_NODE = "MiniMaxH3QueryRouter"
 SPATIAL_QUERY_ROUTER_NODE = "MiniMaxH3SpatialQueryRouter"
 SELF_MASK_ROUTER_NODE = "MiniMaxH3SelfMaskRouter"

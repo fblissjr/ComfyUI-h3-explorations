@@ -1236,6 +1236,22 @@
       "model"
     ]
   },
+  "MiniMaxH3SteerEncoder": {
+    "inputs": [
+      "clip",
+      "vector",
+      "strength",
+      "target",
+      "start_layer",
+      "end_layer",
+      "protect_dialogue"
+    ],
+    "node_id": "MiniMaxH3SteerEncoder",
+    "outputs": [
+      "clip",
+      "info"
+    ]
+  },
   "MiniMaxH3StepX0Observer": {
     "inputs": [
       "model",

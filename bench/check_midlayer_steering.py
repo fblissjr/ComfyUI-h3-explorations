@@ -1,0 +1,261 @@
+#!/usr/bin/env python3
+"""Offline CPU verification for mid-layer Qwen3-VL (`L15..L36`) steering (`steering/midlayer.py`).
+
+Checks:
+  1. `.safetensors` save/load/metadata round-trip and layer windowing (`layer_deltas`).
+  2. `resolve_midlayer_row_mask`: Row 0 bitwise 0.0x, vision tokens (`tags == 0`) untouched,
+     `retention_analysis:` excluded under `scene_only`, `<d>...</d>` and `(S1)` protected
+     when `protect_dialogue=True`, and `soundscape_only` isolation.
+  3. `apply_midlayer_to_clip`: non-destructive clone, `clone()` preservation, multi-vector
+     chaining on a mock 50-layer encoder, bitwise Row-0 & `<d>` invariance, dim-mismatch guard.
+  4. `condition_prompt_midlayer_context`: split-cached `ref2va` suffix mask slicing.
+  5. `MiniMaxH3SteerEncoder`: schema transparency (zero `advanced=True`) and bypass path.
+"""
+
+from __future__ import annotations
+
+import sys
+import tempfile
+import types
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+if str(REPO / "bench") not in sys.path:
+    sys.path.insert(0, str(REPO / "bench"))
+
+from _lib import bootstrap
+
+bootstrap(cpu=True)
+
+if str(REPO) not in sys.path:
+    sys.path.insert(0, str(REPO))
+
+import torch
+import torch.nn as nn
+
+import h3_spans
+from steering import midlayer as ml
+
+
+class _IdentityLayer(nn.Module):
+    def __init__(self) -> None:
+        super().__init__()
+
+    def forward(self, x: torch.Tensor):
+        return (x.clone(), None)
+
+
+class _FakeTransformer(nn.Module):
+    def __init__(self, depth: int = 50) -> None:
+        super().__init__()
+        self.model = nn.Module()
+        self.model.layers = nn.ModuleList([_IdentityLayer() for _ in range(depth)])
+        self.last_token_tags: torch.Tensor | None = None
+
+
+class _FakeClip:
+    def __init__(self, tokenizer, hidden_dim: int = 16, depth: int = 50) -> None:
+        self.tokenizer = tokenizer
+        self.hidden_dim = hidden_dim
+        self.transformer = _FakeTransformer(depth=depth)
+        self.cond_stage_model = types.SimpleNamespace(
+            qwen3vl_32b=types.SimpleNamespace(transformer=self.transformer)
+        )
+        self.last_layer_outputs: dict[int, torch.Tensor] = {}
+
+    def clone(self):
+        c = _FakeClip(self.tokenizer, hidden_dim=self.hidden_dim, depth=len(self.transformer.model.layers))
+        c.transformer = self.transformer
+        c.cond_stage_model = self.cond_stage_model
+        return c
+
+    def encode_from_tokens(self, tokens, return_pooled=False, return_dict=False):
+        entries = tokens["qwen3vl_32b"][0]
+        seq_len = len(entries)
+        self.transformer.last_token_tags = torch.ones((seq_len,), dtype=torch.long)
+        x = torch.arange(seq_len * self.hidden_dim, dtype=torch.float32).reshape(1, seq_len, self.hidden_dim) / 100.0
+        for idx, layer in enumerate(self.transformer.model.layers):
+            out = layer(x)
+            x = out[0] if isinstance(out, tuple) else out
+            self.last_layer_outputs[idx + 1] = x.detach().clone()
+        if return_dict:
+            return {"cond": x, "pooled_output": None}
+        if return_pooled:
+            return x, None
+        return x
+
+
+def _make_dummy_vec(name: str, hidden_dim: int = 16, fill_idx: int = 0, target: str = "scene_only") -> ml.MidLayerVector:
+    layers = ml.MIDLAYER_DEFAULT_LAYERS
+    u_hat = torch.zeros((len(layers), hidden_dim), dtype=torch.float32)
+    u_hat[:, fill_idx] = 1.0
+    body_norm = torch.full((len(layers),), 10.0, dtype=torch.float32)
+    raw_norm = torch.full((len(layers),), 2.5, dtype=torch.float32)
+    mu50 = torch.zeros((hidden_dim,), dtype=torch.float32)
+    mu50[fill_idx] = 1.0
+    return ml.MidLayerVector(
+        name=name,
+        layers=layers,
+        u_hat=u_hat,
+        body_norm=body_norm,
+        raw_norm=raw_norm,
+        mu50=mu50,
+        body_frac_per_layer=0.039,
+        metadata={
+            "name": name,
+            "quality": f"test {name}",
+            "routing": {
+                "bus": "audio" if target == "soundscape_only" else "look",
+                "target": target,
+                "families": ["fl2va", "ref2va", "h3_image", "qwen3vl"],
+                "default_strength": 1.0,
+            },
+        },
+    )
+
+
+def main() -> int:
+    import comfy.text_encoders.minimax as mm
+
+    tok = mm.MiniMaxH3Tokenizer()
+
+    # 1. Round-trip save/load + metadata + layer windowing
+    with tempfile.TemporaryDirectory(prefix="h3_midlayer_test_") as td:
+        td_path = Path(td)
+        p1 = td_path / f"test_clay{ml.MIDLAYER_SUFFIX}"
+        p2 = td_path / f"test_rain{ml.MIDLAYER_SUFFIX}"
+        v1 = _make_dummy_vec("test_clay", hidden_dim=16, fill_idx=0, target="scene_only")
+        v2 = _make_dummy_vec("test_rain", hidden_dim=16, fill_idx=1, target="soundscape_only")
+        ml.save_midlayer_vector(p1, v1)
+        ml.save_midlayer_vector(p2, v2)
+
+        loaded = ml.load_midlayer_vector(p1)
+        assert loaded.name == "test_clay", loaded.name
+        assert loaded.layers == ml.MIDLAYER_DEFAULT_LAYERS
+        assert torch.allclose(loaded.u_hat, v1.u_hat)
+        assert torch.allclose(loaded.body_norm, v1.body_norm)
+        assert loaded.default_target() == "scene_only"
+        meta_hdr = ml.read_midlayer_metadata(p2)
+        assert meta_hdr["routing"]["target"] == "soundscape_only"
+        assert ml.midlayer_stem_from_path(f"midlayer/test_clay{ml.MIDLAYER_SUFFIX}") == "test_clay"
+        assert ml.is_midlayer_vector_ref(f"midlayer/test_clay{ml.MIDLAYER_SUFFIX}")
+        assert not ml.is_midlayer_vector_ref("bank/claymation_stopmotion__fl2va__pika.safetensors")
+
+        deltas_sub = loaded.layer_deltas(1.0, start_layer=20, end_layer=22)
+        assert sorted(deltas_sub.keys()) == [20, 21, 22]
+        expected_val = 1.0 * 0.039 * 10.0
+        assert abs(float(deltas_sub[20][0].item()) - expected_val) < 1e-6
+
+        # 2. Row mask invariants on T2VA with <d> dialogue + overall_soundscape
+        t2va_prompt = (
+            "integrated_multimodal_description: [Shot 1] A clerk stands behind a stone pier kiosk. "
+            "She (S1) says clearly: <d>[English] Leave the second crate beside the pier.</d> "
+            "Her lips close.\n\n"
+            "overall_soundscape: Harbour waves lap gently against wooden pilings.\n\n"
+            "non_diegetic_music: N/A"
+        )
+        t2va_tokens = tok.tokenize_with_weights(t2va_prompt)
+        entries = t2va_tokens["qwen3vl_32b"][0]
+        tags = torch.ones((len(entries),), dtype=torch.long)
+
+        hf_tok = h3_spans.unwrap_hf_tokenizer(tok)
+        sm = h3_spans.spans([e[0] for e in entries], tags, decode=lambda ids: hf_tok.decode(ids, skip_special_tokens=False))
+        assert int(sm["dialogue"].sum().item()) > 0, "expected dialogue tokens"
+
+        m_scene = ml.resolve_midlayer_row_mask(entries, tags, tok, target="scene_only", protect_dialogue=True)
+        m_snd = ml.resolve_midlayer_row_mask(entries, tags, tok, target="soundscape_only", protect_dialogue=True)
+        m_all_prot = ml.resolve_midlayer_row_mask(entries, tags, tok, target="all_text", protect_dialogue=True)
+        m_all_unprot = ml.resolve_midlayer_row_mask(entries, tags, tok, target="all_text", protect_dialogue=False)
+
+        assert not bool(m_scene[0].item()), "Row 0 must be False"
+        assert not bool(m_all_unprot[0].item()), "Row 0 must be False even on all_text unprotected"
+        assert int((m_scene & sm["dialogue"]).sum().item()) == 0, "scene_only must protect <d>"
+        assert int((m_all_prot & sm["dialogue"]).sum().item()) == 0, "all_text + protect_dialogue must protect <d>"
+        assert int((m_all_unprot & sm["dialogue"]).sum().item()) > 0, "all_text + protect_dialogue=False should include <d>"
+        assert int(m_snd.sum().item()) > 0, "soundscape_only must select overall_soundscape tokens"
+        assert int((m_snd & m_scene).sum().item()) == 0, "soundscape_only and scene_only should be disjoint on sectioned T2VA"
+
+        # 3. Mock 50-layer CLIP chaining + clone preservation + bitwise Row-0 & <d> invariance
+        base_clip = _FakeClip(tok, hidden_dim=16, depth=50)
+        base_out = base_clip.encode_from_tokens(t2va_tokens)
+
+        steered_1 = ml.apply_midlayer_to_clip(
+            base_clip,
+            ml.MidLayerSteerSpec(vector=str(p1), strength=1.0, target="auto", start_layer=15, end_layer=36, protect_dialogue=True),
+        )
+        steered_2 = ml.apply_midlayer_to_clip(
+            steered_1,
+            ml.MidLayerSteerSpec(vector=str(p2), strength=0.5, target="auto", start_layer=15, end_layer=36, protect_dialogue=True),
+        )
+        steered_2_clone = steered_2.clone()
+        assert len(ml.get_clip_midlayer_specs(base_clip)) == 0, "base_clip must remain untouched"
+        assert len(ml.get_clip_midlayer_specs(steered_2_clone)) == 2, "clone() must preserve stacked specs"
+
+        out_base_again = base_clip.encode_from_tokens(t2va_tokens)
+        assert torch.equal(base_out, out_base_again), "base_clip encode must stay bitwise identical"
+
+        out_steered = steered_2_clone.encode_from_tokens(t2va_tokens)
+        # Row 0 bitwise unchanged
+        assert torch.equal(out_steered[:, 0, :], base_out[:, 0, :]), "Row 0 drifted!"
+        # Dialogue rows bitwise unchanged
+        assert torch.equal(out_steered[:, sm["dialogue"], :], base_out[:, sm["dialogue"], :]), "<d> rows drifted!"
+        # Scene rows shifted on channel 0 by 22 layers * 0.39 = 8.58, channel 1 untouched
+        scene_diff = (out_steered[0, m_scene, :] - base_out[0, m_scene, :])
+        assert torch.allclose(scene_diff[:, 0], torch.full_like(scene_diff[:, 0], 22 * 0.39), atol=1e-4)
+        assert torch.allclose(scene_diff[:, 1], torch.zeros_like(scene_diff[:, 1]), atol=1e-6)
+        # Soundscape rows shifted on channel 1 by 22 layers * 0.5 * 0.39 = 4.29, channel 0 untouched
+        snd_diff = (out_steered[0, m_snd, :] - base_out[0, m_snd, :])
+        assert torch.allclose(snd_diff[:, 1], torch.full_like(snd_diff[:, 1], 22 * 0.5 * 0.39), atol=1e-4)
+        assert torch.allclose(snd_diff[:, 0], torch.zeros_like(snd_diff[:, 0]), atol=1e-6)
+
+        # Dim mismatch guard
+        bad_clip = _FakeClip(tok, hidden_dim=8, depth=50)
+        bad_steered = ml.apply_midlayer_to_clip(
+            bad_clip,
+            ml.MidLayerSteerSpec(vector=str(p1), strength=1.0),
+        )
+        try:
+            bad_steered.encode_from_tokens(t2va_tokens)
+            raise AssertionError("expected ValueError on hidden_dim mismatch")
+        except ValueError as exc:
+            assert "hidden_dim" in str(exc)
+
+        # 4. Split-cached condition_prompt suffix masking
+        prefix_len = 5
+        full_tags = torch.cat([torch.zeros((prefix_len,), dtype=torch.long), tags], dim=0)
+        fake_prefix_entries = [
+            (h3_spans.VISION_START, 1.0),
+            ({"type": "image"}, 1.0),
+            (h3_spans.VISION_END, 1.0),
+        ]
+        full_tokens = {"qwen3vl_32b": [fake_prefix_entries + list(entries)]}
+        with ml.condition_prompt_midlayer_context(steered_1, full_tokens, full_tags, prefix_len, len(entries)):
+            x_suf = torch.zeros((1, len(entries), 16), dtype=torch.float32)
+            for layer in steered_1.transformer.model.layers:
+                x_suf = layer(x_suf)[0]
+        # Dialogue rows in suffix must stay 0.0
+        assert float(x_suf[0, sm["dialogue"], :].abs().max().item()) == 0.0
+        # Visual prose rows in suffix (excluding Row 0 of prompt if it was a section header anyway) must be shifted
+        assert float(x_suf[0, m_scene, 0].abs().min().item()) > 8.0
+
+        # 5. Schema transparency + bypass + _diff_span_no_row0 check
+        ma, mb = ml._diff_span_no_row0([10, 20, 30, 40], [10, 20, 99, 40])
+        assert ma.tolist() == [False, False, True, False], ma.tolist()
+        assert mb.tolist() == [False, False, True, False], mb.tolist()
+        ma0, mb0 = ml._diff_span_no_row0([10, 20, 30], [99, 88, 30])
+        assert not bool(ma0[0].item()) and not bool(mb0[0].item()), "Row 0 must be excluded when body diffs exist"
+
+        schema = ml.MiniMaxH3SteerEncoder.define_schema()
+        assert schema.node_id == "MiniMaxH3SteerEncoder"
+        for inp in schema.inputs:
+            assert not getattr(inp, "advanced", False), f"input {inp.id} must not set advanced=True"
+        bypass_clip, bypass_info = ml.MiniMaxH3SteerEncoder.execute(base_clip, vector="none", strength=1.0).args
+        assert bypass_clip is base_clip
+        assert "bypassed" in bypass_info
+
+    print("PASS: check_midlayer_steering (all 5 checks passed)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

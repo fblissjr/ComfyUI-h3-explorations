@@ -119,7 +119,7 @@ register_control_vectors_folder()
 
 def _is_hidden_vector_relpath(rel_path: str | Path) -> bool:
     parts = Path(str(rel_path).replace("\\", "/")).parts
-    return any(p == "j_lens" or p.startswith(("_", ".")) for p in parts[:-1])
+    return any(p in ("j_lens", "midlayer") or p.startswith(("_", ".")) for p in parts[:-1])
 
 
 def _vector_combo_options() -> list[str]:

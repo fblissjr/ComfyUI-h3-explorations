@@ -82,7 +82,7 @@ import h3_rules
 import h3_spans
 from workflows import h3_config, h3_env
 
-from .build_cmd import cmd_build, cmd_rebuild, cmd_status, cmd_words
+from .build_cmd import cmd_build, cmd_build_midlayer, cmd_rebuild, cmd_status, cmd_words
 from .grading import cmd_grade, cmd_inspect
 from .helpers import _resolve_requested_families
 from .j_lens_builder import cmd_build_j_lens
@@ -971,6 +971,20 @@ def build_parser() -> argparse.ArgumentParser:
     ptal.add_argument("--dry-run", dest="dry_run", action="store_true", help="Run 0 GB VRAM CPU target resolution and Fourier/RoPE self-test without touching CUDA")
     ptal.add_argument("--allow-shared-gpu", dest="allow_shared_gpu", action="store_true", help="Skip non-ComfyUI peer GPU process guard")
 
+    pmid = sub.add_parser(
+        "build-midlayer",
+        help="Build universal Qwen3-VL mid-layer (L15..L36) control vectors in models/control_vectors/midlayer/",
+    )
+    pmid.add_argument("sources", nargs="*", help=".toml pair file path(s) or stem(s)")
+    pmid.add_argument("--all", dest="build_all", action="store_true", help="Build all .toml banks under prompt_bank/control_vectors/ (and data/control_vectors/)")
+    pmid.add_argument("--toml-dir", dest="toml_dir", default=None, help="Optional .toml directory override for --all")
+    pmid.add_argument("--out-dir", dest="out_dir", default=None, help="Output directory override (default: models/control_vectors/midlayer)")
+    pmid.add_argument("--layers", default="15..36", help="1-based Qwen3-VL layer range (default: 15..36)")
+    pmid.add_argument("--body-frac", dest="body_frac", type=float, default=0.039, help="Per-layer body-norm fraction anchoring strength=1.0 (default: 0.039)")
+    pmid.add_argument("--encoder", default=None, help="Qwen3-VL-32B encoder checkpoint override")
+    pmid.add_argument("--device", default="default", help="Encoder device (default: default)")
+    pmid.add_argument("--force", action="store_true", help="Rebuild even if up to date with .toml SHA-256")
+
     return p
 
 
@@ -986,6 +1000,8 @@ def dispatch(args: argparse.Namespace) -> int:
         return cmd_build(args)
     if args.cmd == "build-j-lens":
         return cmd_build_j_lens(args)
+    if args.cmd == "build-midlayer":
+        return cmd_build_midlayer(args)
     if args.cmd == "rebuild":
         return cmd_rebuild(args)
     if args.cmd == "status":

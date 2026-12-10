@@ -190,7 +190,7 @@ def extract_stem_from_vector_name(vector_name: str | Path) -> str:
     base = norm.rsplit("/", 1)[-1]
     if base.endswith(".safetensors"):
         base = base[: -len(".safetensors")]
-    for fam in ("fl2va", "ref2va", "fasth3", "h3_image"):
+    for fam in ("qwen3vl", "fl2va", "ref2va", "fasth3", "h3_image"):
         tag = f"__{fam}"
         if tag in base:
             cand = base.split(tag, 1)[0]
