@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import math
+import os
 from pathlib import Path
 import sys
 import time
@@ -25,13 +26,78 @@ import cv2
 import numpy as np
 import torch
 
-try:
-    from .depth_beat_mask import resolve_moge2_checkpoint
-except ImportError:  # standalone script invocation from repo root
-    from depth_beat_mask import resolve_moge2_checkpoint
-
 
 _REPO_ROOT = Path(__file__).resolve().parent
+_MOGE2_REL_PATH = Path("facebook_hyden-mogev2-metric-point") / "hyden_mogev2_metric_point_vitl_fp32_f1066593896.pth"
+
+
+def _real_user_home() -> Path | None:
+    """Return the OS account home dir even when a service (e.g. comfyui.service) overrides `$HOME`."""
+    try:
+        import pwd
+
+        pw_dir = pwd.getpwuid(os.getuid()).pw_dir
+        if pw_dir:
+            return Path(pw_dir)
+    except Exception:
+        pass
+    return None
+
+
+def resolve_moge2_checkpoint(checkpoint: Path | str | None = None) -> Path:
+    """Resolve the HyDen MoGe-2 checkpoint safely under both interactive shells and systemd services.
+
+    Priority:
+      1. Explicit `checkpoint` argument
+      2. `H3_MOGE2_CHECKPOINT` environment variable
+      3. `$H3_MODEL_STORE` (from env or gitignored `h3.env`) / `facebook_hyden-mogev2-metric-point/...`
+      4. ComfyUI `folder_paths.models_dir` (if loaded)
+      5. Real OS account home (`pwd.getpwuid`) / `Storage/...` (immune to `HOME=<comfy>` overrides)
+      6. `Path.home() / "Storage" / ...` fallback
+    """
+    if checkpoint is not None and str(checkpoint).strip():
+        return Path(checkpoint).expanduser()
+
+    env_ckpt = os.environ.get("H3_MOGE2_CHECKPOINT", "").strip()
+    if env_ckpt:
+        return Path(env_ckpt).expanduser()
+
+    # Load gitignored h3.env lazily when running inside ComfyUI without shell-exported H3_* vars.
+    store_env = os.environ.get("H3_MODEL_STORE", "").strip()
+    if not store_env:
+        try:
+            repo_str = str(_REPO_ROOT)
+            if repo_str not in sys.path:
+                sys.path.insert(0, repo_str)
+            from workflows import h3_env as _h3_env
+
+            _h3_env.load()
+            store_env = os.environ.get("H3_MODEL_STORE", "").strip()
+        except Exception:
+            pass
+
+    candidates: list[Path] = []
+    if store_env:
+        candidates.append(Path(store_env) / _MOGE2_REL_PATH)
+
+    fp_mod = sys.modules.get("folder_paths")
+    models_root = getattr(fp_mod, "models_dir", None) if fp_mod is not None else None
+    if models_root:
+        candidates.append(Path(models_root) / _MOGE2_REL_PATH)
+        candidates.append(Path(models_root) / "depth" / _MOGE2_REL_PATH.name)
+
+    real_home = _real_user_home()
+    if real_home is not None:
+        candidates.append(real_home / "Storage" / _MOGE2_REL_PATH)
+
+    candidates.append(Path.home() / "Storage" / _MOGE2_REL_PATH)
+
+    for cand in candidates:
+        if cand.is_file():
+            return cand
+
+    # Fall back to the first meaningful candidate (store_env or real_home) so error messages are actionable.
+    return candidates[0]
 
 FOV_MODES: tuple[str, ...] = (
     "cinema_50",

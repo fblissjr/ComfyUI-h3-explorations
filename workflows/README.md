@@ -14,6 +14,8 @@ checkpoint and LoRAs, and which of this pack's nodes it wires (the
 
 | file | what it says |
 |---|---|
+| [`_catalog.py`](_catalog.py) | Declarative catalog of shipped H3 ComfyUI API workflows for `workflows/build_workflows.py`. |
+| [`_validate.py`](_validate.py) | Static `/object_info` validator and live-schema staleness guard for `workflows/build_workflows.py`. |
 | [`build_workflows.py`](build_workflows.py) | Generate the MiniMax H3 test workflows, in API format. |
 | [`distill_experiments/README.md`](distill_experiments/README.md) | distill_experiments: the distill research graphs |
 | [`h3_config.py`](h3_config.py) | Single source of truth for the H3 node chain and its settings. |

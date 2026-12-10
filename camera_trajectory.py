@@ -212,21 +212,20 @@ def build_preset_keyframes(
     )
 
 
-def compute_beat_progress_curve(
+def compute_audio_beat_flux(
     length: int,
     audio: dict[str, Any] | None,
-    beat_speed_gain: float,
 ) -> np.ndarray:
-    """Return monotonic timeline indices `t_eff[f] in [0, length - 1]` warped smoothly by audio flux."""
-    n = int(length)
-    base_lin = np.linspace(0.0, float(max(n - 1, 1)), n, dtype=np.float64)
+    """Compute smoothed per-24fps-frame onset flux in `[0.0, 2.0]` from a ComfyUI `AUDIO` dict."""
+    n = max(1, int(length))
+    zeros = np.zeros(n, dtype=np.float64)
     if audio is None or n <= 2:
-        return base_lin
+        return zeros
 
     wav = audio.get("waveform") if isinstance(audio, dict) else None
     sr = int(audio.get("sample_rate", 0)) if isinstance(audio, dict) else 0
     if not torch.is_tensor(wav) or sr <= 0:
-        return base_lin
+        return zeros
 
     mono = wav.detach().to(device="cpu", dtype=torch.float32)
     while mono.ndim > 2:
@@ -235,7 +234,7 @@ def compute_beat_progress_curve(
         mono = mono.mean(dim=0)
     mono_np = mono.numpy()
     if mono_np.size < 16:
-        return base_lin
+        return zeros
 
     # Per-24fps-frame RMS energy + positive onset flux
     spf = max(1.0, float(sr) / VIDEO_FPS)
@@ -251,7 +250,23 @@ def compute_beat_progress_curve(
     kernel = np.array([0.1, 0.2, 0.4, 0.2, 0.1], dtype=np.float64)
     smooth_flux = np.convolve(flux, kernel, mode="same")
     denom = float(np.percentile(smooth_flux, 95)) + 1e-8
-    norm_flux = np.clip(smooth_flux / denom, 0.0, 2.0)
+    return np.clip(smooth_flux / denom, 0.0, 2.0)
+
+
+def compute_beat_progress_curve(
+    length: int,
+    audio: dict[str, Any] | None,
+    beat_speed_gain: float,
+) -> np.ndarray:
+    """Return monotonic timeline indices `t_eff[f] in [0, length - 1]` warped smoothly by audio flux."""
+    n = int(length)
+    base_lin = np.linspace(0.0, float(max(n - 1, 1)), n, dtype=np.float64)
+    if audio is None or n <= 2:
+        return base_lin
+
+    norm_flux = compute_audio_beat_flux(n, audio)
+    if not np.any(norm_flux):
+        return base_lin
 
     # Pure continuous blend: gain=0.0 yields exact uniform weights = 1.0
     gain = max(0.0, float(beat_speed_gain))
