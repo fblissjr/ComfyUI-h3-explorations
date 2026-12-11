@@ -2024,6 +2024,26 @@ def _extract_system_text(raw_system: Any) -> tuple[str, int]:
     return "", 0
 
 
+def settings_set_fields(
+    sampler_overrides: Mapping[str, Any] | None,
+    *,
+    thinking: Any = "model default",
+    reasoning_effort: str = "",
+    thinking_budget: int | None = None,
+) -> dict[str, bool]:
+    """Name the request-body fields that Settings (or the request) set, for `sent_from` in provenance.
+
+    Sampler fields come from the overrides; `thinking` when thinking was forced on or off or a
+    budget was given; `reasoning_effort` when one was given.
+    """
+    out = {str(k): True for k, v in (sampler_overrides or {}).items() if v is not None}
+    if str(thinking or "").strip() in ("on", "off") or thinking_budget is not None:
+        out["thinking"] = True
+    if str(reasoning_effort or "").strip():
+        out["reasoning_effort"] = True
+    return out
+
+
 def build_heylook_provenance(
     *,
     requested_model: str = "",
@@ -2043,8 +2063,27 @@ def build_heylook_provenance(
     output_tokens: int | None = None,
     extra_usage: list[Mapping[str, Any]] | tuple[Mapping[str, Any], ...] = (),
     created_utc: str | None = None,
+    template_fields: Mapping[str, Any] | None = None,
+    settings_fields: Mapping[str, Any] | None = None,
+    repair_reason: str = "",
+    thinking_text: str | None = None,
 ) -> dict[str, Any]:
-    """Build canonical `HeylookProvenance` dict for A/B model and prompt reproducibility."""
+    """Build canonical `HeylookProvenance` dict for A/B model and prompt reproducibility.
+
+    Every value is what the request body carried or what heylook returned, never what was only
+    asked for: `temperature`, `reasoning_effort` and `thinking` are read from the body, and a field
+    the body left out is recorded as not sent (heylook's model default then applies). `temperature`
+    and `seed` passed in by a caller that sent them some other way still win.
+
+    The record also carries, each left out when empty:
+    - `sent`: every sampler, thinking and seed field in the body; `sent_from` names who set each
+      (`settings` when in `settings_fields`, `template` when in `template_fields`, else `app`).
+    - `model_defaults`: the model's advertised sampler defaults, for the fields not sent.
+    - `system_prompt` and `user_prompt`: the text of the system prompt and the first user turn as
+      sent; `images_sent`: how many images went with it.
+    - `stop_reason`, `thought_chars` (thinking text returned; `thinking_text` overrides when the
+      caller joined several attempts), `timing` (heylook's durations and rates), `repair_reason`.
+    """
     eff_resolved = str(
         (res.model if res is not None and res.model else "")
         or resolved_model
@@ -2056,21 +2095,16 @@ def build_heylook_provenance(
         (request_body or {}).get("system") if isinstance(request_body, Mapping) else None
     )
     eff_sys = str(system_prompt or body_sys_text or "")
-    eff_effort = str(
-        ((request_body or {}).get("reasoning_effort") if isinstance(request_body, Mapping) else "")
-        or reasoning_effort
-        or ""
-    ).strip()
+    body_map: Mapping[str, Any] = request_body if isinstance(request_body, Mapping) else {}
+    # Only what was sent: an effort or temperature that was asked for and dropped is not recorded.
+    del reasoning_effort
+    eff_effort = str(body_map.get("reasoning_effort") or "").strip()
 
     eff_temp: float | None = None
     if temperature is not None:
         eff_temp = float(temperature)
-    elif isinstance(request_body, Mapping) and request_body.get("temperature") is not None:
-        eff_temp = float(request_body["temperature"])
-    elif isinstance(model_row, Mapping):
-        sdefs = model_row.get("sampler_defaults")
-        if isinstance(sdefs, Mapping) and sdefs.get("temperature") is not None:
-            eff_temp = float(sdefs["temperature"])
+    elif body_map.get("temperature") is not None:
+        eff_temp = float(body_map["temperature"])
 
     eff_seed: int | None = None
     if seed is not None:
@@ -2117,7 +2151,9 @@ def build_heylook_provenance(
         "preset": str(preset or "").strip(),
         "system_source": str(system_source or "local").strip(),
         "system_prompt_sha256": system_prompt_sha256(eff_sys),
-        "thinking": _normalize_thinking_provenance(thinking, request_body),
+        "thinking": _normalize_thinking_provenance(
+            thinking if "thinking" in body_map or not body_map else "model default", request_body
+        ),
         "reasoning_effort": eff_effort,
         "temperature": eff_temp,
         "seed": eff_seed,
@@ -2134,6 +2170,67 @@ def build_heylook_provenance(
     decoding_info = raw_decoding if isinstance(raw_decoding, Mapping) and raw_decoding else None
     if decoding_info:
         prov["decoding"] = dict(decoding_info)
+
+    sent = {k: body_map[k] for k in (*ALL_OVERRIDE_SAMPLER_KEYS, "thinking", "reasoning_effort", "seed") if k in body_map}
+    if sent:
+        prov["sent"] = sent
+        tmpl = template_fields or {}
+        sett = settings_fields or {}
+        prov["sent_from"] = {
+            k: ("settings" if k in sett else "template" if k in tmpl else "app") for k in sent
+        }
+    raw_defaults = (model_row or {}).get("sampler_defaults") if isinstance(model_row, Mapping) else None
+    if isinstance(raw_defaults, Mapping):
+        defaults = {str(k): v for k, v in raw_defaults.items() if v is not None and k not in sent}
+        if defaults:
+            prov["model_defaults"] = defaults
+    if eff_sys:
+        prov["system_prompt"] = eff_sys
+    first_user = next(
+        (m for m in (body_map.get("messages") or []) if isinstance(m, Mapping) and m.get("role") == "user"),
+        None,
+    )
+    if first_user is not None:
+        content = first_user.get("content")
+        blocks = content if isinstance(content, list) else [{"type": "text", "text": str(content or "")}]
+        user_text = "\n".join(
+            str(b.get("text") or "") for b in blocks if isinstance(b, Mapping) and b.get("type") == "text"
+        ).strip()
+        n_images = sum(1 for b in blocks if isinstance(b, Mapping) and b.get("type") == "image")
+        if user_text:
+            prov["user_prompt"] = user_text
+        if n_images:
+            prov["images_sent"] = n_images
+    if res is not None:
+        # Read defensively: callers pass stream results and stand-ins with fewer attributes.
+        stop = getattr(res, "stop_reason", None)
+        if stop:
+            prov["stop_reason"] = str(stop)
+        thought = (
+            thinking_text
+            if thinking_text is not None
+            else (getattr(res, "thinking", "") or _extract_inline_thinking(str(getattr(res, "text", "") or "")))
+        )
+        prov["thought_chars"] = len(thought or "")
+        raw_perf = getattr(res, "performance", None)
+        perf = raw_perf if isinstance(raw_perf, Mapping) else {}
+        timing = {
+            k: perf[k]
+            for k in (
+                "request_duration_ms",
+                "thinking_duration_ms",
+                "content_duration_ms",
+                "generation_duration_ms",
+                "queue_wait_ms",
+                "prompt_tps",
+                "generation_tps",
+            )
+            if isinstance(perf.get(k), (int, float))
+        }
+        if timing:
+            prov["timing"] = timing
+    if repair_used and repair_reason:
+        prov["repair_reason"] = clip_reply_note(repair_reason, 300)
     return prov
 
 
@@ -2816,6 +2913,7 @@ def run_heylook_chat(
             thinking_parts.append(t1)
 
         repair_used = False
+        repair_reason = ""
         validated: Any = None
         if validator is not None:
             try:
@@ -2833,6 +2931,7 @@ def run_heylook_chat(
                 if cancel_token is not None:
                     cancel_token.check()
                 repair_used = True
+                repair_reason = str(first_err)
                 if isinstance(res.usage, dict):
                     prior_usages.append(dict(res.usage))
                 repair_msg = repair_prompt_builder(first_err, res)
@@ -2887,6 +2986,15 @@ def run_heylook_chat(
             seed=options.seed,
             repair_used=repair_used,
             extra_usage=prior_usages,
+            template_fields=preset_fields,
+            settings_fields=settings_set_fields(
+                clean_overrides,
+                thinking=options.thinking,
+                reasoning_effort=req_effort,
+                thinking_budget=options.thinking_budget if has_budget else None,
+            ),
+            repair_reason=repair_reason,
+            thinking_text="\n\n---\n\n".join(thinking_parts),
         )
         return HeylookChatOutcome(
             res=res,

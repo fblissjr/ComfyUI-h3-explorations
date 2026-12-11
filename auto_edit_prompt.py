@@ -1313,8 +1313,13 @@ def format_concept_brief_block(
     *,
     mode: str = "fresh",
     native_format: bool = True,
+    reference_label: str = "<Picture N>",
 ) -> str:
-    """Format a `ConceptBrief` consistently across `fresh` video, `edit` (2x), and `image` modes."""
+    """Format a `ConceptBrief` consistently across `fresh` video, `edit` (2x), and `image` modes.
+
+    `reference_label` names attached pictures in `image` mode, for an expander whose prompts do not
+    use `<Picture N>` labels (Ideogram numbers its reference images instead).
+    """
     eff_mode = (mode or "fresh").strip().lower()
     if eff_mode not in ("fresh", "edit", "image"):
         raise ValueError(f"unknown concept formatting mode {mode!r}; expected 'fresh', 'edit', or 'image'")
@@ -1331,7 +1336,7 @@ def format_concept_brief_block(
         c_lines.append(
             "Translate this concept thoroughly into the finished single still frame (lighting, atmosphere, "
             "setting, wardrobe, materials, and visual styling), overriding contradicting baseline defaults "
-            "while keeping the user's subjects and any attached <Picture N> identities intact."
+            f"while keeping the user's subjects and any attached {reference_label} identities intact."
         )
         if concept_brief.a_side and concept_brief.b_side:
             c_lines.append(f"Target visual state: {concept_brief.b_side}")

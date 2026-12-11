@@ -88,6 +88,7 @@ try:
         assistant_replay_message,
         build_heylook_provenance,
         build_heylook_repair_turn,
+        settings_set_fields,
         clip_reply_note,
         split_reply_intro,
         split_reply_signoff,
@@ -136,6 +137,7 @@ except ImportError:  # run from the repo root by a check
         assistant_replay_message,
         build_heylook_provenance,
         build_heylook_repair_turn,
+        settings_set_fields,
         clip_reply_note,
         split_reply_intro,
         split_reply_signoff,
@@ -868,6 +870,7 @@ def expand_image_prompt(
         prior_usages: list[dict[str, Any]] = []
         final_body = body
         repair_used = False
+        repair_reason = ""
         allow_plain = bool(allow_plain_fallback or preset_won)
         try:
             clean_prompt, ratio = _validate_image_reply(res.text, allow_plain=allow_plain)
@@ -888,6 +891,7 @@ def expand_image_prompt(
             if cancel_token is not None:
                 cancel_token.check()
             repair_used = True
+            repair_reason = str(exc)
             if isinstance(res.usage, Mapping):
                 prior_usages.append(dict(res.usage))
             repair_msg = (
@@ -944,6 +948,12 @@ def expand_image_prompt(
             reasoning_effort=req_effort,
             repair_used=repair_used,
             extra_usage=prior_usages,
+            template_fields=active_preset_fields,
+            settings_fields=settings_set_fields(
+                sampler_overrides, thinking=thinking, reasoning_effort=req_effort, thinking_budget=eff_budget
+            ),
+            repair_reason=repair_reason,
+            thinking_text="\n\n---\n\n".join(thinking_parts),
         )
         return (
             res,
