@@ -53,6 +53,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import json
 import re
 import sys
 from pathlib import Path
@@ -180,8 +181,7 @@ def summarize(path, tau=1.0):
     keys its curves `<ordering>_b<size>` and is read against `raster_b64`,
     with every ordering it holds as a column.
     """
-    import orjson
-    data = orjson.loads(Path(path).read_bytes())
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
     names = list(next(iter(data["cells"].values())))
     base_name = "b64" if "b64" in names else "raster_b64"
     print(f"{path}: error at the density {base_name} routes at tau {tau}, and its ratio to {base_name}")
@@ -215,7 +215,6 @@ def main() -> int:
             summarize(path, args.at_tau)
         return 0
 
-    import orjson
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     print("instrument checks:")
@@ -260,7 +259,7 @@ def main() -> int:
     # capture); a rerun with the same --out picks up after the last finished cell.
     cells = {}
     if Path(args.out).exists():
-        cells = orjson.loads(Path(args.out).read_bytes()).get("cells", {})
+        cells = json.loads(Path(args.out).read_text(encoding="utf-8")).get("cells", {})
         print(f"resuming: {sorted(cells)} already in {args.out}")
     for cap in args.captures:
         m = re.search(r"_b(\d+)_s(\d+)", Path(cap).name)
@@ -298,7 +297,7 @@ def main() -> int:
         cells[cell] = rows
         del ref, q, k, v
         # written after every capture: a long sweep that dies keeps what it finished
-        Path(args.out).write_bytes(orjson.dumps({
+        Path(args.out).write_text(json.dumps({
             "what": "Sol-Attn ALGORITHM in fp32 (no INT8 term): error against fp32 dense attention versus routed "
                     "density, per block size, raster token order, tau swept; "
                     "sinks rescaled so the same rows stay exact at every block size",
@@ -314,7 +313,7 @@ def main() -> int:
             "how_to_read": "a configuration beats another only where its (density, rel_l2) curve lies below; "
                            "density is the share of key blocks attended exactly, forced diagonal and sinks included; "
                            "routing cost, which grows with the square of the block count, is not in it",
-            "cells": cells}, option=orjson.OPT_INDENT_2))
+            "cells": cells}, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"wrote {args.out}")
     return 0
 

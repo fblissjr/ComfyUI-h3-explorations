@@ -47,13 +47,13 @@ prompt has no dialogue is reported with no score.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import subprocess
 import sys
 from pathlib import Path
 
 import numpy as np
-import orjson
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -179,7 +179,7 @@ def measure_clip(tr: Transcriber, clip: Path) -> dict:
 
 
 def summarize(path: Path) -> int:
-    d = orjson.loads(path.read_bytes())
+    d = json.loads(path.read_text(encoding="utf-8"))
     clips = {c["clip"]: c for c in d["clips"]}
     print(f"{'pair':34s} {'A wer':>7s} {'B wer':>7s} {'B-A':>7s}   worst line A / B")
     for p in d["pairs"]:
@@ -207,7 +207,7 @@ def main() -> int:
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args()
 
-    pairs = orjson.loads(args.pairs.read_bytes())
+    pairs = json.loads(args.pairs.read_text(encoding="utf-8"))
     if isinstance(pairs, dict):          # a previous record: re-run its pairs
         pairs = [{k: v for k, v in pr.items() if v is not None} for pr in pairs["pairs"]]
     tr = Transcriber(args.model, args.threads)
@@ -237,7 +237,7 @@ def main() -> int:
               "pairs": [{"label": p["label"], "a": shown(resolve(p["a"])), "b": shown(resolve(p["b"])),
                          "a_label": p.get("a_label"), "b_label": p.get("b_label")} for p in pairs],
               "clips": list(done.values())}
-    args.out.write_bytes(orjson.dumps(record, option=orjson.OPT_INDENT_2) + b"\n")
+    args.out.write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return 0
 
 

@@ -50,12 +50,11 @@ from __future__ import annotations
 import argparse
 import contextlib
 import io
+import json
 import random
 import shutil
 import sys
 from pathlib import Path
-
-import orjson
 
 _SUMMARY = (__doc__ or "").split("\n")[0]
 
@@ -127,7 +126,7 @@ def main() -> int:
     ap.add_argument("--check-only", action="store_true", help="run every refusal and write nothing")
     args = ap.parse_args()
 
-    spec = orjson.loads(Path(args.spec).read_bytes())
+    spec = json.loads(Path(args.spec).read_text(encoding="utf-8"))
     session, contests = spec.get("session"), spec.get("contests") or []
     if not session or not contests or "shuffle_seed" not in spec:
         sys.exit("refuse: the spec needs `session`, `shuffle_seed` and at least one contest")
@@ -181,12 +180,12 @@ def main() -> int:
                           "clip_1": c[slots[0][0]]["label"], "clip_2": c[slots[1][0]]["label"],
                           "a_label": c["a"]["label"], "b_label": c["b"]["label"],
                           "graph_differences_a_to_b": differences}
-    (batch / "MANIFEST.json").write_bytes(orjson.dumps(
+    (batch / "MANIFEST.json").write_text(json.dumps(
         {"session": session, "clips": manifest_clips, "pairs": manifest_pairs,
-         "note": "row indices only; the key is sealed elsewhere"}, option=orjson.OPT_INDENT_2))
+         "note": "row indices only; the key is sealed elsewhere"}, indent=2, ensure_ascii=False), encoding="utf-8")
     KEY_DIR.mkdir(parents=True, exist_ok=True)
-    key_path.write_bytes(orjson.dumps({"session": session, "shuffle_seed": spec["shuffle_seed"], "key": key},
-                                      option=orjson.OPT_INDENT_2))
+    key_path.write_text(json.dumps({"session": session, "shuffle_seed": spec["shuffle_seed"], "key": key},
+                                   indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"{len(manifest_pairs)} stacked pairs and {len(manifest_clips)} singles -> {batch}")
     print(f"key sealed at internal/blind_keys/{session}.json -- DO NOT OPEN BEFORE SCORING")
     try:

@@ -35,11 +35,10 @@ graphs, so nodes are matched by class and order of appearance. No GPU.
 from __future__ import annotations
 
 import argparse
+import json
 import subprocess
 import sys
 from pathlib import Path
-
-import orjson
 
 IGNORED = {("VHS_VideoCombine", "filename_prefix"), ("SaveImage", "filename_prefix")}
 
@@ -52,7 +51,7 @@ def sidecar_png(clip) -> Path:
 
 
 def _as_graph(prompt) -> dict:
-    return prompt if isinstance(prompt, dict) else orjson.loads(prompt)
+    return prompt if isinstance(prompt, dict) else json.loads(prompt)
 
 
 def graph_of(clip: str) -> dict:
@@ -68,11 +67,11 @@ def graph_of(clip: str) -> dict:
     if path.suffix.lower() != ".png":
         out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format_tags", "-of", "json",
                               str(path)], capture_output=True, check=True).stdout
-        tags = orjson.loads(out).get("format", {}).get("tags", {})
+        tags = json.loads(out.decode("utf-8")).get("format", {}).get("tags", {})
         if "prompt" in tags:
             return _as_graph(tags["prompt"])
         if "comment" in tags:
-            return _as_graph(orjson.loads(tags["comment"])["prompt"])
+            return _as_graph(json.loads(tags["comment"])["prompt"])
     raise ValueError(f"{path.name}: no graph. {png.name} is missing or carries no `prompt` chunk, "
                      f"and the container carries no `prompt` or `comment` tag")
 

@@ -60,6 +60,7 @@ No GPU.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import subprocess
 import sys
@@ -67,7 +68,6 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
-import orjson
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _paths  # noqa: E402
@@ -121,7 +121,7 @@ def probe(path: Path) -> dict:
     raw = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
                           "stream=width,height,nb_frames,r_frame_rate", "-of", "json", str(path)],
                          capture_output=True, check=True).stdout
-    return orjson.loads(raw)["streams"][0]
+    return json.loads(raw.decode("utf-8"))["streams"][0]
 
 
 def summary(values: list[float]) -> dict | None:
@@ -255,7 +255,7 @@ def main() -> int:
     args = ap.parse_args()
 
     if args.pairs:
-        specs = orjson.loads(args.pairs.read_bytes())
+        specs = json.loads(args.pairs.read_text(encoding="utf-8"))
     elif len(args.clips) == 2:
         specs = [{"label": args.label, "a": args.clips[0], "b": args.clips[1], "expect": args.expect}]
     else:
@@ -281,7 +281,7 @@ def main() -> int:
               "audio": {"rate": AUDIO_RATE, "envelope_ms": ENVELOPE_MS, "max_lag_s": MAX_LAG_S},
               "pairs": rows}
     if args.out:
-        args.out.write_bytes(orjson.dumps(record, option=orjson.OPT_INDENT_2) + b"\n")
+        args.out.write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     failed = [r["label"] for r in rows if r.get("as_expected") is False]
     if failed:
         print(f"FAIL: {len(failed)} pair(s) not as expected: {', '.join(failed)}")

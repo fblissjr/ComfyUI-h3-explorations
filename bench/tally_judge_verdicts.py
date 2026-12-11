@@ -27,6 +27,7 @@ read. No GPU.
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from collections import Counter
 from math import comb
@@ -34,8 +35,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _lib.results import result_glob  # noqa: E402  (data/results/ and its archive folders)
-
-import orjson
 
 REPO = Path(__file__).resolve().parent.parent
 ANSWERS = ("Clip 1 better", "Clip 2 better", "same", "can't tell")
@@ -57,7 +56,7 @@ def main() -> int:
     per_file, total = [], Counter()
     decoys: dict[str, Counter] = {"two_seed_decoy": Counter(), "identical_decoy": Counter()}
     for path in result_glob("*verdict*.json"):
-        data = orjson.loads(path.read_bytes())
+        data = json.loads(path.read_text(encoding="utf-8"))
         block = data.get("pairs") if isinstance(data, dict) else None
         pairs = block.get("by_pair") if isinstance(block, dict) else None
         if not isinstance(pairs, list):
@@ -101,10 +100,10 @@ def main() -> int:
                        "winner_picked": c["Clip 1 better"] + c["Clip 2 better"],
                        **{a: c.get(a, 0) for a in ANSWERS}} for k, c in decoys.items()},
     }
-    text = orjson.dumps(record, option=orjson.OPT_INDENT_2)
-    sys.stdout.write(text.decode() + "\n")
+    text = json.dumps(record, indent=2, ensure_ascii=False)
+    sys.stdout.write(text + "\n")
     if args.out:
-        args.out.write_bytes(text + b"\n")
+        args.out.write_text(text + "\n", encoding="utf-8")
     return 0
 
 

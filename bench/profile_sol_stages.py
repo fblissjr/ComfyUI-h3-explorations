@@ -131,7 +131,7 @@ def main() -> int:
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
 
-    import orjson
+    import json
     from torch.profiler import ProfilerActivity, profile
 
     node, recipe = _node(), _recipe()
@@ -230,7 +230,7 @@ def main() -> int:
                        "and says how much of the call the stages account for",
         "cells": cells,
     }
-    Path(args.out).write_bytes(orjson.dumps(record, option=orjson.OPT_INDENT_2))
+    Path(args.out).write_text(json.dumps(record, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"wrote {args.out}")
     return 0
 

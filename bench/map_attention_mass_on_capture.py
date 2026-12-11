@@ -59,6 +59,7 @@ segment order for references is handled). No GPU.
 from __future__ import annotations
 
 import argparse
+import json
 import math
 import os
 import re
@@ -66,7 +67,6 @@ import sys
 from pathlib import Path
 
 import numpy as np
-import orjson
 import torch
 
 REPO = Path(__file__).resolve().parent.parent
@@ -187,9 +187,15 @@ def head_pass(q_h: torch.Tensor, k_h: torch.Tensor, v_h: torch.Tensor, rows: dic
 
 def rounded(obj):
     """Floats to six decimals: masses are shares of one, so this keeps every digit a reader can use
-    and keeps a full-capture record to a size the repo can carry."""
+    and keeps a full-capture record to a size the repo can carry.
+
+    Also makes the record plain JSON: numpy values become Python ones, and a NaN or infinite
+    ratio (`mult5_over_rest` on a capture with one latent frame) becomes null, which strict
+    parsers accept and `json.dumps` would otherwise write as bare `NaN` or `Infinity`."""
+    if isinstance(obj, (np.ndarray, np.generic)):
+        return rounded(obj.tolist())
     if isinstance(obj, float):
-        return round(obj, 6)
+        return round(obj, 6) if math.isfinite(obj) else None
     if isinstance(obj, dict):
         return {k: rounded(v) for k, v in obj.items()}
     if isinstance(obj, (list, tuple)):
@@ -200,7 +206,7 @@ def rounded(obj):
 def summarize(path: Path) -> int:
     """Print the per-cell tables a record reads, from a finished JSON. Means are over heads."""
     import collections
-    d = orjson.loads(path.read_bytes())
+    d = json.loads(path.read_text(encoding="utf-8"))
     print("cell      vq>text vq>audio aq>audio aq>video band prefix discretionary(min/med/max)  "
           "residue ratios j=0..4       argmax heads j=0..4   top keys in prefix / on mult-5 frames")
     for c in sorted(d["cells"], key=lambda c: (c["step"], c["block"])):
@@ -237,7 +243,7 @@ def main() -> int:
     torch.set_num_threads(args.threads)
 
     cdir = capture_dir(args.capture)
-    manifest = orjson.loads((cdir / "manifest.json").read_bytes())
+    manifest = json.loads((cdir / "manifest.json").read_text(encoding="utf-8"))
     lay = layout(manifest)
     rows = sample_rows(lay)
 
@@ -276,7 +282,9 @@ def main() -> int:
                   f"{' '.join(f'{x:.2f}' for x in res['sink_summary']['residue_over_mean'])}", flush=True)
         record["cells"].append({"block": block, "step": step, "file": f.name, "heads": heads})
         del data, q, k, v
-        args.out.write_bytes(orjson.dumps(rounded(record), option=orjson.OPT_SERIALIZE_NUMPY))   # partial runs stay usable
+        # compact, as the record always was; partial runs stay usable
+        args.out.write_text(json.dumps(rounded(record), separators=(",", ":"), ensure_ascii=False),
+                            encoding="utf-8")
     return 0
 
 

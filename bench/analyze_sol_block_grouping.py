@@ -118,6 +118,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import itertools
+import json
 import math
 import re
 import sys
@@ -1906,8 +1907,7 @@ def summarize(path, live=None, fingerprint=None, unpinned=()):
     is what the record prints: the block stored in the JSON describes whatever
     revision wrote it, which is exactly the thing that went wrong once.
     """
-    import orjson
-    data = orjson.loads(Path(path).read_bytes())
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
     cond = data["conditions"]
     names = [cell_key(s) for s in BLOCK_SIZES]
     # the capture-set directory names are longer than the rest of a row put
@@ -2317,14 +2317,13 @@ def main() -> int:
         # fingerprint that no longer matches, refuse the write outright; a group
         # measured before fingerprinting existed is reported as unpinned rather
         # than trusted silently.
-        import orjson as _o
         live = controls()
         fp = measurement_fingerprint()
         if not live["passed"]:
             sys.stderr.write("REFUSING TO WRITE THE RECORD: the instrument controls do not pass on "
-                             "this code.\n" + _o.dumps(live, option=_o.OPT_INDENT_2).decode() + "\n")
+                             "this code.\n" + json.dumps(live, indent=2, ensure_ascii=False) + "\n")
             return 1
-        doc = _o.loads(Path(args.summarize).read_bytes())
+        doc = json.loads(Path(args.summarize).read_text(encoding="utf-8"))
         stale, unpinned = [], []
         groups = [(f"{cid} F", c.get("F_measurement_fingerprint"))
                   for cid, c in doc.get("cells", {}).items() if "arms" in c]
@@ -2346,7 +2345,6 @@ def main() -> int:
         sys.stdout.write(summarize(args.summarize, live=live, fingerprint=fp, unpinned=unpinned))
         return 0
 
-    import orjson
     print("instrument controls:")
     ctl = controls()
     ctl["measurement_fingerprint"] = measurement_fingerprint()
@@ -2366,7 +2364,7 @@ def main() -> int:
     recipe = h3_config.SOL_RECOMMENDED_CUDA
 
     out = Path(args.out)
-    doc = orjson.loads(out.read_bytes()) if out.exists() else {}
+    doc = json.loads(out.read_text(encoding="utf-8")) if out.exists() else {}
     cells = doc.get("cells", {})
     capture_sets = set(doc.get("conditions", {}).get("capture_sets", []))
     layouts = doc.get("conditions", {}).get("layouts", {})
@@ -2394,7 +2392,7 @@ def main() -> int:
                            "Discretionary numbers exclude the forced blocks, which agree by construction.",
             "cells": cells,
         })
-        out.write_bytes(orjson.dumps(doc, option=orjson.OPT_INDENT_2))
+        out.write_text(json.dumps(doc, indent=2, ensure_ascii=False), encoding="utf-8")
 
     for cap in args.captures:
         capset = Path(cap).resolve().parent.name

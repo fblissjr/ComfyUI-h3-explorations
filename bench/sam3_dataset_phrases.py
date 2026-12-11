@@ -32,11 +32,6 @@ from collections import Counter, defaultdict
 
 import numpy as np
 
-try:
-    import orjson
-except ImportError:                                   # optional; the stdlib parser is only slower
-    orjson = None
-
 # ---- word lists. Provenance of each: reasoned from the lead's question and checked against the datasets' own most frequent words; none is trained.
 ARTICLES = {"a", "an", "the"}
 #: reasoned; "cream" is left out because "ice cream" is a food, not a colour; "light"/"dark" are shade words and count as modifiers below
@@ -91,13 +86,8 @@ TOKEN_RE = re.compile(r"[a-z0-9]+(?:['\-][a-z0-9]+)*")
 
 
 def load_json(path):
-    raw = open(path, "rb").read()
-    if orjson is not None:
-        try:
-            return orjson.loads(raw)
-        except orjson.JSONDecodeError:                # SA-FARI carries NaN, which strict parsers refuse
-            pass
-    return json.loads(raw)
+    with open(path, "rb") as fh:                      # SA-FARI carries NaN, which the stdlib parser accepts
+        return json.loads(fh.read())
 
 
 def tokens(phrase):

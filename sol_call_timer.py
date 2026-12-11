@@ -22,6 +22,7 @@ a process can stay unread; one row in several thousand, by construction.
 
 from __future__ import annotations
 
+import json
 import os
 from contextlib import contextmanager
 
@@ -36,16 +37,16 @@ def enabled() -> bool:
 
 
 def _drain() -> None:
-    import orjson
     done = []
     while _pending and _pending[0][2].query():
         meta, start, end = _pending.pop(0)
         meta["ms"] = round(start.elapsed_time(end), 3)
         done.append(meta)
     if done:
-        with open(_PATH, "ab") as fh:
+        with open(_PATH, "a", encoding="utf-8") as fh:
             for row in done:
-                fh.write(orjson.dumps(row) + b"\n")
+                # Compact separators: the rows stay byte-for-byte what earlier runs wrote.
+                fh.write(json.dumps(row, separators=(",", ":")) + "\n")
 
 
 @contextmanager

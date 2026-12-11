@@ -41,11 +41,10 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import json
 import sys
 from collections import defaultdict
 from pathlib import Path
-
-import orjson
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
@@ -155,8 +154,8 @@ def graph_recipes() -> list[tuple[str, dict]]:
     out = []
     for path in C.graph_paths(REPO / "workflows", include_bench=True):
         try:
-            graph = orjson.loads(path.read_bytes())
-        except orjson.JSONDecodeError:
+            graph = json.loads(path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError):    # not JSON, or not UTF-8
             continue
         if isinstance(graph, dict) and graph and all(
                 isinstance(v, dict) and "class_type" in v for v in graph.values()):
@@ -204,7 +203,7 @@ def main() -> int:
             continue
         try:
             r = recipe(graph_of(str(png)))
-        except (ValueError, KeyError, orjson.JSONDecodeError):
+        except (ValueError, KeyError):    # json.JSONDecodeError and UnicodeDecodeError are ValueErrors
             unreadable += 1
             continue
         if args.task and r["task"] not in args.task:

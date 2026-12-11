@@ -44,6 +44,7 @@ taken before then must have been taken with reordering OFF.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
@@ -73,7 +74,6 @@ def main() -> int:
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
 
-    import orjson
     node = live_sol()
     sys.path.insert(0, str(REPO / "workflows"))
     import h3_config
@@ -131,7 +131,7 @@ def main() -> int:
         del ref, q, k, v
 
     import importlib.metadata
-    Path(args.out).write_bytes(orjson.dumps({
+    Path(args.out).write_text(json.dumps({
         "what": "per-token Sol-Attn error against fp32 dense attention on one call, CUDA kernel, raster order: "
                 "mean over the video, mean inside a named region, and the mean per latent frame",
         "model": "MiniMax H3, int8 convrot checkpoint, base 16-step t2v capture",
@@ -144,7 +144,7 @@ def main() -> int:
                        "captures": [Path(c).name for c in args.captures]},
         "how_to_read": "a token's error is the norm of its output difference over the head prefix divided by the mean "
                        "per-token norm of the exact output; region_over_whole above 1 means error concentrates there",
-        "cells": cells}, option=orjson.OPT_INDENT_2))
+        "cells": cells}, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"wrote {args.out}")
     return 0
 
