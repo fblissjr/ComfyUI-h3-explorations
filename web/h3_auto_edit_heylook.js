@@ -80,9 +80,18 @@ async function refreshCatalog(node) {
         upgradeToCombo(node, "model", modelIds, () =>
             applyModelAndPresetHints(node, node.__h3Catalog, { resetPresetDefaults: false }),
         );
-        upgradeToCombo(node, "preset", presetNames, () =>
-            applyModelAndPresetHints(node, node.__h3Catalog, { resetPresetDefaults: true }),
-        );
+        upgradeToCombo(node, "preset", presetNames, (val) => {
+            if (!(val || "").trim()) {
+                const smW = findWidget(node, "sampler_mode");
+                if (smW && smW.value !== "heylook / preset default") {
+                    withSuppressedAutofill(node, () => {
+                        smW.value = "heylook / preset default";
+                    });
+                    node.setDirtyCanvas(true, true);
+                }
+            }
+            applyModelAndPresetHints(node, node.__h3Catalog, { resetPresetDefaults: true });
+        });
         applyModelAndPresetHints(node, data, { initialRefresh: true });
     } catch (_err) {
         // Keep blank defaults intact if heylook is offline; never inject host IPs into base_url.
@@ -107,6 +116,26 @@ app.registerExtension({
                 timer = setTimeout(() => {
                     refreshCatalog(node);
                 }, 450);
+                return res;
+            };
+        }
+
+        for (const key of ["temperature", "max_tokens"]) {
+            const w = findWidget(node, key);
+            if (!w || w._h3AutoEditSamplerHooked) continue;
+            w._h3AutoEditSamplerHooked = true;
+            const orig = w.callback;
+            w.callback = function (...args) {
+                const res = orig ? orig.apply(this, args) : undefined;
+                if (!node.__h3SuppressAutofill) {
+                    const smW = findWidget(node, "sampler_mode");
+                    if (smW && smW.value !== "custom") {
+                        withSuppressedAutofill(node, () => {
+                            smW.value = "custom";
+                        });
+                        node.setDirtyCanvas(true, true);
+                    }
+                }
                 return res;
             };
         }

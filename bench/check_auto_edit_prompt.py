@@ -2282,6 +2282,44 @@ def check_hardening_pass_contracts() -> None:
         "build_heylook_repair_turn keeps KV replay when text exists and skips empty assistant turn when blank",
     )
 
+    # 4. Depth-only model with `none` in depth.values & empty depth.off (e.g. Inkling-2-Mini shape)
+    inkling_row = {
+        "id": "Inkling-2-Mini",
+        "capabilities": ["chat", "vision", "reasoning_effort", "tools"],
+        "engine": {
+            "thinking": {
+                "switch": None,
+                "depth": {
+                    "variable": "reasoning_effort",
+                    "values": ["none", "minimal", "low", "medium", "high", "xhigh"],
+                    "aliases": {"max": "xhigh"},
+                    "default": "high",
+                    "unknown": "raises",
+                    "off": [],
+                    "off_rejects_depth": False,
+                },
+            }
+        },
+    }
+    b_ink_off = hlc.build_heylook_request_body(
+        model_row=inkling_row,
+        system_prompt="sys",
+        user_prompt="usr",
+        prepared_images=[],
+        thinking="off",
+    )
+    b_ink_preset_off = hlc._compile_preset_body_fields(
+        {"name": "p_off", "system_prompt": "sys", "params": {"enable_thinking": False}},
+        inkling_row,
+    )
+    ok(
+        b_ink_off.get("reasoning_effort") == "none"
+        and "thinking" not in b_ink_off
+        and b_ink_preset_off.get("reasoning_effort") == "none"
+        and "thinking" not in b_ink_preset_off,
+        "Inkling-2-Mini shape (switch=None, depth.off=[], 'none' in values) maps thinking='off' to reasoning_effort='none'",
+    )
+
 
 def main() -> int:
     check_concepts_and_sections()

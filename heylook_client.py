@@ -1212,6 +1212,12 @@ def _compile_preset_body_fields(preset: dict, model_row: dict) -> dict:
             or eff_str in (depth.get("aliases") or {})
         ):
             body["reasoning_effort"] = eff_str
+    if switch is False and "thinking" not in caps and not body.get("reasoning_effort") and isinstance(depth, Mapping):
+        off_list = [str(v) for v in (depth.get("off") or [])]
+        vals = [str(v) for v in (depth.get("values") or [])]
+        off_tok = off_list[0] if off_list else next((v for v in vals if v.lower() == "none"), "")
+        if off_tok:
+            body["reasoning_effort"] = off_tok
 
     raw_steering = params.pop("steering", None)
     for k, v in params.items():
@@ -1516,8 +1522,9 @@ def build_heylook_request_body(
                 # Avoid HTTP 400 on templates where `off_rejects_depth` is true (e.g. Qwen4).
                 body.pop("reasoning_effort", None)
         elif not want_on:
-            if depth_off:
-                body["reasoning_effort"] = depth_off[0]
+            off_token = depth_off[0] if depth_off else next((v for v in depth_values if v.lower() == "none"), "")
+            if off_token:
+                body["reasoning_effort"] = off_token
             else:
                 body.pop("reasoning_effort", None)
             body.pop("thinking", None)

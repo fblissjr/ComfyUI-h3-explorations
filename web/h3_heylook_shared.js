@@ -199,6 +199,15 @@ export function syncDepthWidget(node, modelRow, onUserChange) {
             });
         }
         upgradeToCombo(node, "reasoning_effort", filtered, onUserChange);
+    } else if (effortW.type === "combo") {
+        if (filtered.length === 0) {
+            withSuppressedAutofill(node, () => {
+                effortW.value = "";
+            });
+            upgradeToCombo(node, "reasoning_effort", [], onUserChange);
+        } else {
+            upgradeToCombo(node, "reasoning_effort", filtered, onUserChange);
+        }
     }
 }
 
