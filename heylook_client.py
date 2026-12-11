@@ -1408,6 +1408,36 @@ def compose_preset_system_prompt(
     return local_clean, "local", None
 
 
+def apply_addon_template(
+    client: httpx.Client,
+    base_url: str,
+    addon: str,
+    model_row: dict,
+    base_system_prompt: str,
+    system_source: str,
+    **kwargs: Any,
+) -> tuple[str, str]:
+    """Lay an add-on template (a preset whose prompt opens with `@extend:append|prepend`) over a
+    base system prompt that is already settled, whichever template or local prompt that came from.
+
+    Returns `(system_prompt, system_source)`; with no `addon` both come back unchanged. A preset
+    that is not an add-on is refused rather than allowed to replace the base.
+    """
+    name = (addon or "").strip()
+    if not name:
+        return base_system_prompt, system_source
+    fields = expand_heylook_preset(client, base_url, name, model_row, **kwargs)
+    addon_sys = str(fields.get("system") or "")
+    mode, _body = parse_extend_directive(addon_sys)
+    if mode is None:
+        raise ValueError(
+            f"template {name!r} is not an add-on: an add-on's system prompt opens with "
+            "'@extend:append' or '@extend:prepend', so it adds to a workflow's template instead of replacing it"
+        )
+    composed, _src, _mode = compose_preset_system_prompt(base_system_prompt, addon_sys, preset_name=name)
+    return composed, f"{system_source}+addon:{name}"
+
+
 def build_heylook_request_body(
     *,
     model_row: dict,
@@ -2542,6 +2572,7 @@ class HeylookChatOptions:
     seed: int | None = None
     fallback_models: tuple[str, ...] = ()
     api_key: str | None = None
+    addon_template: str = ""
 
 
 @dataclass
@@ -2638,6 +2669,15 @@ def run_heylook_chat(
             options.local_system_prompt,
             preset_sys,
             preset_name=eff_preset_name,
+        )
+        effective_sys, sys_source = apply_addon_template(
+            c,
+            base,
+            options.addon_template,
+            model_row,
+            effective_sys or preset_sys,
+            sys_source,
+            **key_kw,
         )
 
         vision_meta = (model_row.get("engine") or {}).get("vision") if isinstance(model_row.get("engine"), Mapping) else None

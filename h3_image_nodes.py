@@ -90,6 +90,7 @@ try:
         build_heylook_repair_turn,
         build_heylook_request_body,
         cancel_heylook_request,
+        apply_addon_template,
         compose_preset_system_prompt,
         discover_heylook_model,
         expand_heylook_preset,
@@ -133,6 +134,7 @@ except ImportError:  # run from the repo root by a check
         build_heylook_repair_turn,
         build_heylook_request_body,
         cancel_heylook_request,
+        apply_addon_template,
         compose_preset_system_prompt,
         discover_heylook_model,
         expand_heylook_preset,
@@ -519,8 +521,12 @@ def expand_image_prompt(
     resolved_mode_override: str = "",
     allow_plain_fallback: bool = False,
     concept: str = "none",
+    addon_template: str = "",
 ) -> dict[str, Any]:
-    """Expand a short T2I or 1..16-image edit request via local/LAN `heylook` and `parse_expander_reply`."""
+    """Expand a short T2I or 1..16-image edit request via local/LAN `heylook` and `parse_expander_reply`.
+
+    `addon_template` names an `@extend` preset laid over whichever system prompt wins below.
+    """
     if not enabled:
         raw = (prompt or "").strip()
         if not raw:
@@ -754,6 +760,16 @@ def expand_image_prompt(
                         **preset_fields,
                         "system": append_aspect_ratio_footer(preset_sys, has_images=has_images),
                     }
+
+        if (addon_template or "").strip():
+            eff_sys_prompt, sys_source = apply_addon_template(
+                http_client,
+                base,
+                addon_template,
+                model_row,
+                eff_sys_prompt or str((active_preset_fields or {}).get("system") or ""),
+                sys_source,
+            )
 
         sampler_overrides = (
             dict(custom_sampler_overrides)
