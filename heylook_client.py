@@ -1309,34 +1309,39 @@ def try_inherit_heylook_preset(
     model_row: dict,
     *,
     prefix: str = "",
+    preset_id: str = "",
     api_key: str | None = None,
     state_path: Path | None = None,
 ) -> tuple[dict | None, str]:
     """Best-effort lookup of a synced canonical preset on `/v1/presets` for downstream inheritance.
 
-    Checks `PresetSyncStateStore` for a tracked `preset_id` first (so remote renames keep
-    resolving) before falling back to formatted name lookup.
+    Checks an explicit ``preset_id`` first, then `PresetSyncStateStore` for a tracked `preset_id`
+    (so remote renames keep resolving), before falling back to formatted or raw slug lookup.
     Returns `(expanded_preset_fields, resolved_preset_name)` when present on the server,
     or `(None, "")` when the preset has not been synced or `/v1/presets` is unavailable.
     Auth/host errors (`PermissionError`) still propagate cleanly.
     """
     slug = (canonical_slug or "").strip()
-    if not slug:
+    pid = (preset_id or "").strip()
+    if not slug and not pid:
         return None, ""
     eff_prefix = resolve_heylook_preset_prefix(prefix)
-    target_name = format_preset_target_name(slug, eff_prefix)
+    target_name = format_preset_target_name(slug, eff_prefix) if slug else ""
     try:
         req_hdrs = _req_headers({"Accept": "application/json"}, client=client, api_key=api_key)
         r = client.get(f"{base}/v1/presets", headers=req_hdrs, timeout=10.0)
         if r.status_code >= 400:
             raise _http_error(r, base, "/v1/presets")
         presets = [p for p in (r.json().get("presets") or []) if isinstance(p, dict)]
-        tracked_id = _lookup_tracked_preset_id(base, slug, prefix=eff_prefix, state_path=state_path)
-        preset = next((p for p in presets if tracked_id and p.get("id") == tracked_id), None)
-        if preset is None:
+        preset = next((p for p in presets if pid and p.get("id") == pid), None)
+        if preset is None and slug:
+            tracked_id = _lookup_tracked_preset_id(base, slug, prefix=eff_prefix, state_path=state_path)
+            if tracked_id:
+                preset = next((p for p in presets if p.get("id") == tracked_id), None)
+        if preset is None and target_name:
             preset = _match_preset_row(presets, target_name)
         if preset is not None:
-            resolved_name = str(preset.get("name") or target_name)
+            resolved_name = str(preset.get("name") or target_name or slug or pid)
             return _compile_preset_body_fields(preset, model_row), resolved_name
         return None, ""
     except (ValueError, LookupError, RuntimeError, httpx.HTTPError):
@@ -1420,6 +1425,7 @@ def build_heylook_request_body(
     steering_overrides: Mapping[str, Any] | None = None,
     extra_user_content: list[dict[str, Any]] | None = None,
     extra_messages: list[dict] | None = None,
+    image_label_template: str | None = "<Picture {idx}>:",
 ) -> dict:
     """Assemble a capability-gated `POST /v1/messages` request body."""
     if thinking not in THINKING_MODES:
@@ -1530,6 +1536,9 @@ def build_heylook_request_body(
             body.pop("thinking", None)
         else:
             body.pop("thinking", None)
+            cur_eff = str(body.get("reasoning_effort") or "").strip().lower()
+            if cur_eff and cur_eff in (depth_off_lower | {"none", "off"}):
+                body.pop("reasoning_effort", None)
     elif body.get("thinking") is False or (
         isinstance(body.get("thinking"), dict) and body["thinking"].get("type") == "disabled"
     ):
@@ -1568,7 +1577,8 @@ def build_heylook_request_body(
     content: list[dict[str, Any]] = []
     if prepared_images:
         for idx, (b64_data, media_type) in enumerate(prepared_images, start=1):
-            content.append({"type": "text", "text": f"<Picture {idx}>:"})
+            if image_label_template:
+                content.append({"type": "text", "text": image_label_template.format(idx=idx)})
             content.append({
                 "type": "image",
                 "source": {
@@ -2518,6 +2528,8 @@ class HeylookChatOptions:
     prepared_images: list[tuple[str, str]] = field(default_factory=list)
     raw_images: list[bytes | str | Path] = field(default_factory=list)
     image_max_edge: int | None = None
+    image_label_template: str | None = "<Picture {idx}>:"
+    canonical_preset_id: str = ""
     extra_user_content: list[dict[str, Any]] | None = None
     need_caps: frozenset[str] = frozenset({"chat"})
     thinking: str = "model default"
@@ -2581,6 +2593,18 @@ def run_heylook_chat(
             **key_kw,
         )
         resolved_id = str(model_row.get("id") or "")
+        if on_event is not None:
+            try:
+                caps_ev = set(model_row.get("capabilities") or ())
+                on_event(
+                    {
+                        "event": "model_resolved",
+                        "model": resolved_id,
+                        "supports_thinking_budget": "thinking_budget" in caps_ev,
+                    }
+                )
+            except Exception:
+                pass
         fallback_warn = ""
         if options.model and options.model in options.fallback_models and resolved_id and resolved_id != options.model:
             fallback_warn = (
@@ -2596,12 +2620,15 @@ def run_heylook_chat(
         if eff_preset_name:
             preset_fields = expand_heylook_preset(c, base, eff_preset_name, model_row, **key_kw)
         else:
+            inherit_kw = dict(key_kw)
+            if options.canonical_preset_id:
+                inherit_kw["preset_id"] = options.canonical_preset_id
             preset_fields, inherited_name = try_inherit_heylook_preset(
                 c,
                 base,
                 options.canonical_slug,
                 model_row,
-                **key_kw,
+                **inherit_kw,
             )
             if inherited_name:
                 eff_preset_name = inherited_name
@@ -2654,6 +2681,7 @@ def run_heylook_chat(
             thinking_budget=options.thinking_budget if has_budget else None,
             steering_overrides=options.steering_overrides,
             extra_user_content=options.extra_user_content,
+            image_label_template=options.image_label_template,
         )
 
         res = with_heylook_backoff(
@@ -2715,6 +2743,7 @@ def run_heylook_chat(
                     steering_overrides=options.steering_overrides,
                     extra_user_content=options.extra_user_content,
                     extra_messages=rep_extra_msgs,
+                    image_label_template=options.image_label_template,
                 )
                 res = with_heylook_backoff(
                     lambda: stream_heylook_message(

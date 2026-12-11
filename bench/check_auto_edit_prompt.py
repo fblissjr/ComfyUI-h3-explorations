@@ -2320,6 +2320,72 @@ def check_hardening_pass_contracts() -> None:
         "Inkling-2-Mini shape (switch=None, depth.off=[], 'none' in values) maps thinking='off' to reasoning_effort='none'",
     )
 
+    # 5. Switchless depth model with thinking='on' strips 'none'/'off' left by a preset
+    b_ink_on = hlc.build_heylook_request_body(
+        model_row=inkling_row,
+        system_prompt="sys",
+        user_prompt="usr",
+        prepared_images=[],
+        thinking="on",
+        preset_fields={"reasoning_effort": "none"},
+    )
+    ok(
+        "reasoning_effort" not in b_ink_on and "thinking" not in b_ink_on,
+        "Inkling-2-Mini shape strips preset reasoning_effort='none' when thinking='on'",
+    )
+
+    # 6. image_label_template=None omits <Picture N>: text labels while keeping image + prompt
+    b_nolbl = hlc.build_heylook_request_body(
+        model_row=inkling_row,
+        system_prompt="sys",
+        user_prompt="edit this photo",
+        prepared_images=[("AAAA", "image/png"), ("BBBB", "image/jpeg")],
+        image_label_template=None,
+    )
+    user_blocks = b_nolbl["messages"][0]["content"]
+    ok(
+        len(user_blocks) == 3
+        and user_blocks[0]["type"] == "image"
+        and user_blocks[1]["type"] == "image"
+        and user_blocks[2] == {"type": "text", "text": "edit this photo"},
+        "build_heylook_request_body(image_label_template=None) omits <Picture N>: label blocks",
+    )
+
+    # 7. try_inherit_heylook_preset matches explicit preset_id across prefix/rename changes
+    class _FakePresetClient:
+        headers: dict[str, str] = {}
+        def get(self, url, headers=None, timeout=10.0):
+            class _Resp:
+                status_code = 200
+                def json(self):
+                    return {
+                        "presets": [
+                            {
+                                "id": "pid-renamed",
+                                "name": "Renamed Remote Preset",
+                                "system_prompt": "custom ideogram sys",
+                                "params": {"temperature": 0.4},
+                            }
+                        ]
+                    }
+            return _Resp()
+
+    fields_pid, name_pid = hlc.try_inherit_heylook_preset(
+        _FakePresetClient(),  # type: ignore[arg-type]
+        "http://127.0.0.1:8000",
+        "ideogram46-edit",
+        inkling_row,
+        prefix="custom-",
+        preset_id="pid-renamed",
+    )
+    ok(
+        name_pid == "Renamed Remote Preset"
+        and isinstance(fields_pid, dict)
+        and fields_pid.get("system") == "custom ideogram sys"
+        and fields_pid.get("temperature") == 0.4,
+        "try_inherit_heylook_preset matches explicit preset_id even across renames & different prefix",
+    )
+
 
 def main() -> int:
     check_concepts_and_sections()
