@@ -1672,6 +1672,9 @@ def validate_fresh_h3_prompt(
     cleaned = _strip_think_and_fence(raw_reply)
     tidy_notes: list[str] = []
     cleaned, fence_notes = unwrap_reply_fence(cleaned)
+    if not fence_notes and "```" in raw_reply and "```" not in cleaned:
+        # `_strip_think_and_fence` already took off a fence that wrapped the whole reply.
+        fence_notes = ["removed the code fence around the reply"]
     tidy_notes += fence_notes
     cleaned, n_headers = _normalize_loose_section_headers(cleaned)
     if n_headers:
@@ -2307,6 +2310,7 @@ def run_auto_edit_rewrite(
                 resolved_mode=resolved_mode,
                 manifest=manifest,
                 length=eff_length,
+                expect_native=use_native,
             )
         fn = apply_section_edits_validated if rewrite_mode == "section_edits" else apply_edit_lines_validated
         out_val = fn(

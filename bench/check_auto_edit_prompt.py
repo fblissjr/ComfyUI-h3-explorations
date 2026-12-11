@@ -571,6 +571,7 @@ def check_validators_and_repair() -> None:
         "a closing note": t2va_reply + "\n\nLet me know if you want changes.",
         "text after non_diegetic_music: N/A": t2va_reply + "\n\nThe scene stays quiet.",
         "an intro line and a code fence": "Sure:\n```\n" + t2va_reply + "\n```",
+        "a bare code fence": "```\n" + t2va_reply + "\n```",
     }
     for label, raw in decorated.items():
         try:
