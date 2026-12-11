@@ -950,7 +950,11 @@ def expand_image_prompt(
             extra_usage=prior_usages,
             template_fields=active_preset_fields,
             settings_fields=settings_set_fields(
-                sampler_overrides, thinking=thinking, reasoning_effort=req_effort, thinking_budget=eff_budget
+                sampler_overrides,
+                thinking=thinking,
+                reasoning_effort=req_effort,
+                thinking_budget=eff_budget,
+                steering=steering_overrides,
             ),
             repair_reason=repair_reason,
             thinking_text="\n\n---\n\n".join(thinking_parts),

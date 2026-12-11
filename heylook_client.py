@@ -2030,13 +2030,17 @@ def settings_set_fields(
     thinking: Any = "model default",
     reasoning_effort: str = "",
     thinking_budget: int | None = None,
+    steering: Mapping[str, Any] | None = None,
 ) -> dict[str, bool]:
     """Name the request-body fields that Settings (or the request) set, for `sent_from` in provenance.
 
     Sampler fields come from the overrides; `thinking` when thinking was forced on or off or a
-    budget was given; `reasoning_effort` when one was given.
+    budget was given; `reasoning_effort` when one was given; `steering` when any axis was set
+    (the template's axes may be mixed in; the sent map shows every axis).
     """
     out = {str(k): True for k, v in (sampler_overrides or {}).items() if v is not None}
+    if steering:
+        out["steering"] = True
     if str(thinking or "").strip() in ("on", "off") or thinking_budget is not None:
         out["thinking"] = True
     if str(reasoning_effort or "").strip():
@@ -2171,7 +2175,11 @@ def build_heylook_provenance(
     if decoding_info:
         prov["decoding"] = dict(decoding_info)
 
-    sent = {k: body_map[k] for k in (*ALL_OVERRIDE_SAMPLER_KEYS, "thinking", "reasoning_effort", "seed") if k in body_map}
+    sent = {
+        k: body_map[k]
+        for k in (*ALL_OVERRIDE_SAMPLER_KEYS, "steering", "thinking", "reasoning_effort", "seed")
+        if k in body_map
+    }
     if sent:
         prov["sent"] = sent
         tmpl = template_fields or {}
@@ -2992,6 +3000,7 @@ def run_heylook_chat(
                 thinking=options.thinking,
                 reasoning_effort=req_effort,
                 thinking_budget=options.thinking_budget if has_budget else None,
+                steering=options.steering_overrides,
             ),
             repair_reason=repair_reason,
             thinking_text="\n\n---\n\n".join(thinking_parts),
