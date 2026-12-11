@@ -44,6 +44,7 @@ _FENCED_TEXT_RE = re.compile(r"```text\s*\n(.*?)```", re.DOTALL)
 _THINKING_LINE_RE = re.compile(r"(?im)^\s*If you have a private thinking block,")
 _PLAN_SILENTLY_RE = re.compile(r"(?im)^\s*Plan silently in your reasoning pass")
 _INSERT_AT_CHOICES: tuple[str, ...] = ("top", "bottom", "after-first")
+_INSERT_AT_PARA_RE = re.compile(r"^(?:paragraph:)?([1-9]\d*)$")
 
 _ROUTES_REGISTERED = False
 
@@ -367,6 +368,31 @@ def read_insert_md(path: str | Path) -> str:
     return text
 
 
+def parse_insert_at(value: str | int) -> tuple[str, int | None]:
+    """Parse `--insert-at` placement: `top`, `bottom`, `after-first`, or 1-based paragraph `N` / `paragraph:N`."""
+    if isinstance(value, bool):
+        raise ValueError(
+            f"invalid insert_at {value!r}; expected one of {_INSERT_AT_CHOICES} or a 1-based paragraph number >= 1"
+        )
+    if isinstance(value, int):
+        if value < 1:
+            raise ValueError(
+                f"invalid insert_at {value!r}; paragraph number must be a 1-based integer >= 1"
+            )
+        return ("paragraph", value)
+    if isinstance(value, str):
+        norm = value.strip().lower()
+        if norm in _INSERT_AT_CHOICES:
+            return (norm, None)
+        m = _INSERT_AT_PARA_RE.match(norm)
+        if m:
+            return ("paragraph", int(m.group(1)))
+    raise ValueError(
+        f"invalid insert_at {value!r}; expected one of {_INSERT_AT_CHOICES} "
+        "or a 1-based paragraph number >= 1 (e.g. '3' or 'paragraph:3')"
+    )
+
+
 def inject_prompt_block(
     system_prompt: str,
     insert_text: str,
@@ -374,7 +400,7 @@ def inject_prompt_block(
     insert_marker: str | None = None,
     insert_after: str | None = None,
     insert_before: str | None = None,
-    insert_at: str | None = None,
+    insert_at: str | int | None = None,
     insert_strict: bool = False,
 ) -> str:
     """Insert `insert_text` into `system_prompt` using marker/regex/position or default thinking-block anchor."""
@@ -390,8 +416,7 @@ def inject_prompt_block(
     ]
     if len(modes) > 1:
         raise ValueError(f"specify at most one insert placement mode; got {modes}")
-    if insert_at is not None and insert_at not in _INSERT_AT_CHOICES:
-        raise ValueError(f"invalid insert_at {insert_at!r}; expected one of {_INSERT_AT_CHOICES}")
+    parsed_at: tuple[str, int | None] | None = parse_insert_at(insert_at) if insert_at is not None else None
 
     base = system_prompt.replace("\r\n", "\n").replace("\r", "\n").strip()
     block = insert_text.replace("\r\n", "\n").replace("\r", "\n").strip()
@@ -432,11 +457,23 @@ def inject_prompt_block(
             paragraphs.insert(idx, block)
         return "\n\n".join(paragraphs)
 
-    if insert_at is not None:
-        if insert_at == "top":
+    if parsed_at is not None:
+        at_mode, para_num = parsed_at
+        if at_mode == "top":
             paragraphs.insert(0, block)
-        elif insert_at == "bottom":
+        elif at_mode == "bottom":
             paragraphs.append(block)
+        elif at_mode == "paragraph":
+            assert para_num is not None
+            idx = para_num - 1
+            if idx > len(paragraphs):
+                if insert_strict:
+                    raise ValueError(
+                        f"--insert-at {insert_at!r} exceeds prompt paragraph count ({len(paragraphs)})"
+                    )
+                paragraphs.append(block)
+            else:
+                paragraphs.insert(idx, block)
         else:
             paragraphs.insert(1, block)
         return "\n\n".join(paragraphs)
@@ -665,7 +702,7 @@ def plan_sync(
     insert_marker: str | None = None,
     insert_after: str | None = None,
     insert_before: str | None = None,
-    insert_at: str | None = None,
+    insert_at: str | int | None = None,
     insert_strict: bool = False,
     repo: Path = REPO,
     only: set[str] | None = None,
@@ -1103,7 +1140,7 @@ def execute_sync(
     insert_marker: str | None = None,
     insert_after: str | None = None,
     insert_before: str | None = None,
-    insert_at: str | None = None,
+    insert_at: str | int | None = None,
     insert_strict: bool = False,
     client: httpx.Client | None = None,
     api_key: str | None = None,
@@ -1456,6 +1493,7 @@ __all__ = [
     "format_target_name",
     "get_heylook_presets_status",
     "inject_prompt_block",
+    "parse_insert_at",
     "load_preset_catalog",
     "plan_sync",
     "read_insert_md",

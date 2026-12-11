@@ -47,6 +47,7 @@ from heylook_presets import (  # noqa: E402
     format_target_name,
     inject_prompt_block,
     load_preset_catalog,
+    parse_insert_at,
     plan_sync,
     read_insert_md,
     read_preset_prompt,
@@ -77,6 +78,7 @@ __all__ = [
     "inject_prompt_block",
     "load_preset_catalog",
     "main",
+    "parse_insert_at",
     "plan_sync",
     "read_insert_md",
     "read_preset_prompt",
@@ -87,6 +89,14 @@ __all__ = [
     "validate_preset_params",
     "write_preset_prompt",
 ]
+
+
+def _validate_insert_at_arg(raw: str) -> str:
+    try:
+        parse_insert_at(raw)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from exc
+    return raw.strip().lower()
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -107,7 +117,13 @@ def main(argv: list[str] | None = None) -> int:
     place_grp.add_argument("--insert-marker", default=None, help="literal marker string in prompt to replace with --insert-md content")
     place_grp.add_argument("--insert-after", default=None, help="regex matching a paragraph to insert --insert-md after")
     place_grp.add_argument("--insert-before", default=None, help="regex matching a paragraph to insert --insert-md before")
-    place_grp.add_argument("--insert-at", choices=_INSERT_AT_CHOICES, default=None, help="positional placement for --insert-md (top|bottom|after-first)")
+    place_grp.add_argument(
+        "--insert-at",
+        type=_validate_insert_at_arg,
+        default=None,
+        metavar="POS",
+        help="positional placement for --insert-md: top, bottom, after-first, or 1-based paragraph N / paragraph:N (1=top, 2=after-first)",
+    )
     ap.add_argument("--insert-strict", action="store_true", help="error if --insert-marker/--insert-after/--insert-before (or default anchor) does not match")
     param_grp = ap.add_mutually_exclusive_group()
     param_grp.add_argument("--reset-params", action="store_true", help="reset remote sampler params to sparse {} (inherit each model's heylook sampler cascade)")

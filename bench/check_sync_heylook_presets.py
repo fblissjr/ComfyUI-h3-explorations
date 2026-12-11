@@ -672,7 +672,25 @@ def check_insert_md_option() -> str:
         assert shp.inject_prompt_block(sample, loaded, insert_at="after-first").startswith(
             f"Para 1 intro.\n\n{block_text}\n\n## Rules"
         )
-        # Strict mode rejects missing marker/regex; non-strict falls back to after-first
+        # Numeric 1-based paragraph placement (N or paragraph:N; 1=top, 2=after-first)
+        assert shp.inject_prompt_block(sample, loaded, insert_at="1") == shp.inject_prompt_block(
+            sample, loaded, insert_at="top"
+        )
+        assert shp.inject_prompt_block(sample, loaded, insert_at="2") == shp.inject_prompt_block(
+            sample, loaded, insert_at="after-first"
+        )
+        expected_p3 = f"Para 1 intro.\n\n## Rules\nRule body.\n\n{block_text}\n\n<!-- SLOT -->\n\n## Output\nEmit plain text."
+        assert shp.inject_prompt_block(sample, loaded, insert_at="3") == expected_p3
+        assert shp.inject_prompt_block(sample, loaded, insert_at=3) == expected_p3
+        assert shp.inject_prompt_block(sample, loaded, insert_at="paragraph:3") == expected_p3
+        # Paragraph N == len + 1 appends at bottom even in strict mode; N > len + 1 clamps unless strict
+        assert shp.inject_prompt_block(sample, loaded, insert_at="5", insert_strict=True) == shp.inject_prompt_block(
+            sample, loaded, insert_at="bottom"
+        )
+        assert shp.inject_prompt_block(sample, loaded, insert_at="99") == shp.inject_prompt_block(
+            sample, loaded, insert_at="bottom"
+        )
+        # Strict mode rejects missing marker/regex and out-of-range paragraph; non-strict falls back
         assert shp.inject_prompt_block(sample, loaded, insert_after=r"^## Missing").startswith(
             f"Para 1 intro.\n\n{block_text}\n\n## Rules"
         )
@@ -680,8 +698,14 @@ def check_insert_md_option() -> str:
             {"insert_marker": "<!-- NOPE -->", "insert_strict": True},
             {"insert_after": r"^## Missing", "insert_strict": True},
             {"insert_before": r"^## Missing", "insert_strict": True},
+            {"insert_at": "99", "insert_strict": True},
             {"insert_after": r"^## Rules", "insert_before": r"^## Output"},
             {"insert_at": "middle"},
+            {"insert_at": "0"},
+            {"insert_at": 0},
+            {"insert_at": "-1"},
+            {"insert_at": "paragraph:0"},
+            {"insert_at": True},
         ):
             try:
                 shp.inject_prompt_block(sample, loaded, **bad_kwargs)
@@ -689,16 +713,20 @@ def check_insert_md_option() -> str:
             except ValueError:
                 pass
 
-        # CLI enforces placement flags require --insert-md and are mutually exclusive
+        # CLI enforces placement flags require --insert-md, rejects invalid --insert-at, accepts numeric
         for bad_argv in (
             ["--insert-at", "top", "--list"],
             ["--insert-md", str(insert_p), "--insert-at", "top", "--insert-after", "^##", "--list"],
+            ["--insert-md", str(insert_p), "--insert-at", "0", "--list"],
+            ["--insert-md", str(insert_p), "--insert-at", "middle", "--list"],
         ):
             try:
                 shp.main(bad_argv)
                 raise AssertionError(f"expected SystemExit for {bad_argv}")
             except SystemExit as exc:
                 assert exc.code == 2, (bad_argv, exc)
+        assert shp.main(["--insert-md", str(insert_p), "--insert-at", "3", "--list"]) == 0
+        assert shp.main(["--insert-md", str(insert_p), "--insert-at", "paragraph:3", "--list"]) == 0
 
     return "--insert-md supports default anchor + marker/after/before/at/strict placement, re-syncs idempotently, and rejects bad flags"
 
