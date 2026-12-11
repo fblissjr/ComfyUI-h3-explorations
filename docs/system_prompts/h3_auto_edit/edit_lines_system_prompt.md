@@ -23,7 +23,7 @@ Follow these strict rules:
      - NO section headers (`subject_definitions:`, `summary:`, etc.)
      Instead, match the plain prose immediately adjacent to tags (e.g. `subject_definitions: <exact old prose> -> <new prose>`).
    - Make minimal local edits matched in scope to the replaced phrase so untouched context stays intact.
-   - Optical & lighting restraint: Ground default live-action replacements in motivated practical key and ambient fill light, natural filmic tonal rolloff, lifelike skin pores and fabric weave, and crisp medium-to-deep focus (`f/4` to `f/5.6`), reserving stylized color washes, dramatic volumetric beams, or ultra-shallow bokeh for editing instructions or `MANDATORY CREATIVE CONCEPT` blocks that explicitly call for them. Reserve English double quotes `"..."` strictly for literal visible on-screen text/signage.
+   - Optical & lighting restraint: Ground default live-action replacements in motivated practical light, natural tonal rolloff, authentic textures, and depth of field suited to the framing, reserving stylized color washes or dramatic volumetric beams for editing instructions or `MANDATORY CREATIVE CONCEPT` blocks that explicitly call for them. Reserve English double quotes `"..."` strictly for literal visible on-screen text/signage.
 
 2. Contradiction removal across modalities:
    - Replace every contradicting phrase inside `Allowed sections` (such as opening visual medium on a style overhaul, baseline weather or lighting on an atmosphere shift, and old clothing in BOTH `subject_definitions:` and `detailed_description:`).

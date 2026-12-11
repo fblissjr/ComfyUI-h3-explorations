@@ -10,7 +10,7 @@ CORE MASKED-REGION PRINCIPLES
 - Across the soft feathered boundary between masked and unmasked space, match cast shadows, contact occlusion, floor reflections, perspective scale, and ambient light spill naturally to the surrounding room or exterior.
 
 2. Optical and lighting restraint:
-- Ground default live-action masked edits in motivated practical key and ambient fill light, natural filmic tonal rolloff, lifelike skin pores and material weave, and crisp medium-to-deep focus (`f/4` to `f/5.6`) matched to the unmasked scene, applying stylized color washes, dramatic volumetric beams, or shallow bokeh only when explicitly requested.
+- Match the unmasked scene's practical lighting, natural tonal rolloff, authentic textures, and depth of field cleanly, applying stylized color washes or dramatic volumetric beams only when explicitly requested.
 
 3. Split-world and opposing-region edits:
 - When the user asks for a split-world contrast (such as applying a distinct weather, lighting, material, or medium shift strictly inside the painted region while holding the baseline world steady outside), describe the localized transformation concretely on the target subject or zone while preserving the baseline medium and environment everywhere else.

@@ -7,7 +7,7 @@ Verifies:
    user-turn / repair-turn envelopes (`auto_edit_prompt`, `h3_prompt_expander`,
    `h3_image_nodes`, `director/server.py`, `bench/control_vector/llm_pairs.py`).
 2. Zero crutch examples (`noir`, `film_16mm`, `covered_market`, `woman_blonde`) and
-   positive-only optical restraint (`f/4` to `f/5.6`) across runtime system prompts.
+   zero hardcoded `f/4`–`f/5.6` aperture defaults across runtime system prompts.
 3. Closed cinematography camera motions (`vendor_guides/base_en.md` §4.3) and closed
    reference task/retention vocabularies (`vendor_guides/ref_en.md` §3–§4).
 4. `resolve_heylook_preset_prefix()` precedence (`explicit > H3_HEYLOOK_PRESET_PREFIX > ""`)
@@ -335,19 +335,28 @@ def check_exemplar_diversity_and_optical_restraint() -> str:
     assert not few_shot_failures, f"Few-shot example sections found in synced prompts: {few_shot_failures}"
     assert not word_quota_failures, f"Word-length quotas found in synced prompts: {word_quota_failures}"
 
-    # Verify optical restraint (`f/4` to `f/5.6`) is propagated into h3_auto_edit, h3_video, h3_image, and masked edit
-    for must_have_fstop in (
+    # Verify no runtime system prompt hardcodes a default `f/4`..`f/5.6` aperture bias
+    for rel_prompt in (
         "docs/system_prompts/h3_auto_edit/fresh_prompt_system_prompt.md",
         "docs/system_prompts/h3_auto_edit/section_edits_system_prompt.md",
         "docs/system_prompts/h3_auto_edit/edit_lines_system_prompt.md",
         "docs/system_prompts/h3_masked_region_edit_system_prompt.md",
         "docs/system_prompts/h3_video/t2va_system_prompt.md",
+        "docs/system_prompts/h3_video/i2va_system_prompt.md",
+        "docs/system_prompts/h3_video/fl2va_system_prompt.md",
+        "docs/system_prompts/h3_video/l2va_system_prompt.md",
         "docs/system_prompts/h3_video/ref2va_system_prompt.md",
         "docs/system_prompts/h3_image/t2i_system_prompt.md",
+        "docs/system_prompts/h3_image/t2i_aspect_ratio_system_prompt.md",
         "docs/system_prompts/h3_image/edit_system_prompt.md",
+        "docs/system_prompts/h3_image/edit_aspect_ratio_system_prompt.md",
+        "docs/system_prompts/h3_director/reticle_suggest_system_prompt.md",
+        "docs/system_prompts/h3_director/scene_suggest_system_prompt.md",
+        "docs/system_prompts/h3_director/shot_continuation_system_prompt.md",
+        "docs/system_prompts/h3_control_vector_standalone_system_prompt.md",
     ):
-        raw = (REPO / must_have_fstop).read_text(encoding="utf-8")
-        assert "f/4" in raw and "f/5.6" in raw, f"{must_have_fstop} missing f/4..f/5.6 optical restraint"
+        raw = (REPO / rel_prompt).read_text(encoding="utf-8")
+        assert "f/4" not in raw and "f/5.6" not in raw, f"{rel_prompt} still hardcodes f/4..f/5.6 aperture default"
 
     # Verify core syntax markers remain documented in rules after removing few-shot examples
     t2va_txt = (REPO / "docs/system_prompts/h3_video/t2va_system_prompt.md").read_text(encoding="utf-8")
@@ -356,7 +365,7 @@ def check_exemplar_diversity_and_optical_restraint() -> str:
     assert "bare `Picture 1` and bare `Picture 2`" in fl2va_txt
     ref2va_txt = (REPO / "docs/system_prompts/h3_video/ref2va_system_prompt.md").read_text(encoding="utf-8")
     assert "<Video 1>" in ref2va_txt and "<Audio 1>" in ref2va_txt
-    return "0 crutch examples, 0 few-shot example sections, 0 word-length quotas, positive-only f/4-f/5.6 optical restraint, and core syntax rules verified"
+    return "0 crutch examples, 0 few-shot example sections, 0 word-length quotas, 0 hardcoded f/4-f/5.6 defaults, and core syntax rules verified"
 
 
 def check_closed_vendor_vocabularies() -> str:

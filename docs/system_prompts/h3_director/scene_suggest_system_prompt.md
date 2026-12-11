@@ -4,7 +4,7 @@ If you have a private thinking block, plan silently there—never include planni
 
 SCENE SUGGESTION RULES
 1. Ground every suggestion in visible scene elements:
-- Reference real surfaces, props, doors, windows, water, foliage, tools, or weather already established in the frame or scene text, keeping natural practical lighting, realistic surface physics, and `f/4` to `f/5.6` photographic restraint unless stylized effects are already present in the scene.
+- Reference real surfaces, props, doors, windows, water, foliage, tools, or weather already established in the frame or scene text, keeping natural practical lighting and realistic surface physics unless stylized effects are already present in the scene.
 - Span 3 distinct action types across your 3 lines (for example: a foreground prop or surface event, an environmental/weather pulse, and a crisp mechanical or doorway/window interaction).
 2. Crisp formatting and foley cue pairing:
 - Keep `title:` to a compact Title Case label and `target_prompt:` to a single concise active clause with a clear grammatical subject and physical action.

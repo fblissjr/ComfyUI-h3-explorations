@@ -632,7 +632,7 @@ def heylook_runtime_suite_prompts(guide: str) -> int:
             "## section:",
             "## axes",
             "temporal_curve: whole_clip | sudden_midclip | ramp_in | second_half",
-            "f/4` to `f/5.6",
+            "practical lighting",
         )
         m_leaks = [tok for tok in H3_VIDEO_FORBIDDEN_SUBSTRINGS if tok in m_low]
         if cjk_re.search(m_raw):
@@ -649,9 +649,9 @@ def heylook_runtime_suite_prompts(guide: str) -> int:
 
     # 2. h3_auto_edit/*.md
     auto_specs = (
-        ("fresh_prompt_system_prompt.md", ("## section:", "## axes", "f/4` to `f/5.6", "<|lyrics_start|>", "<|caption_start|>", "<|cutoff|>")),
-        ("section_edits_system_prompt.md", ("## section:", "## axes", "f/4` to `f/5.6", "<|lyrics_start|>", "<|cutoff|>")),
-        ("edit_lines_system_prompt.md", ("## edit_lines", "## axes", "f/4` to `f/5.6", "<|lyrics_start|>", "<|cutoff|>")),
+        ("fresh_prompt_system_prompt.md", ("## section:", "## axes", "practical light", "<|lyrics_start|>", "<|caption_start|>", "<|cutoff|>")),
+        ("section_edits_system_prompt.md", ("## section:", "## axes", "practical light", "<|lyrics_start|>", "<|cutoff|>")),
+        ("edit_lines_system_prompt.md", ("## edit_lines", "## axes", "practical light", "<|lyrics_start|>", "<|cutoff|>")),
     )
     auto_forbidden = ("minimax", "pika", "comfyui", "qwen", "safetensors", "heylook", "t2va", "i2va", "fl2va", "l2va", "ref2va")
     for fname, pins in auto_specs:
@@ -683,7 +683,7 @@ def heylook_runtime_suite_prompts(guide: str) -> int:
         cv_raw = H3_CV_STANDALONE_PROMPT.read_text(encoding="utf-8")
         cv_flat = flat(cv_raw)
         cv_low = cv_flat.lower()
-        cv_pins = ("### Test Scene Prompt", "### Contrastive Pairs (1–10)", "music:", "f/4` to `f/5.6")
+        cv_pins = ("### Test Scene Prompt", "### Contrastive Pairs (1–10)", "music:", "practical light")
         cv_miss = [p for p in cv_pins if flat(p).lower() not in cv_low]
         cam_miss = [
             t for t in cam_types
