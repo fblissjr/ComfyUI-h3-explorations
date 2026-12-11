@@ -580,6 +580,10 @@ def check_validators_and_repair() -> None:
                f"t2va reply with {label} validates to the clean prompt, with a note")
         except aep.ValidationRepairError as exc:
             ok(False, f"t2va reply with {label} validates to the clean prompt, with a note", str(exc))
+    think_fence = aep.validate_fresh_h3_prompt(
+        "<think>maybe wrap it in ``` fences? no.</think>\n" + t2va_reply, n_images=0, resolved_mode="t2va", length=192
+    )
+    ok(think_fence["tidy_notes"] == [], "a fence mentioned only inside <think> leaves no tidy note")
     try:
         aep.validate_fresh_h3_prompt(
             "## section: summary\nx", n_images=0, resolved_mode="t2va", length=192, expect_native=True

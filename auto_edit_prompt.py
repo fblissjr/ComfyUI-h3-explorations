@@ -1672,7 +1672,8 @@ def validate_fresh_h3_prompt(
     cleaned = _strip_think_and_fence(raw_reply)
     tidy_notes: list[str] = []
     cleaned, fence_notes = unwrap_reply_fence(cleaned)
-    if not fence_notes and "```" in raw_reply and "```" not in cleaned:
+    # Only the visible reply counts: a fence mentioned inside a <think> block wrapped nothing.
+    if not fence_notes and "```" in str(raw_reply).rsplit("</think>", 1)[-1] and "```" not in cleaned:
         # `_strip_think_and_fence` already took off a fence that wrapped the whole reply.
         fence_notes = ["removed the code fence around the reply"]
     tidy_notes += fence_notes
