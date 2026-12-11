@@ -27,6 +27,7 @@ import json
 import logging
 import math
 import os
+import re
 import socket
 import sys
 import threading
@@ -2545,6 +2546,75 @@ def build_heylook_repair_turn(
     suffix = f"[Previous attempt returned no visible text.]\n{repair_msg}".strip()
     eff_user = f"{base_user}\n\n{suffix}" if base_user else suffix
     return eff_user, None
+
+
+# Reply tidying shared by the expander validators. Each helper returns the tidied text and one
+# note per change, so a caller can say what it removed: nothing is dropped from a reply silently.
+_REPLY_FENCE_LINE_RE = re.compile(r"(?m)^[ \t]*```[^\n`]*$")
+_REPLY_PARAGRAPH_BREAK_RE = re.compile(r"\n[ \t]*\n\s*")
+# A closing paragraph that is a divider or the model talking to the user, never prompt content.
+_REPLY_SIGNOFF_RE = re.compile(
+    r"^(?:[-*_]{3,}\s*$|let me know\b|hope (?:this|that|it)\b|feel free\b|would you like\b|do you want\b"
+    r"|want me to\b|shall i\b|happy to\b|i can (?:also|adjust|tweak|make|refine|change)\b"
+    r"|i(?:'ve| have) (?:kept|added|made|written|used|focused)\b|if you(?:'d| would)? (?:like|prefer|want)\b"
+    r"|notes?\s*:)",
+    re.IGNORECASE,
+)
+
+
+def clip_reply_note(text: str, limit: int = 80) -> str:
+    flat = " ".join(str(text).split())
+    return flat if len(flat) <= limit else flat[: limit - 1].rstrip() + "…"
+
+
+def unwrap_reply_fence(text: str) -> tuple[str, list[str]]:
+    """Return the inside of a reply's single fenced block, reporting the fence and any text around it.
+
+    A reply with no fence, or with more than one fenced block, comes back unchanged.
+    """
+    marks = list(_REPLY_FENCE_LINE_RE.finditer(text))
+    if len(marks) != 2:
+        return text, []
+    inner = text[marks[0].end() : marks[1].start()].strip()
+    if not inner:
+        return text, []
+    outside = f"{text[: marks[0].start()].strip()}\n{text[marks[1].end() :].strip()}".strip()
+    notes = ["removed the code fence around the reply"]
+    if outside:
+        notes.append(f"removed text outside the code fence: {clip_reply_note(outside)!r}")
+    return inner, notes
+
+
+def split_reply_intro(text: str) -> tuple[str, list[str]]:
+    """Remove a one-line intro such as 'Here is the caption:' when a blank line and more text follow it."""
+    s = text.strip()
+    m = _REPLY_PARAGRAPH_BREAK_RE.search(s)
+    if m is None:
+        return text, []
+    first = s[: m.start()].strip()
+    if "\n" in first or not first.endswith(":") or len(first.split()) > 12:
+        return text, []
+    return s[m.end() :].strip(), [f"removed an intro line: {clip_reply_note(first)!r}"]
+
+
+def split_reply_signoff(text: str) -> tuple[str, list[str]]:
+    """Remove closing paragraphs that are a divider or the model talking to the user."""
+    s = text.rstrip()
+    removed: list[str] = []
+    while True:
+        cut = None
+        for cut in _REPLY_PARAGRAPH_BREAK_RE.finditer(s):
+            pass
+        if cut is None:
+            break
+        tail = s[cut.end() :].strip()
+        if not tail or not _REPLY_SIGNOFF_RE.match(tail):
+            break
+        removed.insert(0, tail)
+        s = s[: cut.start()].rstrip()
+    if not removed:
+        return text, []
+    return s, [f"removed a closing note: {clip_reply_note(' / '.join(removed))!r}"]
 
 
 @dataclass

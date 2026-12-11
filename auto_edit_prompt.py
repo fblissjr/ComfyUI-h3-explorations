@@ -47,6 +47,10 @@ try:
         HeylookCancelToken,
         HeylookStreamResult,
         _comfy_interrupt_check,
+        clip_reply_note,
+        split_reply_intro,
+        split_reply_signoff,
+        unwrap_reply_fence,
         _extract_inline_thinking,
         _extract_system_text,
         assistant_replay_message,
@@ -84,6 +88,10 @@ except ImportError:  # run from the repo root by a check or script
         HeylookCancelToken,
         HeylookStreamResult,
         _comfy_interrupt_check,
+        clip_reply_note,
+        split_reply_intro,
+        split_reply_signoff,
+        unwrap_reply_fence,
         _extract_inline_thinking,
         _extract_system_text,
         assistant_replay_message,
@@ -1603,6 +1611,37 @@ def build_fresh_prompt_user_prompt(
     return "\n\n".join(parts)
 
 
+_FRESH_SECTION_NAMES = tuple(dict.fromkeys((*_pc.REF2VA_SECTIONS, *_pc.BASE_SECTIONS)))
+_FRESH_NAMES_ALT = "|".join(_FRESH_SECTION_NAMES)
+# A section header the model decorated: a Markdown heading (`## overall_soundscape`), bold
+# (`**overall_soundscape:**`), or capitals (`Overall_soundscape:`). Each is rewritten to the plain
+# `name:` form the contract parses, so the reply is read as plain text and not as the old
+# `## section:` edit layout.
+_LOOSE_SECTION_HEADER_RE = re.compile(
+    rf"(?im)^[ \t]*(?:"
+    rf"\#{{1,4}}[ \t]*(?:\*\*|__)?[ \t]*(?P<h>{_FRESH_NAMES_ALT})[ \t]*(?:\*\*|__)?[ \t]*(?::[ \t]*(?:\*\*|__)?|(?=[ \t]*$))"
+    rf"|(?:\*\*|__)[ \t]*(?P<b>{_FRESH_NAMES_ALT})[ \t]*:?[ \t]*(?:\*\*|__)[ \t]*:?"
+    rf"|(?P<c>{_FRESH_NAMES_ALT})[ \t]*:"
+    rf")[ \t]*"
+)
+_PLAIN_SECTION_HEADER_RE = re.compile(rf"(?m)^(?:{_FRESH_NAMES_ALT}):")
+_NOT_APPLICABLE_RE = re.compile(r"^n/?a\.?$", re.IGNORECASE)
+
+
+def _normalize_loose_section_headers(text: str) -> tuple[str, int]:
+    """Rewrite decorated section headers to plain `name:`; return the text and how many changed."""
+    changed = 0
+
+    def _sub(m: re.Match[str]) -> str:
+        nonlocal changed
+        name = (m.group("h") or m.group("b") or m.group("c")).lower()
+        if m.group(0).strip() != f"{name}:":
+            changed += 1
+        return f"{name}: "
+
+    return _LOOSE_SECTION_HEADER_RE.sub(_sub, text), changed
+
+
 def validate_fresh_h3_prompt(
     raw_reply: str,
     *,
@@ -1612,8 +1651,18 @@ def validate_fresh_h3_prompt(
     manifest: _pc.MediaManifest | None = None,
     length: int = 141,
     enforce_min_words: bool = False,
+    expect_native: bool | None = None,
 ) -> dict[str, Any]:
-    """Parse and validate a fresh Markdown or native plain-text H3 prompt across all H3 modes."""
+    """Parse and validate a fresh Markdown or native plain-text H3 prompt across all H3 modes.
+
+    `expect_native=True` says the model was asked for plain-text section headers: a reply in the
+    old `## section:` or JSON layout that fails to parse then fails as a layout error, so the repair
+    turn is not told about a `## axes` block it was never asked for.
+
+    The result's `tidy_notes` names each change made to the reply before validation: a code fence
+    and text around it, decorated section headers, text before the first section, a closing note
+    to the user, and text after `non_diegetic_music: N/A`. Nothing is removed without a note.
+    """
     eff_manifest = manifest if manifest is not None else _pc.describe_references(n_extra_images=n_images)
     eff_mode = (
         resolved_mode
@@ -1621,6 +1670,12 @@ def validate_fresh_h3_prompt(
         else ("ref2va" if (n_images > 0 or eff_manifest.has_any) else "t2va")
     )
     cleaned = _strip_think_and_fence(raw_reply)
+    tidy_notes: list[str] = []
+    cleaned, fence_notes = unwrap_reply_fence(cleaned)
+    tidy_notes += fence_notes
+    cleaned, n_headers = _normalize_loose_section_headers(cleaned)
+    if n_headers:
+        tidy_notes.append(f"rewrote {n_headers} section header(s) written as Markdown, bold or capitals as plain `name:`")
     is_legacy = bool(
         re.search(
             r"(?m)^#{1,4}\s*(?:section\s*:|(?:subject_definitions|summary|retention_analysis|detailed_description|integrated_multimodal_description|overall_soundscape|non_diegetic_music)\b)",
@@ -1630,7 +1685,14 @@ def validate_fresh_h3_prompt(
         or cleaned.lstrip().startswith("{")
     )
     if is_legacy:
-        parsed = parse_auto_edit_reply(raw_reply, concept_brief=concept_brief)
+        try:
+            parsed = parse_auto_edit_reply(raw_reply, concept_brief=concept_brief)
+        except ValidationRepairError as exc:
+            if expect_native:
+                raise ValidationRepairError(
+                    "reply used the `## section:` Markdown or JSON layout instead of plain-text section headers"
+                ) from exc
+            raise
         obj = parsed["obj"]
         sec_map = obj.get("section_edits")
         if not isinstance(sec_map, Mapping) or not sec_map:
@@ -1646,7 +1708,11 @@ def validate_fresh_h3_prompt(
         else:
             body_text = cleaned.strip()
             parsed_axes = _normalize_axes({}, concept_brief=concept_brief)
+        body_text, signoff_notes = split_reply_signoff(body_text)
+        tidy_notes += signoff_notes
         if eff_mode == "single_frame":
+            body_text, intro_notes = split_reply_intro(body_text)
+            tidy_notes += intro_notes
             body_no_ar = re.sub(r"(?im)\n+\s*(?:aspect_ratio|target_aspect_ratio)\s*:.*$", "", body_text).strip()
             if not body_no_ar:
                 raise ValidationRepairError("single_frame fresh prompt is empty")
@@ -1663,6 +1729,20 @@ def validate_fresh_h3_prompt(
                 raise ValidationRepairError(
                     f"fresh prompt missing plain-text section headers ({want_hdrs})"
                 )
+            body_core = _pc.strip_part_one(body_text)
+            first_hdr = _PLAIN_SECTION_HEADER_RE.search(body_core)
+            if first_hdr is not None and body_core[: first_hdr.start()].strip():
+                tidy_notes.append(
+                    f"ignored text before the first section: {clip_reply_note(body_core[: first_hdr.start()])!r}"
+                )
+            last_name = list(sec_map)[-1]
+            last_body = str(sec_map[last_name]).strip()
+            m_break = re.search(r"\n[ \t]*\n", last_body)
+            if m_break is not None and _NOT_APPLICABLE_RE.match(last_body[: m_break.start()].strip()):
+                tidy_notes.append(
+                    f"removed text after `{last_name}: N/A`: {clip_reply_note(last_body[m_break.end():])!r}"
+                )
+                sec_map[last_name] = last_body[: m_break.start()].strip()
         parsed = {"obj": {"section_edits": sec_map}, "axes": parsed_axes}
 
     if eff_mode == "single_frame":
@@ -1716,6 +1796,7 @@ def validate_fresh_h3_prompt(
     edit_words = len(assembled.split())
     return {
         "edited_prompt": assembled,
+        "tidy_notes": tidy_notes,
         "changed_sections": required,
         "reverted_locked": (),
         "axes": axes,

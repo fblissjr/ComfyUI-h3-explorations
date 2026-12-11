@@ -88,6 +88,10 @@ try:
         assistant_replay_message,
         build_heylook_provenance,
         build_heylook_repair_turn,
+        clip_reply_note,
+        split_reply_intro,
+        split_reply_signoff,
+        unwrap_reply_fence,
         build_heylook_request_body,
         cancel_heylook_request,
         apply_addon_template,
@@ -132,6 +136,10 @@ except ImportError:  # run from the repo root by a check
         assistant_replay_message,
         build_heylook_provenance,
         build_heylook_repair_turn,
+        clip_reply_note,
+        split_reply_intro,
+        split_reply_signoff,
+        unwrap_reply_fence,
         build_heylook_request_body,
         cancel_heylook_request,
         apply_addon_template,
@@ -216,10 +224,10 @@ _SAME_AS_PICTURE_ALIASES = frozenset({
     "source",
     "adaptive",
 })
-_TRAILING_RATIO_RE = re.compile(
-    r"(?:^|\n)\s*(?:target_)?aspect_ratio\s*:\s*([^\n]+?)\s*$",
-    flags=re.IGNORECASE,
-)
+# The model's aspect-ratio line, wherever it sits; text after it is removed with a note.
+_RATIO_LINE_RE = re.compile(r"(?im)^[ \t]*(?:target_)?aspect_ratio[ \t]*:[ \t]*([^\n]+?)[ \t]*$")
+# A vendor JSON caption that starts after some other text.
+_JSON_CAPTION_START_RE = re.compile(r'\{\s*"(?:expanded_caption|aspect_ratio|target_aspect_ratio)"\s*:')
 
 
 def _normalize_aspect_ratio(raw: str) -> str:
@@ -239,13 +247,26 @@ def _normalize_aspect_ratio(raw: str) -> str:
 def parse_expander_reply(text: str) -> tuple[str, str | None]:
     """Split an LLM/VLM expander reply into `(clean_prompt, shape_or_none)`.
 
+    The same parse as `tidy_expander_reply`, without its notes of what was removed.
+    """
+    prompt, ratio, _notes = tidy_expander_reply(text)
+    return prompt, ratio
+
+
+def tidy_expander_reply(text: str) -> tuple[str, str | None, list[str]]:
+    """Split an expander reply into `(clean_prompt, shape_or_none, notes)`.
+
     Accepts:
-    - Plain-text captions (returns `(prompt, None)`).
-    - Plain-text captions followed by a trailing `aspect_ratio: <W:H | same as the picture>`
+    - Plain-text captions, optionally followed by an `aspect_ratio: <W:H | same as the picture>`
       (or `target_aspect_ratio: ...`) line (`docs/system_prompts/h3_image/`).
-    - Vendor JSON objects (`{"expanded_caption": "...", "aspect_ratio" | "target_aspect_ratio": "..."}`).
-    - Replies prefixed with `<think>...</think>` blocks (or prefilled `...</think>`) or wrapped
-      in a single outer markdown code fence.
+    - Vendor JSON objects (`{"expanded_caption": "...", "aspect_ratio" | "target_aspect_ratio": "..."}`),
+      also when text comes before or after the object.
+    - Replies prefixed with `<think>...</think>` blocks (or prefilled `...</think>`), or holding one
+      fenced block.
+
+    What the model wrapped around the caption is removed and named in `notes`, one per change: a
+    code fence and the text around it, a one-line intro, a closing note to the user, and text after
+    the JSON object or the aspect-ratio line. Nothing is removed without a note.
 
     Any non-`None` shape returned is either `H3_IMAGE_ASPECT_OF_PICTURE` or normalized `'W:H'`
     with positive integers, ready for `resolve_size`. Raises `ValueError` on unclosed `<think>`,
@@ -264,19 +285,20 @@ def parse_expander_reply(text: str) -> tuple[str, str | None]:
     if "<think>" in s:
         raise ValueError("expander reply has an unclosed or mid-caption <think> tag")
 
-    if s.startswith("```") and s.endswith("```"):
-        first_nl = s.find("\n")
-        if first_nl > 0:
-            inner = s[first_nl + 1:-3].strip()
-            if "```" not in inner:
-                s = inner
+    notes: list[str] = []
+    s, fence_notes = unwrap_reply_fence(s)
+    notes += fence_notes
 
     ratio: str | None = None
-    if s.startswith("{"):
+    json_at = 0 if s.startswith("{") else -1
+    if json_at < 0:
+        m_json = _JSON_CAPTION_START_RE.search(s)
+        json_at = m_json.start() if m_json is not None else -1
+    if json_at >= 0:
         try:
-            obj = json.loads(s)
+            obj, json_end = json.JSONDecoder().raw_decode(s, json_at)
         except json.JSONDecodeError as exc:
-            raise ValueError(f"expander reply starts with '{{' but is not valid JSON: {exc}") from exc
+            raise ValueError(f"expander reply has a JSON object that is not valid JSON: {exc}") from exc
         if not isinstance(obj, dict) or not isinstance(obj.get("expanded_caption"), str):
             raise ValueError("JSON expander reply must be an object with a string 'expanded_caption'")
         prompt = obj["expanded_caption"].strip()
@@ -285,17 +307,29 @@ def parse_expander_reply(text: str) -> tuple[str, str | None]:
             if not isinstance(raw_ratio, str):
                 raise ValueError(f"JSON aspect_ratio must be a string, got {type(raw_ratio).__name__}")
             ratio = _normalize_aspect_ratio(raw_ratio)
+        before, after = s[:json_at].strip(), s[json_end:].strip()
+        if before:
+            notes.append(f"removed text before the JSON: {clip_reply_note(before)!r}")
+        if after:
+            notes.append(f"removed text after the JSON: {clip_reply_note(after)!r}")
     else:
-        m = _TRAILING_RATIO_RE.search(s)
-        if m is not None:
+        s, signoff_notes = split_reply_signoff(s)
+        s, intro_notes = split_reply_intro(s)
+        notes += intro_notes + signoff_notes
+        ratio_lines = list(_RATIO_LINE_RE.finditer(s))
+        if ratio_lines:
+            m = ratio_lines[-1]
             ratio = _normalize_aspect_ratio(m.group(1))
-            prompt = s[:m.start()].strip()
+            prompt = s[: m.start()].strip()
+            after = s[m.end():].strip()
+            if after:
+                notes.append(f"removed text after the aspect_ratio line: {clip_reply_note(after)!r}")
         else:
             prompt = s
 
     if not prompt:
         raise ValueError("expander reply has an empty caption")
-    return prompt, ratio
+    return prompt, ratio, notes
 
 
 class MiniMaxH3ImageSize(io.ComfyNode):
@@ -637,16 +671,26 @@ def expand_image_prompt(
                     raw_plain = inner
         return raw_plain
 
-    def _validate_image_reply(raw_text: str, *, allow_plain: bool) -> tuple[str, str]:
+    # What tidying removed from the reply that was used, one note per change (`tidy_expander_reply`).
+    # Each validation replaces it, so after a repair it describes the repaired reply.
+    tidy_notes: list[str] = []
+
+    def _validate_image_reply(raw_text: str, *, allow_plain: bool) -> tuple[str, str | None]:
+        tidy_notes.clear()
         if allow_plain:
             try:
-                return parse_expander_reply(raw_text)
+                prompt_out, ratio_out, notes = tidy_expander_reply(raw_text)
             except ValueError as exc:
                 clean_plain = _strip_plain_fallback_text(raw_text)
                 if not clean_plain:
                     raise ValueError(f"heylook returned no usable prompt ({exc})") from exc
+                tidy_notes.append(f"the reply did not parse ({clip_reply_note(str(exc))}); used it whole as plain text")
                 return clean_plain, ""
-        return parse_expander_reply(raw_text)
+            tidy_notes.extend(notes)
+            return prompt_out, ratio_out
+        prompt_out, ratio_out, notes = tidy_expander_reply(raw_text)
+        tidy_notes.extend(notes)
+        return prompt_out, ratio_out
 
     def _run_with_client(http_client: httpx.Client):
         model_row = discover_heylook_model(
@@ -936,7 +980,7 @@ def expand_image_prompt(
         shape=ratio,
         system_source=sys_source,
         concept=concept_brief.stem if concept_brief is not None else None,
-    ) + (" [repaired]" if repair_used else "")
+    ) + (" [repaired]" if repair_used else "") + (f" [tidied: {'; '.join(tidy_notes)}]" if tidy_notes else "")
     out: dict[str, Any] = {
         "prompt": clean_prompt,
         "shape": ratio or "",
@@ -947,6 +991,8 @@ def expand_image_prompt(
         "provenance": provenance,
         "repair_used": repair_used,
     }
+    if tidy_notes:
+        out["tidy_notes"] = list(tidy_notes)
     if model_fallback_warning:
         out["model_fallback_warning"] = model_fallback_warning
     return out

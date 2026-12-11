@@ -292,6 +292,23 @@ def expander_replies() -> None:
            and parse_expander_reply(vendor_edit) == (edit, "1:1"),
            "vendor expanded_caption JSON replies parse for both T2I and edit")
 
+    # What a model wraps around a caption is removed and named in a note, never kept in the caption.
+    from h3_image_nodes import tidy_expander_reply
+
+    wrapped = {
+        "plain caption, ratio line, then a closing note": (
+            f"{t2i}\n\naspect_ratio: 4:3\n\nLet me know if you want changes."
+        ),
+        "intro line, then vendor JSON": f"Here is the JSON:\n\n{vendor_t2i}",
+        "intro line, then a fenced caption": f"Sure:\n```text\n{t2i}\n\naspect_ratio: 4:3\n```",
+        "vendor JSON, then a closing note": f"{vendor_t2i}\nHope this helps.",
+    }
+    for label, raw in wrapped.items():
+        got_prompt, got_ratio, notes = tidy_expander_reply(raw)
+        report(got_prompt == t2i and got_ratio == "4:3" and bool(notes),
+               f"{label}: caption and ratio come back clean, with a note of what was removed")
+    report(tidy_expander_reply(f"{t2i}\n\naspect_ratio: 4:3")[2] == [], "a clean reply has no tidy notes")
+
     bad_inputs = (
         ("unclosed <think>", f"<think>cut off mid-thought\n{t2i}"),
         ("zero in ratio", f"{t2i}\n\naspect_ratio: 0:3"),

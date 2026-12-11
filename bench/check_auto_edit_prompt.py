@@ -553,6 +553,40 @@ def check_validators_and_repair() -> None:
        and res_fresh["axes"]["deforms_ref_silhouette"] is False
        and "[reference generation]" in res_fresh["edited_prompt"],
        "validate_fresh_h3_prompt validates 6-section 350+ word ref2va prompt cleanly")
+
+    # Decorated headers and text around the sections are tidied with a note; the prompt is clean.
+    t2va_reply = (
+        "integrated_multimodal_description:\n[Shot 1] Live-action, cinematic. A clay mug steams on a cedar "
+        "bench at dawn while a hand turns it slowly toward the light.\n\n"
+        "overall_soundscape:\nSoft morning breeze, distant birdsong, the faint scrape of clay on wood.\n\n"
+        "non_diegetic_music:\nN/A"
+    )
+    clean_t2va = aep.validate_fresh_h3_prompt(t2va_reply, n_images=0, resolved_mode="t2va", length=192)
+    ok(clean_t2va["tidy_notes"] == [], "a clean t2va reply has no tidy notes")
+    decorated = {
+        "Markdown ## headers": t2va_reply.replace("integrated_multimodal_description:", "## integrated_multimodal_description")
+        .replace("overall_soundscape:", "## overall_soundscape").replace("non_diegetic_music:", "## non_diegetic_music"),
+        "bold headers": t2va_reply.replace("overall_soundscape:", "**overall_soundscape:**"),
+        "a capitalised header": t2va_reply.replace("overall_soundscape:", "Overall_soundscape:"),
+        "a closing note": t2va_reply + "\n\nLet me know if you want changes.",
+        "text after non_diegetic_music: N/A": t2va_reply + "\n\nThe scene stays quiet.",
+        "an intro line and a code fence": "Sure:\n```\n" + t2va_reply + "\n```",
+    }
+    for label, raw in decorated.items():
+        try:
+            got = aep.validate_fresh_h3_prompt(raw, n_images=0, resolved_mode="t2va", length=192)
+            ok(got["edited_prompt"] == clean_t2va["edited_prompt"] and bool(got["tidy_notes"]),
+               f"t2va reply with {label} validates to the clean prompt, with a note")
+        except aep.ValidationRepairError as exc:
+            ok(False, f"t2va reply with {label} validates to the clean prompt, with a note", str(exc))
+    try:
+        aep.validate_fresh_h3_prompt(
+            "## section: summary\nx", n_images=0, resolved_mode="t2va", length=192, expect_native=True
+        )
+        ok(False, "an old-layout reply to a plain-text request fails as a layout error")
+    except aep.ValidationRepairError as exc:
+        ok("## axes" not in str(exc) and "plain-text section headers" in str(exc),
+           "an old-layout reply to a plain-text request fails as a layout error, without `## axes`")
     short_fresh_reply = fresh_reply.replace(
         long_desc,
         "The target video is in a cinematic live-action style.\n"
