@@ -2562,7 +2562,8 @@ def has_audio_refine_support(object_info: dict[str, Any] | None) -> bool:
 
 #: Re-dub's two recipes when the caller names only the mode, or nothing. `fresh`
 #: (the default) regenerates the whole soundtrack. `polish` half re-noises the clip's
-#: own audio and, unless `audio_mask` is given, touches it only lightly: the owner's
+#: own audio and, when asked for by name with no `audio_mask`, touches it only lightly
+#: (H3 Studio and the Spatial Director's polish both get this): the owner's
 #: choice on 2026-12-12, moved here from H3 Studio's own copy. The 2026-11-21 Wave 2
 #: exp7a arms measured less pitch drift at 0.25 than at 1.0
 #: (`docs/steering/research/2026-11-22_paper_to_codebase_promotion_spec.md:169`).
@@ -2650,7 +2651,8 @@ def compile_audio_redub(
     am_raw = cfg.get("audio_mask")
     if am_raw is not None and str(am_raw).strip() != "":
         audio_mask = max(0.0, min(1.0, float(am_raw)))
-    elif resolved_redub_mode == "polish":
+    elif redub_mode == "polish" and resolved_redub_mode == "polish":
+        # Only a caller that asked for polish; an explicit denoise alone keeps the full mask.
         audio_mask = REDUB_POLISH_AUDIO_MASK
     else:
         audio_mask = REDUB_FRESH_AUDIO_MASK

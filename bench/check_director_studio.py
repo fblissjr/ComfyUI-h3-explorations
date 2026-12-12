@@ -709,6 +709,22 @@ def check_compiler_contracts() -> str:
     assert res_rd0["redub_mode"] == "fresh" and res_rd0["use_distill"] is True
     assert abs(float(res_rd0["graph"]["83"]["inputs"]["audio_mask"]) - 1.0) < 1e-6
 
+    # an explicit denoise alone resolves to polish but keeps the full mask: 0.25 is for a caller that asks for polish
+    res_rd0b = compiler_mod.compile_audio_redub(
+        {"video_ref": "h3_spatial_director/shot1.mp4", "length": 141, "denoise": 0.5},
+        object_info=MOCK_OBJECT_INFO_WITH_KJ,
+    )
+    assert res_rd0b["redub_mode"] == "polish"
+    assert abs(float(res_rd0b["graph"]["83"]["inputs"]["audio_mask"]) - 1.0) < 1e-6
+
+    # polish with isolate_visuals runs fresh (7a7693d0), so the mask stays full too
+    res_rd0c = compiler_mod.compile_audio_redub(
+        {"video_ref": "h3_spatial_director/shot1.mp4", "length": 141, "redub_mode": "polish", "isolate_visuals": True},
+        object_info=MOCK_OBJECT_INFO_WITH_KJ,
+    )
+    assert res_rd0c["redub_mode"] == "fresh"
+    assert abs(float(res_rd0c["graph"]["83"]["inputs"]["audio_mask"]) - 1.0) < 1e-6
+
     res_rd3 = compiler_mod.compile_audio_redub(
         {
             "video_ref": "h3_spatial_director/shot1.mp4",
