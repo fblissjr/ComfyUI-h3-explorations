@@ -176,6 +176,28 @@ def _resolve_int(graph: dict[str, Any], val: Any, seen: set[str] | None = None) 
             got = _resolve_int(graph, ins.get("length", 124), seen)
             return None if got is None else h3_rules.snap_length(got)
         return None
+    if cls == "MiniMaxH3ImageSize":
+        # Outputs by slot: the canvas the DiT generates on (width, height), then the size the decode
+        # is shrunk to (target_width, target_height); `h3_config.resolve_canvas_and_target_size` is
+        # the node's own math. None when the shape comes from the picture or an expander.
+        shape = ins.get("shape")
+        if slot not in (0, 1, 2, 3) or _as_link(ins.get("shape_from_expander")) is not None:
+            return None
+        if not isinstance(shape, str) or shape == h3_config.H3_IMAGE_ASPECT_OF_PICTURE:
+            return None
+        try:
+            mp = ins.get("megapixels", h3_config.H3_IMAGE_DELIVER_MEGAPIXELS)
+            gen = ins.get("generate_megapixels", h3_config.H3_IMAGE_MEGAPIXELS)
+            if isinstance(mp, bool) or isinstance(gen, bool):
+                return None
+            sizes = h3_config.resolve_canvas_and_target_size(
+                float(mp), shape, None,
+                enforce_4mp_floor=bool(ins.get("enforce_4mp_floor", True)),
+                generate_megapixels=None if gen is None else float(gen),
+            )
+        except (TypeError, ValueError):
+            return None
+        return int(sizes[slot])
     if cls == "ComfyMathExpression":
         expr = ins.get("expression", "")
         a_link = ins.get("values.a")
@@ -197,6 +219,19 @@ def _resolve_int(graph: dict[str, Any], val: Any, seen: set[str] | None = None) 
     return None
 
 
+#: Nodes only a MiniMax-H3-Image graph carries: core's text-to-image conditioning, this pack's edit
+#: encoder, and the size node that feeds them (also the lens and hidden-preamble graphs).
+_IMAGE_CONDITIONING = ("MiniMaxH3ImageConditioning", "MiniMaxH3EncodeImageReferences", "MiniMaxH3ImageSize")
+
+
+def _is_image_node(node: Any) -> bool:
+    if not isinstance(node, dict):
+        return False
+    ins = node.get("inputs") or {}
+    return (node.get("class_type") in _IMAGE_CONDITIONING or ins.get("single_frame") is True
+            or (node.get("class_type") == "MiniMaxH3EmptyLatent" and ins.get("mode") == "image"))
+
+
 def _resolve_canvas_and_length(graph: dict[str, Any]) -> tuple[int | None, int | None, int | None]:
     priority = (
         "MiniMaxH3EncodeReferences",
@@ -210,6 +245,10 @@ def _resolve_canvas_and_length(graph: dict[str, Any]) -> tuple[int | None, int |
         "EmptyMiniMaxH3LatentVideo",
         "EmptyMiniMaxH3LatentAV",
         "MiniMaxH3Resolution",
+        "MiniMaxH3ImageConditioning",
+        "MiniMaxH3EncodeImageReferences",
+        "MiniMaxH3EncoderLens",
+        "MiniMaxH3EmptyLatent",
         "MiniMaxH3ImageSize",
     )
     width: int | None = None
@@ -218,9 +257,9 @@ def _resolve_canvas_and_length(graph: dict[str, Any]) -> tuple[int | None, int |
 
     # `single_frame` makes the latent one frame whatever `length` says: MiniMaxH3Conditioning and
     # MiniMaxH3ReferenceConditioning (the image graphs) and MiniMaxH3GuideLatent all take it.
-    for node in graph.values():
-        if isinstance(node, dict) and (node.get("inputs") or {}).get("single_frame") is True:
-            length = h3_rules.SINGLE_FRAME
+    # a still is one frame, whatever a `length` input says or when its nodes take none
+    if any(_is_image_node(node) for node in graph.values()):
+        length = h3_rules.SINGLE_FRAME
 
     for cls_want in priority:
         for _nid, node in sorted(graph.items()):
@@ -231,6 +270,11 @@ def _resolve_canvas_and_length(graph: dict[str, Any]) -> tuple[int | None, int |
                 canvas = _resolution_canvas(ins)
                 if canvas and (width is None or height is None):
                     width, height = canvas
+            elif cls_want == "MiniMaxH3ImageSize":
+                if width is None:
+                    width = _resolve_int(graph, [_nid, 0])
+                if height is None:
+                    height = _resolve_int(graph, [_nid, 1])
             if width is None and "width" in ins:
                 width = _resolve_int(graph, ins.get("width"))
             if height is None and "height" in ins:
@@ -336,6 +380,8 @@ def _describe_mode_and_unet(graph: dict[str, Any]) -> tuple[str, str]:
     has_kf_last = False
     has_freeze_audio = False
     has_masked_v2v = False
+    is_image = False
+    has_image_input = False
     refine_info: str | None = None
 
     for _nid, node in sorted(graph.items()):
@@ -343,6 +389,12 @@ def _describe_mode_and_unet(graph: dict[str, Any]) -> tuple[str, str]:
             continue
         cls = str(node.get("class_type") or "")
         ins = node.get("inputs") or {}
+        if _is_image_node(node):
+            is_image = True
+        if cls == "MiniMaxH3EncodeImageReferences" or cls == "MiniMaxH3GuideLatent" or (
+            cls == "MiniMaxH3ImageConditioning" and any(k.startswith("images.") for k in ins)
+        ):
+            has_image_input = True
         if "UNET" in cls or "DiffusionModel" in cls:
             un = ins.get("unet_name") or ins.get("model_name")
             if isinstance(un, str) and un:
@@ -392,6 +444,9 @@ def _describe_mode_and_unet(graph: dict[str, Any]) -> tuple[str, str]:
         base_mode = "FL2VA"
     elif has_kf_first:
         base_mode = "I2VA"
+    if is_image:
+        # one frame, no audio: name it as a still, an edit when a picture or guide goes in
+        base_mode = "Image edit" if (has_image_input or has_ref or has_kf_first or has_kf_last) else "Image T2I"
     if has_freeze_audio and "FreezeAudio" not in " ".join(tags):
         tags.append("FreezeAudio")
     if refine_info:

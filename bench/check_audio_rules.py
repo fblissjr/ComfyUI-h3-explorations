@@ -435,6 +435,53 @@ def check_transform_canvas_reads_resolution_slots() -> None:
     assert pt._resolve_canvas_and_length(graph(wide, single_frame=True))[2] == h3_rules.SINGLE_FRAME
 
 
+def check_transform_reads_image_graphs() -> None:
+    """Until 2026-12-12 every MiniMax-H3-Image graph read `canvas=unknown | length=unknown |
+    mode=T2VA`: `MiniMaxH3ImageSize` has no width input to scan, its conditioning nodes were not
+    canvas sources, and nothing marked a still as one frame. The canvas is the node's own math
+    (`h3_config.resolve_canvas_and_target_size`), by output slot."""
+    import h3_config
+    import preflight_transform as pt
+
+    size = {"megapixels": 4.0, "shape": "4:3", "generate_megapixels": 16.0}
+    canvas_w, canvas_h, target_w, target_h = h3_config.resolve_canvas_and_target_size(
+        4.0, "4:3", None, generate_megapixels=16.0)
+    t2i = {"4": {"class_type": "MiniMaxH3ImageSize", "inputs": size},
+           "5": {"class_type": "MiniMaxH3ImageConditioning",
+                 "inputs": {"width": ["4", 0], "height": ["4", 1], "prompt": "p"}},
+           "12": {"class_type": "MiniMaxH3ImageDownscale",
+                  "inputs": {"target_width": ["4", 2], "target_height": ["4", 3]}}}
+    assert pt._resolve_canvas_and_length(t2i) == (canvas_w, canvas_h, h3_rules.SINGLE_FRAME)
+    assert (pt._resolve_int(t2i, ["4", 2]), pt._resolve_int(t2i, ["4", 3])) == (target_w, target_h)
+    assert canvas_w * canvas_h > target_w * target_h  # the 16 MP generate canvas, not the target
+    assert pt._describe_mode_and_unet(t2i)[0] == "Image T2I"
+    # an edit: the picture sets the shape, which preflight cannot see
+    edit = {"4": {"class_type": "MiniMaxH3ImageSize",
+                  "inputs": {**size, "shape": "same as the picture", "picture": ["15", 0]}},
+            "132": {"class_type": "MiniMaxH3EncodeImageReferences",
+                    "inputs": {"width": ["4", 0], "height": ["4", 1], "images.image_1": ["15", 0]}}}
+    assert pt._resolve_canvas_and_length(edit) == (None, None, h3_rules.SINGLE_FRAME)
+    assert pt._describe_mode_and_unet(edit)[0] == "Image edit"
+    # the shape from an expander is unknown too
+    t2i_exp = {**t2i, "4": {"class_type": "MiniMaxH3ImageSize",
+                            "inputs": {**size, "shape_from_expander": ["30", 1]}}}
+    assert pt._resolve_canvas_and_length(t2i_exp)[:2] == (None, None)
+    # standalone MiniMaxH3ImageSize with omitted megapixels uses its schema default
+    standalone_size = {"4": {"class_type": "MiniMaxH3ImageSize", "inputs": {"shape": "4:3"}}}
+    def_w, def_h, _, _ = h3_config.resolve_canvas_and_target_size(
+        h3_config.H3_IMAGE_DELIVER_MEGAPIXELS, "4:3", None, generate_megapixels=h3_config.H3_IMAGE_MEGAPIXELS
+    )
+    assert pt._resolve_canvas_and_length(standalone_size) == (def_w, def_h, h3_rules.SINGLE_FRAME)
+    # RED CONTROL: the empty latent in video mode is still a video
+    video = {"61": {"class_type": "MiniMaxH3EmptyLatent",
+                    "inputs": {"mode": "video", "width": 1344, "height": 768, "length": 141}}}
+    assert pt._resolve_canvas_and_length(video) == (1344, 768, 141)
+    assert pt._describe_mode_and_unet(video)[0] == "T2VA"
+    still = {"61": {"class_type": "MiniMaxH3EmptyLatent",
+                    "inputs": {"mode": "image", "width": 2048, "height": 2048, "length": 1}}}
+    assert pt._describe_mode_and_unet(still)[0] == "Image T2I"
+
+
 def _write_mp4_ntsc(path: Path, frames: int = 8, width: int = 64, height: int = 64) -> None:
     from fractions import Fraction
     import av
@@ -796,6 +843,7 @@ def main(argv: list[str] | None = None) -> int:
         check_preflight_cli_raw_and_graph,
         check_video_and_canvas_rules,
         check_transform_canvas_reads_resolution_slots,
+        check_transform_reads_image_graphs,
         check_transform_preflight_and_runner_hook,
         check_cover_sdedit_and_sampler_guards,
     ):

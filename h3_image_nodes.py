@@ -63,9 +63,12 @@ from h3_config import (  # noqa: E402
     H3_IMAGE_DELIVER_MEGAPIXELS,
     H3_IMAGE_MEGAPIXELS,
     H3_IMAGE_MEGAPIXELS_RANGE,
-    H3_IMAGE_MIN_GENERATION_MEGAPIXELS,
     H3_IMAGE_SIZE_MULTIPLE,
     h3_image_size,
+    # The size math lives in h3_config so torch-free tools (bench/preflight_transform.py) share it;
+    # re-exported here for app/graph_builder.py, bench/encoder_lens.py and bench/check_h3_image.py.
+    resolve_canvas_and_target_size,
+    resolve_size,  # noqa: F401
 )
 
 try:
@@ -166,58 +169,6 @@ except ImportError:  # run from the repo root by a check
         list_concept_options,
         load_concept_brief,
     )
-
-
-def resolve_size(megapixels: float, shape: str, picture_size: tuple[int, int] | None) -> tuple[int, int]:
-    """`(width, height)` for a shape choice; `picture_size` is `(width, height)` of the wired picture, if any."""
-    if shape == H3_IMAGE_ASPECT_OF_PICTURE:
-        if picture_size is None:
-            raise ValueError(
-                f"shape is '{H3_IMAGE_ASPECT_OF_PICTURE}' but no picture is wired into this node. "
-                "Wire the picture being edited into 'picture', or choose a ratio.")
-        x, y = picture_size
-    else:
-        x, y = (int(v) for v in shape.split(":"))
-    return h3_image_size(megapixels, x, y)
-
-
-def resolve_canvas_and_target_size(
-    megapixels: float,
-    shape: str,
-    picture_size: tuple[int, int] | None,
-    *,
-    enforce_4mp_floor: bool = True,
-    generate_megapixels: float | None = None,
-) -> tuple[int, int, int, int]:
-    """`(canvas_width, canvas_height, target_width, target_height)`.
-
-    The target is `megapixels` at the shape. The canvas the DiT generates on is the largest of `megapixels`,
-    `generate_megapixels` (when given) and, with `enforce_4mp_floor`, 4.0 MP, at the target's shape and on the
-    32 px grid; `MiniMaxH3ImageDownscale` shrinks the decode from canvas to target. The canvas is never smaller
-    than the target, so nothing is upscaled. `generate_megapixels=None` keeps the behaviour from before it existed.
-
-    Matches `coderef/sglang` (`minimax_h3_image_generation_canvas`) and
-    `coderef/vllm-omni` (`pipeline_minimax_h3_image.py`): when `megapixels < 4.0`
-    and `enforce_4mp_floor` is enabled, the DiT generates on a 4.0 MP (`2048x2048`
-    area) canvas of the same aspect ratio and `MiniMaxH3ImageDownscale` resizes
-    the decoded image to `(target_width, target_height)` via 8-bit PIL Lanczos.
-    Without `generate_megapixels`, at `megapixels >= 4.0` canvas and target dimensions are identical.
-    """
-    target_w, target_h = resolve_size(megapixels, shape, picture_size)
-    sizes = [float(megapixels)]
-    if enforce_4mp_floor:
-        sizes.append(H3_IMAGE_MIN_GENERATION_MEGAPIXELS)
-    if generate_megapixels is not None:
-        sizes.append(float(generate_megapixels))
-    canvas_mp = max(sizes)
-    if canvas_mp > megapixels:
-        min_area = canvas_mp * 1024 * 1024
-        scale = max(1.0, (min_area / (target_w * target_h)) ** 0.5)
-        m = H3_IMAGE_SIZE_MULTIPLE
-        canvas_w = max(m, int(round(target_w * scale / m)) * m)
-        canvas_h = max(m, int(round(target_h * scale / m)) * m)
-        return canvas_w, canvas_h, target_w, target_h
-    return target_w, target_h, target_w, target_h
 
 
 _SAME_AS_PICTURE_ALIASES = frozenset({
