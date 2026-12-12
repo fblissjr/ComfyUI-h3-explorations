@@ -50,7 +50,12 @@ import h3_env  # noqa: E402
 HEYLOOK_IMAGE_MAX_EDGE = 2048
 HEYLOOK_JPEG_QUALITY = 85
 DEFAULT_HEYLOOK_MODEL = ""
-DEFAULT_STREAM_TIMEOUT = httpx.Timeout(connect=10.0, read=None, write=30.0, pool=10.0)
+# How long a model load may take (`load_heylook_model`), and so how long a stream may be silent:
+# heylook loads the model before it starts the stream, then sends a `ping` event whenever it has
+# been silent for its `streaming_utils.KEEPALIVE_INTERVAL_S`. A stream quiet for longer has stalled,
+# and without a read timeout it would hold its caller, and the studio's one heylook slot, forever.
+HEYLOOK_LOAD_TIMEOUT_S = 120.0
+DEFAULT_STREAM_TIMEOUT = httpx.Timeout(connect=10.0, read=HEYLOOK_LOAD_TIMEOUT_S, write=30.0, pool=10.0)
 THINKING_MODES: tuple[str, ...] = ("model default", "on", "off")
 SAMPLER_MODES: tuple[str, ...] = ("heylook / preset default", "custom")
 
@@ -2492,7 +2497,7 @@ def load_heylook_model(
     warm: bool = True,
     warm_vision: bool = False,
     api_key: str | None = None,
-    timeout: float = 120.0,
+    timeout: float = HEYLOOK_LOAD_TIMEOUT_S,
 ) -> dict[str, Any]:
     """Call `POST /v1/models/{id}/load?warm=...&warm_vision=...` to load and optionally warm a model."""
     mid = str(model_id or "").strip()
