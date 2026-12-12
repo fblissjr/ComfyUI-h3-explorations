@@ -12,24 +12,24 @@ mrh3's pack commits: `c6875d14` `63632038` `42ae4198` `abbd5c07` `921ffe84` `0be
 
 ## 1. shrugtools Ideogram 4.6 expand (highest)
 
-The full review is at `../shrugtools/data/results/2026-12-12_dit_and_caption_ab/review_2026-12-12_ideogram46_commits.md`. It is untracked, and the probe scripts it names lived in a session scratchpad. Findings 1 and 2 were verified against the files.
+The full review is at `custom_nodes/shrugtools/data/results/2026-12-12_dit_and_caption_ab/review_2026-12-12_ideogram46_commits.md`. It is untracked, and the probe scripts it names lived in a session scratchpad. Findings 1 and 2 were verified against the files.
 
 1. **The default edit path dropped the official dual-entry rule (22efbd3).**
-   - The rule: a colour, material, tone or lighting change goes in both `content_change_instructions` and `style_change_instructions`, with both ends named. Source: `coderef/ideogram4.6/src/ideogram4/magic_prompt_system_prompts/image_to_image_v1.txt:298-306`, kept as "Mandatory dual entry" in `system_prompts/ideogram46/edit_v1.md:87`.
-   - `edit_prose_v1.md` and `edit_to_json_v1.md:18` don't have it.
-   - `tests/test_heylook_client.py:305-315` pins the gap.
+   - The rule: a colour, material, tone or lighting change goes in both `content_change_instructions` and `style_change_instructions`, with both ends named. Source: `custom_nodes/shrugtools/coderef/ideogram4.6/src/ideogram4/magic_prompt_system_prompts/image_to_image_v1.txt:298-306`, kept as "Mandatory dual entry" in `custom_nodes/shrugtools/system_prompts/ideogram46/edit_v1.md:87`.
+   - `custom_nodes/shrugtools/system_prompts/ideogram46/edit_prose_v1.md` and `custom_nodes/shrugtools/system_prompts/ideogram46/edit_to_json_v1.md:18` don't have it.
+   - `custom_nodes/shrugtools/tests/test_heylook_client.py:305-315` pins the gap.
    - The saved run shows it: `edit_ours.json` `rw_edit_01` has an empty style list. This is the owner's chosen default path.
-2. **The description step has no repair and never checks `stop_reason` (`ideogram46/expander.py:80`, `:620-640`).**
+2. **The description step has no repair and never checks `stop_reason` (`custom_nodes/shrugtools/ideogram46/expander.py:80`, `:620-640`).**
    - Under `auto`, an empty reply hard-fails.
    - A `max_tokens`-truncated description is converted silently.
 3. **Smaller issues:**
-   - `repair_invalid_json=False` is ignored in prose modes (`expander.py:658`).
-   - A saved old autofill in `custom_system_prompt` runs as the prose prompt (`expander.py:526-537`).
-   - The uniform reference shrink breaks the 256 floor (`ideogram46/rules.py:165-172`).
-   - `edit_to_json_v1.md` lost the "exact type values" wording (`rw_edit_09` emitted `character_reference:character_add`).
-   - The caption step drops an explicit `max_tokens` (`expander.py:655-656`).
+   - `repair_invalid_json=False` is ignored in prose modes (`custom_nodes/shrugtools/ideogram46/expander.py:658`).
+   - A saved old autofill in `custom_system_prompt` runs as the prose prompt (`custom_nodes/shrugtools/ideogram46/expander.py:526-537`).
+   - The uniform reference shrink breaks the 256 floor (`custom_nodes/shrugtools/ideogram46/rules.py:165-172`).
+   - `custom_nodes/shrugtools/system_prompts/ideogram46/edit_to_json_v1.md` lost the "exact type values" wording (`rw_edit_09` emitted `character_reference:character_add`).
+   - The caption step drops an explicit `max_tokens` (`custom_nodes/shrugtools/ideogram46/expander.py:655-656`).
    - A requested reshape is dropped silently under auto sizing.
-4. **After fixing 1 and 2,** re-run the three edit cases (`bench/run_ideogram46_live_suite.py --mode auto`). The owner's "ours as default" decision was made on captions that had finding 1.
+4. **After fixing 1 and 2,** re-run the three edit cases (`custom_nodes/shrugtools/bench/run_ideogram46_live_suite.py --mode auto`). The owner's "ours as default" decision was made on captions that had finding 1.
 
 ## 2. H3 Studio (`app/`, mrideo's repo)
 
