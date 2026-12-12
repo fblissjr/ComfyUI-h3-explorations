@@ -176,8 +176,10 @@ and the off path is upstream's code.
 **The 2026-12-12 merge of upstream main (through `88e7d9d`, fork merge commit `6562ab3`).** Upstream added Sol
 head widths 64, 96 and 256 beside 128, row orders (`order`, `key_order_from`: Spark-Attn key grouping with a
 per-row summary tail), and top-k chosen on the device (`topk_count`) in place of the host-computed threshold.
-The host threshold, and with it the rotated-space fix `a0cc191` made to it on 2026-11-11, is gone; the
-device pass scores the same centroids and pooled keys routing uses, rotated or not. The rotation is 128
+The host threshold, and with it the rotated-space fix `a0cc191` made to it on 2026-11-11, is gone: the
+device pass is a scores pass of the route kernel over the same quantized centroids and pooled keys routing
+reads (`run_route_exact` in `sage_attention/sol_attn.cu`), so under `rotate` it scores in the rotated space;
+`test_rotate_topk_threshold_is_in_the_rotated_space` in the fork's `tests/test_sol_attn.py` checks it. The rotation is 128
 channels wide, so `rotate` compiles into every width behind `ROT_OK` (`sage_attention/sol_layout.cuh`) and
 runs only in the 128 build. The table's refusals are raised by the bindings and the Python entries alike.
 Two of upstream's top-k tests, `test_topk_kernel_budget_excludes_sinks` and `test_topk_ties_over_select`,
