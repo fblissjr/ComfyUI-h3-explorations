@@ -698,7 +698,16 @@ def check_compiler_contracts() -> str:
     assert g_rd2["84"]["class_type"] == "BasicScheduler" and g_rd2["87"]["inputs"]["sigmas"] == ["84", 0]
     assert g_rd2["85"]["inputs"]["sampler_name"] == "euler"
     assert abs(float(g_rd2["84"]["inputs"]["denoise"]) - 0.5) < 1e-6
-    assert abs(float(g_rd2["83"]["inputs"]["audio_mask"]) - 1.0) < 1e-6
+    # polish with no audio_mask touches the clip's audio lightly (REDUB_POLISH_AUDIO_MASK)
+    assert abs(float(g_rd2["83"]["inputs"]["audio_mask"]) - 0.25) < 1e-6
+
+    # no mode and no values: fresh, the whole soundtrack regenerated
+    res_rd0 = compiler_mod.compile_audio_redub(
+        {"video_ref": "h3_spatial_director/shot1.mp4", "length": 141},
+        object_info=MOCK_OBJECT_INFO_WITH_KJ,
+    )
+    assert res_rd0["redub_mode"] == "fresh" and res_rd0["use_distill"] is True
+    assert abs(float(res_rd0["graph"]["83"]["inputs"]["audio_mask"]) - 1.0) < 1e-6
 
     res_rd3 = compiler_mod.compile_audio_redub(
         {

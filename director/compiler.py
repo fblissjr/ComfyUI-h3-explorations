@@ -2560,6 +2560,17 @@ def has_audio_refine_support(object_info: dict[str, Any] | None) -> bool:
     return True
 
 
+#: Re-dub's two recipes when the caller names only the mode, or nothing. `fresh`
+#: (the default) regenerates the whole soundtrack. `polish` half re-noises the clip's
+#: own audio and, unless `audio_mask` is given, touches it only lightly: the owner's
+#: choice on 2026-12-12, moved here from H3 Studio's own copy. The 2026-11-21 Wave 2
+#: exp7a arms measured less pitch drift at 0.25 than at 1.0
+#: (`docs/steering/research/2026-11-22_paper_to_codebase_promotion_spec.md:169`).
+REDUB_POLISH_DENOISE = 0.5
+REDUB_POLISH_AUDIO_MASK = 0.25
+REDUB_FRESH_AUDIO_MASK = 1.0
+
+
 def compile_audio_redub(
     params: dict[str, Any] | None = None,
     object_info: dict[str, Any] | None = None,
@@ -2631,7 +2642,7 @@ def compile_audio_redub(
     if denoise_raw is not None and str(denoise_raw).strip() != "":
         denoise = max(0.05, min(1.0, float(denoise_raw)))
     elif redub_mode == "polish" and not isolate_visuals:
-        denoise = 0.5
+        denoise = REDUB_POLISH_DENOISE
     else:
         denoise = 1.0
     resolved_redub_mode = "fresh" if denoise >= 0.999 else "polish"
@@ -2639,8 +2650,10 @@ def compile_audio_redub(
     am_raw = cfg.get("audio_mask")
     if am_raw is not None and str(am_raw).strip() != "":
         audio_mask = max(0.0, min(1.0, float(am_raw)))
+    elif resolved_redub_mode == "polish":
+        audio_mask = REDUB_POLISH_AUDIO_MASK
     else:
-        audio_mask = 1.0
+        audio_mask = REDUB_FRESH_AUDIO_MASK
 
     if cfg.get("use_distill") is not None:
         use_distill = bool(cfg["use_distill"])
