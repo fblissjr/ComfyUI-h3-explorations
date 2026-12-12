@@ -335,6 +335,7 @@ Full per-check history, 2026-08-23 amendments, and `"claims block"` notes are sh
 | `check_steering_upgrades.py` | CPU unit & contract tests for row-0 sink exclusion, `target_phrases` / `exclude_phrases` + `h_bar_mask`, Contrastive PCA `erasure.vr`, and Regime-B half-wave gating | `bench/_lib`, `torch`; no CUDA | yes |
 | `check_video_geometry.py` | `video_geometry.py` (`MiniMaxH3ExtractCameraTrajectory`): synthetic PnP camera recovery, long-tail guards, 3D consistency scorer & metric `heylook` spatial brief ([detail](checks/index_15.md)) | `bench/_lib`, `comfy`, `torch`, `cv2`, `numpy`, `PIL`; no CUDA | yes |
 | `check_multibeat_mv.py` | `bench/run_multibeat_mv.py` FL2VA/Ref2VA multi-beat chaining, beat-reactive 3D camera trajectories, continuous non-cut beats & refusals ([detail](checks/index_15.md)) | `bench/_lib`, `h3_rules`, `h3_config`; no CUDA | no |
+| `check_midlayer_steering.py` | `steering/midlayer.py` and `MiniMaxH3SteerEncoder` on CPU: `.safetensors` round trip and `layer_deltas` windowing, `resolve_midlayer_row_mask` (row 0 and vision tokens untouched, `retention_analysis:` excluded under `scene_only`, `<d>` and `(S1)` protected), `apply_midlayer_to_clip` on a mock encoder (non-destructive, chaining, dim-mismatch guard), split-cached `ref2va` suffix masks, and the node's schema transparency and bypass | `bench/_lib`, `torch`; no CUDA | no |
 
 ## What is deliberately not checked
 
