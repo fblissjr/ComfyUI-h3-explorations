@@ -42,7 +42,7 @@ Plain-English map of the active H3 creative tools: **which workflow file to open
   - **`MiniMaxH3QueryRouter` × `MiniMaxH3ClauseVolume`** (`steering/hooks.py:544,646` — composes! Caveat: if `audio_conditioning` has a different token length than the base prompt, `ClauseVolume.audio_gain` is skipped on `Q_aud`)
   - **`MiniMaxH3QueryRouter` × `MiniMaxH3ArticulationRouter`** and **`MiniMaxH3ClauseVolume` × `MiniMaxH3AudioRefRouter`**
 - **Actual mutual exclusions (raises `ValueError` on the same sampler step):**
-  - **`MiniMaxH3SpatialQueryRouter`** or non-thermostat **`MiniMaxH3SelfMaskRouter`** cannot share a step with **`QueryRouter`**, **`ClauseVolume`**, **`ArticulationRouter`**, **`AudioRefRouter`**, hook-mode **`MiniMaxH3Steer`**, or each other (`spatial_query_router.py:1324,1372-1387`, `query_router.py:402`).
+  - **`MiniMaxH3SpatialQueryRouter`** or non-thermostat **`MiniMaxH3SelfMaskRouter`** cannot share a step with **`QueryRouter`**, **`ClauseVolume`**, **`ArticulationRouter`**, **`AudioRefRouter`**, hook-mode **`MiniMaxH3Steer`**, or each other (`steering/spatial_query_router.py:1324,1372-1387`, `steering/query_router.py:402`).
   - **`MiniMaxH3ClauseVolume`** cannot share a step with **`MiniMaxH3ArticulationRouter`** (`lse_surgery.py:829-833,1060-1064`).
   - Do **not** stack two `QueryRouter`s or two `ClauseVolume`s on the same model wire (second overwrites the first).
   - Do **not** stack `SpatialQueryRouter` / `SelfMask` / `QueryRouter` with core `BlockSparseAttention` or `MiniMaxH3SageAttention` — use `ModelAttentionBackend("comfy kitchen attention")` + `MiniMaxH3Sol`.

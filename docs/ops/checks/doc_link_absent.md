@@ -480,4 +480,16 @@ WHY: P-H3-Image prompt bank retired 2026-12-06 on the owner's word
 PATH: docs/handoffs/2026-12-03_encoder_lens_stage_c.md
 WHY: encoder-lens stage c handoff absorbed and deleted in 5fe51908 (2026-12-05)
 
+PATH: app/static/js/steering_deck.js
+WHY: pre-React Studio JS cited by 2026-11 steering research records; removed in app 8db5640 (2026-12-09), no one-to-one successor (lab views live in app/web/src/lab/)
+
+PATH: app/static/lab.html
+WHY: legacy /lab page cited by 2026-11 steering research records; removed in app 600f7f7 (2026-12-09), /lab is now app/web/src/lab/InterpretApp.tsx
+
+PATH: app/static/style.css
+WHY: legacy /lab stylesheet cited by a 2026-11 steering research record; removed in app 600f7f7 (2026-12-09)
+
+PATH: app/static/js/core.js
+WHY: legacy /lab JS cited by 2026-11 steering research records; removed in app 600f7f7 (2026-12-09), no one-to-one successor (app/web/src/lab/)
+
 ```
