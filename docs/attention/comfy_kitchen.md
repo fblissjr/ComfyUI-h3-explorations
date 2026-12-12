@@ -1,6 +1,6 @@
 # comfy-kitchen: what it gives a custom node, how a call reaches a kernel, and what our fork adds
 
-last updated: 2026-11-11
+last updated: 2026-12-12
 
 comfy-kitchen is the kernel library under ComfyUI: fused, quantized and sparse versions of the operations a
 diffusion model spends its time in, written per backend and picked per call. Every H3 forward pass goes
@@ -166,15 +166,23 @@ and the off path is upstream's code.
 
 | option on `sol_attn` | what it does | where | not available on |
 |---|---|---|---|
-| `blk_cnt` | an optional device buffer the same launch fills with how many key blocks each query block attended exactly. Nothing is read back unless the caller reads it later. | the copy after the launch in the CUDA backend's `sol_attn`; `coderef/comfy-kitchen/comfy_kitchen/backends/eager/sol_attn.py` for the reference | HIP |
-| `qk_balance` | rescales q up and k down per head and channel before INT8 quantization, leaving every score unchanged, so a head whose key energy sits in a few channels keeps resolution in the rest. Heads without that concentration are left exactly as they were. | `sage_attention/sol_attn_preprocess.cu`, constants in `sage_attention/sol_layout.cuh` | HIP, `sol_attn_chunked` |
-| `rotate` | rotates every q and k row by one fixed orthogonal matrix before INT8 quantization, so no single channel or token sets the row's scale. The transform `int8_attention` already applies. Composes with `qk_balance`. | `sage_attention/sol_layout.cuh`, used by preprocess, the producer and the token stage | HIP |
-| `tau_map` | a routing threshold per head and query block in place of the one `tau`. | `sage_attention/sol_attn_preprocess.cu` | HIP, `sol_attn_chunked`, with `topk_ratio` |
+| `blk_cnt` | an optional device buffer the same launch fills with how many key blocks each query block attended exactly. Nothing is read back unless the caller reads it later. | the copy after the launch in the CUDA backend's `sol_attn`; `coderef/comfy-kitchen/comfy_kitchen/backends/eager/sol_attn.py` for the reference | HIP, a row order |
+| `qk_balance` | rescales q up and k down per head and channel before INT8 quantization, leaving every score unchanged, so a head whose key energy sits in a few channels keeps resolution in the rest. Heads without that concentration are left exactly as they were. | `sage_attention/sol_attn_preprocess.cu`, constants in `sage_attention/sol_layout.cuh` | HIP, `sol_attn_chunked`, a head width other than 128, a row order |
+| `rotate` | rotates every q and k row by one fixed orthogonal matrix before INT8 quantization, so no single channel or token sets the row's scale. The transform `int8_attention` already applies. Composes with `qk_balance`. | `sage_attention/sol_layout.cuh`, used by preprocess, the producer and the token stage | HIP, a head width other than 128, a row order |
+| `tau_map` | a routing threshold per head and query block in place of the one `tau`. | `sage_attention/sol_attn_preprocess.cu` | HIP, `sol_attn_chunked`, with `topk_ratio`, a row order |
 
-`sol_attn_chunked` takes `blk_cnt` and `rotate` as keyword-only arguments. Top-k routing (`topk_ratio`) with
-`rotate` took its threshold in the wrong space until `a0cc191` on 2026-11-11; the installed build predates
-that commit until the next rebuild, and nothing in the pack passes `topk_ratio`
-([`bench/results/2026-11-11_kitchen_upstream_sync_and_two_fixes.md`](../../bench/results/2026-11-11_kitchen_upstream_sync_and_two_fixes.md)). The binding fix marks an optional
+`sol_attn_chunked` takes `blk_cnt` and `rotate` as keyword-only arguments. Nothing in the pack passes `topk_ratio`.
+
+**The 2026-12-12 merge of upstream main (through `88e7d9d`, fork merge commit `6562ab3`).** Upstream added Sol
+head widths 64, 96 and 256 beside 128, row orders (`order`, `key_order_from`: Spark-Attn key grouping with a
+per-row summary tail), and top-k chosen on the device (`topk_count`) in place of the host-computed threshold.
+The host threshold, and with it the rotated-space fix `a0cc191` made to it on 2026-11-11, is gone; the
+device pass scores the same centroids and pooled keys routing uses, rotated or not. The rotation is 128
+channels wide, so `rotate` compiles into every width behind `ROT_OK` (`sage_attention/sol_layout.cuh`) and
+runs only in the 128 build. The table's refusals are raised by the bindings and the Python entries alike.
+Two of upstream's top-k tests, `test_topk_kernel_budget_excludes_sinks` and `test_topk_ties_over_select`,
+fail on this card with the stock 0.2.43 wheel exactly as with the fork build, so they are not the port's;
+the rest of `tests/test_sol_attn.py` passes against the installed wheel. The binding fix marks an optional
 mask argument as accepting `None` under the nanobind version the venv has
 ([`docs/ops/comfy_notes.md`](../ops/comfy_notes.md) has the story).
 
