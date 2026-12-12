@@ -1196,12 +1196,15 @@ def _compile_preset_body_fields(preset: dict, model_row: dict) -> dict:
     caps = set(model_row.get("capabilities") or [])
     switch = params.pop("enable_thinking", None)
     budget = params.pop("thinking_budget_tokens", None)
-    if budget is not None and "thinking_budget" in caps:
-        body["thinking"] = {"budget_tokens": budget}
-        if switch is not None:
-            body["thinking"]["type"] = "enabled" if switch else "disabled"
-        elif budget == 0:
-            body["thinking"]["type"] = "enabled"
+    if switch is False:
+        if "thinking" in caps:
+            body["thinking"] = False
+    elif budget is not None and "thinking_budget" in caps:
+        budget_int = int(budget)
+        if budget_int >= 0:
+            body["thinking"] = {"budget_tokens": budget_int}
+            if switch is True or budget_int == 0:
+                body["thinking"]["type"] = "enabled"
     elif switch is not None and "thinking" in caps:
         body["thinking"] = bool(switch)
 
@@ -1669,9 +1672,9 @@ def build_heylook_request_body(
         preset_disabled = existing_t is False or (
             isinstance(existing_t, dict) and existing_t.get("type") == "disabled"
         )
-        if not preset_disabled:
+        budget_int = int(thinking_budget)
+        if not preset_disabled and budget_int >= 0:
             think_obj: dict[str, Any] = dict(existing_t) if isinstance(existing_t, dict) else {}
-            budget_int = int(thinking_budget)
             think_obj["budget_tokens"] = budget_int
             if thinking == "on" or existing_t is True or budget_int == 0:
                 think_obj["type"] = "enabled"
@@ -1688,8 +1691,8 @@ def build_heylook_request_body(
     vision_meta = engine.get("vision") if isinstance(engine.get("vision"), Mapping) else None
     supports_sys_media = (
         bool(vision_meta.get("supports_system_media"))
-        if vision_meta is not None
-        else ("vision" in caps)
+        if (vision_meta is not None and "supports_system_media" in vision_meta)
+        else ("system_media" in caps)
     )
     if isinstance(preset_sys_media, list) and preset_sys_media and supports_sys_media:
         sys_blocks = [dict(b) for b in preset_sys_media if isinstance(b, Mapping)]
@@ -1970,9 +1973,15 @@ def stream_heylook_message(
                         perf = data.get("performance") or {}
                         out.performance = perf
                         if isinstance(perf, Mapping):
-                            if perf.get("vision_cached_images") is not None:
+                            perf_cache = perf.get("cache") if isinstance(perf.get("cache"), Mapping) else None
+                            raw_vci = (
+                                perf_cache.get("vision_cached_images")
+                                if (perf_cache is not None and perf_cache.get("vision_cached_images") is not None)
+                                else perf.get("vision_cached_images")
+                            )
+                            if raw_vci is not None:
                                 try:
-                                    out.vision_cached_images = int(perf.get("vision_cached_images") or 0)
+                                    out.vision_cached_images = int(raw_vci or 0)
                                 except (TypeError, ValueError):
                                     pass
                             if isinstance(perf.get("decoding"), Mapping):
@@ -2676,7 +2685,7 @@ def plan_heylook_images(
     base = normalize_heylook_base_url(base_url)
     encoded = urllib.parse.quote(str(model_id or "").strip(), safe="")
     payload: dict[str, Any] = {
-        "images": [{"width": int(w), "height": int(h)} for w, h in images_dims],
+        "sizes": [[int(w), int(h)] for w, h in images_dims],
     }
     if max_tokens is not None:
         payload["max_tokens"] = int(max_tokens)

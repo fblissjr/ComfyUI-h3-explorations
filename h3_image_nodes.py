@@ -691,7 +691,12 @@ def expand_image_prompt(
         preset_won = False
         active_preset_fields = preset_fields
         preset_sys = str((preset_fields or {}).get("system") or "").strip()
-        extend_mode, _extend_body = parse_extend_directive(preset_sys) if preset_sys else (None, "")
+        preset_mode = str((preset_fields or {}).get("_prompt_mode") or "").strip().lower()
+        extend_mode = (
+            preset_mode
+            if preset_mode in ("prepend", "append")
+            else (parse_extend_directive(preset_sys)[0] if preset_sys else None)
+        )
         custom_extend_mode, _custom_extend_body = parse_extend_directive(custom_clean) if custom_clean else (None, "")
         if custom_clean and custom_extend_mode is not None:
             local_mode = (
@@ -729,6 +734,7 @@ def expand_image_prompt(
                 local_base,
                 preset_sys,
                 preset_name=eff_preset_name,
+                prompt_mode=preset_mode,
             )
             if resolved_mode == "heylook preset + aspect_ratio" and "aspect_ratio:" not in eff_sys_prompt:
                 eff_sys_prompt = append_aspect_ratio_footer(eff_sys_prompt, has_images=has_images)

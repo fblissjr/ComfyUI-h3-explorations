@@ -2194,7 +2194,12 @@ def run_auto_edit_rewrite(
     ) -> tuple[str, str, str, bool, dict[str, Any] | None]:
         eff_pname = active_preset_name or preset_name
         preset_sys = str((preset_fields or {}).get("system") or "").strip()
-        extend_mode, _extend_body = parse_extend_directive(preset_sys) if preset_sys else (None, "")
+        preset_mode = str((preset_fields or {}).get("_prompt_mode") or "").strip().lower()
+        extend_mode = (
+            preset_mode
+            if preset_mode in ("prepend", "append")
+            else (parse_extend_directive(preset_sys)[0] if preset_sys else None)
+        )
         eff_preset_fields = preset_fields
         n_imgs_for_prompt = max(len(raw_blobs), len(vision_tensors)) + sum(len(v_fr) for _, v_fr in ref_video_items)
         if is_fresh_mode:
@@ -2223,6 +2228,7 @@ def run_auto_edit_rewrite(
                     local_sys,
                     preset_sys,
                     preset_name=eff_pname,
+                    prompt_mode=preset_mode,
                 )
                 eff_preset_fields = {k: v for k, v in (preset_fields or {}).items() if k != "system"}
                 use_native = True
@@ -2264,6 +2270,7 @@ def run_auto_edit_rewrite(
                     local_sys,
                     preset_sys,
                     preset_name=eff_pname,
+                    prompt_mode=preset_mode,
                 )
                 eff_preset_fields = {k: v for k, v in (preset_fields or {}).items() if k != "system"}
             elif preset_sys:

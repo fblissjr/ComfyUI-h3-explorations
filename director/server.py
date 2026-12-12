@@ -2220,10 +2220,12 @@ async def handle_context_suggest(request: web.Request) -> web.Response:
                     client, base, canon_slug, chosen
                 )
                 psys = str((preset_fields or {}).get("system") or "").strip()
+                pmode = str((preset_fields or {}).get("_prompt_mode") or "").strip()
                 system_msg, sys_source, extend_mode = _hlc.compose_preset_system_prompt(
                     local_system_msg,
                     psys,
                     preset_name=matched_preset_name,
+                    prompt_mode=pmode,
                 )
                 eff_preset_fields = (
                     {k: v for k, v in preset_fields.items() if k != "system"}

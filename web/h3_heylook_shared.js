@@ -20,6 +20,13 @@ export function isExtendOverlayPrompt(text) {
     );
 }
 
+export function isExtendOverlayPreset(entry) {
+    if (!entry || typeof entry !== "object") return false;
+    const pm = String(entry.prompt_mode || "").trim().toLowerCase();
+    if (pm === "prepend" || pm === "append") return true;
+    return isExtendOverlayPrompt(entry.system_prompt);
+}
+
 export function notifyToast(app, severity, summary, detail) {
     app?.extensionManager?.toast?.add?.({
         severity,
@@ -128,7 +135,7 @@ export function findPresetEntry(presetValue, catalog) {
     if (!wanted) return null;
     const lower = wanted.toLowerCase();
     return (
-        presets.find((p) => p.id === wanted || p.name === wanted) ||
+        presets.find((p) => p.id === wanted || p.external_key === wanted || p.name === wanted) ||
         presets.find((p) => (p.name || "").toLowerCase() === lower) ||
         null
     );
@@ -165,14 +172,15 @@ export function resolveCanonicalPrompt(mode, catalog) {
     const canon = catalog.canonical_presets?.[mode];
     if (canon && typeof canon === "object") {
         const live = canon.id || canon.name ? findPresetEntry(canon.id || canon.name, catalog) : null;
+        const effEntry = live || canon;
         const sys = ((live?.system_prompt ?? canon.system_prompt) || "").trim();
-        if (sys && !isExtendOverlayPrompt(sys)) {
+        if (sys && !isExtendOverlayPreset(effEntry)) {
             return sys;
         }
     } else if (typeof canon === "string" && canon.trim()) {
         const entry = findPresetEntry(canon, catalog);
         const sys = (entry?.system_prompt || "").trim();
-        if (sys && !isExtendOverlayPrompt(sys)) {
+        if (sys && !isExtendOverlayPreset(entry)) {
             return sys;
         }
     }

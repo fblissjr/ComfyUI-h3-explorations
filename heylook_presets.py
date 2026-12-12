@@ -1281,7 +1281,13 @@ def sync_via_server_endpoint(
         mode_by_key[ext_key] = prompt_mode
         had_extend_header[ext_key] = ext_mode in ("prepend", "append")
         item_params: dict[str, Any] | None = (
-            {} if reset_params else (dict(spec.params) if spec.params is not None else None)
+            {}
+            if reset_params
+            else (
+                {k: v for k, v in spec.params.items() if k != "steering"}
+                if spec.params is not None
+                else None
+            )
         )
         item: dict[str, Any] = {
             "external_key": ext_key,

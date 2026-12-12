@@ -407,6 +407,7 @@ def _generate_pairs_with_llm(
                                 sys_txt,
                                 preset_sys,
                                 preset_name=eff_preset_name,
+                                prompt_mode=str(preset_fields.get("_prompt_mode") or ""),
                             )
                             preset_fields = {k: v for k, v in preset_fields.items() if k != "system"}
                 elif not explicit_sys:
@@ -423,6 +424,7 @@ def _generate_pairs_with_llm(
                                 sys_txt,
                                 preset_sys,
                                 preset_name=eff_preset_name,
+                                prompt_mode=str(preset_fields.get("_prompt_mode") or ""),
                             )
                             preset_fields = {k: v for k, v in preset_fields.items() if k != "system"}
                 if cancel_token is not None:

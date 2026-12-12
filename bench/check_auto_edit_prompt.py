@@ -2555,6 +2555,56 @@ def check_hardening_pass_contracts() -> None:
         "Track 1 build_heylook_request_body strips _prompt_mode and emits budget_tokens=0 uncap sentinel",
     )
 
+    # 10. Wire-contract hardening: enable_thinking=False drops budget_tokens, negative budget ignored,
+    #     system_media requires system_media cap without vision_meta, and plan_heylook_images sends 'sizes'.
+    comp_dis = hlc._compile_preset_body_fields(
+        {"name": "dis", "params": {"enable_thinking": False, "thinking_budget_tokens": 256}},
+        budget_model_row,
+    )
+    ok(
+        comp_dis.get("thinking") is False,
+        "_compile_preset_body_fields drops budget_tokens when enable_thinking=False",
+    )
+    body_neg = hlc.build_heylook_request_body(
+        model_row=budget_model_row,
+        system_prompt="sys",
+        user_prompt="hi",
+        prepared_images=[],
+        thinking="model default",
+        thinking_budget=-1,
+    )
+    ok(
+        "thinking" not in body_neg,
+        "build_heylook_request_body ignores negative thinking_budget instead of emitting 422",
+    )
+    body_no_sysmedia = hlc.build_heylook_request_body(
+        model_row={"id": "vis-only", "capabilities": ["chat", "vision"]},
+        system_prompt="sys",
+        user_prompt="hi",
+        prepared_images=[],
+        preset_fields={"_system_media": [{"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": "AA=="}}]},
+    )
+    ok(
+        body_no_sysmedia.get("system") == "sys",
+        "system_media fallback requires 'system_media' cap rather than plain 'vision'",
+    )
+    seen_plan: list[dict[str, Any]] = []
+
+    def _plan_handler(req: httpx.Request) -> httpx.Response:
+        seen_plan.append(json.loads(req.content.decode("utf-8")))
+        return httpx.Response(200, json={"resident": True, "images": []})
+
+    orig_mk = hlc.make_heylook_client
+    hlc.make_heylook_client = lambda base, **kw: httpx.Client(transport=httpx.MockTransport(_plan_handler), trust_env=False)  # type: ignore[assignment]
+    try:
+        hlc.plan_heylook_images("http://127.0.0.1:8000", "vis-only", [(1024, 768)])
+    finally:
+        hlc.make_heylook_client = orig_mk
+    ok(
+        seen_plan and seen_plan[0] == {"sizes": [[1024, 768]]},
+        "plan_heylook_images sends {'sizes': [[w, h]]} per heylook image-plan contract",
+    )
+
 
 def main() -> int:
     check_concepts_and_sections()

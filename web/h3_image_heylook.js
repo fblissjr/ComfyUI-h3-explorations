@@ -4,6 +4,7 @@ import {
     attachSyncPresetsButton,
     findPresetEntry,
     findWidget,
+    isExtendOverlayPreset,
     isExtendOverlayPrompt,
     isKnownCatalogPrompt,
     resolveActiveModelRow,
@@ -96,7 +97,7 @@ function applySystemPromptForSelection(node, catalog, { forceAuto = false } = {}
 
     let nextText = null;
     const curEntry = findPresetEntry(presetW?.value, catalog);
-    const curIsExtend = Boolean(curEntry?.system_prompt && isExtendOverlayPrompt(curEntry.system_prompt));
+    const curIsExtend = Boolean(curEntry?.system_prompt && isExtendOverlayPreset(curEntry));
     const isAutoPrompt = Boolean(
         sysW.value &&
         (
@@ -274,7 +275,7 @@ app.registerExtension({
                     }
                     const hasImages = hasWiredImages(node);
                     const entry = findPresetEntry(trimmed, catalog);
-                    if (entry?.system_prompt && isExtendOverlayPrompt(entry.system_prompt)) {
+                    if (entry?.system_prompt && isExtendOverlayPreset(entry)) {
                         const modeW = findWidget(node, "mode");
                         if (modeW && (modeW.value === "heylook preset" || modeW.value === "heylook preset + aspect_ratio")) {
                             withSuppressedAutofill(node, () => {
