@@ -1508,14 +1508,14 @@ def check_url_resolution_and_mock_sse() -> None:
         ok(len(state["deletes"]) == 1 and state["deletes"][0].startswith("/v1/requests/"),
            "cancel sends DELETE /v1/requests/{id} cleanly")
 
-        # 8. Unlimited read timeout on make_heylook_client (for slow cold loads / long thinking)
+        # 8. A stalled stream times out: the read timeout is the model-load bound (heylook pings while streaming)
         with hlc.make_heylook_client(srv_url) as def_c:
             ok(
-                def_c.timeout.read is None
+                def_c.timeout.read == hlc.HEYLOOK_LOAD_TIMEOUT_S
                 and def_c.timeout.connect == 10.0
                 and def_c.timeout.write == 30.0
                 and def_c.timeout.pool == 10.0,
-                "make_heylook_client defaults to DEFAULT_STREAM_TIMEOUT (read=None)",
+                "make_heylook_client defaults to DEFAULT_STREAM_TIMEOUT (read=HEYLOOK_LOAD_TIMEOUT_S)",
             )
 
         # 9. Pre-POST interrupt_check prevents POST /v1/messages & DELETE
