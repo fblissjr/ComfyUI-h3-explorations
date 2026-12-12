@@ -293,8 +293,8 @@
       "enabled": true,
       "base_url": "",
       "model": "",
-      "thinking": "on",
-      "reasoning_effort": "medium",
+      "thinking": "model default",
+      "reasoning_effort": "",
       "seed": 0,
       "images.image_1": [
         "15",

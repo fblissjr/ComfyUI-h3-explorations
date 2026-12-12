@@ -254,8 +254,8 @@
       "enabled": true,
       "base_url": "",
       "model": "",
-      "thinking": "on",
-      "reasoning_effort": "medium",
+      "thinking": "model default",
+      "reasoning_effort": "",
       "seed": 0
     }
   },

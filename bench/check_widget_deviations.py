@@ -684,23 +684,6 @@ DECLARED: dict[tuple[str, str], tuple] = {
     ("MiniMaxH3AppendCameraTrajectory", "fov_mode"):
         ("ARM", "'custom' on the same graph, against the node default 'cinema_50': `fov_x_deg` is "
                 "wired from the extractor's recovered field of view, and only 'custom' reads it."),
-    ("MiniMaxH3PromptExpander", "thinking"):
-        ("UNRECORDED", "'on' on the three prompt-expander graphs, from "
-                       "`build_workflows.py::_wire_prompt_expander` since 85b15c69 (2026-11-20). The "
-                       "node default moved to 'model default' in e82871b6 (2026-12-10) and the "
-                       "generator was left as it was; neither commit says which the graphs "
-                       "should send."),
-    ("MiniMaxH3PromptExpander", "reasoning_effort"):
-        ("UNRECORDED", "'medium' on the same three graphs, same history as `thinking` above: the "
-                       "node default became '' (send none) in e82871b6."),
-    ("MiniMaxH3AutoEditPrompt", "thinking"):
-        ("UNRECORDED", "'on' on the two auto-edit guidance graphs, from `build_workflows.py` "
-                       "since 21a4879e (2026-11-19), when 'on' was also the node's default. "
-                       "e82871b6 (2026-12-10) moved the node default to 'model default' and left "
-                       "the generator; neither commit says which the graphs should send."),
-    ("MiniMaxH3AutoEditPrompt", "reasoning_effort"):
-        ("UNRECORDED", "'medium' on the same two graphs, same history: the node default went from "
-                       "'medium' to '' (send none) in e82871b6."),
 }
 
 #: **There is deliberately no exception table here.** One was written on
