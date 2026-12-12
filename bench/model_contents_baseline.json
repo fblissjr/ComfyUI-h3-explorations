@@ -61,25 +61,19 @@
       }
     },
     "clip": {
-      "mechanism": "comfy_quant",
-      "tensors": 1602,
-      "quantized_layers": 350,
-      "configs": {
-        "{\"convrot\": true, \"convrot_groupsize\": 256, \"format\": \"int8_tensorwise\"}": {
-          "layers": 350,
-          "roles": {
-            "model.layers.N.mlp.down_proj": 50,
-            "model.layers.N.mlp.gate_proj": 50,
-            "model.layers.N.mlp.up_proj": 50,
-            "model.layers.N.self_attn.k_proj": 50,
-            "model.layers.N.self_attn.o_proj": 50,
-            "model.layers.N.self_attn.q_proj": 50,
-            "model.layers.N.self_attn.v_proj": 50
-          }
-        }
-      },
+      "mechanism": null,
+      "tensors": 902,
+      "quantized_layers": 0,
+      "configs": {},
       "unquantized_2d_weights": {
         "model.embed_tokens": 1,
+        "model.layers.N.mlp.down_proj": 50,
+        "model.layers.N.mlp.gate_proj": 50,
+        "model.layers.N.mlp.up_proj": 50,
+        "model.layers.N.self_attn.k_proj": 50,
+        "model.layers.N.self_attn.o_proj": 50,
+        "model.layers.N.self_attn.q_proj": 50,
+        "model.layers.N.self_attn.v_proj": 50,
         "visual.blocks.N.attn.proj": 27,
         "visual.blocks.N.attn.qkv": 27,
         "visual.blocks.N.mlp.linear_fc1": 27,
