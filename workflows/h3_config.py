@@ -1843,6 +1843,22 @@ CAMERA_SPLAT_REF_IMAGES = ("portal_tear_sunny_study_room.png",)
 CAMERA_SPLAT_VIDEO_RELEASE_END = 0.33
 DPAD_SOUND_REF_IMAGES = ("ref_signal/tortoise_pic1.png",)
 SPATIAL_PORTAL_REF_IMAGES = DPAD_SOUND_REF_IMAGES
+#: H3 Studio's two MiniMaxH3SpatialDirector masks. No shipped graph uses them; the Studio
+#: reads them here so it holds no geometry of its own. The Studio fills in what depends on
+#: the clip: width, height and length, the last frame, and the timeline's start/end/ramp.
+#: `SPATIAL_WIPE_LR` is the "L->R Wipe" shape: a vertical split travelling from `start`
+#: at frame 0 to `end` at the clip's last frame.
+SPATIAL_WIPE_LR = dict(
+    mode="portal_path", feather=0.08, invert_mask=True,
+    start=dict(x=0.04, y=0.5, rx=0.1, ry=1.0, shape="vertical_split", label="WIPE"),
+    end=dict(x=0.92, y=0.5, rx=0.1, ry=1.0, shape="vertical_split", label="WIPE"),
+)
+#: The mixer timeline's per-frame envelope on `MiniMaxH3EditGuider`: one point target on
+#: a 64x64 canvas, gated in time by the timeline's start, end and ramp.
+SPATIAL_TIMELINE_ENVELOPE = dict(
+    mode="point_targets", width=64, height=64, feather=0.0, invert_mask=False,
+    target=dict(id=1, label="MixerTimeline", x=0.5, y=0.5, radius=2.0, cue="none", gain=0.0, weight=1.0),
+)
 DPAD_SOUND_CUES = "54: hop"
 DPAD_VIDEO_RELEASE_END = 0.33
 #: The same `b = 0.50` midpoint release, after step 1 of 6: the FL2VA mid-beat guide graph's
