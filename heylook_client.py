@@ -2699,6 +2699,17 @@ def unwrap_reply_fence(text: str) -> tuple[str, list[str]]:
     return inner, notes
 
 
+_H3_SECTION_INTRO_GUARD = frozenset({
+    "summary",
+    "subject_definitions",
+    "retention_analysis",
+    "detailed_description",
+    "integrated_multimodal_description",
+    "overall_soundscape",
+    "non_diegetic_music",
+})
+
+
 def split_reply_intro(text: str) -> tuple[str, list[str]]:
     """Remove a one-line intro such as 'Here is the caption:' when a blank line and more text follow it."""
     s = text.strip()
@@ -2707,6 +2718,8 @@ def split_reply_intro(text: str) -> tuple[str, list[str]]:
         return text, []
     first = s[: m.start()].strip()
     if "\n" in first or not first.endswith(":") or len(first.split()) > 12:
+        return text, []
+    if first[:-1].strip().lower() in _H3_SECTION_INTRO_GUARD:
         return text, []
     return s[m.end() :].strip(), [f"removed an intro line: {clip_reply_note(first)!r}"]
 

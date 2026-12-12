@@ -509,6 +509,7 @@ def expand_image_prompt(
     allow_plain_fallback: bool = False,
     concept: str = "none",
     addon_template: str = "",
+    image_label_template: str | None = "<Picture {idx}>:",
 ) -> dict[str, Any]:
     """Expand a short T2I or 1..16-image edit request via local/LAN `heylook` and `parse_expander_reply`.
 
@@ -801,6 +802,7 @@ def expand_image_prompt(
             default_reasoning_effort=req_effort,
             thinking_budget=eff_budget,
             steering_overrides=steering_overrides,
+            image_label_template=image_label_template,
         )
         res = with_heylook_backoff(
             lambda: stream_heylook_message(
@@ -867,6 +869,7 @@ def expand_image_prompt(
                 thinking_budget=eff_budget,
                 steering_overrides=steering_overrides,
                 extra_messages=rep_extra_msgs,
+                image_label_template=image_label_template,
             )
             res = with_heylook_backoff(
                 lambda: stream_heylook_message(
