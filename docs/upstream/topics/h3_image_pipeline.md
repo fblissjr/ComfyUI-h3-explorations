@@ -42,7 +42,7 @@ are an agent's reading.
 
 | stage | text to image | edit |
 |---|---|---|
-| files | `H3_IMAGE_UNET` (Comfy-Org's pruned int8 DiT) behind `ModelAttentionBackend` (comfy-kitchen INT8 attention), `H3_IMAGE_ENCODER` (bf16), `IMAGE_GRAPH_VAE` (P-H3-Image's VAE, int8 decoder) | the same |
+| files | `H3_IMAGE_UNET` (Comfy-Org's pruned int8 DiT) behind `ModelAttentionBackend` (comfy-kitchen INT8 attention), `H3_IMAGE_ENCODER` (bf16), `IMAGE_GRAPH_VAE` (the release's fp32 VAE since 2026-12-12; P-H3-Image's VAE with an int8 decoder before that) | the same |
 | size | `MiniMaxH3ImageSize`: generates at `H3_IMAGE_MEGAPIXELS` at the chosen shape, delivers `H3_IMAGE_DELIVER_MEGAPIXELS` | the same, at the picture's shape (`H3_IMAGE_ASPECT_OF_PICTURE`) |
 | conditioning | core's `MiniMaxH3ImageConditioning` with no pictures | `MiniMaxH3VAEPrecision(encoder="fp32")`, then `MiniMaxH3EncodeImageReferences` (`canvas="explicit"`, `H3_IMAGE_REFERENCES`), then `MiniMaxH3PromptOnImageReferences` reading the seed from `RandomNoise` |
 | sampling | `BasicGuider`, `SamplerCustomAdvanced` with `KSamplerSelect(H3_IMAGE_SAMPLER)`, `ManualSigmas(H3_IMAGE_MANUAL_SIGMAS)`, `RandomNoise` | the same |

@@ -1,6 +1,6 @@
 # MiniMax-H3-Image: MiniMax's own still-image model
 
-Last updated: 2026-11-17 (the servers re-read at their tips with diffusers, DiffSynth and LightX2V, stage by stage on [`../upstream/topics/h3_image_pipeline.md`](../upstream/topics/h3_image_pipeline.md); vllm-omni's encode precision filled in; the "Not compared" points compared); 2026-11-14 (`delivered_size` / `MiniMaxH3ImageDownscale` preserves decoded shape beyond ±16 px and never enlarges either side; generate at 16 MP, deliver 4 MP, item 2; item 4 points at the release VAE inspection); 2026-11-13 (the edit graphs use the pack's reference nodes with the servers' crop and draw; the graphs load the bf16 text encoder; "Edit references, point by point" added under "What the vendor's servers do"); 2026-11-12.
+Last updated: 2026-12-12 (the image graphs load the release's own fp32 VAE, owner, item 4 and the files table); 2026-11-17 (the servers re-read at their tips with diffusers, DiffSynth and LightX2V, stage by stage on [`../upstream/topics/h3_image_pipeline.md`](../upstream/topics/h3_image_pipeline.md); vllm-omni's encode precision filled in; the "Not compared" points compared); 2026-11-14 (`delivered_size` / `MiniMaxH3ImageDownscale` preserves decoded shape beyond ±16 px and never enlarges either side; generate at 16 MP, deliver 4 MP, item 2; item 4 points at the release VAE inspection); 2026-11-13 (the edit graphs use the pack's reference nodes with the servers' crop and draw; the graphs load the bf16 text encoder; "Edit references, point by point" added under "What the vendor's servers do"); 2026-11-12.
 
 MiniMax-H3-Image makes a picture from text, or edits one or more pictures, on
 one checkpoint, in six steps with no guidance. It is a different model from
@@ -63,9 +63,9 @@ actually started from is not something the weights can say.
 | `H3_IMAGE_UNET_BF16` | the DiT as released, nothing quantized or pruned. Not kept on disk: written, rendered and removed on 2026-11-11 | `bench/convert_h3_image_dit.py` writes it again from the release |
 | `H3_IMAGE_ENCODER` | the H3 text encoder in bf16, nothing quantized, cut after the layer H3 reads; the graphs' default since 2026-11-13. Larger than the card, so core places part of it off the card | `bench/convert_h3_bf16_encoder.py`, from the release |
 | `PH3_IMAGE_VAE` | H3 encoder (stored fp32 in file; cast to fp16 by `comfy/sd.py` on load, `max_abs_diff = 2.98e-8`, then promoted in place by `MiniMaxH3VAEPrecision`) + 36-layer 32-head (`dim=2048`) still-image decoder; the graphs' default from 2026-11-12 to 2026-11-14, then its int8 copy | PrunaAI (`P-H3-Image`) |
-| `IMAGE_GRAPH_VAE` (= `PH3_IMAGE_VAE_INT8`) | the same VAE with its decoder in int8 ConvRot; encoder and `quant_conv` unchanged. Every image graph's VAE since 2026-11-14 (owner): decodes the same as bf16 on real latents and in live renders of all three image families, 2.2 GB smaller | PrunaAI (`P-H3-Image`) |
+| `p-h3-image_vae_int8_convrot.safetensors` | the same VAE with its decoder in int8 ConvRot; encoder and `quant_conv` unchanged. Every image graph's VAE from 2026-11-14 to 2026-12-12 (owner): decodes the same as bf16 on real latents and in live renders of all three image families, 2.2 GB smaller | PrunaAI (`P-H3-Image`) |
 | `H3_IMAGE_VAE` | the release's VAE in fp16 (16-head `dim=1024` decoder) | Comfy-Org, a plain cast of the release's |
-| `H3_IMAGE_VAE_FP32` | the release's VAE as released | the release |
+| `H3_IMAGE_VAE_FP32` (= `IMAGE_GRAPH_VAE`) | the release's VAE as released. Every image graph's VAE since 2026-12-12 (owner) | the release |
 
 The names are constants in `workflows/h3_config.py`. The files on disk are
 links from ComfyUI's model folders into the model store.
@@ -170,7 +170,10 @@ Comfy-Org's shipped templates in four places:
    posts because `_image_refs` sorts by trailing integer, but ComfyUI's browser
    frontend drops `images.image_1` when opening the API JSON and silently runs
    text-to-image with zero references; fixed 2026-11-12).
-4. **The default VAE (`PH3_IMAGE_VAE`, `p-h3-image_vae_bf16.safetensors`; since 2026-11-14 its int8 copy, `IMAGE_GRAPH_VAE`) pairs
+4. **Since 2026-12-12 the default VAE (`IMAGE_GRAPH_VAE`) is the release's own fp32 file
+   (`H3_IMAGE_VAE_FP32`), the owner's decision; no new measurement backs it.** What
+   follows is the record of the P-H3 decoder the graphs loaded before that.
+   **From 2026-11-12 the default VAE (`PH3_IMAGE_VAE`, `p-h3-image_vae_bf16.safetensors`; from 2026-11-14 to 2026-12-12 its int8 copy) paired
    the identical H3 encoder with P-H3-Image's larger 36-layer, 32-head
    (`dim=2048`) still-image decoder** (2026-11-12). All 118 encoder +
    `quant_conv` tensors in `PH3_IMAGE_VAE` are bit-for-bit identical (`max_diff = 0`)
@@ -187,7 +190,7 @@ Comfy-Org's shipped templates in four places:
    The release decoder itself was inspected on 2026-11-14 (weights, config, Comfy-Org's file, core's decode against
    diffusers, vllm-omni and sglang) and nothing was found wrong; the gap is the decoder. Averaging decodes, the H3
    video decoder and its `t1` fine-tune (which smears real DiT output), LynnReal's light decoder and merges do not
-   beat what ships; `PH3_IMAGE_VAE_INT8` decodes real latents the same as `PH3_IMAGE_VAE`
+   beat P-H3's decoder; its int8 copy decodes real latents the same as `PH3_IMAGE_VAE`
    ([`../research/image/2026-11-14_h3_image_vae_inspection.md`](../research/image/2026-11-14_h3_image_vae_inspection.md)).
 
 Attention is the same as the templates': comfy-kitchen's INT8 attention, named

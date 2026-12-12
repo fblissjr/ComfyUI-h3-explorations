@@ -17,8 +17,9 @@ name, for one comparison. This reads every model the repo names.
 
 ## What it asserts
 
-For each model in `h3_config.MODELS` plus `IMAGE_VAE` and the two MiniMax-H3-Image
-files the graphs load (`H3_IMAGE_UNET`, `H3_IMAGE_VAE`): the quantization
+For each model in `h3_config.MODELS` plus `IMAGE_VAE`, the MiniMax-H3-Image files
+Comfy-Org ship (`H3_IMAGE_UNET`, `H3_IMAGE_VAE`) and the VAE every image graph loads
+(`IMAGE_GRAPH_VAE`, the release's fp32 file since 2026-12-12): the quantization
 fingerprint recorded in `bench/model_contents_baseline.json` still
 describes the file on disk. The fingerprint is the set of distinct configs, how
 many layers hold each, which module roles those are, and how many 2-D weights
@@ -184,6 +185,7 @@ def wanted(models_root: Path) -> dict[str, Path]:
     # writes is not kept on disk and no graph loads it, so it is not read here.
     names["h3_image_unet"] = h3_config.H3_IMAGE_UNET
     names["h3_image_vae"] = h3_config.H3_IMAGE_VAE
+    names["image_graph_vae"] = h3_config.IMAGE_GRAPH_VAE
     found = {}
     for key, name in names.items():
         for sub in ("diffusion_models", "text_encoders", "vae"):

@@ -68,6 +68,6 @@ Plain-English map of the active H3 creative tools: **which workflow file to open
 ## 5. Four Hard H3 Laws (Never Break These)
 
 1. **Lengths on `39 + 51m` (`39, 90, 141, 192, 243, 294, 345` frames):** Aligns both `24 fps` (`17n+5`) and `40 Hz` audio clocks. Place mid-clip `MiniMaxH3GuideLatent` stills and beat-drop cuts on **`17*m`** (`17, 34, 51, 68, 85, 102...`).
-2. **Dual-VAE Split:** `p-h3-image_vae_int8_convrot` is strictly for single-frame stills (`t=1`); `minimax_h3_video_vae_int8_convrot` is strictly for video. Hand off stills → video as RGB pixels, never raw latents.
+2. **Dual-VAE Split:** `IMAGE_GRAPH_VAE` (`minimax_h3_image_vae_fp32`) is strictly for single-frame stills (`t=1`); `minimax_h3_video_vae_int8_convrot` is strictly for video. Hand off stills → video as RGB pixels, never raw latents.
 3. **Unity Audio Decode & Masks:** Always decode with `MiniMaxH3DecodeAudio` (never stock `VAEDecodeAudio`), and never wire stock `SetLatentNoiseMask` onto H3 AV latents (use `MiniMaxH3FreezeAudio` / `MiniMaxH3MaskedSource`).
 4. **Preflight before long runs:** `bench/grade_prompt_text.py` (0 FAIL) + `bench/preflight_transform.py` on the graph.

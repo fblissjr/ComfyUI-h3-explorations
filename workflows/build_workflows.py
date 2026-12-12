@@ -4421,13 +4421,11 @@ def build_h3_image_api(
       "Edit references, point by point"). Text to image keeps core's node. Core's node names its
       pictures from 0 (`images.image_0..N-1`); this pack's nodes and `MiniMaxH3ImagePromptExpander`
       name them from 1.
-    - **The default VAE (`IMAGE_GRAPH_VAE`, P-H3's with an int8 decoder) pairs the identical H3 encoder with P-H3-Image's larger
-      36-layer, 32-head (`dim=2048`) still-image decoder.** Both `PH3ImageVAE` and
-      `MiniMaxH3ImageVAE` inherit `H3ImageVAE.encode` with bit-for-bit identical fp32 encoder +
-      `quant_conv` weights and identical `LATENTS_MEAN`/`LATENTS_STD`, so reference latents and the
-      DiT trajectory are unchanged, while the 32-head decoder removes the release 16-head
-      (`dim=1024`) decoder's shadow chroma stipple (`+1.56 dB` PSNR on `reference1.png`). Pass
-      `vae=H3_IMAGE_VAE` for the release's own decoder.
+    - **The default VAE (`IMAGE_GRAPH_VAE`) is the release's own fp32 file** (`H3_IMAGE_VAE_FP32`,
+      owner decision 2026-12-12), where the templates load Comfy-Org's fp16 cast of it
+      (`H3_IMAGE_VAE`). Until 2026-12-12 the graphs loaded P-H3-Image's int8 32-head decoder
+      (`p-h3-image_vae_int8_convrot.safetensors`); its encoder is bit-identical, so passing it as
+      `vae` changes only the decode (`docs/research/image/2026-11-14_h3_image_vae_inspection.md`).
 
     Attention is the pack's dense kernel, comfy-kitchen's INT8 attention (`ModelAttentionBackend`,
     `h3_config.DENSE_BACKEND_NODE`), named in the graph so it holds on any file. It is also what

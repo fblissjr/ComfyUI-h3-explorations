@@ -1508,8 +1508,9 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          "reference image + text -> video + audio on Pika H3 Flex 6-step LCM (SVD995 branch) steered by vision-grounded MiniMaxH3AutoEditPrompt (wiring <Picture 1> + 4-axis edit_plan into MiniMaxH3EditGuider and MiniMaxH3ReleaseReferences)"),
         # --- PrunaAI P-H3-Image single-frame generation & editing (`workflows/image/`) ---
         # Retired 2026-12-04 on the owner's word (the 8 P-H3-Image JSONs and 2 preview twins;
-        # `p-h3-image_vae_int8_convrot.safetensors` stays as `IMAGE_GRAPH_VAE` for official
-        # `MiniMax-H3-Image`, and `ph3_image_nodes.py` stays registered for saved-graph safety).
+        # `ph3_image_nodes.py` stays registered for saved-graph safety). Its VAE stayed as
+        # `IMAGE_GRAPH_VAE` until 2026-12-12, when the owner moved every image graph to the
+        # release's own fp32 VAE.
         # --- Guide-latent video and single-frame editing (`MiniMaxH3GuideLatent`) ---
         ("h3_guide_video_edit.json", "r2v-guide-edit", "r2v",
          _ref_prompt(images=("character",), scene="kitchen"),

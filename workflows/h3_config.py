@@ -1685,16 +1685,6 @@ assert PIKA_MANUAL_SIGMAS == "1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 
 PIKA_REF_SIZE_POLICY = "max"
 PIKA_REF_UPSCALE = True
 
-#: The still-image VAE every image graph loads (MiniMax-H3-Image and Pika one-frame):
-#: 36-layer 32-head (`dim=2048`) still-image decoder in int8 ConvRot paired with the
-#: bit-identical H3 encoder and `quant_conv` (`p-h3-image_vae_int8_convrot.safetensors`).
-#: **Owner decision 2026-11-14.** Decodes within 47-53 dB of the bf16 file on twelve real
-#: MiniMax-H3-Image latents (+1.56 dB PSNR over the 16-head release decoder) for 2.2 GB less
-#: to load (`docs/research/image/2026-11-14_h3_image_vae_inspection.md`).
-#: (The P-H3-Image workflows, nodes, and constants were retired 2026-12-04..06; the on-disk
-#: VAE filename is retained because it is the active image-graph decoder.)
-IMAGE_GRAPH_VAE = "p-h3-image_vae_int8_convrot.safetensors"
-
 #: MiniMax-H3-Image, MiniMax's own still-image model (released 2026-11-11):
 #: text to image and edits of one or more pictures on one checkpoint, six
 #: steps, no guidance. `docs/image/h3_image.md` is the page; the record of what the
@@ -1743,6 +1733,17 @@ H3_IMAGE_ENCODER = ENCODER_BF16
 H3_IMAGE_REFERENCES = {"in_bounds_align": "crop_32", "reference_latent": "release"}
 H3_IMAGE_VAE = "minimax_h3_image_vae_fp16.safetensors"
 H3_IMAGE_VAE_FP32 = "minimax_h3_image_vae_fp32.safetensors"
+
+#: The still-image VAE every image graph loads (MiniMax-H3-Image and Pika one-frame): the
+#: release's own fp32 VAE, its 16-head decoder with the H3 encoder and `quant_conv`.
+#: **Owner decision 2026-12-12**, replacing P-H3-Image's int8 32-head decoder
+#: (`p-h3-image_vae_int8_convrot.safetensors`, the owner's pick of 2026-11-14). The
+#: encoders are bit-identical, so reference latents and the DiT trajectory are unchanged and
+#: the switch is a pure decoder swap. What the 2026-11-14 comparison saw between the two
+#: decoders on real latents (the release's crisper with fine grain, P-H3's softer) is in
+#: `docs/research/image/2026-11-14_h3_image_vae_inspection.md` section 9; no new measurement
+#: backs this switch.
+IMAGE_GRAPH_VAE = H3_IMAGE_VAE_FP32
 H3_IMAGE_SAMPLER = "euler"
 H3_IMAGE_MANUAL_SIGMAS = ("1.0, 0.9675236940383911, 0.8875485062599182, 0.75, "
                           "0.5327739119529724, 0.23200887441635132, 0.0")

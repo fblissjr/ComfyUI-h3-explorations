@@ -179,6 +179,20 @@
         "decoder.transformer_blocks.N.ff.w2": 24,
         "decoder.x_embedder": 1
       }
+    },
+    "image_graph_vae": {
+      "mechanism": null,
+      "tensors": 416,
+      "quantized_layers": 0,
+      "configs": {},
+      "unquantized_2d_weights": {
+        "decoder.proj_out": 1,
+        "decoder.transformer_blocks.N.attn.to_out": 24,
+        "decoder.transformer_blocks.N.attn.to_qkv": 24,
+        "decoder.transformer_blocks.N.ff.w1": 24,
+        "decoder.transformer_blocks.N.ff.w2": 24,
+        "decoder.x_embedder": 1
+      }
     }
   },
   "attention_preference_approved": {

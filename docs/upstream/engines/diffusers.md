@@ -19,7 +19,7 @@ release's Hugging Face layout follows it. Where it disagrees with sglang or vllm
 ## Deep pages in this wiki
 
 - [`../../core/h3_audio_architecture.md`](../../core/h3_audio_architecture.md): `MiniMaxH3Scheduler` (`12.0`/`3.0` shift), `AutoencoderKLMiniMaxH3Audio`, and `MiniMaxMusic3Vocoder` comparison.
-- `P-H3-Image` was retired from this repo on 2026-12-06 (the 32-head still-image VAE remains as `IMAGE_GRAPH_VAE`).
+- `P-H3-Image` was retired from this repo on 2026-12-06 (its 32-head still-image VAE stayed as `IMAGE_GRAPH_VAE` until 2026-12-12, when the owner moved the image graphs to the release's fp32 VAE).
 - [`../../image/h3_image.md`](../../image/h3_image.md): MiniMax-H3-Image.
 - `../../references.md`, "Pika H3 Flex".
 
