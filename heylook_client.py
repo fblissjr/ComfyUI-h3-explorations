@@ -1577,11 +1577,15 @@ def build_heylook_request_body(
 
     if thinking_budget is not None and thinking != "off" and "thinking_budget" in caps:
         existing_t = body.get("thinking")
-        think_obj: dict[str, Any] = dict(existing_t) if isinstance(existing_t, dict) else {}
-        think_obj["budget_tokens"] = int(thinking_budget)
-        if thinking == "on" or existing_t is True:
-            think_obj["type"] = "enabled"
-        body["thinking"] = think_obj
+        preset_disabled = existing_t is False or (
+            isinstance(existing_t, dict) and existing_t.get("type") == "disabled"
+        )
+        if not preset_disabled:
+            think_obj: dict[str, Any] = dict(existing_t) if isinstance(existing_t, dict) else {}
+            think_obj["budget_tokens"] = int(thinking_budget)
+            if thinking == "on" or existing_t is True:
+                think_obj["type"] = "enabled"
+            body["thinking"] = think_obj
 
     if request_seed is not None and (allowed_set is None or "seed" in allowed_set):
         body["seed"] = int(request_seed) & 0x7FFFFFFF

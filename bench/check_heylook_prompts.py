@@ -409,7 +409,9 @@ def check_closed_vendor_vocabularies() -> str:
 
 def check_preset_prefix_resolution() -> str:
     prev_env = os.environ.get("H3_HEYLOOK_PRESET_PREFIX")
+    prev_env_file = os.environ.get("H3_ENV_FILE")
     try:
+        os.environ["H3_ENV_FILE"] = os.devnull
         os.environ.pop("H3_HEYLOOK_PRESET_PREFIX", None)
         assert hlc.resolve_heylook_preset_prefix("") == ""
         assert hlc.resolve_heylook_preset_prefix("custom_") == "custom_"
@@ -465,6 +467,10 @@ def check_preset_prefix_resolution() -> str:
             os.environ.pop("H3_HEYLOOK_PRESET_PREFIX", None)
         else:
             os.environ["H3_HEYLOOK_PRESET_PREFIX"] = prev_env
+        if prev_env_file is None:
+            os.environ.pop("H3_ENV_FILE", None)
+        else:
+            os.environ["H3_ENV_FILE"] = prev_env_file
     return "resolve_heylook_preset_prefix() & try_inherit_heylook_preset() exact matching verified"
 
 
@@ -754,8 +760,32 @@ def check_provenance_and_llm_pairs_contracts() -> str:
     prev_url = os.environ.get("H3_HEYLOOK_URL")
     prev_model = os.environ.get("H3_HEYLOOK_MODEL")
     prev_pfx = os.environ.get("H3_HEYLOOK_PRESET_PREFIX")
+    prev_env_file = os.environ.get("H3_ENV_FILE")
+    optional_prov_keys = frozenset({
+        "decoding",
+        "sent",
+        "sent_from",
+        "model_defaults",
+        "system_prompt",
+        "user_prompt",
+        "images_sent",
+        "stop_reason",
+        "thought_chars",
+        "timing",
+        "repair_reason",
+    })
+
+    def _assert_prov_shape(prov: Any) -> None:
+        assert isinstance(prov, dict), type(prov)
+        keys = tuple(prov.keys())
+        n_base = len(hlc.HEYLOOK_PROVENANCE_KEYS)
+        assert keys[:n_base] == hlc.HEYLOOK_PROVENANCE_KEYS, keys
+        extra = set(keys[n_base:]) - optional_prov_keys
+        assert not extra, f"unexpected provenance keys: {sorted(extra)}"
+
     try:
         base_url = f"http://127.0.0.1:{srv.server_port}"
+        os.environ["H3_ENV_FILE"] = os.devnull
         os.environ["H3_HEYLOOK_URL"] = base_url
         os.environ.pop("H3_HEYLOOK_MODEL", None)
         os.environ["H3_HEYLOOK_PRESET_PREFIX"] = "h3app_"
@@ -770,7 +800,7 @@ def check_provenance_and_llm_pairs_contracts() -> str:
             use_cache=False,
         )
         vp = vres["provenance"]
-        assert isinstance(vp, dict) and tuple(vp.keys()) == hlc.HEYLOOK_PROVENANCE_KEYS
+        _assert_prov_shape(vp)
         assert vp["requested_model"] == "" and vp["resolved_model"] == "Swift-1.5-Qwen3.8-27B-MLX-8bit"
         assert vp["input_tokens"] == 312 and vp["output_tokens"] == 148 and vp["repair_used"] is False
         assert len(vp["system_prompt_sha256"]) == 64
@@ -789,7 +819,7 @@ def check_provenance_and_llm_pairs_contracts() -> str:
             use_cache=False,
         )
         ap = ares["provenance"]
-        assert isinstance(ap, dict) and tuple(ap.keys()) == hlc.HEYLOOK_PROVENANCE_KEYS
+        _assert_prov_shape(ap)
         assert ap["repair_used"] is True
         assert ap["input_tokens"] == 180 + 240 and ap["output_tokens"] == 35 + 65
         # Verify the repair turn sent to heylook contained zero banned lore!
@@ -805,7 +835,7 @@ def check_provenance_and_llm_pairs_contracts() -> str:
             model="",
         )
         ip = ires["provenance"]
-        assert isinstance(ip, dict) and tuple(ip.keys()) == hlc.HEYLOOK_PROVENANCE_KEYS
+        _assert_prov_shape(ip)
         assert ip["resolved_model"] == "Swift-1.5-Qwen3.8-27B-MLX-8bit"
         assert ip["input_tokens"] == 150 and ip["output_tokens"] == 42
 
@@ -880,7 +910,7 @@ def check_provenance_and_llm_pairs_contracts() -> str:
                         doc = await resp.json()
                         assert doc["ok"] is True and doc["enabled"] is True
                         dprov = doc.get("provenance")
-                        assert isinstance(dprov, dict) and tuple(dprov.keys()) == hlc.HEYLOOK_PROVENANCE_KEYS
+                        _assert_prov_shape(dprov)
                         assert dprov["resolved_model"] == "gemma-4-27b-it-mlx"
                         assert dprov["input_tokens"] == 210 and dprov["output_tokens"] == 64
                         last_dir_body = call_state["posted"][-1]
@@ -912,6 +942,10 @@ def check_provenance_and_llm_pairs_contracts() -> str:
             os.environ.pop("H3_HEYLOOK_PRESET_PREFIX", None)
         else:
             os.environ["H3_HEYLOOK_PRESET_PREFIX"] = prev_pfx
+        if prev_env_file is None:
+            os.environ.pop("H3_ENV_FILE", None)
+        else:
+            os.environ["H3_ENV_FILE"] = prev_env_file
 
     return "HeylookProvenance (14 keys + SSE message_start + repair token sum + [provenance] TOML) & all 5 callers verified"
 

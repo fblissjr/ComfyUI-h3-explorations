@@ -2425,6 +2425,39 @@ def check_hardening_pass_contracts() -> None:
         "try_inherit_heylook_preset matches explicit preset_id even across renames & different prefix",
     )
 
+    # 8. Global thinking_budget under thinking='model default' never re-enables a preset that disabled thinking
+    budget_model_row = {
+        "id": "gemma-4-budget",
+        "capabilities": ["chat", "thinking", "thinking_budget"],
+        "engine": {"thinking": {"switch": True}},
+    }
+    body_pres_off = hlc.build_heylook_request_body(
+        model_row=budget_model_row,
+        system_prompt="sys",
+        user_prompt="hi",
+        prepared_images=[],
+        thinking="model default",
+        preset_fields={"thinking": False, "reasoning_effort": "medium"},
+        thinking_budget=1024,
+    )
+    ok(
+        body_pres_off.get("thinking") is False and "reasoning_effort" not in body_pres_off,
+        "thinking_budget under 'model default' respects preset enable_thinking=false",
+    )
+    body_explicit_on = hlc.build_heylook_request_body(
+        model_row=budget_model_row,
+        system_prompt="sys",
+        user_prompt="hi",
+        prepared_images=[],
+        thinking="on",
+        preset_fields={"thinking": False},
+        thinking_budget=1024,
+    )
+    ok(
+        body_explicit_on.get("thinking") == {"budget_tokens": 1024, "type": "enabled"},
+        "explicit thinking='on' + thinking_budget still enables thinking over preset false",
+    )
+
 
 def main() -> int:
     check_concepts_and_sections()
