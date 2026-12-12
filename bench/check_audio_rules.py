@@ -412,6 +412,29 @@ def check_video_and_canvas_rules() -> None:
     assert "canvas_ok" in _codes(1024, 768, 243)
 
 
+def check_transform_canvas_reads_resolution_slots() -> None:
+    """Until 2026-12-12 a width or height wired from `MiniMaxH3Resolution` read that node's own
+    `length` input (`_resolve_int` scanned it by key, not by output slot), so every graph sized by
+    the node was audited at a length-by-length canvas; and `single_frame` counted only on
+    `MiniMaxH3GuideLatent`, so the image graphs were audited as video."""
+    import preflight_transform as pt
+
+    def graph(res_inputs, **cond_extra):
+        cond = {"width": ["27", 0], "height": ["27", 1], "length": ["27", 2], **cond_extra}
+        return {"27": {"class_type": "MiniMaxH3Resolution", "inputs": res_inputs},
+                "5": {"class_type": "MiniMaxH3ReferenceConditioning", "inputs": cond}}
+
+    wide = {"shape": "wide", "shape.wide_resolution": "1344x768  7/4  1008 tok/frame  1.00x", "length": 141}
+    assert pt._resolve_canvas_and_length(graph(wide)) == (1344, 768, 141)
+    # custom canvas; the length output is snapped like the node's (resolution.py: snap_length)
+    custom = {"shape": "custom", "shape.width": 1024, "shape.height": 576, "length": 140}
+    assert pt._resolve_canvas_and_length(graph(custom)) == (1024, 576, h3_rules.snap_length(140))
+    # the canvas follows a picture preflight cannot see: unknown, never the length
+    picture = {"shape": "same as the picture", "length": 141}
+    assert pt._resolve_canvas_and_length(graph(picture)) == (None, None, 141)
+    assert pt._resolve_canvas_and_length(graph(wide, single_frame=True))[2] == h3_rules.SINGLE_FRAME
+
+
 def _write_mp4_ntsc(path: Path, frames: int = 8, width: int = 64, height: int = 64) -> None:
     from fractions import Fraction
     import av
@@ -772,6 +795,7 @@ def main(argv: list[str] | None = None) -> int:
         check_health_bands_on_synthetic,
         check_preflight_cli_raw_and_graph,
         check_video_and_canvas_rules,
+        check_transform_canvas_reads_resolution_slots,
         check_transform_preflight_and_runner_hook,
         check_cover_sdedit_and_sampler_guards,
     ):

@@ -133,6 +133,21 @@ def probe_media_file(path: Path) -> dict[str, Any]:
         return info
 
 
+def _resolution_canvas(ins: dict[str, Any]) -> tuple[int, int] | None:
+    """(width, height) a `MiniMaxH3Resolution` node puts out, from its inputs as the API graph
+    holds them (`resolution.py::MiniMaxH3Resolution.execute`); None when the canvas comes from the
+    wired picture or the shape is unreadable."""
+    shape = ins.get("shape")
+    if shape == "custom":
+        w, h = ins.get("shape.width"), ins.get("shape.height")
+        if isinstance(w, int) and isinstance(h, int) and not isinstance(w, bool) and not isinstance(h, bool):
+            return int(w), int(h)
+        return None
+    res = ins.get(f"shape.{shape}_resolution") if shape else None
+    m = re.match(r"(\d+)x(\d+)", str(res or "").strip())
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
 def _resolve_int(graph: dict[str, Any], val: Any, seen: set[str] | None = None) -> int | None:
     if isinstance(val, int) and not isinstance(val, bool):
         return int(val)
@@ -141,7 +156,7 @@ def _resolve_int(graph: dict[str, Any], val: Any, seen: set[str] | None = None) 
     link = _as_link(val)
     if link is None:
         return None
-    nid, _slot = link
+    nid, slot = link
     seen = set() if seen is None else set(seen)
     if nid in seen or nid not in graph:
         return None
@@ -151,6 +166,16 @@ def _resolve_int(graph: dict[str, Any], val: Any, seen: set[str] | None = None) 
         return None
     cls = str(node.get("class_type") or "")
     ins = node.get("inputs") or {}
+    if cls == "MiniMaxH3Resolution":
+        # Outputs by slot: width, height, the length snapped to the 17n + 5 grid. Its inputs hold
+        # a length too, so the generic key scan below would read that for the width.
+        if slot in (0, 1):
+            canvas = _resolution_canvas(ins)
+            return None if canvas is None else canvas[slot]
+        if slot == 2:
+            got = _resolve_int(graph, ins.get("length", 124), seen)
+            return None if got is None else h3_rules.snap_length(got)
+        return None
     if cls == "ComfyMathExpression":
         expr = ins.get("expression", "")
         a_link = ins.get("values.a")
@@ -191,11 +216,11 @@ def _resolve_canvas_and_length(graph: dict[str, Any]) -> tuple[int | None, int |
     height: int | None = None
     length: int | None = None
 
-    # First check MiniMaxH3GuideLatent single_frame flag
+    # `single_frame` makes the latent one frame whatever `length` says: MiniMaxH3Conditioning and
+    # MiniMaxH3ReferenceConditioning (the image graphs) and MiniMaxH3GuideLatent all take it.
     for node in graph.values():
-        if isinstance(node, dict) and node.get("class_type") == "MiniMaxH3GuideLatent":
-            if (node.get("inputs") or {}).get("single_frame") is True:
-                length = 1
+        if isinstance(node, dict) and (node.get("inputs") or {}).get("single_frame") is True:
+            length = h3_rules.SINGLE_FRAME
 
     for cls_want in priority:
         for _nid, node in sorted(graph.items()):
@@ -203,27 +228,15 @@ def _resolve_canvas_and_length(graph: dict[str, Any]) -> tuple[int | None, int |
                 continue
             ins = node.get("inputs") or {}
             if cls_want == "MiniMaxH3Resolution":
-                shape = ins.get("shape")
-                res = ins.get(f"shape.{shape}_resolution") if shape else None
-                m = re.match(r"(\d+)x(\d+)", str(res or "").strip())
-                if m and (width is None or height is None):
-                    width, height = int(m.group(1)), int(m.group(2))
+                canvas = _resolution_canvas(ins)
+                if canvas and (width is None or height is None):
+                    width, height = canvas
             if width is None and "width" in ins:
                 width = _resolve_int(graph, ins.get("width"))
             if height is None and "height" in ins:
                 height = _resolve_int(graph, ins.get("height"))
             if length is None and "length" in ins:
                 length = _resolve_int(graph, ins.get("length"))
-            # Follow width/height to MiniMaxH3Resolution if linked
-            for dim_key in ("width", "height"):
-                lnk = _as_link(ins.get(dim_key))
-                if lnk and lnk[0] in graph and graph[lnk[0]].get("class_type") == "MiniMaxH3Resolution":
-                    r_ins = graph[lnk[0]].get("inputs") or {}
-                    shape = r_ins.get("shape")
-                    res = r_ins.get(f"shape.{shape}_resolution") if shape else None
-                    m = re.match(r"(\d+)x(\d+)", str(res or "").strip())
-                    if m and (width is None or height is None):
-                        width, height = int(m.group(1)), int(m.group(2))
             if width is not None and height is not None and length is not None:
                 return width, height, length
     return width, height, length
