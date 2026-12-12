@@ -1145,6 +1145,7 @@ def execute_sync(
     client: httpx.Client | None = None,
     api_key: str | None = None,
     repo: Path = REPO,
+    prefer_server_sync: bool = False,
 ) -> list[SyncAction]:
     """Fetch `/v1/presets`, plan changes, and optionally apply sync against `base_url`."""
     base = _hc.normalize_heylook_base_url(base_url)
@@ -1152,6 +1153,51 @@ def execute_sync(
     store = PresetSyncStateStore(state_path) if state_path is not None else None
 
     def _run(c: httpx.Client) -> list[SyncAction]:
+        if prefer_server_sync and not insert_text:
+            srv = sync_via_server_endpoint(
+                c,
+                base,
+                specs,
+                prefix=eff_prefix,
+                apply=apply,
+                overwrite=overwrite,
+                auto_update=auto_update,
+                pull=pull,
+                sync_params=sync_params,
+                reset_params=reset_params,
+                repo=repo,
+                state=store,
+                api_key=api_key,
+            )
+            if srv is not None:
+                spec_by_name = {s.name: s for s in specs}
+                out_actions: list[SyncAction] = []
+                for row in srv.get("presets") or []:
+                    spec = spec_by_name.get(str(row.get("spec_name") or ""))
+                    if spec is None:
+                        continue
+                    raw_outcome = str(row.get("outcome") or row.get("action") or "unchanged")
+                    norm_action = {"created": "create", "updated": "update", "pulled": "pull"}.get(
+                        raw_outcome, raw_outcome
+                    )
+                    out_actions.append(
+                        SyncAction(
+                            spec=spec,
+                            target_name=str(row.get("target_name") or ""),
+                            action=norm_action,
+                            remote_id=row.get("preset_id"),
+                            old_system_prompt="",
+                            new_system_prompt="",
+                            old_params={},
+                            new_params=dict(spec.params or {}) if not reset_params else {},
+                            diff_text=str(row.get("diff") or ""),
+                            status=str(row.get("status") or ""),
+                            remote_name=str(row.get("remote_name") or ""),
+                            renamed=bool(row.get("renamed")),
+                            warning=str(row.get("warning") or ""),
+                        )
+                    )
+                return out_actions
         remote_presets = fetch_remote_presets(c, base, api_key=api_key)
         actions = plan_sync(
             specs,
@@ -1193,6 +1239,228 @@ def execute_sync(
         return _run(own)
 
 
+def format_external_key(spec_name: str, *, namespace: str = "h3", prefix: str = "") -> str:
+    """Stable Track 1 `external_key` (independent of UI display-name renames)."""
+    pfx = (prefix or "").strip()
+    return f"{namespace}:{pfx}{spec_name}" if pfx else f"{namespace}:{spec_name}"
+
+
+def sync_via_server_endpoint(
+    client: httpx.Client,
+    base_url: str,
+    specs: list[PresetSpec] | tuple[PresetSpec, ...],
+    *,
+    prefix: str = "",
+    namespace: str = "h3",
+    apply: bool = False,
+    overwrite: bool = False,
+    auto_update: bool = True,
+    pull: bool = False,
+    sync_params: bool = False,
+    reset_params: bool = False,
+    only: set[str] | None = None,
+    repo: Path = REPO,
+    state: PresetSyncStateStore | None = None,
+    api_key: str | None = None,
+    allow_key: bool = True,
+) -> dict[str, Any] | None:
+    """Call Track 1 `POST /v1/presets/sync`; return `None` on `404`/`405` (pre-Track-1 server)."""
+    selected = filter_catalog(only, repo=repo, catalog=specs) if only else list(specs)
+    items: list[dict[str, Any]] = []
+    spec_by_key: dict[str, PresetSpec] = {}
+    mode_by_key: dict[str, str] = {}
+    had_extend_header: dict[str, bool] = {}
+
+    for spec in selected:
+        ext_key = format_external_key(spec.name, namespace=namespace, prefix=prefix)
+        target_name = format_target_name(spec.name, prefix)
+        raw_prompt = read_preset_prompt(spec, repo=repo)
+        ext_mode, clean_body = _hc.parse_extend_directive(raw_prompt)
+        prompt_mode = ext_mode if ext_mode in ("prepend", "append") else "replace"
+        spec_by_key[ext_key] = spec
+        mode_by_key[ext_key] = prompt_mode
+        had_extend_header[ext_key] = ext_mode in ("prepend", "append")
+        item_params: dict[str, Any] | None = (
+            {} if reset_params else (dict(spec.params) if spec.params is not None else None)
+        )
+        item: dict[str, Any] = {
+            "external_key": ext_key,
+            "name": target_name,
+            "prompt_mode": prompt_mode,
+            "system_prompt": clean_body if ext_mode in ("prepend", "append") else raw_prompt,
+            "params": item_params,
+            "system_media": list(spec.system_media) if spec.system_media is not None else None,
+        }
+        items.append(item)
+
+    srv_applied = bool(apply) and not bool(pull)
+    payload: dict[str, Any] = {
+        "mode": "apply" if srv_applied else "dry_run",
+        "overwrite": bool(overwrite),
+        "auto_update": bool(auto_update),
+        "sync_params": bool(sync_params),
+        "reset_params": bool(reset_params),
+        "presets": items,
+    }
+    headers = _hc._req_headers(
+        {
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+            "X-Request-ID": str(uuid.uuid4()),
+        },
+        client=client,
+        api_key=api_key,
+        allow_key=allow_key,
+    )
+    r = client.post(f"{base_url.rstrip('/')}/v1/presets/sync", headers=headers, json=payload, timeout=30.0)
+    if r.status_code in (404, 405):
+        return None
+    if r.status_code >= 400:
+        raise _hc._http_error(r, base_url, "/v1/presets/sync")
+    data = r.json()
+    raw_actions = data.get("actions") if isinstance(data, dict) else []
+    if not isinstance(raw_actions, list):
+        return None
+
+    rows: list[dict[str, Any]] = []
+    counts: dict[str, int] = {}
+    pulled_any = False
+
+    for act in raw_actions:
+        if not isinstance(act, dict):
+            continue
+        ext_key = str(act.get("external_key") or "")
+        spec = spec_by_key.get(ext_key)
+        if spec is None:
+            continue
+        target_name = format_target_name(spec.name, prefix)
+        remote_name = str(act.get("name") or target_name)
+        pid = str(act.get("preset_id") or "") or None
+        srv_action = str(act.get("action") or "unchanged")
+        prompt_changed = bool(act.get("prompt_changed"))
+        remote_prompt = act.get("remote_system_prompt")
+        prompt_sha = str(act.get("prompt_sha256") or "")
+        seeded_sha = str(act.get("seeded_sha256") or "")
+        warning = ""
+
+        if pull:
+            if srv_action == "skip_existing" and prompt_changed:
+                if not isinstance(remote_prompt, str) or not remote_prompt.strip():
+                    outcome = "skip_existing"
+                    status = "remote_empty"
+                    warning = f"Remote preset {remote_name!r} has an empty system_prompt; nothing to pull."
+                elif spec.fenced_block_index is not None:
+                    outcome = "skip_pull_fenced"
+                    status = "remote_ahead"
+                    warning = f"fenced_block_index={spec.fenced_block_index}: cannot --pull into multi-block doc"
+                else:
+                    status = "remote_ahead"
+                    if apply:
+                        text_to_write = remote_prompt.strip()
+                        pm = mode_by_key.get(ext_key, "replace")
+                        if pm in ("prepend", "append") and had_extend_header.get(ext_key) and not _hc.parse_extend_directive(text_to_write)[0]:
+                            text_to_write = f"@extend:{pm}\n{text_to_write}"
+                        write_preset_prompt(spec, text_to_write, repo=repo)
+                        outcome = "pulled"
+                        pulled_any = True
+                    else:
+                        outcome = "pull"
+            elif srv_action == "create":
+                status = "missing"
+                outcome = "skip_existing"
+                warning = f"Remote preset {target_name!r} does not exist yet; nothing to pull."
+            elif srv_action == "update":
+                status = "local_ahead"
+                outcome = "skip_existing"
+                warning = f"Local prompt is ahead of untouched remote preset {remote_name!r}; run without --pull to push."
+            else:
+                status = "in_sync"
+                outcome = "unchanged"
+        else:
+            if srv_action == "create":
+                status = "missing"
+                outcome = "created" if srv_applied else "create"
+            elif srv_action == "update":
+                status = "local_ahead" if not overwrite else "conflict"
+                outcome = "updated" if srv_applied else "update"
+            elif srv_action == "skip_existing":
+                status = "conflict" if (seeded_sha and prompt_sha and seeded_sha != prompt_sha) else "remote_ahead"
+                outcome = "keep_remote"
+            else:
+                status = "in_sync"
+                outcome = "unchanged"
+
+        counts[outcome] = counts.get(outcome, 0) + 1
+        if (srv_applied or outcome == "pulled") and state is not None and pid:
+            state.upsert(
+                base_url,
+                PresetSeedRecord(
+                    spec_name=spec.name,
+                    prefix=prefix,
+                    target_name=target_name,
+                    preset_id=pid,
+                    remote_name=remote_name,
+                    seeded_sha256=prompt_sha or seeded_sha,
+                ),
+            )
+        rows.append(
+            {
+                "spec_name": spec.name,
+                "group": spec.group,
+                "external_key": ext_key,
+                "target_name": target_name,
+                "remote_name": remote_name,
+                "preset_id": pid,
+                "status": status,
+                "action": srv_action,
+                "outcome": outcome,
+                "renamed": remote_name != target_name,
+                "warning": warning,
+                "rel_path": spec.rel_path,
+                "diff": str(act.get("prompt_diff") or ""),
+            }
+        )
+
+    if apply and pulled_any:
+        refresh_items = []
+        for item in items:
+            spec = spec_by_key[item["external_key"]]
+            raw_p = read_preset_prompt(spec, repo=repo)
+            em, cb = _hc.parse_extend_directive(raw_p)
+            refresh_items.append({**item, "system_prompt": cb if em in ("prepend", "append") else raw_p})
+        try:
+            client.post(
+                f"{base_url.rstrip('/')}/v1/presets/sync",
+                headers=_hc._req_headers(
+                    {
+                        "Accept": "application/json",
+                        "Content-Type": "application/json",
+                        "X-Request-ID": str(uuid.uuid4()),
+                    },
+                    client=client,
+                    api_key=api_key,
+                    allow_key=allow_key,
+                ),
+                json={**payload, "mode": "apply", "overwrite": False, "auto_update": False, "presets": refresh_items},
+                timeout=30.0,
+            )
+        except Exception:
+            pass
+    if apply and state is not None:
+        state.save()
+
+    return {
+        "reachable": True,
+        "error": None,
+        "base_url": base_url,
+        "prefix": prefix,
+        "applied": bool(apply),
+        "server_sync": True,
+        "presets": rows,
+        "counts": counts,
+    }
+
+
 def sync_presets_against_server(
     *,
     base_url: str = "",
@@ -1223,6 +1491,27 @@ def sync_presets_against_server(
 
     try:
         with _hc.make_heylook_client(eff_base, timeout=15.0, api_key=api_key, allow_key=allow_key) as client:
+            srv_result = sync_via_server_endpoint(
+                client,
+                eff_base,
+                catalog,
+                prefix=eff_prefix,
+                apply=apply,
+                overwrite=overwrite,
+                auto_update=auto_update,
+                pull=pull,
+                sync_params=sync_params,
+                reset_params=reset_params,
+                only=only,
+                repo=repo,
+                state=store,
+                api_key=api_key,
+                allow_key=allow_key,
+            )
+            if srv_result is not None:
+                if not raw_url:
+                    srv_result["base_url"] = ""
+                return srv_result
             remote = fetch_remote_presets(client, eff_base, api_key=api_key, allow_key=allow_key)
             actions = plan_sync(
                 catalog,
@@ -1376,14 +1665,18 @@ def build_canonical_presets_map(
     info = heylook_info if heylook_info is not None else _hc.probe_heylook_server_info(base_url, fallback_env=True)
     presets = list(info.get("presets") or []) if isinstance(info, dict) else []
     by_id: dict[str, dict[str, Any]] = {}
+    by_ext_key: dict[str, dict[str, Any]] = {}
     by_name: dict[str, dict[str, Any]] = {}
     for row in presets:
         if not isinstance(row, dict):
             continue
         pid = str(row.get("id") or "").strip()
+        ekey = str(row.get("external_key") or "").strip()
         pname = str(row.get("name") or "").strip()
         if pid:
             by_id[pid] = row
+        if ekey:
+            by_ext_key[ekey.lower()] = row
         if pname:
             by_name[pname.lower()] = row
 
@@ -1402,6 +1695,15 @@ def build_canonical_presets_map(
             pid = store.get_preset_id(eff_base, slug, prefix=eff_prefix)
             if pid:
                 matched = by_id.get(pid)
+        if matched is None:
+            for cand_key in (
+                format_external_key(slug, namespace="h3", prefix=eff_prefix).lower(),
+                f"h3:{slug}".lower(),
+                f"shrugtools:{slug}".lower(),
+            ):
+                matched = by_ext_key.get(cand_key)
+                if matched is not None:
+                    break
         if matched is None:
             target = format_target_name(slug, eff_prefix)
             matched = by_name.get(target.lower())
@@ -1490,6 +1792,7 @@ __all__ = [
     "execute_sync",
     "fetch_remote_presets",
     "filter_catalog",
+    "format_external_key",
     "format_target_name",
     "get_heylook_presets_status",
     "inject_prompt_block",
@@ -1504,6 +1807,7 @@ __all__ = [
     "server_origin_key",
     "sync_heylook_presets_now",
     "sync_presets_against_server",
+    "sync_via_server_endpoint",
     "validate_preset_params",
     "write_preset_prompt",
 ]

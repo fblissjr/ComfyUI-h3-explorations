@@ -44,6 +44,7 @@ from heylook_presets import (  # noqa: E402
     execute_sync,
     fetch_remote_presets,
     filter_catalog,
+    format_external_key,
     format_target_name,
     inject_prompt_block,
     load_preset_catalog,
@@ -55,6 +56,7 @@ from heylook_presets import (  # noqa: E402
     sanitize_preset_params,
     server_origin_key,
     sync_presets_against_server,
+    sync_via_server_endpoint,
     validate_preset_params,
     write_preset_prompt,
 )
@@ -74,6 +76,7 @@ __all__ = [
     "execute_sync",
     "fetch_remote_presets",
     "filter_catalog",
+    "format_external_key",
     "format_target_name",
     "inject_prompt_block",
     "load_preset_catalog",
@@ -86,6 +89,7 @@ __all__ = [
     "sanitize_preset_params",
     "server_origin_key",
     "sync_presets_against_server",
+    "sync_via_server_endpoint",
     "validate_preset_params",
     "write_preset_prompt",
 ]
@@ -170,6 +174,7 @@ def main(argv: list[str] | None = None) -> int:
         insert_before=args.insert_before,
         insert_at=args.insert_at,
         insert_strict=bool(args.insert_strict),
+        prefer_server_sync=not bool(args.insert_md),
     )
 
     counts: dict[str, int] = {}

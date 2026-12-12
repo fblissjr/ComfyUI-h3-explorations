@@ -2458,6 +2458,103 @@ def check_hardening_pass_contracts() -> None:
         "explicit thinking='on' + thinking_budget still enables thinking over preset false",
     )
 
+    # 9. Track 1 client readiness: GET /v1/presets/{id_or_key}, POST /v1/presets/resolve,
+    #    prompt_mode='append' without @extend:, and thinking_budget=0 uncap sentinel.
+    import httpx
+
+    seen_t1_resolve: list[dict[str, Any]] = []
+
+    t1_preset_row = {
+        "id": "p-t1-h3",
+        "external_key": "h3:h3-image-edit",
+        "name": "Owner Renamed H3 Edit",
+        "prompt_mode": "append",
+        "system_prompt": "Keep natural skin pores.",
+        "params": {"thinking_budget_tokens": 0},
+    }
+
+    def _t1_client_handler(req: httpx.Request) -> httpx.Response:
+        if req.method == "GET" and req.url.path == "/v1/presets/h3:h3-image-edit":
+            return httpx.Response(200, json=t1_preset_row)
+        if req.method == "GET" and req.url.path == "/v1/presets":
+            return httpx.Response(200, json={"presets": [t1_preset_row]})
+        if req.method == "POST" and req.url.path == "/v1/presets/resolve":
+            b = json.loads(req.content.decode("utf-8"))
+            seen_t1_resolve.append(b)
+            return httpx.Response(
+                200,
+                json={
+                    "model": b["model"],
+                    "messages_payload": {"system": "Resolved sys", "thinking": {"type": "enabled", "budget_tokens": 384}},
+                    "resolved_presets": [{"id": "p-t1-h3", "name": "Owner Renamed H3 Edit", "external_key": "h3:h3-image-edit", "prompt_mode": "append"}],
+                    "dropped": [{"key": "reasoning_effort", "reason": "unsupported"}],
+                },
+            )
+        return httpx.Response(404)
+
+    with httpx.Client(transport=httpx.MockTransport(_t1_client_handler), trust_env=False) as t1_cli:
+        got_t1 = hlc.fetch_heylook_preset(t1_cli, "http://127.0.0.1:8000", "h3:h3-image-edit")
+        res_t1 = hlc.resolve_heylook_presets(
+            t1_cli,
+            "http://127.0.0.1:8000",
+            model="gemma-4-budget",
+            presets=["h3:h3-image-edit"],
+            system="Base sys",
+            params={"thinking_budget_tokens": 384, "reasoning_effort": "low"},
+        )
+        addon_sys_t1, addon_src_t1 = hlc.apply_addon_template(
+            t1_cli,
+            "http://127.0.0.1:8000",
+            "h3:h3-image-edit",
+            budget_model_row,
+            "Base sys.",
+            "local",
+        )
+    ok(
+        got_t1 is not None and got_t1.get("id") == "p-t1-h3",
+        "Track 1 fetch_heylook_preset resolves GET /v1/presets/{id_or_key}",
+    )
+    ok(
+        res_t1 is not None
+        and seen_t1_resolve[0].get("system") == "Base sys"
+        and seen_t1_resolve[0].get("params") == {"thinking_budget_tokens": 384, "reasoning_effort": "low"}
+        and "base_system_prompt" not in seen_t1_resolve[0]
+        and "overrides" not in seen_t1_resolve[0]
+        and len(res_t1.get("dropped") or []) == 1,
+        "Track 1 resolve_heylook_presets sends exact system/params keys and returns resolved payload",
+    )
+    comp_t1 = hlc._compile_preset_body_fields(got_t1 or {}, budget_model_row)
+    ok(
+        comp_t1.get("_prompt_mode") == "append"
+        and comp_t1.get("thinking") == {"budget_tokens": 0, "type": "enabled"},
+        "Track 1 _compile_preset_body_fields captures prompt_mode and budget_tokens=0 uncap sentinel",
+    )
+    composed_t1, src_t1, _ = hlc.compose_preset_system_prompt(
+        "Base sys.", comp_t1["system"], preset_name="Owner Renamed H3 Edit", prompt_mode=comp_t1["_prompt_mode"]
+    )
+    ok(
+        composed_t1 == "Base sys.\n\nKeep natural skin pores." and src_t1 == "local+extend:Owner Renamed H3 Edit",
+        "Track 1 compose_preset_system_prompt honors prompt_mode='append' without @extend: header",
+    )
+    ok(
+        addon_sys_t1 == "Base sys.\n\nKeep natural skin pores." and addon_src_t1 == "local+addon:h3:h3-image-edit",
+        "Track 1 apply_addon_template honors external_key + prompt_mode='append' without @extend: header",
+    )
+    body_uncap = hlc.build_heylook_request_body(
+        model_row=budget_model_row,
+        system_prompt=composed_t1,
+        user_prompt="hi",
+        prepared_images=[],
+        thinking="model default",
+        preset_fields=comp_t1,
+        thinking_budget=0,
+    )
+    ok(
+        "_prompt_mode" not in body_uncap
+        and body_uncap.get("thinking") == {"budget_tokens": 0, "type": "enabled"},
+        "Track 1 build_heylook_request_body strips _prompt_mode and emits budget_tokens=0 uncap sentinel",
+    )
+
 
 def main() -> int:
     check_concepts_and_sections()

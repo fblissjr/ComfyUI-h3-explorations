@@ -1049,6 +1049,116 @@ def check_409_rename_and_security() -> str:
     return "HTTP 409 reconciliation, rename survival across all lookups, origin-pinned auth, & LAN IP scrubbing verified"
 
 
+def check_track1_server_sync_and_external_key() -> str:
+    import heylook_presets as hp
+
+    with tempfile.TemporaryDirectory() as td:
+        td_p = Path(td)
+        p_dir = td_p / "prompts"
+        p_dir.mkdir(parents=True)
+        addon_fp = p_dir / "addon.md"
+        base_fp = p_dir / "base.md"
+        addon_fp.write_text("@extend:append\nPreserve crisp rain bokeh.\n", encoding="utf-8")
+        base_fp.write_text("Base image prompt.\n", encoding="utf-8")
+        specs = [
+            shp.PresetSpec(name="h3-demo-addon", group="demo", rel_path="prompts/addon.md", description="Addon"),
+            shp.PresetSpec(name="h3-image-edit", group="image", rel_path="prompts/base.md", description="Base"),
+        ]
+        seen_payloads: list[dict] = []
+
+        def _t1_handler(request: httpx.Request) -> httpx.Response:
+            if request.method == "POST" and request.url.path == "/v1/presets/sync":
+                body = json.loads(request.content.decode("utf-8"))
+                seen_payloads.append(body)
+                acts = []
+                for p in body["presets"]:
+                    if p["external_key"] == "h3:h3-demo-addon":
+                        acts.append(
+                            {
+                                "external_key": p["external_key"],
+                                "name": "Renamed Addon",
+                                "preset_id": "t1-addon",
+                                "action": "skip_existing",
+                                "prompt_changed": True,
+                                "prompt_sha256": _hc.system_prompt_sha256("Preserve crisp rain bokeh & fog."),
+                                "seeded_sha256": _hc.system_prompt_sha256("Preserve crisp rain bokeh."),
+                                "remote_system_prompt": "Preserve crisp rain bokeh & fog.",
+                                "param_diffs": [],
+                                "prompt_diff": "",
+                            }
+                        )
+                    else:
+                        acts.append(
+                            {
+                                "external_key": p["external_key"],
+                                "name": p["name"],
+                                "preset_id": None if body["mode"] == "dry_run" else "t1-edit",
+                                "action": "create",
+                                "prompt_changed": True,
+                                "prompt_sha256": _hc.system_prompt_sha256(p["system_prompt"]),
+                                "seeded_sha256": None,
+                                "remote_system_prompt": None,
+                                "param_diffs": [],
+                                "prompt_diff": "",
+                            }
+                        )
+                return httpx.Response(200, json={"mode": body["mode"], "counts": {"total": len(acts)}, "actions": acts})
+            return httpx.Response(404)
+
+        client = httpx.Client(transport=httpx.MockTransport(_t1_handler), trust_env=False)
+        base = "http://127.0.0.1:8080"
+        state_fp = td_p / "state.json"
+
+        # 1. execute_sync(prefer_server_sync=True) posts Track 1 payload with prompt_mode & external_key
+        acts_apply = hp.execute_sync(
+            base,
+            specs,
+            apply=True,
+            reset_params=True,
+            state_path=state_fp,
+            client=client,
+            repo=td_p,
+            prefer_server_sync=True,
+        )
+        by_a = {a.spec.name: a for a in acts_apply}
+        assert by_a["h3-image-edit"].action == "create"
+        assert by_a["h3-demo-addon"].action == "keep_remote" and by_a["h3-demo-addon"].renamed is True
+        sent0 = {p["external_key"]: p for p in seen_payloads[0]["presets"]}
+        assert sent0["h3:h3-demo-addon"]["prompt_mode"] == "append"
+        assert sent0["h3:h3-demo-addon"]["system_prompt"] == "Preserve crisp rain bokeh."
+        assert sent0["h3:h3-demo-addon"]["params"] == {}
+
+        # 2. pull=True sends mode="dry_run", preserves @extend:append locally, never marks missing as create
+        res_pull = hp.sync_via_server_endpoint(
+            client, base, specs, apply=True, pull=True, repo=td_p, state=hp.PresetSyncStateStore(state_fp)
+        )
+        assert res_pull is not None and seen_payloads[1]["mode"] == "dry_run"
+        by_p = {r["spec_name"]: r for r in res_pull["presets"]}
+        assert by_p["h3-demo-addon"]["outcome"] == "pulled"
+        assert by_p["h3-image-edit"]["outcome"] == "skip_existing"
+        assert addon_fp.read_text(encoding="utf-8").strip() == "@extend:append\nPreserve crisp rain bokeh & fog."
+
+        # 3. build_canonical_presets_map matches renamed preset by external_key without state file
+        canon = hp.build_canonical_presets_map(
+            base,
+            {
+                "reachable": True,
+                "presets": [
+                    {
+                        "id": "t1-edit",
+                        "external_key": "h3:h3-image-edit",
+                        "name": "Owner Renamed Image Edit",
+                        "system_prompt": "Base image prompt.",
+                    }
+                ],
+            },
+            state_path=None,
+        )
+        assert canon.get("edit", {}).get("name") == "Owner Renamed Image Edit", canon
+
+    return "Track 1 POST /v1/presets/sync, prompt_mode, pull safety, & external_key canonical mapping verified"
+
+
 def main() -> int:
     case("catalog_and_fenced_blocks", check_catalog_and_fenced_blocks)
     case("exact_matching_and_param_preservation", check_exact_matching_and_param_preservation)
@@ -1059,6 +1169,7 @@ def main() -> int:
     case("steering_params_and_sync_params", check_steering_params_and_sync_params)
     case("three_way_sync_and_pull", check_three_way_sync_and_pull)
     case("http_409_rename_and_security", check_409_rename_and_security)
+    case("track1_server_sync_and_external_key", check_track1_server_sync_and_external_key)
     return finish()
 
 

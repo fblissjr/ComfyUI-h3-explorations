@@ -111,7 +111,8 @@ _PRESET_INT_BOUNDS: dict[str, tuple[int, int | None]] = {
     "top_k": (0, None),
     "max_tokens": (1, None),
     "repetition_context_size": (1, None),
-    "thinking_budget_tokens": (1, None),
+    "seed": (0, 4294967294),
+    "thinking_budget_tokens": (0, None),
 }
 
 
@@ -1185,6 +1186,9 @@ def _compile_preset_body_fields(preset: dict, model_row: dict) -> dict:
     body: dict = {}
     if preset.get("system_prompt"):
         body["system"] = preset["system_prompt"]
+    pmode = str(preset.get("prompt_mode") or "").strip().lower()
+    if pmode in ("prepend", "append"):
+        body["_prompt_mode"] = pmode
     sys_media = preset.get("system_media")
     if isinstance(sys_media, list) and sys_media:
         body["_system_media"] = list(sys_media)
@@ -1196,6 +1200,8 @@ def _compile_preset_body_fields(preset: dict, model_row: dict) -> dict:
         body["thinking"] = {"budget_tokens": budget}
         if switch is not None:
             body["thinking"]["type"] = "enabled" if switch else "disabled"
+        elif budget == 0:
+            body["thinking"]["type"] = "enabled"
     elif switch is not None and "thinking" in caps:
         body["thinking"] = bool(switch)
 
@@ -1242,11 +1248,74 @@ def _match_preset_row(presets: list[dict], wanted: str) -> dict | None:
         return None
     preset = next((p for p in presets if p.get("id") == cand), None)
     if preset is None:
+        preset = next((p for p in presets if p.get("external_key") == cand), None)
+    if preset is None:
         preset = next((p for p in presets if p.get("name") == cand), None)
     if preset is None:
         lowered = cand.lower()
         preset = next((p for p in presets if str(p.get("name") or "").lower() == lowered), None)
     return preset
+
+
+def fetch_heylook_preset(
+    client: httpx.Client,
+    base: str,
+    id_or_key: str,
+    *,
+    api_key: str | None = None,
+) -> dict | None:
+    """Fetch a single preset via Track 1 `GET /v1/presets/{id_or_key}` with list-scan fallback."""
+    wanted = (id_or_key or "").strip()
+    if not wanted:
+        return None
+    req_hdrs = _req_headers({"Accept": "application/json"}, client=client, api_key=api_key)
+    from urllib.parse import quote
+
+    r = client.get(f"{base}/v1/presets/{quote(wanted, safe='/')}", headers=req_hdrs, timeout=10.0)
+    if r.status_code == 200:
+        data = r.json()
+        return data if isinstance(data, dict) else None
+    if r.status_code not in (404, 405):
+        raise _http_error(r, base, f"/v1/presets/{wanted}")
+    r_list = client.get(f"{base}/v1/presets", headers=req_hdrs, timeout=10.0)
+    if r_list.status_code >= 400:
+        raise _http_error(r_list, base, "/v1/presets")
+    presets = [p for p in (r_list.json().get("presets") or []) if isinstance(p, dict)]
+    return _match_preset_row(presets, wanted)
+
+
+def resolve_heylook_presets(
+    client: httpx.Client,
+    base: str,
+    *,
+    model: str,
+    presets: Sequence[str],
+    system: str | None = None,
+    system_override: str | None = None,
+    params: Mapping[str, Any] | None = None,
+    api_key: str | None = None,
+) -> dict[str, Any] | None:
+    """Call Track 1 `POST /v1/presets/resolve`; return `None` on `404`/`405` (pre-Track-1 server)."""
+    body: dict[str, Any] = {
+        "model": str(model or "").strip(),
+        "presets": [str(p).strip() for p in presets if str(p or "").strip()],
+    }
+    if system is not None:
+        body["system"] = system
+    if system_override is not None:
+        body["system_override"] = system_override
+    if params:
+        body["params"] = {str(k): v for k, v in params.items() if v is not None}
+    req_hdrs = _req_headers(
+        {"Accept": "application/json", "Content-Type": "application/json"}, client=client, api_key=api_key
+    )
+    r = client.post(f"{base}/v1/presets/resolve", headers=req_hdrs, json=body, timeout=10.0)
+    if r.status_code in (404, 405):
+        return None
+    if r.status_code >= 400:
+        raise _http_error(r, base, "/v1/presets/resolve")
+    data = r.json()
+    return data if isinstance(data, dict) else None
 
 
 def _lookup_tracked_preset_id(
@@ -1341,6 +1410,14 @@ def try_inherit_heylook_preset(
         presets = [p for p in (r.json().get("presets") or []) if isinstance(p, dict)]
         preset = next((p for p in presets if pid and p.get("id") == pid), None)
         if preset is None and slug:
+            for ext_key in (
+                (f"h3:{eff_prefix}{slug}" if eff_prefix else f"h3:{slug}"),
+                (f"shrugtools:{eff_prefix}{slug}" if eff_prefix else f"shrugtools:{slug}"),
+            ):
+                preset = _match_preset_row(presets, ext_key)
+                if preset is not None:
+                    break
+        if preset is None and slug:
             tracked_id = _lookup_tracked_preset_id(base, slug, prefix=eff_prefix, state_path=state_path)
             if tracked_id:
                 preset = next((p for p in presets if p.get("id") == tracked_id), None)
@@ -1392,13 +1469,16 @@ def compose_preset_system_prompt(
     preset_system_prompt: str,
     *,
     preset_name: str = "",
+    prompt_mode: str = "",
 ) -> tuple[str, str, str | None]:
-    """Compose a tracked local `.md` prompt with a preset under Direction A + `@extend` overlay rules.
+    """Compose a tracked local `.md` prompt with a preset under Direction A + `prompt_mode`/`@extend` rules.
 
     Returns `(effective_system_prompt, sys_source, extend_mode)`.
     """
     local_clean = (local_system_prompt or "").strip()
-    mode, body = parse_extend_directive(preset_system_prompt)
+    explicit_mode = (prompt_mode or "").strip().lower()
+    parsed_mode, body = parse_extend_directive(preset_system_prompt)
+    mode = explicit_mode if explicit_mode in ("prepend", "append") else parsed_mode
     pname = (preset_name or "").strip()
     if mode == "prepend":
         parts = [p for p in (body, local_clean) if p]
@@ -1423,8 +1503,8 @@ def apply_addon_template(
     system_source: str,
     **kwargs: Any,
 ) -> tuple[str, str]:
-    """Lay an add-on template (a preset whose prompt opens with `@extend:append|prepend`) over a
-    base system prompt that is already settled, whichever template or local prompt that came from.
+    """Lay an add-on template (`prompt_mode` of `append`/`prepend` or leading `@extend:append|prepend`)
+    over a base system prompt that is already settled, whichever template or local prompt that came from.
 
     Returns `(system_prompt, system_source)`; with no `addon` both come back unchanged. A preset
     that is not an add-on is refused rather than allowed to replace the base.
@@ -1434,13 +1514,16 @@ def apply_addon_template(
         return base_system_prompt, system_source
     fields = expand_heylook_preset(client, base_url, name, model_row, **kwargs)
     addon_sys = str(fields.get("system") or "")
-    mode, _body = parse_extend_directive(addon_sys)
+    explicit_mode = str(fields.get("_prompt_mode") or "").strip().lower()
+    mode = explicit_mode if explicit_mode in ("prepend", "append") else parse_extend_directive(addon_sys)[0]
     if mode is None:
         raise ValueError(
-            f"template {name!r} is not an add-on: an add-on's system prompt opens with "
+            f"template {name!r} is not an add-on: an add-on sets prompt_mode='append'|'prepend' or opens with "
             "'@extend:append' or '@extend:prepend', so it adds to a workflow's template instead of replacing it"
         )
-    composed, _src, _mode = compose_preset_system_prompt(base_system_prompt, addon_sys, preset_name=name)
+    composed, _src, _mode = compose_preset_system_prompt(
+        base_system_prompt, addon_sys, preset_name=name, prompt_mode=explicit_mode
+    )
     return composed, f"{system_source}+addon:{name}"
 
 
@@ -1476,6 +1559,7 @@ def build_heylook_request_body(
 
     body: dict = dict(preset_fields or {})
     preset_sys_media = body.pop("_system_media", None)
+    body.pop("_prompt_mode", None)
     if system_prompt:
         body["system"] = system_prompt
 
@@ -1587,8 +1671,9 @@ def build_heylook_request_body(
         )
         if not preset_disabled:
             think_obj: dict[str, Any] = dict(existing_t) if isinstance(existing_t, dict) else {}
-            think_obj["budget_tokens"] = int(thinking_budget)
-            if thinking == "on" or existing_t is True:
+            budget_int = int(thinking_budget)
+            think_obj["budget_tokens"] = budget_int
+            if thinking == "on" or existing_t is True or budget_int == 0:
                 think_obj["type"] = "enabled"
             body["thinking"] = think_obj
 
@@ -2454,6 +2539,10 @@ def probe_heylook_catalog(
                             {
                                 "id": p.get("id") or "",
                                 "name": p.get("name") or p.get("id") or "",
+                                "external_key": p.get("external_key"),
+                                "prompt_mode": p.get("prompt_mode") or "replace",
+                                "prompt_sha256": p.get("prompt_sha256"),
+                                "seeded_sha256": p.get("seeded_sha256"),
                                 "has_system_prompt": bool(sys_txt.strip()),
                                 "system_prompt": sys_txt,
                                 "system_media_count": len(sys_media),
@@ -2862,10 +2951,12 @@ def run_heylook_chat(
                 eff_preset_name = inherited_name
 
         preset_sys = str((preset_fields or {}).get("system") or "").strip()
+        preset_pmode = str((preset_fields or {}).get("_prompt_mode") or "").strip().lower()
         effective_sys, sys_source, extend_mode = compose_preset_system_prompt(
             options.local_system_prompt,
             preset_sys,
             preset_name=eff_preset_name,
+            prompt_mode=preset_pmode,
         )
         effective_sys, sys_source = apply_addon_template(
             c,
