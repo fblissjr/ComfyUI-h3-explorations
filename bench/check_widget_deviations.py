@@ -614,9 +614,6 @@ DECLARED: dict[tuple[str, str], tuple] = {
         ("ARM", "4.0 on h3_text_to_video_pika_clause_volume to intensify rain visually, against node default 1.0 (2026-12-01)."),
     ("MiniMaxH3ClauseVolume", "audio_gain"):
         ("ARM", "4.0 on h3_text_to_video_pika_clause_volume to intensify rain acoustically, against node default 1.0 (2026-12-01)."),
-    ("MiniMaxH3ClauseVolume", "ramp_end_gain"):
-        ("ARM", "8.0 calibrated Sweep 3 q1 sweet spot on h3_text_to_video_pika_clause_volume "
-                "(avoiding 16x whiteout), against node default 16.0 (2026-12-06)."),
     ("MiniMaxH3ArticulationRouter", "mode"):
         ("ARM", "'mute_articulation' on h3_text_to_video_pika_audio_freeze_articulation "
                 "(verified anti-lip-flap mode; boost_articulation parked 2026-12-05), against node default 'preserve_articulation' (2026-12-06)."),
