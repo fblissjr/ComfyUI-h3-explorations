@@ -3935,8 +3935,8 @@ def _wire_prompt_expander(g: dict, prompt: str, spec: dict) -> None:
         "enabled": bool(spec.get("enabled", True)),
         "base_url": str(spec.get("base_url", "")),
         "model": str(spec.get("model", "")),
-        # unset: the heylook preset (or the model) decides, as the node does by default
-        "thinking": str(spec.get("thinking", "model default")),
+        # thinking on; the effort comes from the selected heylook preset unless the spec names one
+        "thinking": str(spec.get("thinking", "on")),
         "reasoning_effort": str(spec.get("reasoning_effort", "")),
         "seed": int(spec.get("seed", 0)),
     }
@@ -4152,8 +4152,8 @@ def _wire_edit_guidance(g: dict, prompt: str, spec: dict) -> None:
             "enabled": bool(ae_spec.get("enabled", True)),
             "base_url": str(ae_spec.get("base_url", "")),
             "model": str(ae_spec.get("model", "")),
-            # unset: the heylook preset (or the model) decides, as the node does by default
-            "thinking": str(ae_spec.get("thinking", "model default")),
+            # thinking on; the effort comes from the selected heylook preset unless the spec names one
+            "thinking": str(ae_spec.get("thinking", "on")),
             "reasoning_effort": str(ae_spec.get("reasoning_effort", "")),
             "seed": int(ae_spec.get("seed", 0)),
         }

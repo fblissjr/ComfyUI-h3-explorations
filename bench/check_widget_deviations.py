@@ -684,6 +684,17 @@ DECLARED: dict[tuple[str, str], tuple] = {
     ("MiniMaxH3AppendCameraTrajectory", "fov_mode"):
         ("ARM", "'custom' on the same graph, against the node default 'cinema_50': `fov_x_deg` is "
                 "wired from the extractor's recovered field of view, and only 'custom' reads it."),
+    ("MiniMaxH3PromptExpander", "thinking"):
+        ("HOUSE", "'on' on the three prompt-expander graphs, against the node default 'model "
+                  "default': the owner's call (2026-12-12) is that these graphs send thinking, and "
+                  "take the effort from the selected heylook preset (`reasoning_effort` stays at "
+                  "the node default '', so it is not a deviation). "
+                  "`build_workflows.py::_wire_prompt_expander`.",
+         "on"),
+    ("MiniMaxH3AutoEditPrompt", "thinking"):
+        ("HOUSE", "'on' on the two auto-edit guidance graphs, same call and same split as the "
+                  "prompt expander above: thinking sent, effort from the heylook preset.",
+         "on"),
 }
 
 #: **There is deliberately no exception table here.** One was written on

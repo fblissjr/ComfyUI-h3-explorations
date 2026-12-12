@@ -275,7 +275,7 @@
       "enabled": true,
       "base_url": "",
       "model": "",
-      "thinking": "model default",
+      "thinking": "on",
       "reasoning_effort": "",
       "seed": 0
     }
