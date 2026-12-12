@@ -660,13 +660,15 @@ SPRITE_TRAJECTORY_DEFAULTS = dict(
 #: Matches the Pilot A verified `448x256` (exact 7:4 aspect, 672 Qwen rows,
 #: 4,704 DiT rows at 141f, never upscaled) 2D-Gaussian splat camera proxy paired
 #: with `MiniMaxH3ReleaseReferences(end_percent=1.0, video_end_percent=0.33)`.
+#: The move ends at frame `-1`, the clip's last frame at any length
+#: (`camera_trajectory.py::_parse_frame_token`).
 CAMERA_TRAJECTORY_DEFAULTS = dict(
     length=141,
     preset="orbit_right",
     strength=1.0,
     keyframes=(
         "0: yaw=0.0, pitch=0.0, dolly=0.0, truck=0.0, rise=0.0\n"
-        "140: yaw=11.0, pitch=0.0, dolly=0.24, truck=0.0, rise=0.05"
+        "-1: yaw=11.0, pitch=0.0, dolly=0.24, truck=0.0, rise=0.05"
     ),
     fov_mode="cinema_50",
     fov_x_deg=50.0,

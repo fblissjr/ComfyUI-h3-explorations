@@ -1301,7 +1301,7 @@ class MiniMaxH3ClauseVolume(io.ComfyNode):
                 ),
                 io.Float.Input(
                     "ramp_end_gain",
-                    default=16.0,
+                    default=8.0,
                     min=0.0,
                     max=32.0,
                     step=0.25,
@@ -1335,7 +1335,7 @@ class MiniMaxH3ClauseVolume(io.ComfyNode):
         video_gain: float = 1.0,
         audio_gain: float = 1.0,
         enable_temporal_ramp: bool = False,
-        ramp_end_gain: float = 16.0,
+        ramp_end_gain: float = 8.0,
         backend: str = "auto",
         seal_ramp_qtxt: bool = False,
     ) -> io.NodeOutput:

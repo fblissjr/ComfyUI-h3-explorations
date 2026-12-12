@@ -471,9 +471,9 @@ def _trace_sampler_model_chain(graph: dict[str, Any], model_link: Any) -> dict[s
         elif cls == "MiniMaxH3ClauseVolume":
             ag = _resolve_float(graph, ins.get("audio_gain"), 1.0)
             ramp = bool(ins.get("enable_temporal_ramp", False))
-            reg = _resolve_float(graph, ins.get("ramp_end_gain"), 16.0)
+            reg = _resolve_float(graph, ins.get("ramp_end_gain"), 8.0)
             ag_val = ag if ag is not None else 1.0
-            reg_val = reg if reg is not None else 16.0
+            reg_val = reg if reg is not None else 8.0
             q_aud_active = abs(ag_val - 1.0) > 1e-4 or (ramp and abs(reg_val - 1.0) > 1e-4)
             clause_volumes.append({
                 "nid": nid,

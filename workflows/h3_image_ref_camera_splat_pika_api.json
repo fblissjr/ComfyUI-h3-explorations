@@ -202,7 +202,7 @@
       ],
       "preset": "orbit_right",
       "strength": 1.0,
-      "keyframes": "0: yaw=0.0, pitch=0.0, dolly=0.0, truck=0.0, rise=0.0\n140: yaw=11.0, pitch=0.0, dolly=0.24, truck=0.0, rise=0.05",
+      "keyframes": "0: yaw=0.0, pitch=0.0, dolly=0.0, truck=0.0, rise=0.0\n-1: yaw=11.0, pitch=0.0, dolly=0.24, truck=0.0, rise=0.05",
       "fov_mode": "cinema_50",
       "fov_x_deg": 50.0,
       "void_fill": "blur_inpaint",
