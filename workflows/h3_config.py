@@ -1675,6 +1675,10 @@ PIKA_MANUAL_SIGMAS = ", ".join(
     for k in PIKA_CONTRACT_KNOTS
 )
 assert PIKA_MANUAL_SIGMAS == "1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0"
+#: H3 Studio's 2-step Pika scout preview: the first Pika step, then straight to 0. No shipped
+#: graph uses it; the Studio writes it into a Pika graph's `ManualSigmas` for a quick look.
+PIKA_SCOUT_SIGMAS = ", ".join([*PIKA_MANUAL_SIGMAS.split(", ")[:2], "0.0"])
+assert PIKA_SCOUT_SIGMAS == "1.0, 0.972973, 0.0"
 #: How `MiniMaxH3AppendRefImage` sizes a still on a Pika H3 Flex ref2va video graph:
 #: `max` at `dit_short_edge = h3_rules.REF_DIT_SHORT_EDGE = 1024` with `allow_upscale = True`
 #: (`PIKA_REF_UPSCALE`). Switched from `"tiered"` (which enlarged to 2048 on 768p canvases,
@@ -1841,6 +1845,18 @@ DPAD_SOUND_REF_IMAGES = ("ref_signal/tortoise_pic1.png",)
 SPATIAL_PORTAL_REF_IMAGES = DPAD_SOUND_REF_IMAGES
 DPAD_SOUND_CUES = "54: hop"
 DPAD_VIDEO_RELEASE_END = 0.33
+#: The same `b = 0.50` midpoint release, after step 1 of 6: the FL2VA mid-beat guide graph's
+#: `guide_end_percent` and the 1x sound-cue graph's `audio_end_percent`.
+MID_GUIDE_RELEASE_END = 0.33
+SOUND_CUES_AUDIO_RELEASE_END = 0.33
+#: The most mid-beat guides the FL2VA builder wires (node ids 70 and 150-154).
+MAX_MID_GUIDES = 6
+#: Router isolation per shape mode where the shipped graphs set one other than the node's
+#: default: a beat cut and an audio-transient trigger use `all_0_49`, and a self-mask that
+#: replays step 0 uses `mid_20_34_shield`.
+BEAT_CUT_ISOLATION = "all_0_49"
+AUDIO_TRANSIENTS_ISOLATION = "all_0_49"
+SELF_MASK_REPLAY_ISOLATION = "mid_20_34_shield"
 SPATIAL_DIRECTOR_NODE = "MiniMaxH3SpatialDirector"
 DEPTH_BEAT_MASK_NODE = "MiniMaxH3DepthBeatMask"
 SPATIAL_DIRECTOR_DEFAULTS = dict(_h3_rules().SPATIAL_DIRECTOR_DEFAULTS)

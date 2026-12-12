@@ -8,8 +8,10 @@ from typing import Any
 
 def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, Any], str], ...]:
     """Return the complete ordered tuple of `(fname, label, task, prompt, extra, note)` specs."""
+    AUDIO_TRANSIENTS_ISOLATION = bw.AUDIO_TRANSIENTS_ISOLATION
     AUDIO_TRANSIENTS_STUDY_BASE_PROMPT = bw.AUDIO_TRANSIENTS_STUDY_BASE_PROMPT
     AUDIO_TRANSIENTS_STUDY_REGION_PROMPT = bw.AUDIO_TRANSIENTS_STUDY_REGION_PROMPT
+    BEAT_CUT_ISOLATION = bw.BEAT_CUT_ISOLATION
     CACHE_NODE = bw.CACHE_NODE
     CAMERA_SPLAT_REF2V_PROMPT = bw.CAMERA_SPLAT_REF2V_PROMPT
     CAMERA_SPLAT_REF_IMAGES = bw.CAMERA_SPLAT_REF_IMAGES
@@ -57,6 +59,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
     MASKED_UPPER_SOURCE = bw.MASKED_UPPER_SOURCE
     MIDAS_WALK_SPRING_REF2V_PROMPT = bw.MIDAS_WALK_SPRING_REF2V_PROMPT
     MIDAS_WALK_WINTER_REF2V_PROMPT = bw.MIDAS_WALK_WINTER_REF2V_PROMPT
+    MID_GUIDE_RELEASE_END = bw.MID_GUIDE_RELEASE_END
     MODELS = bw.MODELS
     MV_REF2V_BEATDROP_PROMPT = bw.MV_REF2V_BEATDROP_PROMPT
     MV_REF2V_FREEZE_BASE_PROMPT = bw.MV_REF2V_FREEZE_BASE_PROMPT
@@ -81,6 +84,8 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
     REF_VIDEO_BUDGET = bw.REF_VIDEO_BUDGET
     SCENE_REF_IMAGES = bw.SCENE_REF_IMAGES
     SELF_MASK_CONTRASTIVE_COURTYARD_PROMPT = bw.SELF_MASK_CONTRASTIVE_COURTYARD_PROMPT
+    SELF_MASK_REPLAY_ISOLATION = bw.SELF_MASK_REPLAY_ISOLATION
+    SOUND_CUES_AUDIO_RELEASE_END = bw.SOUND_CUES_AUDIO_RELEASE_END
     SOUND_GUIDE_AUDIO_RELEASE_END = bw.SOUND_GUIDE_AUDIO_RELEASE_END
     SOUND_GUIDE_EDIT_GUIDANCE = bw.SOUND_GUIDE_EDIT_GUIDANCE
     SOUND_GUIDE_ISLANDS = bw.SOUND_GUIDE_ISLANDS
@@ -864,7 +869,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
         ("h3_still_to_video_fl2va_midguide_pika.json", "fl2v-pika-midguide", "i2v", None,
          dict(last_frame=True, length=192, out_prefix="Video/h3_still_to_video_fl2va_midguide_pika", **FL2V_CANVAS,
               mid_guides=((85, PLACEHOLDER_IMAGE_B),),
-              release_references=dict(guide_end_percent=0.33),
+              release_references=dict(guide_end_percent=MID_GUIDE_RELEASE_END),
               lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
               steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
               manual_sigmas=PIKA_MANUAL_SIGMAS),
@@ -1004,7 +1009,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
                   y_start=0.00,
                   y_end=1.00,
                   invert=False,
-                  isolation="all_0_49",
+                  isolation=BEAT_CUT_ISOLATION,
                   audio_zone="follow_mask",
                   depth_beat_mask=dict(
                       mode="audio_beat_cut",
@@ -1091,7 +1096,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
                   y_start=0.00,
                   y_end=1.00,
                   invert=False,
-                  isolation="all_0_49",
+                  isolation=BEAT_CUT_ISOLATION,
                   audio_zone="base",
                   depth_beat_mask=dict(
                       mode="audio_beat_cut",
@@ -1121,7 +1126,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
                   y_start=0.00,
                   y_end=1.00,
                   invert=False,
-                  isolation="all_0_49",
+                  isolation=BEAT_CUT_ISOLATION,
                   audio_zone="base",
                   depth_beat_mask=dict(
                       mode="audio_beat_cut",
@@ -1278,7 +1283,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
                   threshold_z=2.2,
                   softness=0.25,
                   dilation_passes=0,
-                  isolation="all_0_49",
+                  isolation=AUDIO_TRANSIENTS_ISOLATION,
                   audio_zone="base",
                   invert=False,
                   start_percent=0.0,
@@ -1540,7 +1545,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
               steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               sound_cues="24: thud\n72: click\n114: slam",
-              release_references=dict(audio_end_percent=0.33),
+              release_references=dict(audio_end_percent=SOUND_CUES_AUDIO_RELEASE_END),
               out_prefix="Video/h3_t2v_pika_sound_cues_1x"),
          "industrial freight elevator (`t2va_freight_elevator`) -> 141f 1x BasicGuider video + native foley on Pika H3 Flex 6-step LCM (SVD995 branch) with zero-file 3f-snapped MiniMaxH3SoundCues ('24: thud / 72: click / 114: slam') + MiniMaxH3ReleaseReferences(audio_end_percent=0.33) releasing cues after step 1 (b=0.50) without 2x EditGuider overhead"),
         ("h3_image_ref_dpad_sound_pika.json", "r2v-pika-dpad-sound", "r2v",
@@ -1917,7 +1922,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
                   threshold_z=1.35,
                   softness=0.25,
                   dilation_passes=0,
-                  isolation="mid_20_34_shield",
+                  isolation=SELF_MASK_REPLAY_ISOLATION,
                   audio_zone="base",
                   invert=False,
                   start_percent=0.0,

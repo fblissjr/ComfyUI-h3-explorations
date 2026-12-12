@@ -132,6 +132,8 @@ from h3_config import (  # noqa: E402
     EXTRACT_CAMERA_TRAJECTORY_NODE, EXTRACT_CAMERA_TRAJECTORY_DEFAULTS,
     CAMERA_SPLAT_REF_IMAGES, CAMERA_SPLAT_VIDEO_RELEASE_END,
     DPAD_SOUND_REF_IMAGES, DPAD_SOUND_CUES, DPAD_VIDEO_RELEASE_END,
+    MID_GUIDE_RELEASE_END, SOUND_CUES_AUDIO_RELEASE_END, MAX_MID_GUIDES,
+    BEAT_CUT_ISOLATION, AUDIO_TRANSIENTS_ISOLATION, SELF_MASK_REPLAY_ISOLATION,
     SPATIAL_DIRECTOR_NODE, DEPTH_BEAT_MASK_NODE, SPATIAL_DIRECTOR_DEFAULTS,
     DIRECTOR_HUD_NODE, DIRECTOR_HUD_DEFAULTS,
     SPATIAL_PORTAL_REF_IMAGES, SPATIAL_PORTAL_EDIT_GUIDANCE, WORLD_TARGETS_EDIT_GUIDANCE,
@@ -3124,8 +3126,8 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
             raise SystemExit("mid_guides requires single_frame=False")
         if guide_video or guide_image or guide_audio or sound_cues:
             raise SystemExit("mid_guides does not compose with guide_video/guide_image/guide_audio/sound_cues here")
-        if len(mid_guides) > 6:
-            raise SystemExit(f"at most 6 mid_guides supported here (ids 70 and 150-154); got {len(mid_guides)}")
+        if len(mid_guides) > MAX_MID_GUIDES:
+            raise SystemExit(f"at most {MAX_MID_GUIDES} mid_guides supported here (ids 70 and 150-154); got {len(mid_guides)}")
         cur_cond = list(g["26"]["inputs"]["conditioning"])
         cur_lat = list(g["26"]["inputs"]["samples"])
         for idx, (f_idx, img_name) in enumerate(mid_guides):
