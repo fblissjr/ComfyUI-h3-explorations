@@ -645,12 +645,14 @@ else:
     _nullable_map = _discover_nullable_c_params(ck, _c_sigs)
     # Explicit floor on the attention and Sol entries our renders hit directly,
     # so a wrapper refactor cannot quietly shrink the checked set below them.
+    # `threshold` left both Sol entries when the fork took upstream's device-side
+    # top-k (kitchen merge of 2026-12-12); `order` and `staging` came with it.
     for _fn, _ps in (
         ("sage_sdpa_prequantized", ("attn_mask",)),
         ("sage_sdpa", ("attn_mask",)),
-        ("sol_attn", ("key_bias", "threshold", "block_len", "tau_map")),
-        ("sol_attn_core", ("threshold", "block_len")),
-        ("sol_producer_chunk", ("block_len",)),
+        ("sol_attn", ("key_bias", "block_len", "order", "tau_map")),
+        ("sol_attn_core", ("block_len", "order")),
+        ("sol_producer_chunk", ("block_len", "staging")),
     ):
         _cur = set(_nullable_map.get(_fn, ())) | set(_ps)
         _nullable_map[_fn] = sorted(_cur)
