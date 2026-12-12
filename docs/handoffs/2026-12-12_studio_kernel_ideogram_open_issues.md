@@ -45,11 +45,11 @@ The full review is at `custom_nodes/shrugtools/data/results/2026-12-12_dit_and_c
   - Read the `c6875d14` and `921ffe84` names from `workflows/h3_config.py`.
   - Re-dub:
     - Delete both default blocks at `app/graph_builder.py:3601-3609`.
-    - In `TakeInspector.tsx`, start the panel on fresh (`:104`, `:117`) and stop sending `audio_mask` (`:705`).
+    - In `app/web/src/components/TakeInspector.tsx`, start the panel on fresh (`:104`, `:117`) and stop sending `audio_mask` (`:705`).
     - Update `app/tests/test_pocket_console.py:834-849`.
     - The compiler default with no mode is fresh at 1.0. With polish and no mask it is 0.25 (`director/compiler.py::REDUB_POLISH_AUDIO_MASK`).
   - Accept any node input that `/object_info` lists (audit row 38).
-  - `CameraTrajectorySheet.tsx::parseEndPoseFromKeyframes` has an app-authored fallback pose.
+  - `app/web/src/components/CameraTrajectorySheet.tsx::parseEndPoseFromKeyframes` has an app-authored fallback pose.
 - **Phases D (heylook), E (sync and errors) and F (iPhone)** are not started. The plan is `app/docs/2026-12-12_studio_audit.md`.
 - **Test noise:**
   - With CUDA hidden, `app/tests/test_browser_controls.py::test_controls_are_the_workflows_own_and_reach_the_graph` fails: the page lists `comfy kitchen attention`, and `/api/options` lists only `pytorch attention`.
@@ -80,7 +80,7 @@ The full review is at `custom_nodes/shrugtools/data/results/2026-12-12_dit_and_c
   - `docs/image/h3_image_editing.md:53` still says the Pika guide-edit graphs use P-H3-Image's VAE.
   - The reason at `docs/ops/checks/doc_link_absent.md:433` is stale.
   - `bench/control_vector/eval_multivector_erasure.py:906` prints the wrong VAE name.
-  - Six dated bench runners now decode with the release VAE, so they no longer reproduce their dated records. They are listed in the review: `run_wave2_director_storyboard_redub.py:1193`, `run_multishot_film_2026_11_23.py:105`, `run_zero_code_gpu_trio_2026_11_23.py:91`, and three under `bench/control_vector/`.
+  - Six dated bench runners now decode with the release VAE, so they no longer reproduce their dated records. They are listed in the review: `bench/run_wave2_director_storyboard_redub.py:1193`, `bench/run_multishot_film_2026_11_23.py:105`, `bench/run_zero_code_gpu_trio_2026_11_23.py:91`, and three under `bench/control_vector/`.
 - **`d64be45e`:** `bench/preflight_transform.py:221-223` audits the whole graph as one frame if any node is `single_frame`, so an off-grid video length in a mixed graph passes silently. No current graph triggers it.
 - **`63632038`:** the message overstates the keyframes change. `keyframes` is read only under `preset="custom_keyframes"` (`camera_trajectory.py:874-878`), so shipped graphs are unaffected either way.
 - **Red repo checks, from `bench/run_checks.py` at 12:20 with CUDA hidden.** None was caused by mrh3's commits; all five were red at 10:33 too.
