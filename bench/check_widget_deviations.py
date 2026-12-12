@@ -670,6 +670,37 @@ DECLARED: dict[tuple[str, str], tuple] = {
     ("MiniMaxH3AudioRefRouter", "end_percent"):
         ("ARM", "0.40 (Regime A release-only window matching melody_end_percent) on "
                 "h3_ref2v_3ref_cover_2pass, against node default 1.0 (2026-12-03)."),
+    ("MiniMaxH3SteerEncoder", "vector"):
+        ("ARM", "the bank vector each mid-layer steer graph demonstrates, against the node "
+                "default 'none', which passes the encoder through unchanged: a steer graph has "
+                "to name one vector to steer at all. 'claymation_stopmotion' on the t2v and "
+                "image t2i graphs, 'cyberpunk_neon_rain' on the ref+text graph, each named by "
+                "its catalog entry (`midlayer_steer=dict(vector=...)`, d542972a, 2026-12-09)."),
+    ("MiniMaxH3AppendCameraTrajectory", "preset"):
+        ("ARM", "'custom_keyframes' on `h3_video_extract_camera_transfer_pika`, against the node "
+                "default 'orbit_right': the graph wires the keyframes MiniMaxH3ExtractCameraTrajectory "
+                "recovers from the source video into `keyframes`, and only this preset reads them "
+                "(`build_workflows.py`, `has_extract_cam`, 350c11c0, 2026-12-09)."),
+    ("MiniMaxH3AppendCameraTrajectory", "fov_mode"):
+        ("ARM", "'custom' on the same graph, against the node default 'cinema_50': `fov_x_deg` is "
+                "wired from the extractor's recovered field of view, and only 'custom' reads it."),
+    ("MiniMaxH3PromptExpander", "thinking"):
+        ("UNRECORDED", "'on' on the three prompt-expander graphs, from "
+                       "`build_workflows.py::_wire_prompt_expander` since 85b15c69 (2026-11-20). The "
+                       "node default moved to 'model default' in e82871b6 (2026-12-10) and the "
+                       "generator was left as it was; neither commit says which the graphs "
+                       "should send."),
+    ("MiniMaxH3PromptExpander", "reasoning_effort"):
+        ("UNRECORDED", "'medium' on the same three graphs, same history as `thinking` above: the "
+                       "node default became '' (send none) in e82871b6."),
+    ("MiniMaxH3AutoEditPrompt", "thinking"):
+        ("UNRECORDED", "'on' on the two auto-edit guidance graphs, from `build_workflows.py` "
+                       "since 21a4879e (2026-11-19), when 'on' was also the node's default. "
+                       "e82871b6 (2026-12-10) moved the node default to 'model default' and left "
+                       "the generator; neither commit says which the graphs should send."),
+    ("MiniMaxH3AutoEditPrompt", "reasoning_effort"):
+        ("UNRECORDED", "'medium' on the same two graphs, same history: the node default went from "
+                       "'medium' to '' (send none) in e82871b6."),
 }
 
 #: **There is deliberately no exception table here.** One was written on
