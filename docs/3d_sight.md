@@ -83,6 +83,29 @@ What the sets say so far. The readings of the stills are those of the session th
 - The depth class names a kind of place the measurement does not know. It called a beach portrait a room and a backdrop selfie a tabletop, because the class is chosen from the far depth alone (`video_geometry.py::describe_scene_spatial_3d`).
 - The measured field of view fails on a wide room and not only on close framing. `measured_fov.txt` in the record folder compares `cinema_50` with `auto_moge` on the three pictures: the measured lens is plausible on both phone portraits and implausible on the study room, where it also changes the depth class, at every `max_edge` tried.
 
+### Later on 2026-12-15: the blind sets, and depth sent as a picture
+
+Run by the same session after the sets above; each folder named here is in the same record folder and has a `NOTES.md`. The owner ruled on what is marked as theirs.
+
+**The blind sets (`blind_edit/`, `face_kept/`).** Five arms per picture under shuffled letters, the key in `key.json`: toggle off, toggle off at the next expander seed, toggle on, the brief's closing sentence alone, and the whole brief from before `ea2eff0a`.
+
+- The owner rejected the first set's two pictures of real people before any arm was compared: the stills did not look like them. Both ideas asked for a new expression, and one described an outfit, which every prompt read as the whole outfit and so removed the man's cap. The owner gave no picks on that set.
+- `face_kept/` repeats those two pictures with one added garment each. The owner, with the key closed: every still looks like the person; on the first picture the five look alike; on the second one letter is best, two more are close, and the last two are too glossy (`face_kept/owner_picks.json`).
+- With the key open (`face_kept/NOTES.md`): the two the owner ranked together are toggle on and toggle off at the same expander seed, toggle off at the next seed is one of the glossy two, and the best letter is the old brief, on that picture only.
+- So on a simple edit the brief moved the still less than a second Expand did. Whether the toggle stays on still edits is the owner's call and has not been made.
+
+**What Expand removes (`no_removal_rule/`, `grounding_check/`).** The edit system prompt forbade inventing an accessory and said nothing about removing one. Both edit prompts now say that a request is a list of changes and that nothing it leaves out is removed (`3eaa7cee`, then `ee80ef47` after the first wording still lost the cap in the Studio's Expand). `count_cap.py` in `no_removal_rule/` prints what each wording did per expander model, and `removal_check.py` in `grounding_check/` lists what any prompt removes that its idea never named.
+
+**The depth picture shown to the expander (`heylook_depth/`).** The photo went as `<Picture 1>` and the depth picture after it as a labelled helper, with a paragraph in the system prompt saying what it is and never to cite it. The expander kept it out of the prompt as told. Its prompts matched the ones written without the helper, and its reasoning never mentions the depth picture. No still was rendered from them. Together with the brief, that is twice the expander was handed depth and did not use it.
+
+**The depth picture sent to H3 in place of the photo (`depth_fill/`).** H3-Image got a grey depth picture of a workshop photo as `<Picture 1>`, never the photo, and a hand-written prompt that says what the picture is.
+
+- With words alone the still is a different composition. With the depth picture it is a full-colour photograph in the photo's layout, and so is a different world described on the same shapes.
+- With the owner's photo added as `<Picture 2>` for the person, the layout still holds and the person is taken from the photo.
+- `depth_agreement.txt` holds a check that needs no eye: each result measured again with MoGe-2 and its depth correlated with the source's (`depth_agreement.py`). The words-only still stands apart from the rest.
+- A clay-shaded picture of the same measurement held the layout as the depth picture did and gained nothing over it.
+- The owner, after the three sheets, asked whether to test harder scenes before building: "No I think it works." It is one scene with one centred figure and one seed per still, and no prompt went through Expand. The step it leads to is in [`handoffs/2026-12-15_layout_only_reference.md`](handoffs/2026-12-15_layout_only_reference.md).
+
 ## What talking-head already settled
 
 The `talking-head` repo solved the same problem for a webcam: cheap perception that runs all the time, a language model that sometimes gets the pixels, and text cues between them. Its rules are in the comment at the top of `src/talking_head/orchestrator/probes/default.json` and in `src/talking_head/orchestrator/decisions_vision.py`. Each one applies here.
@@ -105,7 +128,8 @@ None of this is built. Each row needs one real scene against a baseline at a mat
 | Measure the picture the output keeps the layout of | The slot is known at the call site | A rule per slot, and a scene, person or object call for composite edits |
 | Depth order per subject ("the woman stands in front of the man, who is by the far wall") | The point map; the mask tools in [`masked_v2v/meta_perception_models.md`](masked_v2v/meta_perception_models.md) | Joining masks to points, and wording the order |
 | Staging words in place of metres (shot size, near, middle distance, far) | Pivot depth and the depth class | A mapping to the words the vendor guides use |
-| Show the expander the top-down map | The renderer | Sending it as a second image, and a check that it helps |
+| Send H3 the depth picture in place of a photo, as a layout-only reference | Seen to hold a layout on 2026-12-15 (above); the measurement the Studio already takes for Tap to Focus | The Studio control, one owner for the grey depth picture, and Expand's wording for a picture that is a depth map ([`handoffs/2026-12-15_layout_only_reference.md`](handoffs/2026-12-15_layout_only_reference.md)) |
+| Show the expander the top-down map | The renderer | Sending it as a second image, and a check that it helps. The depth picture sent that way changed nothing (above) |
 | Help an image edit place an object ("behind the armchair") | Depth at any pixel, and the still wording | Free space at a depth, and the size an object should have there |
 | Check the output against the source | `score_video_3d_consistency`, and the same measurement run on a rendered frame | A comparison of the two layouts, and a place to show it |
 | Turn itself on | The idea text is in hand at the call site | A deixis-style test on the idea |
@@ -115,4 +139,5 @@ None of this is built. Each row needs one real scene against a baseline at a mat
 - Measure the picture whose layout the output keeps, or send nothing.
 - Put words the prompt language has into the prompt, and numbers into the summary.
 - No brief is better than a wrong one.
+- Depth has changed a render only where H3 was given it as a picture or a clip. Handed to the expander, as words or as a picture, it has changed nothing so far.
 - One real scene against baseline at a matched seed decides ship or kill. The owner's eye judges the pair.

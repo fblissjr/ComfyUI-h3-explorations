@@ -1,6 +1,6 @@
 # 3D Sight: from a text brief to tools that write plain words
 
-Written 2026-12-15 on the Mac, from the code and the docs, then revised the same day after the session on the render machine reported its runs. No model was run and no render was seen on the Mac. What 3D Sight does today is on [`../3d_sight.md`](../3d_sight.md); read that first.
+Written 2026-12-15 on the Mac, from the code and the docs, then revised the same day after the session on the render machine reported its runs, and again that evening by that session once the blind test was judged. No model was run and no render was seen on the Mac. What 3D Sight does today is on [`../3d_sight.md`](../3d_sight.md); read that first.
 
 ## State
 
@@ -46,30 +46,17 @@ The fix this points at is in the edit system prompt (`docs/system_prompts/h3_ima
 
 The test for both is the pair of ideas that failed, unchanged: the man's ("He's wearing ... and he's smiling") and the woman's (the laugh and the head turn), expanded with the amended prompt at the same seeds. Kept if the cap stays and the owner recognises both people.
 
-## The one step to run next
+The first rule is written and live as of 2026-12-15: pack `3eaa7cee` and `ee80ef47` in both files, and both presets synced with the paragraph the owner keeps on the server left in place. The wording as first written still lost the cap in the Studio's Expand; the second, with a worked example of a wearing request, kept it. What each wording did per expander model is in the render machine's `no_removal_rule/NOTES.md`. The man's idea still has his t-shirt replaced by the jacket, and no still was rendered from it. The second rule, on expressions, is not written.
 
-The owner has noticed over many image edits that the toggle makes them better. That outweighs one still at one seed, so the brief stays in Expand until this test is judged.
+## The blind test is judged, and the step after it
 
-The 2026-12-15 person edit was not a fair case: it asked to move the camera, and the brief's closing sentence says not to contradict placement (`video_geometry.py::format_spatial_3d_brief`).
+The test this section used to describe has been read by the owner. The record is "What has been shown" on [`../3d_sight.md`](../3d_sight.md) and the render machine's `face_kept/NOTES.md`; the design is in this file's history.
 
-The session on the render machine is running the test, and its records are in that machine's untracked `data/results/2026-12-15_3d_sight_ab/blind_edit/`. As it reported the design:
+- On the two pictures the owner judged, toggle on and toggle off at one expander seed are the pair the owner ranked together, and a second Expand with the toggle off moved the still further than the brief did. Of the outcomes this plan listed, that is "no arm differs from off", with one exception: on one picture the old brief gave the still the owner liked most, and it did not repeat on the other.
+- This plan's answer to that outcome was to retire the brief. The owner has not said so. Recommendation: retire it from still edits once the control below exists, because a second Expand changed more than the brief did.
+- The first set's other three pictures were never judged; the owner set them aside as made before the prompt fix.
 
-- Five pictures with a photoreal person, each with an edit that keeps the framing. The owner's claim is general, so pictures are varied first; the owner can name their own edits for a second pass.
-- Four arms: toggle off; toggle on; toggle off with only the brief's closing sentence added to the idea, and no measurement; toggle off with the whole brief from before `ea2eff0a`, its figures copied from the toggle-on arm so the two differ in wording only. The last arm is there because most of the owner's experience is with that brief.
-- One Expand and one still per arm per picture, at one expander seed and one render seed.
-- Blind from the first pass: arm order shuffled per picture, a letter in each output name, the key in `key.json` in that folder. The owner has a prior, and this decides whether a default stays.
-- If the owner sees a pattern, each arm is then expanded at more expander seeds, prompts only, to check the pattern is not the expander's variance. One Expand per arm cannot separate the two.
-
-What the owner's verdict decides:
-
-- The sentence arm matches the toggle-on arm: replace the brief with that sentence. The benefit then reaches every slot, and the measurement leaves Expand.
-- Only a brief arm does it: the numbers or the brief's bulk matter. Keep the brief and rename its depth classes.
-- No arm differs from off: retire the brief.
-
-Until the sheets are read:
-
-- No rewording of the brief, and no code change on the render machine. Reading the camera preview's cache and skipping `ref2va` come after.
-- Photography words stay out of the sentence arm. They add a look the brief never had, and would decide the comparison on their own.
+The one step promoted from here is [`2026-12-15_layout_only_reference.md`](2026-12-15_layout_only_reference.md): H3-Image given a depth picture in place of a photo keeps the photo's layout and takes everything else from the prompt and the other pictures. The owner has seen it and said it works.
 
 ## Paths after that, in order
 
@@ -86,7 +73,7 @@ Each one needs its own real scene against a baseline before it is kept.
 3. **Tap to focus, the first toy.** Relative depth, a live blur preview, a tapped focus plane, and plain focus words written into the idea. No f-stops and no metres: whether H3 follows a number is untested. Built on 2026-12-15 by its own session on the render machine (app commits `9db5d11` and `2f79904`, not on origin when this was written): a route that gives the depth band at a tapped point, a blur preview drawn in the browser, and one sentence by band appended to the idea. It could not reuse the camera preview's cached entries, which hold a centre crop and not the whole still, so a still gets its own entry in the same cache object (`CameraSplatCache` in `app/camera_preview.py`), dropped with the upload. Open on it, per that session: the sentence names a band and not the thing tapped, and in its one check a far tap left the foreground figure sharp; nothing is tested on a phone, with the toggle on, or at a second seed. The preview can also be saved as a refocused still with no diffusion pass. Eye snap and the hair matte come later; try upsampling the depth with the photo as guide before adding a matte model.
    - Focus words can move the camera. Two reports, neither seen here: in the hand probes the near-focus still stepped back where the deep-focus one did not, and in the marked-tap hand test a near focus target was reported to recompose the shot around it. So a tap's sentence needs the same keep-the-framing clause as an edit in place. Test it on one still before adopting it: the near target with and without that clause, same seed.
    - A ring on a copy names an existing thing well and does not pin a spot on an empty surface, per the same hand test. Placement stays with words read off the depth.
-4. **Relight, as words.** Direction words landed on the first try and need no normals. The thing to solve is the sky changing with the light. A shading preview is later; a surface-normal checkpoint is in the model store, loaded by nothing ([`../masked_v2v/meta_perception_models.md`](../masked_v2v/meta_perception_models.md), the 2026-12-15 note).
+4. **Relight, as words.** Direction words landed on the first try and need no normals. The thing to solve is the sky changing with the light. A shading preview is later; a surface-normal checkpoint is in the model store, loaded by nothing ([`../masked_v2v/meta_perception_models.md`](../masked_v2v/meta_perception_models.md), the 2026-12-15 note). One clay-shaded picture sent to H3 as its only reference held the layout and, as the session that ran it read the still, did not put its light where the shading's light was; the prompt named no direction, so it is one still and no test of relighting.
 5. **Drop here, as words first.** Placement and occlusion came out right from words alone on two pictures. Add a scale reticle once the field of view can be trusted. Paste the insert's pixels and blend with an ordinary edit pass only if words fail. Not through the edit guider: see below.
 6. **A wider scan** only when a second toy needs one. Then: measure on attach under the existing memory rule (the card if free memory clears `MOGE_MIN_FREE_VRAM_GB`, else the CPU), key on the picture's content hash plus `max_edge`, the field-of-view mode and the checkpoint, and keep the record in memory so it is wiped with the upload.
 7. **Drag the camera** on the splat preview, and **check the output** against the source. The check has to know the edit's intent, since a reframing edit is meant to change the layout.
@@ -106,7 +93,7 @@ Dropped: "tap anything" as its own step, and lens words taken from the measureme
 - Tier 2 of a scan (a mask for a tapped thing, a matte, pose) has no route yet. The nodes are graph nodes built for video batches, so a tap would wait behind renders in the queue, or the models would sit beside a loaded H3 in the Studio process. Their memory cost is not checked.
 - Expand's keep-list drops what the idea does not name: a table lamp vanished from both room edits and a cap from both stairwell clips, per that session. Every tool that writes through Expand inherits this.
 - If the expander is ever shown marks, draw them on the copy that goes to Heylook only, replacing picture 1's copy, so numbering holds and H3 never sees them. No test has been run.
-- A raw depth map sent to the expander as a picture is a risk, not a plan.
+- A depth picture sent to the expander as a labelled helper was tried once on 2026-12-15 (the render machine's `heylook_depth/`). The expander kept it out of the prompt as told, and its prompt and reasoning matched the ones written without it.
 - The 2026-10-11 ruling for the masked lane, show the model layers and hand it no figure as a number ([`../masked_v2v/meta_perception_models.md`](../masked_v2v/meta_perception_models.md), "Depth and geometry"), is about what H3 is shown, not the expander. The brief's failure to carry figures points the same way.
 
 ## Showing the expander more than text
@@ -123,7 +110,7 @@ The rest are notes until one of them has a prompt that is wrong without it:
 
 - Frames of a reference video, for video edits and extensions. What Expand sends for those slots today was not traced.
 - A tighter crop of a subject, for details the expander drops. Not shown to be needed: the cap was missed in the two-picture stairwell run, and was named in every arm when the same picture was sent alone to another model.
-- The depth map or the top-down map as a picture. If no arm of the test above beats off, there is no wrong prompt for it to fix.
+- The depth map or the top-down map as a picture. If no arm of the test above beats off, there is no wrong prompt for it to fix. The depth picture was tried once and changed nothing ("Known wires and unknowns"); the top-down map was not tried.
 - Sound from a reference clip. No model in the Studio's catalog advertised audio, per the render machine.
 
 Sizing pictures for whichever expander is selected, with no rule per model family in the pack or the app. This also waits for the test above, since it changes the pixels the expander gets:
