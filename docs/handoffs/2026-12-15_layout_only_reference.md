@@ -38,4 +38,4 @@ Ship or kill: one real edit of the owner's through the control, against the same
 
 ## Working in `app/`
 
-On 2026-12-15 another session was building in `app/` (Tap to Focus), and a third had uncommitted hunks in `app/server.py`, `app/heylook_bridge.py` and `app/contract/openapi.json`. Run `git -C app status` first and build in a worktree.
+When this was written another session was building in `app/` (Tap to Focus) and had uncommitted work in `app/server.py`. Run `git -C app status` first, leave its hunks alone, and build in a worktree.
