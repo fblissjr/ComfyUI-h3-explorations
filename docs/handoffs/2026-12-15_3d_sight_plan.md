@@ -39,7 +39,12 @@ So the fault was in the test's ideas, as the owner guessed, and two questions ar
 1. Does likeness hold when the idea leaves the face alone? That session is running it now: the same two pictures, one added garment each, the same five arms, blind, in its `face_kept/` folder.
 2. Can an edit change an expression and keep the person? Hand-written, without Expand, one seed: the same small edit with the expression changed and identity stated apart from it (the same person and features as the picture, only the expression changes), against the expression changed with no such sentence. If the first holds, the fix is one sentence in the edit system prompt, which today stops the expander from saying anything about the face stays once the expression moves. Run only if the owner asks.
 
-A rule for the edit system prompt that the cap suggests, untested: never remove a thing the request does not ask to remove.
+The fix this points at is in the edit system prompt (`docs/system_prompts/h3_image/edit_system_prompt.md`, the file the expander loads; `bench/check_prompt_docs_sync.py` pins phrases in it). It forbids inventing an accessory the request did not ask for and says nothing about removing one. Two rules to try, after the blind runs are judged, since they change what Expand writes:
+
+- Everything the request does not mention stays. A request that says what someone wears adds or replaces those items and removes nothing else.
+- When the request changes an expression or a pose, still say the person is the one in `<Picture N>` with the same features, and name only the expression or pose as changed. Refer to the features by the picture; do not describe them, since words outrank the picture.
+
+The test for both is the pair of ideas that failed, unchanged: the man's ("He's wearing ... and he's smiling") and the woman's (the laugh and the head turn), expanded with the amended prompt at the same seeds. Kept if the cap stays and the owner recognises both people.
 
 ## The one step to run next
 
