@@ -11,7 +11,7 @@ Written 2026-12-15 on the Mac, from the code and the docs, then revised the same
   - The lens line the fix removed, pasted back as part of the old brief, did not reach the prompt either.
   - One plain photography sentence in the idea did reach the prompt, and gave the only still with a visibly soft background.
   - Hand-written focus, light-direction and placement words each changed a still the way they asked. The two light probes also changed the sky.
-- The owner sees photoreal subjects come out better in image edits with the toggle on. That session does not see the difference at sheet size. The owner has not judged those stills yet. Its one lead: with either brief the expander moved the setting into its keep-list, so less of the picture was re-rendered.
+- The owner sees photoreal subjects come out better in image edits with the toggle on, and says so of image edits in general, not of one case. That session does not see the difference at sheet size on its one test. Its one lead: with either brief the expander moved the setting into its keep-list, so less of the picture was re-rendered.
 - A caution on every off and on pair: the request differs between arms, so the expander samples a different prompt either way, and one Expand per arm cannot separate the brief from that variance. The hand-written probes skip Expand and do not have this problem.
 - The runs are written up in the "What has been shown" section of [`../3d_sight.md`](../3d_sight.md), by the session that ran them (`f456e240`). That section is the record; this file is the plan.
 
@@ -19,17 +19,35 @@ So the brief does not carry specifics into the prompt, and plain words in the id
 
 ## The one step to run next
 
-The owner looks at two sheets on the render machine: `person_edit_arms_sheet.png` and `person_edit_probes_sheet.png`.
+The owner has noticed over many image edits that the toggle makes them better. That outweighs one still at one seed, so the brief stays in Expand until this test is judged.
 
-- If the photoreal difference is there, rerun the four arms on an edit that keeps the framing, since the first run's edit moved the camera and the brief says not to contradict placement. Arms: toggle off; toggle on; toggle off plus one photography sentence fixed in advance; toggle on plus the removed lens line pasted by hand (`git show ea2eff0a^:video_geometry.py` has its wording).
-- If it is not there, do not rerun. The brief stays as it is and the work moves to the paths below.
+The 2026-12-15 person edit was not a fair case: it asked to move the camera, and the brief's closing sentence says not to contradict placement (`video_geometry.py::format_spatial_3d_brief`). The session's own lead, that the brief made the expander keep more of the source, would read as a better edit whenever the framing is meant to stay.
+
+On two image edits of the kind the owner normally makes, with the framing kept, at one render seed each:
+
+- A: toggle off.
+- B: toggle on.
+- C: toggle off, with only the brief's closing sentence added to the idea. No measurement.
+
+Expand each arm at a few expander seeds and read where the setting lands in each prompt before rendering anything; one Expand per arm cannot separate the brief from the expander's variance. Then render one still per arm and hand the owner the sheets.
+
+- If C matches B to the owner's eye, replace the brief with that sentence. The benefit then reaches every slot, and the measurement leaves Expand.
+- If only B does it, the numbers matter. Keep the brief and rename its depth classes.
+- If neither differs from A, retire the brief.
+
+Rules for this test:
+
+- Do not reword the brief until it is judged. Reading the camera preview's cache and skipping `ref2va` do not change what a single-picture edit sends, so they can go in first. Renaming the classes does, so it waits.
+- Photography words stay out of arm C. They add a look the brief never had, and would decide the comparison on their own.
+- Sheets by file name at the matched seed, not a blind protocol. Go blind only if B and C are close.
+- More edits only if the first two are worth it.
 
 ## Paths after that, in order
 
 Each one needs its own real scene against a baseline before it is kept.
 
 1. **A photography add-on.** One sentence of photography wording as an add-on or a lens. It is the only arm that produced the photographed look, and it uses no measurement. No lens concept with a photography name turned up in the lens files; that search was not exhaustive.
-2. **Stay silent unless right.** Skip `ref2va`, multi-picture edits, a flat depth class, and an idea that asks for a new framing. The slot cannot see the last case; the idea text can. One rule at the call site in `app/heylook_bridge.py`. Rename the depth classes to speak of depth only: a beach portrait was called a full room.
+2. **Stay silent unless right.** Skip `ref2va`, multi-picture edits, a flat depth class, and an idea that asks for a new framing. The slot cannot see the last case; the idea text can. One rule at the call site in `app/heylook_bridge.py`. Rename the depth classes to speak of depth only, after the test above is judged: a beach portrait was called a full room.
 3. **Tap to focus, the first toy.** Relative depth, a live blur preview, a tapped focus plane, and plain focus words written into the idea. No f-stops and no metres: whether H3 follows a number is untested. It needs only that 3D Sight read the camera preview's cache (`CameraSplatCache` in `app/camera_preview.py`) and give depth at a point. The preview can also be saved as a refocused still with no diffusion pass. Eye snap and the hair matte come later; try upsampling the depth with the photo as guide before adding a matte model.
 4. **Relight, as words.** Direction words landed on the first try and need no normals. The thing to solve is the sky changing with the light. A shading preview is later; a surface-normal checkpoint is in the model store, loaded by nothing ([`../masked_v2v/meta_perception_models.md`](../masked_v2v/meta_perception_models.md), the 2026-12-15 note).
 5. **Drop here, as words first.** Placement and occlusion came out right from words alone on two pictures. Add a scale reticle once the field of view can be trusted. Paste the insert's pixels and blend with an ordinary edit pass only if words fail. Not through the edit guider: see below.
