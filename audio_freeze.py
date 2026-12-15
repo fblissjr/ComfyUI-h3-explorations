@@ -53,6 +53,24 @@ Not in the release, not in sglang, not in DiffSynth's inference path: all
 three treat this as inpainting, and the fl2va checkpoint never saw a clean
 audio row (sglang's fl2va task admits image keyframes only). The lane doc
 carries the argument for why it is still close to the trained regime.
+
+**The other presentation: `frozen_rows = noised`.** The freeze above shows
+the DiT the track clean on every step, labelled as a condition. `noised`
+shows it the same rows the way it sees any audio it is generating: at the
+audio stream's own noise level for that step, `lerp(track, noise, sigma_a)`
+on one fixed noise draw, labelled as ordinary target audio. The sampler
+still returns the track on those rows, exactly as before. This is
+sglang #56362's `pin_reference_audio` (open and unreviewed when written
+here, 2026-12-15) and, in ComfyUI's terms, ordinary inpainting where core's
+H3 path substitutes a clean condition. It lives on the model, not the
+latent: the label and the returned value both hang off the one mask value,
+so a latent alone cannot ask for a row that is returned clean and labelled
+as a target. The node therefore takes the model in and hands it back with a
+diffusion-model wrapper (`noised_rows_wrapper`), the model patcher's own,
+as `reference_noise.py` does. What it costs: on the first step the rows are
+pure noise, so the picture gets nothing from the track there, where the
+clean presentation gives it the whole track from the start. Not rendered
+when written.
 """
 
 from __future__ import annotations
@@ -78,7 +96,8 @@ _CHAIN = chain_lengths()
 _CHAIN_WORDS = ", ".join(str(n) for n in _CHAIN[:-1]) + f" or {_CHAIN[-1]}"
 
 import comfy.nested_tensor
-from comfy.ldm.minimax.model import FRAME_PER_TOKEN
+from comfy.ldm.minimax.model import FRAME_PER_TOKEN, time_shift_sigma
+from comfy.patcher_extension import WrappersMP
 from comfy_extras.nodes_minimax_h3 import AUDIO_LATENT_FPS, FPS, video_latent_t
 
 logger = logging.getLogger(__name__)
@@ -262,6 +281,84 @@ def freeze_masks(video: torch.Tensor, audio: torch.Tensor, audio_mask: float,
     return comfy.nested_tensor.NestedTensor((video_mask, audio_part))
 
 
+#: How the DiT is shown hard-frozen audio rows. `clean` is core's own path.
+FROZEN_ROWS = ("clean", "noised")
+FROZEN_ROWS_DEFAULT = "clean"
+NOISED_ROWS_WRAPPER_KEY = "h3_freeze_audio_noised_rows"
+#: A row counts as hard-frozen at or under this mask value; core drops a mask
+#: within the same distance of one (`comfy/model_base.py::MiniMaxH3._denoise_mask_values`).
+FROZEN_MASK_BELOW = 1e-3
+#: The one noise draw the frozen rows ride. Fixed, so it is the same on every
+#: step and in the cond and uncond passes, and independent of the sampler's
+#: seed: the rows return the track whatever the draw is.
+NOISED_ROWS_SEED = 56362
+
+
+def noised_rows_noise(audio: torch.Tensor) -> torch.Tensor:
+    """The fixed draw for an audio latent `[B, C, 2, T]`, the same for every batch row."""
+    generator = torch.Generator(device="cpu").manual_seed(NOISED_ROWS_SEED)
+    noise = torch.randn(tuple(audio.shape[1:]), generator=generator, dtype=torch.float32)
+    return noise.to(device=audio.device, dtype=audio.dtype).unsqueeze(0).expand_as(audio)
+
+
+def noise_frozen_rows(audio: torch.Tensor, mask: torch.Tensor, sigma_a: float, noise: torch.Tensor):
+    """Hard-frozen rows of `audio` at `sigma_a`, and the mask the DiT should label them by.
+
+    `audio` is the stream's own latent as the DiT is about to see it, where a
+    hard-frozen row holds the clean track (core's inpaint path put it there).
+    Those rows become `lerp(track, noise, sigma_a)` and their mask value
+    becomes one, which is what core reads as an ordinary target row; every
+    other row and mask value is returned as it came. The mask comes back as
+    `None` when nothing is left under one, as core itself drops such a mask.
+    """
+    mask = mask[:1].to(device=audio.device, dtype=audio.dtype)
+    frozen = mask <= FROZEN_MASK_BELOW
+    if not bool(frozen.any()):
+        return audio, mask, 0
+    shown = torch.where(frozen, torch.lerp(audio, noise, float(sigma_a)), audio)
+    label_mask = torch.where(frozen, torch.ones_like(mask), mask)
+    if bool((label_mask >= 1.0 - FROZEN_MASK_BELOW).all()):
+        label_mask = None
+    return shown, label_mask, int(frozen.sum())
+
+
+def noised_rows_wrapper():
+    """The diffusion-model wrapper behind `frozen_rows = noised`.
+
+    It runs inside `comfy/ldm/minimax/model.py::MiniMaxH3Model.forward`, after
+    core has undone the sampler's audio carry, so `x[1]` is the audio latent
+    itself and the audio noise level is `time_shift_sigma` of the video one,
+    as core computes it a few lines on. It changes what the DiT is shown and
+    how the rows are labelled, and nothing else: `forward` keeps its own copy
+    of the mask, and the sampler writes the track back over these rows after
+    every step (`comfy/samplers.py::KSamplerX0Inpaint`).
+    """
+    seen = {"sigma_v": -1.0}
+
+    def wrapper(executor, x, timestep, context, transformer_options={}, **kwargs):
+        mask = kwargs.get("audio_denoise_mask")
+        if mask is None:
+            return executor(x, timestep, context, transformer_options, **kwargs)
+        dit = executor.class_obj
+        shift_v = float(transformer_options.get("minimax_h3_sigma_shift_video", dit.sigma_shift_video))
+        shift_a = float(transformer_options.get("minimax_h3_sigma_shift_audio", dit.sigma_shift_audio))
+        sigma_v = float((timestep.flatten()[0] / 1000.0).float().clamp(min=1e-6))
+        sigma_a = float(time_shift_sigma(sigma_v, shift_v, shift_a))
+        audio = x[1]
+        shown, label_mask, rows = noise_frozen_rows(audio, mask, sigma_a, noised_rows_noise(audio))
+        if rows and sigma_v > seen["sigma_v"]:
+            # the first call of a run: a noise level above the last one seen
+            logger.info("[h3] MiniMaxH3FreezeAudio: frozen audio rows shown noised (%d of %d latent values, "
+                        "audio sigma %.4f at video sigma %.4f); the sampler returns the track on them",
+                        rows * int(audio.shape[1]), int(audio[:1].numel()), sigma_a, sigma_v)
+        seen["sigma_v"] = sigma_v
+        if not rows:
+            return executor(x, timestep, context, transformer_options, **kwargs)
+        kwargs["audio_denoise_mask"] = label_mask
+        return executor([x[0], shown], timestep, context, transformer_options, **kwargs)
+    return wrapper
+
+
 class MiniMaxH3FreezeAudio(io.ComfyNode):
     @classmethod
     def define_schema(cls):
@@ -296,6 +393,21 @@ class MiniMaxH3FreezeAudio(io.ComfyNode):
                                         "exceeds full scale, so a well-formed file is untouched, as in the "
                                         "vendor's path. peak: also scale the peak to just under full scale. "
                                         "none: encode as given. The report says what happened.")),
+                # Optional, as `context_noise` is on the window node: a graph saved before
+                # 2026-12-15 has no such input and must keep validating, as `clean`.
+                io.Combo.Input("frozen_rows", options=list(FROZEN_ROWS), default=FROZEN_ROWS_DEFAULT, optional=True,
+                               tooltip=("How the video model is shown the frozen track while it samples.\n\n"
+                                        "clean (default): the track with no noise on every step, labelled as a "
+                                        "condition. The picture has the whole track from the first step.\n\n"
+                                        "noised: the track at the audio's own noise level for each step, "
+                                        "labelled as audio the model is generating, on one fixed noise draw "
+                                        "(sglang's pin_reference_audio). The first step shows pure noise. "
+                                        "Needs the model wired through this node, and audio_mask 0.0.\n\n"
+                                        "Either way the sampler returns the track on these rows.")),
+                io.Model.Input("model", optional=True,
+                               tooltip=("Only frozen_rows = noised reads this: wire the model in here and take "
+                                        "it from the model output to the sampler. With clean it passes through "
+                                        "untouched and may be left unwired.")),
             ],
             outputs=[
                 io.Latent.Output(display_name="latent",
@@ -303,11 +415,27 @@ class MiniMaxH3FreezeAudio(io.ComfyNode):
                 io.Audio.Output(display_name="clip_audio",
                                 tooltip="Exactly the window that was encoded, at the VAE's rate. Wire this to the muxer."),
                 io.String.Output(display_name="report"),
+                io.Model.Output(display_name="model",
+                                tooltip=("The model input, handed on. With frozen_rows = noised it carries the "
+                                         "wrapper that shows the frozen rows noised; with clean it is unchanged.")),
             ],
         )
 
     @classmethod
-    def execute(cls, latent, audio_vae, audio, start_seconds, audio_mask, level="clip_guard") -> io.NodeOutput:
+    def execute(cls, latent, audio_vae, audio, start_seconds, audio_mask, level="clip_guard",
+                frozen_rows=FROZEN_ROWS_DEFAULT, model=None) -> io.NodeOutput:
+        if frozen_rows not in FROZEN_ROWS:
+            raise ValueError(f"frozen_rows is {frozen_rows!r}; it is one of {', '.join(FROZEN_ROWS)}")
+        if frozen_rows == "noised":
+            if model is None:
+                raise ValueError(
+                    "frozen_rows = noised changes what the model is shown on every step, so it lives on the "
+                    "model: wire the model into this node and take this node's model output to the sampler.")
+            if float(audio_mask) > FROZEN_MASK_BELOW:
+                raise ValueError(
+                    f"frozen_rows = noised is for a hard freeze, and audio_mask is {float(audio_mask):g}: a row "
+                    "the sampler does not hold to the track cannot be shown as the track plus noise. Set "
+                    "audio_mask to 0.0, or frozen_rows to clean.")
         video, target_audio = _av_streams(latent["samples"])
         audio_t = int(target_audio.shape[-1])
         in_channels = int(audio["waveform"].shape[1]) if isinstance(audio, Mapping) and isinstance(audio.get("waveform"), torch.Tensor) else -1
@@ -347,6 +475,8 @@ class MiniMaxH3FreezeAudio(io.ComfyNode):
             f"froze {audio_t} audio latent steps ({audio_t / AUDIO_LATENT_FPS:.3f}s) from "
             f"step {start_step} ({start_step / AUDIO_LATENT_FPS:.3f}s) of the track; "
             f"audio_mask {float(audio_mask):g}; "
+            + ("frozen rows shown noised to the audio stream's level each step, one fixed draw; "
+               if frozen_rows == "noised" else "frozen rows shown clean; ")
             + (f"{padded_steps} trailing steps are silence (the track ran out); "
                if padded_steps else "")
             + f"video mask {'kept from input' if latent.get('noise_mask') is not None else 'all ones'}; "
@@ -356,7 +486,10 @@ class MiniMaxH3FreezeAudio(io.ComfyNode):
             + f"; peak {peak:.3f} rms {rms:.4f};" + level_note
         )
         logger.info("[h3] MiniMaxH3FreezeAudio: %s", report)
-        return io.NodeOutput(out, clip_audio, report)
+        if frozen_rows == "noised":
+            model = model.clone()
+            model.add_wrapper_with_key(WrappersMP.DIFFUSION_MODEL, NOISED_ROWS_WRAPPER_KEY, noised_rows_wrapper())
+        return io.NodeOutput(out, clip_audio, report, model)
 
 
 # ---------------------------------------------------------------------------

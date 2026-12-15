@@ -1,6 +1,6 @@
 # Freezing a known audio track: audio-driven video on MiniMax H3
 
-last updated: 2026-11-25 (`compile_audio_redub(isolate_visuals=True)` `7a7693d0` — uncached `MiniMaxH3AudioRefineMask` + `MiniMaxH3QueryRouter(audio_conditioning=..., aud_to_vid_gain=0.0)` cuts frozen-video redub water hiss `5.8x` in [`../../../bench/results/2026-11-25_query_router_step1_bidirectional.md`](../../bench/results/2026-11-25_query_router_step1_bidirectional.md)); 2026-11-16 (section 4: causal `seam_taper` context schedule, zero-mask context pin, timeline-scoped DiT `section_anchor` + `0.33` release, mass-conserving LSE subset attention balance, and `0-29` `AudioAttentionGain` scoping + idempotency guard; 6-step Pika verification records under `bench/results/2026-11-16_*`); 2026-11-04 (the PDD8 graphs of this lane retired: the note below); 2026-11-04 (section 8: the sglang scheduler citation repointed, the no-noise claim narrowed to base H3, the trajectory refusal reworded to sglang's current one; section 2: sglang's audio-derived duration narrowed to a request with no duration); 2026-10-08 (section 8 re-read at a newer sglang head, one sentence narrowed with a dated note); 2026-10-04 (section 4, the song node's `source`: masked video to video; `docs/masked_v2v.md` is the lane's current map); 2026-09-27 (section 5 idea 9, the TaoMate adapter, removed with that lane); 2026-09-25 (dated notes in sections 3 and 5); 2026-09-15
+last updated: 2026-12-15 (`MiniMaxH3FreezeAudio` gained `frozen_rows = noised`, section 2, "Two ways to show the model a frozen row"; not rendered when written); 2026-11-25 (`compile_audio_redub(isolate_visuals=True)` `7a7693d0` — uncached `MiniMaxH3AudioRefineMask` + `MiniMaxH3QueryRouter(audio_conditioning=..., aud_to_vid_gain=0.0)` cuts frozen-video redub water hiss `5.8x` in [`../../../bench/results/2026-11-25_query_router_step1_bidirectional.md`](../../bench/results/2026-11-25_query_router_step1_bidirectional.md)); 2026-11-16 (section 4: causal `seam_taper` context schedule, zero-mask context pin, timeline-scoped DiT `section_anchor` + `0.33` release, mass-conserving LSE subset attention balance, and `0-29` `AudioAttentionGain` scoping + idempotency guard; 6-step Pika verification records under `bench/results/2026-11-16_*`); 2026-11-04 (the PDD8 graphs of this lane retired: the note below); 2026-11-04 (section 8: the sglang scheduler citation repointed, the no-noise claim narrowed to base H3, the trajectory refusal reworded to sglang's current one; section 2: sglang's audio-derived duration narrowed to a request with no duration); 2026-10-08 (section 8 re-read at a newer sglang head, one sentence narrowed with a dated note); 2026-10-04 (section 4, the song node's `source`: masked video to video; `docs/masked_v2v.md` is the lane's current map); 2026-09-27 (section 5 idea 9, the TaoMate adapter, removed with that lane); 2026-09-25 (dated notes in sections 3 and 5); 2026-09-15
 
 **The owner of this lane.** Opened 2026-09-12 by the owner: drop a song of any
 length, keep it exactly, and have the picture move to it, the way the owner's
@@ -99,6 +99,33 @@ round trip is lossy (DAC-lineage encoder, BigVGAN decoder,
 waveform muxed at output, as the LTX pack does. Two consequences drive the
 ideas in section 5: audio drift in the latent costs nothing in the file, and
 the frozen latent need not be the track you ship.
+
+### Two ways to show the model a frozen row
+
+Added 2026-12-15, from sglang #56362 (`pin_reference_audio`, open and unreviewed that day;
+[`../upstream/sweeps/2026-12-15.md`](../upstream/sweeps/2026-12-15.md), item 2). The mask freeze has one
+outcome, the track on the audio rows, and two presentations of those rows to the DiT while it samples.
+`MiniMaxH3FreezeAudio`'s `frozen_rows` input picks one; the two window nodes have `clean` only.
+
+| `frozen_rows` | what the DiT is shown on a frozen row | how the row is labelled | first step |
+|---|---|---|---|
+| `clean` (default, core's inpaint path) | the track, no noise, every step | a condition, at the clean timestep | the whole track |
+| `noised` | `lerp(track, noise, sigma_a)` at that step's audio noise level, on one fixed draw | ordinary target audio | noise alone |
+
+- **Why it might matter.** The release did not train the exact case of a clean track on the target rows
+  (section 1). `noised` shows the model audio rows as it sees its own audio mid-generation, which happen to
+  resolve to the track. `clean` gives the picture the whole track from the first step, where `noised` gives it
+  none until the audio level has come down; layout is decided early, so that is the trade to look for.
+- **Where it lives.** On the model, not the latent: core takes both a row's label and what the sampler returns
+  for it from one mask value, so a latent cannot ask for "returned as the track, labelled as a target". The node
+  takes the model in and hands it back carrying a diffusion-model wrapper
+  (`audio_freeze.py::noised_rows_wrapper`). With `clean` the model passes through untouched and may be left
+  unwired. `noised` refuses a soft `audio_mask`.
+- **Not the loose mask of idea 2.** A mask above zero lets the model own the rows and the track drifts.
+  `noised` holds the rows to the track on every step; only their presentation changes.
+- **What holds it.** `bench/check_freeze_audio_noised_rows.py` runs core's own sampler, inpaint path and
+  `MiniMaxH3Model.forward` over a stand-in for the blocks and reads what that stand-in is handed, in both
+  presentations.
 
 ---
 

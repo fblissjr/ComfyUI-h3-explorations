@@ -550,13 +550,16 @@
       "audio",
       "start_seconds",
       "audio_mask",
-      "level"
+      "level",
+      "frozen_rows",
+      "model"
     ],
     "node_id": "MiniMaxH3FreezeAudio",
     "outputs": [
       "latent",
       "clip_audio",
-      "report"
+      "report",
+      "model"
     ]
   },
   "MiniMaxH3FreezeAudioChannel": {

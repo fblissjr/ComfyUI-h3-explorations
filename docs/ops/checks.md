@@ -319,6 +319,7 @@ Full per-check history, 2026-08-23 amendments, and `"claims block"` notes are sh
 | `check_camera_trajectory.py` | `MiniMaxH3AppendCameraTrajectory` keyframes, 2D-Gaussian surfels, `splat_hud`, live preview & shipped workflow ([detail](checks/index_15.md)) | `bench/_lib`, `comfy`, `torch`, `cv2`, `numpy`; no CUDA | yes |
 | `check_h3_cover.py` | clean zero-preprocessing `bench/h3_cover.py` 2-pass & dual-channel cover builder & prompts ([detail](checks/index_15.md)) | `bench/_lib`, `h3_rules`, `h3_prompt_contract`, `h3_config`; no CUDA | no |
 | `check_dual_channel_cover.py` | `dual_channel_cover.py` single-channel freeze, `from_mask` unfreeze & `< 1e-6` carried flow parity ([detail](checks/index_15.md)) | `bench/_lib`, `comfy`, `torch`; no CUDA | no |
+| `check_freeze_audio_noised_rows.py` | `MiniMaxH3FreezeAudio` `frozen_rows = noised` on core's own sampler ([detail](checks/index_15.md)) | `bench/_lib`, `comfy`, `torch`; no CUDA | yes |
 | `check_audio_refine.py` | `MiniMaxH3AudioRefineMask` uniform nested AV masks ([detail](checks/index_15.md)) | `bench/_lib`, `comfy`, `torch`; no CUDA | no |
 | ~~`check_echo_edit.py`~~ | **RETIRED 2026-12-01 with `MiniMaxH3EchoEdit` (`echo_edit.py`).** ([detail](checks/index_15.md)) | n/a | no |
 | `check_h3_audio_vae.py` | `MiniMaxH3DecodeAudio` unity-gain DAC decode & chunking ([detail](checks/index_15.md)) | `comfy`, `torch`; no CUDA | no |

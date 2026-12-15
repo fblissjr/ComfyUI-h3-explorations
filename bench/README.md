@@ -10,7 +10,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 
 | lane | `--lane` | scripts | checks | scope |
 |---|---|---|---|---|
-| [Audio & Covers](#audio--covers) | `audio` | 32 | 12 | Audio prep, music covers, audio freeze/refine, sound cues, loudness, lip-sync & voice spans. |
+| [Audio & Covers](#audio--covers) | `audio` | 33 | 13 | Audio prep, music covers, audio freeze/refine, sound cues, loudness, lip-sync & voice spans. |
 | [Steering & Control Vectors](#steering--control-vectors) | `steering` | 34 | 17 | Control vectors, LSE surgery, QueryRouter, edit guidance, encoder lens, live policy & sensors. |
 | [Attention, Sol & Quantization](#attention-sol--quantization) | `attention` | 106 | 26 | Sol-Attn, SageAttention, VSA, channel balance, LoRA/checkpoint quant, activation captures & DiT math. |
 | [Images (H3-Image)](#images-h3-image) | `image` | 7 | 3 | MiniMax-H3-Image weights, VAE conversion/tiles, studio & image workflows. |
@@ -36,6 +36,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [`check_audio_refine.py`](check_audio_refine.py) | Offline unit tests for `MiniMaxH3AudioRefineMask`. |
 | [`check_audio_rules.py`](check_audio_rules.py) | Offline checks & deterministic wiki generator for `h3_audio_rules.py` and `bench/preflight_audio.py`. |
 | [`check_dual_channel_cover.py`](check_dual_channel_cover.py) | Offline CPU tests for `dual_channel_cover.py` (`MiniMaxH3FreezeAudioChannel`, `MiniMaxH3UnfreezeAudioChannel`). |
+| [`check_freeze_audio_noised_rows.py`](check_freeze_audio_noised_rows.py) | `MiniMaxH3FreezeAudio`'s `frozen_rows = noised`, held to core's own sampler. |
 | [`check_guide_latent.py`](check_guide_latent.py) | Check `MiniMaxH3GuideLatent` (`guide_latent.py`) and the shipped guide-latent graphs. |
 | [`check_h3_audio_vae.py`](check_h3_audio_vae.py) | Offline unit tests for standalone `h3_audio_vae.py` (`MiniMaxH3DecodeAudio`). |
 | [`check_h3_cover.py`](check_h3_cover.py) | Offline CPU checks for `bench/h3_cover.py`. |
