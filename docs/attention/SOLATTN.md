@@ -38,6 +38,18 @@ grades every graph against it and prints the count.
   refuses them before sampling, and a check case goes red if a kernel build
   starts accepting one. So Spark runs plain INT8, the setting that had the
   block 45 and 48 outliers rotation fixed (`docs/attention/h3_quant_policy.md`).
+- **Reference pictures can go sparse too.** spark-attn's `reference_rows`
+  "sparse" (`sol_attn_h3.py::spark_reference_plan`) does what core's
+  `text_and_audio` does on its producer path: text and audio rows stay exact,
+  and picture, video-reference and fl2va keyframe rows join the target video
+  in the key-grouped sparse part. Our node reorders those prefix rows of q, k
+  and v in place around the kernel call and puts them back; its row order and
+  sinks equal core's plan (`bench/check_sol_node_equivalence.py`). Core's
+  version was the fastest ref2va arm on the old-man Pika scene and the owner
+  saw the face hold (`data/results/2026-12-15_spark_pika_t2v_pair.md`). No
+  graph ships it yet; the default is "exact". The Spark-H3 authors' own node
+  keeps pictures exact and sparsifies only reference video (`sparse_scope`
+  joint-video).
 - **Two upstream top-k tests fail on this card.** `coderef/comfy-kitchen/tests/test_sol_attn.py`'s
   `test_topk_ties_over_select` and `test_topk_kernel_budget_excludes_sinks` fail
   with identical values on the stock comfy-kitchen 0.2.44 wheel and on our fork

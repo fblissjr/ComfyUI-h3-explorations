@@ -520,6 +520,62 @@ def spark_cases(node, check):
         "observer": (("plain", node.SOL_ROUTING_OFF, False, node._table.NONE), True, False),
         "sweep": (("plain", node.SOL_ROUTING_OFF, False, node._table.NONE), False, True),
     }.items()}
+    # reference_rows "sparse": our row plan against core's own
+    # (`SparseAttnPatch.sink_plan`, its `text_and_audio`) on one layout, then
+    # the in-place reorder and restore through `wrap_attn` with `_run` stubbed.
+    from comfy_extras import nodes_sparse_attention as core_sparse
+    t2 = 1600
+    ref_layout = [(0, 128, "text"), (128, 704, "ref_img"), (704, 760, "ref_audio"),
+                  (760, 832, "audio"), (832, t2, "video")]
+    lay = types.SimpleNamespace(seq_len=t2, segments=ref_layout, signature=("synthetic",))
+    patch = core_sparse.SparseAttnPatch(
+        tau=1.3, topk_ratio=0.1, vsa=False, spark_attn=True, sigma_start=None, sigma_end=None,
+        min_tokens=0, dense_blocks=set(), sink_conditioning="text_and_audio", extra_tokens=0,
+        verbose=False)
+    theirs = patch.sink_plan(lay, "cpu")
+    ours = node.spark_reference_plan(ref_layout, t2)
+    sink_ours = node.sink_ranges((ours["n_exact"], t2), ours["audio"], t2, "exact_kv_and_all_rows")
+    check("reference_rows sparse: our row order and sinks == core's text_and_audio plan",
+          ours["inv"] == theirs["head"].tolist() and sink_ours == theirs["sinks"]
+          and node.spark_reference_plan([(0, 128, "text"), (128, t2, "video")], t2) is None,
+          f"{ours['n_exact']} exact rows, sinks {sink_ours} (core {theirs['sinks']}); "
+          f"nothing to move on text and video alone")
+
+    seen = {}
+    real_run = node._run
+
+    def moved_run(q, k, v, *a, **kw):
+        bound = signature.bind(q, k, v, *a, **kw).arguments
+        seen.update(q_moved=q.clone(), key_order_from=bound.get("key_order_from"),
+                    sink=tuple(bound.get("sink_blocks", ())))
+        return q * 3
+
+    @wrap_attn
+    def stock2(q, k, v, heads, **kw):
+        raise AssertionError("the stock attention ran")
+
+    torch.manual_seed(1)
+    q, k, v = (torch.randn(1, h, t2, d) for _ in range(3))
+    q0, k0, v0 = q.clone(), k.clone(), v.clone()
+    ov = node.make_override(tau=1.0, min_tokens=0, sink_conditioning="exact_kv_and_all_rows",
+                            topk_ratio=0.1, sparse_references=True)
+    node._run = moved_run
+    try:
+        out = stock2(q, k, v, h, mask=None, skip_reshape=True, skip_output_reshape=True,
+                     transformer_options={
+            "minimax_h3_layout": types.SimpleNamespace(seq_len=t2, segments=ref_layout),
+            "block_index": 3, "optimized_attention_override": ov})
+    finally:
+        node._run = real_run
+    head = torch.tensor(ours["head"])
+    moved_ok = torch.equal(seen["q_moved"][:, :, :len(head)], q0[:, :, head]) and \
+        torch.equal(seen["q_moved"][:, :, len(head):], q0[:, :, len(head):])
+    check("reference_rows sparse: the kernel sees the moved order, and the output and q, k, v "
+          "come back in packed order",
+          moved_ok and torch.equal(out, q0 * 3) and torch.equal(q, q0) and torch.equal(k, k0)
+          and torch.equal(v, v0) and seen["key_order_from"] == sink_ours[0][1] * node.BLOCK_SIZE,
+          f"key_order_from {seen['key_order_from']}, sink {seen['sink']}")
+
     check("spark-attn runs plain with nothing armed, and refuses each conflict alone",
           clean == [] and all(len(v) == 1 for v in each.values()),
           f"clean {clean}, refused {[k for k, v in each.items() if len(v) == 1]}")
@@ -662,6 +718,7 @@ KERNEL_CASES = (
     "a transposed oracle is caught",
     "spark-attn through our override == core's spark-attn override",
     "the kernel refuses rotate, qk_balance and blk_cnt with key grouping",
+    "reference_rows sparse through our override == the same call on reordered copies",
 )
 
 
@@ -925,6 +982,31 @@ def spark_kernel_cases(node, ck, check, q, k, v, options, declined):
             accepted.append(name)
         except ValueError:
             pass
+    # reference_rows "sparse": the override reorders the prefix in place; the
+    # oracle reorders copies, calls the kernel once, and puts the rows back.
+    import types
+    ref_segments = [(0, 320, "text"), (320, 4416, "ref_img"), (4416, 4736, "audio"), (4736, t, "video")]
+    ref_opts = {"minimax_h3_layout": types.SimpleNamespace(seq_len=t, segments=ref_segments),
+                "block_index": 0}
+    plan = node.spark_reference_plan(ref_segments, t)
+    head = torch.tensor(plan["head"], device=q.device)
+    inv = torch.tensor(plan["inv"], device=q.device)
+    q0, k0, v0 = q.clone(), k.clone(), v.clone()
+    ov = node.make_override(tau=1.0, min_tokens=12288, sink_conditioning="exact_kv_and_all_rows",
+                            qk_balance=False, rotate=False, topk_ratio=keep, sparse_references=True)
+    got = ov(declined, q, k, v, h, skip_reshape=True, skip_output_reshape=True,
+             transformer_options=dict(ref_opts))
+    moved = [torch.cat([x.index_select(2, head), x[:, :, head.numel():]], dim=2)
+             .transpose(1, 2).contiguous() for x in (q0, k0, v0)]
+    ms = node.sink_ranges((plan["n_exact"], t), plan["audio"], t, "exact_kv_and_all_rows")[0]
+    want = ck.sol_attn(*moved, tau=1.0, sink_blocks=list(ms), sink_q=list(ms), topk_ratio=keep,
+                       tail=True, key_order_from=ms[1] * node.BLOCK_SIZE).transpose(1, 2)
+    want = torch.cat([want.index_select(2, inv), want[:, :, inv.numel():]], dim=2)
+    same = torch.equal(got, want) and all(torch.equal(a, b) for a, b in ((q, q0), (k, k0), (v, v0)))
+    check("reference_rows sparse through our override == the same call on reordered copies", same,
+          f"same bytes, {plan['n_exact']} exact rows, q, k and v restored" if same else
+          f"DIFFER: max abs {float((got.float() - want.float()).abs().max()):.3e}")
+
     check("the kernel refuses rotate, qk_balance and blk_cnt with key grouping", not accepted,
           "all three refused, as spark_conflicts assumes" if not accepted else
           f"this build accepts {accepted} with key grouping: lift that refusal in "

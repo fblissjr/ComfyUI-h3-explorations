@@ -163,8 +163,9 @@ SOL_CLOSURE_KEYS = (
     # MiniMaxH3SolAttn (docs/archive/2026-09-27_sol_node_redesign.md); the
     # node runs with the tail on, always.
     # 2026-12-15: `topk_ratio` is back as the node's `selection` spark-attn
-    # (0 under tau), so a stamp says which selection a render ran.
-    "topk_ratio",
+    # (0 under tau), so a stamp says which selection a render ran, and
+    # `sparse_references` is spark-attn's `reference_rows` "sparse".
+    "topk_ratio", "sparse_references",
 )
 
 NOT_DETECTED = "not detected"

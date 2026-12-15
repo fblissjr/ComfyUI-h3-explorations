@@ -581,6 +581,68 @@ def _tau_map(head_taus, tau, heads, query_blocks, dense_cols, device):
 
 
 #: The SLA lane closed on 2026-09-27, so the node runs Sol's own selection
+def spark_reference_plan(segments, tokens):
+    """The row order for spark-attn's `reference_rows` "sparse", or None when
+    there is nothing to move (no layout, a call that is not the packed
+    sequence, or no visual conditioning ahead of the target video).
+
+    Core's order (`SparseAttnPatch.sink_plan`): the SPARK_EXACT_KINDS segments
+    first, in packed order, then every other segment; the target video is last
+    and keeps its rows, so only rows before it move. Returns `head`, the
+    source row of each moved position (`moved[i] = original[head[i]]`), `inv`,
+    its inverse (`original[j] = moved[inv[j]]`), `n_exact`, the length of the
+    exact prefix, and `audio`, the target audio's span in moved order. Pure:
+    graded on CPU against core's own plan by bench/check_sol_node_equivalence.py."""
+    if not segments or segments[-1][1] != tokens:
+        return None
+    exact = [(a, b, k) for a, b, k in segments if k in SPARK_EXACT_KINDS]
+    visual = [(a, b) for a, b, k in segments if k not in SPARK_EXACT_KINDS]
+    if len(visual) < 2:
+        return None
+    video_start = visual[-1][0]
+    head = [i for a, b, _ in exact for i in range(a, b)] + \
+           [i for a, b in visual[:-1] for i in range(a, b)]
+    if len(head) != video_start:
+        return None                       # segments that do not tile the prefix
+    inv = [0] * video_start
+    for moved, src in enumerate(head):
+        inv[src] = moved
+    n_exact, audio = 0, None
+    for a, b, k in exact:
+        if k == "audio":
+            audio = (n_exact, n_exact + b - a)
+        n_exact += b - a
+    return {"head": head, "inv": inv, "n_exact": n_exact, "audio": audio,
+            "video_start": video_start}
+
+
+_SPARK_PLAN_CACHE = {}
+
+
+def _spark_plan_on(segments, tokens, device):
+    """`spark_reference_plan` with its index tensors on `device`, cached by
+    layout: one plan per distinct conditioning layout and device."""
+    key = (tuple(segments or ()), tokens, str(device))
+    hit = _SPARK_PLAN_CACHE.get(key)
+    if hit is not None or key in _SPARK_PLAN_CACHE:
+        return hit
+    plan = spark_reference_plan(segments, tokens)
+    if plan is not None:
+        plan = dict(plan, head_t=torch.tensor(plan["head"], dtype=torch.long, device=device),
+                    inv_t=torch.tensor(plan["inv"], dtype=torch.long, device=device))
+    if len(_SPARK_PLAN_CACHE) >= 64:
+        _SPARK_PLAN_CACHE.clear()
+    _SPARK_PLAN_CACHE[key] = plan
+    return plan
+
+
+def _reorder_prefix(t, index, dim):
+    """In place: the first `len(index)` rows of `t` along `dim` become
+    `t[index]`. Copies only those rows, never the whole sequence."""
+    n = index.numel()
+    t.narrow(dim, 0, n).copy_(t.index_select(dim, index))
+
+
 #: (tau) with its pooled tail on, always. Kept as names because the recorders
 #: (`sol_observe`, `sol_block_probe`) take them per call.
 _TOPK_RATIO = 0.0
@@ -600,8 +662,14 @@ def make_override(tau=1.0, min_tokens=12288,
                   sink_conditioning="exact_kv", dense_blocks=frozenset(),
                   token_aug_profile=None, previous=None, qk_balance=False,
                   rotate=False, settings=None, tau_table=None, table_blocks=None,
-                  row_segments=None, topk_ratio=0.0):
+                  row_segments=None, topk_ratio=0.0, sparse_references=False):
     """Build an optimized_attention_override callable.
+
+    ``sparse_references`` (spark-attn only) runs `reference_rows` "sparse":
+    each eligible call reorders the conditioning prefix of q, k and v in place
+    (`spark_reference_plan`), calls the kernel with the exact prefix ending at
+    the text and audio rows, then puts the output and q, k and v back in their
+    original order.
 
     ``topk_ratio`` 0 is tau selection. Above 0 it is `selection` spark-attn:
     every sparse call keeps that share of key blocks and passes
@@ -715,6 +783,15 @@ def make_override(tau=1.0, min_tokens=12288,
                     f"(sink {sink}, sink_q {sink_q}, {len(dense_cols)} dense column(s)). "
                     f"Set rows to '{ROWS_FOLLOW}', or selection to '{SOL_SELECTION_TAU}'.")
             key_order_from = sink[1] * BLOCK_SIZE
+        spark_plan = None
+        if topk_ratio and sparse_references:
+            spark_plan = _spark_plan_on(_h3layout.segments(options, tokens), tokens, device)
+            if spark_plan is not None:
+                # The sink in the moved order: the exact prefix ends with the
+                # text and audio rows, and the references start the sparse part.
+                sink, sink_q = sink_ranges((spark_plan["n_exact"], tokens), spark_plan["audio"],
+                                           tokens, sink_conditioning)
+                key_order_from = sink[1] * BLOCK_SIZE
 
         # **The route this call actually took, published for the capture.**
         # A caller cannot know it in advance: Sol's composition gate upstream
@@ -875,6 +952,15 @@ def make_override(tau=1.0, min_tokens=12288,
             # Sol's kernel takes tensors, so ownership moves to this frame for
             # the call, which is where `wrap_attn` put it before.
             q, k, v = q.take(), k.take(), v.take()
+        token_dim = 2 if skip_reshape else 1
+        if spark_plan is not None:
+            for t in (q, k, v):
+                _reorder_prefix(t, spark_plan["head_t"], token_dim)
+            if verbose:
+                _log_once(("spark_refs", tokens, spark_plan["n_exact"]),
+                          f"spark-attn reference rows sparse: {spark_plan['n_exact']} text and "
+                          f"audio rows exact, {spark_plan['video_start'] - spark_plan['n_exact']} "
+                          f"reference rows moved behind them")
         try:
             if _timer.enabled():
                 with _timed("sol"):
@@ -906,6 +992,14 @@ def make_override(tau=1.0, min_tokens=12288,
                 f"{exc}). Not falling back to dense attention: the render would "
                 f"succeed and not be a Sol render. Remove the node to render "
                 f"without Sol.") from exc
+        if spark_plan is not None:
+            # Back to the packed order: the output's moved rows, and q, k and v
+            # for whatever reads them after this call (a probe, a router).
+            out_dim = 2 if skip_output_reshape else 1
+            if out is not None:
+                _reorder_prefix(out, spark_plan["inv_t"], out_dim)
+            for t in (q, k, v):
+                _reorder_prefix(t, spark_plan["inv_t"], token_dim)
         if out is None:
             reason = None
             if observing:
@@ -1127,6 +1221,16 @@ SOL_SELECTION_SPARK = "spark-attn"
 #: Owner, 2026-12-15: 10 on core's node sampled faster per step than Sol at
 #: the shipped seed and 20 slower (data/results/2026-12-15_spark_pika_t2v_pair.md).
 SPARK_KEEP_DEFAULT = 10.0
+#: spark-attn's `reference_rows`: "exact" keeps every conditioning row in the
+#: exact prefix (as before the option existed); "sparse" reorders the
+#: conditioning so text and audio form the exact prefix and the picture and
+#: video reference rows join the target video in the key-grouped sparse part,
+#: as core's `text_and_audio` does on its producer path
+#: (`comfy_extras/nodes_sparse_attention.py::SparseAttnPatch.sink_plan`).
+SPARK_REFS_EXACT, SPARK_REFS_SPARSE = "exact", "sparse"
+#: The segment kinds that stay in the exact prefix under "sparse": core's
+#: `EXACT_KINDS`, read the same day (2026-12-15).
+SPARK_EXACT_KINDS = ("text", "audio", "cond_audio", "ref_audio")
 
 SOL_ROUTING_OFF = "off"
 SOL_ROUTING_MEASURED = "measured blocks (0, 24, 32, 40)"
@@ -1240,7 +1344,8 @@ def spark_conflicts(quantizer, token_routing, routing_on, tau_table, *, observin
 def _apply_sol(model, *, tau, quantizer, dense_blocks, sink_conditioning,
                token_routing, routing_blocks, start_percent, end_percent,
                min_tokens, verbose, tau_table=_table.NONE, row_segments=None,
-               selection=SOL_SELECTION_TAU, keep_percent=SPARK_KEEP_DEFAULT):
+               selection=SOL_SELECTION_TAU, keep_percent=SPARK_KEEP_DEFAULT,
+               reference_rows=SPARK_REFS_EXACT):
     if quantizer not in SOL_QUANTIZERS:
         raise ValueError(f"quantizer {quantizer!r} is not one of {list(SOL_QUANTIZERS)}")
     if selection not in (SOL_SELECTION_TAU, SOL_SELECTION_SPARK):
@@ -1250,6 +1355,10 @@ def _apply_sol(model, *, tau, quantizer, dense_blocks, sink_conditioning,
     if spark and not 0.0 < float(keep_percent) < 100.0:
         raise ValueError(f"keep_percent {keep_percent} must lie strictly between 0 and 100")
     topk_ratio = float(keep_percent) / 100.0 if spark else 0.0
+    if reference_rows not in (SPARK_REFS_EXACT, SPARK_REFS_SPARSE):
+        raise ValueError(f"reference_rows {reference_rows!r} is not one of "
+                         f"{[SPARK_REFS_EXACT, SPARK_REFS_SPARSE]}")
+    sparse_references = spark and reference_rows == SPARK_REFS_SPARSE
     qk_balance, rotate = SOL_QUANTIZERS[quantizer]
     _require_kernel()
     import inspect
@@ -1284,6 +1393,9 @@ def _apply_sol(model, *, tau, quantizer, dense_blocks, sink_conditioning,
     if spark:
         refused = spark_conflicts(quantizer, token_routing, bool(aug), tau_table,
                                   observing=sol_observe.enabled(), sweeping=_sweep.enabled())
+        if sparse_references and row_segments is not None:
+            refused.append(f"reference_rows '{SPARK_REFS_SPARSE}' and rows '{ROWS_PER_SEGMENT}' "
+                           f"(the reorder sets the exact rows; set rows to '{ROWS_FOLLOW}')")
         if refused:
             raise RuntimeError("selection spark-attn cannot run with " + "; ".join(refused) + ".")
 
@@ -1322,6 +1434,7 @@ def _apply_sol(model, *, tau, quantizer, dense_blocks, sink_conditioning,
         "node": "MiniMaxH3Sol", "tau": float(tau), "quantizer": quantizer,
         "qk_balance": bool(qk_balance), "rotate": bool(rotate), "tail": True,
         "selection": selection, "topk_ratio": topk_ratio,
+        "reference_rows": reference_rows if spark else None,
         "min_tokens": int(min_tokens), "sink_conditioning": sink_conditioning,
         "start_percent": float(start_percent), "end_percent": float(end_percent),
         "sigma_start": sigma_start, "sigma_end": sigma_end,
@@ -1355,7 +1468,8 @@ def _apply_sol(model, *, tau, quantizer, dense_blocks, sink_conditioning,
             settings=dict(settings, dense_fallback=fallback),
             tau_table=None if table is None else {"name": table["name"], "sha256": table["sha256"]},
             table_blocks=None if table is None else table["blocks"],
-            row_segments=row_segments, topk_ratio=topk_ratio)
+            row_segments=row_segments, topk_ratio=topk_ratio,
+            sparse_references=sparse_references)
         installed.add(override)
         transformer_options["optimized_attention_override"] = override
         transformer_options["sol_compose"] = {
@@ -1405,7 +1519,8 @@ def _apply_sol(model, *, tau, quantizer, dense_blocks, sink_conditioning,
     logging.info(
         f"[h3-sol] MiniMaxH3Sol on: sigma window [{sigma_end:.4g}, {sigma_start:.4g}] "
         f"(start_percent {start_percent}, end_percent {end_percent}), "
-        + (f"spark-attn keep {float(keep_percent):g}% (tau unused), " if spark else f"tau {tau}, ")
+        + (f"spark-attn keep {float(keep_percent):g}% (tau unused), reference rows "
+           f"{reference_rows}, " if spark else f"tau {tau}, ")
         + f"quantizer {quantizer}, token routing on {len(aug)} block(s), "
         f"dense blocks {sorted(dense)}, sink {sink_conditioning}"
         + ("" if table is None else f", tau table {table['name']} ({len(table['blocks'])} block(s))")
@@ -1545,6 +1660,18 @@ class MiniMaxH3Sol(io.ComfyNode):
                                                "exactly, after its keys are regrouped by "
                                                "similarity; the rest reach it as one summary "
                                                "key per block. Lower is sparser and faster."),
+                        io.Combo.Input("reference_rows",
+                                       options=[SPARK_REFS_EXACT, SPARK_REFS_SPARSE],
+                                       default=SPARK_REFS_EXACT,
+                                       tooltip="'exact': every conditioning row stays in the "
+                                               "exact prefix. 'sparse': only text and audio "
+                                               "rows (prompt, target audio, reference audio) "
+                                               "stay exact; picture and video reference rows "
+                                               "join the target video in the sparse part, "
+                                               "which is faster on reference graphs. Core's "
+                                               "'text_and_audio'. Needs rows 'as "
+                                               "sink_conditioning'; nothing moves on a graph "
+                                               "without references."),
                     ]),
                 ], optional=True,
                     tooltip="How key blocks are chosen. 'tau' (as before this input): by the tau "
@@ -1588,4 +1715,5 @@ class MiniMaxH3Sol(io.ComfyNode):
             min_tokens=min_tokens, verbose=verbose,
             tau_table=tau_table, row_segments=row_segments,
             selection=(selection or {}).get("selection", SOL_SELECTION_TAU),
-            keep_percent=(selection or {}).get("keep_percent", SPARK_KEEP_DEFAULT))
+            keep_percent=(selection or {}).get("keep_percent", SPARK_KEEP_DEFAULT),
+            reference_rows=(selection or {}).get("reference_rows", SPARK_REFS_EXACT))
