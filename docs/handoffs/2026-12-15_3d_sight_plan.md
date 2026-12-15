@@ -46,7 +46,7 @@ The fix this points at is in the edit system prompt (`docs/system_prompts/h3_ima
 
 The test for both is the pair of ideas that failed, unchanged: the man's ("He's wearing ... and he's smiling") and the woman's (the laugh and the head turn), expanded with the amended prompt at the same seeds. Kept if the cap stays and the owner recognises both people.
 
-The first rule is written and live as of 2026-12-15: pack `3eaa7cee` and `ee80ef47` in both files, and both presets synced with the paragraph the owner keeps on the server left in place. The wording as first written still lost the cap in the Studio's Expand; the second, with a worked example of a wearing request, kept it. What each wording did per expander model is in the render machine's `no_removal_rule/NOTES.md`. The man's idea still has his t-shirt replaced by the jacket, and no still was rendered from it. The second rule, on expressions, is not written.
+The first rule is written and live as of 2026-12-15: pack `4b42b982` and `c323ddc1` in both files, and both presets synced with the paragraph the owner keeps on the server left in place. The wording as first written still lost the cap in the Studio's Expand; the second, with a worked example of a wearing request, kept it. What each wording did per expander model is in the render machine's `no_removal_rule/NOTES.md`. The man's idea still has his t-shirt replaced by the jacket, and no still was rendered from it. The second rule, on expressions, is not written.
 
 ## The blind test is judged, and the step after it
 
