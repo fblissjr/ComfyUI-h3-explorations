@@ -1729,6 +1729,17 @@ MASKED_JOB_CANVAS = (1024, 768)
 #: The node that applies a LoRA at the call instead of merging it (`lora_branch.py`).
 LORA_BRANCH_NODE = "MiniMaxH3LoRABranch"
 
+#: `MiniMaxH3LoRABranch.first_step_mean_scale` on every graph's distill LoRA
+#: (node 18). 1.0 is the node's default and installs nothing; it is written
+#: into each graph so the graph says what it does and a runner patch
+#: (`bench/run_graph_arms.py --set <arm>:18.first_step_mean_scale=...`) or the app
+#: can reach it. **Not judged.** The value its source uses is 0.25
+#: (ComfyUI-MAINodes' experimental branch, `dials/turbo_unclamp.py`); the one
+#: matched render of 1.0 against 0.25 here is
+#: data/results/2026-12-15_first_step_mean_scale/ (untracked, four seeds).
+#: Change this one number to move every graph, after the owner has looked.
+LORA_FIRST_STEP_MEAN_SCALE = 1.0
+
 # `PDD8_SIGMAS` and `STEP_SWITCH_BASE`, PDD8 cut at a handoff and the
 # undistilled base finishing on Euler (`docs/ops/open_experiments.md` #37), were
 # retired on 2026-11-04 with the step-switch graphs, when PDD was retired

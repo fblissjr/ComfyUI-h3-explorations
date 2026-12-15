@@ -118,7 +118,7 @@ from h3_config import (  # noqa: E402
     CAPTURE_REF_IMAGES,
     DIALOGUE_REF_IMAGES, REFVIEW2_SCENES,
     sol_for_graph,
-    AUDIO_REFINE, LORA_BRANCH_NODE,
+    AUDIO_REFINE, LORA_BRANCH_NODE, LORA_FIRST_STEP_MEAN_SCALE,
     PIKA_FL2VA_LORA, PIKA_FL2VA_SVD995_LORA, PIKA_REF2VA_LORA, PIKA_REF2VA_SVD995_LORA,
     PIKA_STRENGTH, PIKA_STEPS, PIKA_SAMPLER, PIKA_REF_SIZE_POLICY, PIKA_REF_UPSCALE,
     PIKA_MANUAL_SIGMAS, PIKA_MOTION_TRANSFER_IMAGES, PIKA_MOTION_TRANSFER_VIDEO,
@@ -2527,7 +2527,8 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
             g["18"] = {"class_type": LORA_BRANCH_NODE,
                        "inputs": {"model": model_src, "lora_name": lora[0],
                                   "strength": lora[1], "modules": "all", "blocks": lora_blocks,
-                                  "start_percent": 0.0, "end_percent": 1.0}}
+                                  "start_percent": 0.0, "end_percent": 1.0,
+                                  "first_step_mean_scale": LORA_FIRST_STEP_MEAN_SCALE}}
         else:
             g["18"] = {"class_type": "LoraLoaderModelOnly",
                        "inputs": {"model": model_src, "lora_name": lora[0],
@@ -2538,7 +2539,9 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
                    "inputs": {"model": model_src, "lora_name": task_lora[0],
                               "strength": task_lora[1], "modules": "all",
                               "blocks": "all", "start_percent": 0.0,
-                              "end_percent": 1.0}}
+                              "end_percent": 1.0,
+                              # a task LoRA is no step distill: the node's default
+                              "first_step_mean_scale": 1.0}}
         model_src = ["72", 0]
     if channel_balance is not None:
         # Weight patches on q_norm/k_norm of the lopsided blocks; no runtime
