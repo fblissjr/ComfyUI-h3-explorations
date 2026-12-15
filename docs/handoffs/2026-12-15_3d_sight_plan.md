@@ -11,7 +11,7 @@ Written 2026-12-15 on the Mac, from the code and the docs, then revised the same
   - The lens line the fix removed, pasted back as part of the old brief, did not reach the prompt either.
   - One plain photography sentence in the idea did reach the prompt, and gave the only still with a visibly soft background.
   - Hand-written focus, light-direction and placement words each changed a still the way they asked. The two light probes also changed the sky.
-- The owner sees photoreal subjects come out better in image edits with the toggle on, and says so of image edits in general, not of one case. That session does not see the difference at sheet size on its one test. Its one lead: with either brief the expander moved the setting into its keep-list, so less of the picture was re-rendered.
+- The owner sees photoreal subjects come out better in image edits with the toggle on, and says so of image edits in general, not of one case. That session does not see the difference at sheet size on its one test. Its first lead, that the brief moved the setting into the expander's keep-list, did not stand: the toggle-off photography arm kept the setting too, and a hand-written probe with no brief also missed the step-back.
 - A caution on every off and on pair: the request differs between arms, so the expander samples a different prompt either way, and one Expand per arm cannot separate the brief from that variance. The hand-written probes skip Expand and do not have this problem.
 - The runs are written up in the "What has been shown" section of [`../3d_sight.md`](../3d_sight.md), by the session that ran them (`f456e240`). That section is the record; this file is the plan.
 
@@ -21,26 +21,26 @@ So the brief does not carry specifics into the prompt, and plain words in the id
 
 The owner has noticed over many image edits that the toggle makes them better. That outweighs one still at one seed, so the brief stays in Expand until this test is judged.
 
-The 2026-12-15 person edit was not a fair case: it asked to move the camera, and the brief's closing sentence says not to contradict placement (`video_geometry.py::format_spatial_3d_brief`). The session's own lead, that the brief made the expander keep more of the source, would read as a better edit whenever the framing is meant to stay.
+The 2026-12-15 person edit was not a fair case: it asked to move the camera, and the brief's closing sentence says not to contradict placement (`video_geometry.py::format_spatial_3d_brief`).
 
-On two image edits of the kind the owner normally makes, with the framing kept, at one render seed each:
+The session on the render machine is running the test, and its records are in that machine's untracked `data/results/2026-12-15_3d_sight_ab/blind_edit/`. As it reported the design:
 
-- A: toggle off.
-- B: toggle on.
-- C: toggle off, with only the brief's closing sentence added to the idea. No measurement.
+- Five pictures with a photoreal person, each with an edit that keeps the framing. The owner's claim is general, so pictures are varied first; the owner can name their own edits for a second pass.
+- Four arms: toggle off; toggle on; toggle off with only the brief's closing sentence added to the idea, and no measurement; toggle off with the whole brief from before `ea2eff0a`, its figures copied from the toggle-on arm so the two differ in wording only. The last arm is there because most of the owner's experience is with that brief.
+- One Expand and one still per arm per picture, at one expander seed and one render seed.
+- Blind from the first pass: arm order shuffled per picture, a letter in each output name, the key in `key.json` in that folder. The owner has a prior, and this decides whether a default stays.
+- If the owner sees a pattern, each arm is then expanded at more expander seeds, prompts only, to check the pattern is not the expander's variance. One Expand per arm cannot separate the two.
 
-Expand each arm at a few expander seeds and read where the setting lands in each prompt before rendering anything; one Expand per arm cannot separate the brief from the expander's variance. Then render one still per arm and hand the owner the sheets.
+What the owner's verdict decides:
 
-- If C matches B to the owner's eye, replace the brief with that sentence. The benefit then reaches every slot, and the measurement leaves Expand.
-- If only B does it, the numbers matter. Keep the brief and rename its depth classes.
-- If neither differs from A, retire the brief.
+- The sentence arm matches the toggle-on arm: replace the brief with that sentence. The benefit then reaches every slot, and the measurement leaves Expand.
+- Only a brief arm does it: the numbers or the brief's bulk matter. Keep the brief and rename its depth classes.
+- No arm differs from off: retire the brief.
 
-Rules for this test:
+Until the sheets are read:
 
-- Do not reword the brief until it is judged. Reading the camera preview's cache and skipping `ref2va` do not change what a single-picture edit sends, so they can go in first. Renaming the classes does, so it waits.
-- Photography words stay out of arm C. They add a look the brief never had, and would decide the comparison on their own.
-- Sheets by file name at the matched seed, not a blind protocol. Go blind only if B and C are close.
-- More edits only if the first two are worth it.
+- No rewording of the brief, and no code change on the render machine. Reading the camera preview's cache and skipping `ref2va` come after.
+- Photography words stay out of the sentence arm. They add a look the brief never had, and would decide the comparison on their own.
 
 ## Paths after that, in order
 
