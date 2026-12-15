@@ -12,6 +12,8 @@ Verifies:
 4b. `melody_source="ref_audio_1"` is the mirror: `<Audio 1>` is the melody (masked late, dropped and softened),
     `<Audio 2>` the timbre (boosted late, kept bit-identical).
 5. Independent `melody_clean_level` softens ONLY `cond_audio` (or `ref_audio[1]`) while keeping `<Audio 1>` (`ref_audio[0]`) bit-identical and clamped at `max(clean_level, audio_stream_time)`.
+6b. One reference audio, a `<Video 1>` soundtrack: `ref_audio_1` releases it at `melody_end_percent` and keeps the
+    video rows, on a fake layout and through core's own forward on a small real model; `ref_audio_2` leaves it alone.
 6. Selective `melody_end_percent` drops ONLY `cond_audio` (or `ref_audio[1]`) from `PackedLayout` + `cond_audio_latents` while preserving `<Audio 1>` and exact 3D RoPE `position_ids`.
 7. `attention.py::resolve_lse_balance_plan` + `lse_subset_balance_bhnd` support `ref_audio_indices_a/b` and `cond_audio_indices_a/b` on `query_kinds=("audio",)`.
 """
@@ -610,6 +612,114 @@ def test_three_ref_post_release_preserves_audio3() -> None:
     assert (out[:, :, 16:22, :] - expected_aud).abs().max().item() < 1e-5
 
 
+def _release_wrapper(melody_source: str):
+    return arr._make_audio_ref_router_wrapper(
+        melody_source=melody_source, split_block=24, melody_gain_early=1.0, melody_gain_late=1.0,
+        timbre_gain_early=1.0, timbre_gain_late=1.0, melody_end_percent=0.50, melody_clean_level=1.0,
+        start_percent=0.0, end_percent=1.0)
+
+
+_SCHED = torch.tensor([1.0, 0.9, 0.75, 0.55, 0.35, 0.15, 0.0])
+
+
+def test_single_soundtrack_release() -> None:
+    """One reference audio, carried by a video reference: `ref_audio_1` releases the audio alone."""
+    layout = _FakeLayout([(0, 4, "text"), (4, 12, "ref_audio"), (12, 20, "ref_img"), (20, 28, "audio"), (28, 36, "video")])
+    vid_lat = torch.full((1, 24, 2, 4, 4), 3.0)
+    aud_lat = torch.full((1, 32, 2, 4), -2.0)
+    payload = {
+        "seed": 42, "layout": layout,
+        "refs": [{"kind": "video_audio", "latent_t": 2, "latent_h": 4, "latent_w": 4, "ref_audio_t": 4,
+                  "latent": vid_lat, "audio_latent": aud_lat}],
+        "cond_video_latents": [vid_lat], "cond_audio_latents": [aud_lat],
+    }
+    assert arr._has_melody_segment(payload, "ref_audio_1")
+    assert not arr._has_melody_segment(payload, "ref_audio_2")
+    assert not arr._has_melody_segment({"layout": _FakeLayout([(0, 4, "text"), (4, 12, "audio"), (12, 20, "video")])}, "ref_audio_1")
+
+    seen: list[dict] = []
+
+    def fake_executor(x, timestep, context, transformer_options, **kwargs):
+        seen.append(dict(kwargs.get("minimax_payload") or {}))
+        return x
+
+    x = [torch.zeros(1, 24, 2, 4, 4), torch.zeros(1, 32, 2, 4)]
+    ctx = torch.zeros(1, 4, 5376)
+    early = {"sample_sigmas": _SCHED, "sigmas": torch.tensor([0.9])}
+    late = {"sample_sigmas": _SCHED, "sigmas": torch.tensor([0.55])}
+
+    w = _release_wrapper("ref_audio_1")
+    w(fake_executor, x, torch.tensor([900.0]), ctx, early, minimax_payload=payload)
+    assert seen[-1]["refs"][0]["kind"] == "video_audio" and seen[-1]["cond_audio_latents"] == [aud_lat]
+    assert seen[-1]["layout"] is layout
+
+    w(fake_executor, x, torch.tensor([550.0]), ctx, late, minimax_payload=payload)
+    got = seen[-1]
+    assert got["cond_audio_latents"] == [], "the soundtrack's latent is still handed to the model"
+    assert len(got["refs"]) == 1 and got["refs"][0]["kind"] == "video", got["refs"]
+    assert got["refs"][0]["latent"] is vid_lat and "audio_latent" not in got["refs"][0]
+    assert got["refs"][0]["ref_audio_t"] == 0
+    assert got["cond_video_latents"] == [vid_lat]
+    assert [k for _a, _b, k in got["layout"].segments] == ["text", "ref_img", "audio", "video"]
+    # every kept row keeps its own position
+    assert torch.equal(got["layout"].position_ids, torch.cat([layout.position_ids[0:4], layout.position_ids[12:36]]))
+    assert payload["refs"][0]["kind"] == "video_audio" and len(payload["cond_audio_latents"]) == 1, "the caller's payload was edited"
+
+    # the second-reference mode has no second reference here: nothing moves on any step
+    w2 = _release_wrapper("ref_audio_2")
+    w2(fake_executor, x, torch.tensor([550.0]), ctx, late, minimax_payload=payload)
+    assert seen[-1]["layout"] is layout and seen[-1]["cond_audio_latents"] == [aud_lat]
+
+
+def test_single_soundtrack_release_on_core_forward() -> None:
+    """The released payload has to be one core's own forward accepts, and it has to change the output."""
+    import comfy.ldm.minimax.model as mm_h3
+    import comfy.ops
+    import comfy.patcher_extension
+
+    hidden, latent, audio_t, text_len = 256, (2, 4, 4), 6, 8
+    torch.manual_seed(0)
+    dm = mm_h3.MiniMaxH3Model(
+        hidden_size=hidden, num_layers=2, token_refiner_num_layers=2, num_attention_heads=2,
+        attention_head_dim=128, ffn_hidden_size=384, text_dim=hidden, timestep_input_dim=32,
+        time_embed_hidden_size=64, time_embed_dim=64, dtype=torch.float32, device="cpu",
+        operations=comfy.ops.manual_cast)
+    with torch.no_grad():
+        for name, p in dm.named_parameters():
+            p.fill_(1.0) if "norm" in name else p.normal_(0.0, 0.3)
+    dm.requires_grad_(False)
+
+    g = torch.Generator().manual_seed(3)
+    video = torch.randn((1, 24) + latent, generator=g)
+    audio = torch.randn((1, 32, 2, audio_t), generator=g)
+    context = torch.randn((1, text_len, hidden), generator=g)
+    vid_lat = torch.randn((1, 24, 2, 4, 4), generator=g)
+    aud_lat = torch.randn((1, 32, 2, 5), generator=g)
+    refs = [{"kind": "video_audio", "latent_t": 2, "latent_h": 4, "latent_w": 4, "ref_audio_t": 5,
+             "latent": vid_lat, "audio_latent": aud_lat}]
+    layout = mm_h3.PackedLayout(text_len, *latent, audio_t, refs=refs)
+    assert [k for _a, _b, k in layout.segments] == ["text", "ref_audio", "ref_img", "audio", "video"], layout.segments
+
+    def run(sigma, source):
+        to = {"sample_sigmas": _SCHED, "sigmas": torch.tensor([sigma])}
+        if source is not None:
+            to["wrappers"] = {comfy.patcher_extension.WrappersMP.DIFFUSION_MODEL: {"t": [_release_wrapper(source)]}}
+        payload = {"layout": layout, "refs": refs, "seed": 7,
+                   "cond_video_latents": [vid_lat], "cond_audio_latents": [aud_lat]}
+        with torch.inference_mode():
+            out = dm.forward([video, audio], torch.tensor([sigma * 1000.0]), context,
+                             transformer_options=to, minimax_payload=payload)
+        return torch.cat([o.flatten() for o in out]).double().clone()
+
+    for sigma in (0.9, 0.55):
+        plain = run(sigma, None)
+        assert torch.equal(run(sigma, "ref_audio_2"), plain), f"ref_audio_2 moved a one-reference graph at sigma {sigma}"
+    assert torch.equal(run(0.9, "ref_audio_1"), run(0.9, None)), "the soundtrack was released before its step"
+    late = run(0.55, "ref_audio_1")
+    moved = float((late - run(0.55, None)).abs().max())
+    assert torch.isfinite(late).all() and moved > 1e-4, f"releasing the soundtrack moved the output {moved:.3g}"
+
+
 def main() -> int:
     tests = [
         test_identity_and_kv_immutability,
@@ -621,6 +731,8 @@ def main() -> int:
         test_wrapper_end_to_end_step_gating,
         test_ref_audio_1_post_release_timbre_routing,
         test_three_ref_post_release_preserves_audio3,
+        test_single_soundtrack_release,
+        test_single_soundtrack_release_on_core_forward,
     ]
     for fn in tests:
         fn()

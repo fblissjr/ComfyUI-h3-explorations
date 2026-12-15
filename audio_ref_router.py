@@ -113,17 +113,22 @@ def _has_melody_segment(payload: Mapping[str, Any], melody_source: str) -> bool:
         if _keyframe_audio_count(payload.get("keyframes"), layout) > 0:
             return True
         return False
-    # melody_source is "ref_audio_2" or "ref_audio_1": both need a melody and a timbre reference
+    # melody_source is "ref_audio_2" or "ref_audio_1": the melody reference has to exist, so
+    # "ref_audio_2" needs two reference audios and "ref_audio_1" one. With a single reference audio
+    # (one <Audio 1>, or a <Video 1> that carries its soundtrack) "ref_audio_1" names the only one, and
+    # releasing it leaves no reference audio on the later steps. Until 2026-12-15 both modes asked for
+    # two, so a graph with one reference audio ran `melody_end_percent` as a silent no-op.
+    need = _melody_ref_index(melody_source) + 1
     n_ref_aud = 0
     for r in payload.get("refs") or ():
         if isinstance(r, Mapping) and (
             r.get("audio_latent") is not None or r.get("kind") == "audio"
         ):
             n_ref_aud += 1
-    if n_ref_aud >= 2:
+    if n_ref_aud >= need:
         return True
     if layout is not None and hasattr(layout, "segments"):
-        return sum(1 for _a, _b, k in layout.segments if k == "ref_audio") >= 2
+        return sum(1 for _a, _b, k in layout.segments if k == "ref_audio") >= need
     return False
 
 
@@ -861,6 +866,9 @@ def _make_audio_ref_router_wrapper(
                 melody_dropped_step = bool(dropped_rows > 0)
                 if "melody_dropped" not in logged_notes:
                     logged_notes.add("melody_dropped")
+                    ref_audio_left = any(
+                        k == "ref_audio" for _a, _b, k in getattr(released_layout, "segments", ())
+                    )
                     logger.info(
                         "[h3] MiniMaxH3AudioRefRouter melody_end_percent=%.2f (%s): released %d melody rows "
                         "(seq_len %s -> %s, %s & 3D RoPE preserved)",
@@ -869,7 +877,9 @@ def _make_audio_ref_router_wrapper(
                         dropped_rows,
                         getattr(orig_layout, "seq_len", None),
                         getattr(released_layout, "seq_len", None),
-                        "<Audio 2>" if melody_source == "ref_audio_1" else "<Audio 1>",
+                        "no reference audio left"
+                        if not ref_audio_left
+                        else ("<Audio 2>" if melody_source == "ref_audio_1" else "<Audio 1>"),
                     )
             elif soften_melody:
                 aud_t = _steer_nodes._audio_stream_time(
@@ -980,7 +990,11 @@ class MiniMaxH3AudioRefRouter(io.ComfyNode):
                         "Which audio conditioning segment supplies the Song X melody scaffold: "
                         "'cond_audio' (timeline-aligned audio from MiniMaxH3GuideLatent) or "
                         "'ref_audio_2' (<Audio 2>, second ref_audio segment). 'ref_audio_1' swaps "
-                        "the slots: <Audio 1> is the melody and <Audio 2> the timbre."
+                        "the slots: <Audio 1> is the melody and <Audio 2> the timbre. With one "
+                        "reference audio in the graph (a single <Audio 1>, or a <Video 1> with its "
+                        "soundtrack) 'ref_audio_1' names that one, so melody_end_percent releases the "
+                        "only reference audio and keeps the video rows; 'ref_audio_2' then has "
+                        "nothing to act on."
                     ),
                 ),
                 io.Int.Input(
