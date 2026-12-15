@@ -365,19 +365,91 @@ def test_shipped_camera_splat_workflow() -> None:
         assert "448x256" in rep, (fname, rep)
 
 
+def test_depth_to_grayscale_rgb() -> None:
+    from PIL import Image
+
+    h, w = 25, 41
+    depth = np.linspace(1.0, 10.0, h * w, dtype=np.float32).reshape(h, w)
+    valid = np.ones((h, w), dtype=bool)
+    valid[:3, :] = False  # sky / invalid band
+    depth[0, :] = 0.0
+    depth[1, :] = float("nan")
+
+    gray_np = geom_mod.depth_to_grayscale_rgb(depth, valid)
+    gray_t = geom_mod.depth_to_grayscale_rgb(torch.from_numpy(depth), torch.from_numpy(valid))
+    assert gray_np.shape == (h, w, 3) and gray_np.dtype == np.uint8
+    assert np.array_equal(gray_np, gray_t), "NumPy and PyTorch inputs must produce identical grayscale maps"
+    assert np.array_equal(gray_np[..., 0], gray_np[..., 1]) and np.array_equal(gray_np[..., 0], gray_np[..., 2])
+    assert np.all(gray_np[:3, :, :] == 0), "invalid pixels must remain pure black (0, 0, 0)"
+    # Nearer valid pixels are strictly brighter than farther valid pixels; farthest valid sits at floor ~ 15
+    assert int(gray_np[3, 0, 0]) == 255
+    assert int(gray_np[-1, -1, 0]) == round(0.06 * 255)
+    assert int(gray_np[3, 0, 0]) > int(gray_np[h // 2, w // 2, 0]) > int(gray_np[-1, -1, 0])
+
+    # Exact pixel-for-pixel agreement with make_geometry_pictures.py formula (valid depth > 0.05)
+    dep_t = torch.from_numpy(depth)
+    val_t = torch.from_numpy(valid) & torch.isfinite(dep_t) & (dep_t > 0.05)
+    inv_t = torch.where(val_t, 1.0 / dep_t.clamp(min=0.05), torch.zeros_like(dep_t))
+    lo_t, hi_t = torch.quantile(inv_t[val_t], 0.02), torch.quantile(inv_t[val_t], 0.98)
+    d_ref = ((inv_t - lo_t) / (hi_t - lo_t).clamp(min=1e-6)).clamp(0.0, 1.0)
+    d_ref = torch.where(val_t, 0.06 + 0.94 * d_ref, torch.zeros_like(d_ref))
+    arr_ref = (d_ref.numpy() * 255.0 + 0.5).astype(np.uint8)
+    rgb_ref = np.asarray(Image.fromarray(arr_ref, mode="L").resize((82, 50), Image.BICUBIC).convert("RGB"), dtype=np.uint8)
+    resized = geom_mod.depth_to_grayscale_rgb(depth, valid, size_wh=(82, 50))
+    assert resized.shape == (50, 82, 3) and resized.dtype == np.uint8
+    assert np.array_equal(geom_mod.depth_to_grayscale_rgb(depth, valid), np.repeat(arr_ref[..., None], 3, axis=2))
+    assert np.array_equal(resized, rgb_ref)
+
+    # Equivalence with nearness_to_grayscale_rgb (as computed by app/camera_preview._measure_focus_depth)
+    zs = depth[valid]
+    z_near = float(np.quantile(zs, 0.02))
+    z_far = float(np.quantile(zs, 0.98))
+    nearness = np.zeros_like(depth, dtype=np.float32)
+    inv_gap = 1.0 / z_near - 1.0 / z_far
+    nearness[valid] = np.clip((1.0 / depth[valid] - 1.0 / z_far) / inv_gap, 0.0, 1.0)
+    from_near = geom_mod.nearness_to_grayscale_rgb(nearness, valid)
+    assert int(np.max(np.abs(gray_np.astype(np.int16) - from_near.astype(np.int16)))) <= 1
+
+    # Edge cases: all-invalid -> all zeros; constant valid -> floor on valid, 0 on invalid
+    all_zero = geom_mod.depth_to_grayscale_rgb(depth, np.zeros_like(valid))
+    assert np.all(all_zero == 0)
+    const_dep = np.full((8, 8), 3.0, dtype=np.float32)
+    const_val = np.ones((8, 8), dtype=bool)
+    const_val[0, 0] = False
+    const_gray = geom_mod.depth_to_grayscale_rgb(const_dep, const_val)
+    assert np.all(const_gray[0, 0] == 0) and np.all(const_gray[1:, 1:] == round(0.06 * 255))
+
+    # Validation refusals
+    for bad_call in (
+        lambda: geom_mod.depth_to_grayscale_rgb(depth, valid[:10, :]),
+        lambda: geom_mod.depth_to_grayscale_rgb(depth, valid, quantiles=(0.8, 0.2)),
+        lambda: geom_mod.depth_to_grayscale_rgb(depth, valid, valid_floor=1.0),
+        lambda: geom_mod.depth_to_grayscale_rgb(depth, valid, size_wh=(0, 32)),
+        lambda: geom_mod.nearness_to_grayscale_rgb(nearness, valid[:5, :]),
+    ):
+        try:
+            bad_call()
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("expected ValueError for invalid grayscale depth inputs")
+
+
 def main() -> int:
     test_keyframes_and_presets()
-    print("[1/6 OK] keyframe parsing, refusals, presets & cosine interpolation")
+    print("[1/7 OK] keyframe parsing, refusals, presets & cosine interpolation")
     test_beat_progress_curve()
-    print("[2/6 OK] WAV beat-flux progress curve (identity at 0.0, monotonic acceleration on hits)")
+    print("[2/7 OK] WAV beat-flux progress curve (identity at 0.0, monotonic acceleration on hits)")
     test_2d_surfel_parallax_and_void_fill()
-    print("[3/6 OK] oriented 2D-Gaussian surfels: depth-edge pruning, opposite-side parallax voids & fill modes")
+    print("[3/7 OK] oriented 2D-Gaussian surfels: depth-edge pruning, opposite-side parallax voids & fill modes")
     test_scene_geometry_hygiene_sky_dome_and_grid()
-    print("[4/6 OK] scene_geometry hygiene (letterbox mask, non-red sky depth, sky-dome surfels, nice grid)")
+    print("[4/7 OK] scene_geometry hygiene (letterbox mask, non-red sky depth, sky-dome surfels, nice grid)")
+    test_depth_to_grayscale_rgb()
+    print("[5/7 OK] scene_geometry grayscale inverse-depth helper (depth/nearness, resize, edge cases, refusals)")
     test_node_execute_and_static_graph()
-    print("[5/6 OK] HyDenMoGe.tiny_for_tests() execute(), H3References chain & static preflight resolution")
+    print("[6/7 OK] HyDenMoGe.tiny_for_tests() execute(), H3References chain & static preflight resolution")
     test_shipped_camera_splat_workflow()
-    print("[6/6 OK] shipped camera splat workflows (pika, steal-transfer, base 16-step) + static walkers")
+    print("[7/7 OK] shipped camera splat workflows (pika, steal-transfer, base 16-step) + static walkers")
     return 0
 
 

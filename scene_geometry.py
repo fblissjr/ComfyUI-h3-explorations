@@ -10,6 +10,8 @@ Single source of truth for:
   - Scale-invariant logarithmic top-down grid spacing (`nice_grid_step`)
   - Clean inverse-depth TURBO colorization (`depth_to_turbo_rgb`) that pins sky to far
     dark navy and masks letterbox bars cleanly (never painting sky bright red)
+  - Grayscale inverse-depth layout map rendering (`depth_to_grayscale_rgb`,
+    `nearness_to_grayscale_rgb`) with nearer = lighter and invalid/sky pixels pure black
 """
 
 from __future__ import annotations
@@ -24,6 +26,7 @@ from typing import Any
 
 import cv2
 import numpy as np
+from PIL import Image
 import torch
 
 
@@ -383,6 +386,95 @@ def depth_to_turbo_rgb(
         if bool(bad.any()):
             rgb[bad] = (20, 24, 42)
     return rgb
+
+
+def _to_cpu_numpy_2d(arr: np.ndarray | torch.Tensor, *, dtype: Any, name: str) -> np.ndarray:
+    out = (
+        arr.detach().to(device="cpu", dtype=torch.bool if dtype is bool else torch.float32).numpy()
+        if torch.is_tensor(arr)
+        else np.asarray(arr, dtype=dtype)
+    )
+    if out.ndim != 2:
+        raise ValueError(f"{name} must be 2D [H, W], got shape {tuple(out.shape)}")
+    return out
+
+
+def nearness_to_grayscale_rgb(
+    nearness_hw: np.ndarray | torch.Tensor,
+    valid_hw: np.ndarray | torch.Tensor,
+    *,
+    valid_floor: float = 0.06,
+    size_wh: tuple[int, int] | None = None,
+) -> np.ndarray:
+    """Render normalized inverse-depth `[0, 1]` nearness as an `[H, W, 3]` uint8 grayscale image.
+
+    Nearer valid pixels approach `255`, farthest valid pixels sit at `valid_floor * 255`,
+    and invalid/sky/border pixels remain pure black `(0, 0, 0)`.
+    """
+    near = _to_cpu_numpy_2d(nearness_hw, dtype=np.float32, name="nearness_hw")
+    val = _to_cpu_numpy_2d(valid_hw, dtype=bool, name="valid_hw")
+    if val.shape != near.shape:
+        raise ValueError(f"nearness_hw {near.shape} and valid_hw {val.shape} shape mismatch")
+    floor = float(valid_floor)
+    if not math.isfinite(floor) or not (0.0 <= floor < 1.0):
+        raise ValueError(f"valid_floor must be in [0, 1), got {valid_floor!r}")
+
+    ok = val & np.isfinite(near)
+    scaled = np.zeros_like(near, dtype=np.float32)
+    if bool(ok.any()):
+        scaled[ok] = floor + (1.0 - floor) * np.clip(near[ok], 0.0, 1.0)
+    gray_u8 = np.clip(np.floor(scaled * 255.0 + 0.5), 0.0, 255.0).astype(np.uint8)
+
+    if size_wh is not None:
+        if len(size_wh) != 2:
+            raise ValueError(f"size_wh must be (width, height), got {size_wh!r}")
+        w, h = int(size_wh[0]), int(size_wh[1])
+        if w <= 0 or h <= 0:
+            raise ValueError(f"size_wh dimensions must be positive, got {size_wh!r}")
+        if (w, h) != (gray_u8.shape[1], gray_u8.shape[0]):
+            gray_u8 = np.asarray(
+                Image.fromarray(gray_u8, mode="L").resize((w, h), Image.BICUBIC),
+                dtype=np.uint8,
+            )
+
+    return np.ascontiguousarray(np.repeat(gray_u8[..., None], 3, axis=2))
+
+
+def depth_to_grayscale_rgb(
+    depth_hw: np.ndarray | torch.Tensor,
+    valid_hw: np.ndarray | torch.Tensor,
+    *,
+    quantiles: tuple[float, float] = (0.02, 0.98),
+    valid_floor: float = 0.06,
+    min_depth_m: float = 0.05,
+    size_wh: tuple[int, int] | None = None,
+) -> np.ndarray:
+    """Render metric depth as a quantile-stretched inverse-depth grayscale `[H, W, 3]` RGB image.
+
+    Nearer valid pixels are lighter (stretched across `quantiles` of `1 / depth`), farthest valid
+    pixels sit above `valid_floor`, and invalid/sky/border pixels are pure black.
+    """
+    dep = _to_cpu_numpy_2d(depth_hw, dtype=np.float32, name="depth_hw")
+    val = _to_cpu_numpy_2d(valid_hw, dtype=bool, name="valid_hw")
+    if val.shape != dep.shape:
+        raise ValueError(f"depth_hw {dep.shape} and valid_hw {val.shape} shape mismatch")
+    min_d = float(min_depth_m)
+    if not math.isfinite(min_d) or min_d <= 0.0:
+        raise ValueError(f"min_depth_m must be positive, got {min_depth_m!r}")
+    if len(quantiles) != 2:
+        raise ValueError(f"quantiles must be a (low, high) pair, got {quantiles!r}")
+    q_lo, q_hi = float(quantiles[0]), float(quantiles[1])
+    if not (math.isfinite(q_lo) and math.isfinite(q_hi) and 0.0 <= q_lo < q_hi <= 1.0):
+        raise ValueError(f"quantiles must satisfy 0.0 <= lo < hi <= 1.0, got {quantiles!r}")
+
+    ok = val & np.isfinite(dep) & (dep > min_d)
+    nearness = np.zeros_like(dep, dtype=np.float32)
+    if bool(ok.any()):
+        inv = 1.0 / np.maximum(dep[ok], min_d)
+        lo, hi = np.quantile(inv, [q_lo, q_hi])
+        denom = max(float(hi - lo), 1e-6)
+        nearness[ok] = np.clip((inv - float(lo)) / denom, 0.0, 1.0)
+    return nearness_to_grayscale_rgb(nearness, ok, valid_floor=valid_floor, size_wh=size_wh)
 
 
 def _import_hyden_moge2() -> tuple[Any, Any]:
