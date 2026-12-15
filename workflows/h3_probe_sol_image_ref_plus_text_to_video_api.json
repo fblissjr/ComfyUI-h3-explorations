@@ -127,7 +127,7 @@
       ],
       "frame_rate": 24.0,
       "loop_count": 0,
-      "filename_prefix": "Video/h3_probe_spark_image_ref_plus_text_to_video",
+      "filename_prefix": "Video/h3_probe_sol_image_ref_plus_text_to_video",
       "format": "video/h264-mp4",
       "pix_fmt": "yuv420p",
       "crf": 19,
@@ -247,21 +247,26 @@
     }
   },
   "21": {
-    "class_type": "BlockSparseAttention",
+    "class_type": "MiniMaxH3Sol",
     "inputs": {
       "model": [
         "58",
         0
       ],
-      "selection": "spark-attn",
-      "selection.keep_percent": 10.0,
+      "tau": 1.0,
       "start_percent": 0.2,
       "end_percent": 1.0,
-      "dense_blocks": "49",
       "min_tokens": 12288,
-      "extra_tokens": 256,
-      "sink_conditioning": "exact_kv_and_rows",
-      "verbose": true
+      "sink_conditioning": "exact_kv_and_all_rows",
+      "verbose": true,
+      "dense_blocks": "49",
+      "quantizer": "rotated",
+      "token_routing": "off",
+      "rows": "per segment",
+      "rows.text_rows": "exact",
+      "rows.reference_rows": "exact",
+      "rows.audio_rows": "exact",
+      "rows.video_reference_rows": "routed"
     }
   },
   "26": {

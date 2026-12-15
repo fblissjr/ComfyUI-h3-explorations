@@ -23,7 +23,8 @@ With --node-arms it also builds the same test through the pack's own `MiniMaxH3E
 With `--vector-arm LABEL=STEM_OR_FILE:STRENGTH[:TARGET][+STEM2:STRENGTH2[:TARGET2]][,key=val,...]` it also builds arms
 that keep the original prompt and configure one or more chained `MiniMaxH3Steer` nodes plus an optional
 `MiniMaxH3ReleaseReferences` node (inserting them before `BasicGuider` even when the base graph is a plain Pika
-baseline such as `h3_first_last_frame_pika_api.json`).
+baseline such as `distill_experiments/h3_probe_sol_first_last_frame_pika_api.json`; a base running Spark-Attn in
+Sol's slot is refused for vector arms, because Steer acts through the attention hook core's sparse producer never calls).
 Supported trailing `key=val` options: `ref_vae_end=F`, `ref_vae_aug=F`, `start=F`, `end=F`, `mode=MODE`,
 `allow_recipe_mismatch=true|false`, `task_lora_end=F` (sets `MiniMaxH3LoRABranch.end_percent` on node 72), and
 `sol_end=F` (sets `MiniMaxH3Sol.end_percent`). Passing `STEM=none` with `STRENGTH=0` and `ref_vae_end=F` builds a
@@ -212,6 +213,11 @@ def _base(
 ) -> dict:
     g = json.loads(path.read_text(encoding="utf-8"))
     opts = vector_opts or {}
+    if vector_chain and any(isinstance(n, dict) and n.get("class_type") == "BlockSparseAttention" for n in g.values()):
+        raise SystemExit(
+            f"{path}: runs core's BlockSparseAttention (Spark-Attn) in Sol's slot, and MiniMaxH3Steer acts through "
+            "the attention hook its sparse steps never call, so the vector arms would silently not steer. Use the "
+            "graph's Sol twin (workflows/**/h3_probe_sol_*_api.json; h3_config.spark_replaces_sol).")
     if "sol_end" in opts:
         _one(g, "MiniMaxH3Sol")[1]["inputs"]["end_percent"] = float(opts["sol_end"])
     if "task_lora_end" in opts:

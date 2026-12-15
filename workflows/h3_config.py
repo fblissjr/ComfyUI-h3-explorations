@@ -906,6 +906,64 @@ def sol_for_graph(steps, _legacy_steps=None):
         sol["end_percent"] = end
     return sol
 
+
+#: **Where Spark-Attn replaces Sol (owner, 2026-12-15).** Core's
+#: BlockSparseAttention on spark-attn at SOL_CORE_SPARK takes MiniMaxH3Sol's
+#: slot on a graph made only of these node types: the ones the 2026-12-15
+#: Spark renders ran through (t2va and ref2va with still pictures, Pika 6-step
+#: and base 16-step; fl2va's graphs use the same types, approved by the owner
+#: and not rendered), plus nodes that only preview or produce prompt text.
+#: Every other graph keeps Sol, for one of two reasons. Many of our nodes act
+#: through ComfyUI's attention hook (`optimized_attention_override`) or a
+#: double_block patch, which core's sparse producer
+#: (`comfy_extras/nodes_sparse_attention.py::h3_sparse_attention`) never calls,
+#: so on Spark's sparse steps they would silently not act. And no Spark render
+#: has covered audio, video, masked, frozen, guided or released inputs.
+#: An allowlist, so a new node keeps Sol until a Spark render covers it;
+#: `bench/check_attention_defaults.py` grades every graph against
+#: `spark_replaces_sol` and separately fails a Spark graph that carries one of
+#: our nodes from a module that installs the attention hook. Record:
+#: data/results/2026-12-15_spark_pika_t2v_pair.md (untracked).
+SPARK_NODES = frozenset({
+    # the chain the Spark renders ran
+    "UNETLoader", "VAELoader", "MiniMaxH3EncoderLoader", "MiniMaxH3LoRABranch",
+    "MiniMaxH3SigmaShift", "ModelAttentionBackend", "MiniMaxH3Resolution",
+    "MiniMaxH3Preflight", "MiniMaxH3Conditioning", "MiniMaxH3ReferenceConditioning",
+    "MiniMaxH3PromptOnReferences", "MiniMaxH3EncodeReferences",
+    "MiniMaxH3AppendRefImage", "LoadImage", "RandomNoise", "KSamplerSelect",
+    "BasicScheduler", "ManualSigmas", "BasicGuider", "SamplerCustomAdvanced",
+    "VAEDecode", "MiniMaxH3DecodeAudio", "VHS_VideoCombine",
+    # preview only (KJ's override is a sampler preview callback)
+    "ModelPreviewOverrideKJ", "GetPreviewOverrideFramesKJ", "PreviewImage", "PreviewAny",
+    # prompt text and values only
+    "MiniMaxH3PromptExpander", "PrimitiveInt", "PrimitiveStringMultiline",
+})
+
+
+def spark_replaces_sol(graph: dict, stem: str) -> bool:
+    """Whether this graph runs Spark (SOL_CORE_SPARK) in Sol's slot: the one rule
+    the generator applies and `bench/check_attention_defaults.py` grades against.
+
+    True when every node is in SPARK_NODES (or is the slot's own Sol or core
+    node), the dense floor is the kitchen backend Spark was rendered over, a
+    Sol node present carries the recipe (SOL_RECOMMENDED_CUDA) and not an
+    arm's own values, and the graph is not a probe or candidate: those are
+    records of what they rendered and keep it.
+    """
+    if stem.startswith(("h3_probe_", "h3_candidate_")):
+        return False
+    types = {n.get("class_type") for n in graph.values() if isinstance(n, dict)}
+    if "ModelAttentionBackend" not in types:
+        return False
+    if types - SPARK_NODES - {"MiniMaxH3Sol", SOL_CORE_NODE}:
+        return False
+    for n in graph.values():
+        if isinstance(n, dict) and n.get("class_type") == "MiniMaxH3Sol":
+            vals = n.get("inputs", {})
+            if any(k in vals and vals[k] != v for k, v in SOL_RECOMMENDED_CUDA.items()):
+                return False
+    return True
+
 # **What `MiniMaxH3Sol` gives you untouched**: its `define_schema` defaults,
 # for an arm that wants the node's own answer rather than the recipe's. Since
 # the redesign (2026-09-27) the node's defaults ARE the recipe

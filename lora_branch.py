@@ -42,10 +42,26 @@ model, so this node places exactly the names `LoraLoaderModelOnly` would and
 keeps no module list of its own. **Not verified:** that a Kohya trainer's
 `qkv_proj` rows are in core's order. The stock loader assumes the same, and no
 Kohya-trained H3 file has been run here.
+
+**First-step mean scale** (owner, 2026-12-15; `_FirstStepMean`). On the first
+sampling step, what a block's `attn.qkv_proj` and `mlp.fc1` are handed on the
+target video rows is `shift + mean + deviation`: the AdaLN shift of that step,
+the part of the rest that is the same on every video token, and what is left
+per token. `first_step_mean_scale` scales the middle part **for this LoRA's
+branch only**; the base weight still sees the whole input. The branch is
+linear, so the change is one vector per module, `-(1 - scale) * B (A mean)`,
+added to the video rows of the output: no extra model call and no second
+matmul over the rows. What it does cost is one mean over the video rows per
+norm on that one step, taken by an object patch on `norm1` and `norm2`. The idea is ComfyUI-MAINodes' `experimental` branch
+(`dials/turbo_unclamp.py`, GPL: the idea is taken, no code), whose claim is
+that a few-step distill LoRA's first-step answer to that mean is what makes
+its seeds look alike. **Not verified here** beyond the algebra
+(`bench/check_lora_branch.py`): no owner has judged a render with it.
 """
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 
@@ -145,6 +161,9 @@ class _Branch:
         self.b = _host(b_opt)
         self._b_splits = splits
         self.diff_b = _host(diff_b)
+        #: `(state, block index, norm name)` when `first_step_mean_scale` covers
+        #: this module (`_FirstStepMean`), else None.
+        self.first_step = None
 
     @staticmethod
     def _dev(t, like):
@@ -158,6 +177,23 @@ class _Branch:
         per call and not once per slice."""
         return tuple(None if t is None else self._dev(t, like)
                      for t in (self.a, self.b, self.diff_b))
+
+    def lowrank(self, x, factors):
+        """`B (A x)` for a few rows as a new tensor: the delta without `diff_b`.
+        `x` is in the factors' dtype."""
+        a, b, _ = factors
+        h = x @ a.T
+        if self._b_splits is None:
+            return h @ b.T
+        d = b.shape[0]
+        out = x.new_zeros(x.shape[0], len(self._b_splits) * d)
+        c0 = 0
+        for i, r_i in enumerate(self._b_splits):
+            if r_i:
+                c1 = c0 + r_i
+                out[:, i * d : (i + 1) * d] = h[:, c0:c1] @ b[:, c0:c1].T
+                c0 = c1
+        return out
 
     def add_into(self, x, out, factors=None):
         """`out += branch(x)`, in place; `out` is the base forward's fresh output.
@@ -298,6 +334,10 @@ def _linear_forward(base_forward, branches):
             b = min(a + LINEAR_CHUNK_ROWS, flat_x.shape[0])
             for br, factors in active_factors:
                 br.add_into(flat_x[a:b], flat_out[a:b], factors)
+        for br, factors in active_factors:
+            fs = br.first_step
+            if fs is not None and fs[0].active:
+                fs[0].correct(br, fs[1], fs[2], flat_out, factors)
         return out
 
     forward._h3_lora_linear = (base_forward, branch_tuple)
@@ -440,6 +480,212 @@ def _window_wrapper(window):
             return executor(x, timestep, context, transformer_options, **kwargs)
         finally:
             window.active = True
+    return wrapper
+
+
+#: The two modules whose input is an AdaLN-modulated stream, the norm that
+#: makes that stream, and which of `AdalnProj`'s six outputs is its scale
+#: (`DiTBlock.forward`: `shift_msa, scale_msa, gate_msa, shift_mlp, scale_mlp,
+#: gate_mlp`).
+FIRST_STEP_MODULES = {"attn.qkv_proj": ("norm1", 1), "mlp.fc1": ("norm2", 4)}
+FIRST_STEP_WRAPPER_KEY = "h3_lora_branch_first_step"
+
+
+def _pause_malloc_graph():
+    """Core replays its allocation pattern from step to step; what happens on
+    one step only stays out of that record."""
+    pause = getattr(getattr(comfy, "model_prefetch", None), "pause_malloc_graph", None)
+    return pause() if callable(pause) else contextlib.nullcontext()
+
+
+class _FirstStepMean:
+    """`first_step_mean_scale` for one node's branches (module docstring).
+
+    A block makes each stream as `h = norm(x) * (1 + scale) + shift`, with one
+    `(shift, scale)` pair for the target video rows, so on those rows
+    `mean(h) - shift = mean(norm(x)) * (1 + scale)`. That is the part this
+    scales, and it is taken at the norm.
+
+    **Why at the norm and not at the module.** Core splits the MLP over the
+    sequence above `MLP_CHUNK_TOKENS` and writes each half's output back over
+    its input, so `fc1` never sees the video rows whole; and ComfyUI runs under
+    `torch.inference_mode()`, where a slice does not know the tensor it was cut
+    from. The norm's output is the last place the stream is one tensor.
+
+    **Which rows.** The target video is the last segment of the packed
+    sequence (`PackedLayout`; core's own `_run_blocks` reads it as
+    `segments[-1]`), so the video rows are the last `n_video`, counted from
+    the latent the model was handed. A module that is handed the stream in
+    pieces is taken to get them in order, which is what `DiTBlock.forward`
+    does; a call that runs past the stream's length is left alone and counted.
+
+    **The scale** is the block's own `adaln_proj` on the video stream's
+    timestep, row `SEG_TAG["video"]`, computed here from the timestep and so
+    independent of how core orders its timestep table.
+
+    **Skipped**, and logged once: a call with a video `denoise_mask` (masked
+    rows carry their own timestep, so one pair does not describe them), and a
+    model whose input is not the audio-video pair.
+    """
+
+    def __init__(self, scale):
+        self.scale = float(scale)
+        self.active = False
+        self.applied = 0
+        self.skipped = 0
+        self.n_video = 0
+        self._dm = None
+        self._t_v = 0.0
+        self._like = None
+        self._t_emb = None
+        self._adaln = {}
+        self._mean = {}       # (block, norm) -> [mean, stream rows, rows already handed over]
+        self._said = set()
+
+    def _say(self, key, msg, *args):
+        if key not in self._said:
+            self._said.add(key)
+            log.info(msg, *args)
+
+    def arm(self, dm, x, timestep, context, transformer_options, denoise_mask):
+        self.disarm()
+        sched = transformer_options.get("sample_sigmas")
+        cur = transformer_options.get("sigmas")
+        if sched is None or cur is None or len(sched) < 2:
+            return
+        if int((sched - float(cur.flatten()[0])).abs().argmin()) != 0:
+            self._said.discard("applied")      # a later step: the next first step reports again
+            return
+        try:
+            video = x[0]
+        except (TypeError, IndexError, KeyError):
+            video = None
+        if getattr(video, "ndim", 0) != 5 or not hasattr(dm, "blocks") or not hasattr(dm, "_time_embedding"):
+            self._say("model", "[h3] LoRA branch: first_step_mean_scale applies to the "
+                               "audio-video model only; left off for %s", type(dm).__name__)
+            return
+        if denoise_mask is not None:
+            self._say("mask", "[h3] LoRA branch: first_step_mean_scale left off, a video "
+                              "denoise mask gives masked rows their own timestep")
+            return
+        pt, ph, pw = dm.patch_size
+        self.n_video = (-(-video.shape[2] // pt)) * (-(-video.shape[3] // ph)) * (-(-video.shape[4] // pw))
+        sigma_v = (timestep.flatten()[0] / 1000.0).float().clamp(min=1e-6)
+        self._t_v = float(1.0 - sigma_v)
+        self._like = (video.device, context.dtype)
+        self._dm = dm
+        self.applied = self.skipped = 0
+        self.active = True
+
+    def disarm(self):
+        if self.active:
+            self._say("applied", "[h3] LoRA branch: first_step_mean_scale %g on the first step, "
+                                 "%d module call(s) over %d video rows, %d left alone",
+                      self.scale, self.applied, self.n_video, self.skipped)
+        self.active = False
+        self._dm = self._t_emb = self._like = None
+        self._adaln = {}
+        self._mean = {}
+
+    def _video_scale(self, block, slot):
+        outs = self._adaln.get(block)
+        if outs is None:
+            if self._t_emb is None:
+                self._t_emb = self._dm._time_embedding([self._t_v], *self._like)
+            # one timestep in the table, so its three rows are the three modality tags
+            row = mm_h3.SEG_TAG["video"]
+            outs = self._dm.blocks[block].adaln_proj(self._t_emb)
+            outs = {1: outs[1][row].float(), 4: outs[4][row].float()}
+            self._adaln[block] = outs
+        return outs[slot]
+
+    def record(self, block, norm, slot, out):
+        """The norm's output for the whole stream: keep the video rows' mean."""
+        key = (block, norm)
+        rows = out.shape[0]
+        if out.ndim != 2 or rows < self.n_video:
+            self._mean.pop(key, None)
+            return
+        with _pause_malloc_graph():
+            acc = None
+            for a in range(rows - self.n_video, rows, LINEAR_CHUNK_ROWS):
+                s = out[a:a + LINEAR_CHUNK_ROWS].sum(dim=0, dtype=torch.float32)
+                acc = s if acc is None else acc.add_(s)
+            acc.div_(self.n_video).mul_(1.0 + self._video_scale(block, slot).to(acc.device))
+        self._mean[key] = [acc, rows, 0]
+
+    def correct(self, br, block, norm, flat_out, factors):
+        """Add `-(1 - scale) * B (A mean)` to the video rows among the rows
+        `flat_out` holds, the branch's output for the module's next rows."""
+        rec = self._mean.get((block, norm))
+        n = flat_out.shape[0]
+        if rec is None or factors[0] is None or rec[2] + n > rec[1]:
+            self._mean.pop((block, norm), None)
+            self.skipped += 1
+            return
+        mean, rows, done = rec
+        rec[2] = done + n
+        lo = max(rows - self.n_video - done, 0)
+        if lo >= n:
+            return                      # these rows hold no video row
+        with _pause_malloc_graph():
+            delta = br.lowrank(mean.to(flat_out.dtype).unsqueeze(0), factors)
+            flat_out[lo:n].add_(delta, alpha=-(1.0 - self.scale))
+        self.applied += 1
+
+
+def mark_first_step(branches, state):
+    """Point each `blocks.N.attn.qkv_proj` / `blocks.N.mlp.fc1` branch at `state`.
+    Returns the `(block, norm, slot)` it now needs recorded."""
+    marked = set()
+    for path, br in branches.items():
+        parts = path.split(".", 2)
+        if len(parts) == 3 and parts[0] == "blocks" and parts[1].isdigit() and parts[2] in FIRST_STEP_MODULES:
+            if br.a is not None:
+                norm, slot = FIRST_STEP_MODULES[parts[2]]
+                br.first_step = (state, int(parts[1]), norm)
+                marked.add((int(parts[1]), norm, slot))
+    return marked
+
+
+def _norm_forward(base_forward, block, norm, slot, states):
+    def forward(x, *args, **kwargs):
+        out = base_forward(x, *args, **kwargs)
+        for st in states:
+            if st.active:
+                st.record(block, norm, slot, out)
+        return out
+
+    forward._h3_first_step_norm = (base_forward, states)
+    return forward
+
+
+def install_first_step(m, state, marked):
+    """Object-patch, on the ModelPatcher `m` itself, the norm ahead of every
+    marked module so `state` is handed its output. A second node's state joins
+    the first's patch."""
+    for block, norm, slot in sorted(marked):
+        key = f"{PREFIX}blocks.{block}.{norm}.forward"
+        existing = m.object_patches.get(key)
+        if existing is None:
+            m.add_object_patch(key, _norm_forward(m.get_model_object(key), block, norm, slot, (state,)))
+            continue
+        chain = getattr(existing, "_h3_first_step_norm", None)
+        if chain is None:
+            raise ValueError(f"{key} is already patched by another node; first_step_mean_scale "
+                             f"needs that norm's output, and the last writer would silently win")
+        m.add_object_patch(key, _norm_forward(chain[0], block, norm, slot, (*chain[1], state)))
+    return m
+
+
+def _first_step_wrapper(state):
+    def wrapper(executor, x, timestep, context, transformer_options={}, **kwargs):
+        state.arm(executor.class_obj, x, timestep, context, transformer_options,
+                  kwargs.get("denoise_mask"))
+        try:
+            return executor(x, timestep, context, transformer_options, **kwargs)
+        finally:
+            state.disarm()
     return wrapper
 
 
@@ -697,15 +943,30 @@ class MiniMaxH3LoRABranch(io.ComfyNode):
                                optional=True,
                                tooltip="The DiT branch applies until this fraction of the sampler's steps. "
                                        "A few-step distill usually needs its LoRA on every step."),
+                io.Float.Input("first_step_mean_scale", default=1.0, min=0.0, max=1.0, step=0.05,
+                               optional=True,
+                               tooltip="On the first sampling step only: scales the part of this LoRA's "
+                                       "input that is the same on every target video token (the token "
+                                       "mean, once that step's timestep shift is taken out), on "
+                                       "attn.qkv_proj and mlp.fc1. 1.0 leaves the LoRA as it is.\n\n"
+                                       "0.25 is the value its source uses (ComfyUI-MAINodes, "
+                                       "experimental branch), which claims it brings back seed-to-seed "
+                                       "variety on a few-step distill LoRA. Not judged here yet. It adds "
+                                       "no model call.\n\n"
+                                       "Left off, and logged, when a video denoise mask is wired or the "
+                                       "model is not the audio-video one."),
             ],
             outputs=[io.Model.Output(display_name="model")],
         )
 
     @classmethod
     def execute(cls, model, lora_name, strength=1.0, modules="all", blocks="all",
-                start_percent=0.0, end_percent=1.0) -> io.NodeOutput:
+                start_percent=0.0, end_percent=1.0, first_step_mean_scale=1.0) -> io.NodeOutput:
         if not start_percent < end_percent:
             raise ValueError(f"start_percent {start_percent} must be below end_percent {end_percent}")
+        first_step_mean_scale = float(first_step_mean_scale)
+        if not 0.0 <= first_step_mean_scale <= 1.0:
+            raise ValueError(f"first_step_mean_scale {first_step_mean_scale} must be within 0.0 and 1.0")
         path = folder_paths.get_full_path_or_raise("loras", lora_name)
         sd = native_keys(comfy.utils.load_torch_file(path, safe_load=True), model)
         branches = parse_lora(sd, strength)
@@ -718,6 +979,15 @@ class MiniMaxH3LoRABranch(io.ComfyNode):
             for bpath, br in branches.items():
                 if not bpath.startswith("token_refiner."):
                     br.gate = window
+        first_step = None
+        if first_step_mean_scale != 1.0:
+            first_step = _FirstStepMean(first_step_mean_scale)
+            marked = mark_first_step(branches, first_step)
+            if not marked:
+                raise ValueError(
+                    f"first_step_mean_scale {first_step_mean_scale}: modules={modules!r}, "
+                    f"blocks={blocks!r} keep no attn.qkv_proj or mlp.fc1 of a DiT block from "
+                    f"{lora_name}, so there is nothing for it to scale. Set it back to 1.0.")
         m = attach(model, branches)
         to = m.model_options["transformer_options"] = m.model_options.get(
             "transformer_options", {}
@@ -732,12 +1002,18 @@ class MiniMaxH3LoRABranch(io.ComfyNode):
                 "blocks": str(blocks),
                 "start_percent": float(start_percent),
                 "end_percent": float(end_percent),
+                "first_step_mean_scale": first_step_mean_scale,
             },
         )
         if windowed:
             m.add_wrapper_with_key(WrappersMP.DIFFUSION_MODEL, "h3_lora_branch_window",
                                    _window_wrapper(window))
+        if first_step is not None:
+            install_first_step(m, first_step, marked)
+            m.add_wrapper_with_key(WrappersMP.DIFFUSION_MODEL, FIRST_STEP_WRAPPER_KEY,
+                                   _first_step_wrapper(first_step))
         log.info("[h3] LoRA branch: %s at strength %g, %d module(s) applied at the call "
-                 "(modules %s, blocks %s, steps %g-%g)", lora_name, strength, len(branches),
-                 modules, blocks, start_percent, end_percent)
+                 "(modules %s, blocks %s, steps %g-%g, first-step mean scale %g)", lora_name,
+                 strength, len(branches), modules, blocks, start_percent, end_percent,
+                 first_step_mean_scale)
         return io.NodeOutput(m)

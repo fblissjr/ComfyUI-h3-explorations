@@ -85,7 +85,6 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
     SCENE_REF_IMAGES = bw.SCENE_REF_IMAGES
     SELF_MASK_CONTRASTIVE_COURTYARD_PROMPT = bw.SELF_MASK_CONTRASTIVE_COURTYARD_PROMPT
     SELF_MASK_REPLAY_ISOLATION = bw.SELF_MASK_REPLAY_ISOLATION
-    SOL_CORE_SPARK = bw.SOL_CORE_SPARK
     SOUND_CUES_AUDIO_RELEASE_END = bw.SOUND_CUES_AUDIO_RELEASE_END
     SOUND_GUIDE_AUDIO_RELEASE_END = bw.SOUND_GUIDE_AUDIO_RELEASE_END
     SOUND_GUIDE_EDIT_GUIDANCE = bw.SOUND_GUIDE_EDIT_GUIDANCE
@@ -1983,24 +1982,22 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
                        dict(extra, save_latents=True, probe_step_x0=True,
                             out_prefix=extra.get("out_prefix", f"Video/{stem}") + "_x0"),
                        f"{note}; saves every step's x0 and the final latent (one or two renders only)"))
-    # Spark-Attn probe twins (owner, 2026-12-15: the method's first try here).
-    # Each is its baseline with core's BlockSparseAttention on `spark-attn`
-    # (h3_config.SOL_CORE_SPARK) in MiniMaxH3Sol's slot, node 21, over the same
-    # dense backend. Built from the baseline entry, so prompt, seed, canvas,
-    # LoRA and schedule cannot drift from it: the baseline IS the matched-seed
-    # Sol arm. Base 16-step and Pika 6-step, each on t2va, fl2va and ref2va.
-    # bench/check_attention_defaults.py::SOL_EXEMPT_STEMS names them.
-    _SPARK_OF = ("h3_text_to_video", "h3_first_last_frame_to_video",
-                 "h3_image_ref_plus_text_to_video", "h3_text_to_video_pika",
-                 "h3_first_last_frame_pika", "h3_image_ref_plus_text_to_video_pika")
-    for src in _SPARK_OF:
+    # Sol probe twins (owner, 2026-12-15). Spark-Attn (h3_config.SOL_CORE_SPARK)
+    # took Sol's slot on these six baselines (h3_config.spark_replaces_sol); each
+    # twin is its baseline with MiniMaxH3Sol kept, so a matched-seed Sol arm
+    # stays one graph away while the one open slip is watched (a ref2va speaker
+    # swap on one seed, data/results/2026-12-15_spark_pika_t2v_pair.md). Built
+    # from the baseline entry, so prompt, seed, canvas, LoRA and schedule cannot
+    # drift; a probe stem, so the resolver leaves Sol in it.
+    _SOL_TWIN_OF = ("h3_text_to_video", "h3_first_last_frame_to_video",
+                    "h3_image_ref_plus_text_to_video", "h3_text_to_video_pika",
+                    "h3_first_last_frame_pika", "h3_image_ref_plus_text_to_video_pika")
+    for src in _SOL_TWIN_OF:
         _f, label, task, prompt, extra, note = _by_name[src + ".json"]
-        stem = "h3_probe_spark_" + src.removeprefix("h3_")
-        _twins.append((f"{stem}.json", f"spark-{label}", task, prompt,
-                       dict(extra, core_sparse=SOL_CORE_SPARK, sol_on=False,
-                            out_prefix=f"Video/{stem}"),
-                       f"Spark-Attn twin of {src} (core BlockSparseAttention spark-attn in "
-                       f"Sol's slot): {note}"))
+        stem = "h3_probe_sol_" + src.removeprefix("h3_")
+        _twins.append((f"{stem}.json", f"sol-{label}", task, prompt,
+                       dict(extra, out_prefix=f"Video/{stem}"),
+                       f"Sol twin of {src}, which runs Spark-Attn in Sol's slot: {note}"))
     # The daily graphs (h3_config.DAILY_GRAPHS). Derived from the probe or
     # shipped entry, so a daily graph cannot drift from the graph it was
     # promoted from; made after the twins, so it has none. The probes and their `_savelat` twins keep their names

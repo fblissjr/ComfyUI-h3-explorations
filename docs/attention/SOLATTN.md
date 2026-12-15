@@ -5,6 +5,43 @@ block-sparse attention. Each 64-token query block attends a routed subset of key
 blocks exactly and covers the rest with one pooled term per block, so the whole
 sequence still contributes to the softmax denominator.
 
+## Spark-Attn holds Sol's slot on the plain graphs, since 2026-12-15
+
+The owner moved the shipped t2va, fl2va and still-picture ref2va graphs to
+ComfyUI core's `BlockSparseAttention` on `spark-attn` at
+`workflows/h3_config.py::SOL_CORE_SPARK` (keep 10 percent of key blocks, Sol's
+window, block 49 dense, every conditioning row exact). Which graphs is one
+rule, `workflows/h3_config.py::spark_replaces_sol`; `bench/check_attention_defaults.py`
+grades every graph against it and prints the count. The renders behind it, all
+one seed each: Pika t2va and ref2va and base 16-step ref2va, where keep 10
+sampled faster per step than Sol and the owner saw no difference, except one
+ref2va pair where Spark kept a held plate and Sol did not, and one where Sol
+kept the right cook in a later shot and Spark did not. The sampler lines and
+clips are in `data/results/2026-12-15_spark_pika_t2v_pair.md` (untracked). The
+Sol arm of each switched baseline ships as a twin, `h3_probe_sol_*`
+(`workflows/_catalog.py::_SOL_TWIN_OF`).
+
+**Sol stays, and this page stays its authority, wherever a graph carries
+anything else:**
+- **Our attention-hook nodes.** QueryRouter, SpatialQueryRouter, ClauseVolume,
+  ArticulationRouter, AudioRefRouter, Steer, SelfMaskRouter and ExactBlocks
+  install `optimized_attention_override` or a double_block patch. Core's
+  sparse producer (`comfy_extras/nodes_sparse_attention.py::h3_sparse_attention`)
+  calls the kernel directly and never that hook, so under Spark those nodes
+  would silently not act on the sparse steps.
+- **Inputs no Spark render has covered:** `<Video N>`, `<Audio N>`, masked
+  sources, frozen audio, latent guides, sound cues, trajectories, reference
+  release, hidden preambles.
+- **Probes and candidates**, which are records of what they rendered.
+
+So the fork and its `rotate` stay required. Two caveats on Spark itself:
+- **No rotation.** Spark's exact blocks run core's unrotated INT8 quantizer, which
+  is what rotation fixed on blocks 45 and 48 (`docs/attention/h3_quant_policy.md`).
+- **Two upstream top-k tests fail on this card.** `coderef/comfy-kitchen/tests/test_sol_attn.py`'s
+  `test_topk_ties_over_select` and `test_topk_kernel_budget_excludes_sinks` fail with identical values on
+  the stock comfy-kitchen 0.2.44 wheel and on our fork build: upstream's, on the
+  top-k path Spark uses.
+
 ## Start here: this page, and the two it links to
 
 **This is the Sol-Attn entry point and the authority.** It owns the knobs, the

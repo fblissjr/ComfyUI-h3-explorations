@@ -154,6 +154,10 @@ SINCE = (("the process", "Total VRAM ", ("comfy/model_management.py", '"Total VR
 GEOMETRY = ("] resolution ", ("resolution.py", 'logger.info("[h3] resolution %s"'))
 #: The nodes that sample: when the server served every one of them from its cache, this run sampled nothing.
 SAMPLER_IDS = ("SamplerCustomAdvanced", "SamplerCustom", "KSampler", "KSamplerAdvanced")
+#: The graph this smoke renders by default: the shipped t2v chain with Sol in its slot. Since 2026-12-15 the
+#: plain t2v graph runs Spark-Attn there (h3_config.spark_replaces_sol), so Sol's lines are owed by its Sol twin,
+#: built from the same catalog entry (workflows/_catalog.py::_SOL_TWIN_OF).
+DEFAULT_WORKFLOW = "h3_probe_sol_text_to_video_api.json"
 _ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 
@@ -244,10 +248,10 @@ def main() -> int:
     # exist, and inventing a nearby one would render what nobody asked for.
     ap.add_argument("--steps", type=int, default=8)
     ap.add_argument("--log", help="ComfyUI log file; if given, the lines are checked here")
-    ap.add_argument("--workflow", default="h3_text_to_video_api.json",
+    ap.add_argument("--workflow", default=DEFAULT_WORKFLOW,
                     help="API-format graph in workflows/ to submit. The default "
-                         "carries the shipped chain (backend node + Sol), so "
-                         "every line it owes is checked.")
+                         "carries the shipped chain under Sol (backend node + Sol), "
+                         "so every line it owes is checked.")
     args = ap.parse_args()
     base = f"http://{args.host}"
 
@@ -378,10 +382,10 @@ def main() -> int:
         print("the chain's order and the render, not that Sol routes. --length 49 checks it.")
         return 2
     if skipped:
-        print("\nThe Sol lines were not checked, because the graph has no Sol")
-        print("node, which every shipped video graph carries. Exit 2, not 0: this run")
-        print("verified the dense chain and the render, not the composition seam.")
-        print("Point --workflow at a Sol graph (h3_text_to_video_api.json) to check it.")
+        print("\nThe Sol lines were not checked, because the graph has no Sol node")
+        print("(a Spark graph runs core's BlockSparseAttention in its slot). Exit 2, not 0:")
+        print("this run verified the dense chain and the render, not Sol's composition seam.")
+        print(f"Point --workflow at a Sol graph ({DEFAULT_WORKFLOW}) to check it.")
         return 2
     return 0
 

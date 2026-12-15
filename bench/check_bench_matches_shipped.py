@@ -55,11 +55,13 @@ from pathlib import Path
 _REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_REPO / "workflows"))
 
-# The shipped graphs to compare against. Sol has been on by default since this
-# was written, so the plain t2v graph carries both; the Sol comparison read
-# `h3_probe_sol_on_api.json` until that duplicate retired on 2026-09-14.
+# The shipped graphs to compare against. The Sol comparison read
+# `h3_probe_sol_on_api.json` until that duplicate retired on 2026-09-14, then the
+# plain t2v graph; since 2026-12-15 that graph runs Spark-Attn in Sol's slot
+# (h3_config.spark_replaces_sol), so Sol is read from its Sol twin, built from
+# the same catalog entry (workflows/_catalog.py::_SOL_TWIN_OF).
 SAGE_GRAPH = "h3_text_to_video_api.json"
-SOL_GRAPH = "h3_text_to_video_api.json"
+SOL_GRAPH = "h3_probe_sol_text_to_video_api.json"
 
 failures = []
 

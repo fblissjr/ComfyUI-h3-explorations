@@ -60,6 +60,20 @@ exempt filenames is the shape that goes stale silently, which is the objection
     have live Sol, that is a failure, not a pass. So an exemption that stops
     being true goes red instead of quietly covering a graph nobody checks.
 
+## Spark in Sol's slot, since 2026-12-15
+
+The owner moved the slot to core's Spark-Attn (`BlockSparseAttention` on
+spark-attn at `h3_config.SOL_CORE_SPARK`) wherever `h3_config.spark_replaces_sol`
+admits a graph, and kept Sol everywhere else. This check calls that resolver
+rather than restating it: a graph it admits must carry exactly one live Spark
+node at those values and no live Sol, and every other graph keeps the Sol rules
+above. One control does not go through the resolver: a graph with live Spark
+fails if it carries one of our nodes whose module installs the attention hook
+(`optimized_attention_override`, a double_block patch), because core's sparse
+producer never calls that hook and such a node would silently not act. That
+is the failure the allowlist exists to prevent, read from the code, so a slip in
+the allowlist itself goes red too.
+
 ## The dense floor, since 2026-09-15
 
 Sol chains onto whatever attention override is already installed, so the
@@ -82,6 +96,11 @@ rather than exempted, because an exemption implies coverage.
 output feeds nothing (`no_orphans`); Sol's `tau` edited in one graph
 (`sol_values`); a sage `mode` edited in one graph (`sage_values`); and Sol
 wired into a graph on the exemption list (`exemptions_necessary`).
+2026-12-15, three ways, in-process with no file edited: `MiniMaxH3QueryRouter`
+slipped into `h3_config.SPARK_NODES` and wired into a Spark graph
+(`spark_no_hooks` named it and `steering/query_router.py`); the pre-switch Sol
+graph served for an admitted stem (`spark_slot`); Spark's `keep_percent`
+edited in one graph (`spark_slot` values).
 
     python bench/check_attention_defaults.py
 
@@ -90,7 +109,9 @@ No CUDA, no server, no model. Reads graphs and `h3_config` only.
 
 from __future__ import annotations
 
+import ast
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -109,6 +130,9 @@ SAGE = "MiniMaxH3SageAttention"
 # ComfyUI core's node, the dense kernel under Sol since 2026-09-15; graded
 # against h3_config.DENSE_BACKEND_NODE.
 BACKEND = "ModelAttentionBackend"
+# ComfyUI core's block-sparse node; at h3_config.SOL_CORE_SPARK it is Spark-Attn,
+# in Sol's slot wherever h3_config.spark_replaces_sol admits the graph.
+SPARK = h3_config.SOL_CORE_NODE
 
 OUTPUT_TYPES = {"VHS_VideoCombine", "SaveImage", "PreviewImage", "SaveAudio",
                 "SaveAnimatedWEBP", "SaveWEBM", "SaveVideo", "PreviewAny",
@@ -165,18 +189,6 @@ SOL_EXEMPT_STEMS = {
         "for whether block 49's input structure is a property of the released "
         "weights rather than of ref2va; Sol off for the same reason as its twin",
 }
-# The Spark-Attn probe twins (2026-12-15, workflows/_catalog.py::_SPARK_OF):
-# core's BlockSparseAttention on spark-attn (h3_config.SOL_CORE_SPARK) takes
-# Sol's slot, node 21, and is the block attention under test; a live Sol
-# node beside it would make the arm Sol again. One reason, six stems.
-SOL_EXEMPT_STEMS.update({
-    f"h3_probe_spark_{src}":
-        "Spark-Attn arm: core's BlockSparseAttention (spark-attn) replaces Sol "
-        "in its slot over the same dense backend; its baseline twin is the Sol arm"
-    for src in ("text_to_video", "first_last_frame_to_video",
-                "image_ref_plus_text_to_video", "text_to_video_pika",
-                "first_last_frame_pika", "image_ref_plus_text_to_video_pika")})
-
 #: {graph stem: (floor, reason)} for graphs whose dense attention kernel is NOT
 #: `h3_config.DENSE_BACKEND_NODE` (core's ModelAttentionBackend on kitchen
 #: int8), the default chain since 2026-09-15. `floor` is what the graph must
@@ -292,13 +304,56 @@ def _steps_of(graph):
     return h3_config.graph_schedule(graph)[0]
 
 
+#: Where this pack's node classes are defined; nothing under these is a node.
+_NOT_NODES = {"archive", "vendor", "app", "coderef", "bench", "data", "docs",
+              "workflows", "tests", "node_modules", "h3-audio-explorations",
+              "vendor_config", "vendor_guides", "prompt_bank"}
+#: Any use of the hook's key in a string, or a call that patches a block or the
+#: hook. Broad on purpose: `exact_blocks.py` strips the key to force a block
+#: exact and puts its own back as a dict literal, which an assignment-only
+#: pattern missed on 2026-12-15. A false hit costs a graph Spark; a miss costs
+#: a node silently not acting.
+_INSTALLS_HOOK = re.compile(
+    r"""["']optimized_attention_override["']|set_model_patch_replace\(|"""
+    r"""set_model_attention_override\(""")
+
+
+def hooking_classes() -> dict[str, str]:
+    """{class name: module} for every class this pack defines in a module that
+    installs ComfyUI's attention hook. Read from source, not imported."""
+    out = {}
+    # The pack root and its packages (a directory with __init__.py): where
+    # ComfyUI imports this pack's nodes from. Not a recursive walk of the
+    # checkout, which holds untracked trees with dangling links.
+    roots = [_REPO] + sorted(d for d in _REPO.iterdir()
+                             if d.is_dir() and (d / "__init__.py").is_file()
+                             and d.name not in _NOT_NODES and not d.name.startswith("."))
+    paths = sorted({p for r in roots for p in (r.glob("*.py") if r == _REPO else r.rglob("*.py"))})
+    for path in paths:
+        rel = path.relative_to(_REPO)
+        if not path.is_file():
+            continue
+        src = path.read_text(encoding="utf-8", errors="replace")
+        if not _INSTALLS_HOOK.search(src):
+            continue
+        try:
+            tree = ast.parse(src)
+        except SyntaxError:
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ClassDef):
+                out.setdefault(node.name, str(rel))
+    return out
+
+
 def main() -> int:
     # API form only: this reads `class_type`/`inputs`, and a graph in another
     # form would read as one with no Sol at all.
     paths = h3_config.graph_paths(WORKFLOWS, "*_api.json")
     img_dirs = single_frame_dirs()
     problems, checked = [], {"sol": 0, "sage": 0, "backend": 0, "graphs": 0,
-                             "single_frame": 0}
+                             "single_frame": 0, "spark": 0}
+    hooking = hooking_classes()
     problems += _dense_tail_constants_agree()
     exempt_seen = {k: False for k in SOL_EXEMPT_STEMS}
     dev_seen = {k: False for k in DEVIATIONS}
@@ -330,7 +385,10 @@ def main() -> int:
         sol = attn_nodes(g, SOL)
         sage = attn_nodes(g, SAGE)
         backend = attn_nodes(g, BACKEND)
+        spark = [n for n in attn_nodes(g, SPARK)
+                 if n[1].get("selection") == h3_config.SOL_CORE_SPARK["selection"]]
         checked["sol"] += len(sol)
+        checked["spark"] += len(spark)
         checked["sage"] += len(sage)
         checked["backend"] += len(backend)
 
@@ -372,7 +430,7 @@ def main() -> int:
                         f"{vals.get(k)!r}, h3_config.DENSE_BACKEND_NODE says {want!r}")
 
         # --- no_orphans: applies to EVERY graph, exempt or not -------------
-        for nid, _vals, state in sol + sage + backend:
+        for nid, _vals, state in sol + sage + backend + spark:
             if state == "orphaned":
                 problems.append(
                     f"{p.relative_to(_REPO)}: node {nid} is present but its MODEL "
@@ -381,9 +439,49 @@ def main() -> int:
                     f"purpose, leave it out of the graph.")
 
         live_sol = [n for n in sol if n[2] == "live"]
+        live_spark = [n for n in spark if n[2] == "live"]
+
+        # --- spark_no_hooks: independent of the resolver ------------------
+        if live_spark:
+            types = {n.get("class_type") for n in g.values() if isinstance(n, dict)}
+            for t in sorted(types & set(hooking)):
+                problems.append(
+                    f"{p.relative_to(_REPO)}: runs Spark ({SPARK}) and carries {t}, "
+                    f"defined in {hooking[t]}, which installs the attention hook. "
+                    f"Core's sparse producer never calls that hook, so {t} would not "
+                    f"act on Spark's sparse steps. Keep Sol here (h3_config.SPARK_NODES).")
+
+        # --- spark_slot: the resolver's answer -----------------------------
+        wants_spark = (not in_image and not exempt_reason
+                       and h3_config.spark_replaces_sol(g, stem))
+        if wants_spark:
+            if live_sol:
+                problems.append(
+                    f"{p.relative_to(_REPO)}: h3_config.spark_replaces_sol puts Spark in "
+                    f"Sol's slot here, but the graph carries live {SOL}. Regenerate.")
+            if len(live_spark) != 1:
+                problems.append(
+                    f"{p.relative_to(_REPO)}: h3_config.spark_replaces_sol puts Spark in "
+                    f"Sol's slot here; the graph has {len(live_spark)} live {SPARK} "
+                    f"node(s) on {h3_config.SOL_CORE_SPARK['selection']!r}, wants 1.")
+            for nid, vals, _state in live_spark:
+                for k, want in h3_config.SOL_CORE_SPARK.items():
+                    if vals.get(k) != want:
+                        problems.append(
+                            f"{p.relative_to(_REPO)}: node {nid} {SPARK}.{k} is "
+                            f"{vals.get(k)!r}, h3_config.SOL_CORE_SPARK says {want!r}")
+            continue_sol_rules = False
+        else:
+            continue_sol_rules = True
+            if live_spark and not exempt_reason:
+                problems.append(
+                    f"{p.relative_to(_REPO)}: carries a live Spark {SPARK}, but "
+                    f"h3_config.spark_replaces_sol keeps Sol on this graph.")
 
         # --- sol_reachable / exemptions_necessary --------------------------
-        if in_image or exempt_reason:
+        if not continue_sol_rules:
+            pass
+        elif in_image or exempt_reason:
             if live_sol:
                 why = "single-frame (from GRAPH_DIRS)" if in_image else exempt_reason
                 problems.append(
@@ -392,9 +490,10 @@ def main() -> int:
                     f"it or the graph, do not leave both.")
         elif not live_sol:
             problems.append(
-                f"{p.relative_to(_REPO)}: no reachable {SOL}. CLAUDE.md: Sol-Attn "
-                f"is on by default in every shipped video workflow. If this graph "
-                f"is a new exception, add it to SOL_EXEMPT_STEMS with a mechanism.")
+                f"{p.relative_to(_REPO)}: no reachable {SOL}, and "
+                f"h3_config.spark_replaces_sol keeps Sol on this graph: block-sparse "
+                f"attention is on by default in every shipped video workflow. If this "
+                f"graph is a new exception, add it to SOL_EXEMPT_STEMS with a mechanism.")
 
         # --- sol_values ----------------------------------------------------
         # Two things make the expected config vary per graph, and BOTH are
@@ -476,6 +575,7 @@ def main() -> int:
                 f"graph_paths(). Remove the entry.")
 
     print(f"  {checked['graphs']} graphs, {checked['sol']} {SOL}, "
+          f"{checked['spark']} Spark {SPARK}, "
           f"{checked['backend']} {BACKEND} and {checked['sage']} {SAGE} node(s)")
     print(f"  dense floor: {floors['ck']} on {BACKEND} "
           f"{h3_config.DENSE_BACKEND_NODE['attention']!r} (the default), "
@@ -498,8 +598,10 @@ def main() -> int:
         for pr in problems:
             print(f"    - {pr}")
         return 1
-    print("  ok    every live node matches h3_config, every exemption is necessary, "
-          "no orphans")
+    print(f"  {len(hooking)} class(es) defined in modules that install the attention "
+          f"hook, none of them in a Spark graph")
+    print("  ok    every live node matches h3_config, Sol or Spark as "
+          "h3_config.spark_replaces_sol says, every exemption is necessary, no orphans")
     return 0
 
 

@@ -83,7 +83,9 @@ import encoder_lens as el  # noqa: E402
 from _lib import gpu_gate  # noqa: E402
 from _lib.code_stamp import writer_stamp  # noqa: E402
 
-GRAPH = REPO_DIR / "workflows" / "h3_text_to_video_pika_api.json"
+#: The shipped Pika t2v chain under Sol, which the first run used. Since 2026-12-15 the plain graph runs Spark-Attn in
+#: Sol's slot (h3_config.spark_replaces_sol); its Sol twin is the same catalog entry with Sol kept.
+GRAPH = REPO_DIR / "workflows" / "distill_experiments" / "h3_probe_sol_text_to_video_pika_api.json"
 
 # ------------------------------------------------------------------ the first run
 

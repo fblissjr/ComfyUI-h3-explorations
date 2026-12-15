@@ -197,26 +197,21 @@
     }
   },
   "21": {
-    "class_type": "MiniMaxH3Sol",
+    "class_type": "BlockSparseAttention",
     "inputs": {
       "model": [
         "58",
         0
       ],
-      "tau": 1.0,
+      "selection": "spark-attn",
+      "selection.keep_percent": 10.0,
       "start_percent": 0.2,
       "end_percent": 1.0,
-      "min_tokens": 12288,
-      "sink_conditioning": "exact_kv_and_all_rows",
-      "verbose": true,
       "dense_blocks": "49",
-      "quantizer": "rotated",
-      "token_routing": "off",
-      "rows": "per segment",
-      "rows.text_rows": "exact",
-      "rows.reference_rows": "exact",
-      "rows.audio_rows": "exact",
-      "rows.video_reference_rows": "routed"
+      "min_tokens": 12288,
+      "extra_tokens": 256,
+      "sink_conditioning": "exact_kv_and_rows",
+      "verbose": true
     }
   },
   "26": {

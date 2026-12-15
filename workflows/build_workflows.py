@@ -107,7 +107,7 @@ from h3_config import (  # noqa: E402
     DAILY_DIR, DAILY_GRAPHS, SINGLE_FRAME_DIR,
     CORE_LOADED_ENCODERS, DRAFT_VAE,
     CANVAS, FPS, LENGTH, LONG_LENGTH, LONG_WINDOW, MODELS,
-    SAMPLING, SAGE_NODE, DENSE_BACKEND_NODE, DENSE_CHAINS, DEFAULT_DENSE_CHAIN, SEED, SIGMA_SHIFT, SOL_CORE_NODE, SOL_CORE_DEFAULTS, SOL_CORE_SPARK,
+    SAMPLING, SAGE_NODE, DENSE_BACKEND_NODE, DENSE_CHAINS, DEFAULT_DENSE_CHAIN, SEED, SIGMA_SHIFT, SOL_CORE_NODE, SOL_CORE_DEFAULTS, SOL_CORE_SPARK, spark_replaces_sol,
     REF_VIDEO_LOADER, REF_QWEN_SHORT_EDGE, SEGMENTER, SUBJECT_TRACK, MASKED_SOURCE,
     MASKED_MOTION_STEPS, MASKED_MOTION_SOURCE, MASKED_PROMPT, MASKED_PROMPT_NODE,
     SAPIENS2, SUBJECT_PARTS, MASKED_PARTS_SOURCE, MASKED_PARTS_PROMPT,
@@ -5813,11 +5813,11 @@ def main():
                 f"Run --list-prompts to see them.")
         return 0
 
-    # SOL IS ALWAYS ON BY DEFAULT in every video workflow (except image workflows).
-    # The owner's standing direction (2026-08-17): Sol-Attn is always default set to ON
-    # on every workflow we use (except pure image single-frame workflows).
-    # If a specific test needs to bypass it, it can be bypassed explicitly with sol_on=False,
-    # but the canonical shipped default across all video workflows is ON.
+    # BLOCK-SPARSE ATTENTION IS ON BY DEFAULT in every video workflow (except image
+    # workflows): the owner's standing direction of 2026-08-17, for Sol-Attn. Since
+    # 2026-12-15 (owner) the slot holds core's Spark-Attn (h3_config.SOL_CORE_SPARK)
+    # on every graph `h3_config.spark_replaces_sol` admits, and Sol everywhere else;
+    # the rule and its reasons live there. A test can still bypass it with sol_on=False.
     # Every shipped graph is API format: the editor loads one by input name
     # and arranges it, and every runner drives it over /prompt.
     alt_chain = args.chain != DEFAULT_DENSE_CHAIN
@@ -5846,12 +5846,24 @@ def main():
         if task in ("h3img_t2i", "h3img_edit"):
             wf = build_h3_image_api(task, prompt=prompt, **api_extra)
         else:
-            wf = build_api(task, sage=sage_on,
-                           prompt=prompt,
+            dense = ({"dense_backend": DENSE_BACKEND_NODE["attention"]}
+                     if _dense_mode == "ck" else {})
+            rest = {**api_extra, "length": graph_length(api_extra)}
+            wf = build_api(task, sage=sage_on, prompt=prompt,
                            sol=(_sol_with_overrides(extra) if sol_on else None),
-                           **({"dense_backend": DENSE_BACKEND_NODE["attention"]}
-                              if _dense_mode == "ck" else {}),
-                           **{**api_extra, "length": graph_length(api_extra)})
+                           **dense, **rest)
+            # Spark in Sol's slot where h3_config.spark_replaces_sol admits the
+            # graph as built: the rule reads the nodes the graph carries, so it
+            # is decided on the Sol build and the graph is built again with
+            # core's node. An entry that tunes Sol is studying Sol.
+            if sol_on and spark_replaces_sol(wf, fname.removesuffix(".json")):
+                if extra.get("sol_overrides"):
+                    raise SystemExit(
+                        f"{fname}: carries sol_overrides but h3_config.spark_replaces_sol "
+                        "puts Spark in Sol's slot, which would drop them silently. Make it "
+                        "a probe (h3_probe_*) or remove the overrides.")
+                wf = build_api(task, sage=sage_on, prompt=prompt, sol=None,
+                               core_sparse=SOL_CORE_SPARK, **dense, **rest)
         if extra.get("preview_override"):
             _wire_kj_preview_override(wf, single_frame=bool(extra.get("single_frame")))
         if alt_chain:

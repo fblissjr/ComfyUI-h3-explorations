@@ -58,7 +58,10 @@ import h3_rules  # noqa: E402
 import preflight_graph  # noqa: E402
 from _lib import comfy_client, frames  # noqa: E402
 
-BASE_WORKFLOW = _REPO_ROOT / "workflows" / "h3_text_to_video_pika_api.json"
+# The Pika t2v chain under Sol. Since 2026-12-15 the plain graph runs Spark-Attn in Sol's slot
+# (h3_config.spark_replaces_sol), whose sparse steps never call the attention hook this probe's
+# gain node acts through; the Sol twin is the same catalog entry with Sol kept.
+BASE_WORKFLOW = _REPO_ROOT / "workflows" / "distill_experiments" / "h3_probe_sol_text_to_video_pika_api.json"
 PROMPT_DANCER = _REPO_ROOT / "prompt_bank" / "t2va_studio_dancer_close.txt"
 PROMPT_BALCONY = _REPO_ROOT / "prompt_bank" / "t2va_pika_balcony_orbit.txt"
 

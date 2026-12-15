@@ -65,7 +65,7 @@ def needles_match_their_lines() -> str:
 
 
 def the_order_from_the_graph() -> str:
-    wf = json.loads((sm.WF / "h3_text_to_video_api.json").read_text())
+    wf = json.loads((sm.WF / sm.DEFAULT_WORKFLOW).read_text())
     got = sm.graph_order(wf)
     assert got and all(found and found.startswith("ModelAttentionBackend") for _, found in got), got
     wrong = copy.deepcopy(wf)
@@ -74,11 +74,11 @@ def the_order_from_the_graph() -> str:
         if n["class_type"] in sm.SOL_NODE_IDS:
             n["inputs"]["model"] = [loader, 0]
     assert all(found is None for _, found in sm.graph_order(wrong)), "the control: Sol over the bare model read as over a backend"
-    return f"the shipped default graph's Sol is over {got[0][1]}; wired over the bare model it reaches none"
+    return f"the smoke's default graph's Sol is over {got[0][1]}; wired over the bare model it reaches none"
 
 
 def a_repeat_reads_the_earlier_line() -> str:
-    wf = json.loads((sm.WF / "h3_text_to_video_api.json").read_text())
+    wf = json.loads((sm.WF / sm.DEFAULT_WORKFLOW).read_text())
     for label, needle, (file, literal) in sm.SINCE + (("the geometry",) + sm.GEOMETRY,):
         home = COMFY if file.startswith("comfy/") else REPO
         assert literal in (home / file).read_text(encoding="utf-8"), f"{label}: {file} no longer holds {literal!r}"

@@ -730,7 +730,8 @@
       "modules",
       "blocks",
       "start_percent",
-      "end_percent"
+      "end_percent",
+      "first_step_mean_scale"
     ],
     "node_id": "MiniMaxH3LoRABranch",
     "outputs": [

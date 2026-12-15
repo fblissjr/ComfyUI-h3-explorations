@@ -21,6 +21,15 @@ tensors of the right shape**, and each must move the output off the merge:
 Also: a key the node cannot place is refused, and a forward another node
 already patches is refused.
 
+**First-step mean scale** (2026-12-15, `first_step_cases`). The node's
+`first_step_mean_scale` is checked against a reference written out here from
+the block's own forward: every module merged, except that on a DiT block's
+`qkv_proj` and `fc1` the LoRA's delta is fed the stream with the video rows'
+token mean, less the AdaLN shift, scaled. The node's run is under
+`torch.inference_mode()` with the MLP split forced, which is how the server
+runs it; the reference sees the stream whole. Two controls must depart: the
+AdaLN scale left out of the mean, and the mean taken over every row.
+
 **Key names** (2026-10-05). `native_keys` renames a Kohya-style file
 (`lora_unet_<path with underscores>.lora_down.weight`) through core's own
 table, `comfy.lora.model_lora_keys_unet`. The synthetic LoRA is re-spelled
@@ -202,6 +211,214 @@ def kohya_spelling(sd):
 
 def rel(a, b):
     return float((a - b).norm() / b.norm())
+
+
+#: A latent whose video rows straddle the middle of the packed sequence, so
+#: both halves of core's split MLP hold some: 24 video rows of 44.
+FS_LATENT = (6, 4, 4)
+FS_SCALE = 0.25
+#: Starts below 1.0 so the video and audio streams sit at different timesteps
+#: and the video's modulation row is not row 0 of the table.
+FS_SCHED = torch.tensor([0.7, 0.4, 0.0])
+
+
+def fs_run(dm, sigma, transformer_options=None, mask=None, chunk=None, inference=False):
+    """One model call at `sigma` on `FS_LATENT`. `chunk` forces core's MLP split."""
+    g = torch.Generator().manual_seed(3)
+    video = torch.randn((1, 24) + FS_LATENT, generator=g)
+    audio = torch.randn((1, 32, 2, AUDIO_T), generator=g)
+    context = torch.randn((1, TEXT_LEN, TEXT_DIM), generator=g)
+    layout = mm_h3.PackedLayout(TEXT_LEN, *FS_LATENT, AUDIO_T)
+    saved = mm_h3.MLP_CHUNK_TOKENS
+    if chunk is not None:
+        mm_h3.MLP_CHUNK_TOKENS = chunk
+    try:
+        with (torch.inference_mode() if inference else torch.no_grad()):
+            out = dm.forward([video, audio], torch.tensor([sigma * 1000.0]), context,
+                             transformer_options=dict(transformer_options or {}),
+                             minimax_payload={"layout": layout}, denoise_mask=mask)
+            return torch.cat([o.flatten() for o in out]).double().clone()
+    finally:
+        mm_h3.MLP_CHUNK_TOKENS = saved
+
+
+def fs_reference(dm, sd, scale, sigma):
+    """The literal reading, from `DiTBlock.forward` and nothing in lora_branch.py."""
+    ref = merged(dm, sd)
+    seen = {}
+    run_blocks = ref._run_blocks
+
+    def spy(h, t_emb, mod_segments, layout, transformer_options):
+        seen["video"] = mod_segments[-1]       # (first row, last row + 1, modulation row)
+        return run_blocks(h, t_emb, mod_segments, layout, transformer_options)
+
+    ref._run_blocks = spy
+    for i, block in enumerate(ref.blocks):
+        shifts = {}
+        block.adaln_proj.register_forward_hook(
+            lambda mod, args, out, shifts=shifts: shifts.update(msa=out[0], mlp=out[3]))
+        for path, which in (("attn.qkv_proj", "msa"), ("mlp.fc1", "mlp")):
+            mod = block.get_submodule(path)
+            k = f"diffusion_model.blocks.{i}.{path}"
+            delta = STRENGTH * ALPHA / RANK * (sd[f"{k}.lora_B.weight"] @ sd[f"{k}.lora_A.weight"])
+            with torch.no_grad():
+                mod.weight -= delta            # this module back to its base weight
+
+            def forward(x, delta=delta, shifts=shifts, which=which, base=mod.forward):
+                a, b, row = seen["video"]
+                assert x.shape[0] == b, "the reference needs the stream whole"
+                fed = x.clone()
+                fed[a:b] -= (1.0 - scale) * (x[a:b] - shifts[which][row]).mean(dim=0)
+                return base(x) + fed @ delta.T
+
+            mod.forward = forward
+    return fs_run(ref, sigma)
+
+
+def fs_node(dm, sd, scale, sigma_index, mask=None, sabotage=None):
+    """The node's own machinery on `dm`, one call at `FS_SCHED[sigma_index]`."""
+    patcher = comfy.model_patcher.ModelPatcher(_Base(dm), load_device=torch.device("cpu"),
+                                               offload_device=torch.device("cpu"))
+    branches = lb.parse_lora(sd, STRENGTH)
+    state = lb._FirstStepMean(scale)
+    marked = lb.mark_first_step(branches, state)
+    m = lb.attach(patcher, branches)
+    lb.install_first_step(m, state, marked)
+    if sabotage is not None:
+        sabotage(state)
+    saved = {}
+    for key, fn in m.object_patches.items():
+        owner, attr = key[len("diffusion_model."):].rsplit(".", 1)
+        mod = dm.get_submodule(owner)
+        saved[(owner, attr)] = mod.__dict__.get(attr)
+        setattr(mod, attr, fn)
+    to = {"sample_sigmas": FS_SCHED, "sigmas": FS_SCHED[sigma_index].reshape(1),
+          "wrappers": {lb.WrappersMP.DIFFUSION_MODEL: {
+              lb.FIRST_STEP_WRAPPER_KEY: [lb._first_step_wrapper(state)]}}}
+    try:
+        out = fs_run(dm, float(FS_SCHED[sigma_index]), to, mask=mask, chunk=5, inference=True)
+        return out, state, m, marked
+    finally:
+        for (owner, attr), old in saved.items():
+            mod = dm.get_submodule(owner)
+            if old is None:
+                delattr(mod, attr)
+            else:
+                setattr(mod, attr, old)
+
+
+def first_step_cases(check):
+    dm = tiny()
+    sd = synthetic_lora(dm)
+    sigma0 = float(FS_SCHED[0])
+    plain = fs_run(merged(dm, sd), sigma0)
+    ref = fs_reference(dm, sd, FS_SCALE, sigma0)
+    moved = rel(ref, plain)
+    check("first-step mean scale: the reference departs from the plain LoRA", moved > 1e-3,
+          f"{moved:.3g}")
+    out, state, m, marked = fs_node(dm, sd, FS_SCALE, 0)
+    err = rel(out, ref)
+    check("first-step mean scale: the node equals the literal reference, MLP split, "
+          "inference mode", err < 1e-5, f"relative {err:.3g}, {moved:.3g} from the plain LoRA")
+    check("first-step mean scale: qkv_proj and fc1 of both blocks, each norm patched once",
+          marked == {(0, "norm1", 1), (0, "norm2", 4), (1, "norm1", 1), (1, "norm2", 4)}
+          and sum(hasattr(f, "_h3_first_step_norm") for f in m.object_patches.values()) == 4,
+          f"marked {sorted(marked)}")
+    check("first-step mean scale: nothing left armed after the call",
+          not state.active and not state._mean and state._dm is None)
+
+    # a later step is the plain LoRA
+    later, state_later, _, _ = fs_node(dm, sd, FS_SCALE, 1)
+    plain_later = fs_run(merged(dm, sd), float(FS_SCHED[1]))
+    err_later = rel(later, plain_later)
+    check("first-step mean scale: the second step is the plain LoRA", err_later < 1e-5,
+          f"relative {err_later:.3g}")
+
+    # 1.0 through the same machinery is the plain LoRA
+    ident, _, _, _ = fs_node(dm, sd, 1.0, 0)
+    err_ident = rel(ident, plain)
+    check("first-step mean scale: 1.0 is the plain LoRA", err_ident < 1e-5, f"relative {err_ident:.3g}")
+
+    # controls: two plausible wrong readings, each must leave the reference
+    def no_adaln_scale(state):
+        state._video_scale = lambda block, slot: torch.zeros(HIDDEN)
+
+    def every_row(state):
+        arm = state.arm
+
+        def arm_all(*a, **k):
+            arm(*a, **k)
+            if state.active:
+                state.n_video = 44
+        state.arm = arm_all
+
+    for name, sab in (("the AdaLN scale left out of the mean", no_adaln_scale),
+                      ("the mean taken over every row", every_row)):
+        bad, _, _, _ = fs_node(dm, sd, FS_SCALE, 0, sabotage=sab)
+        dep = rel(bad, ref)
+        check(f"first-step control departs: {name}", dep > 100 * max(err, 1e-7), f"{dep:.3g}")
+
+    # a video denoise mask turns it off for that call
+    mask = torch.ones((1, 1) + FS_LATENT)
+    mask[:, :, :2] = 0.0
+    masked, state_masked, _, _ = fs_node(dm, sd, FS_SCALE, 0, mask=mask)
+    plain_masked = fs_run(merged(dm, sd), sigma0, mask=mask)
+    err_masked = rel(masked, plain_masked)
+    check("first-step mean scale: off under a video denoise mask", err_masked < 1e-5
+          and state_masked.applied == 0, f"relative {err_masked:.3g}")
+
+    # a second node's state joins the first's norm patch
+    patcher = comfy.model_patcher.ModelPatcher(_Base(dm), load_device=torch.device("cpu"),
+                                               offload_device=torch.device("cpu"))
+    m2 = patcher
+    states = []
+    for _ in range(2):
+        branches = lb.parse_lora(sd, STRENGTH)
+        st = lb._FirstStepMean(FS_SCALE)
+        mk = lb.mark_first_step(branches, st)
+        m2 = lb.attach(m2, branches)
+        lb.install_first_step(m2, st, mk)
+        states.append(st)
+    chain = m2.object_patches["diffusion_model.blocks.0.norm2.forward"]._h3_first_step_norm
+    check("first-step mean scale: two nodes share one norm patch",
+          len(chain[1]) == 2 and chain[1][0] is states[0] and chain[1][1] is states[1])
+
+    # the node: 1.0 installs nothing, 0.25 installs the patches and the wrapper,
+    # and a LoRA with no qkv_proj or fc1 is refused
+    saved_get_path = lb.folder_paths.get_full_path_or_raise
+    saved_load_tf = comfy.utils.load_torch_file
+    lb.folder_paths.get_full_path_or_raise = lambda folder, name: f"/tmp/{name}"
+    comfy.utils.load_torch_file = lambda path, safe_load=True: sd
+    try:
+        def node(**kw):
+            fresh = comfy.model_patcher.ModelPatcher(_Base(dm), load_device=torch.device("cpu"),
+                                                     offload_device=torch.device("cpu"))
+            return lb.MiniMaxH3LoRABranch.execute(fresh, "synthetic.safetensors",
+                                                  strength=STRENGTH, **kw)[0]
+
+        off = node()
+        on = node(first_step_mean_scale=FS_SCALE)
+        refused = False
+        try:
+            node(first_step_mean_scale=FS_SCALE, modules="adaln only")
+        except ValueError as exc:
+            refused = "nothing for it to scale" in str(exc)
+    finally:
+        lb.folder_paths.get_full_path_or_raise = saved_get_path
+        comfy.utils.load_torch_file = saved_load_tf
+
+    def n_norm(mp):
+        return sum(hasattr(f, "_h3_first_step_norm") for f in mp.object_patches.values())
+
+    def has_wrapper(mp):
+        return bool(mp.wrappers.get(lb.WrappersMP.DIFFUSION_MODEL, {}).get(lb.FIRST_STEP_WRAPPER_KEY))
+
+    check("first-step mean scale: the node at 1.0 installs no norm patch and no wrapper",
+          n_norm(off) == 0 and not has_wrapper(off))
+    check("first-step mean scale: the node at 0.25 installs both and records the value",
+          n_norm(on) == 4 and has_wrapper(on)
+          and on.model_options["transformer_options"]["h3_lora_branches"][-1]["first_step_mean_scale"] == FS_SCALE)
+    check("first-step mean scale: refused where the LoRA keeps no qkv_proj or fc1", refused)
 
 
 def main() -> int:
@@ -775,6 +992,8 @@ def main() -> int:
     except ValueError as exc:
         refused_pdd_head = "pdd_steps=6" in str(exc) and "final_layer" in str(exc)
     check("single-head final_layer.video_out on pdd_steps=6 fails fast at install()", refused_pdd_head)
+
+    first_step_cases(check)
 
     if fails:
         print(f"\n  FAIL  {len(fails)}: {fails}")

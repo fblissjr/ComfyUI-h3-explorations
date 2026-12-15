@@ -1863,8 +1863,12 @@ def price(node: dict, graph: dict) -> list[str]:
 # 2026-08-31, so the active-but-unwired report could not fire on the node
 # every shipped graph now carries. The vendored id stays: saved graphs
 # predating the switch still wire it.
-# `MiniMaxH3Sol` since the redesign (2026-09-27).
-ATTN_NODES = ("MiniMaxH3SageAttention", "SolAttnMiniMax", "MiniMaxH3SolAttn", "MiniMaxH3Sol")
+# `MiniMaxH3Sol` since the redesign (2026-09-27). Core's `BlockSparseAttention`
+# since 2026-12-15, when Spark-Attn took Sol's slot on the graphs
+# `h3_config.spark_replaces_sol` admits: without it here an unwired Spark node
+# could not be reported, the gap the 2026-08-31 line above records for Sol.
+ATTN_NODES = ("MiniMaxH3SageAttention", "SolAttnMiniMax", "MiniMaxH3SolAttn", "MiniMaxH3Sol",
+              "BlockSparseAttention")
 _OUTPUT_TYPES = {"VHS_VideoCombine", "SaveImage", "PreviewImage", "SaveAudio",
                  "SaveAnimatedWEBP", "SaveWEBM", "SaveVideo", "PreviewAny"}
 

@@ -34,7 +34,19 @@
   "7": {
     "class_type": "KSamplerSelect",
     "inputs": {
-      "sampler_name": "lcm"
+      "sampler_name": "euler"
+    }
+  },
+  "8": {
+    "class_type": "BasicScheduler",
+    "inputs": {
+      "model": [
+        "21",
+        0
+      ],
+      "scheduler": "simple",
+      "steps": 16,
+      "denoise": 1.0
     }
   },
   "9": {
@@ -66,7 +78,7 @@
         0
       ],
       "sigmas": [
-        "60",
+        "8",
         0
       ],
       "latent_image": [
@@ -115,7 +127,7 @@
       ],
       "frame_rate": 24.0,
       "loop_count": 0,
-      "filename_prefix": "Video/h3_probe_spark_first_last_frame_pika",
+      "filename_prefix": "Video/h3_probe_sol_text_to_video",
       "format": "video/h264-mp4",
       "pix_fmt": "yuv420p",
       "crf": 19,
@@ -125,16 +137,12 @@
       "save_output": true
     }
   },
-  "15": {
-    "class_type": "LoadImage",
+  "27": {
+    "class_type": "MiniMaxH3Resolution",
     "inputs": {
-      "image": "1-man.png"
-    }
-  },
-  "16": {
-    "class_type": "LoadImage",
-    "inputs": {
-      "image": "2-mountain_landscape.png"
+      "shape": "wide",
+      "shape.wide_resolution": "1344x768  7/4  1008 tok/frame  1.00x",
+      "length": 362
     }
   },
   "5": {
@@ -148,41 +156,27 @@
         "3",
         0
       ],
-      "prompt": "How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the 15.08-second mark of the target video.\n\nintegrated_multimodal_description: [Shot 1] Live-action, cinematic, one continuous shot that begins in the exact state of the opening frame and ends in the exact state of the closing frame. The subject holds the opening position, framing, lighting and colors, then moves steadily through the space while the camera trucks right with small amplitude at slow speed. Wardrobe, palette and the surrounding scene stay continuous throughout, and the subject's pose, placement and the camera's position, angle and framing converge on the closing composition, reaching it only at the final frame.\n\noverall_soundscape: Quiet room tone with a low ambient hum continues throughout, joined by soft physical sounds from the subject's movement and a single settling sound as the motion comes to rest.\n\nnon_diegetic_music: N/A",
-      "width": 1152,
-      "height": 768,
-      "length": 362,
-      "canvas": "from_keyframe",
-      "first_frame": [
-        "15",
+      "prompt": "integrated_multimodal_description:\n[Shot 1] Live-action, cinematic, handheld, shallow depth of field. A medium-wide shot frames a covered market aisle in late morning, crates of citrus stacked along a wooden stall front, dust turning slowly in a shaft of light from the roof vents and a hanging brass scale swaying gently at the edge of frame. A stallholder in her fifties with a warm, gravelly alto (S1) sets a crate on the counter, wipes both palms down her apron, and says: <d>[English] Last of the good ones. After this it is all imports.</d> Her lips close and she pushes the crate forward with the heel of her hand. The camera trucks left as a young porter, a lean man in his twenties with a quick, bright tenor (S2), steps into frame behind her shoulder. [Shot 2] The shot cuts to a close shot over the porter's shoulder as he squats, takes the crate at its corners, and lifts it to his chest. The porter (S2) answers: <d>[English] Then I will take two.</d> His lips close and he shifts the weight onto his hip, and with his free hand he drops coins one after another into a metal tin on the counter. [Shot 3] The camera holds a static shot, wide on the aisle, as he takes a second crate from the stall front and carries both away between the stalls, shoppers stepping aside around him, while the stallholder turns back and stacks fruit into a pyramid with both hands, her lips closed.\noverall_soundscape:\nLoose crowd murmur under a high roof, wooden crates knocking hollow as they stack, coins dropping one by one into a metal tin, boot steps on swept concrete, and the dry crackle of paper bags shaken open.\n\nnon_diegetic_music:\nN/A",
+      "width": [
+        "27",
         0
       ],
-      "last_frame": [
-        "16",
-        0
-      ]
-    }
-  },
-  "18": {
-    "class_type": "MiniMaxH3LoRABranch",
-    "inputs": {
-      "model": [
-        "1",
-        0
+      "height": [
+        "27",
+        1
       ],
-      "lora_name": "h3/pika_h3_flex_fl2va_svd995_bf16.safetensors",
-      "strength": 1.0,
-      "modules": "all",
-      "blocks": "all",
-      "start_percent": 0.0,
-      "end_percent": 1.0
+      "length": [
+        "27",
+        2
+      ],
+      "canvas": "explicit"
     }
   },
   "19": {
     "class_type": "MiniMaxH3SigmaShift",
     "inputs": {
       "model": [
-        "18",
+        "1",
         0
       ],
       "shift_video": 12.0,
@@ -200,21 +194,26 @@
     }
   },
   "21": {
-    "class_type": "BlockSparseAttention",
+    "class_type": "MiniMaxH3Sol",
     "inputs": {
       "model": [
         "58",
         0
       ],
-      "selection": "spark-attn",
-      "selection.keep_percent": 10.0,
+      "tau": 1.0,
       "start_percent": 0.2,
       "end_percent": 1.0,
-      "dense_blocks": "49",
       "min_tokens": 12288,
-      "extra_tokens": 256,
-      "sink_conditioning": "exact_kv_and_rows",
-      "verbose": true
+      "sink_conditioning": "exact_kv_and_all_rows",
+      "verbose": true,
+      "dense_blocks": "49",
+      "quantizer": "rotated",
+      "token_routing": "off",
+      "rows": "per segment",
+      "rows.text_rows": "exact",
+      "rows.reference_rows": "exact",
+      "rows.audio_rows": "exact",
+      "rows.video_reference_rows": "routed"
     }
   },
   "26": {
@@ -228,12 +227,6 @@
         "5",
         1
       ]
-    }
-  },
-  "60": {
-    "class_type": "ManualSigmas",
-    "inputs": {
-      "sigmas": "1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0"
     }
   }
 }

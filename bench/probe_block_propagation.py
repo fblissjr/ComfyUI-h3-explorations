@@ -69,7 +69,9 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "workflows"))
 
-BASE_GRAPH = REPO / "workflows" / "h3_text_to_video_api.json"
+# The base t2v chain under Sol: since 2026-12-15 the plain graph runs Spark-Attn in Sol's slot
+# (h3_config.spark_replaces_sol); its Sol twin is the same catalog entry with Sol kept.
+BASE_GRAPH = REPO / "workflows" / "h3_probe_sol_text_to_video_api.json"
 OUT = REPO / "data" / "results" / "2026-08-29_block_propagation.json"
 
 # The Sol node's sigma window for this probe, chosen so exactly ONE sampling
