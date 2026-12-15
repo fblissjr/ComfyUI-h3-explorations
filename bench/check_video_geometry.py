@@ -8,7 +8,8 @@ Verifies:
      and flat 2D artwork (zero crashes, zero NaNs, finite bounded outputs).
   3. 3D consistency scorer discrimination: rigid 3D-splatted video scores high (`>= 74`, `rock_solid`) while
      warped/scrambled frames score sharply lower (`< 52`, `warped_or_cut`).
-  4. Metric 3D spatial brief (`describe_scene_spatial_3d`): L/C/R occlusion bias, 35mm focal equiv, PNG floorplan.
+  4. Metric 3D spatial brief (`describe_scene_spatial_3d`, `format_spatial_3d_brief`): L/C/R occlusion bias,
+     a field of view stated only when measured, wording that follows the prompt mode, PNG floorplan.
   5. `MiniMaxH3ExtractCameraTrajectory` ComfyUI node schema & end-to-end execution.
 """
 
@@ -240,6 +241,13 @@ def main() -> int:
         assert sp["zones"]["left"]["median_m"] < sp["zones"]["right"]["median_m"], sp["zones"]
         assert "Left third sits closer" in sp["lr_note"], sp["lr_note"]
         assert "METRIC 3D SPATIAL MEASUREMENTS" in sp["spatial_brief"]
+        # The default `cinema_50` field of view is assumed, so the brief does not state one.
+        assert sp["fov_measured"] is False and "FOV" not in sp["spatial_brief"], sp["spatial_brief"]
+        assert "<Picture 1>" in sp["spatial_brief"] and "camera moves" in sp["spatial_brief"], sp["spatial_brief"]
+        still_brief = vg.format_spatial_3d_brief(sp, picture_label="Picture 1", is_video=False)
+        assert " OF Picture 1 " in still_brief and "<Picture" not in still_brief, still_brief
+        assert "camera moves" not in still_brief and "room acoustics" not in still_brief, still_brief
+        assert "horizontal FOV" in vg.format_spatial_3d_brief({**sp, "fov_measured": True})
         assert sp["floorplan_png_bytes"].startswith(b"\x89PNG\r\n\x1a\n")
         assert sp["floorplan_data_url"].startswith("data:image/png;base64,")
         cam_brief, cam_short = vg.describe_camera_trajectory_brief(

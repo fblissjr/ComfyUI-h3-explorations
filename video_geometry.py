@@ -18,9 +18,10 @@ zero `.ply` scanning or extra model weights:
    moving foreground subjects) alongside rigid PnP inlier support.
 
 3. `#1 Metric 3D Spatial Sight` (`describe_scene_spatial_3d`):
-   Computes a concise, grounded metric spatial brief (`FOV`, 35mm equivalent focal length,
-   `pivot_z_m`, near/mid/far depth bands, horizontal & vertical occlusion zones, flat-2D vs.
-   deep-3D classification) plus an annotated top-down 2D floorplan PNG for local VLMs (`heylook`).
+   Computes a concise metric spatial brief (`pivot_z_m`, near/mid/far depth bands, left/center/right
+   depth zones, flat-2D vs. deep-3D classification, and the field of view with its 35mm equivalent
+   only under `fov_mode="auto_moge"`, where it is measured) plus an annotated top-down 2D floorplan
+   PNG for local VLMs (`heylook`). `format_spatial_3d_brief` words the brief for the caller's prompt mode.
 
 Plus an additive ComfyUI node (`MiniMaxH3ExtractCameraTrajectory`) whose `keyframes` and
 `fov_x_deg` outputs wire directly into `MiniMaxH3AppendCameraTrajectory`.
@@ -36,7 +37,7 @@ import os
 from pathlib import Path
 import tempfile
 import time
-from typing import Any
+from typing import Any, Mapping
 
 import cv2
 import numpy as np
@@ -1149,6 +1150,49 @@ def _render_topdown_floorplan_png(
     return buf.getvalue()
 
 
+def format_spatial_3d_brief(
+    res: Mapping[str, Any],
+    *,
+    picture_label: str = "<Picture 1>",
+    is_video: bool = True,
+) -> str:
+    """Word a `describe_scene_spatial_3d` result as the brief a prompt expander reads.
+
+    `picture_label` is how the caller's prompt mode names the measured picture (`<Picture 1>`,
+    bare `Picture 1` for first-and-last-frame, or plain words where the mode allows no tag).
+    `is_video` picks what the brief asks the numbers to be used for: a still has no camera move
+    and no room sound. The field of view is stated only when the picture was measured for it
+    (`fov_measured`); an assumed one is a setting, not a fact about the picture.
+    """
+    zones = res["zones"]
+    label = (picture_label or "").strip() or "the attached picture"
+    if res.get("fov_measured"):
+        fov_x = float(res["fov_deg"][0])
+        lens_line = (
+            f"- Lens & perspective: ~{fov_x:.0f} deg horizontal FOV "
+            f"(~{float(res['focal_35mm']):.0f}mm full-frame equiv); {res['depth_desc']}.\n"
+        )
+    else:
+        lens_line = f"- Scene depth: {res['depth_desc']}.\n"
+    use_for = (
+        "foreground/background order, camera moves, and room acoustics"
+        if is_video
+        else "foreground/background order, relative scale, and what overlaps what"
+    )
+    return (
+        f"METRIC 3D SPATIAL MEASUREMENTS OF {label} (HyDen MoGe-2 depth estimate from the single picture):\n"
+        f"{lens_line}"
+        f"- Depth bands: foreground pivot {float(res['pivot_z_m']):.1f}m, near {float(res['near_p10_m']):.1f}m, "
+        f"mid {float(res['median_z_m']):.1f}m, background {float(res['far_p90_m']):.1f}m "
+        f"(ratio {float(res['depth_ratio']):.1f}x).\n"
+        f"- Left / Center / Right depth: L={zones['left']['near_m']:.1f}-{zones['left']['far_m']:.1f}m, "
+        f"C={zones['center']['near_m']:.1f}-{zones['center']['far_m']:.1f}m, "
+        f"R={zones['right']['near_m']:.1f}-{zones['right']['far_m']:.1f}m. {res['lr_note']}\n"
+        f"- Use these spatial relationships when describing {use_for}; "
+        f"do not invent contradictory placement."
+    )
+
+
 def describe_scene_spatial_3d(
     image_source: str | Path | bytes | np.ndarray | torch.Tensor,
     *,
@@ -1242,17 +1286,6 @@ def describe_scene_spatial_3d(
     else:
         lr_note = f"Balanced horizontal depth across left ({l_med:.1f}m), center ({c_med:.1f}m), and right ({r_med:.1f}m)."
 
-    spatial_brief = (
-        f"METRIC 3D SPATIAL MEASUREMENTS OF <Picture 1> (HyDen MoGe-2, ground-truth geometry):\n"
-        f"- Lens & perspective: ~{fov_xy[0]:.0f} deg horizontal FOV (~{focal_35mm:.0f}mm full-frame equiv); {depth_desc}.\n"
-        f"- Depth bands: foreground pivot {pivot_z:.1f}m, near {near_p10:.1f}m, mid {median_z:.1f}m, background {far_p90:.1f}m (ratio {depth_ratio:.1f}x).\n"
-        f"- Left / Center / Right depth: L={zones['left']['near_m']:.1f}-{zones['left']['far_m']:.1f}m, "
-        f"C={zones['center']['near_m']:.1f}-{zones['center']['far_m']:.1f}m, "
-        f"R={zones['right']['near_m']:.1f}-{zones['right']['far_m']:.1f}m. {lr_note}\n"
-        f"- Use these real spatial relationships when describing foreground/background order, camera moves, and room acoustics; "
-        f"do not invent contradictory placement."
-    )
-
     floorplan_png = (
         _render_topdown_floorplan_png(
             pts,
@@ -1271,12 +1304,14 @@ def describe_scene_spatial_3d(
         else ""
     )
 
-    return {
+    res: dict[str, Any] = {
         "ok": True,
         "device": run_dev,
         "elapsed_seconds": round(time.perf_counter() - t0, 3),
         "moge_seconds": round(moge_s, 3),
         "fov_deg": [round(fov_xy[0], 1), round(fov_xy[1], 1)],
+        # Only `auto_moge` reads the field of view off the picture; the other modes are told it.
+        "fov_measured": fov_mode == "auto_moge",
         "focal_35mm": focal_35mm,
         "valid_frac": round(valid_frac, 3),
         "pivot_z_m": round(pivot_z, 2),
@@ -1285,12 +1320,14 @@ def describe_scene_spatial_3d(
         "far_p90_m": round(far_p90, 2),
         "depth_ratio": round(depth_ratio, 2),
         "depth_class": depth_class,
+        "depth_desc": depth_desc,
         "zones": zones,
         "lr_note": lr_note,
-        "spatial_brief": spatial_brief,
         "floorplan_png_bytes": floorplan_png,
         "floorplan_data_url": floorplan_data_url,
     }
+    res["spatial_brief"] = format_spatial_3d_brief(res)
+    return res
 
 
 def describe_camera_trajectory_brief(
