@@ -263,7 +263,7 @@ class PresetSyncStateStore:
 
 
 def sanitize_preset_params(raw: dict[str, Any] | None) -> dict[str, Any]:
-    """Filter `params` strictly to non-null keys accepted by `/v1/presets`, validating ranges & `steering`."""
+    """Filter `params` strictly to non-null keys accepted by `/v1/presets`, validating ranges."""
     if not isinstance(raw, dict):
         return {}
     return validate_preset_params(raw, strict=True, allow_unknown=True, label="preset")

@@ -289,7 +289,6 @@ def _generate_pairs_with_llm(
     reasoning_effort: str = "",
     thinking_budget: int | None = None,
     sampler_overrides: Mapping[str, Any] | None = None,
-    steering_overrides: Mapping[str, Any] | None = None,
     fallback_models: tuple[str, ...] = (),
     extra_messages: list[dict[str, Any]] | None = None,
     llm_cache: dict[tuple[str, str, bool], Any] | None = None,
@@ -441,7 +440,6 @@ def _generate_pairs_with_llm(
                     overrides["max_tokens"] = int(max_new_tokens)
                 if temperature is not None:
                     overrides["temperature"] = float(temperature)
-                has_steering = bool(isinstance(steering_overrides, Mapping) and any(v is not None for v in steering_overrides.values()))
                 eff_sampler_mode = "custom" if overrides else "heylook / preset default"
                 body = hlc.build_heylook_request_body(
                     model_row=model_row,
@@ -456,7 +454,6 @@ def _generate_pairs_with_llm(
                     reasoning_effort_override=eff_effort,
                     default_reasoning_effort=eff_effort,
                     thinking_budget=eff_budget,
-                    steering_overrides=steering_overrides if has_steering else None,
                     extra_messages=extra_messages,
                 )
                 stream_res = hlc.with_heylook_backoff(
@@ -764,7 +761,6 @@ def _generate_pairs_from_args(
     thinking_budget: int | None = None,
     preset: str = "",
     sampler_overrides: Mapping[str, Any] | None = None,
-    steering_overrides: Mapping[str, Any] | None = None,
     fallback_models: tuple[str, ...] = (),
     cancel_token: Any = None,
     interrupt_check: Callable[[], None] | None = None,
@@ -800,7 +796,6 @@ def _generate_pairs_from_args(
         reasoning_effort=eff_effort,
         thinking_budget=eff_budget,
         sampler_overrides=sampler_overrides,
-        steering_overrides=steering_overrides,
         fallback_models=fallback_models,
         cancel_token=cancel_token,
         interrupt_check=interrupt_check,
@@ -840,7 +835,6 @@ def _generate_pairs_from_args(
             reasoning_effort=eff_effort,
             thinking_budget=eff_budget,
             sampler_overrides=sampler_overrides,
-            steering_overrides=steering_overrides,
             fallback_models=fallback_models,
             extra_messages=extra_rep_msgs,
             cancel_token=cancel_token,

@@ -506,7 +506,6 @@ def expand_image_prompt(
     presence_penalty: float = 0.0,
     reasoning_effort: str = "",
     thinking_budget: int | None = None,
-    steering_overrides: Mapping[str, Any] | None = None,
     fallback_models: tuple[str, ...] = (),
     on_event: Callable[[dict[str, Any]], None] | None = None,
     repair: bool = False,
@@ -820,7 +819,6 @@ def expand_image_prompt(
             reasoning_effort_override=req_effort,
             default_reasoning_effort=req_effort,
             thinking_budget=eff_budget,
-            steering_overrides=steering_overrides,
             image_label_template=image_label_template,
         )
         res = with_heylook_backoff(
@@ -886,7 +884,6 @@ def expand_image_prompt(
                 reasoning_effort_override=req_effort,
                 default_reasoning_effort=req_effort,
                 thinking_budget=eff_budget,
-                steering_overrides=steering_overrides,
                 extra_messages=rep_extra_msgs,
                 image_label_template=image_label_template,
             )
@@ -927,7 +924,6 @@ def expand_image_prompt(
                 thinking=thinking,
                 reasoning_effort=req_effort,
                 thinking_budget=eff_budget,
-                steering=steering_overrides,
             ),
             repair_reason=repair_reason,
             thinking_text="\n\n---\n\n".join(thinking_parts),

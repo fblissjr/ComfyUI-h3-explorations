@@ -1730,7 +1730,7 @@ def check_url_resolution_and_mock_sse() -> None:
         )
         ok(len(state["posts"]) == 0, "llm_pairs pre-cancelled token sends 0 POSTs")
 
-        # 14. Heylook 2.0.379 features: off_rejects_depth, depth=None, steering gating/clamping, loop/layer contrast,
+        # 14. Heylook 2.0.379+ features: off_rejects_depth, depth=None, retired LLM steering stripped, loop/layer contrast,
         # system_media compilation, patch_align_px resize, video blocks, ThinkingBlock replay, & catalog origin-pinning.
         off_row = {
             "id": "qwen4-off-rejects",
@@ -1742,7 +1742,6 @@ def check_url_resolution_and_mock_sse() -> None:
                     "depth": {"values": ["low", "high"], "off": ["none"], "unknown": "verbatim"},
                 },
                 "vision": {"supports_system_media": True, "supports_video": True, "patch_align_px": 32, "min_pixels": 64 * 64, "max_pixels": 512 * 512},
-                "steering": {"axes": [{"name": "calm", "min_weight": -1.5, "max_weight": 1.5}, "cinematic"]},
             },
         }
         b_off = hlc.build_heylook_request_body(
@@ -1754,16 +1753,16 @@ def check_url_resolution_and_mock_sse() -> None:
             sampler_mode="custom",
             reasoning_effort_override="incompatible_depth",
             default_reasoning_effort="high",
-            steering_overrides={"calm": 9.0, "cinematic": -0.5, "unknown_axis": 0.8},
-            sampler_overrides={"loop_contrast": 0.4, "layer_contrast": 0.25},
+            preset_fields={"steering": {"calm": 0.8}},
+            sampler_overrides={"loop_contrast": 0.4, "layer_contrast": 0.25, "steering": {"cinematic": -0.5}},
         )
         ok(
             b_off.get("thinking") is False
             and "reasoning_effort" not in b_off
-            and b_off.get("steering") == {"calm": 1.5, "cinematic": -0.5}
+            and "steering" not in b_off
             and b_off.get("loop_contrast") == 0.4
             and b_off.get("layer_contrast") == 0.25,
-            "off strips invalid reasoning_effort, steering clamps/filters axes, loop/layer contrast gated cleanly",
+            "off strips invalid reasoning_effort & retired steering unconditionally; loop/layer contrast gated cleanly",
         )
         b_none_fold = hlc.build_heylook_request_body(
             model_row=off_row,
@@ -1797,8 +1796,7 @@ def check_url_resolution_and_mock_sse() -> None:
             system_prompt="base sys",
             user_prompt="usr",
             prepared_images=[],
-            preset_fields={"_system_media": [{"type": "image"}], "loop_contrast": 0.5, "layer_contrast": 0.3, "reasoning_effort": "high"},
-            steering_overrides={"calm": 0.5},
+            preset_fields={"_system_media": [{"type": "image"}], "loop_contrast": 0.5, "layer_contrast": 0.3, "reasoning_effort": "high", "steering": {"calm": 0.5}},
         )
         ok(
             isinstance(b_nocap_sys.get("system"), str)
@@ -1806,7 +1804,7 @@ def check_url_resolution_and_mock_sse() -> None:
             and "layer_contrast" not in b_nocap_sys
             and "steering" not in b_nocap_sys
             and "reasoning_effort" not in b_nocap_sys,
-            "unsupported system_media, contrast, steering, and depth=None fields are stripped cleanly",
+            "unsupported system_media, contrast, retired steering, and depth=None fields are stripped cleanly",
         )
         # Patch-aligned resize
         import io as _io
@@ -2289,7 +2287,7 @@ def check_hardening_pass_contracts() -> None:
         ("nan_top_p", {"top_p": math.nan}),
         ("bad_rep_pen", {"repetition_penalty": 0.05}),
         ("bad_rep_ctx", {"repetition_context_size": 0}),
-        ("too_many_steering", {"steering": {f"ax{i}": 0.1 for i in range(33)}}),
+        ("retired_steering", {"steering": {"calm": 0.5}}),
     ]:
         raised = False
         try:
@@ -2309,7 +2307,7 @@ def check_hardening_pass_contracts() -> None:
             "max_tokens": float("inf"),
             "min_p": 0.05,
             "bogus_field": "drop-me",
-            "steering": {f"ax{i}": 0.1 for i in range(33)},
+            "steering": {"calm": 0.5},
         },
     }
     clean_non_strict = hlc.validate_preset_params(dirty_remote["params"], strict=False, label="remote_dirty")
@@ -2420,6 +2418,62 @@ def check_hardening_pass_contracts() -> None:
     ok(
         "reasoning_effort" not in b_ink_on and "thinking" not in b_ink_on,
         "Inkling-2-Mini shape strips preset reasoning_effort='none' when thinking='on'",
+    )
+
+    # 5b. Version floor, preset tags normalization, and performance.sampling / cache provenance
+    ok(
+        hlc.heylook_version_at_least("2.0.458")
+        and hlc.heylook_version_at_least("2.0.464")
+        and hlc.heylook_version_at_least("v2.0.458")
+        and not hlc.heylook_version_at_least("2.0.457")
+        and not hlc.heylook_version_at_least(None)
+        and not hlc.heylook_version_at_least(""),
+        "heylook_version_at_least enforces 2.0.458 floor accurately",
+    )
+    ok(
+        hlc.normalize_preset_tags(["H3-Video", "h3-video", "  Aspect-Ratio  "], strict=True)
+        == ["h3-video", "aspect-ratio"],
+        "normalize_preset_tags deduplicates and lowercases preset tags",
+    )
+    sr_with_sampling = hlc.HeylookStreamResult(
+        text="ok",
+        model="qwen-mock",
+        stop_reason="end_turn",
+        usage={"input_tokens": 120, "output_tokens": 40},
+        performance={
+            "generation_duration_ms": 200.0,
+            "sampling": {
+                "values": {"temperature": 0.7, "top_p": 0.95},
+                "sources": {"temperature": "request", "top_p": "model"},
+                "dropped": [{"key": "thinking_budget_tokens", "source": "model", "reason": "thinking_disabled"}],
+            },
+            "cache": {"outcome": "hit", "cached_tokens": 120, "prompt_tokens": 150},
+        },
+    )
+    prov_with_sampling = hlc.build_heylook_provenance(
+        requested_model="qwen-mock",
+        res=sr_with_sampling,
+        request_body={"model": "qwen-mock", "temperature": 0.7},
+    )
+    ok(
+        prov_with_sampling.get("sampling")
+        == {
+            "values": {"temperature": 0.7, "top_p": 0.95},
+            "sources": {"temperature": "request", "top_p": "model"},
+            "dropped": [{"key": "thinking_budget_tokens", "source": "model", "reason": "thinking_disabled"}],
+        }
+        and prov_with_sampling.get("cache") == {"outcome": "hit", "cached_tokens": 120, "prompt_tokens": 150},
+        "build_heylook_provenance captures performance.sampling (SamplingDropInfo objects) and performance.cache",
+    )
+    sr_null_perf = hlc.HeylookStreamResult(
+        text="ok",
+        model="qwen-mock",
+        performance={"sampling": None, "cache": None},
+    )
+    prov_null_perf = hlc.build_heylook_provenance(requested_model="qwen-mock", res=sr_null_perf)
+    ok(
+        "sampling" not in prov_null_perf and "cache" not in prov_null_perf,
+        "build_heylook_provenance omits null sampling and cache",
     )
 
     # 6. image_label_template=None omits <Picture N>: text labels while keeping image + prompt

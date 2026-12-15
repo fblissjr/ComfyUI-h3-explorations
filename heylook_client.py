@@ -50,6 +50,7 @@ import h3_env  # noqa: E402
 HEYLOOK_IMAGE_MAX_EDGE = 2048
 HEYLOOK_JPEG_QUALITY = 85
 DEFAULT_HEYLOOK_MODEL = ""
+HEYLOOK_MIN_V2458_VERSION = "2.0.458"
 # How long a model load may take (`load_heylook_model`), and so how long a stream may be silent:
 # heylook loads the model before it starts the stream, then sends a `ping` event whenever it has
 # been silent for its `streaming_utils.KEEPALIVE_INTERVAL_S`. A stream quiet for longer has stalled,
@@ -74,9 +75,6 @@ ADVANCED_DECODING_KEYS: tuple[str, ...] = (
     "layer_contrast",
 )
 ALL_OVERRIDE_SAMPLER_KEYS: tuple[str, ...] = STANDARD_SAMPLER_KEYS + ADVANCED_DECODING_KEYS
-STEERING_WEIGHT_MIN = -2.0
-STEERING_WEIGHT_MAX = 2.0
-STEERING_MAX_AXES = 32
 
 VALID_PRESET_PARAM_KEYS: frozenset[str] = frozenset(
     {
@@ -90,7 +88,6 @@ VALID_PRESET_PARAM_KEYS: frozenset[str] = frozenset(
         "presence_penalty",
         "loop_contrast",
         "layer_contrast",
-        "steering",
         "enable_thinking",
         "reasoning_effort",
         "seed",
@@ -206,44 +203,102 @@ def validate_preset_params(
                 logger.warning("Ignoring %s", msg)
                 continue
             cleaned[key] = val.strip()
-        elif key == "steering":
-            if not isinstance(val, Mapping):
-                msg = f"{label}: preset param steering={val!r} must be an axis->weight mapping"
-                if strict:
-                    raise ValueError(msg)
-                logger.warning("Ignoring %s", msg)
-                continue
-            if len(val) > STEERING_MAX_AXES:
-                msg = f"{label}: preset param steering has {len(val)} axes (max {STEERING_MAX_AXES})"
-                if strict:
-                    raise ValueError(msg)
-                logger.warning("Ignoring %s", msg)
-                continue
-            steering_clean: dict[str, float] = {}
-            bad_steering = False
-            for axis_k, axis_v in val.items():
-                axis = str(axis_k or "").strip()
-                if not axis or isinstance(axis_v, bool) or not isinstance(axis_v, (int, float)):
-                    bad_steering = True
-                    break
-                faxis = float(axis_v)
-                if not math.isfinite(faxis) or faxis < STEERING_WEIGHT_MIN or faxis > STEERING_WEIGHT_MAX:
-                    bad_steering = True
-                    break
-                steering_clean[axis] = faxis
-            if bad_steering:
-                msg = (
-                    f"{label}: preset param steering={val!r} must map non-empty axis names "
-                    f"to numbers in [{STEERING_WEIGHT_MIN}, {STEERING_WEIGHT_MAX}]"
-                )
-                if strict:
-                    raise ValueError(msg)
-                logger.warning("Ignoring %s", msg)
-                continue
-            if steering_clean:
-                cleaned[key] = steering_clean
 
     return cleaned
+
+
+def _parse_semver_tuple(version: str | None) -> tuple[int, ...]:
+    """Parse dotted numeric version strings (e.g. `'v2.0.458'` -> `(2, 0, 458)`)."""
+    raw = str(version or "").strip().lstrip("vV")
+    if not raw:
+        return ()
+    parts: list[int] = []
+    for seg in raw.split("."):
+        m = re.match(r"^(\d+)", seg.strip())
+        if not m:
+            break
+        parts.append(int(m.group(1)))
+    return tuple(parts)
+
+
+def heylook_version_at_least(
+    server_version: str | None,
+    minimum: str = HEYLOOK_MIN_V2458_VERSION,
+) -> bool:
+    """Return True when `server_version >= minimum` across dotted numeric tuples."""
+    sv = _parse_semver_tuple(server_version)
+    mv = _parse_semver_tuple(minimum)
+    if not sv or not mv:
+        return False
+    width = max(len(sv), len(mv))
+    sv_pad = sv + (0,) * (width - len(sv))
+    mv_pad = mv + (0,) * (width - len(mv))
+    return sv_pad >= mv_pad
+
+
+def fetch_heylook_server_version(
+    client: httpx.Client,
+    base_url: str,
+    *,
+    api_key: str | None = None,
+) -> str | None:
+    """Probe `GET /v1/capabilities` for `server_version`, returning None on failure."""
+    base = normalize_heylook_base_url(base_url)
+    hdrs = _req_headers({"Accept": "application/json"}, api_key=api_key)
+    try:
+        resp = client.get(f"{base}/v1/capabilities", headers=hdrs)
+    except Exception:
+        return None
+    if resp.status_code != 200:
+        return None
+    try:
+        data = resp.json()
+    except ValueError:
+        return None
+    if isinstance(data, Mapping) and data.get("server_version"):
+        ver = str(data["server_version"]).strip()
+        return ver or None
+    return None
+
+
+def normalize_preset_tags(
+    raw_tags: Any,
+    *,
+    strict: bool = False,
+    label: str = "preset",
+) -> list[str]:
+    """Normalize preset tags to deduplicated lowercase strings (max 32)."""
+    if raw_tags is None:
+        return []
+    if isinstance(raw_tags, (str, bytes)) or not isinstance(raw_tags, (list, tuple, set)):
+        if strict:
+            raise ValueError(f"{label}: tags must be a list of non-empty strings")
+        return []
+    out: list[str] = []
+    seen: set[str] = set()
+    for item in raw_tags:
+        if not isinstance(item, str):
+            if strict:
+                raise ValueError(f"{label}: tag {item!r} must be a string")
+            continue
+        tag = item.strip().lower()
+        if not tag:
+            if strict:
+                raise ValueError(f"{label}: tags cannot contain empty strings")
+            continue
+        if tag in seen:
+            continue
+        seen.add(tag)
+        out.append(tag)
+        if len(out) >= 32:
+            if strict and len(raw_tags) > 32:
+                raise ValueError(f"{label}: supports at most 32 unique tags")
+            break
+    if strict and len(out) == 32:
+        unique_total = {str(t).strip().lower() for t in raw_tags if isinstance(t, str) and str(t).strip()}
+        if len(unique_total) > 32:
+            raise ValueError(f"{label}: supports at most 32 unique tags")
+    return out
 
 HEYLOOK_PROVENANCE_KEYS: tuple[str, ...] = (
     "author_kind",
@@ -1100,94 +1155,6 @@ def discover_heylook_model(
     return next((row for row in fit if row["id"] in resident), fit[0])
 
 
-def _normalize_steering_axes(steering_meta: Mapping[str, Any] | None) -> dict[str, tuple[float, float]]:
-    """Return `{axis_name: (min_weight, max_weight)}` from `engine.steering`."""
-    if not isinstance(steering_meta, Mapping):
-        return {}
-    try:
-        top_min = float(steering_meta.get("min_weight", STEERING_WEIGHT_MIN))
-    except (TypeError, ValueError):
-        top_min = STEERING_WEIGHT_MIN
-    try:
-        top_max = float(steering_meta.get("max_weight", STEERING_WEIGHT_MAX))
-    except (TypeError, ValueError):
-        top_max = STEERING_WEIGHT_MAX
-    out: dict[str, tuple[float, float]] = {}
-    raw_axes = steering_meta.get("axes")
-    if isinstance(raw_axes, Mapping):
-        for k, meta in raw_axes.items():
-            name = str(k or "").strip()
-            if not name:
-                continue
-            lo, hi = top_min, top_max
-            if isinstance(meta, Mapping):
-                try:
-                    lo = float(meta.get("min_weight", lo))
-                except (TypeError, ValueError):
-                    pass
-                try:
-                    hi = float(meta.get("max_weight", hi))
-                except (TypeError, ValueError):
-                    pass
-            out[name] = (lo, hi)
-        return out
-    if isinstance(raw_axes, list):
-        for item in raw_axes:
-            if isinstance(item, str):
-                name = item.strip()
-                if name:
-                    out[name] = (top_min, top_max)
-            elif isinstance(item, Mapping):
-                name = str(item.get("name") or item.get("id") or "").strip()
-                if not name:
-                    continue
-                lo, hi = top_min, top_max
-                try:
-                    lo = float(item.get("min_weight", lo))
-                except (TypeError, ValueError):
-                    pass
-                try:
-                    hi = float(item.get("max_weight", hi))
-                except (TypeError, ValueError):
-                    pass
-                out[name] = (lo, hi)
-    return out
-
-
-def filter_steering_for_model(
-    raw_steering: Mapping[str, Any] | None,
-    model_row: Mapping[str, Any] | None,
-) -> dict[str, float]:
-    """Capability-gate and clamp `{axis: weight}` against `model_row.engine.steering`."""
-    if not isinstance(raw_steering, Mapping) or not raw_steering:
-        return {}
-    row = model_row or {}
-    caps = set(row.get("capabilities") or ())
-    if "steering" not in caps:
-        return {}
-    steering_meta = ((row.get("engine") or {}).get("steering")) if isinstance(row.get("engine"), Mapping) else None
-    axis_bounds = _normalize_steering_axes(steering_meta)
-    filtered: dict[str, float] = {}
-    for k, v in raw_steering.items():
-        axis = str(k or "").strip()
-        if not axis or v is None:
-            continue
-        if axis_bounds and axis not in axis_bounds:
-            continue
-        try:
-            fval = float(v)
-        except (TypeError, ValueError):
-            continue
-        if not math.isfinite(fval):
-            continue
-        lo, hi = axis_bounds.get(axis, (STEERING_WEIGHT_MIN, STEERING_WEIGHT_MAX))
-        clamped = max(lo, min(hi, fval))
-        filtered[axis] = clamped
-        if len(filtered) >= STEERING_MAX_AXES:
-            break
-    return filtered
-
-
 def _compile_preset_body_fields(preset: dict, model_row: dict) -> dict:
     """Compile capability- and depth-filtered request body defaults from a `/v1/presets` dict."""
     label = str(preset.get("name") or preset.get("id") or "preset")
@@ -1243,14 +1210,10 @@ def _compile_preset_body_fields(preset: dict, model_row: dict) -> dict:
         if off_tok:
             body["reasoning_effort"] = off_tok
 
-    raw_steering = params.pop("steering", None)
+    params.pop("steering", None)
     for k, v in params.items():
         if v is not None:
             body[k] = v
-    if isinstance(raw_steering, Mapping):
-        gated_steering = filter_steering_for_model(raw_steering, model_row)
-        if gated_steering:
-            body["steering"] = gated_steering
     return body
 
 
@@ -1553,7 +1516,6 @@ def build_heylook_request_body(
     reasoning_effort_override: str = "",
     default_reasoning_effort: str = "",
     thinking_budget: int | None = None,
-    steering_overrides: Mapping[str, Any] | None = None,
     extra_user_content: list[dict[str, Any]] | None = None,
     extra_messages: list[dict] | None = None,
     image_label_template: str | None = "<Picture {idx}>:",
@@ -1575,26 +1537,12 @@ def build_heylook_request_body(
     if system_prompt:
         body["system"] = system_prompt
 
-    preset_steering = body.pop("steering", None)
-    req_steering: dict[str, Any] = {}
-    if isinstance(preset_steering, Mapping):
-        req_steering.update(preset_steering)
+    body.pop("steering", None)
     if sampler_mode == "custom" and sampler_overrides:
         for k, v in sampler_overrides.items():
-            if k == "steering" and isinstance(v, Mapping):
-                req_steering.update(v)
-            elif v is not None:
+            if k != "steering" and v is not None:
                 body[k] = v
-    if isinstance(steering_overrides, Mapping):
-        for k, v in steering_overrides.items():
-            if v is None:
-                req_steering.pop(k, None)
-            else:
-                req_steering[k] = v
-
-    gated_steering = filter_steering_for_model(req_steering, model_row)
-    if gated_steering:
-        body["steering"] = gated_steering
+    body.pop("steering", None)
 
     if body.get("loop_contrast") is not None and "loop_contrast" not in caps:
         body.pop("loop_contrast", None)
@@ -1735,6 +1683,7 @@ def build_heylook_request_body(
     if extra_messages:
         messages.extend(extra_messages)
 
+    body.pop("steering", None)
     body["model"] = model_row["id"]
     body["messages"] = messages
     body["stream"] = True
@@ -2142,17 +2091,13 @@ def settings_set_fields(
     thinking: Any = "model default",
     reasoning_effort: str = "",
     thinking_budget: int | None = None,
-    steering: Mapping[str, Any] | None = None,
 ) -> dict[str, bool]:
     """Name the request-body fields that Settings (or the request) set, for `sent_from` in provenance.
 
     Sampler fields come from the overrides; `thinking` when thinking was forced on or off or a
-    budget was given; `reasoning_effort` when one was given; `steering` when any axis was set
-    (the template's axes may be mixed in; the sent map shows every axis).
+    budget was given; `reasoning_effort` when one was given.
     """
     out = {str(k): True for k, v in (sampler_overrides or {}).items() if v is not None}
-    if steering:
-        out["steering"] = True
     if str(thinking or "").strip() in ("on", "off") or thinking_budget is not None:
         out["thinking"] = True
     if str(reasoning_effort or "").strip():
@@ -2289,7 +2234,7 @@ def build_heylook_provenance(
 
     sent = {
         k: body_map[k]
-        for k in (*ALL_OVERRIDE_SAMPLER_KEYS, "steering", "thinking", "reasoning_effort", "seed")
+        for k in (*ALL_OVERRIDE_SAMPLER_KEYS, "thinking", "reasoning_effort", "seed")
         if k in body_map
     }
     if sent:
@@ -2349,6 +2294,41 @@ def build_heylook_provenance(
         }
         if timing:
             prov["timing"] = timing
+        raw_sampling = perf.get("sampling")
+        if isinstance(raw_sampling, Mapping):
+            s_vals = raw_sampling.get("values")
+            s_srcs = raw_sampling.get("sources")
+            raw_dropped = raw_sampling.get("dropped")
+            norm_dropped: list[dict[str, str]] = []
+            if isinstance(raw_dropped, list):
+                for item in raw_dropped:
+                    if not isinstance(item, Mapping):
+                        continue
+                    d_key = str(item.get("key") or "").strip()
+                    if not d_key:
+                        continue
+                    norm_dropped.append(
+                        {
+                            "key": d_key,
+                            "source": str(item.get("source") or "").strip(),
+                            "reason": str(item.get("reason") or "").strip(),
+                        }
+                    )
+            if isinstance(s_vals, Mapping) or isinstance(s_srcs, Mapping) or norm_dropped:
+                sampling_rec: dict[str, Any] = {
+                    "values": dict(s_vals) if isinstance(s_vals, Mapping) else {},
+                    "sources": (
+                        {str(k): str(v) for k, v in s_srcs.items() if v is not None}
+                        if isinstance(s_srcs, Mapping)
+                        else {}
+                    ),
+                }
+                if norm_dropped:
+                    sampling_rec["dropped"] = norm_dropped
+                prov["sampling"] = sampling_rec
+        raw_cache = perf.get("cache")
+        if isinstance(raw_cache, Mapping) and raw_cache:
+            prov["cache"] = dict(raw_cache)
     if repair_used and repair_reason:
         prov["repair_reason"] = clip_reply_note(repair_reason, 300)
     return prov
@@ -2403,42 +2383,6 @@ def _normalize_catalog_model(r: Mapping[str, Any]) -> dict[str, Any]:
     }
     raw_vision = engine.get("vision")
     vision_meta = dict(raw_vision) if isinstance(raw_vision, Mapping) else None
-    raw_steering = engine.get("steering")
-    steering_meta: dict[str, Any] | None = None
-    if isinstance(raw_steering, Mapping):
-        bounds = _normalize_steering_axes(raw_steering)
-        axes_list: list[dict[str, Any]] = []
-        raw_axes = raw_steering.get("axes")
-        if isinstance(raw_axes, list):
-            for item in raw_axes:
-                if isinstance(item, str) and item.strip():
-                    lo, hi = bounds.get(item.strip(), (STEERING_WEIGHT_MIN, STEERING_WEIGHT_MAX))
-                    axes_list.append({"name": item.strip(), "min_weight": lo, "max_weight": hi})
-                elif isinstance(item, Mapping):
-                    nm = str(item.get("name") or item.get("id") or "").strip()
-                    if not nm:
-                        continue
-                    lo, hi = bounds.get(nm, (STEERING_WEIGHT_MIN, STEERING_WEIGHT_MAX))
-                    entry: dict[str, Any] = {"name": nm, "min_weight": lo, "max_weight": hi}
-                    if item.get("description"):
-                        entry["description"] = str(item["description"])
-                    if item.get("default_weight") is not None:
-                        entry["default_weight"] = item["default_weight"]
-                    axes_list.append(entry)
-        elif isinstance(raw_axes, Mapping):
-            for k, item in raw_axes.items():
-                nm = str(k or "").strip()
-                if not nm:
-                    continue
-                lo, hi = bounds.get(nm, (STEERING_WEIGHT_MIN, STEERING_WEIGHT_MAX))
-                entry = {"name": nm, "min_weight": lo, "max_weight": hi}
-                if isinstance(item, Mapping) and item.get("description"):
-                    entry["description"] = str(item["description"])
-                axes_list.append(entry)
-        steering_meta = {
-            **{k: v for k, v in raw_steering.items() if k != "axes"},
-            "axes": axes_list,
-        }
     raw_emb = engine.get("embedding")
     emb_meta = dict(raw_emb) if isinstance(raw_emb, Mapping) else None
     return {
@@ -2457,7 +2401,6 @@ def _normalize_catalog_model(r: Mapping[str, Any]) -> dict[str, Any]:
         ),
         "request_fields": req_fields,
         "vision": vision_meta,
-        "steering": steering_meta,
         "embedding": emb_meta,
     }
 
@@ -2559,6 +2502,22 @@ def probe_heylook_catalog(
                                 "name": p.get("name") or p.get("id") or "",
                                 "external_key": p.get("external_key"),
                                 "prompt_mode": p.get("prompt_mode") or "replace",
+                                "kind": (
+                                    str(p["kind"]).strip().lower()
+                                    if isinstance(p.get("kind"), str) and p["kind"].strip()
+                                    else None
+                                ),
+                                "tags": normalize_preset_tags(p.get("tags"), strict=False),
+                                "channels": (
+                                    [str(c).strip() for c in (p.get("channels") or []) if isinstance(c, str) and c.strip()]
+                                    if isinstance(p.get("channels"), list)
+                                    else []
+                                ),
+                                "namespace": (
+                                    str(p["namespace"]).strip()
+                                    if isinstance(p.get("namespace"), str) and p["namespace"].strip()
+                                    else None
+                                ),
                                 "prompt_sha256": p.get("prompt_sha256"),
                                 "seeded_sha256": p.get("seeded_sha256"),
                                 "has_system_prompt": bool(sys_txt.strip()),
@@ -2871,7 +2830,6 @@ class HeylookChatOptions:
     default_reasoning_effort: str = ""
     thinking_budget: int | None = None
     sampler_overrides: Mapping[str, Any] | None = None
-    steering_overrides: Mapping[str, Any] | None = None
     sampler_mode: str | None = None
     seed: int | None = None
     fallback_models: tuple[str, ...] = ()
@@ -3025,7 +2983,6 @@ def run_heylook_chat(
             reasoning_effort_override=req_effort,
             default_reasoning_effort=req_default_effort,
             thinking_budget=options.thinking_budget if has_budget else None,
-            steering_overrides=options.steering_overrides,
             extra_user_content=options.extra_user_content,
             image_label_template=options.image_label_template,
         )
@@ -3088,7 +3045,6 @@ def run_heylook_chat(
                     reasoning_effort_override=req_effort,
                     default_reasoning_effort=req_default_effort,
                     thinking_budget=options.thinking_budget if has_budget else None,
-                    steering_overrides=options.steering_overrides,
                     extra_user_content=options.extra_user_content,
                     extra_messages=rep_extra_msgs,
                     image_label_template=options.image_label_template,
@@ -3131,7 +3087,6 @@ def run_heylook_chat(
                 thinking=options.thinking,
                 reasoning_effort=req_effort,
                 thinking_budget=options.thinking_budget if has_budget else None,
-                steering=options.steering_overrides,
             ),
             repair_reason=repair_reason,
             thinking_text="\n\n---\n\n".join(thinking_parts),

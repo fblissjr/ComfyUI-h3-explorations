@@ -22,6 +22,9 @@ export function isExtendOverlayPrompt(text) {
 
 export function isExtendOverlayPreset(entry) {
     if (!entry || typeof entry !== "object") return false;
+    const kind = String(entry.kind || "").trim().toLowerCase();
+    if (kind === "addon") return true;
+    if (kind === "media" || kind === "sampler") return false;
     const pm = String(entry.prompt_mode || "").trim().toLowerCase();
     if (pm === "prepend" || pm === "append") return true;
     return isExtendOverlayPrompt(entry.system_prompt);

@@ -732,37 +732,43 @@ def check_insert_md_option() -> str:
 
 
 def check_steering_params_and_sync_params() -> str:
-    assert "steering" in shp.VALID_PRESET_PARAM_KEYS
+    assert "steering" not in _hc.VALID_PRESET_PARAM_KEYS
+    try:
+        _hc.validate_preset_params({"steering": {"calm": 0.5}}, strict=True, label="retired-test")
+        raise AssertionError("expected ValueError for retired steering preset param")
+    except ValueError:
+        pass
     sanitized = shp.sanitize_preset_params(
         {"temperature": 0.4, "steering": {"calm": 1.5, "cinematic": -0.75}, "ignored_key": 123}
     )
-    assert sanitized == {"temperature": 0.4, "steering": {"calm": 1.5, "cinematic": -0.75}}, sanitized
-    for bad_steer in (
-        {"calm": 3.5},
-        {"calm": "nan"},
-        {f"a{i}": 0.1 for i in range(33)},
-    ):
-        try:
-            shp.sanitize_preset_params({"steering": bad_steer})
-            raise AssertionError(f"expected ValueError for {bad_steer}")
-        except ValueError:
-            pass
+    assert sanitized == {"temperature": 0.4}, sanitized
 
     with tempfile.TemporaryDirectory() as td:
         td_p = Path(td)
         p_dir = td_p / "prompts"
         p_dir.mkdir(parents=True)
-        (p_dir / "steer.md").write_text("System body for steering test.", encoding="utf-8")
+        (p_dir / "steer.md").write_text("System body for params test.", encoding="utf-8")
+        bad_manifest = p_dir / "bad_presets.toml"
+        bad_manifest.write_text(
+            '[[presets]]\nname = "bad-steer"\ngroup = "demo"\npath = "steer.md"\ndescription = "Bad"\n'
+            '[presets.params.steering]\ncalm = 0.8\n',
+            encoding="utf-8",
+        )
+        try:
+            shp.load_preset_catalog(bad_manifest, repo=td_p)
+            raise AssertionError("expected ValueError for retired [presets.params.steering] in presets.toml")
+        except ValueError:
+            pass
         manifest = p_dir / "presets.toml"
         manifest.write_text(
-            '[[presets]]\nname = "steer-preset"\ngroup = "demo"\npath = "steer.md"\ndescription = "Steer"\n'
+            '[[presets]]\nname = "steer-preset"\ngroup = "demo"\npath = "steer.md"\ndescription = "Params"\n'
             '[[presets.system_media]]\ntype = "image"\n[presets.system_media.source]\ntype = "base64"\nmedia_type = "image/png"\ndata = "AA=="\n'
-            '[presets.params]\ntemperature = 0.55\n[presets.params.steering]\ncalm = 0.8\n',
+            '[presets.params]\ntemperature = 0.55\nloop_contrast = 0.3\n',
             encoding="utf-8",
         )
         specs = shp.load_preset_catalog(manifest, repo=td_p)
         assert len(specs) == 1
-        assert specs[0].params == {"temperature": 0.55, "steering": {"calm": 0.8}}, specs[0].params
+        assert specs[0].params == {"temperature": 0.55, "loop_contrast": 0.3}, specs[0].params
         assert specs[0].system_media == [
             {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": "AA=="}},
         ], specs[0].system_media
@@ -784,7 +790,7 @@ def check_steering_params_and_sync_params() -> str:
         assert "params" not in put1["body"], put1
         assert remote[0]["params"] == {"temperature": 0.9}
 
-        # With --sync-params: updates remote params from manifest
+        # With --sync-params: updates remote params from manifest (never forwarding retired steering)
         ops.clear()
         shp.execute_sync(
             "http://127.0.0.1:8000",
@@ -796,9 +802,9 @@ def check_steering_params_and_sync_params() -> str:
             repo=td_p,
         )
         put2 = [b for m, _, b in ops if m == "PUT"][0]
-        assert put2["body"]["params"] == {"temperature": 0.55, "steering": {"calm": 0.8}}, put2
+        assert put2["body"]["params"] == {"temperature": 0.55, "loop_contrast": 0.3}, put2
         assert put2["req_id"], "X-Request-ID attached on PUT"
-        assert remote[0]["params"] == {"temperature": 0.55, "steering": {"calm": 0.8}}
+        assert remote[0]["params"] == {"temperature": 0.55, "loop_contrast": 0.3}
 
         # --sync-params and --reset-params must be mutually exclusive
         try:
@@ -807,7 +813,7 @@ def check_steering_params_and_sync_params() -> str:
         except SystemExit as exc:
             assert exc.code == 2
 
-    return "steering param clamping/gating, PresetSpec params+system_media, --sync-params, & X-Request-ID verified"
+    return "retired steering stripping, PresetSpec params+system_media, --sync-params, & X-Request-ID verified"
 
 
 def check_three_way_sync_and_pull() -> str:

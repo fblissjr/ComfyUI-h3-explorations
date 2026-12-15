@@ -1975,7 +1975,6 @@ def run_auto_edit_rewrite(
     max_tokens: int = 4096,
     sampler_overrides: Mapping[str, Any] | None = None,
     thinking_budget: int | None = None,
-    steering_overrides: Mapping[str, Any] | None = None,
     fallback_models: tuple[str, ...] = (),
     on_event: Callable[[dict[str, Any]], None] | None = None,
     custom_system_prompt: str = "",
@@ -2113,16 +2112,10 @@ def run_auto_edit_rewrite(
         else ({"temperature": float(temperature), "max_tokens": int(max_tokens)} if sampler_mode == "custom" else None)
     )
     eff_budget = int(thinking_budget) if (thinking_budget is not None and thinking != "off") else None
-    clean_steering = (
-        {str(k): v for k, v in steering_overrides.items() if v is not None}
-        if isinstance(steering_overrides, Mapping)
-        else {}
-    )
     eff_sampler_mode = sampler_mode
     if explicit_sampler_overrides and eff_sampler_mode != "custom":
         eff_sampler_mode = "custom"
     sampler_tuple = tuple(sorted((explicit_sampler_overrides or {}).items()))
-    steering_tuple = tuple(sorted(clean_steering.items()))
     eff_model_cache, _ = resolve_heylook_model(model)
     eff_prefix = resolve_heylook_preset_prefix()
     base_cache_key = (
@@ -2144,7 +2137,6 @@ def run_auto_edit_rewrite(
         preset_name,
         eff_sampler_mode,
         sampler_tuple,
-        steering_tuple,
         (custom_system_prompt or "").strip(),
         prompt_layout,
         resolved_mode,
@@ -2480,7 +2472,6 @@ def run_auto_edit_rewrite(
                 reasoning_effort_override=req_effort,
                 default_reasoning_effort=req_effort,
                 thinking_budget=eff_budget,
-                steering_overrides=clean_steering or None,
                 extra_user_content=extra_media_blocks or None,
             )
             final_req_body = body
@@ -2548,7 +2539,6 @@ def run_auto_edit_rewrite(
                     reasoning_effort_override=req_effort,
                     default_reasoning_effort=req_effort,
                     thinking_budget=eff_budget,
-                    steering_overrides=clean_steering or None,
                     extra_user_content=extra_media_blocks or None,
                     extra_messages=rep_extra_msgs,
                 )
