@@ -972,6 +972,21 @@
       "model"
     ]
   },
+  "MiniMaxH3ReferenceBinding": {
+    "inputs": [
+      "model",
+      "reference",
+      "index",
+      "binding",
+      "body",
+      "start_percent",
+      "end_percent"
+    ],
+    "node_id": "MiniMaxH3ReferenceBinding",
+    "outputs": [
+      "model"
+    ]
+  },
   "MiniMaxH3ReferenceConditioning": {
     "inputs": [
       "clip",
@@ -1143,7 +1158,8 @@
       "min_tokens",
       "verbose",
       "tau_table",
-      "rows"
+      "rows",
+      "selection"
     ],
     "node_id": "MiniMaxH3Sol",
     "outputs": [

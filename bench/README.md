@@ -14,7 +14,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [Steering & Control Vectors](#steering--control-vectors) | `steering` | 34 | 17 | Control vectors, LSE surgery, QueryRouter, edit guidance, encoder lens, live policy & sensors. |
 | [Attention, Sol & Quantization](#attention-sol--quantization) | `attention` | 106 | 26 | Sol-Attn, SageAttention, VSA, channel balance, LoRA/checkpoint quant, activation captures & DiT math. |
 | [Images (H3-Image)](#images-h3-image) | `image` | 7 | 3 | MiniMax-H3-Image weights, VAE conversion/tiles, studio & image workflows. |
-| [Prompting, Workflows & Preflight](#prompting-workflows--preflight) | `prompting` | 61 | 31 | Prompt grading/bank/catalogue, preflight, Ref2VA contracts, markers, Qwen grids & graph/widget checks. |
+| [Prompting, Workflows & Preflight](#prompting-workflows--preflight) | `prompting` | 62 | 32 | Prompt grading/bank/catalogue, preflight, Ref2VA contracts, markers, Qwen grids & graph/widget checks. |
 | [Studio & Director](#studio--director) | `studio` | 12 | 7 | Spatial Director, director studio, MoGe-2 depth, depth beat masks, Heylook presets & film runners. |
 | [Repo Hygiene, Evaluation & Ops](#repo-hygiene-evaluation--ops) | `ops` | 69 | 21 | Doc links, inventory, commits, indexes, blind panels/evals, GPU gate, telemetry & environment. |
 | [Masked V2V (Parked)](#masked-v2v-parked) | `masked_v2v` | 182 | 86 | Parked masked video-to-video lane: SAM 3/Sapiens2 tracking, delivery tables, cast/shots/review pages & lane_db. |
@@ -257,6 +257,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [`check_prompt_lists.py`](check_prompt_lists.py) | The prompt list contract, and the controls that show each rule can fail. |
 | [`check_prompt_rule_controls.py`](check_prompt_rule_controls.py) | Controls for the prompt grader's rules, and its copies of the guide's closed sets. |
 | [`check_ref_prompt_labels.py`](check_ref_prompt_labels.py) | Check every ref graph's prompt declares exactly the labels it wires. |
+| [`check_reference_binding.py`](check_reference_binding.py) | `MiniMaxH3ReferenceBinding` scales exactly the attention it says it scales. |
 | [`check_reference_contracts.py`](check_reference_contracts.py) | The load-bearing contracts in core's reference node, asserted for the first time. |
 | [`check_reference_encode.py`](check_reference_encode.py) | Hold the split reference path's pieces that need no encoder. |
 | [`check_reference_order.py`](check_reference_order.py) | The ordered-reference resolver against the socket resolver it replaces. |

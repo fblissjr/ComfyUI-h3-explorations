@@ -71,6 +71,7 @@ from .reference_encode import (
     MiniMaxH3PromptOnImageReferences,
     MiniMaxH3PromptOnReferences,
 )
+from .reference_binding import MiniMaxH3ReferenceBinding
 from .reference_noise import MiniMaxH3ReferenceNoise
 from .resolution import MiniMaxH3Resolution
 from .sage_attention import MiniMaxH3SageAttention
@@ -177,6 +178,7 @@ class H3ExplorationsExtension(ComfyExtension):
             MiniMaxH3WordVector,  # J-Lens lexical contrastive vector synthesizer
             MiniMaxH3MakeMediaControlVector,  # Contrastive steering vector from media pairs
             MiniMaxH3ReleaseReferences,  # Independent ref/video/audio/guide end_percent release
+            MiniMaxH3ReferenceBinding,  # How strongly the prompt's words read one reference (RAMP's binding)
             MiniMaxH3LoadControlVector,  # Saved .safetensors vector file loader
             MiniMaxH3MakeControlVector,  # Legacy text-pair steering vector builder
             MiniMaxH3LayerNormMatch,  # Legacy post-refiner conditioning row norm matcher
