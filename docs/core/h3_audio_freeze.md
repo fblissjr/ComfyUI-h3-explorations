@@ -54,7 +54,7 @@ What a per-stream mask does on H3, all in core (ComfyUI 0.35.0, read
 
 - `comfy/samplers.py::CFGGuider.sample` unbinds a nested `noise_mask` into one
   mask per stream and packs them with the latents.
-- `comfy/model_base.py::MiniMaxH3._denoise_mask_conds` pools each mask to the
+- `comfy/model_base.py::MiniMaxH3.denoise_mask_conds` pools each mask to the
   token grid, quantises to a 1/256 grid, and drops a stream's mask entirely
   when every value is within a thousandth of one.
 - `MiniMaxH3.scale_latent_inpaint` re-injects the clean latent into masked

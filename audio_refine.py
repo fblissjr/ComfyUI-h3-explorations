@@ -7,7 +7,7 @@ steps on the audio with the model from BEFORE the distill LoRA, so those steps
 run undistilled. Core already has everything the pass needs. A nested
 `noise_mask` (video, audio) goes to core's H3 inpaint path
 (`comfy/model_base.py::MiniMaxH3.scale_latent_inpaint` and
-`_denoise_mask_conds`). Frozen video rows are injected at the visual cond
+`denoise_mask_conds`). Frozen video rows are injected at the visual cond
 timestep each step, and the sampler's final masked blend returns them
 bit-identical. So this node only writes the mask, and the pass itself is
 core's `SamplerCustomAdvanced` with a partial-denoise schedule.

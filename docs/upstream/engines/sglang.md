@@ -1,6 +1,6 @@
 # sglang: the vendor's serving path (rank 1)
 
-last updated: 2026-12-02 (no default moved; pi-H3 merged; mid-video keyframes and the srt encoder open, [`../sweeps/2026-12-02.md`](../sweeps/2026-12-02.md)); 2026-11-22 (state moved to [`../sweeps/2026-11-22.md`](../sweeps/2026-11-22.md): Pika follows its release on references, keyframes and audio length); 2026-11-17 (MiniMax-H3-Image path read stage by stage, [`../sweeps/2026-11-17_h3_image.md`](../sweeps/2026-11-17_h3_image.md)); 2026-11-15 (page created; state as of [`../sweeps/2026-11-15.md`](../sweeps/2026-11-15.md))
+last updated: 2026-12-15 (no default moved; the encoder's vision tower moved onto srt, one commit changing image-reference outputs on one GPU family; light decoders merged; `pin_reference_audio` and picture references on first-last-frame weights open, [`../sweeps/2026-12-15.md`](../sweeps/2026-12-15.md)); 2026-12-02 (no default moved; pi-H3 merged; mid-video keyframes and the srt encoder open, [`../sweeps/2026-12-02.md`](../sweeps/2026-12-02.md)); 2026-11-22 (state moved to [`../sweeps/2026-11-22.md`](../sweeps/2026-11-22.md): Pika follows its release on references, keyframes and audio length); 2026-11-17 (MiniMax-H3-Image path read stage by stage, [`../sweeps/2026-11-17_h3_image.md`](../sweeps/2026-11-17_h3_image.md)); 2026-11-15 (page created; state as of [`../sweeps/2026-11-15.md`](../sweeps/2026-11-15.md))
 
 **Rank 1** ([`../README.md`](../README.md), "When upstreams disagree"). sglang is the closest thing to ground truth for
 what MiniMax intends at each stage. A sglang default can still move for reasons other than fidelity: the
@@ -28,8 +28,16 @@ Read the PR's motive before treating a moved default as the vendor's word.
 - [`../../attention/sol_upstream.md`](../../attention/sol_upstream.md): Sol.
 - [`../../image/h3_image.md`](../../image/h3_image.md): MiniMax-H3-Image, "What the vendor's servers do".
 
-## State as of 2026-12-02
+## State as of 2026-12-15
 
+- **Since 2026-12-02** ([`../sweeps/2026-12-15.md`](../sweeps/2026-12-15.md), "sglang"):
+  - No default moved for base H3, Pika or H3-Image.
+  - The Qwen3-VL vision tower runs on srt. Four commits claim bit-identity; `c1aa17786d` (#55584) changes
+    image-reference outputs on one GPU family by its own body. Tap layer and precision are untouched.
+  - An opt-in tiny decoder and step previews merged (`70a304dcfd`, `a3564f7209`).
+  - Open and new: `pin_reference_audio` (#56362), its first frame-locked audio control; picture references on a
+    first-last-frame checkpoint with a `canvas` reference resize for that model (#57138); the single-file QKV
+    reorder (#56467); continuation drafts (#55805, #55806).
 - **Base H3 sampling.** Shifts 12/3 and the visual condition level `MINIMAX_H3_IMGVID_COND_TIMESTEP` are unchanged
   since the 2026-11-04 reads, as are Euler with one positive forward and the video VAE's fp32 encode and fp16 decode.
 - **References.** Native H3 does not enlarge small stills (`max`, since `92a6910ef2`). **Pika enlarges them again**
@@ -102,4 +110,6 @@ given in full.
 On [`../horizon.md`](../horizon.md): the Q4 roadmap with RTX 4090 defaults (#43313) and a measured RTX 4090 run
 against ComfyUI (#51192); the host pin-budget OOM on a 24 GB card (#51188 / #52058); ComfyUI export layouts
 (#50885, #51500, and the QKV converter #52932); validation fixes (#44808, #44807); Open-H3-Regenerate-2K (#47668,
-tracked only); mid-video keyframes (#54641); the encoder on srt (#53169, #53493).
+tracked only); mid-video keyframes (#54641); the encoder on srt (#53169, #53493). Added 2026-12-15:
+`pin_reference_audio` (#56362); picture references on first-last-frame weights (#57138); the single-file QKV
+reorder (#56467, #53278); continuation drafts (#55805, #55806). #37998 is superseded in function by merged commits.

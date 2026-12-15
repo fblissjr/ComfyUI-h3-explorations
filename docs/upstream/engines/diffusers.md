@@ -1,6 +1,6 @@
 # diffusers: the library port (rank 3)
 
-last updated: 2026-12-02 (P-Image-OSS rename and Comfy int8 ConvRot loading merged; pruned-checkpoint PR closed, [`../sweeps/2026-12-02.md`](../sweeps/2026-12-02.md)); 2026-11-22 (no H3 numerics moved; P-Image-OSS rename and the pruned-checkpoint PRs re-read, [`../sweeps/2026-11-22.md`](../sweeps/2026-11-22.md)); 2026-11-17 (MiniMax-H3-Image path read stage by stage, [`../sweeps/2026-11-17_h3_image.md`](../sweeps/2026-11-17_h3_image.md)); 2026-11-15 (page created; state as of [`../sweeps/2026-11-15.md`](../sweeps/2026-11-15.md))
+last updated: 2026-12-15 (the Comfy Kitchen int8 attention backend merged; AnyFlow 2.0 for H3 open, [`../sweeps/2026-12-15.md`](../sweeps/2026-12-15.md)); 2026-12-02 (P-Image-OSS rename and Comfy int8 ConvRot loading merged; pruned-checkpoint PR closed, [`../sweeps/2026-12-02.md`](../sweeps/2026-12-02.md)); 2026-11-22 (no H3 numerics moved; P-Image-OSS rename and the pruned-checkpoint PRs re-read, [`../sweeps/2026-11-22.md`](../sweeps/2026-11-22.md)); 2026-11-17 (MiniMax-H3-Image path read stage by stage, [`../sweeps/2026-11-17_h3_image.md`](../sweeps/2026-11-17_h3_image.md)); 2026-11-15 (page created; state as of [`../sweeps/2026-11-15.md`](../sweeps/2026-11-15.md))
 
 **Rank 3.** Its modular pipelines are the clearest statement of each model's tensor namespace and sampler, and the
 release's Hugging Face layout follows it. Where it disagrees with sglang or vllm-omni, they win.
@@ -23,8 +23,12 @@ release's Hugging Face layout follows it. Where it disagrees with sglang or vllm
 - [`../../image/h3_image.md`](../../image/h3_image.md): MiniMax-H3-Image.
 - `../../references.md`, "Pika H3 Flex".
 
-## State as of 2026-12-02
+## State as of 2026-12-15
 
+- **Since 2026-12-02** ([`../sweeps/2026-12-15.md`](../sweeps/2026-12-15.md), "diffusers"): the Comfy Kitchen int8 attention backend merged
+  (`ebda33e68`, #15448), per-block hints deferred; the encoder call gained `logits_to_keep=1` with the tap
+  unchanged (`7978fbb86`); H3-Image tiled decode gained a batch size whose default keeps the output
+  (`94af227f2`). AnyFlow 2.0 for H3 t2va and ref2va is open (#15512).
 - **References.** Stills are scaled to a 2048 short edge, "2048 for the released checkpoint"
   (`modular_pipelines/minimax_h3/before_encoder.py`); see [`../topics/reference_sizing.md`](../topics/reference_sizing.md).
 - **MiniMax-H3-Image** (`875373ac7`, #15230).
@@ -75,6 +79,7 @@ this session. Paths are under `modular_pipelines/minimax_h3_image/` unless given
 
 ## Open upstream work
 
-On [`../horizon.md`](../horizon.md): a Comfy Kitchen int8 attention backend (#15448). Closed or merged since
+On [`../horizon.md`](../horizon.md): AnyFlow 2.0 (#15512). Merged since 2026-12-02: the Comfy Kitchen int8
+attention backend (#15448, `ebda33e68`), #15395 and #15392. Closed or merged since
 2026-11-22: #15299 (pruned checkpoints, closed unmerged), #15209 and #15362 (merged). Open, no horizon row: batched
 H3-Image tile decode (#15392), the encoder's top-level forward (#15395), key-padding masks (#14868).

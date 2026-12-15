@@ -1,6 +1,6 @@
 # ComfyUI core: what the pack runs on (trusted least as evidence)
 
-last updated: 2026-12-02 (no change in the H3 model, nodes or attention; `bench/check_reference_encode.py` passes at HEAD after `3b161463`; horizon rows corrected, [`../sweeps/2026-12-02.md`](../sweeps/2026-12-02.md)); 2026-11-22 (no change in the H3 model, nodes or encoder; `ModelMergeMiniMaxH3`, a dynamic-VRAM schedule fix and the comfy-kitchen `0.2.42` pin, [`../sweeps/2026-11-22.md`](../sweeps/2026-11-22.md); `bench/check_reference_encode.py` passed at HEAD); 2026-11-17 (MiniMax-H3-Image path read against the engines, [`../sweeps/2026-11-17_h3_image.md`](../sweeps/2026-11-17_h3_image.md); `bench/check_reference_encode.py` passed at HEAD); 2026-11-15 (page created; state as of [`../sweeps/2026-11-15.md`](../sweeps/2026-11-15.md))
+last updated: 2026-12-15 (the encoder-loop pin moved after two inactive edits to `Llama2_.forward`; core fixed three SAM 3.1 departures; a two-half MLP split and sequential window sampling merged, [`../sweeps/2026-12-15.md`](../sweeps/2026-12-15.md)); 2026-12-02 (no change in the H3 model, nodes or attention; `bench/check_reference_encode.py` passes at HEAD after `3b161463`; horizon rows corrected, [`../sweeps/2026-12-02.md`](../sweeps/2026-12-02.md)); 2026-11-22 (no change in the H3 model, nodes or encoder; `ModelMergeMiniMaxH3`, a dynamic-VRAM schedule fix and the comfy-kitchen `0.2.42` pin, [`../sweeps/2026-11-22.md`](../sweeps/2026-11-22.md); `bench/check_reference_encode.py` passed at HEAD); 2026-11-17 (MiniMax-H3-Image path read against the engines, [`../sweeps/2026-11-17_h3_image.md`](../sweeps/2026-11-17_h3_image.md); `bench/check_reference_encode.py` passed at HEAD); 2026-11-15 (page created; state as of [`../sweeps/2026-11-15.md`](../sweeps/2026-11-15.md))
 
 **The owner trusts core least as evidence of how H3 should work (2026-11-15).** It is watched more closely than
 anything else, though, because the pack runs on it, copies parts of it and patches it at runtime. A change in a
@@ -32,8 +32,21 @@ reference. The GitHub repo is `Comfy-Org/ComfyUI`, and the checkout is `../..`.
   `comfy/text_encoders/qwen35.py`, and `comfy/ldm/minimax/vae.py::H3ImageVAE.encode`) were checked at HEAD on 2026-11-17
   and are already current.
 
-## State as of 2026-12-02
+## State as of 2026-12-15
 
+- **Since 2026-12-02** ([`../sweeps/2026-12-15.md`](../sweeps/2026-12-15.md), "ComfyUI core"):
+  - `comfy/text_encoders/llama.py::Llama2_` changed twice in its `forward` (`84cae5763`, `7f20a415b`), both under
+    flags the conditioning path does not set. The pin in `bench/check_reference_encode.py` moved (`dab3a422`).
+  - The block MLP runs in two halves above `comfy/ldm/minimax/model.py::MLP_CHUNK_TOKENS` (`fb589eb51`, #18298).
+    `lora_branch.py::_mlp_forward` is row-wise and takes either call.
+  - The H3 context-window node has `sequential_steps` and `carry_frames` (`4fecde519`, #17993), and a reference
+    video as long as the target is sliced per window (`6905872e3`, #17989). `MiniMaxH3._denoise_mask_conds` is
+    now `denoise_mask_conds`.
+  - **SAM 3.1** (`3f83bfff4`, #18453; `fb1f86977`, #18394): the trunk maps the image range, the text encoder is
+    exact GELU and the propagation pointer projects the selected mask's token. No memory selection, and the
+    detector's presence score is returned unused. `sam31_corrections.py::core_maps_range` reads the first of
+    these off core's code, and the report says which corrections a current core makes moot.
+  - Core's sparse attention has a `text_and_audio` sink mode (`84bf9a7b6`, #18317).
 - **Its own MiniMax-H3-Image path** (`ede4e5fe8`, #17655): `MiniMaxH3ImageModel`, `MiniMaxH3ImageModelSampling` on
   the PDD grid, `H3ImageVAE`, and the node `MiniMaxH3ImageConditioning`.
 - **References.** Never enlarged ([`../topics/reference_sizing.md`](../topics/reference_sizing.md)).
@@ -102,7 +115,9 @@ HEAD.
 ## Open upstream work
 
 On [`../horizon.md`](../horizon.md):
-- #17775 / #17703, the token-chunked MLP. `lora_branch.py::_mlp_forward` would be called per chunk.
+- #17775 / #17703, the token-chunked MLP. `lora_branch.py::_mlp_forward` would be called per chunk. Still open on
+  2026-12-15; core merged a two-half split instead (`fb589eb51`).
+- #18455, a dot grid over 243-frame renders after a core update (issue, not reproduced).
 - #17715, the token refiner run on every step. If it merges, `steering/hooks.py::refine_text_context`, the refiner
   calls in `steering/nodes.py`, `lora_branch.py` and the control-vector seam need a re-read.
 - #17705 / #17692, the full time-embedder layout warning.

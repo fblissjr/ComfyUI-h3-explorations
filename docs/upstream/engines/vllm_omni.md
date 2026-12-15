@@ -1,6 +1,6 @@
 # vllm-omni: the second H3 serving engine (rank 2)
 
-last updated: 2026-12-02 (reference isolation, DPM++ 2M and latent-tail continuation merged; every weight set serves guides and control, [`../sweeps/2026-12-02.md`](../sweeps/2026-12-02.md)); 2026-11-22 (state moved to [`../sweeps/2026-11-22.md`](../sweeps/2026-11-22.md): `keep_steps` and Heun merged, SM89 VAE fused ops, a ComfyUI control node); 2026-11-17 (MiniMax-H3-Image path read stage by stage, [`../sweeps/2026-11-17_h3_image.md`](../sweeps/2026-11-17_h3_image.md)); 2026-11-15 (page created; state as of [`../sweeps/2026-11-15.md`](../sweeps/2026-11-15.md))
+last updated: 2026-12-15 (no default moved; an audio-length off-by-one fixed; startup LoRA fusion merged; #9777 re-scoped to a regenerate stage; adaptive latent super-resolution open, [`../sweeps/2026-12-15.md`](../sweeps/2026-12-15.md)); 2026-12-02 (reference isolation, DPM++ 2M and latent-tail continuation merged; every weight set serves guides and control, [`../sweeps/2026-12-02.md`](../sweeps/2026-12-02.md)); 2026-11-22 (state moved to [`../sweeps/2026-11-22.md`](../sweeps/2026-11-22.md): `keep_steps` and Heun merged, SM89 VAE fused ops, a ComfyUI control node); 2026-11-17 (MiniMax-H3-Image path read stage by stage, [`../sweeps/2026-11-17_h3_image.md`](../sweeps/2026-11-17_h3_image.md)); 2026-11-15 (page created; state as of [`../sweeps/2026-11-15.md`](../sweeps/2026-11-15.md))
 
 **Rank 2.** It is the most active H3 engine and covers the most ground that sglang does not: distill contracts
 (FastH3, Regenerate), long-clip machinery (timeline guides, continuation, windows), masks and edits, a ComfyUI app,
@@ -25,8 +25,17 @@ and agent skills for H3 prompting and character replacement.
   [`../../research/image/2026-11-14_h3_image_vae_inspection.md`](../../research/image/2026-11-14_h3_image_vae_inspection.md):
   its H3-Image path.
 
-## State as of 2026-12-02
+## State as of 2026-12-15
 
+- **Since 2026-12-02** ([`../sweeps/2026-12-15.md`](../sweeps/2026-12-15.md), "vllm-omni"):
+  - No base default moved; sampling, continuation and reference isolation are unchanged.
+  - The canvas and the encoder counted audio tokens differently at frame counts that leave remainder two on
+    division by three (#12064, #12065, fixed). `h3_rules.py::on_both_clocks` lengths are never such counts.
+  - LoRA is fused wide at startup, before quantization (`2511ab872`, #11494); merged and runtime LoRA diverge
+    under online quantization by its own table.
+  - Step-phased attention layouts (`d4d7f6efc`, #8644): dense until a step, then block-sparse; off by default.
+  - Open and new: adaptive latent super-resolution for ref2va (#12353). #9777 is now an in-context regenerate
+    stage, and Pika parity has no PR.
 - **Base H3 defaults** are unchanged since 2026-11-04 (shifts, condition level, Qwen tap). The 50-step fallback is
   the named constant `coderef/vllm-omni/vllm_omni/diffusion/models/minimax_h3/time_request.py::MINIMAX_H3_DEFAULT_NUM_INFERENCE_STEPS`.
 - **Reference release** (`bbe6e7c85`, #9762). `keep_steps` conditions on a ref2va video reference for the first
@@ -111,7 +120,8 @@ this session. Paths are under `vllm_omni/diffusion/models/minimax_h3/`; the pipe
 
 ## Open upstream work
 
-On [`../horizon.md`](../horizon.md): Pika parity (#9777), the Sol backend (#10513, approved), ComfyUI single-file
-and int8 ConvRot checkpoints (#9721, #6894), startup LoRA fusion (#10742, #11494), RACE step skipping (#11138), a
+On [`../horizon.md`](../horizon.md): an in-context regenerate stage (#9777, re-scoped from Pika parity on
+2026-12-14), adaptive latent super-resolution (#12353), the Sol backend (#10513, approved), ComfyUI single-file
+and int8 ConvRot checkpoints (#9721, #6894), RACE step skipping (#11138), a
 TAEH3 tiny decoder (#10474), an H3-Image prompt-embedding cache (#10369), kernel-choice bimodality (#6673), VAE tile batching bits
 (#10256), non-24 fps (#9398), the P-H3-Image request (#9863), and the parity RFC (#7380).
