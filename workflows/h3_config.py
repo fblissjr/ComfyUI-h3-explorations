@@ -797,9 +797,12 @@ SOL_RECOMMENDED_CUDA.update(SOL_ROWS_VIDEO_REFERENCES_ROUTED)
 #:
 #: Built so the METHOD is the one variable against the shipped Sol twin: the
 #: window, the protected block and the token floor are the recipe's, read
-#: from SOL_RECOMMENDED_CUDA rather than typed. `keep_percent` is core's own
-#: spark default (SOL_CORE_DEFAULTS has no spark branch, so it is typed here and
-#: graded against /object_info only through validation, not drift).
+#: from SOL_RECOMMENDED_CUDA rather than typed. `keep_percent` is 10, half of
+#: core's spark default of 20 (owner, 2026-12-15): on Pika t2va and ref2va at
+#: the shipped seed, 10 sampled faster per step than Sol and 20 slower, and on
+#: ref2va the owner judged 10 better than Sol (Sol morphed a held plate into a
+#: paper check; Spark kept the plate). One scene each, one seed; the sampler
+#: lines and clips are in data/results/2026-12-15_spark_pika_t2v_pair.md.
 #: `exact_kv_and_rows` is core's default and, under spark-attn, keeps every
 #: conditioning row exact (core's tooltip), which is what our recipe does on a
 #: graph without a video reference. `verbose` on, so the server log says which
@@ -812,7 +815,7 @@ SOL_RECOMMENDED_CUDA.update(SOL_ROWS_VIDEO_REFERENCES_ROUTED)
 #: the method.
 SOL_CORE_SPARK = {
     "selection": "spark-attn",
-    "selection.keep_percent": 20.0,
+    "selection.keep_percent": 10.0,
     "start_percent": SOL_RECOMMENDED_CUDA["start_percent"],
     "end_percent": SOL_RECOMMENDED_CUDA["end_percent"],
     "dense_blocks": SOL_RECOMMENDED_CUDA["dense_blocks"],

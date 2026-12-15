@@ -254,7 +254,7 @@
         0
       ],
       "selection": "spark-attn",
-      "selection.keep_percent": 20.0,
+      "selection.keep_percent": 10.0,
       "start_percent": 0.2,
       "end_percent": 1.0,
       "dense_blocks": "49",

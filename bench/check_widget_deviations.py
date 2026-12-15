@@ -370,6 +370,12 @@ DECLARED: dict[tuple[str, str], tuple] = {
                   "block 49 feeds final_layer.video_out), copied into "
                   "h3_config.SOL_CORE_SPARK for the same reason",
          h3_config.SOL_CORE_SPARK["dense_blocks"]),
+    ("BlockSparseAttention", "selection.keep_percent"):
+        ("HOUSE", "10 in h3_config.SOL_CORE_SPARK against core's spark default of 20 "
+                  "(owner, 2026-12-15): on Pika t2va and ref2va 10 sampled faster per "
+                  "step than Sol and 20 slower, and on ref2va the owner judged 10 "
+                  "better than Sol (data/results/2026-12-15_spark_pika_t2v_pair.md)",
+         h3_config.SOL_CORE_SPARK["selection.keep_percent"]),
     ("BlockSparseAttention", "verbose"):
         ("HOUSE", "on in h3_config.SOL_CORE_SPARK so the server log says which "
                   "attention shapes went sparse: kitchen falls back to dense without "
