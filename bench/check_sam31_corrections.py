@@ -8,8 +8,10 @@ and asks whether a frame reaches the first layer as the node says it does. Each 
 range nobody meant:
 
   the_path_is_cores               the attribute path the range patch hangs on is spelled the way ComfyUI's SAM 3
-                                  classes spell it today (read from their source), and the activation it replaces is
-                                  the one the SAM 3 text encoder's config names. A rename upstream is red here.
+                                  classes spell it today (read from their source), and the SAM 3 text encoder's
+                                  config names either the activation the correction replaces or exact GELU (core
+                                  `fb1f86977` on), where the correction has nothing to replace. A rename upstream,
+                                  or a third activation, is red here.
   a_frame_arrives_in_range        patched and applied by the patcher, a frame in 0..1 reaches the layer as -1..1,
                                   and one that a resize overshot is exactly -1..1. THE CONTROL: the same frame through
                                   the unpatched stand-in arrives as it was, so the case can see a missing patch.
@@ -19,10 +21,17 @@ range nobody meant:
   a_clone_gets_its_own_layer      a clone handed a second instance of the model computes with THAT instance's
                                   weights. THE CONTROL: with the clone callback removed the clone computes with the
                                   first instance's, which is the fault the callback exists for.
-  never_corrects_what_is_right    a frame that arrives already in -1..1 is passed through untouched, the patch says
-                                  so, and from then on a bright mapped frame is untouched too. KNOWN LIMIT, asserted
-                                  so it is never read as covered: before the first such frame, a bright mapped frame
-                                  has nothing low enough to give it away and is mapped again.
+  never_corrects_what_is_right    a frame that arrives already in -1..1 is not mapped again, the patch says so, and
+                                  from then on a bright mapped frame is not mapped either. KNOWN LIMIT, asserted so
+                                  it is never read as covered: where the mapping is done somewhere the trunk's own
+                                  forward does not show, a bright mapped frame before the first such frame has
+                                  nothing low enough to give it away and is mapped again.
+  range_where_core_maps           `core_maps_range` on a trunk that maps 0..1 to -1..1 itself, on one that does not,
+                                  and on core's own `ViTDet.forward`, each held against what the first layer was
+                                  handed; where the trunk maps, the patch starts clamp-only, so a bright FIRST frame
+                                  is mapped once and an overshot one arrives as exactly -1..1. THE CONTROLS: the
+                                  unpatched mapping trunk hands the overshoot on, and with the probe blinded the
+                                  bright first frame is mapped twice, the fault the probe is there for.
   the_activation_is_swapped       every MLP that ran the shipped activation runs exact GELU when applied, and the
                                   shipped one again when undone; an encoder ComfyUI already built with exact GELU is
                                   left alone and reported so; one with none of ComfyUI's MLPs is refused.
@@ -72,9 +81,12 @@ range nobody meant:
   memory_a_later_track_scores     two tracks with no reset between, the second on the same output_dict object from a
                                   later frame: it scores and keeps its own frames.
   multimask_pointer_matches_best_iou  `correct_multimask_ptr`: `SAM31Tracker._forward_propagation` projects the
-                                  winning `argmax(iou_obj)` mask token instead of hardcoded branch 0 (both standalone
-                                  and alongside `memory_selection`), leaves `last_hs` None, rebinds on `.clone()`, and
-                                  is undone by `unpatch_model`.
+                                  winning `argmax(iou_obj)` mask token (both standalone and alongside
+                                  `memory_selection`), leaves `last_hs` None, rebinds on `.clone()`, and is undone by
+                                  `unpatch_model`. Stock, core projects branch 0 or, from `3f83bfff4`, that same
+                                  winning token: the case finds which from the tracker's output, and
+                                  `core_selects_ptr_token` and the report must agree with it. THE CONTROL: a tracker
+                                  whose source picks branch 0 reads as not selecting.
   detector_presence_gates_scores  `correct_detector_presence`: `SAM3Detector._detect` multiplies `sigmoid(presence)`
                                   into prompt logits in `fp32` (safe in `fp16` with no `Inf`/`NaN`), leaves unprompted
                                   calls at zero, rebinds on `.clone()`, is undone by `unpatch_model`, and is optional
@@ -91,6 +103,7 @@ set by hand: it shows which frames are kept, not that the kept frames track bett
 from __future__ import annotations
 
 import inspect
+import re
 import sys
 import types
 from pathlib import Path
@@ -135,10 +148,14 @@ class _PatchEmbed(torch.nn.Module):
         return self.proj(x)
 
 
-def _model(seed: int = 0) -> torch.nn.Module:
-    """A stand-in with `PATCH_EMBED`'s path: diffusion_model.detector.backbone["vision_backbone"].trunk.patch_embed."""
-    trunk = torch.nn.Module()
-    trunk.patch_embed = _PatchEmbed(seed)
+def _model(seed: int = 0, trunk: torch.nn.Module | None = None) -> torch.nn.Module:
+    """A stand-in with `PATCH_EMBED`'s path: diffusion_model.detector.backbone["vision_backbone"].trunk.patch_embed.
+
+    The default trunk has no forward of its own, so `core_maps_range` reads it as unknown; a case that is about the
+    trunk's forward hands one in."""
+    if trunk is None:
+        trunk = torch.nn.Module()
+        trunk.patch_embed = _PatchEmbed(seed)
     vision = torch.nn.Module()
     vision.trunk = trunk
     detector = torch.nn.Module()
@@ -194,9 +211,14 @@ def the_path_is_cores():
     for name, source in want.items():
         if source is not None:
             assert f"self.{name} =" in source or f'"{name}"' in source, f"core's SAM 3 classes no longer spell `{name}`"
-    assert f'"hidden_act": "{L.SHIPPED_ACTIVATION}"' in inspect.getsource(sam3_clip), "core's SAM 3 text config names another activation"
+    named = re.search(r'"hidden_act":\s*"([^"]+)"', inspect.getsource(sam3_clip))
+    assert named, "core's SAM 3 text config names no activation"
+    assert named.group(1) in (L.SHIPPED_ACTIVATION, "gelu"), (
+        f"core's SAM 3 text config names {named.group(1)}: neither the one the correction replaces nor exact GELU")
+    assert comfy.clip_model.ACTIVATIONS["gelu"] is F.gelu, "core's `gelu` is no longer the exact one the correction puts in"
     assert L.SHIPPED_ACTIVATION in comfy.clip_model.ACTIVATIONS
-    return "five names read from core's source; the text config names " + L.SHIPPED_ACTIVATION
+    return "five names read from core's source; the text config names " + named.group(1) + (
+        "" if named.group(1) == L.SHIPPED_ACTIVATION else ", already exact: the activation correction has nothing to replace")
 
 
 def a_frame_arrives_in_range():
@@ -295,7 +317,95 @@ def never_corrects_what_is_right():
         assert "already in -1..1" in L.report(p, None)
     finally:
         p.unpatch_model(unpatch_weights=False)
-    return "untouched once a frame shows the range is already right; KNOWN LIMIT: a bright mapped frame before that is mapped again"
+    return ("not mapped again once a frame shows the range is already right; KNOWN LIMIT, where the trunk's forward "
+            "does not show the mapping: a bright mapped frame before that is mapped again")
+
+
+def range_where_core_maps():
+    """`core_maps_range` against what the first layer is handed, and the patch on a trunk that maps the range itself."""
+    import comfy.ldm.sam3.sam as sam
+
+    class _MappingTrunk(torch.nn.Module):               # maps the range itself, as core's does from `3f83bfff4`
+        def __init__(self, seed: int = 0):
+            super().__init__()
+            self.patch_embed = _PatchEmbed(seed)
+
+        def forward(self, x):
+            return self.patch_embed(x * 2 - 1)
+
+    class _PlainTrunk(_MappingTrunk):                   # hands the frame on as it came, as core's did before
+        def forward(self, x):
+            return self.patch_embed(x)
+
+    class _CoreTrunk(sam.ViTDet):                       # core's own `forward`, over the stand-in first layer
+        def __init__(self, seed: int = 0):
+            torch.nn.Module.__init__(self)
+            self.patch_embed = _PatchEmbed(seed)
+
+    def through(model, frame) -> tuple[float, float]:
+        """A frame handed to the trunk, as core's nodes hand it; the range its first layer saw."""
+        _embed(model).seen = None
+        try:
+            model.diffusion_model.detector.backbone["vision_backbone"].trunk(frame)
+        except AttributeError:                          # core's forward goes on to layers `_CoreTrunk` was not given
+            pass
+        assert _embed(model).seen is not None, "the frame never reached the first layer"
+        return _embed(model).seen
+
+    def near(got, want) -> bool:
+        return abs(got[0] - want[0]) < 1e-6 and abs(got[1] - want[1]) < 1e-6
+
+    bright, over = _frame(0.7, 1.0), _frame(-0.07, 1.08)   # 0..1 with nothing below 0.7; a resize's overshoot
+    once, twice = (0.4, 1.0), (-0.2, 1.0)                   # the bright frame mapped once, and mapped again
+
+    # the probe, held against what each trunk hands its first layer
+    assert near(through(_model(trunk=_PlainTrunk()), bright), (0.7, 1.0)) and L.core_maps_range(_patcher(_model(trunk=_PlainTrunk()))) is False
+    assert near(through(_model(trunk=_MappingTrunk()), bright), once) and L.core_maps_range(_patcher(_model(trunk=_MappingTrunk()))) is True
+    assert L.core_maps_range(_patcher(_model())) is None, "a trunk with no forward of its own was read as known"
+    core_maps = L.core_maps_range(_patcher(_model(trunk=_CoreTrunk())))
+    assert core_maps is not None, "core's ViTDet.forward could not be run as far as its first layer"
+    assert near(through(_model(trunk=_CoreTrunk()), bright), once if core_maps else (0.7, 1.0)), "the probe and core's forward disagree"
+
+    # THE CONTROL: unpatched, the mapping trunk hands a resize's overshoot on
+    low, high = through(_model(trunk=_MappingTrunk()), over)
+    assert low < -1.1 and high > 1.1, f"the unpatched mapping trunk handed on {low}..{high}"
+
+    for trunk in (_MappingTrunk(), _PlainTrunk(), _CoreTrunk()):
+        maps = L.core_maps_range(_patcher(_model(trunk=type(trunk)())))
+        model = _model(trunk=trunk)
+        p = _patcher(model)
+        L.attach(p, None, text_activation=False)
+        assert L.corrections(p, None)["image_range"]
+        assert L.corrections(p, None)["frames_arrive_mapped"] == bool(maps), f"{type(trunk).__name__}: starts as arriving mapped: {not maps}"
+        assert ("ComfyUI's trunk maps 0..1 to -1..1 itself" in L.report(p, None)) == bool(maps), L.report(p, None)
+        assert ("image range: corrected" in L.report(p, None)) == (not maps), L.report(p, None)
+        p.patch_model(load_weights=False)
+        try:
+            got = through(model, bright)                 # the FIRST frame, and nothing in it is low
+            assert near(got, once), f"{type(trunk).__name__}: a bright first frame arrived as {got}, not mapped once"
+            got = through(model, over)
+            assert got == (-1.0, 1.0), f"{type(trunk).__name__}: an overshot frame arrived as {got}"
+        finally:
+            p.unpatch_model(unpatch_weights=False)
+        assert p.clone().object_patches[L.RANGE_PATCH].arrives_mapped == bool(maps), "a clone forgot what the trunk does"
+
+    # THE CONTROL: with the probe blinded, the lowest-value test is all there is, and the bright first frame is mapped twice
+    stock_probe = L.core_maps_range
+    L.core_maps_range = lambda patcher: None
+    try:
+        model = _model(trunk=_MappingTrunk())
+        p = _patcher(model)
+        L.attach(p, None, text_activation=False)
+        p.patch_model(load_weights=False)
+        try:
+            got = through(model, bright)
+            assert near(got, twice), f"the control: with the probe blinded a bright first frame arrived as {got}"
+        finally:
+            p.unpatch_model(unpatch_weights=False)
+    finally:
+        L.core_maps_range = stock_probe
+    return (f"core's ViTDet.forward {'maps the range itself' if core_maps else 'hands 0..1 on'}, and the probe says so; on a trunk "
+            "that maps, a bright first frame is mapped once and an overshot one is exactly -1..1; blinded, it is mapped twice")
 
 
 def the_activation_is_swapped():
@@ -963,8 +1073,16 @@ def multimask_pointer_matches_best_iou():
 
         exp_0 = _expected_ptr(0)
         exp_2 = _expected_ptr(2)
-        assert torch.allclose(stock_ptr, exp_0, atol=1e-5), "stock pointer was not branch 0"
         assert not torch.allclose(exp_0, exp_2, atol=1e-4), "branch 0 and branch 2 pointers coincided"
+        # core projected branch 0 until `3f83bfff4`, and the selected mask's token from then on: read which off the output
+        core_selects = bool(torch.allclose(stock_ptr, exp_2, atol=1e-5))
+        assert core_selects or torch.allclose(stock_ptr, exp_0, atol=1e-5), "the stock pointer is neither branch 0 nor the winning branch"
+        stock_exp = exp_2 if core_selects else exp_0
+        assert L.core_selects_ptr_token(_patcher(model)) is core_selects, (
+            f"core_selects_ptr_token reads {L.core_selects_ptr_token(_patcher(model))}; the tracker's stock pointer says {core_selects}")
+        stock_text = L.report(_patcher(model), None)
+        assert ("nothing to correct (ComfyUI projects the selected mask's token itself)" in stock_text) == core_selects, stock_text
+        assert ("ComfyUI projects branch 0 token" in stock_text) == (not core_selects), stock_text
 
         p = _patcher(model)
         L.attach(p, None, image_range=False, text_activation=False, memory_selection=mem_on, multimask_ptr=True)
@@ -981,7 +1099,7 @@ def multimask_pointer_matches_best_iou():
         assert torch.allclose(fixed_ptr, exp_2, atol=1e-5), "corrected propagation did not project winning branch 2 token"
         with torch.no_grad():
             _, _, restored_ptr, _ = tracker._forward_propagation(feat, high_res_features=None, multiplex_state=mux)
-        assert torch.allclose(restored_ptr, exp_0, atol=1e-5), "unpatch_model did not restore branch 0 pointer"
+        assert torch.allclose(restored_ptr, stock_exp, atol=1e-5), "unpatch_model did not put the stock pointer back"
 
     # Clone rebinds both tap and propagation wrapper to the clone's own tracker instance
     first, second = _tracked(SAM31Tracker, seed=1), _tracked(SAM31Tracker, seed=2)
@@ -993,7 +1111,20 @@ def multimask_pointer_matches_best_iou():
     tap_c = clone.object_patches[L.MULTIMASK_TAP_PATCH]
     assert prop_c.tracker is second.diffusion_model.tracker and prop_c.orig_fn.__self__ is second.diffusion_model.tracker
     assert tap_c.orig_forward.__self__ is second.diffusion_model.tracker.sam_mask_decoder.transformer
-    return "projects winning branch 2 token (with/without memory_selection, positive & negative obj scores), clears last_hs, rebinds clone, undoes cleanly"
+
+    class _BranchZeroTracker(torch.nn.Module):          # THE CONTROL: the line core had before `3f83bfff4`
+        def _forward_propagation(self, tokens_obj):
+            sam_token = tokens_obj[:, 0]  # [N_obj, C]
+            return sam_token
+
+    old = torch.nn.Module()
+    old.diffusion_model = torch.nn.Module()
+    old.diffusion_model.tracker = _BranchZeroTracker()
+    assert L.core_selects_ptr_token(_patcher(old)) is False, "a tracker whose source picks branch 0 was read as selecting"
+    assert L.core_selects_ptr_token(_patcher(_model())) is None, "a model with no tracker was read as known"
+    return ("projects winning branch 2 token (with/without memory_selection, positive & negative obj scores), clears last_hs, "
+            "rebinds clone, undoes cleanly; stock, this core projects "
+            + ("that token itself, so the correction computes the same value again" if core_selects else "branch 0"))
 
 
 def detector_presence_gates_scores():
@@ -1071,7 +1202,8 @@ def detector_presence_gates_scores():
 
 def main() -> int:
     for fn in (the_path_is_cores, a_frame_arrives_in_range, applied_and_undone_by_comfyui, never_twice,
-               a_clone_gets_its_own_layer, never_corrects_what_is_right, the_activation_is_swapped, switches_and_report,
+               a_clone_gets_its_own_layer, never_corrects_what_is_right, range_where_core_maps, the_activation_is_swapped,
+               switches_and_report,
                the_input_pair_stays_stock, a_loaded_sibling_changes_nothing, memory_paths_are_cores, memory_on_and_off,
                memory_never_twice, memory_clone_binds_its_own, memory_scored_per_object, memory_left_off_on_sam3,
                memory_survives_an_object_added, memory_holds_nothing_after_a_run, memory_pointers_as_meta,

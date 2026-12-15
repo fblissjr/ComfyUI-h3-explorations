@@ -13,13 +13,19 @@ convolution with a hook on that layer, and which activation the text encoder run
 
   the_patcher_is_the_servers      the loaded patcher is the dynamic class; otherwise nothing below is about the server.
   detect_in_turn                  `SAM3_Detect` on stock, corrected, stock, corrected, corrected, stock: 0..1 for the
-                                  stock pair and exactly -1..1 for the corrected one, every time.
+                                  stock pair and exactly -1..1 for the corrected one, every time, and the range patch
+                                  live on the first layer for the corrected pair only. Where ComfyUI's trunk maps the
+                                  range itself (core `3f83bfff4` on; `STOCK_MAPS`) the stock pair reads about -1..1
+                                  too, and which patch is live is what tells the two apart.
   track_in_turn                   the same through `SAM3_VideoTrack` started from a mask (its resize overshoots, so
-                                  stock is about 0..1 and corrected still exactly -1..1).
+                                  stock is about 0..1, or about -1..1 where the trunk maps, and corrected still
+                                  exactly -1..1: the clamp is the corrected pair's).
   trunk_call_in_turn              the same through a direct call of the trunk after `load_model_gpu`, the way the
                                   pack's Subject Track signs a person.
   text_in_turn                    the text encoder runs exact GELU when the corrected clip encodes and the shipped
-                                  activation when the stock one does, in turn.
+                                  activation when the stock one does, in turn. Where ComfyUI builds the encoder exact
+                                  already (core `fb1f86977` on; `STOCK_EXACT`) both run exact GELU and the corrected
+                                  clip carries no activation patch.
   memory_in_turn                  `SAM3_VideoTrack` on each pair in turn: the corrected pair's memory selection is
                                   called by ComfyUI's own track node and is what its loader left on the tracker; the
                                   stock pair's run calls it not at all and leaves the stock method there; after every
@@ -83,6 +89,11 @@ FIXED_ALL, FIXED_ALL_CLIP = L.corrected(STOCK, STOCK_CLIP, multimask_ptr=True, d
 ORDER = ("stock", "corrected", "stock", "corrected", "corrected", "stock")
 PAIRS = {"stock": (STOCK, STOCK_CLIP), "corrected": (FIXED, FIXED_CLIP)}
 PAIRS_ALL = {"stock": (STOCK, STOCK_CLIP), "corrected": (FIXED_ALL, FIXED_ALL_CLIP)}
+#: What ComfyUI's own code does for the stock pair, read here before anything is loaded or patched: from core `3f83bfff4`
+#: its trunk maps the range itself, and from `fb1f86977` it builds the text encoder with exact GELU. The cases judge the
+#: stock pair by these two, so a fix upstream changes what the check reports and does not turn it red.
+STOCK_MAPS = bool(L.core_maps_range(STOCK))
+STOCK_EXACT = next(m for m in STOCK_CLIP.cond_stage_model.modules() if isinstance(m, comfy.clip_model.CLIPMLP)).activation is F.gelu
 
 # A smooth ramp with one block of exact black and one of exact white, so "0..1" and "-1..1" are exact at the first layer
 # whatever the resize does between samples; four frames, each shifted a little so the tracker has something to follow.
@@ -98,23 +109,30 @@ def _first_layer(model):
     return comfy.utils.get_attr(model.model, L.PATCH_EMBED).proj
 
 
-def _watch(model, call) -> tuple[float, float]:
-    """The lowest and highest value that reached the trunk's first convolution during `call`."""
+def _watch(model, call) -> tuple[float, float, bool, bool]:
+    """The lowest and highest value that reached the trunk's first convolution during `call`, and whether the range
+    patch was live on that layer's module for every frame, and for any."""
     seen = []
-    hook = _first_layer(model).register_forward_pre_hook(lambda m, i: seen.append((float(i[0].amin()), float(i[0].amax()))))
+    embed = comfy.utils.get_attr(model.model, L.PATCH_EMBED)
+    hook = _first_layer(model).register_forward_pre_hook(
+        lambda m, i: seen.append((float(i[0].amin()), float(i[0].amax()), isinstance(vars(embed).get("forward"), L.CorrectedRange))))
     try:
         with torch.inference_mode():
             call()
     finally:
         hook.remove()
     assert seen, "nothing reached the first layer"
-    return min(s[0] for s in seen), max(s[1] for s in seen)
+    return min(s[0] for s in seen), max(s[1] for s in seen), all(s[2] for s in seen), any(s[2] for s in seen)
 
 
-def _judge(name: str, got: tuple[float, float], slack: float) -> None:
-    low, high = got
+def _judge(name: str, got: tuple[float, float, bool, bool], slack: float) -> None:
+    low, high, live_all, live_any = got
+    assert live_all == live_any == (name == "corrected"), f"the {name} pair ran with the range patch live on all/any frames: {live_all}/{live_any}"
     if name == "corrected":
         assert abs(low + 1.0) < 1e-3 and abs(high - 1.0) < 1e-3, f"the corrected pair's first layer saw {low:.3f}..{high:.3f}, not -1..1"
+    elif STOCK_MAPS:      # ComfyUI's trunk maps the range itself and does not clamp: the 0..1 slack, doubled by the map
+        assert -1.0 - 2 * slack <= low <= -1.0 + 2 * slack and 1.0 - 2 * slack <= high <= 1.0 + 2 * slack, (
+            f"the stock pair's first layer saw {low:.3f}..{high:.3f}, not about -1..1 (ComfyUI's trunk maps the range itself)")
     else:
         assert -slack <= low <= slack and 1.0 - slack <= high <= 1.0 + slack, f"the stock pair's first layer saw {low:.3f}..{high:.3f}, not about 0..1"
 
@@ -134,8 +152,12 @@ def the_patcher_is_the_servers():
     assert isinstance(STOCK, comfy.model_patcher.ModelPatcherDynamic), f"the loaded patcher is {type(STOCK).__name__}"
     assert isinstance(FIXED, comfy.model_patcher.ModelPatcherDynamic), f"the corrected clone is {type(FIXED).__name__}"
     assert FIXED.model is STOCK.model, "the corrected clone has another model instance, so this check is not the shared-instance case"
-    assert not any(L.corrections(STOCK, STOCK_CLIP).values()), "the stock pair was patched"
-    return f"{type(STOCK).__name__}; the two patchers share one model; corrected: {L.corrections(FIXED, FIXED_CLIP)}"
+    stock = L.corrections(STOCK, STOCK_CLIP)       # `text_activation_already_exact` is how ComfyUI built the encoder, not a patch
+    assert not any(v for k, v in stock.items() if k != "text_activation_already_exact"), f"the stock pair was patched: {stock}"
+    assert bool(stock["text_activation_already_exact"]) == STOCK_EXACT, f"the stock encoder is exact: {STOCK_EXACT}; corrections reads {stock}"
+    assert L.corrections(FIXED, FIXED_CLIP)["frames_arrive_mapped"] == STOCK_MAPS, "the corrected pair's range patch does not start as the trunk maps"
+    return (f"{type(STOCK).__name__}; the two patchers share one model; ComfyUI's trunk maps the range itself: {STOCK_MAPS}; "
+            f"builds the text encoder exact: {STOCK_EXACT}; corrected: {L.corrections(FIXED, FIXED_CLIP)}")
 
 
 def detect_in_turn():
@@ -171,9 +193,12 @@ def text_in_turn():
         finally:
             hook.remove()
         assert ran, "the text encoder's MLP did not run"
-        assert all(ran) == (name == "corrected") and any(ran) == (name == "corrected"), f"the {name} text encoder ran exact GELU: {ran}"
+        want = STOCK_EXACT or name == "corrected"
+        assert all(ran) == want and any(ran) == want, f"the {name} text encoder ran exact GELU: {ran}"
         got.append(f"{name} {'exact' if ran[0] else 'shipped'}")
-    return "; ".join(got)
+    patched = L.corrections(FIXED, FIXED_CLIP)["text_activation_layers"]
+    assert bool(patched) == (not STOCK_EXACT), f"the corrected clip carries {patched} activation patches; ComfyUI builds the encoder exact: {STOCK_EXACT}"
+    return "; ".join(got) + ("; ComfyUI builds the encoder exact, so the corrected clip carries no activation patch" if STOCK_EXACT else "")
 
 
 def memory_in_turn():

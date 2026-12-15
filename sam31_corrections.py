@@ -5,7 +5,10 @@ computes the same thing from the trunk on, and departs in places before/in the d
 
 1. **The image range.** ComfyUI's SAM nodes resize a frame and hand it to the trunk in 0 to 1. Meta's image processor
    and its list-of-images route hand the trunk -1 to 1, and the patch embedding has no bias, so nothing absorbs it.
-2. **The text encoder's activation.** ComfyUI's config runs `quick_gelu`; Meta built the encoder with exact GELU.
+   *ComfyUI maps the range itself from core `3f83bfff4`* (`ViTDet.forward`), without Meta's saturation; there the
+   patch only clamps (`core_maps_range`).
+2. **The text encoder's activation.** ComfyUI's config ran `quick_gelu`; Meta built the encoder with exact GELU.
+   *ComfyUI's config is exact GELU from core `fb1f86977`*; there this correction finds nothing to replace.
 3. **The tracker's memory** (`memory_selection`, on by default). ComfyUI's tracker remembers the last six frames
    whatever they hold; Meta's keeps only past frames where the object was seen (`eff_iou_score > 0.01`). For
    single-object tracking (`N_obj == 1`, as Subject Track runs), per-object selection is already at the `One-by-one`
@@ -13,7 +16,12 @@ computes the same thing from the trunk on, and departs in places before/in the d
    (`MemoryEncodeFilter` write-time slot suppression + any-visible spatial union + per-object `obj_ptr`) decouples each
    target's reliability without stripping visible companions' spatial memory. Applied to `SAM31Tracker` only.
 4. **The propagation pointer token** (`correct_multimask_ptr`, optional, off by default). `SAM31Tracker._forward_propagation`
-   projects token 0 even when `argmax(iou_obj)` picked multimask branch 1 or 2; this projects the winning branch's token.
+   projected token 0 even when `argmax(iou_obj)` picked multimask branch 1 or 2; this projects the winning branch's token.
+   *ComfyUI projects the selected mask's token itself from core `3f83bfff4`*; there the switch computes the same value
+   again (`core_selects_ptr_token`).
+
+Items 3 and 5 are what ComfyUI still does not do (read at core `f6b4fcb4e4`, 2026-12-15): its tracker keeps the last
+frames whatever they hold, and its detector returns `presence` without using it.
 5. **The detector presence head** (`correct_detector_presence`, optional, off by default). `SAM3Detector._detect` drops
    or ignores global `presence`; this folds `sigmoid(presence)` into detection logits once in `fp32` (preventing `fp16` `Inf`).
 
@@ -47,10 +55,11 @@ attached once: a model that already carries it keeps the one it has, and so does
 own tracker, with a state of its own). The activation is replaced only in MLPs that run the shipped one, so an encoder
 ComfyUI already builds with exact GELU is left alone and the report says "already exact". The range patch looks at what arrives: a frame with values far below zero is already
 in the trained range (ComfyUI's nodes changed, or something upstream in the graph mapped it), so from then on the patch
-passes every frame through untouched, and `corrections` says so to whoever asks after frames have gone through (the
-node's own report is written before any have). That test is best effort before the first such frame: a
-bright frame that was already mapped has nothing low enough to give it away. `bench/check_sam31_corrections_on_card.py`
-reads the stock pair's first layer, so a ComfyUI that starts mapping the range turns that check red.
+maps nothing and only clamps to -1..1, and `corrections` says so to whoever asks after frames have gone through.
+That test is best effort before the first such frame: a bright frame that was already mapped has nothing low enough
+to give it away. So where ComfyUI's own trunk does the mapping the patch does not wait for a frame: `core_maps_range`
+runs the trunk's forward up to its first layer when the patch is attached, and a trunk that maps starts the patch
+in its clamp-only state. The lowest-value test is left for a mapping done somewhere the probe cannot see.
 
 **Offload and reload.** The patches live on the patcher (`object_patches`), not on the model: ComfyUI puts the stock
 attributes back when it unloads the model and applies the patcher's again on every load, the plain class in
@@ -62,7 +71,10 @@ honours.
 """
 from __future__ import annotations
 
+import inspect
 import logging
+import re
+import types
 from typing import Any
 
 import torch
@@ -76,12 +88,18 @@ logger = logging.getLogger(__name__)
 #: off core's classes so a rename there is red here.
 PATCH_EMBED = "diffusion_model.detector.backbone.vision_backbone.trunk.patch_embed"
 RANGE_PATCH = PATCH_EMBED + ".forward"
+TRUNK = PATCH_EMBED.rsplit(".", 1)[0]
+#: reasoned: the constant frame `core_maps_range` hands the trunk's forward. Mapped it arrives as 0.5, unmapped as 0.75;
+#: any value whose mapped and unmapped forms differ would do.
+RANGE_PROBE_VALUE = 0.75
 #: reasoned: ComfyUI's bicubic resize was measured to undershoot 0 by about a tenth on real frames
 #: (`bench/results/2026-10-07_sam3_core_against_meta.md`'s runs) and cannot undershoot a 0..1 picture by a half; a frame
 #: mapped to -1..1 has values down to -1. A half is clear of the first and catches a mapped frame with anything darker
 #: than a quarter in it.
 ALREADY_MAPPED_BELOW = -0.5
-#: read: the activation ComfyUI's SAM 3 text encoder is configured with (`comfy/text_encoders/sam3_clip.py`).
+#: read: the activation ComfyUI's SAM 3 text encoder was configured with (`comfy/text_encoders/sam3_clip.py`) until core
+#: `fb1f86977` set it to exact `gelu`. It stays the name of what the activation correction replaces: an encoder built
+#: with anything else is left alone.
 SHIPPED_ACTIVATION = "quick_gelu"
 NOT_CORRECTED = (
     "the resize",
@@ -97,8 +115,51 @@ class NotSAM3(ValueError):
     """The loaded checkpoint has no SAM 3 trunk or text encoder where this node attaches."""
 
 
+class _RangeProbeDone(Exception):
+    """Raised by `core_maps_range`'s stand-in first layer, to leave the trunk's forward once it has been handed a frame."""
+
+
+def core_maps_range(patcher) -> bool | None:
+    """Whether ComfyUI's own trunk maps a 0..1 frame to -1..1 before its patch embedding: True, False, or None when
+    the trunk's forward could not be run that far.
+
+    ComfyUI does so from core `3f83bfff4` on (`ViTDet.forward`). This asks the code, not the version: it runs the
+    trunk class's own `forward` on a stand-in `self` whose `patch_embed` records what it is handed and stops there, so
+    no weight, device or live module is touched.
+    """
+    import comfy.utils
+    try:
+        trunk = comfy.utils.get_attr(patcher.model, TRUNK)
+    except AttributeError:
+        return None
+    arrived: list[torch.Tensor] = []
+
+    def first_layer(x, *args, **kwargs):
+        arrived.append(x)
+        raise _RangeProbeDone
+
+    try:
+        type(trunk).forward(types.SimpleNamespace(patch_embed=first_layer), torch.full((1, 3, 4, 4), RANGE_PROBE_VALUE))
+    except _RangeProbeDone:
+        pass
+    except Exception:                                   # noqa: BLE001 -- a trunk this cannot read is "unknown", never an error
+        return None
+    if not arrived or not isinstance(arrived[0], torch.Tensor):
+        return None
+    got = float(arrived[0].float().mean())
+    if abs(got - (RANGE_PROBE_VALUE * 2.0 - 1.0)) < 1e-4:
+        return True
+    if abs(got - RANGE_PROBE_VALUE) < 1e-4:
+        return False
+    return None
+
+
 class CorrectedRange:
-    """`forward` for the trunk's patch embedding: the frame clamped to 0..1, mapped to -1..1, then the stock forward."""
+    """`forward` for the trunk's patch embedding: the frame clamped and in -1..1, then the stock forward.
+
+    A frame that arrives in 0..1 is clamped to it and mapped. A frame that arrives already in -1..1 (ComfyUI's trunk
+    maps it itself from core `3f83bfff4`) is only clamped to -1..1, which is the same tensor: the two orders of an
+    affine map and a clamp agree. The clamp is the part ComfyUI does not do."""
 
     def __init__(self, module, seen: dict | None = None):
         self.module = module
@@ -118,7 +179,7 @@ class CorrectedRange:
                            "image range is left as it arrives from here on. ComfyUI's SAM nodes may map it themselves now, or "
                            "something upstream in the graph does.", float(x.amin()))
         if self.arrives_mapped:
-            return self.stock(self.module, x, *args, **kwargs)
+            return self.stock(self.module, x.clamp(-1.0, 1.0), *args, **kwargs)
         return self.stock(self.module, x.clamp(0.0, 1.0) * 2.0 - 1.0, *args, **kwargs)
 
 
@@ -128,6 +189,10 @@ def _attach_range(patcher, seen: dict | None = None) -> None:
         module = comfy.utils.get_attr(patcher.model, PATCH_EMBED)
     except AttributeError as exc:
         raise NotSAM3(f"SAM 3.1 Corrections: this checkpoint's model has no `{PATCH_EMBED}`; it is not a SAM 3 checkpoint.") from exc
+    if seen is None and core_maps_range(patcher):
+        # ComfyUI's trunk maps the range itself, so every frame arrives mapped, the first one included: nothing is left
+        # to the lowest-value test, which a bright first frame could not pass.
+        seen = {"arrives_mapped": True, "mapped_by_core": True}
     patcher.add_object_patch(RANGE_PATCH, CorrectedRange(module, seen))
 
 
@@ -1147,6 +1212,19 @@ def _attach_multimask_ptr(patcher) -> None:
         patcher.add_callback_with_key(CallbacksMP.ON_CLONE, MULTIMASK_CALLBACK, _rebind_multimask_ptr)
 
 
+def core_selects_ptr_token(patcher) -> bool | None:
+    """read: whether ComfyUI's `_forward_propagation` projects the selected mask's token itself (it does from core
+    `3f83bfff4`; before, branch 0). True, False, or None when the line that picks the token is not found.
+    `bench/check_sam31_corrections.py` holds this against what the tracker computes."""
+    import comfy.utils
+    try:
+        tracker = comfy.utils.get_attr(patcher.model, TRACKER)
+        picked = re.search(r"^\s*sam_token\s*=\s*(.+)$", inspect.getsource(type(tracker)._forward_propagation), re.MULTILINE)
+    except (AttributeError, OSError, TypeError):
+        return None
+    return None if picked is None else "best_idx" in picked.group(1).split("#")[0]
+
+
 # ---------------------------------------------------------------- detector presence head
 
 
@@ -1265,7 +1343,8 @@ def corrections(model, clip) -> dict:
     -1..1 already, so it maps nothing. `text_activation_layers`: MLPs it switches to exact GELU.
     `text_activation_already_exact`: MLPs the encoder already runs with exact GELU, as built. `memory_selection`: the
     tracker's memory patch is attached. `multimask_ptr`: the winning multimask branch token pointer patch is attached.
-    `detector_presence`: the detector presence gating patch is attached. Every value is false on a stock pair.
+    `detector_presence`: the detector presence gating patch is attached. Every value is false on a stock pair, but
+    `text_activation_already_exact`, which is how ComfyUI built the encoder and not something attached.
     """
     out = {
         "image_range": False,
@@ -1293,8 +1372,12 @@ def report(model, clip) -> str:
     """What the pair will do, in the words a user reads."""
     got = corrections(model, clip)
     lines = ["SAM 3.1, as loaded by the checkpoint loader wired in:"]
-    lines.append("image range: frames arrive already in -1..1, so nothing is mapped (ComfyUI's nodes or the graph map them)" if got["frames_arrive_mapped"]
+    range_patch = model.object_patches.get(RANGE_PATCH) if model is not None else None
+    by_core = bool(range_patch.seen.get("mapped_by_core")) if isinstance(range_patch, CorrectedRange) else bool(model is not None and core_maps_range(model))
+    lines.append("image range: ComfyUI's trunk maps 0..1 to -1..1 itself, so nothing is mapped here; the frame is only clamped to -1..1" if got["frames_arrive_mapped"] and by_core
+                 else "image range: frames arrive already in -1..1, so nothing is mapped (ComfyUI's nodes or the graph map them); they are only clamped to -1..1" if got["frames_arrive_mapped"]
                  else "image range: corrected at the model's first layer (clamped to 0..1, mapped to -1..1)" if got["image_range"]
+                 else "image range: nothing attached (ComfyUI's trunk maps 0..1 to -1..1 itself, without the clamp)" if by_core
                  else "image range: NOT corrected (the model gets 0..1, as ComfyUI's SAM nodes hand it over)")
     lines.append(f"text encoder activation: corrected to exact GELU in {got['text_activation_layers']} layers" if got["text_activation_layers"]
                  else f"text encoder activation: already exact GELU as ComfyUI builds it ({got['text_activation_already_exact']} layers); nothing to correct"
@@ -1309,9 +1392,12 @@ def report(model, clip) -> str:
                           "keeps ComfyUI's memory of the last six frames" if kind and kind not in MEMORY_SELECTION_TRACKERS
                      else "memory selection: NOT applied (the model has no video tracker)" if not kind
                      else "memory selection: off (the video tracker keeps ComfyUI's memory of the last six frames, seen or not)")
-        lines.append(f"propagation pointer token: corrected to winning argmax(iou) branch ({kind})" if got["multimask_ptr"]
+        by_core = core_selects_ptr_token(model)
+        lines.append(f"propagation pointer token: corrected to winning argmax(iou) branch ({kind})"
+                     + ("; ComfyUI projects that token itself here, so this computes the same value again" if by_core else "") if got["multimask_ptr"]
                      else f"propagation pointer token: NOT applied to {kind} (SAM 3.1 only)" if kind and kind not in MULTIMASK_PTR_TRACKERS
                      else "propagation pointer token: NOT applied (the model has no video tracker)" if not kind
+                     else "propagation pointer token: nothing to correct (ComfyUI projects the selected mask's token itself)" if by_core
                      else "propagation pointer token: NOT corrected (ComfyUI projects branch 0 token)")
         lines.append("detector presence head: corrected (folds sigmoid(presence) into logits in float32)" if got["detector_presence"]
                      else "detector presence head: NOT corrected (ComfyUI drops global presence score)")
@@ -1359,10 +1445,12 @@ class MiniMaxH3SAM31Corrections(io.ComfyNode):
                 io.Clip.Input("segmenter_clip", tooltip="The SAM 3.1 checkpoint's text encoder, from the same loader."),
                 io.Boolean.Input("correct_image_range", default=True,
                                  tooltip=("Give the model each frame in the range it was trained on. Off: frames reach "
-                                          "it as ComfyUI's SAM nodes hand them over.")),
+                                          "it as ComfyUI's SAM nodes hand them over. A current ComfyUI maps the range "
+                                          "itself; there this only clamps resize overshoot, and the report says so.")),
                 io.Boolean.Input("correct_text_activation", default=True,
                                  tooltip=("Run the text encoder with the activation Meta built it with. It changes "
-                                          "little for one-word phrases such as `person`. Off: ComfyUI's setting.")),
+                                          "little for one-word phrases such as `person`. Off: ComfyUI's setting. A "
+                                          "current ComfyUI already builds it that way; there this changes nothing.")),
                 io.Boolean.Input("memory_selection", default=True, optional=True,
                                  tooltip=("Keep as memory only past frames where objects were reliably seen (Meta's "
                                           "rule, threshold 0.01): single-object tracks keep Meta's per-object selection "
@@ -1371,7 +1459,9 @@ class MiniMaxH3SAM31Corrections(io.ComfyNode):
                                           "SAM 3.1 only; off keeps ComfyUI's last six frames. Absent defaults to on.")),
                 io.Boolean.Input("correct_multimask_ptr", default=False, optional=True,
                                  tooltip=("Project the winning argmax(iou) mask token into SAM 3.1's `obj_ptr` instead "
-                                          "of hardcoded branch 0 during propagation. Optional, off by default.")),
+                                          "of hardcoded branch 0 during propagation. Optional, off by default. "
+                                          "Superseded: a current ComfyUI does this itself, so on it the switch "
+                                          "computes the same value again.")),
                 io.Boolean.Input("correct_detector_presence", default=False, optional=True,
                                  tooltip=("Multiply `sigmoid(presence)` into SAM3Detector prompt logits once in "
                                           "float32 to gate absent concepts in `SAM3_Detect` and `SAM3_VideoTrack`. "
