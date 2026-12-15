@@ -10,7 +10,7 @@ This page says what 3D Sight is today, how it works, what it leaves out, and wha
 
 Three things follow from that, and each has been misread at least once:
 
-- It changes the prompt and nothing else. No latent, reference, mask or node input comes from it. If the expander ignores the brief, the render is the same as without it.
+- It changes the prompt and nothing else. No latent, reference, mask or node input comes from it. The brief has no other route to the render. The request does differ with the toggle on, so the expander samples a different prompt even when it uses nothing from the brief; one Expand per arm cannot tell the brief from the expander's own variance.
 - It is not the camera move. The camera move is a separate feature that shares the measurement. The button reads `+3D Sight · Cam` when both are on.
 - It runs on stills as well as video. The image path gets its own wording.
 
@@ -33,9 +33,9 @@ The camera rows are where the measurement acts on the render directly. 3D Sight 
 1. The page shows the toggle when a picture is attached and the engine is not Ideogram (`app/web/src/components/PromptCard.tsx`), and sends `include_spatial_3d`.
 2. The server reads the flag in one place, the expand worker in `app/heylook_bridge.py`. It is dropped for Ideogram. Remix and the query router do not read it.
 3. Before measuring, the server asks ComfyUI whether a render is running. If one is, MoGe-2 runs on the CPU so it does not take memory from the render.
-4. Only the first attached picture is measured. It is shrunk first (`max_edge` in `describe_spatial_3d_bytes`, `app/camera_preview.py`). Nothing is cached: each Expand measures again.
+4. Only the first attached picture is measured. It is shrunk first (`max_edge` in `describe_spatial_3d_bytes`, `app/camera_preview.py`). Nothing is cached for 3D Sight: each Expand measures again. The camera preview keeps its own short-lived cache of the same measurement (`CameraSplatCache` in `app/camera_preview.py`), which this path does not read.
 5. The field of view is assumed, not read from the picture, unless the caller asks for `auto_moge` (`scene_geometry.py::resolve_fov_arg`). Expand uses the default of `describe_scene_spatial_3d`, which assumes one. The brief states a field of view only when it was measured (`fov_measured`).
-6. The points are reduced to: a foreground pivot (`scene_geometry.py::compute_pivot_z`), near, middle and far depth quantiles, a near-to-far range for each third of the frame, a depth class (flat, close interior, room, deep exterior) and one sentence on which side sits closer.
+6. The points are reduced to: a foreground pivot (`scene_geometry.py::compute_pivot_z`), near, middle and far depth quantiles, a near-to-far range for each third of the frame, a depth class (`flat_or_shallow`, `close_interior`, `medium_interior`, `deep_exterior`, the last three cut on the far depth alone, so an outdoor scene can be called a room) and one sentence on which side sits closer.
 7. `format_spatial_3d_brief` words the result. The picture is named the way the slot's prompt names it (`_spatial_picture_label` in `app/heylook_bridge.py`), and the last line asks for different uses on a video and on a still.
 8. The brief is appended to the end of the user turn (video) or to the idea (image). The system prompt is untouched and no extra image is sent. When a camera move is set on a video, its own brief is appended beside it (`describe_camera_trajectory_brief`).
 9. The page gets a one-line summary to show under the prompt. If the measurement was asked for and did not make it into the prompt, the page gets a notice that names the cause (`_spatial_skip_notice`).
