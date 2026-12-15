@@ -17,6 +17,20 @@ Written 2026-12-15 on the Mac, from the code and the docs, then revised the same
 
 So the brief does not carry specifics into the prompt, and plain words in the idea do. The plan moves from improving the brief to tools that write plain words.
 
+## The owner's first verdict: likeness
+
+Said of the edits of the two pictures of the owner and their wife, with the key still closed: the stills barely look like the originals. That holds across the arms, so the brief is not what decides likeness, and likeness matters more than any difference the blind test was built to find.
+
+What is already on record:
+
+- An edit is not a change to the picture's pixels. The picture rides ahead of the one being made as a reference, and the whole frame is drawn again ([`../image/h3_image.md`](../image/h3_image.md), "it is ref2va's design").
+- Words in the prompt outrank the picture where they disagree, and a person described against their picture lost their face while one described in agreement kept it (the same doc, "Prompts written for H3 video", 2026-11-11). The man's cap was dropped in that run too.
+- The edit expander is told to list face and identity among what stays, and never to call an expression or pose unchanged when the edit moves it (`docs/system_prompts/h3_image/edit_system_prompt.md`, beat 1). Both edits that lost likeness asked for a new expression.
+
+Not known: whether the expanded prompts for those two pictures still say to keep the face, whether they describe the face or hair in words, and whether a named cap is being dropped at the render. Reading the prompts answers all three with no render.
+
+The test that follows, hand-written and without Expand, on those two pictures at one seed: the same small edit with the person described in words against not described at all, and with a change of expression against none. It separates what wording can fix from what the model does to a face it has to redraw.
+
 ## The one step to run next
 
 The owner has noticed over many image edits that the toggle makes them better. That outweighs one still at one seed, so the brief stays in Expand until this test is judged.
