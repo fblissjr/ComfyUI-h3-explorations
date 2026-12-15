@@ -710,7 +710,8 @@ def main() -> int:
         d = newdir("render")
         obs.arm(f"dir={d}")
         wf = Path(node.__file__).resolve().parent / "workflows"
-        shipped = json.loads((wf / "h3_text_to_video_api.json").read_text())
+        # the base t2v chain under Sol: the plain graph runs Spark-Attn in Sol's slot since 2026-12-15
+        shipped = json.loads((wf / "h3_probe_sol_text_to_video_api.json").read_text())
         modified = json.loads(json.dumps(shipped))
         modified["5"]["inputs"]["prompt"] = "a different prompt"
         stub = types.ModuleType("server")
@@ -734,7 +735,7 @@ def main() -> int:
         renders = [r for r in rows if r["kind"] == "render"]
         assert [r["prompt_id"] for r in renders] == ["prompt-W", "prompt-X"], renders
         w, x = renders
-        assert w["workflow_file"] == "h3_text_to_video_api.json" and w["match"].startswith("shipped"), w
+        assert w["workflow_file"] == "h3_probe_sol_text_to_video_api.json" and w["match"].startswith("shipped"), w
         assert w["process_render_index"] == 0 and w["prior_prompt_ids"] == []
         assert w["summary"]["pdd"] is None, w["summary"]["pdd"]
         assert w["summary"]["scheduler"] == {"scheduler": "simple", "steps": 16} and w["summary"]["sampler"] == "euler"

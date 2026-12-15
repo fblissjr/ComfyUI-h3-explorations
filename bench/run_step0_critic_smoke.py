@@ -33,7 +33,9 @@ from workflows import h3_env as _h3_env  # noqa: E402
 DEFAULT_SEED = 730451892
 DEFAULT_LENGTH = 90
 DEFAULT_OUT_SUBDIR = "Video/step0_critic_smoke_2026-11-27"
-BASE_WORKFLOW = REPO_DIR / "workflows" / "h3_text_to_video_pika_api.json"
+# The Pika t2v chain under Sol. Since 2026-12-15 the plain graph runs Spark-Attn in Sol's slot
+# (h3_config.spark_replaces_sol), whose sparse steps never call the hook SelfMaskRouter acts through.
+BASE_WORKFLOW = REPO_DIR / "workflows" / "distill_experiments" / "h3_probe_sol_text_to_video_pika_api.json"
 
 SCENES: dict[str, dict[str, str]] = {
     "tv_broadcast_storm": {

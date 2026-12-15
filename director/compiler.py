@@ -2937,7 +2937,10 @@ def compile_continue_shot(
             f"Unknown continuation strategy {strategy!r}; expected one of {CONTINUE_STRATEGIES}"
         )
 
-    tpl_path = _WORKFLOWS_DIR / "h3_image_ref_plus_text_to_video_pika_api.json"
+    # The ref2va Pika chain under Sol: this adds a <Video N> reference and a latent guide, inputs no
+    # Spark-Attn render has covered, and the plain graph runs Spark in Sol's slot since 2026-12-15
+    # (h3_config.spark_replaces_sol). The Sol twin is the same catalog entry with Sol kept.
+    tpl_path = _WORKFLOWS_DIR / "distill_experiments" / "h3_probe_sol_image_ref_plus_text_to_video_pika_api.json"
     if not tpl_path.is_file():
         raise FileNotFoundError(f"Continuation base template missing: {tpl_path}")
     graph = _load_json(tpl_path)
