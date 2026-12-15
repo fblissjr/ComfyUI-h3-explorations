@@ -1118,6 +1118,11 @@ def check_url_resolution_and_mock_sse() -> None:
 
         def do_DELETE(self):  # noqa: N802
             state["deletes"].append(self.path)
+            gate = state.get("delete_gate")
+            if gate is not None:
+                # Say it arrived, then hold the answer until the case lets go.
+                gate[0].release()
+                gate[1].wait(3.0)
             if state.get("delete_404_once"):
                 state["delete_404_once"] = False
                 self.send_response(404)
@@ -1644,6 +1649,39 @@ def check_url_resolution_and_mock_sse() -> None:
         ok(
             stall_elapsed < 0.8 and len(state["deletes"]) >= 2 and tok_race.active_request_id == "",
             f"404 pre-wire DELETE retried and client close unblocked stalled POST cleanly (elapsed={stall_elapsed:.2f}s, deletes={len(state['deletes'])})",
+        )
+
+        # 12b. Two cancel paths at once (the cancel call, the stream's own abort) send one DELETE:
+        # the second waits for the first's answer instead of sending the same request beside it.
+        state["deletes"].clear()
+        del_arrived, del_release = threading.Semaphore(0), threading.Event()
+        state["delete_gate"] = (del_arrived, del_release)
+        tok_pair = hlc.HeylookCancelToken()
+        tok_pair.begin_request(srv_url, "req-two-cancel-paths")
+        pair_first: list[Any] = []
+        pair_second: list[Any] = []
+        t_first = threading.Thread(target=lambda: pair_first.append(tok_pair.cancel()), daemon=True)
+        t_second = threading.Thread(target=lambda: pair_second.append(tok_pair.cancel_if_needed()), daemon=True)
+        first_arrived = second_arrived = False
+        try:
+            t_first.start()
+            first_arrived = del_arrived.acquire(timeout=2.0)
+            t_second.start()
+            # A second DELETE, if one is sent, arrives while the first is still held open.
+            second_arrived = del_arrived.acquire(timeout=0.4)
+        finally:
+            del_release.set()
+            t_first.join(timeout=4.0)
+            t_second.join(timeout=4.0)
+            state.pop("delete_gate", None)
+        ok(
+            first_arrived
+            and not second_arrived
+            and len(state["deletes"]) == 1
+            and bool(pair_first and pair_first[0].get("upstream_cancelled") is True)
+            and pair_second == [True],
+            "two concurrent cancel paths send one DELETE and both report it confirmed",
+            f"deletes={len(state['deletes'])} first={pair_first} second={pair_second}",
         )
 
         # 13. llm_pairs holistic contract: Auto default (""), H3_HEYLOOK_MODEL stale fallback, thinking/budget forwarding

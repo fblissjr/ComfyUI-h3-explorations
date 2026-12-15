@@ -349,6 +349,9 @@ class HeylookCancelToken:
         cancel_exc: Callable[[], BaseException] | None = None,
     ) -> None:
         self._lock = threading.Lock()
+        # Held across the DELETE itself, so it is separate from `_lock`, which `check()` and the
+        # request bookkeeping take and must never wait on the network for.
+        self._delete_lock = threading.Lock()
         self._cancel_event = threading.Event()
         self._cancel_exc = cancel_exc
         self._base_url: str = ""
@@ -434,25 +437,31 @@ class HeylookCancelToken:
         return {"cancelled": True, "request_id": rid, "upstream_cancelled": upstream_ok}
 
     def cancel_if_needed(self) -> bool:
-        """Issue `DELETE /v1/requests/{id}` unless upstream already confirmed cancellation."""
-        with self._lock:
-            base = self._base_url
-            rid = self._request_id
-            api_key = self._api_key
-            if not base or not rid:
-                return False
-            if self._upstream_confirmed:
-                return True
-        ok = False
-        try:
-            ok = bool(cancel_heylook_request(base, rid, client=None, api_key=api_key))
-        except Exception:
-            ok = False
-        if ok:
+        """Issue `DELETE /v1/requests/{id}` unless upstream already confirmed cancellation.
+
+        One caller at a time. `cancel()` and the stream's own abort path both land here, on two
+        threads; the second waits for the first's answer and sends its own DELETE only when the
+        first was not confirmed (a 404 before the request reached the wire, or a failed call).
+        """
+        with self._delete_lock:
             with self._lock:
-                if self._request_id == rid:
-                    self._upstream_confirmed = True
-        return ok
+                base = self._base_url
+                rid = self._request_id
+                api_key = self._api_key
+                if not base or not rid:
+                    return False
+                if self._upstream_confirmed:
+                    return True
+            ok = False
+            try:
+                ok = bool(cancel_heylook_request(base, rid, client=None, api_key=api_key))
+            except Exception:
+                ok = False
+            if ok:
+                with self._lock:
+                    if self._request_id == rid:
+                        self._upstream_confirmed = True
+            return ok
 
 
 @dataclass
