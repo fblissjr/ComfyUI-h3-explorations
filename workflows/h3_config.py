@@ -817,7 +817,22 @@ SOL_SPARK = {
     "rows": "as sink_conditioning",
     "selection": "spark-attn",
     "selection.keep_percent": 10.0,
+    "selection.reference_rows": "exact",
 }
+#: SOL_SPARK on still-picture ref2va (owner, 2026-12-15): `reference_rows`
+#: "sparse" keeps only text and audio rows exact and moves the reference
+#: pictures into the key-grouped sparse part (core's `text_and_audio`). On the
+#: old-man Pika scene it sampled `6/6 [02:17` against `[02:26` with the
+#: pictures exact, and the owner saw the face hold
+#: (data/results/2026-12-15_spark_pika_t2v_pair.md). `spark_recipe` picks it.
+SOL_SPARK_PICTURE_REFS = {**SOL_SPARK, "selection.reference_rows": "sparse"}
+#: What makes a graph still-picture ref2va for `spark_recipe`: it appends
+#: reference pictures, and carries no `MiniMaxH3Conditioning`, the node that
+#: takes fl2va's first and last keyframes, which "sparse" would also move and
+#: no render has covered. Video and audio references never reach Spark
+#: (SPARK_NODES leaves their nodes out).
+SPARK_PICTURE_REF_NODE = "MiniMaxH3AppendRefImage"
+SPARK_KEYFRAME_NODE = "MiniMaxH3Conditioning"
 
 # The Sol config for a PDD arm. **Since 2026-09-11 it is the base recipe
 # unchanged**: its one override, the narrower `end_percent` described below,
@@ -966,9 +981,22 @@ def spark_replaces_sol(graph: dict, stem: str) -> bool:
     for n in graph.values():
         if isinstance(n, dict) and n.get("class_type") == "MiniMaxH3Sol":
             vals = n.get("inputs", {})
-            if not (carries(vals, SOL_RECOMMENDED_CUDA) or carries(vals, SOL_SPARK)):
+            if not (carries(vals, SOL_RECOMMENDED_CUDA) or carries(vals, SOL_SPARK)
+                    or carries(vals, SOL_SPARK_PICTURE_REFS)):
                 return False
     return True
+
+
+def spark_recipe(graph: dict) -> dict:
+    """The Spark recipe for a graph `spark_replaces_sol` admits:
+    SOL_SPARK_PICTURE_REFS where it appends reference pictures and takes no
+    keyframes (SPARK_PICTURE_REF_NODE, SPARK_KEYFRAME_NODE), SOL_SPARK
+    everywhere else. The generator applies it and
+    `bench/check_attention_defaults.py` grades against it."""
+    types = {n.get("class_type") for n in graph.values() if isinstance(n, dict)}
+    if SPARK_PICTURE_REF_NODE in types and SPARK_KEYFRAME_NODE not in types:
+        return SOL_SPARK_PICTURE_REFS
+    return SOL_SPARK
 
 # **What `MiniMaxH3Sol` gives you untouched**: its `define_schema` defaults,
 # for an arm that wants the node's own answer rather than the recipe's. Since

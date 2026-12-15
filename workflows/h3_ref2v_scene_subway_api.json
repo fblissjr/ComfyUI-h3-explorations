@@ -240,7 +240,8 @@
       "token_routing": "off",
       "rows": "as sink_conditioning",
       "selection": "spark-attn",
-      "selection.keep_percent": 10.0
+      "selection.keep_percent": 10.0,
+      "selection.reference_rows": "sparse"
     }
   },
   "26": {

@@ -365,6 +365,15 @@ DECLARED: dict[tuple[str, str], tuple] = {
                   "tell them apart (data/results/2026-12-15_spark_pika_t2v_pair.md). "
                   "Its keep_percent is the node default; quantizer 'plain' is on the "
                   "quantizer row", h3_config.SOL_SPARK["selection"]),
+    ("MiniMaxH3Sol", "selection.reference_rows"):
+        ("ARM", "'sparse' on still-picture ref2va graphs on spark-attn "
+                "(h3_config.SOL_SPARK_PICTURE_REFS, owner 2026-12-15): reference "
+                "pictures join the sparse part, as core's text_and_audio; it sampled "
+                "faster and the owner saw the face hold "
+                "(data/results/2026-12-15_spark_pika_t2v_pair.md). The node default "
+                "'exact' on every other spark-attn graph (h3_config.SOL_SPARK), where "
+                "fl2va keyframes would also move. Picked by h3_config.spark_recipe and "
+                "graded per graph by bench/check_attention_defaults.py"),
     ("MiniMaxH3SageAttention", "mode"):
         ("ARM", "'fp8++ balanced' on the block-49 sage-chain arms "
                 "h3_probe_t2v_levers and h3_probe_t2v_policy: the fork's per-head "

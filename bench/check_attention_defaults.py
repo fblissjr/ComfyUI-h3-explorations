@@ -517,11 +517,13 @@ def main() -> int:
         for nid, vals, state in sol:
             if state != "live":
                 continue
-            # A Spark graph's Sol is graded on SOL_SPARK, every other on the
-            # tau recipe the resolver gives for its step count.
-            expected = (h3_config.SOL_SPARK if wants_spark
+            # A Spark graph's Sol is graded on the recipe spark_recipe gives it
+            # (SOL_SPARK, or SOL_SPARK_PICTURE_REFS on still-picture ref2va),
+            # every other on the tau recipe the resolver gives for its steps.
+            expected = (h3_config.spark_recipe(g) if wants_spark
                         else h3_config.sol_for_graph(graph_steps))
-            recipe = "SOL_SPARK" if wants_spark else "SOL_RECOMMENDED_CUDA"
+            recipe = (("SOL_SPARK_PICTURE_REFS" if expected is h3_config.SOL_SPARK_PICTURE_REFS
+                       else "SOL_SPARK") if wants_spark else "SOL_RECOMMENDED_CUDA")
             for k, want in expected.items():
                 if k in dev_fields:
                     if k in vals and vals[k] != want:

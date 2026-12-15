@@ -107,7 +107,7 @@ from h3_config import (  # noqa: E402
     DAILY_DIR, DAILY_GRAPHS, SINGLE_FRAME_DIR,
     CORE_LOADED_ENCODERS, DRAFT_VAE,
     CANVAS, FPS, LENGTH, LONG_LENGTH, LONG_WINDOW, MODELS,
-    SAMPLING, SAGE_NODE, DENSE_BACKEND_NODE, DENSE_CHAINS, DEFAULT_DENSE_CHAIN, SEED, SIGMA_SHIFT, SOL_CORE_NODE, SOL_CORE_DEFAULTS, SOL_SPARK, spark_replaces_sol,
+    SAMPLING, SAGE_NODE, DENSE_BACKEND_NODE, DENSE_CHAINS, DEFAULT_DENSE_CHAIN, SEED, SIGMA_SHIFT, SOL_CORE_NODE, SOL_CORE_DEFAULTS, SOL_SPARK, spark_replaces_sol, spark_recipe,
     REF_VIDEO_LOADER, REF_QWEN_SHORT_EDGE, SEGMENTER, SUBJECT_TRACK, MASKED_SOURCE,
     MASKED_MOTION_STEPS, MASKED_MOTION_SOURCE, MASKED_PROMPT, MASKED_PROMPT_NODE,
     SAPIENS2, SUBJECT_PARTS, MASKED_PARTS_SOURCE, MASKED_PARTS_PROMPT,
@@ -230,8 +230,9 @@ SOL_WIDGETS = ("tau", "quantizer", "dense_blocks", "sink_conditioning", "token_r
 SOL_ROWS_NESTED = {"per segment": ("text_rows", "reference_rows", "audio_rows",
                                    "video_reference_rows")}
 # The optional `selection` DynamicCombo (`sol_attn_h3.py::SOL_SELECTION_SPARK`),
-# carried as `selection` plus `selection.keep_percent` (h3_config.SOL_SPARK).
-SOL_SELECTION_NESTED = {"spark-attn": ("keep_percent",)}
+# carried as `selection` plus `selection.keep_percent` and
+# `selection.reference_rows` (h3_config.SOL_SPARK, SOL_SPARK_PICTURE_REFS).
+SOL_SELECTION_NESTED = {"spark-attn": ("keep_percent", "reference_rows")}
 
 
 def _distill(lora, key):
@@ -5872,7 +5873,7 @@ def main():
                         f"{fname}: carries sol_overrides but h3_config.spark_replaces_sol "
                         "puts Spark on Sol's node, which would drop them silently. Make it "
                         "a probe (h3_probe_*) or remove the overrides.")
-                wf = build_api(task, sage=sage_on, prompt=prompt, sol=dict(SOL_SPARK),
+                wf = build_api(task, sage=sage_on, prompt=prompt, sol=dict(spark_recipe(wf)),
                                **dense, **rest)
         if extra.get("preview_override"):
             _wire_kj_preview_override(wf, single_frame=bool(extra.get("single_frame")))
