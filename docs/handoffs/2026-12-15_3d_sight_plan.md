@@ -92,6 +92,12 @@ The rest are notes until one of them has a prompt that is wrong without it:
 - The depth map or the top-down map as a picture. The expander's spatial wording was right without it, so there is no wrong prompt for it to fix yet.
 - Sound from a reference clip. No model in the Studio's catalog advertised audio, per the render machine.
 
+Sizing pictures for whichever expander is selected, with no rule per model family in the pack or the app. This also waits for the test above, since it changes the pixels the expander gets:
+
+- Model loaded: ask Heylook what size that model wants (`heylook_client.py::plan_heylook_images`, which calls `POST /v1/models/{id}/image-plan` and today has no caller outside a bench check), and resize once to that.
+- Model not loaded: fall back to the advertised geometry. `heylook_client.py::prepare_heylook_image` reads three of its fields; add `max_soft_tokens`, following Heylook's own solver (`solve_aligned_size_for_budget` in its `vision_resize.py`).
+- The same call, without a budget, shows what size the selected model saw a picture at. Run it on the selfie before trying crops for the missed cap.
+
 A helper picture must not shift `<Picture N>` numbering. Replace a picture's copy, or use the system-media route; a caption telling the expander to ignore a picture is not a guard.
 
 ## Not in this plan
