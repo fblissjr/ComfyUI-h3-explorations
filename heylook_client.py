@@ -738,7 +738,9 @@ def _req_headers(
         return hdrs
     low_keys = {k.lower() for k in hdrs}
     if client is not None:
-        low_keys |= {k.lower() for k in client.headers.keys()}
+        client_headers = getattr(client, "headers", None)
+        if client_headers is not None and hasattr(client_headers, "keys"):
+            low_keys |= {k.lower() for k in client_headers.keys()}
     if "x-api-key" not in low_keys and "authorization" not in low_keys:
         hdrs.update(heylook_auth_headers(api_key))
     return hdrs

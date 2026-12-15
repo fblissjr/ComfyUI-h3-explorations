@@ -2992,6 +2992,14 @@ def check_hardening_pass_contracts() -> None:
             cat_old.get("preset_schema") is None and cat_new.get("preset_schema") == schema_body,
             "probe_heylook_catalog gates /v1/presets/schema on server_version >= 2.0.458",
         )
+        # Dummy clients without .headers must not crash _req_headers or fetch_heylook_server_version
+        dummy_hdrs = hlc._req_headers({"Accept": "application/json"}, client=object())
+        ok(
+            isinstance(dummy_hdrs, dict)
+            and dummy_hdrs.get("Accept") == "application/json"
+            and hlc.fetch_heylook_server_version(object(), "http://127.0.0.1:1") is None,
+            "_req_headers and fetch_heylook_server_version tolerate minimal stand-in clients without .headers",
+        )
 
 
 def main() -> int:
