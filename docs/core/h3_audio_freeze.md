@@ -1,6 +1,6 @@
 # Freezing a known audio track: audio-driven video on MiniMax H3
 
-last updated: 2026-12-15 (`MiniMaxH3FreezeAudio` gained `frozen_rows = noised`, section 2, "Two ways to show the model a frozen row"; rendered the same day on two Pika freeze graphs, the owner's call open); 2026-11-25 (`compile_audio_redub(isolate_visuals=True)` `7a7693d0` — uncached `MiniMaxH3AudioRefineMask` + `MiniMaxH3QueryRouter(audio_conditioning=..., aud_to_vid_gain=0.0)` cuts frozen-video redub water hiss `5.8x` in [`../../../bench/results/2026-11-25_query_router_step1_bidirectional.md`](../../bench/results/2026-11-25_query_router_step1_bidirectional.md)); 2026-11-16 (section 4: causal `seam_taper` context schedule, zero-mask context pin, timeline-scoped DiT `section_anchor` + `0.33` release, mass-conserving LSE subset attention balance, and `0-29` `AudioAttentionGain` scoping + idempotency guard; 6-step Pika verification records under `bench/results/2026-11-16_*`); 2026-11-04 (the PDD8 graphs of this lane retired: the note below); 2026-11-04 (section 8: the sglang scheduler citation repointed, the no-noise claim narrowed to base H3, the trajectory refusal reworded to sglang's current one; section 2: sglang's audio-derived duration narrowed to a request with no duration); 2026-10-08 (section 8 re-read at a newer sglang head, one sentence narrowed with a dated note); 2026-10-04 (section 4, the song node's `source`: masked video to video; `docs/masked_v2v.md` is the lane's current map); 2026-09-27 (section 5 idea 9, the TaoMate adapter, removed with that lane); 2026-09-25 (dated notes in sections 3 and 5); 2026-09-15
+last updated: 2026-12-15 (`MiniMaxH3FreezeAudio` gained `frozen_rows = noised`, section 2, "Two ways to show the model a frozen row"; rendered the same day on two Pika freeze graphs, where the owner could not tell the two apart); 2026-11-25 (`compile_audio_redub(isolate_visuals=True)` `7a7693d0` — uncached `MiniMaxH3AudioRefineMask` + `MiniMaxH3QueryRouter(audio_conditioning=..., aud_to_vid_gain=0.0)` cuts frozen-video redub water hiss `5.8x` in [`../../../bench/results/2026-11-25_query_router_step1_bidirectional.md`](../../bench/results/2026-11-25_query_router_step1_bidirectional.md)); 2026-11-16 (section 4: causal `seam_taper` context schedule, zero-mask context pin, timeline-scoped DiT `section_anchor` + `0.33` release, mass-conserving LSE subset attention balance, and `0-29` `AudioAttentionGain` scoping + idempotency guard; 6-step Pika verification records under `bench/results/2026-11-16_*`); 2026-11-04 (the PDD8 graphs of this lane retired: the note below); 2026-11-04 (section 8: the sglang scheduler citation repointed, the no-noise claim narrowed to base H3, the trajectory refusal reworded to sglang's current one; section 2: sglang's audio-derived duration narrowed to a request with no duration); 2026-10-08 (section 8 re-read at a newer sglang head, one sentence narrowed with a dated note); 2026-10-04 (section 4, the song node's `source`: masked video to video; `docs/masked_v2v.md` is the lane's current map); 2026-09-27 (section 5 idea 9, the TaoMate adapter, removed with that lane); 2026-09-25 (dated notes in sections 3 and 5); 2026-09-15
 
 **The owner of this lane.** Opened 2026-09-12 by the owner: drop a song of any
 length, keep it exactly, and have the picture move to it, the way the owner's
@@ -126,10 +126,11 @@ outcome, the track on the audio rows, and two presentations of those rows to the
 - **What holds it.** `bench/check_freeze_audio_noised_rows.py` runs core's own sampler, inpaint path and
   `MiniMaxH3Model.forward` over a stand-in for the blocks and reads what that stand-in is handed, in both
   presentations.
-- **Rendered, not judged.** 2026-12-15: the shipped Pika `articulation` and `beat_cut` freeze graphs at their
-  shipped seed, both presentations (`data/results/2026-12-15_freeze_audio_frozen_rows/`, clips
-  `Video/h3_freeze_rows_*`). All four finished and the track came back; which presentation the picture follows
-  better is the owner's call and is open. The Base freeze graph was not run.
+- **Rendered, and the owner saw no difference.** 2026-12-15: the shipped Pika `articulation` and `beat_cut`
+  freeze graphs at their shipped seed, both presentations (`data/results/2026-12-15_freeze_audio_frozen_rows/`,
+  clips `Video/h3_freeze_rows_*`). All four finished and the track came back. The owner watched both pairs the
+  same day: "cant tell a difference on these". `clean` stays the default and `noised` stays an option nothing
+  ships with. The Base freeze graph was not run.
 
 ---
 

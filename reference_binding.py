@@ -22,8 +22,8 @@ every block, which is a second full attention; this node touches the prompt's
 rows only, a few percent of the sequence. So this node is RAMP's second knob
 without its first, and with the generated rows still reading a reference at
 full strength the word link is not the only way in. The renders and what they
-showed are in `docs/upstream/sweeps/2026-12-15.md`. **Not judged:** no owner
-has looked at a render with it.
+showed are in `docs/upstream/sweeps/2026-12-15.md`. **Owner, 2026-12-15:** no
+difference seen with the link to any of three references cut.
 
 **How it is applied.** A model wrapper keeps the call's token tags and puts an
 `optimized_attention_override` around whatever attention the model runs. On a
@@ -422,7 +422,7 @@ class MiniMaxH3ReferenceBinding(io.ComfyNode):
                 "RAMP's strength on the generated rows. Chain one node per reference. Wire it after "
                 "MiniMaxH3Sol; it does nothing under core's BlockSparseAttention. First test, one scene: at 0.0 "
                 "on each of three references the render did not visibly change "
-                "(docs/upstream/sweeps/2026-12-15.md). Not judged by the owner."),
+                "(docs/upstream/sweeps/2026-12-15.md), and the owner saw no difference either."),
             inputs=[
                 io.Model.Input("model"),
                 io.Combo.Input("reference", options=list(REFERENCES), default="Picture",
