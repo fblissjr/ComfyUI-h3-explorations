@@ -27,9 +27,19 @@ What is already on record:
 - Words in the prompt outrank the picture where they disagree, and a person described against their picture lost their face while one described in agreement kept it (the same doc, "Prompts written for H3 video", 2026-11-11). The man's cap was dropped in that run too.
 - The edit expander is told to list face and identity among what stays, and never to call an expression or pose unchanged when the edit moves it (`docs/system_prompts/h3_image/edit_system_prompt.md`, beat 1). Both edits that lost likeness asked for a new expression.
 
-Not known: whether the expanded prompts for those two pictures still say to keep the face, whether they describe the face or hair in words, and whether a named cap is being dropped at the render. Reading the prompts answers all three with no render.
+What the ten prompts for those two pictures say, as the session that ran them reported after reading them:
 
-The test that follows, hand-written and without Expand, on those two pictures at one seed: the same small edit with the person described in words against not described at all, and with a change of expression against none. It separates what wording can fix from what the model does to a face it has to redraw.
+- All ten say to keep the identity of `<Picture 1>`, and none describes a face, an age or a build in words. So a description competing with the picture is not the cause here.
+- The cap was removed by the prompt. All five prompts for the man tell H3 to remove it and show hair. His idea was written as a description of what he wears, and the expander took it as his whole outfit. An idea has to be written as a change, or the expander removes what it leaves out.
+- Both ideas asked the face to change: a smile and glasses, a laugh and a head turn. The system prompt's rule was followed, and H3 was told to redraw both faces. On the workshop picture, whose idea left the face alone, all five prompts keep his face and expression.
+- The render path is sound: that session re-rendered an earlier graph at its seed and got the same still.
+
+So the fault was in the test's ideas, as the owner guessed, and two questions are left:
+
+1. Does likeness hold when the idea leaves the face alone? That session is running it now: the same two pictures, one added garment each, the same five arms, blind, in its `face_kept/` folder.
+2. Can an edit change an expression and keep the person? Hand-written, without Expand, one seed: the same small edit with the expression changed and identity stated apart from it (the same person and features as the picture, only the expression changes), against the expression changed with no such sentence. If the first holds, the fix is one sentence in the edit system prompt, which today stops the expander from saying anything about the face stays once the expression moves. Run only if the owner asks.
+
+A rule for the edit system prompt that the cap suggests, untested: never remove a thing the request does not ask to remove.
 
 ## The one step to run next
 
