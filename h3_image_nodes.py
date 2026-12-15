@@ -471,6 +471,17 @@ def resolve_expander_system_prompt(
     return effective, _read_local_prompt(effective)
 
 
+def lens_apply_request(image_label_template: str | None) -> str:
+    """The request sent in place of a typed idea when a lens is applied to attached pictures.
+
+    It names the pictures by `<Picture N>` only when they are sent with that label: with
+    `image_label_template=None` they are unlabelled and the tag would point at nothing.
+    """
+    if image_label_template:
+        return "Apply this concept cleanly to the attached <Picture N> reference image(s)."
+    return "Apply this concept cleanly to the attached reference image(s)."
+
+
 def expand_image_prompt(
     *,
     prompt: str = "",
@@ -572,14 +583,16 @@ def expand_image_prompt(
     preset_name = (preset or "").strip()
     has_images = n_input_images > 0
     if concept_brief is not None:
-        concept_block = format_concept_brief_block(concept_brief, mode="image")
+        # Pictures sent without a `<Picture N>:` label (`image_label_template=None`, the Pika guide
+        # edit) go to a system prompt that forbids the tag, so the lens names them in plain words.
+        reference_label = "<Picture N>" if image_label_template else "reference image"
+        concept_block = format_concept_brief_block(
+            concept_brief, mode="image", reference_label=reference_label
+        )
         if user_text:
             eff_user_text = f"{concept_block}\n\nUser image request:\n{user_text}"
         elif has_images:
-            eff_user_text = (
-                f"{concept_block}\n\nUser image request:\n"
-                "Apply this concept cleanly to the attached <Picture N> reference image(s)."
-            )
+            eff_user_text = f"{concept_block}\n\nUser image request:\n{lens_apply_request(image_label_template)}"
         else:
             eff_user_text = (
                 f"{concept_block}\n\nUser image request:\n"

@@ -707,6 +707,17 @@ def check_validators_and_repair() -> None:
        and "Concept visual cues" in u_img,
        "build_fresh_prompt_user_prompt passes dur_s + multi-shot pacing, keeps <25w cues under non-stub label, cleans notes, and omits audio in image mode")
 
+    # A lens applied to pictures sent without a `<Picture N>:` label never names that tag
+    import h3_image_nodes as _h3img_lens
+
+    u_img_plain = aep.format_concept_brief_block(frag_brief, mode="image", reference_label="reference image")
+    ok("<Picture N>" in u_img and "<Picture" not in u_img_plain and "reference image" in u_img_plain,
+       "format_concept_brief_block(mode='image') names attached pictures by its reference_label")
+    ok("<Picture N>" in _h3img_lens.lens_apply_request("<Picture {idx}>:")
+       and "<Picture" not in _h3img_lens.lens_apply_request(None)
+       and "reference image(s)" in _h3img_lens.lens_apply_request(None),
+       "lens_apply_request names <Picture N> only when pictures are sent with that label")
+
     # Standalone zero-lore prompts (h3_video + h3_image) and native plain-text fresh validation
     for vm in ("ref2va", "t2va", "i2va", "fl2va", "l2va"):
         vsys = aep.resolve_fresh_system_prompt(vm, has_images=(vm != "t2va"))
