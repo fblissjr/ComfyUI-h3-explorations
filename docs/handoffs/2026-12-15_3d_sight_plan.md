@@ -18,7 +18,7 @@ Four stills at one seed, on an image edit of a real photo with a person in it, w
 3. Toggle off, with one generic photography sentence pasted in and no figures from the picture.
 4. Toggle on, with the lens line the fix removed pasted in by hand (`git show ea2eff0a^:video_geometry.py` has its wording).
 
-Read the four expanded prompts before rendering. The owner's eye judges the stills. Arm 2 against arm 1 says whether the effect is real today. Arm 3 against arm 2 says whether the measurement beats photography words. Arm 4 against arm 2 says whether the fix cost something. Add the set to the "What has been shown" section of [`../3d_sight.md`](../3d_sight.md) by file name and seed.
+Read the four expanded prompts before rendering. The owner's eye judges the stills. Arm 2 against arm 1 says whether the effect is real today. Arm 3 against arm 2 says whether the measurement beats photography words. Arm 4 against arm 2 says whether the fix cost something; pasted into the idea, the lens line sits earlier and weighs more than it did at the end of the brief, so read arm 4 as an upper bound. Add the set to the "What has been shown" section of [`../3d_sight.md`](../3d_sight.md) by file name and seed.
 
 ## Paths after that, in order
 
@@ -30,7 +30,7 @@ Each one needs its own real scene against a baseline before it is kept.
    - Tier 2, run on a tap and stored on the same record: a SAM 3.1 mask for the tapped thing; Sapiens2 matte and pose for a person; Sapiens2 parts on request.
    - Models unload after use. The larger Sapiens2 pointmap stays out.
 3. **Tap anything.** Tap a thing on the photo and see its mask, distance and real size. SAM 3.1 and MoGe-2, both already nodes (`subject_track.py`, `video_geometry.py`).
-4. **Tap to focus.** A live blur preview from the depth, snapping to the nearest eye, with the matte for hair edges. The focus distance and aperture go into the prompt as photographer's words.
+4. **Tap to focus.** A live blur preview from the depth, snapping to the nearest eye, with the matte for hair edges. The focus distance and aperture go into the prompt as photographer's words. The preview can also be saved as a refocused still, which needs no diffusion pass.
 5. **Drop here.** Tap a spot, get a reticle at true scale, and place an insert behind a tapped thing.
 6. **Drag the camera** on the splat preview to author a move for `MiniMaxH3AppendCameraTrajectory`.
 7. **Relight.** Only if a hand-written light direction changes a still. Needs a normals model, which is not in the store, or normals derived from the points.
@@ -44,4 +44,4 @@ Each one needs its own real scene against a baseline before it is kept.
 
 ## Not in this plan
 
-A scene, person or object probe, and thresholds fitted from labelled photos. The slot rule in path 1 covers most wrong-picture cases; revisit if it does not.
+A scene, person or object probe, and thresholds fitted from labelled photos. The slot rule in path 1 covers most wrong-picture cases; revisit if it does not. If it comes back, the first use is telling a tight portrait from a wide scene for the field-of-view fallback, and the embeddings to fit it on are already served by Heylook (`POST /v1/embeddings`, on its non-evicting worker).
