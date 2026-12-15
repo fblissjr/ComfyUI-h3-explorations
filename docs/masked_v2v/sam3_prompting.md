@@ -1,12 +1,20 @@
 # SAM 3.1 in this pack: prompting, runtime corrections, shot-aware tracking, and how our code differs from ComfyUI core
 
-last updated: 2026-10-18 (merged the full map of our SAM 3.1 nodes, runtime patches, shared helpers, ComfyUI core code links, and what each change did or did not improve; corrected the 2026-10-07 line that said no graph wires `MiniMaxH3SAM31Corrections`); 2026-10-07 (first written, from the day's reading of Meta's code and benchmark annotations; later the same day, what each ComfyUI difference does to a plain noun with one modifier)
+last updated: 2026-12-15 (core now fixes three of the departures this page lists; note below, and the range patch's passage and every `sam31_corrections.py` line citation brought to the file as it is); 2026-10-18 (merged the full map of our SAM 3.1 nodes, runtime patches, shared helpers, ComfyUI core code links, and what each change did or did not improve; corrected the 2026-10-07 line that said no graph wires `MiniMaxH3SAM31Corrections`); 2026-10-07 (first written, from the day's reading of Meta's code and benchmark annotations; later the same day, what each ComfyUI difference does to a plain noun with one modifier)
 
 Written by hand. This page is the operative form: one rule a line, and a
 pointer to the code or record that holds the count behind it. Where it and a
 record disagree, the record is right; where it and the code disagree, the
 code is. H3's own prompt is a different subject and lives in
 [`docs/prompting/prompting.md`](../prompting/prompting.md).
+
+**Core changed under this page in 2026-12** (`3f83bfff4`, #18453; `fb1f86977`, #18394;
+[`../upstream/sweeps/2026-12-15.md`](../upstream/sweeps/2026-12-15.md), "ComfyUI core"). ComfyUI now maps the image
+range in the trunk, builds the text encoder with exact GELU and projects the selected mask's pointer token, so the
+"how ComfyUI core does it" lines below for those three describe core before those commits. It also changed the
+detector's position grid and query-position order, which this page never covered. Memory selection and presence
+gating are still the pack's alone. The `comfy/ldm/sam3/` and `comfy/text_encoders/sam3_clip.py` line citations
+below predate those commits and were not re-read; the `sam31_corrections.py` ones were.
 
 ## What SAM 3.1 takes
 
@@ -79,7 +87,7 @@ Each matters more the longer or rarer the phrase.
   `track_video_with_detection` (`comfy/ldm/sam3/tracker.py:1697-1701`)
   threshold `scores.sigmoid()` alone unless opted in via
   `MiniMaxH3SAM31Corrections(correct_detector_presence=True)`
-  (`sam31_corrections.py:1153-1180`, `default=False`; query overlap removal
+  (`sam31_corrections.py:1231-1258`, `default=False`; query overlap removal
   remains `NOT_CORRECTED`).
   On a frame where the thing is barely present ComfyUI returns detections
   Meta's rule drops. **Read, not run (2026-10-07): Meta's released image
@@ -106,7 +114,7 @@ Each matters more the longer or rarer the phrase.
   (the shape the rules above ask for; a session preparing the upstream fix,
   2026-10-07, on public images, reported and not in a tracked record),
   larger for longer phrases. The corrections node
-  (`sam31_corrections.py::MiniMaxH3SAM31Corrections`, `sam31_corrections.py:1345-1407`)
+  (`sam31_corrections.py::MiniMaxH3SAM31Corrections`, `sam31_corrections.py:1431-1497`)
   sets it right at run time for whatever loader feeds it, corrects the
   image's value range, filters tracker memory (`N_obj == 1` gating plus
   Multiplex `SAM3-DMS` when `N_obj >= 2`), and optionally enables Meta's
@@ -159,7 +167,7 @@ layers above core's `comfy/text_encoders/sam3_clip.py`,
 | file in this pack | what it owns | what it touches in ComfyUI core |
 |---|---|---|
 | [`bench/convert_sam3_checkpoint.py`](../../bench/convert_sam3_checkpoint.py) (`bench/convert_sam3_checkpoint.py:1-116`) | Repacks Meta's pickled `sam3.1_multiplex.pt` into `sam3.1_multiplex_fp32.safetensors` (`workflows/h3_config.py::SEGMENTER`, `workflows/h3_config.py:1248`) with zero weight changes, verified by `torch.equal` readback (`bench/convert_sam3_checkpoint.py:98-103`). | Drops only the 32 `complex64` `*.attn.freqs_cis` buffers that safetensors cannot store and that `comfy/supported_models.py:2529-2530` (`SAM3.process_unet_state_dict`) deletes at load anyway. |
-| [`sam31_corrections.py`](../../sam31_corrections.py) (`sam31_corrections.py::MiniMaxH3SAM31Corrections`, `sam31_corrections.py:1345-1407`) | Runtime patches on cloned `MODEL` and `CLIP` `ModelPatcher` objects (`add_object_patch` + `CallbacksMP.ON_CLONE`) for three default-on corrections (vision input range, text MLP activation, single-object + Multiplex `SAM3-DMS` tracker memory selection) plus two opt-in fixes (`correct_multimask_ptr`, `correct_detector_presence`, `default=False`). Guarded by [`bench/check_sam31_corrections.py`](../../bench/check_sam31_corrections.py). | `ViTDet.patch_embed` (`comfy/ldm/sam3/sam.py:214-220`), `SAM3TextModel` MLPs (`comfy/text_encoders/sam3_clip.py:5-19`), `SAM31Tracker` (`comfy/ldm/sam3/tracker.py:1217-1798`), and `SAM3Detector._detect`. |
+| [`sam31_corrections.py`](../../sam31_corrections.py) (`sam31_corrections.py::MiniMaxH3SAM31Corrections`, `sam31_corrections.py:1431-1497`) | Runtime patches on cloned `MODEL` and `CLIP` `ModelPatcher` objects (`add_object_patch` + `CallbacksMP.ON_CLONE`) for three default-on corrections (vision input range, text MLP activation, single-object + Multiplex `SAM3-DMS` tracker memory selection) plus two opt-in fixes (`correct_multimask_ptr`, `correct_detector_presence`, `default=False`). Guarded by [`bench/check_sam31_corrections.py`](../../bench/check_sam31_corrections.py). | `ViTDet.patch_embed` (`comfy/ldm/sam3/sam.py:214-220`), `SAM3TextModel` MLPs (`comfy/text_encoders/sam3_clip.py:5-19`), `SAM31Tracker` (`comfy/ldm/sam3/tracker.py:1217-1798`), and `SAM3Detector._detect`. |
 | [`bench/sam_memory_selection.py`](../../bench/sam_memory_selection.py) (`bench/sam_memory_selection.py:1-250`) | Standalone measurement harness for per-object tracker memory selection on both `SAM31Tracker` (including multi-object per-bucket remapping) and `SAM3Tracker`. | `SAM31Tracker` and `SAM3Tracker` (`comfy/ldm/sam3/tracker.py:497-641, 1217-1798`). |
 | [`subject_track.py`](../../subject_track.py) (`subject_track.py::MiniMaxH3SubjectTrack`, `subject_track.py:2756`) | Shot-aware single-person tracker across cuts: cut detection, `:1` tokenizer bypass, `SAM3_Detect.execute` and `ViTDet.trunk` calls, two-view trunk feature matching (`top_third` + `head`), bidirectional seed-only `SAM3_VideoTrack` (`max_objects=1`), `ScoreTap` (`track_step`), mid-shot `regain`, and multi-tracker exclusion (`others`). Guarded by [`bench/check_subject_track.py`](../../bench/check_subject_track.py). | Calls `SAM3_Detect.execute` (`subject_track.py:2636`), `vision_backbone.trunk` (`comfy/ldm/sam3/sam.py:223-295`), `SAM3_VideoTrack.execute` (`comfy_extras/nodes_sam3.py:282-314`), and taps `SAM31Tracker.track_step` (`subject_track.py:2254-2306`). |
 | [`subject_tracks.py`](../../subject_tracks.py) (`subject_tracks.py:1-709`) | Pure-tensor shared helpers imported by `subject_track.py` without loading ComfyUI nodes: nested-detection deduplication (`one_each`), speck removal (`drop_specks`), track plausibility/trust checks (`plausible`, `doubted`, `trusted`), gap bridging (`unbroken`), pre-loss trim (`take_back`, `take_back_by_place`), occlusion check (`in_the_way`), and note parsing (`parse_notes`, `hand_out`). | Replaces the missing query NMS in `comfy_extras/nodes_sam3.py:217-226` and replaces core's `keep_alive` / `HIGH_CONF` refresh rules in `comfy/ldm/sam3/tracker.py:1578-1643`. |
@@ -171,11 +179,11 @@ layers above core's `comfy/text_encoders/sam3_clip.py`,
 
 ## Layer 1: Runtime patches on ComfyUI core (`sam31_corrections.py`)
 
-`MiniMaxH3SAM31Corrections` (`sam31_corrections.py:1345-1407`) sits between
+`MiniMaxH3SAM31Corrections` (`sam31_corrections.py:1431-1497`) sits between
 `CheckpointLoaderSimple` and every SAM consumer. It clones the incoming
-`MODEL` and `CLIP` `ModelPatcher`s (`sam31_corrections.py:1228-1258, 1322-1342`), registers
+`MODEL` and `CLIP` `ModelPatcher`s (`sam31_corrections.py:1306-1336, 1322-1342`), registers
 its patches via `add_object_patch`, and registers a `CallbacksMP.ON_CLONE`
-callback (`sam31_corrections.py:1244-1252`) because `SAM3_Detect.execute`
+callback (`sam31_corrections.py:1322-1330`) because `SAM3_Detect.execute`
 (`comfy_extras/nodes_sam3.py:121`), `_refine_mask`
 (`comfy_extras/nodes_sam3.py:74`), and `SAM3_VideoTrack.execute`
 (`comfy_extras/nodes_sam3.py:293`) each clone the incoming `ModelPatcher` and
@@ -205,12 +213,16 @@ on clone.
     `0..255` without dividing by 255 before `(x - 0.5)/0.5`, feeding `[-1, 509]`
     into the trunk; see
     [`2026-10-07_mryolk.md`](../research/masking/2026-10-07_mryolk.md), finding 7.)*
-- **How our patch works (`sam31_corrections.py::CorrectedRange`, `sam31_corrections.py:100-138`)**:
+- **How our patch works (`sam31_corrections.py::CorrectedRange`, `sam31_corrections.py:157-203`)**:
   - Wraps `diffusion_model.detector.backbone.vision_backbone.trunk.patch_embed.forward`.
-  - Checks `x.amin() < ALREADY_MAPPED_BELOW` (`-0.5`, `sam31_corrections.py:83, 115-122`):
-    if a future ComfyUI update already maps inputs to `[-1, 1]`, it leaves
-    `x` untouched; otherwise it runs `x.clamp(0.0, 1.0).mul(2.0).sub(1.0)`
-    (clamping bicubic overshoot first, then mapping `[0, 1]` to `[-1, 1]`).
+  - When it is attached, `sam31_corrections.py::core_maps_range` runs the trunk class's own forward up to its
+    first layer and reads whether ComfyUI maps the range itself (it does from core `3f83bfff4`). Where it does,
+    the patch starts in its already-mapped state.
+  - Otherwise it checks `x.amin() < ALREADY_MAPPED_BELOW` (`sam31_corrections.py:99`, `sam31_corrections.py:175-183`)
+    to catch a mapping done somewhere the probe cannot see.
+  - A frame that arrives in `[0, 1]` is clamped to it and mapped to `[-1, 1]`. A frame that arrives already mapped
+    is only clamped to `[-1, 1]`, which is the same tensor. The clamp, which saturates a resize's overshoot as
+    Meta's routes do, is the part ComfyUI's own map leaves out.
 - **Why we did it, and what it changed / improved / don't know**:
   - **Why**: Feeding `[0, 1]` into a bias-free `patch_embed` halves the AC
     signal and injects a `+0.5` DC offset, producing a `0.65` relative L2
@@ -245,12 +257,12 @@ on clone.
   - `VETextEncoder` (`coderef/sam3/sam3/model/text_encoder_ve.py:130, 198`)
     constructs `ResidualAttentionBlock` with default `act_layer=nn.GELU`
     (`F.gelu`, exact Gaussian error function).
-- **How our patch works (`sam31_corrections.py::text_mlps`, `sam31_corrections.py:1214-1225, 1253-1258`)**:
+- **How our patch works (`sam31_corrections.py::text_mlps`, `sam31_corrections.py:1292-1303, 1253-1258`)**:
   - Iterates over the 24 `layer.mlp` modules of
     `clip.patcher.model.sam3_clip.transformer.text_model.encoder.layers` and
     attaches `clip_patcher.add_object_patch(f"...layers.{i}.mlp.activation", F.gelu)`.
   - Reads `clip_patcher.object_patches_backup` before checking `mlp.activation`
-    (`sam31_corrections.py:1223-1225`) so that when the text encoder is already
+    (`sam31_corrections.py:1301-1303`) so that when the text encoder is already
     loaded on the GPU from an earlier corrected run, a second run still
     registers the patch on its fresh `ModelPatcher` clone instead of being
     fooled by the in-place attribute on the shared `nn.Module`.
@@ -307,37 +319,37 @@ on clone.
     memory decouples per-object eligibility at write time so an occluded or
     low-confidence object's slot does not write noisy memory while visible
     companion objects continue updating theirs.
-- **How our patch works (`sam31_corrections.py:200-1021`, `IoUTap` + `MemoryEncodeFilter` + `MemorySelectionStep` + `MemoryTrackLoopGuard`)**:
+- **How our patch works (`sam31_corrections.py:265-1086`, `IoUTap` + `MemoryEncodeFilter` + `MemorySelectionStep` + `MemoryTrackLoopGuard`)**:
   - Attaches to `SAM31Tracker` only (`attach_memory_selection`,
-    `sam31_corrections.py:992-1021`; a checkpoint with `SAM3Tracker` is left
+    `sam31_corrections.py:1057-1086`; a checkpoint with `SAM3Tracker` is left
     unpatched).
-  - `IoUTap` (`sam31_corrections.py:286-315`) wraps `tracker.sam_mask_decoder`
+  - `IoUTap` (`sam31_corrections.py:351-380`) wraps `tracker.sam_mask_decoder`
     to capture raw `iou_pred` before `_forward_propagation` discards it after
     `argmax`.
-  - `cal_mem_score_per_object` (`sam31_corrections.py:200-231`) computes
+  - `cal_mem_score_per_object` (`sam31_corrections.py:265-296`) computes
     `(2 * sigmoid(logit) - 1) * max_t(iou_scores[o, t])` **per object**
     (`float32`, without Meta's bucket-wide `.mean()`), and
-    `frame_filter_per_object` (`sam31_corrections.py:233-277`) filters each
+    `frame_filter_per_object` (`sam31_corrections.py:298-342`) filters each
     object slot independently against `MF_THRESHOLD` (`0.01`).
-  - `MemoryEncodeFilter` (`sam31_corrections.py:318-430`, `ENCODE_MEM_PATCH`
-    `sam31_corrections.py:172`) intercepts `SAM31Tracker._encode_new_memory`:
+  - `MemoryEncodeFilter` (`sam31_corrections.py:383-495`, `ENCODE_MEM_PATCH`
+    `sam31_corrections.py:237`) intercepts `SAM31Tracker._encode_new_memory`:
     strictly gated to `N_obj >= 2` (single-object `N_obj == 1` passes are
     unaffected), suppressing mask-memory encodes for slots whose score is
     `<= MF_THRESHOLD` so empty/occluded objects do not pollute shared
     multiplex spatial memory.
-  - `MemorySelectionStep` (`sam31_corrections.py:447-916`) wraps `track_step`,
+  - `MemorySelectionStep` (`sam31_corrections.py:512-981`) wraps `track_step`,
     `_prepare_memory_conditioned_features`, and `track_video_with_detection`:
     - When `N_obj == 1` (`focus_obj_idx` set / single slot), preserves the
       byte-identical single-object bank behavior (`diff_px == 0` verified in
       [`2026-11-15_sam31_dms_and_fixes.md`](../../bench/results/2026-11-15_sam31_dms_and_fixes.md)).
     - When `N_obj >= 2` (`focus_obj_idx=None`), `_spatial_union_frames`
-      (`sam31_corrections.py:614-649`) takes the spatial union of retained
+      (`sam31_corrections.py:679-714`) takes the spatial union of retained
       frames where *any* tracked object scored `> MF_THRESHOLD`, and
-      `_build_remapped_non_cond` (`sam31_corrections.py:651-758`) assembles
+      `_build_remapped_non_cond` (`sam31_corrections.py:716-823`) assembles
       per-slot `obj_ptr` tokens across multi-bucket multiplex tensors.
-    - Frees per-pass state in `end_of_pass` (`sam31_corrections.py:899-916`),
-      guarded by `MemoryTrackLoopGuard` (`sam31_corrections.py:433-444`,
-      `TRACK_LOOP_PATCH` `sam31_corrections.py:173`) around
+    - Frees per-pass state in `end_of_pass` (`sam31_corrections.py:964-981`),
+      guarded by `MemoryTrackLoopGuard` (`sam31_corrections.py:498-509`,
+      `TRACK_LOOP_PATCH` `sam31_corrections.py:238`) around
       `track_video_with_detection` so no GPU tensors leak onto the cached
       `ModelPatcher`.
 - **Why we did it, and what it changed**:
@@ -366,10 +378,10 @@ on clone.
   `best_idx = torch.argmax(iou_obj, dim=-1)` for the output mask, but projects
   `tokens_obj[:, 0]` through `obj_ptr_proj` instead of the winning branch's
   token.
-- **How our patch works (`sam31_corrections.py:1048-1109`)**:
-  `MultimaskTokenTap` (`MULTIMASK_TAP_PATCH` `sam31_corrections.py:187`, lines
+- **How our patch works (`sam31_corrections.py:1113-1174`)**:
+  `MultimaskTokenTap` (`MULTIMASK_TAP_PATCH` `sam31_corrections.py:252`, lines
   `1048-1063`) taps `sam_mask_decoder.transformer.forward`, and
-  `CorrectedPropagationPtr` (`PROPAGATION_PATCH` `sam31_corrections.py:188`,
+  `CorrectedPropagationPtr` (`PROPAGATION_PATCH` `sam31_corrections.py:253`,
   lines `1066-1109`) wraps `SAM31Tracker._forward_propagation` so
   `tokens_obj[obj_range, best_idx]` is projected for the object pointer.
 - **Status (`default=False`)**: Non-zero branches win on `28.75%–87.50%` of
@@ -383,8 +395,8 @@ on clone.
 - **How ComfyUI core does it**: `SAM3Detector._detect` returns prompt logits
   without multiplying by Meta's global image-level `presence` probability
   `sigmoid(presence)`.
-- **How our patch works (`sam31_corrections.py:1153-1180`)**:
-  `CorrectedDetectorPresence` (`PRESENCE_PATCH` `sam31_corrections.py:195`,
+- **How our patch works (`sam31_corrections.py:1231-1258`)**:
+  `CorrectedDetectorPresence` (`PRESENCE_PATCH` `sam31_corrections.py:260`,
   lines `1153-1180`) wraps `SAM3Detector._detect`, multiplying
   `sigmoid(presence)` into prompt probabilities in `float32` via
   `torch.logit(prob, eps=1e-6).clamp(-12.0, 12.0)`.
@@ -400,7 +412,7 @@ on clone.
 
 ## What `MiniMaxH3SAM31Corrections` leaves as ComfyUI computes it (`NOT_CORRECTED`)
 
-`sam31_corrections.py::NOT_CORRECTED` (`sam31_corrections.py:86-93`) lists
+`sam31_corrections.py::NOT_CORRECTED` (`sam31_corrections.py:104-111`) lists
 six remaining places where ComfyUI core differs from Meta's SAM 3.1 reference
 that the corrections node deliberately does **not** patch on the model:
 

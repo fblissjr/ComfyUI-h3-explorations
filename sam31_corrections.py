@@ -176,7 +176,7 @@ class CorrectedRange:
         if not self.arrives_mapped and float(x.amin()) < ALREADY_MAPPED_BELOW:
             self.seen["arrives_mapped"] = True
             logger.warning("[h3] SAM 3.1 Corrections: a frame reached the model already in -1..1 (lowest value %.2f), so the "
-                           "image range is left as it arrives from here on. ComfyUI's SAM nodes may map it themselves now, or "
+                           "image range is not mapped again from here on, only clamped. ComfyUI's SAM nodes may map it themselves now, or "
                            "something upstream in the graph does.", float(x.amin()))
         if self.arrives_mapped:
             return self.stock(self.module, x.clamp(-1.0, 1.0), *args, **kwargs)
