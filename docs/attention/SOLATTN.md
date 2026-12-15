@@ -42,6 +42,27 @@ So the fork and its `rotate` stay required. Two caveats on Spark itself:
   the stock comfy-kitchen 0.2.44 wheel and on our fork build: upstream's, on the
   top-k path Spark uses.
 
+**Spark-Attn on our own node, for the graphs that need the hook (2026-12-15).**
+`MiniMaxH3Sol`'s `selection` input (appended last; `tau` is the node as before)
+has a `spark-attn` choice that makes core's spark-attn kernel call from inside
+the attention hook, so the hook nodes above keep acting under it.
+- **Same call as core's override.** `bench/check_sol_node_equivalence.py`,
+  `spark-attn through our override == core's spark-attn override`, is bitwise.
+  It is not core's H3 producer path, which reuses the previous step's key means
+  and value scales.
+- **No rotation, no observer.** The kernel refuses `rotate`, `qk_balance`, `blk_cnt`
+  and `tau_map` together with key grouping. `sol_attn_h3.py::spark_conflicts`
+  refuses them before sampling, and a check case goes red if a kernel build
+  starts accepting one. The mode therefore runs quantizer `plain`, unrotated
+  like core's.
+- **Renders.** The renders on `h3_r2v_dual_ref_spatial_split_pika` and the old-man
+  Pika ref2va, with their sampler lines, are in
+  `data/results/2026-12-15_spark_pika_t2v_pair.md` (untracked). No graph ships
+  this mode yet.
+- **Some hook nodes refuse core's node outright** when it is wired before them
+  (`steering/hooks.py`, `steering/nodes.py`, `steering/spatial_query_router.py`,
+  `steering/live_policy.py`: "not core chunked BlockSparseAttention").
+
 ## Start here: this page, and the two it links to
 
 **This is the Sol-Attn entry point and the authority.** It owns the knobs, the

@@ -416,13 +416,113 @@ def policy_cases(node, check):
         schema = node.MiniMaxH3Sol.define_schema()
         ids = [i.id for i in schema.inputs]
         rows = next(i for i in schema.inputs if i.id == "rows")
+        selection = next(i for i in schema.inputs if i.id == "selection")
     except Exception as exc:                                  # noqa: BLE001
         print(f"  SKIP the new inputs' schema   define_schema not readable here: {exc}")
     else:
-        check("tau_table and rows are the node's last two inputs, both optional, rows defaulting to 'as sink_conditioning'",
-              ids[-2:] == ["tau_table", "rows"] and rows.optional
-              and rows.options[0].key == node.ROWS_FOLLOW,
-              f"{ids[-2:]}")
+        # Appended in order, each optional and defaulting to what the node did
+        # before it existed: a graph saved earlier runs the same.
+        check("tau_table, rows and selection are the node's last three inputs, all optional, "
+              "rows defaulting to 'as sink_conditioning' and selection to 'tau'",
+              ids[-3:] == ["tau_table", "rows", "selection"] and rows.optional
+              and rows.options[0].key == node.ROWS_FOLLOW
+              and selection.optional and selection.options[0].key == node.SOL_SELECTION_TAU,
+              f"{ids[-3:]}")
+
+
+def spark_cases(node, check):
+    """`selection` spark-attn, on CPU: what reaches `_run` from a call core's
+    `wrap_attn` makes with the steering override (`steering/hooks.py`, the
+    chain every router and steer node installs) on top of ours. The point of
+    the mode is that a sparse call still passes through that chain, which
+    core's BlockSparseAttention skips on H3 by replacing the block."""
+    import types
+    from comfy.ldm.modules.attention import wrap_attn
+
+    steering = types.ModuleType("h3x.steering")
+    steering.__path__ = [str(REPO / "steering")]
+    sys.modules.setdefault("h3x.steering", steering)
+    hooks = load("h3x.steering.hooks", REPO / "steering" / "hooks.py")
+
+    h, t, d = 2, 1024, node.HEAD_DIM
+    segments = [(0, 128, "text"), (128, 320, "audio"), (320, t, "video")]
+    prefix_blocks = (320 + node.BLOCK_SIZE - 1) // node.BLOCK_SIZE
+    got = {}
+    import inspect
+    signature = inspect.signature(node._run)
+
+    def run(q, k, v, *a, **kw):
+        # Bound by `_run`'s own signature: the override passes the sink pair
+        # and the selection positionally.
+        got.update(signature.bind(q, k, v, *a, **kw).arguments, called=True)
+        return q * 3
+
+    @wrap_attn
+    def stock(q, k, v, heads, **kw):
+        raise AssertionError("the stock attention ran: the override chain was skipped")
+
+    def call(override, row_segments=None):
+        torch.manual_seed(0)
+        q, k, v = (torch.randn(1, h, t, d) for _ in range(3))
+        options = {"minimax_h3_layout": types.SimpleNamespace(seq_len=t, segments=segments),
+                   "block_index": 3,
+                   "optimized_attention_override": hooks.make_steer_attention_override(override)}
+        got.clear()
+        saved = node._run
+        node._run = run
+        try:
+            out = stock(q, k, v, h, mask=None, skip_reshape=True, transformer_options=options)
+        finally:
+            node._run = saved
+        return torch.equal(out, q * 3), options.get("h3_attn_route")
+
+    def make(topk_ratio, row_segments=None):
+        return node.make_override(tau=1.0, min_tokens=0, sink_conditioning="exact_kv_and_all_rows",
+                                  topk_ratio=topk_ratio, row_segments=row_segments)
+
+    same, route = call(make(0.1))
+    check("spark-attn under the steering chain: _run gets top-k and key grouping at the prefix's end",
+          same and route == "sol" and got.get("topk_ratio") == 0.1
+          and got.get("key_order_from") == prefix_blocks * node.BLOCK_SIZE
+          and tuple(got.get("sink_blocks", ())) == (0, prefix_blocks),
+          f"route {route}, topk {got.get('topk_ratio')}, key_order_from {got.get('key_order_from')}, "
+          f"sink {got.get('sink_blocks')}/{got.get('sink_q')}")
+
+    same, route = call(make(0.0))
+    check("tau selection passes no key grouping and no top-k (the call from before the input)",
+          same and route == "sol" and got.get("key_order_from") is None
+          and got.get("topk_ratio") == 0.0,
+          f"route {route}, topk {got.get('topk_ratio')}, key_order_from {got.get('key_order_from')}")
+
+    # Text and audio exact with a reference routed between them is a broken
+    # run: a tau map, which the kernel takes no top-k with.
+    ref_segments = [(0, 128, "text"), (128, 512, "ref_img"), (512, 640, "audio"), (640, t, "video")]
+    broken = make(0.1, row_segments={"text": True, "reference": False, "audio": True,
+                                     "video_reference": False})
+    q = torch.randn(1, h, t, d)
+    try:
+        broken(lambda *a, **kw: q, q, q, q, h, skip_reshape=True, skip_output_reshape=True,
+               transformer_options={"minimax_h3_layout": types.SimpleNamespace(
+                   seq_len=t, segments=ref_segments), "block_index": 3})
+        refused = False
+    except RuntimeError as exc:
+        refused = "spark-attn" in str(exc)
+    check("spark-attn refuses a row plan that needs a tau map, rather than dropping it", refused)
+
+    conflicts = node.spark_conflicts
+    clean = conflicts("plain", node.SOL_ROUTING_OFF, False, node._table.NONE,
+                      observing=False, sweeping=False)
+    each = {name: conflicts(*args, observing=obs, sweeping=sw) for name, (args, obs, sw) in {
+        "rotated": (("rotated", node.SOL_ROUTING_OFF, False, node._table.NONE), False, False),
+        "balanced": (("balanced", node.SOL_ROUTING_OFF, False, node._table.NONE), False, False),
+        "routing": (("plain", node.SOL_ROUTING_MEASURED, True, node._table.NONE), False, False),
+        "table": (("plain", node.SOL_ROUTING_OFF, False, "some_table.json"), False, False),
+        "observer": (("plain", node.SOL_ROUTING_OFF, False, node._table.NONE), True, False),
+        "sweep": (("plain", node.SOL_ROUTING_OFF, False, node._table.NONE), False, True),
+    }.items()}
+    check("spark-attn runs plain with nothing armed, and refuses each conflict alone",
+          clean == [] and all(len(v) == 1 for v in each.values()),
+          f"clean {clean}, refused {[k for k, v in each.items() if len(v) == 1]}")
 
 
 def container_cases(node, check):
@@ -560,6 +660,8 @@ KERNEL_CASES = (
     "video references routed, everything else exact, through the override",
     "tau reaches the kernel",
     "a transposed oracle is caught",
+    "spark-attn through our override == core's spark-attn override",
+    "the kernel refuses rotate, qk_balance and blk_cnt with key grouping",
 )
 
 
@@ -768,6 +870,66 @@ def kernel_cases(node, ck, check, device="cuda", shape=(1, 8, 16384, 128)):
           "a transposed oracle still matches; this file cannot see the defect "
           "class it exists for")
 
+    spark_kernel_cases(node, ck, check, q, k, v, options, declined)
+
+
+def spark_kernel_cases(node, ck, check, q, k, v, options, declined):
+    """`selection` spark-attn against core's own spark-attn override
+    (`comfy_extras/nodes_sparse_attention.py::make_attention_override`, the
+    path core takes for an attention call it does not replace), on the same
+    tensors and layout. Not against core's H3 producer path, which reuses the
+    previous step's key means and value scales: a different computation, so
+    a render pair, not this file, compares those. Not against an eager
+    reference either: upstream's own top-k tests disagree with theirs on
+    this card (docs/attention/SOLATTN.md, the Spark-Attn section)."""
+    from comfy_extras import nodes_sparse_attention as core_sparse
+
+    h = q.shape[1]
+    keep = 0.1
+    patch = core_sparse.SparseAttnPatch(
+        tau=1.3, topk_ratio=keep, vsa=False, spark_attn=True, sigma_start=None,
+        sigma_end=None, min_tokens=12288, dense_blocks=set(),
+        sink_conditioning="exact_kv_and_rows", extra_tokens=0, verbose=False)
+    core = core_sparse.make_attention_override(patch, None)(
+        declined, q, k, v, h, skip_reshape=True, skip_output_reshape=True,
+        transformer_options=dict(options))
+
+    # exact_kv_and_all_rows is what core's spark-attn runs for any of its row
+    # modes but exact_kv (`SparseAttnPatch._sink_ranges`).
+    ov = node.make_override(tau=1.0, min_tokens=12288, sink_conditioning="exact_kv_and_all_rows",
+                            qk_balance=False, rotate=False, topk_ratio=keep)
+    plain = ov(declined, q, k, v, h, skip_reshape=True, skip_output_reshape=True,
+               transformer_options=dict(options))
+    same = torch.equal(plain, core)
+    check("spark-attn through our override == core's spark-attn override", same,
+          "same bytes" if same else
+          f"DIFFER: max abs {float((plain.float() - core.float()).abs().max()):.3e}")
+
+    # Rotation and the balance are fork options and key grouping an upstream
+    # one; they first met in the 2026-12-15 merge, and the kernel refuses them
+    # together, as it refuses the observer's count buffer. `spark_conflicts`
+    # refuses them first, before sampling. A build that accepts one turns this
+    # red, which is the signal to lift that refusal.
+    b, _, t, _ = q.shape
+    sink = list(node.sink_ranges((640, t), (320, 640), t, "exact_kv_and_all_rows")[0])
+    qs, ks, vs = (x.transpose(1, 2).contiguous() for x in (q, k, v))
+    call = dict(tau=1.0, sink_blocks=sink, sink_q=sink, topk_ratio=keep,
+                key_order_from=sink[1] * node.BLOCK_SIZE)
+    extras = {"rotate": dict(rotate=True), "qk_balance": dict(qk_balance=True),
+              "blk_cnt": dict(blk_cnt=torch.empty(b, h, (t + 63) // 64, dtype=torch.int32,
+                                                  device=q.device))}
+    accepted = []
+    for name, extra in extras.items():
+        try:
+            ck.sol_attn(qs, ks, vs, **call, **extra)
+            accepted.append(name)
+        except ValueError:
+            pass
+    check("the kernel refuses rotate, qk_balance and blk_cnt with key grouping", not accepted,
+          "all three refused, as spark_conflicts assumes" if not accepted else
+          f"this build accepts {accepted} with key grouping: lift that refusal in "
+          f"sol_attn_h3.py::spark_conflicts")
+
 
 def graded_kernel_cases(node, ck, check, **kw):
     """Run the kernel cases; 0 when they all ran, 2 when the card was busy.
@@ -856,6 +1018,10 @@ def main():
 
     print("the container entry, on CPU through core's wrap_attn:")
     container_cases(node, check)
+    print()
+
+    print("selection spark-attn, on CPU through core's wrap_attn and the steering chain:")
+    spark_cases(node, check)
     print()
 
     if "--oom-control" in sys.argv[1:]:

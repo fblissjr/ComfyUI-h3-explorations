@@ -161,7 +161,10 @@ SOL_CLOSURE_KEYS = (
     "tau_table", "row_segments",
     # 2026-09-27: `tau_profile`, `topk_ratio` and `tail` left with
     # MiniMaxH3SolAttn (docs/archive/2026-09-27_sol_node_redesign.md); the
-    # node runs tau selection with the tail on, always.
+    # node runs with the tail on, always.
+    # 2026-12-15: `topk_ratio` is back as the node's `selection` spark-attn
+    # (0 under tau), so a stamp says which selection a render ran.
+    "topk_ratio",
 )
 
 NOT_DETECTED = "not detected"

@@ -19,7 +19,17 @@ by `_require_kernel`), not from a version string.
   sink_q            publishes (`h3_layout`, `_sink_blocks`).
   tail              always on: the pooled term for unselected blocks IS the
                     method (the SLA lane that turned it off closed).
-  topk_ratio        always 0: tau is the only selection.
+  topk_ratio        0 under `selection` tau. Under `selection` spark-attn,
+                    keep_percent / 100, always together with key_order_from:
+                    the node never runs plain (SLA) top-k.
+  key_order_from    spark-attn only: the first row after the exact-KV
+                    conditioning prefix (`sink_blocks`' end, in rows), so the
+                    conditioning rows stay in place and only the target rows
+                    are regrouped by key similarity. Core's BlockSparseAttention
+                    passes the same value on its spark-attn path. The kernel
+                    takes no blk_cnt, qk_balance, rotate or tau_map with it
+                    (its own ValueError, kitchen 0.2.44+sol.4044393), so the
+                    node refuses those before sampling (`spark_conflicts`).
   token_aug         the node's `token_routing`, per block.
   qk_balance,       the node's `quantizer` (both are fork options; the node
   rotate            refuses at patch time on a build without them).
@@ -319,8 +329,12 @@ def _bthd(q, k, v, heads, skip_reshape):
 def _run(q, k, v, heads, skip_reshape, skip_output_reshape, scale,
          tau, min_tokens, verbose, sink_blocks=(0, 0), sink_q=(0, 0),
          topk_ratio=0.0, tail=True, blk_cnt=None, token_aug=0, qk_balance=False, rotate=False,
-         dtypes=(torch.bfloat16,), tau_map=None):
+         dtypes=(torch.bfloat16,), tau_map=None, key_order_from=None):
     """Returns the attention output, or None if this call should stay dense.
+
+    `key_order_from`, when given, is Spark-Attn's key grouping (the module
+    docstring); forwarded ONLY when not None, like `blk_cnt`, so a tau call is
+    the call every earlier measurement was taken on.
 
     `tau_map`, when given, is the kernel's per-head, per-query-block tau
     (`_tau_map`). Forwarded ONLY when not None, like `blk_cnt`: a call with no
@@ -362,13 +376,17 @@ def _run(q, k, v, heads, skip_reshape, skip_output_reshape, scale,
         extra["rotate"] = True
     if tau_map is not None:
         extra["tau_map"] = tau_map
+    if key_order_from is not None:
+        extra["key_order_from"] = int(key_order_from)
     out = _ck.sol_attn(qs, ks, vs, tau=tau, scale=scale,
                        sink_blocks=list(sink_blocks), sink_q=list(sink_q),
                        topk_ratio=topk_ratio, tail=tail, **extra)      # BTHD
     _stats["sparse"] += 1
     if verbose:
         sel = (f"topk={topk_ratio:.3f}" if topk_ratio else f"tau={tau}")
-        _log_once((tuple(qs.shape), "sparse", tail, int(token_aug), bool(qk_balance)),
+        if key_order_from is not None:
+            sel = f"spark-attn keep {topk_ratio:.3f}, key-grouped from row {int(key_order_from)}"
+        _log_once((tuple(qs.shape), "sparse", tail, int(token_aug), bool(qk_balance), key_order_from),
                   f"sparse {tuple(qs.shape)} {sel} cuda-int8"
                   + (f" token_aug={int(token_aug)}" if token_aug else "")
                   + (" qk_balance" if qk_balance else "")
@@ -582,8 +600,14 @@ def make_override(tau=1.0, min_tokens=12288,
                   sink_conditioning="exact_kv", dense_blocks=frozenset(),
                   token_aug_profile=None, previous=None, qk_balance=False,
                   rotate=False, settings=None, tau_table=None, table_blocks=None,
-                  row_segments=None):
+                  row_segments=None, topk_ratio=0.0):
     """Build an optimized_attention_override callable.
+
+    ``topk_ratio`` 0 is tau selection. Above 0 it is `selection` spark-attn:
+    every sparse call keeps that share of key blocks and passes
+    ``key_order_from`` at the end of the exact-KV conditioning prefix. A call
+    whose row plan needs a tau map (dense columns) raises, since the kernel
+    takes no tau map with top-k.
 
     ``tau_table`` (None, or ``{"name", "sha256"}`` of a table),
     ``table_blocks`` (its ``{block: taus per head}``) and ``row_segments``
@@ -619,7 +643,8 @@ def make_override(tau=1.0, min_tokens=12288,
     call row. Unused unless the observer is armed.
     """
     settings = dict(settings or {})
-    topk_ratio, tail, dtypes = _TOPK_RATIO, _TAIL, _SOL_ACCEPTED_DTYPES
+    topk_ratio = float(topk_ratio)
+    tail, dtypes = _TAIL, _SOL_ACCEPTED_DTYPES
 
     def override(func, q, k, v, heads, mask=None, attn_precision=None,
                  skip_reshape=False, skip_output_reshape=False, **kwargs):
@@ -677,6 +702,19 @@ def make_override(tau=1.0, min_tokens=12288,
             _h3layout.video_reference_spans(options, tokens) if row_segments else frozenset())
         head_taus = table_blocks.get(block) if table_blocks else None
         counts = None
+        key_order_from = None
+        if topk_ratio:
+            # Spark-Attn regroups every row from key_order_from on, and the
+            # kernel counts sink_blocks and sink_q after the regrouping; so
+            # both must lie inside the prefix that stays in place.
+            if dense_cols or not (sink_q == (0, 0) or
+                                  (sink_q[0] >= 0 and sink_q[1] <= sink[1])):
+                raise RuntimeError(
+                    f"[h3-sol] selection spark-attn on block {block}: the row plan needs "
+                    f"exact query rows the kernel cannot express with key grouping "
+                    f"(sink {sink}, sink_q {sink_q}, {len(dense_cols)} dense column(s)). "
+                    f"Set rows to '{ROWS_FOLLOW}', or selection to '{SOL_SELECTION_TAU}'.")
+            key_order_from = sink[1] * BLOCK_SIZE
 
         # **The route this call actually took, published for the capture.**
         # A caller cannot know it in advance: Sol's composition gate upstream
@@ -844,13 +882,13 @@ def make_override(tau=1.0, min_tokens=12288,
                                kwargs.get("scale", None), block_tau, min_tokens, verbose,
                                sink, sink_q, topk_ratio, tail, blk_cnt=counts,
                                token_aug=block_aug, qk_balance=qk_balance, rotate=rotate, dtypes=dtypes,
-                               tau_map=tmap)
+                               tau_map=tmap, key_order_from=key_order_from)
             else:
                 out = _run(q, k, v, heads, skip_reshape, skip_output_reshape,
                            kwargs.get("scale", None), block_tau, min_tokens, verbose,
                            sink, sink_q, topk_ratio, tail, blk_cnt=counts,
                            token_aug=block_aug, qk_balance=qk_balance, rotate=rotate, dtypes=dtypes,
-                           tau_map=tmap)
+                           tau_map=tmap, key_order_from=key_order_from)
         except torch.OutOfMemoryError:
             # Unwrapped, so core's OOM handling (`execution.py`'s is_oom and
             # its hint) still recognises it.
@@ -1045,7 +1083,9 @@ def _install_compose_hooks(model, attn_attr):
 #   - inputs: tau (the only selection left: the SLA lane closed), one
 #     `quantizer` combo in place of the qk_balance and rotate booleans, and
 #     token routing as a DynamicCombo whose `custom` option carries its list.
-#     No Morton, no tau_profile, no top-k, no pooled_tail (the tail is on).
+#     No Morton, no tau_profile, no pooled_tail (the tail is on), and no plain
+#     top-k: top-k came back on 2026-12-15 only as `selection` spark-attn,
+#     always with key grouping.
 #   - block index and segment bounds from what core publishes (`h3_layout`);
 #     this node patches nothing in core and installs no hooks of its own
 #     (the composition hooks for an object-patched sage forward excepted).
@@ -1073,6 +1113,20 @@ SOL_QUANTIZERS = {
 #: less than "balanced" (`bench/results/2026-09-27_sol_redesign_test2.md`).
 #: "balanced" was the default before, inherited from qk_balance=True.
 SOL_QUANTIZER_DEFAULT = "rotated"
+
+#: The `selection` input's choices. "tau" is the node as it was before the
+#: input existed (2026-12-15), so a graph saved earlier runs the same.
+#: "spark-attn" is Spark-Attn (arXiv 2611.24256, kitchen #367): a fixed share
+#: of key blocks per query block, chosen after each head's keys are regrouped
+#: by similarity, with the rest summarized per row. Here it stays inside the
+#: attention hook chain, which core's BlockSparseAttention does not on H3's
+#: sparse steps (it replaces the block's attention), so the routers and
+#: steering nodes that act through that chain keep acting.
+SOL_SELECTION_TAU = "tau"
+SOL_SELECTION_SPARK = "spark-attn"
+#: Owner, 2026-12-15: 10 on core's node sampled faster per step than Sol at
+#: the shipped seed and 20 slower (data/results/2026-12-15_spark_pika_t2v_pair.md).
+SPARK_KEEP_DEFAULT = 10.0
 
 SOL_ROUTING_OFF = "off"
 SOL_ROUTING_MEASURED = "measured blocks (0, 24, 32, 40)"
@@ -1163,11 +1217,39 @@ def _chain_contains(override, ours, depth=16):
     return False
 
 
+def spark_conflicts(quantizer, token_routing, routing_on, tau_table, *, observing, sweeping):
+    """What `selection` spark-attn cannot run with, each with its fix; empty
+    when it can. Pure: graded on CPU by bench/check_sol_node_equivalence.py.
+
+    From the kernel: key grouping takes no token_aug (`key_order_from`'s
+    docstring), no tau map with top-k (`tau_map`'s), and no blk_cnt,
+    qk_balance or rotate (a ValueError the docstring does not mention, found
+    on the card 2026-12-15). From this node: the tau sweep varies a tau that
+    top-k ignores."""
+    return [why for on, why in (
+        (quantizer != "plain",
+         f"quantizer '{quantizer}' (the kernel takes no rotate or qk_balance with key "
+         f"grouping; set it to 'plain')"),
+        (routing_on, f"token_routing '{token_routing}' (set it to '{SOL_ROUTING_OFF}')"),
+        (tau_table != _table.NONE, f"tau_table '{tau_table}' (set it to '{_table.NONE}')"),
+        (observing, "H3_SOL_OBSERVE armed (the kernel takes no blk_cnt with key grouping)"),
+        (sweeping, "H3_SOL_SWEEP armed (it sweeps tau, which spark-attn ignores)"),
+    ) if on]
+
+
 def _apply_sol(model, *, tau, quantizer, dense_blocks, sink_conditioning,
                token_routing, routing_blocks, start_percent, end_percent,
-               min_tokens, verbose, tau_table=_table.NONE, row_segments=None):
+               min_tokens, verbose, tau_table=_table.NONE, row_segments=None,
+               selection=SOL_SELECTION_TAU, keep_percent=SPARK_KEEP_DEFAULT):
     if quantizer not in SOL_QUANTIZERS:
         raise ValueError(f"quantizer {quantizer!r} is not one of {list(SOL_QUANTIZERS)}")
+    if selection not in (SOL_SELECTION_TAU, SOL_SELECTION_SPARK):
+        raise ValueError(f"selection {selection!r} is not one of "
+                         f"{[SOL_SELECTION_TAU, SOL_SELECTION_SPARK]}")
+    spark = selection == SOL_SELECTION_SPARK
+    if spark and not 0.0 < float(keep_percent) < 100.0:
+        raise ValueError(f"keep_percent {keep_percent} must lie strictly between 0 and 100")
+    topk_ratio = float(keep_percent) / 100.0 if spark else 0.0
     qk_balance, rotate = SOL_QUANTIZERS[quantizer]
     _require_kernel()
     import inspect
@@ -1175,12 +1257,14 @@ def _apply_sol(model, *, tau, quantizer, dense_blocks, sink_conditioning,
         params = inspect.signature(_ck.sol_attn).parameters
     except (TypeError, ValueError):     # not introspectable: the call decides, as in _require_kernel
         params = None
-    for flag, name in ((qk_balance, "qk_balance"), (rotate, "rotate")):
+    for flag, name in ((qk_balance, "qk_balance"), (rotate, "rotate"), (spark, "key_order_from")):
         if flag and params is not None and name not in params:
             raise RuntimeError(
-                f"quantizer {quantizer!r} needs {name}, and the installed comfy_kitchen.sol_attn "
-                f"has no {name} argument. It is carried on the owner's fork (h3-frontier); "
-                f"rebuild with vendor/rebuild_kernel.sh, or choose 'plain'.")
+                f"{'selection spark-attn' if name == 'key_order_from' else f'quantizer {quantizer!r}'} "
+                f"needs {name}, and the installed comfy_kitchen.sol_attn has no {name} argument. "
+                f"key_order_from is upstream from comfy-kitchen 0.2.44 on; qk_balance and rotate "
+                f"are carried on the owner's fork (h3-frontier). Rebuild with "
+                f"vendor/rebuild_kernel.sh, or choose 'plain' / selection 'tau'.")
 
     diffusion_model = model.get_model_object("diffusion_model")
     base = getattr(model, "model", None)
@@ -1197,6 +1281,11 @@ def _apply_sol(model, *, tau, quantizer, dense_blocks, sink_conditioning,
     if aug and params is not None and "token_aug" not in params:
         raise RuntimeError("token routing is on, and the installed comfy_kitchen.sol_attn has no "
                            "token_aug argument (Comfy-Org/comfy-kitchen #156, 0.2.33).")
+    if spark:
+        refused = spark_conflicts(quantizer, token_routing, bool(aug), tau_table,
+                                  observing=sol_observe.enabled(), sweeping=_sweep.enabled())
+        if refused:
+            raise RuntimeError("selection spark-attn cannot run with " + "; ".join(refused) + ".")
 
     # The per-head table and the per-segment rows both reach the kernel as a
     # tau map. Refused here, before sampling, on a build without it.
@@ -1231,7 +1320,8 @@ def _apply_sol(model, *, tau, quantizer, dense_blocks, sink_conditioning,
     m = model.clone()
     settings = {
         "node": "MiniMaxH3Sol", "tau": float(tau), "quantizer": quantizer,
-        "qk_balance": bool(qk_balance), "rotate": bool(rotate), "tail": True, "topk_ratio": 0.0,
+        "qk_balance": bool(qk_balance), "rotate": bool(rotate), "tail": True,
+        "selection": selection, "topk_ratio": topk_ratio,
         "min_tokens": int(min_tokens), "sink_conditioning": sink_conditioning,
         "start_percent": float(start_percent), "end_percent": float(end_percent),
         "sigma_start": sigma_start, "sigma_end": sigma_end,
@@ -1265,7 +1355,7 @@ def _apply_sol(model, *, tau, quantizer, dense_blocks, sink_conditioning,
             settings=dict(settings, dense_fallback=fallback),
             tau_table=None if table is None else {"name": table["name"], "sha256": table["sha256"]},
             table_blocks=None if table is None else table["blocks"],
-            row_segments=row_segments)
+            row_segments=row_segments, topk_ratio=topk_ratio)
         installed.add(override)
         transformer_options["optimized_attention_override"] = override
         transformer_options["sol_compose"] = {
@@ -1314,8 +1404,9 @@ def _apply_sol(model, *, tau, quantizer, dense_blocks, sink_conditioning,
 
     logging.info(
         f"[h3-sol] MiniMaxH3Sol on: sigma window [{sigma_end:.4g}, {sigma_start:.4g}] "
-        f"(start_percent {start_percent}, end_percent {end_percent}), tau {tau}, "
-        f"quantizer {quantizer}, token routing on {len(aug)} block(s), "
+        f"(start_percent {start_percent}, end_percent {end_percent}), "
+        + (f"spark-attn keep {float(keep_percent):g}% (tau unused), " if spark else f"tau {tau}, ")
+        + f"quantizer {quantizer}, token routing on {len(aug)} block(s), "
         f"dense blocks {sorted(dense)}, sink {sink_conditioning}"
         + ("" if table is None else f", tau table {table['name']} ({len(table['blocks'])} block(s))")
         + ("" if row_segments is None else f", rows {settings['rows']}")
@@ -1351,7 +1442,8 @@ class MiniMaxH3Sol(io.ComfyNode):
                                        "its pooled score sits at least tau standard "
                                        "deviations above the row mean; the rest become one "
                                        "pooled term each. Higher is sparser and faster. "
-                                       "1.0 is what sglang and NVLabs' H3 profiles use."),
+                                       "1.0 is what sglang and NVLabs' H3 profiles use. "
+                                       "Unused when selection is spark-attn."),
                 io.Combo.Input("quantizer", options=list(SOL_QUANTIZERS),
                                default=SOL_QUANTIZER_DEFAULT,
                                tooltip="How Sol's INT8 quantizers treat q and k. 'balanced' "
@@ -1444,6 +1536,26 @@ class MiniMaxH3Sol(io.ComfyNode):
                             "keys every row attends exactly stays with sink_conditioning. "
                             "Routed rows between exact ones (references or video references "
                             "routed, audio exact) need the owner's kitchen build."),
+                io.DynamicCombo.Input("selection", options=[
+                    io.DynamicCombo.Option(SOL_SELECTION_TAU, []),
+                    io.DynamicCombo.Option(SOL_SELECTION_SPARK, [
+                        io.Float.Input("keep_percent", default=SPARK_KEEP_DEFAULT,
+                                       min=0.5, max=95.0, step=0.5,
+                                       tooltip="Share of key blocks each query block computes "
+                                               "exactly, after its keys are regrouped by "
+                                               "similarity; the rest reach it as one summary "
+                                               "key per block. Lower is sparser and faster."),
+                    ]),
+                ], optional=True,
+                    tooltip="How key blocks are chosen. 'tau' (as before this input): by the tau "
+                            "threshold above. 'spark-attn' (Spark-Attn, arXiv 2611.24256): a fixed "
+                            "share after regrouping keys by similarity; tau is then unused. It runs "
+                            "inside the attention hook like 'tau', so routers and steering nodes "
+                            "chained on that hook keep acting, which core's BlockSparseAttention "
+                            "does not on H3. Needs quantizer 'plain' (the kernel takes no "
+                            "rotation with key grouping), token_routing off, no tau_table, and "
+                            "rows that form one exact run (rows 'as sink_conditioning' always "
+                            "does); the node refuses anything else before sampling."),
             ],
             outputs=[io.Model.Output()],
         )
@@ -1458,7 +1570,7 @@ class MiniMaxH3Sol(io.ComfyNode):
     @classmethod
     def execute(cls, model, tau, quantizer, dense_blocks, sink_conditioning, token_routing,
                 start_percent, end_percent, min_tokens=12288, verbose=True,
-                tau_table=_table.NONE, rows=None) -> io.NodeOutput:
+                tau_table=_table.NONE, rows=None, selection=None) -> io.NodeOutput:
         row_segments = None
         if rows is not None and rows["rows"] == ROWS_PER_SEGMENT:
             row_segments = {c: rows[f"{c}_rows"] == ROW_EXACT
@@ -1474,4 +1586,6 @@ class MiniMaxH3Sol(io.ComfyNode):
             routing_blocks=token_routing.get("blocks", ""),
             start_percent=start_percent, end_percent=end_percent,
             min_tokens=min_tokens, verbose=verbose,
-            tau_table=tau_table, row_segments=row_segments)
+            tau_table=tau_table, row_segments=row_segments,
+            selection=(selection or {}).get("selection", SOL_SELECTION_TAU),
+            keep_percent=(selection or {}).get("keep_percent", SPARK_KEEP_DEFAULT))
