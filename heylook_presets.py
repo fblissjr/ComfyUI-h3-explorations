@@ -58,6 +58,7 @@ class PresetSpec:
     fenced_block_index: int | None = None
     params: dict[str, Any] | None = None
     system_media: list[dict[str, Any]] | None = None
+    tags: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -340,6 +341,13 @@ def load_preset_catalog(
                 )
             spec_sys_media = [dict(x) for x in raw_sys_media]
 
+        raw_tags = entry.get("tags")
+        spec_tags = (
+            tuple(_hc.normalize_preset_tags(raw_tags, strict=True, label=f"{mpath}: presets[{idx}] ({name!r})"))
+            if raw_tags is not None
+            else ()
+        )
+
         specs.append(
             PresetSpec(
                 name=name,
@@ -349,6 +357,7 @@ def load_preset_catalog(
                 fenced_block_index=fbi,
                 params=spec_params,
                 system_media=spec_sys_media,
+                tags=spec_tags,
             )
         )
     return tuple(specs)
@@ -1266,6 +1275,10 @@ def sync_via_server_endpoint(
 ) -> dict[str, Any] | None:
     """Call Track 1 `POST /v1/presets/sync`; return `None` on `404`/`405` (pre-Track-1 server)."""
     selected = filter_catalog(only, repo=repo, catalog=specs) if only else list(specs)
+    srv_ver = _hc.fetch_heylook_server_version(
+        client, base_url, api_key=api_key, allow_key=allow_key
+    )
+    include_tags = _hc.heylook_version_at_least(srv_ver, _hc.HEYLOOK_MIN_V2458_VERSION)
     items: list[dict[str, Any]] = []
     spec_by_key: dict[str, PresetSpec] = {}
     mode_by_key: dict[str, str] = {}
@@ -1297,6 +1310,8 @@ def sync_via_server_endpoint(
             "params": item_params,
             "system_media": list(spec.system_media) if spec.system_media is not None else None,
         }
+        if include_tags:
+            item["tags"] = list(spec.tags)
         items.append(item)
 
     srv_applied = bool(apply) and not bool(pull)

@@ -1162,7 +1162,63 @@ def check_track1_server_sync_and_external_key() -> str:
         )
         assert canon.get("edit", {}).get("name") == "Owner Renamed Image Edit", canon
 
-    return "Track 1 POST /v1/presets/sync, prompt_mode, pull safety, & external_key canonical mapping verified"
+        # 4. All 21 PRESET_CATALOG specs carry lowercase tags (h3-video-sections & aspect-ratio)
+        cat_by_name = {s.name: s for s in shp.PRESET_CATALOG}
+        assert len(cat_by_name) == 21
+        for nm, s in cat_by_name.items():
+            assert s.tags and all(t == t.lower() and t.strip() == t for t in s.tags), (nm, s.tags)
+        for v_nm in ("h3-video-t2va", "h3-video-i2va", "h3-video-fl2va", "h3-video-l2va", "h3-video-ref2va"):
+            assert "h3-video-sections" in cat_by_name[v_nm].tags, (v_nm, cat_by_name[v_nm].tags)
+        for ar_nm in ("h3-image-t2i-ar", "h3-image-t2i-design-ar", "h3-image-edit-ar"):
+            assert "aspect-ratio" in cat_by_name[ar_nm].tags, (ar_nm, cat_by_name[ar_nm].tags)
+
+        # 5. sync_via_server_endpoint gates sending `tags` on server_version >= 2.0.458
+        tagged_specs = [
+            shp.PresetSpec(
+                name="h3-image-t2i-ar",
+                group="image",
+                rel_path="prompts/base.md",
+                description="T2I AR",
+                tags=("h3-image", "t2i", "aspect-ratio"),
+            )
+        ]
+        gate_payloads: list[dict] = []
+        ver_box = ["2.0.457"]
+
+        def _gate_handler(request: httpx.Request) -> httpx.Response:
+            if request.method == "GET" and request.url.path == "/v1/capabilities":
+                if ver_box[0] == "missing":
+                    return httpx.Response(404)
+                return httpx.Response(200, json={"server_version": ver_box[0]})
+            if request.method == "POST" and request.url.path == "/v1/presets/sync":
+                body = json.loads(request.content.decode("utf-8"))
+                gate_payloads.append(body)
+                acts = [
+                    {
+                        "external_key": p["external_key"],
+                        "name": p["name"],
+                        "preset_id": "t1-ar",
+                        "action": "create",
+                        "prompt_changed": True,
+                        "prompt_sha256": _hc.system_prompt_sha256(p["system_prompt"]),
+                    }
+                    for p in body["presets"]
+                ]
+                return httpx.Response(200, json={"mode": body["mode"], "counts": {"total": 1}, "actions": acts})
+            return httpx.Response(404)
+
+        with httpx.Client(transport=httpx.MockTransport(_gate_handler), trust_env=False) as gcli:
+            hp.sync_via_server_endpoint(gcli, base, tagged_specs, apply=False, repo=td_p)
+            ver_box[0] = "missing"
+            hp.sync_via_server_endpoint(gcli, base, tagged_specs, apply=False, repo=td_p)
+            ver_box[0] = "2.0.464"
+            hp.sync_via_server_endpoint(gcli, base, tagged_specs, apply=False, repo=td_p)
+
+        assert "tags" not in gate_payloads[0]["presets"][0], gate_payloads[0]
+        assert "tags" not in gate_payloads[1]["presets"][0], gate_payloads[1]
+        assert gate_payloads[2]["presets"][0].get("tags") == ["h3-image", "t2i", "aspect-ratio"], gate_payloads[2]
+
+    return "Track 1 POST /v1/presets/sync, tags gating, prompt_mode, pull safety, & external_key canonical mapping verified"
 
 
 def main() -> int:

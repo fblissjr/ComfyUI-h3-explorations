@@ -111,6 +111,7 @@ try:
         probe_heylook_catalog,
         probe_heylook_server_info,
         resolve_heylook_base_url,
+        resolve_heylook_preset_stack_for_request,
         stream_heylook_message,
         try_inherit_heylook_preset,
         with_heylook_backoff,
@@ -160,6 +161,7 @@ except ImportError:  # run from the repo root by a check
         probe_heylook_catalog,
         probe_heylook_server_info,
         resolve_heylook_base_url,
+        resolve_heylook_preset_stack_for_request,
         stream_heylook_message,
         try_inherit_heylook_preset,
         with_heylook_backoff,
@@ -416,10 +418,19 @@ def _read_local_prompt(name: str) -> str:
     return (_SYSTEM_PROMPTS_DIR / EXPANDER_PROMPT_FILES[name]).read_text(encoding="utf-8").strip()
 
 
-def append_aspect_ratio_footer(system_prompt: str, *, has_images: bool) -> str:
-    """Append the `aspect_ratio:` output contract to a prose-only system prompt if not already present."""
+def append_aspect_ratio_footer(
+    system_prompt: str,
+    *,
+    has_images: bool,
+    resolved_tags: Sequence[str] | None = None,
+) -> str:
+    """Append the `aspect_ratio:` output contract unless `resolved_tags` (or untagged text) already has it."""
     base_text = (system_prompt or "").strip()
-    if "aspect_ratio:" in base_text.lower():
+    tags = [str(t).strip().lower() for t in (resolved_tags or ()) if str(t).strip()]
+    if tags:
+        if "aspect-ratio" in tags:
+            return base_text
+    elif "aspect_ratio:" in base_text.lower():
         return base_text
     footer = ASPECT_RATIO_FOOTER_EDIT if has_images else ASPECT_RATIO_FOOTER_T2I
     return f"{base_text}\n\n{footer}" if base_text else footer
@@ -685,107 +696,174 @@ def expand_image_prompt(
             lookup_key = (resolved_mode_override or resolved_mode or "").strip()
             auto_slug = CANONICAL_PRESET_SLUGS.get(lookup_key, "")
         inherited_name = ""
-        if preset_name or (uses_server_preset and not sys_prompt):
-            preset_fields = expand_heylook_preset(http_client, base, preset_name, model_row)
-        elif auto_slug:
-            preset_fields, inherited_name = try_inherit_heylook_preset(
-                http_client, base, auto_slug, model_row
+        resolved_stack = None
+        if not custom_clean and (preset_name or uses_server_preset or auto_slug or (addon_template or "").strip()):
+            resolved_stack = resolve_heylook_preset_stack_for_request(
+                http_client,
+                base,
+                model_row,
+                preset=preset_name,
+                canonical_slug="" if (preset_name or uses_server_preset) else auto_slug,
+                addon_template=addon_template,
+                local_system_prompt=sys_prompt,
+                refuse_first_user_media=has_images,
             )
-        else:
-            preset_fields = None
-        eff_preset_name = preset_name or inherited_name
-        int_cb()
-        if cancel_token is not None:
-            cancel_token.check()
-        eff_sys_prompt = sys_prompt
-        eff_resolved_mode = resolved_mode
-        sys_source = "custom" if custom_clean else "local"
-        preset_won = False
-        active_preset_fields = preset_fields
-        preset_sys = str((preset_fields or {}).get("system") or "").strip()
-        preset_mode = str((preset_fields or {}).get("_prompt_mode") or "").strip().lower()
-        extend_mode = (
-            preset_mode
-            if preset_mode in ("prepend", "append")
-            else (parse_extend_directive(preset_sys)[0] if preset_sys else None)
-        )
-        custom_extend_mode, _custom_extend_body = parse_extend_directive(custom_clean) if custom_clean else (None, "")
-        if custom_clean and custom_extend_mode is not None:
-            local_mode = (
-                mode
-                if mode in ("t2i", "edit", "t2i + aspect_ratio", "edit + aspect_ratio")
-                else "auto"
-            )
-            _, local_base = resolve_expander_system_prompt(
-                local_mode,
-                has_images=has_images,
-                custom_system_prompt="",
-                has_preset=False,
-            )
-            if not local_base:
-                local_base = fallback_clean
-            eff_sys_prompt, sys_source, _ = compose_preset_system_prompt(
-                local_base,
-                custom_clean,
-                preset_name=eff_preset_name or "custom",
-            )
-            if resolved_mode == "heylook preset + aspect_ratio" and "aspect_ratio:" not in eff_sys_prompt:
-                eff_sys_prompt = append_aspect_ratio_footer(eff_sys_prompt, has_images=has_images)
-            if preset_fields:
-                active_preset_fields = {k: v for k, v in preset_fields.items() if k != "system"}
-        elif not custom_clean and preset_fields and preset_sys and extend_mode is not None:
-            local_base = eff_sys_prompt
-            if not local_base:
-                _, local_base = resolve_expander_system_prompt(
+            if resolved_stack is not None and resolved_stack[4] is not None and not (sys_prompt or "").strip():
+                # An addon-only preset selected without a base prompt overlays the auto base.
+                _, auto_local_base = resolve_expander_system_prompt(
                     "auto",
                     has_images=has_images,
                     custom_system_prompt="",
                     has_preset=False,
                 )
-            eff_sys_prompt, sys_source, _ = compose_preset_system_prompt(
-                local_base,
-                preset_sys,
-                preset_name=eff_preset_name,
-                prompt_mode=preset_mode,
-            )
-            if resolved_mode == "heylook preset + aspect_ratio" and "aspect_ratio:" not in eff_sys_prompt:
-                eff_sys_prompt = append_aspect_ratio_footer(eff_sys_prompt, has_images=has_images)
-            active_preset_fields = {k: v for k, v in preset_fields.items() if k != "system"}
-        elif not eff_sys_prompt and preset_fields:
-            if uses_server_preset and not preset_sys:
+                resolved_stack = resolve_heylook_preset_stack_for_request(
+                    http_client,
+                    base,
+                    model_row,
+                    preset=preset_name,
+                    canonical_slug="" if (preset_name or uses_server_preset) else auto_slug,
+                    addon_template=addon_template,
+                    local_system_prompt=auto_local_base,
+                    refuse_first_user_media=has_images,
+                )
+
+        if resolved_stack is not None:
+            active_preset_fields, resolved_base_name, resolved_sys, sys_source, _ext_mode = resolved_stack
+            eff_preset_name = preset_name or resolved_base_name
+            eff_resolved_mode = resolved_mode
+            if uses_server_preset and not resolved_sys:
                 raise ValueError(
                     f"mode is {mode!r}, but the resolved heylook preset has an empty system_prompt"
                 )
-            if resolved_mode == "heylook preset + aspect_ratio" and preset_sys:
-                eff_sys_prompt = append_aspect_ratio_footer(preset_sys, has_images=has_images)
-            else:
-                eff_sys_prompt = preset_sys
-            if preset_sys:
-                sys_source = f"preset:{eff_preset_name}" if eff_preset_name else "preset"
-                preset_won = True
-        elif prefer_preset_system and not custom_clean and preset_fields:
-            if preset_sys:
-                eff_sys_prompt = ""
-                sys_source = f"preset:{eff_preset_name}" if eff_preset_name else "preset"
+            preset_tags = active_preset_fields.get("_resolved_tags") or ()
+            eff_sys_prompt = resolved_sys
+            preset_won = bool(sys_source.startswith("preset:") and (preset_name or uses_server_preset))
+            if resolved_mode == "heylook preset + aspect_ratio" and eff_sys_prompt:
+                eff_sys_prompt = append_aspect_ratio_footer(
+                    eff_sys_prompt, has_images=has_images, resolved_tags=preset_tags
+                )
+            elif prefer_preset_system and sys_source.startswith("preset:"):
                 if preset_name:
                     preset_won = True
                     if mode == "auto":
                         eff_resolved_mode = f"preset:{preset_name}"
-                elif "aspect_ratio" in resolved_mode and "aspect_ratio:" not in preset_sys.lower():
-                    active_preset_fields = {
-                        **preset_fields,
-                        "system": append_aspect_ratio_footer(preset_sys, has_images=has_images),
-                    }
-
-        if (addon_template or "").strip():
-            eff_sys_prompt, sys_source = apply_addon_template(
-                http_client,
-                base,
-                addon_template,
-                model_row,
-                eff_sys_prompt or str((active_preset_fields or {}).get("system") or ""),
-                sys_source,
+                elif "aspect_ratio" in resolved_mode and eff_sys_prompt:
+                    eff_sys_prompt = append_aspect_ratio_footer(
+                        eff_sys_prompt, has_images=has_images, resolved_tags=preset_tags
+                    )
+            int_cb()
+            if cancel_token is not None:
+                cancel_token.check()
+        else:
+            if preset_name or (uses_server_preset and not sys_prompt):
+                preset_fields = expand_heylook_preset(http_client, base, preset_name, model_row)
+            elif auto_slug:
+                preset_fields, inherited_name = try_inherit_heylook_preset(
+                    http_client, base, auto_slug, model_row
+                )
+            else:
+                preset_fields = None
+            eff_preset_name = preset_name or inherited_name
+            int_cb()
+            if cancel_token is not None:
+                cancel_token.check()
+            eff_sys_prompt = sys_prompt
+            eff_resolved_mode = resolved_mode
+            sys_source = "custom" if custom_clean else "local"
+            preset_won = False
+            active_preset_fields = preset_fields
+            preset_tags = (preset_fields or {}).get("_resolved_tags") or ()
+            preset_sys = str((preset_fields or {}).get("system") or "").strip()
+            preset_mode = str((preset_fields or {}).get("_prompt_mode") or "").strip().lower()
+            extend_mode = (
+                preset_mode
+                if preset_mode in ("prepend", "append")
+                else (parse_extend_directive(preset_sys)[0] if preset_sys else None)
             )
+            custom_extend_mode, _custom_extend_body = parse_extend_directive(custom_clean) if custom_clean else (None, "")
+            if custom_clean and custom_extend_mode is not None:
+                local_mode = (
+                    mode
+                    if mode in ("t2i", "edit", "t2i + aspect_ratio", "edit + aspect_ratio")
+                    else "auto"
+                )
+                _, local_base = resolve_expander_system_prompt(
+                    local_mode,
+                    has_images=has_images,
+                    custom_system_prompt="",
+                    has_preset=False,
+                )
+                if not local_base:
+                    local_base = fallback_clean
+                eff_sys_prompt, sys_source, _ = compose_preset_system_prompt(
+                    local_base,
+                    custom_clean,
+                    preset_name=eff_preset_name or "custom",
+                )
+                if resolved_mode == "heylook preset + aspect_ratio":
+                    eff_sys_prompt = append_aspect_ratio_footer(
+                        eff_sys_prompt, has_images=has_images, resolved_tags=preset_tags
+                    )
+                if preset_fields:
+                    active_preset_fields = {k: v for k, v in preset_fields.items() if k != "system"}
+            elif not custom_clean and preset_fields and preset_sys and extend_mode is not None:
+                local_base = eff_sys_prompt
+                if not local_base:
+                    _, local_base = resolve_expander_system_prompt(
+                        "auto",
+                        has_images=has_images,
+                        custom_system_prompt="",
+                        has_preset=False,
+                    )
+                eff_sys_prompt, sys_source, _ = compose_preset_system_prompt(
+                    local_base,
+                    preset_sys,
+                    preset_name=eff_preset_name,
+                    prompt_mode=preset_mode,
+                )
+                if resolved_mode == "heylook preset + aspect_ratio":
+                    eff_sys_prompt = append_aspect_ratio_footer(
+                        eff_sys_prompt, has_images=has_images, resolved_tags=preset_tags
+                    )
+                active_preset_fields = {k: v for k, v in preset_fields.items() if k != "system"}
+            elif not eff_sys_prompt and preset_fields:
+                if uses_server_preset and not preset_sys:
+                    raise ValueError(
+                        f"mode is {mode!r}, but the resolved heylook preset has an empty system_prompt"
+                    )
+                if resolved_mode == "heylook preset + aspect_ratio" and preset_sys:
+                    eff_sys_prompt = append_aspect_ratio_footer(
+                        preset_sys, has_images=has_images, resolved_tags=preset_tags
+                    )
+                else:
+                    eff_sys_prompt = preset_sys
+                if preset_sys:
+                    sys_source = f"preset:{eff_preset_name}" if eff_preset_name else "preset"
+                    preset_won = True
+            elif prefer_preset_system and not custom_clean and preset_fields:
+                if preset_sys:
+                    eff_sys_prompt = ""
+                    sys_source = f"preset:{eff_preset_name}" if eff_preset_name else "preset"
+                    if preset_name:
+                        preset_won = True
+                        if mode == "auto":
+                            eff_resolved_mode = f"preset:{preset_name}"
+                    elif "aspect_ratio" in resolved_mode:
+                        eff_with_ar = append_aspect_ratio_footer(
+                            preset_sys, has_images=has_images, resolved_tags=preset_tags
+                        )
+                        if eff_with_ar != preset_sys:
+                            active_preset_fields = {**preset_fields, "system": eff_with_ar}
+
+            if (addon_template or "").strip():
+                eff_sys_prompt, sys_source = apply_addon_template(
+                    http_client,
+                    base,
+                    addon_template,
+                    model_row,
+                    eff_sys_prompt or str((active_preset_fields or {}).get("system") or ""),
+                    sys_source,
+                )
 
         sampler_overrides = (
             dict(custom_sampler_overrides)

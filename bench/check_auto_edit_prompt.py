@@ -2708,6 +2708,291 @@ def check_hardening_pass_contracts() -> None:
         "plan_heylook_images sends {'sizes': [[w, h]]} per heylook image-plan contract",
     )
 
+    # 11. Stage 2B-pack: /v1/presets/schema probe, /v1/presets/resolve stack (first_user refusal,
+    #     native system media & thinking passthrough, system_segments source, addon kind gate),
+    #     tag-first append_aspect_ratio_footer, & end-to-end expand_image_prompt / run_heylook_chat wiring.
+    import h3_image_nodes as hin
+
+    ar_tagged = hin.append_aspect_ratio_footer(
+        "Write vivid prose without any ratio keyword.",
+        has_images=False,
+        resolved_tags=["h3-image", "aspect-ratio"],
+    )
+    ok(
+        ar_tagged == "Write vivid prose without any ratio keyword.",
+        "append_aspect_ratio_footer trusts 'aspect-ratio' tag without text sniffing",
+    )
+    ar_untagged_nontag = hin.append_aspect_ratio_footer(
+        "Avoid writing aspect_ratio: anywhere unless asked.",
+        has_images=False,
+        resolved_tags=["h3-image", "t2i"],
+    )
+    ok(
+        ar_untagged_nontag != "Avoid writing aspect_ratio: anywhere unless asked."
+        and hin.ASPECT_RATIO_FOOTER_T2I in ar_untagged_nontag,
+        "append_aspect_ratio_footer appends footer when tags lack 'aspect-ratio' even if text mentions aspect_ratio:",
+    )
+    ar_custom_fallback = hin.append_aspect_ratio_footer(
+        "Custom base ending with aspect_ratio: 1:1",
+        has_images=False,
+        resolved_tags=[],
+    )
+    ok(
+        ar_custom_fallback == "Custom base ending with aspect_ratio: 1:1",
+        "append_aspect_ratio_footer falls back to text check when preset has no tags",
+    )
+
+    schema_body = {
+        "channels": [{"name": "text", "merge": "replace"}],
+        "prompt_modes": ["append", "prepend", "replace"],
+        "kinds": ["base", "addon", "media", "sampler", "bundle", "recipe"],
+        "sampler_fields": {"thinking_budget_tokens": {"type": "integer", "min": 0, "capability": "thinking_budget"}},
+    }
+    seen_stack_reqs: list[dict[str, Any]] = []
+    seen_msg_bodies: list[dict[str, Any]] = []
+
+    def _v264_handler(req: httpx.Request) -> httpx.Response:
+        path = req.url.path
+        if path == "/v1/capabilities":
+            return httpx.Response(200, json={"server_version": "2.0.464"})
+        if path == "/v1/models":
+            return httpx.Response(
+                200,
+                json={
+                    "data": [
+                        {
+                            "id": "qwen-v264",
+                            "capabilities": ["chat", "vision", "thinking", "thinking_budget", "system_media"],
+                            "engine": {"vision": {"supports_system_media": True}},
+                        }
+                    ]
+                },
+            )
+        if path == "/v1/system/metrics":
+            return httpx.Response(200, json={"models": {"qwen-v264": {"loaded": True}}})
+        if path == "/v1/presets":
+            return httpx.Response(
+                200,
+                json={
+                    "presets": [
+                        {
+                            "id": "p-base",
+                            "name": "Local Match Base",
+                            "kind": "base",
+                            "prompt_mode": "replace",
+                            "tags": ["H3-Image", "Aspect-Ratio"],
+                            "system_prompt": "Same text as local",
+                        }
+                    ]
+                },
+            )
+        if path == "/v1/presets/schema":
+            return httpx.Response(200, json=schema_body)
+        if path == "/v1/presets/resolve":
+            b = json.loads(req.content.decode("utf-8"))
+            seen_stack_reqs.append(b)
+            presets_req = b.get("presets") or []
+            if presets_req == ["first-user-preset"]:
+                return httpx.Response(
+                    200,
+                    json={
+                        "model": b.get("model"),
+                        "resolved_system_prompt": "With hoisted image",
+                        "system_segments": [{"preset_id": "p-hoist", "mode": "replace", "text": "With hoisted image"}],
+                        "resolved_system_media": [{"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": "AA=="}}],
+                        "system_media_placement": "first_user",
+                        "resolved_presets": [{"id": "p-hoist", "name": "First User Media", "kind": "media", "prompt_mode": "replace", "tags": []}],
+                        "resolved_tags": [],
+                        "messages_payload": {"system": "With hoisted image"},
+                        "dropped": [],
+                    },
+                )
+            if presets_req == ["bad-addon"]:
+                return httpx.Response(
+                    200,
+                    json={
+                        "model": b.get("model"),
+                        "resolved_system_prompt": "Not an addon",
+                        "system_segments": [{"preset_id": "p-bad", "mode": "replace", "text": "Not an addon"}],
+                        "resolved_system_media": [],
+                        "system_media_placement": None,
+                        "resolved_presets": [{"id": "p-bad", "name": "bad-addon", "kind": "base", "prompt_mode": "replace", "tags": []}],
+                        "resolved_tags": [],
+                        "messages_payload": {"system": "Not an addon"},
+                        "dropped": [],
+                    },
+                )
+            if "h3:h3-image-t2i-ar" in presets_req or "Base Preset" in presets_req:
+                return httpx.Response(
+                    200,
+                    json={
+                        "model": b.get("model"),
+                        "resolved_system_prompt": "Same text as local\n\nKeep aspect ratio implicit.",
+                        "system_segments": [{"preset_id": "p-ar", "mode": "replace", "text": "Same text as local\n\nKeep aspect ratio implicit."}],
+                        "resolved_system_media": [{"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": "AA=="}}],
+                        "system_media_placement": "native",
+                        "resolved_presets": [{"id": "p-ar", "name": "Owner AR Base", "kind": "base", "prompt_mode": "replace", "tags": ["h3-image", "aspect-ratio"]}],
+                        "resolved_tags": ["h3-image", "aspect-ratio"],
+                        "messages_payload": {
+                            "system": [
+                                {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": "AA=="}},
+                                {"type": "text", "text": "Same text as local\n\nKeep aspect ratio implicit."},
+                            ],
+                            "thinking": {"type": "enabled", "budget_tokens": 0},
+                            "temperature": 0.45,
+                        },
+                        "dropped": [],
+                    },
+                )
+            return httpx.Response(404, json={"detail": "not found"})
+        if path == "/v1/messages":
+            mb = json.loads(req.content.decode("utf-8"))
+            seen_msg_bodies.append(mb)
+            sse = (
+                'event: content_block_delta\ndata: {"delta":{"type":"text_delta","text":"A crisp studio bowl on slate."}}\n\n'
+                'event: message_delta\ndata: {"delta":{"stop_reason":"end_turn"},"usage":{"input_tokens":12,"output_tokens":8}}\n\n'
+                'event: message_stop\ndata: {"performance":{"generation_duration_ms":50.0}}\n\n'
+            ).encode("utf-8")
+            return httpx.Response(200, content=sse, headers={"Content-Type": "text/event-stream"})
+        return httpx.Response(404)
+
+    with httpx.Client(transport=httpx.MockTransport(_v264_handler), trust_env=False) as vcli:
+        got_schema = hlc.fetch_heylook_preset_schema(vcli, "http://127.0.0.1:8000")
+        ok(
+            isinstance(got_schema, dict) and "sampler_fields" in got_schema,
+            "fetch_heylook_preset_schema returns server schema on 200",
+        )
+        # Blank model omitted & inline_media omitted (defaults to true on server)
+        off_stack = hlc.resolve_heylook_preset_stack(
+            vcli, "http://127.0.0.1:8000", {"id": ""}, ["Base Preset"], system="Local fallback"
+        )
+        ok(
+            off_stack is not None
+            and "model" not in seen_stack_reqs[0]
+            and "inline_media" not in seen_stack_reqs[0]
+            and seen_stack_reqs[0].get("system") == "Local fallback"
+            and "base_system" not in seen_stack_reqs[0],
+            "resolve_heylook_preset_stack omits blank model & inline_media and uses 'system' key",
+        )
+        # Refuse first_user media when refuse_first_user_media=True
+        first_user_refused = False
+        try:
+            hlc.resolve_heylook_preset_stack_for_request(
+                vcli,
+                "http://127.0.0.1:8000",
+                {"id": "qwen-v264"},
+                preset="first-user-preset",
+                refuse_first_user_media=True,
+                server_version="2.0.464",
+            )
+        except ValueError:
+            first_user_refused = True
+        ok(
+            first_user_refused,
+            "resolve_heylook_preset_stack_for_request refuses system_media_placement='first_user' when refuse_first_user_media=True",
+        )
+        # Non-addon preset refused as addon_template
+        non_addon_refused = False
+        try:
+            hlc.resolve_heylook_preset_stack_for_request(
+                vcli,
+                "http://127.0.0.1:8000",
+                {"id": "qwen-v264"},
+                addon_template="bad-addon",
+                local_system_prompt="Local base",
+                server_version="2.0.464",
+            )
+        except ValueError:
+            non_addon_refused = True
+        ok(
+            non_addon_refused,
+            "resolve_heylook_preset_stack_for_request refuses non-addon preset passed as addon_template",
+        )
+        # system_segments keeps preset:<name> even when text matches local_system_prompt verbatim
+        res_for_req = hlc.resolve_heylook_preset_stack_for_request(
+            vcli,
+            "http://127.0.0.1:8000",
+            {"id": "qwen-v264"},
+            preset="Base Preset",
+            local_system_prompt="Same text as local\n\nKeep aspect ratio implicit.",
+            refuse_first_user_media=True,
+            server_version="2.0.464",
+        )
+        ok(
+            res_for_req is not None
+            and res_for_req[1] == "Owner AR Base"
+            and res_for_req[3] == "preset:Owner AR Base"
+            and res_for_req[0].get("thinking") == {"type": "enabled", "budget_tokens": 0},
+            "resolve_heylook_preset_stack_for_request derives sys_source from system_segments and preserves thinking",
+        )
+        # End-to-end run_heylook_chat preserves native system media & thinking=budget_tokens:0 and strips _resolved_* keys
+        outcome = hlc.run_heylook_chat(
+            hlc.HeylookChatOptions(
+                base_url="http://127.0.0.1:8000",
+                model="qwen-v264",
+                preset="Base Preset",
+                local_system_prompt="Local",
+                user_prompt="bowl on slate",
+                thinking="model default",
+            ),
+            client=vcli,
+        )
+        ok(
+            seen_msg_bodies
+            and isinstance(seen_msg_bodies[0].get("system"), list)
+            and seen_msg_bodies[0]["system"][0]["type"] == "image"
+            and seen_msg_bodies[0].get("thinking") == {"type": "enabled", "budget_tokens": 0}
+            and not any(k.startswith("_") for k in seen_msg_bodies[0])
+            and outcome.system_source == "preset:Owner AR Base",
+            "run_heylook_chat uses /v1/presets/resolve on 2.0.464, preserves native system_media & budget_tokens=0, and strips internal keys",
+        )
+        # End-to-end expand_image_prompt refuses first_user media when images are attached
+        import io as _io
+        from PIL import Image as _Image
+
+        img_refused = False
+        _png_buf = _io.BytesIO()
+        _Image.new("RGB", (4, 4), (10, 20, 30)).save(_png_buf, format="PNG")
+        try:
+            hin.expand_image_prompt(
+                prompt="make it moody",
+                base_url="http://127.0.0.1:8000",
+                mode="heylook preset",
+                preset="first-user-preset",
+                raw_image_bytes=[_png_buf.getvalue()],
+                client=vcli,
+            )
+        except ValueError as exc:
+            img_refused = "first_user" in str(exc)
+        ok(
+            img_refused,
+            "expand_image_prompt refuses system_media_placement='first_user' when reference images are attached",
+        )
+        # Old server (<2.0.458) returns preset_schema=None in probe_heylook_catalog
+        orig_mk2 = hlc.make_heylook_client
+        def _old_handler(req: httpx.Request) -> httpx.Response:
+            if req.url.path == "/v1/capabilities":
+                return httpx.Response(200, json={"server_version": "2.0.457"})
+            if req.url.path == "/v1/models":
+                return httpx.Response(200, json={"data": [{"id": "old-m", "capabilities": ["chat"]}]})
+            if req.url.path == "/v1/system/metrics":
+                return httpx.Response(200, json={"models": {}})
+            if req.url.path == "/v1/presets":
+                return httpx.Response(200, json={"presets": []})
+            return httpx.Response(404)
+        hlc.make_heylook_client = lambda base, **kw: httpx.Client(transport=httpx.MockTransport(_old_handler), trust_env=False)  # type: ignore[assignment]
+        try:
+            cat_old = hlc.probe_heylook_catalog("http://127.0.0.1:8000")
+            cat_new_orig = hlc.make_heylook_client
+            hlc.make_heylook_client = lambda base, **kw: httpx.Client(transport=httpx.MockTransport(_v264_handler), trust_env=False)  # type: ignore[assignment]
+            cat_new = hlc.probe_heylook_catalog("http://127.0.0.1:8000")
+        finally:
+            hlc.make_heylook_client = orig_mk2
+        ok(
+            cat_old.get("preset_schema") is None and cat_new.get("preset_schema") == schema_body,
+            "probe_heylook_catalog gates /v1/presets/schema on server_version >= 2.0.458",
+        )
+
 
 def main() -> int:
     check_concepts_and_sections()

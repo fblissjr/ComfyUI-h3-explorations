@@ -397,7 +397,23 @@ def _generate_pairs_with_llm(
                 eff_preset_name = eff_preset_req
                 sys_source = "custom" if explicit_sys else "local"
                 eff_sys_prompt = sys_txt
-                if eff_preset_req:
+                resolved_stack = None
+                if not explicit_sys:
+                    resolved_stack = hlc.resolve_heylook_preset_stack_for_request(
+                        client,
+                        base,
+                        model_row,
+                        preset=eff_preset_req,
+                        canonical_slug="" if eff_preset_req else "h3-control-vector",
+                        local_system_prompt=sys_txt,
+                        refuse_first_user_media=False,
+                    )
+                if resolved_stack is not None:
+                    preset_fields, resolved_name, resolved_sys, sys_source, _ext = resolved_stack
+                    if resolved_name:
+                        eff_preset_name = resolved_name
+                    eff_sys_prompt = resolved_sys or sys_txt
+                elif eff_preset_req:
                     preset_fields = hlc.expand_heylook_preset(client, base, eff_preset_req, model_row)
                     if preset_fields and not explicit_sys:
                         preset_sys = str(preset_fields.get("system") or "").strip()

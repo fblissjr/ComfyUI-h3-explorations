@@ -43,9 +43,16 @@ function hasWiredImages(node) {
     );
 }
 
-function appendAspectRatioFooter(text, hasImages, footers) {
+function appendAspectRatioFooter(text, hasImages, footers, tags = null) {
     const clean = (text || "").trim();
-    if (clean.toLowerCase().includes("aspect_ratio:")) return clean;
+    const normTags = Array.isArray(tags)
+        ? tags.map((t) => String(t || "").trim().toLowerCase()).filter(Boolean)
+        : [];
+    if (normTags.length > 0) {
+        if (normTags.includes("aspect-ratio")) return clean;
+    } else if (clean.toLowerCase().includes("aspect_ratio:")) {
+        return clean;
+    }
     const footer = (hasImages ? footers?.edit : footers?.t2i) || "";
     if (!footer) return clean;
     return clean ? `${clean}\n\n${footer}` : footer;
@@ -128,7 +135,7 @@ function applySystemPromptForSelection(node, catalog, { forceAuto = false } = {}
             nextText = curIsExtend
                 ? ""
                 : mode === "heylook preset + aspect_ratio"
-                  ? appendAspectRatioFooter(entry.system_prompt, hasImages, catalog.aspect_ratio_footers)
+                  ? appendAspectRatioFooter(entry.system_prompt, hasImages, catalog.aspect_ratio_footers, entry.tags)
                   : (entry.system_prompt || "").trim();
         }
     } else if (mode === "custom" && forceAuto && presetW?.value) {

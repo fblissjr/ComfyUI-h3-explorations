@@ -70,6 +70,7 @@ try:
         resolve_heylook_base_url,
         resolve_heylook_model,
         resolve_heylook_preset_prefix,
+        resolve_heylook_preset_stack_for_request,
         stream_heylook_message,
         try_inherit_heylook_preset,
         with_heylook_backoff,
@@ -111,6 +112,7 @@ except ImportError:  # run from the repo root by a check or script
         resolve_heylook_base_url,
         resolve_heylook_model,
         resolve_heylook_preset_prefix,
+        resolve_heylook_preset_stack_for_request,
         stream_heylook_message,
         try_inherit_heylook_preset,
         with_heylook_backoff,
@@ -2423,24 +2425,91 @@ def run_auto_edit_rewrite(
             else:
                 auto_slug = CANONICAL_PRESET_SLUGS.get(rewrite_mode, "")
             eff_preset_name = preset_name
-            if preset_name:
-                raw_preset_fields = expand_heylook_preset(req_client, base, preset_name, model_row)
-            elif not custom_sys and auto_slug:
-                raw_preset_fields, eff_preset_name = try_inherit_heylook_preset(
+            has_media_for_resolve = bool(prepared_images or extra_media_blocks)
+            resolved_stack = None
+            if not custom_sys and (preset_name or auto_slug):
+                local_base = (
+                    resolve_fresh_system_prompt(resolved_mode, has_images=has_any_visual_media)
+                    if is_fresh_mode
+                    else _read_system_prompt_file(rewrite_mode)
+                )
+                resolved_stack = resolve_heylook_preset_stack_for_request(
                     req_client,
                     base,
-                    auto_slug,
                     model_row,
+                    preset=preset_name,
+                    canonical_slug="" if preset_name else auto_slug,
+                    local_system_prompt=local_base,
+                    refuse_first_user_media=has_media_for_resolve,
                 )
+
+            if resolved_stack is not None:
+                raw_preset_fields, base_name, resolved_sys, sys_source, ext_mode = resolved_stack
+                if base_name:
+                    eff_preset_name = base_name
+                eff_interrupt()
+                if cancel_token is not None:
+                    cancel_token.check()
+                if is_fresh_mode:
+                    use_native = True if ext_mode is not None else ("## section:" not in resolved_sys)
+                    n_imgs_for_prompt = max(len(raw_blobs), len(vision_tensors)) + sum(
+                        len(v_fr) for _, v_fr in ref_video_items
+                    )
+                    user_prompt_built = build_fresh_prompt_user_prompt(
+                        concept_brief=concept_brief,
+                        edit_intent=intent_clean,
+                        n_images=n_imgs_for_prompt,
+                        resolved_mode=resolved_mode,
+                        manifest=manifest,
+                        length=eff_length,
+                        native_format=use_native,
+                    )
+                else:
+                    if ext_mode is None and sys_source.startswith("preset:"):
+                        req_marker = "## edit_lines" if rewrite_mode == "edit_lines" else "## section:"
+                        if req_marker not in resolved_sys or "## axes" not in resolved_sys:
+                            raise ValueError(
+                                f"MiniMaxH3AutoEditPrompt: heylook preset {eff_preset_name!r} has a non-2x system_prompt "
+                                f"(missing {req_marker!r} and '## axes'); clear 'preset', choose a sampler-only preset "
+                                "(blank system_prompt), or choose a 2x rewrite preset."
+                            )
+                    use_native = False
+                    user_prompt_built = build_auto_edit_user_prompt(
+                        original=orig_norm,
+                        allowed_sections=allowed_sections,
+                        allow_retention_relax=bool(allow_retention_relax),
+                        rewrite_mode=rewrite_mode,
+                        concept_brief=concept_brief,
+                        edit_intent=intent_clean,
+                        has_images=has_any_visual_media,
+                    )
+                if prompt_layout == "user_only" and resolved_sys and (ext_mode is not None or not sys_source.startswith("preset:")):
+                    sys_prompt = ""
+                    final_user_prompt = f"{resolved_sys}\n\n---\n\n{user_prompt_built}"
+                    preset_fields = {k: v for k, v in raw_preset_fields.items() if k != "system"}
+                else:
+                    sys_prompt = resolved_sys
+                    final_user_prompt = user_prompt_built
+                    preset_fields = raw_preset_fields
             else:
-                raw_preset_fields = None
-            eff_interrupt()
-            if cancel_token is not None:
-                cancel_token.check()
-            sys_prompt, final_user_prompt, sys_source, use_native, preset_fields = _resolve_prompts_for_request(
-                raw_preset_fields,
-                active_preset_name=eff_preset_name,
-            )
+                if preset_name:
+                    raw_preset_fields = expand_heylook_preset(req_client, base, preset_name, model_row)
+                elif not custom_sys and auto_slug:
+                    raw_preset_fields, eff_preset_name = try_inherit_heylook_preset(
+                        req_client,
+                        base,
+                        auto_slug,
+                        model_row,
+                    )
+                else:
+                    raw_preset_fields = None
+                eff_interrupt()
+                if cancel_token is not None:
+                    cancel_token.check()
+                sys_prompt, final_user_prompt, sys_source, use_native, preset_fields = _resolve_prompts_for_request(
+                    raw_preset_fields,
+                    active_preset_name=eff_preset_name,
+                )
             resolved_preset_sig = (
                 json.dumps(raw_preset_fields or {}, sort_keys=True, default=str)
                 if eff_preset_name

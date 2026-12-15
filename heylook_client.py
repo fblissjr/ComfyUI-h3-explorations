@@ -241,12 +241,13 @@ def fetch_heylook_server_version(
     base_url: str,
     *,
     api_key: str | None = None,
+    allow_key: bool = True,
 ) -> str | None:
     """Probe `GET /v1/capabilities` for `server_version`, returning None on failure."""
     base = normalize_heylook_base_url(base_url)
-    hdrs = _req_headers({"Accept": "application/json"}, api_key=api_key)
+    hdrs = _req_headers({"Accept": "application/json"}, client=client, api_key=api_key, allow_key=allow_key)
     try:
-        resp = client.get(f"{base}/v1/capabilities", headers=hdrs)
+        resp = client.get(f"{base}/v1/capabilities", headers=hdrs, timeout=5.0)
     except Exception:
         return None
     if resp.status_code != 200:
@@ -259,6 +260,25 @@ def fetch_heylook_server_version(
         ver = str(data["server_version"]).strip()
         return ver or None
     return None
+
+
+def fetch_heylook_preset_schema(
+    client: httpx.Client,
+    base_url: str,
+    *,
+    api_key: str | None = None,
+    allow_key: bool = True,
+) -> dict[str, Any] | None:
+    """Fetch `GET /v1/presets/schema` (`2.0.448+`); return `None` on `404`/`405`."""
+    base = normalize_heylook_base_url(base_url)
+    hdrs = _req_headers({"Accept": "application/json"}, client=client, api_key=api_key, allow_key=allow_key)
+    r = client.get(f"{base}/v1/presets/schema", headers=hdrs, timeout=10.0)
+    if r.status_code in (404, 405):
+        return None
+    if r.status_code >= 400:
+        raise _http_error(r, base, "/v1/presets/schema")
+    data = r.json()
+    return dict(data) if isinstance(data, Mapping) else None
 
 
 def normalize_preset_tags(
@@ -1168,6 +1188,9 @@ def _compile_preset_body_fields(preset: dict, model_row: dict) -> dict:
     sys_media = preset.get("system_media")
     if isinstance(sys_media, list) and sys_media:
         body["_system_media"] = list(sys_media)
+    tags = normalize_preset_tags(preset.get("tags"), strict=False)
+    if tags:
+        body["_resolved_tags"] = tags
 
     caps = set(model_row.get("capabilities") or [])
     switch = params.pop("enable_thinking", None)
@@ -1263,24 +1286,29 @@ def resolve_heylook_presets(
     client: httpx.Client,
     base: str,
     *,
-    model: str,
+    model: str | None = None,
     presets: Sequence[str],
     system: str | None = None,
     system_override: str | None = None,
     params: Mapping[str, Any] | None = None,
+    inline_media: bool | None = None,
     api_key: str | None = None,
 ) -> dict[str, Any] | None:
-    """Call Track 1 `POST /v1/presets/resolve`; return `None` on `404`/`405` (pre-Track-1 server)."""
+    """Call Track 1 `POST /v1/presets/resolve`; return `None` on `404`/`405`."""
     body: dict[str, Any] = {
-        "model": str(model or "").strip(),
         "presets": [str(p).strip() for p in presets if str(p or "").strip()],
     }
+    clean_model = str(model or "").strip()
+    if clean_model:
+        body["model"] = clean_model
     if system is not None:
         body["system"] = system
     if system_override is not None:
         body["system_override"] = system_override
     if params:
         body["params"] = {str(k): v for k, v in params.items() if v is not None}
+    if inline_media is not None:
+        body["inline_media"] = bool(inline_media)
     req_hdrs = _req_headers(
         {"Accept": "application/json", "Content-Type": "application/json"}, client=client, api_key=api_key
     )
@@ -1291,6 +1319,242 @@ def resolve_heylook_presets(
         raise _http_error(r, base, "/v1/presets/resolve")
     data = r.json()
     return data if isinstance(data, dict) else None
+
+
+def resolve_heylook_preset_stack(
+    client: httpx.Client,
+    base: str,
+    model_row: Mapping[str, Any],
+    presets: Sequence[str],
+    *,
+    system: str | None = None,
+    system_override: str | None = None,
+    params: Mapping[str, Any] | None = None,
+    refuse_first_user_media: bool = False,
+    api_key: str | None = None,
+) -> dict[str, Any] | None:
+    """Resolve presets server-side via `POST /v1/presets/resolve` into `preset_fields` for `/v1/messages`.
+
+    Returns `None` on `404`/`405` (missing preset or pre-Track-1 server). Uses the `inline_media: true`
+    default so `messages_payload` carries inline base64 media ready for stateless `/v1/messages`, refuses
+    `system_media_placement == "first_user"` when `refuse_first_user_media=True`, and preserves
+    server-translated `messages_payload` fields (including `thinking`) without double-translation.
+    """
+    data = resolve_heylook_presets(
+        client,
+        base,
+        model=str(model_row.get("id") or "").strip() or None,
+        presets=presets,
+        system=system,
+        system_override=system_override,
+        params=params,
+        api_key=api_key,
+    )
+    if data is None:
+        return None
+
+    placement_raw = str(data.get("system_media_placement") or "").strip().lower()
+    placement: str | None = placement_raw or None
+    resolved_sys_media = [
+        dict(b) for b in (data.get("resolved_system_media") or []) if isinstance(b, Mapping)
+    ]
+    if placement == "first_user" and resolved_sys_media and refuse_first_user_media:
+        raise ValueError(
+            "Selected preset carries system_media that would be hoisted to the first user turn "
+            "(system_media_placement='first_user') on this model, shifting <Picture N> numbering."
+        )
+
+    payload = data.get("messages_payload")
+    out: dict[str, Any] = (
+        {str(k): v for k, v in payload.items() if k not in ("model", "messages")}
+        if isinstance(payload, Mapping)
+        else {}
+    )
+    out.pop("steering", None)
+    if placement == "first_user" and resolved_sys_media:
+        out["_hoist_first_user_media"] = resolved_sys_media
+    out["_resolved_system_prompt"] = str(data.get("resolved_system_prompt") or "")
+    out["_resolved_tags"] = normalize_preset_tags(data.get("resolved_tags"), strict=False)
+    out["_system_media_placement"] = placement
+    out["_dropped"] = list(data.get("dropped") or [])
+    out["_resolved_presets"] = list(data.get("resolved_presets") or [])
+    out["_system_segments"] = [
+        dict(s) for s in (data.get("system_segments") or []) if isinstance(s, Mapping)
+    ]
+    out["_from_server_resolve"] = True
+    return out
+
+
+def resolve_heylook_preset_stack_for_request(
+    client: httpx.Client,
+    base: str,
+    model_row: Mapping[str, Any],
+    *,
+    preset: str = "",
+    canonical_slug: str = "",
+    canonical_preset_id: str = "",
+    addon_template: str = "",
+    local_system_prompt: str = "",
+    system_override: str | None = None,
+    refuse_first_user_media: bool = False,
+    api_key: str | None = None,
+    state_path: Path | None = None,
+    server_version: str | None = None,
+) -> tuple[dict[str, Any], str, str, str, str | None] | None:
+    """Resolve base + optional addon via `POST /v1/presets/resolve` when `server_version >= 2.0.458`.
+
+    Returns `(preset_fields, base_preset_name, resolved_system_prompt, sys_source, extend_mode)`
+    or `None` to signal legacy fallback. Raises `ValueError` immediately on `first_user` media
+    refusal or when a non-addon preset is supplied as `addon_template`.
+    """
+    ver = server_version if server_version is not None else fetch_heylook_server_version(client, base, api_key=api_key)
+    if not heylook_version_at_least(ver, HEYLOOK_MIN_V2458_VERSION):
+        return None
+
+    clean_preset = (preset or "").strip()
+    clean_slug = (canonical_slug or "").strip()
+    clean_pid = (canonical_preset_id or "").strip()
+    clean_addon = (addon_template or "").strip()
+    if not (clean_preset or clean_slug or clean_pid or clean_addon):
+        return None
+
+    candidates: list[str] = []
+    if clean_preset:
+        candidates.append(clean_preset)
+        prefixes: tuple[str | None, ...] = tuple(dict.fromkeys([resolve_heylook_preset_prefix(), "", None]))
+        for pfx in prefixes:
+            tid = _lookup_tracked_preset_id(base, clean_preset, prefix=pfx, state_path=state_path)
+            if tid and tid not in candidates:
+                candidates.append(tid)
+    elif clean_slug or clean_pid:
+        eff_pfx = resolve_heylook_preset_prefix()
+        raw_cands = [
+            clean_pid,
+            (f"h3:{eff_pfx}{clean_slug}" if eff_pfx else f"h3:{clean_slug}") if clean_slug else "",
+            (f"shrugtools:{eff_pfx}{clean_slug}" if eff_pfx else f"shrugtools:{clean_slug}") if clean_slug else "",
+            _lookup_tracked_preset_id(base, clean_slug, prefix=eff_pfx, state_path=state_path) if clean_slug else None,
+            format_preset_target_name(clean_slug, eff_pfx) if clean_slug else "",
+            clean_slug,
+        ]
+        for cand in raw_cands:
+            c_str = str(cand or "").strip()
+            if c_str and c_str not in candidates:
+                candidates.append(c_str)
+
+    sys_arg = local_system_prompt if (local_system_prompt or "").strip() else None
+    resolved: dict[str, Any] | None = None
+    has_base_preset = False
+
+    if candidates:
+        for base_ref in candidates:
+            stack = [base_ref, clean_addon] if clean_addon else [base_ref]
+            try:
+                got = resolve_heylook_preset_stack(
+                    client,
+                    base,
+                    model_row,
+                    stack,
+                    system=sys_arg,
+                    system_override=system_override,
+                    refuse_first_user_media=refuse_first_user_media,
+                    api_key=api_key,
+                )
+            except ValueError:
+                raise
+            except (LookupError, RuntimeError, httpx.HTTPError):
+                return None
+            if got is not None:
+                resolved = got
+                has_base_preset = True
+                break
+        if resolved is None and not clean_preset and clean_addon:
+            # Canonical base preset is not on the server yet: resolve the add-on alone over local prompt.
+            try:
+                resolved = resolve_heylook_preset_stack(
+                    client,
+                    base,
+                    model_row,
+                    [clean_addon],
+                    system=sys_arg,
+                    system_override=system_override,
+                    refuse_first_user_media=refuse_first_user_media,
+                    api_key=api_key,
+                )
+            except ValueError:
+                raise
+            except (LookupError, RuntimeError, httpx.HTTPError):
+                return None
+    elif clean_addon:
+        try:
+            resolved = resolve_heylook_preset_stack(
+                client,
+                base,
+                model_row,
+                [clean_addon],
+                system=sys_arg,
+                system_override=system_override,
+                refuse_first_user_media=refuse_first_user_media,
+                api_key=api_key,
+            )
+        except ValueError:
+            raise
+        except (LookupError, RuntimeError, httpx.HTTPError):
+            return None
+
+    if resolved is None:
+        return None
+
+    meta_list = [p for p in (resolved.get("_resolved_presets") or []) if isinstance(p, Mapping)]
+    addon_row: Mapping[str, Any] | None = None
+    base_row: Mapping[str, Any] | None = None
+    if clean_addon and meta_list:
+        addon_row = meta_list[-1]
+        addon_kind = str(addon_row.get("kind") or "").strip().lower()
+        addon_pm = str(addon_row.get("prompt_mode") or "").strip().lower()
+        if addon_kind != "addon" and addon_pm not in ("append", "prepend"):
+            raise ValueError(
+                f"template {clean_addon!r} is not an add-on: an add-on sets prompt_mode='append'|'prepend' or opens with "
+                "'@extend:append' or '@extend:prepend', so it adds to a workflow's template instead of replacing it"
+            )
+        if has_base_preset and len(meta_list) >= 2:
+            base_row = meta_list[0]
+    elif has_base_preset and meta_list:
+        base_row = meta_list[0]
+
+    base_name = str(base_row.get("name") or base_row.get("id") or clean_preset or "") if base_row is not None else ""
+    segments = [s for s in (resolved.get("_system_segments") or []) if isinstance(s, Mapping)]
+    addon_id = str(addon_row.get("id") or "") if addon_row is not None else ""
+    base_id = str(base_row.get("id") or "") if base_row is not None else ""
+    base_segs = [
+        s
+        for s in segments
+        if (base_id and str(s.get("preset_id") or "") == base_id)
+        or (not base_id and has_base_preset and s.get("preset_id") and str(s.get("preset_id") or "") != addon_id)
+    ]
+
+    extend_mode: str | None = None
+    if base_row is not None:
+        base_pm = str(base_row.get("prompt_mode") or "").strip().lower()
+        seg_modes = [str(s.get("mode") or "").strip().lower() for s in base_segs if str(s.get("text") or "").strip()]
+        if "replace" in seg_modes:
+            base_src = f"preset:{base_name}" if base_name else "preset"
+        elif any(m in ("prepend", "append") for m in seg_modes):
+            extend_mode = next(m for m in seg_modes if m in ("prepend", "append"))
+            base_src = f"local+extend:{base_name}" if base_name else "local+extend"
+        elif base_pm in ("prepend", "append") and base_segs:
+            extend_mode = base_pm
+            base_src = f"local+extend:{base_name}" if base_name else "local+extend"
+        elif not segments and str(resolved.get("_resolved_system_prompt") or "").strip() and not (local_system_prompt or "").strip():
+            # Compat fallback if a server mock omitted system_segments on a replace preset.
+            base_src = f"preset:{base_name}" if base_name else "preset"
+        else:
+            base_src = "local"
+    else:
+        base_src = "local"
+
+    sys_source = f"{base_src}+addon:{clean_addon}" if clean_addon else base_src
+    resolved_sys = str(resolved.get("_resolved_system_prompt") or "").strip()
+    return resolved, base_name, resolved_sys, sys_source, extend_mode
 
 
 def _lookup_tracked_preset_id(
@@ -1533,8 +1797,30 @@ def build_heylook_request_body(
 
     body: dict = dict(preset_fields or {})
     preset_sys_media = body.pop("_system_media", None)
-    body.pop("_prompt_mode", None)
-    if system_prompt:
+    hoist_first_user_media = body.pop("_hoist_first_user_media", None)
+    for meta_key in (
+        "_prompt_mode",
+        "_resolved_system_prompt",
+        "_resolved_tags",
+        "_system_media_placement",
+        "_dropped",
+        "_resolved_presets",
+        "_system_segments",
+        "_from_server_resolve",
+    ):
+        body.pop(meta_key, None)
+    existing_sys = body.get("system")
+    if isinstance(existing_sys, list):
+        if system_prompt:
+            media_blocks = [
+                dict(b) for b in existing_sys if isinstance(b, Mapping) and b.get("type") != "text"
+            ]
+            body["system"] = (
+                [*media_blocks, {"type": "text", "text": system_prompt}]
+                if media_blocks
+                else system_prompt
+            )
+    elif system_prompt:
         body["system"] = system_prompt
 
     body.pop("steering", None)
@@ -1659,7 +1945,12 @@ def build_heylook_request_body(
         if sys_blocks:
             body["system"] = sys_blocks
 
-    content: list[dict[str, Any]] = []
+    hoisted_blocks = (
+        [dict(b) for b in hoist_first_user_media if isinstance(b, Mapping)]
+        if isinstance(hoist_first_user_media, list)
+        else []
+    )
+    content: list[dict[str, Any]] = list(hoisted_blocks)
     if prepared_images:
         for idx, (b64_data, media_type) in enumerate(prepared_images, start=1):
             if image_label_template:
@@ -2444,6 +2735,7 @@ def probe_heylook_catalog(
         "models": [],
         "embed_models": [],
         "presets": [],
+        "preset_schema": None,
         "raw_models": [],
     }
     if not raw_url and not fallback_env:
@@ -2487,6 +2779,13 @@ def probe_heylook_catalog(
                         info["server_version"] = str(cdata["server_version"])
             except Exception:
                 pass
+            if heylook_version_at_least(info.get("server_version"), HEYLOOK_MIN_V2458_VERSION):
+                try:
+                    info["preset_schema"] = fetch_heylook_preset_schema(
+                        client, base, api_key=api_key, allow_key=allow_key
+                    )
+                except Exception:
+                    pass
             try:
                 pr = client.get(f"{base}/v1/presets", headers=hdrs)
                 if pr.status_code == 200:
@@ -2557,6 +2856,7 @@ def probe_heylook_server_info(
         "resident_models": cat["resident_models"],
         "models": cat["models"],
         "presets": cat["presets"],
+        "preset_schema": cat.get("preset_schema"),
     }
 
 
@@ -2910,39 +3210,58 @@ def run_heylook_chat(
             interrupt_check()
 
         eff_preset_name = (options.preset or "").strip()
-        if eff_preset_name:
-            preset_fields = expand_heylook_preset(c, base, eff_preset_name, model_row, **key_kw)
-        else:
-            inherit_kw = dict(key_kw)
-            if options.canonical_preset_id:
-                inherit_kw["preset_id"] = options.canonical_preset_id
-            preset_fields, inherited_name = try_inherit_heylook_preset(
-                c,
-                base,
-                options.canonical_slug,
-                model_row,
-                **inherit_kw,
-            )
-            if inherited_name:
-                eff_preset_name = inherited_name
-
-        preset_sys = str((preset_fields or {}).get("system") or "").strip()
-        preset_pmode = str((preset_fields or {}).get("_prompt_mode") or "").strip().lower()
-        effective_sys, sys_source, extend_mode = compose_preset_system_prompt(
-            options.local_system_prompt,
-            preset_sys,
-            preset_name=eff_preset_name,
-            prompt_mode=preset_pmode,
-        )
-        effective_sys, sys_source = apply_addon_template(
+        has_user_media = bool(options.prepared_images or options.raw_images or options.extra_user_content)
+        resolved_stack = resolve_heylook_preset_stack_for_request(
             c,
             base,
-            options.addon_template,
             model_row,
-            effective_sys or preset_sys,
-            sys_source,
+            preset=eff_preset_name,
+            canonical_slug="" if eff_preset_name else options.canonical_slug,
+            canonical_preset_id="" if eff_preset_name else options.canonical_preset_id,
+            addon_template=options.addon_template,
+            local_system_prompt=options.local_system_prompt,
+            refuse_first_user_media=has_user_media,
             **key_kw,
         )
+        if resolved_stack is not None:
+            preset_fields, base_name, effective_sys, sys_source, extend_mode = resolved_stack
+            if base_name:
+                eff_preset_name = base_name
+            preset_sys = effective_sys
+        else:
+            if eff_preset_name:
+                preset_fields = expand_heylook_preset(c, base, eff_preset_name, model_row, **key_kw)
+            else:
+                inherit_kw = dict(key_kw)
+                if options.canonical_preset_id:
+                    inherit_kw["preset_id"] = options.canonical_preset_id
+                preset_fields, inherited_name = try_inherit_heylook_preset(
+                    c,
+                    base,
+                    options.canonical_slug,
+                    model_row,
+                    **inherit_kw,
+                )
+                if inherited_name:
+                    eff_preset_name = inherited_name
+
+            preset_sys = str((preset_fields or {}).get("system") or "").strip()
+            preset_pmode = str((preset_fields or {}).get("_prompt_mode") or "").strip().lower()
+            effective_sys, sys_source, extend_mode = compose_preset_system_prompt(
+                options.local_system_prompt,
+                preset_sys,
+                preset_name=eff_preset_name,
+                prompt_mode=preset_pmode,
+            )
+            effective_sys, sys_source = apply_addon_template(
+                c,
+                base,
+                options.addon_template,
+                model_row,
+                effective_sys or preset_sys,
+                sys_source,
+                **key_kw,
+            )
 
         vision_meta = (model_row.get("engine") or {}).get("vision") if isinstance(model_row.get("engine"), Mapping) else None
         prep_imgs = list(options.prepared_images)
