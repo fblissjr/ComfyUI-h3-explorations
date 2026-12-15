@@ -549,11 +549,13 @@ SOL_CORE_NODE = "BlockSparseAttention"
 #: default fails the build rather than leaving this a quiet copy. Its
 #: "sol-attn" method is the adaptive-tau selection, the counterpart of our
 #: node's "adaptive tau"; `extra_tokens` is kitchen's `token_aug`, applied to
-#: every eligible call.
+#: every eligible call. Re-read 2026-12-15 at core `f6b4fcb4e`: `start_percent`
+#: moved from 0.2 to 0.0 in core `f716c7c88` (2026-12-08, the commit that
+#: added the `spark-attn` method); nothing else moved.
 SOL_CORE_DEFAULTS = {
     "selection": "sol-attn",
     "selection.tau": 1.3,
-    "start_percent": 0.2,
+    "start_percent": 0.0,
     "end_percent": 1.0,
     "dense_blocks": "",
     "min_tokens": 12288,
@@ -785,6 +787,40 @@ SOL_RECOMMENDED_CUDA = dict(
 # Video-reference rows routed, every other conditioning row exact (owner,
 # 2026-11-17; the note on SOL_ROWS_VIDEO_REFERENCES_ROUTED above).
 SOL_RECOMMENDED_CUDA.update(SOL_ROWS_VIDEO_REFERENCES_ROUTED)
+
+#: Core's `BlockSparseAttention` on its `spark-attn` method, in Sol's slot, for
+#: the Spark-Attn probe twins (owner, 2026-12-15: first try of the method).
+#: Spark-Attn (kitchen #367, core `f716c7c88`) is training-free: it regroups
+#: each head's keys so a block holds similar keys, keeps a fixed share of key
+#: blocks exact and summarizes the rest per query row. It reaches kitchen as
+#: `sol_attn(topk_ratio=keep_percent/100, key_order_from=0)`.
+#:
+#: Built so the METHOD is the one variable against the shipped Sol twin: the
+#: window, the protected block and the token floor are the recipe's, read
+#: from SOL_RECOMMENDED_CUDA rather than typed. `keep_percent` is core's own
+#: spark default (SOL_CORE_DEFAULTS has no spark branch, so it is typed here and
+#: graded against /object_info only through validation, not drift).
+#: `exact_kv_and_rows` is core's default and, under spark-attn, keeps every
+#: conditioning row exact (core's tooltip), which is what our recipe does on a
+#: graph without a video reference. `verbose` on, so the server log says which
+#: attention shapes went sparse.
+#:
+#: What this arm does NOT carry, against MiniMaxH3Sol: the rotated quantizer
+#: (core passes no `rotate`, so exact blocks quantize plain INT8, the setting
+#: that had the block 45/48 outliers), routed video-reference rows, tau tables
+#: and the `blk_cnt` route observer. A loss here can be the quantizer, not
+#: the method.
+SOL_CORE_SPARK = {
+    "selection": "spark-attn",
+    "selection.keep_percent": 20.0,
+    "start_percent": SOL_RECOMMENDED_CUDA["start_percent"],
+    "end_percent": SOL_RECOMMENDED_CUDA["end_percent"],
+    "dense_blocks": SOL_RECOMMENDED_CUDA["dense_blocks"],
+    "min_tokens": SOL_RECOMMENDED_CUDA["min_tokens"],
+    "extra_tokens": SOL_CORE_DEFAULTS["extra_tokens"],   # ignored by spark-attn (core's tooltip)
+    "sink_conditioning": "exact_kv_and_rows",
+    "verbose": True,
+}
 
 # The Sol config for a PDD arm. **Since 2026-09-11 it is the base recipe
 # unchanged**: its one override, the narrower `end_percent` described below,

@@ -165,6 +165,17 @@ SOL_EXEMPT_STEMS = {
         "for whether block 49's input structure is a property of the released "
         "weights rather than of ref2va; Sol off for the same reason as its twin",
 }
+# The Spark-Attn probe twins (2026-12-15, workflows/_catalog.py::_SPARK_OF):
+# core's BlockSparseAttention on spark-attn (h3_config.SOL_CORE_SPARK) takes
+# Sol's slot, node 21, and is the block attention under test; a live Sol
+# node beside it would make the arm Sol again. One reason, six stems.
+SOL_EXEMPT_STEMS.update({
+    f"h3_probe_spark_{src}":
+        "Spark-Attn arm: core's BlockSparseAttention (spark-attn) replaces Sol "
+        "in its slot over the same dense backend; its baseline twin is the Sol arm"
+    for src in ("text_to_video", "first_last_frame_to_video",
+                "image_ref_plus_text_to_video", "text_to_video_pika",
+                "first_last_frame_pika", "image_ref_plus_text_to_video_pika")})
 
 #: {graph stem: (floor, reason)} for graphs whose dense attention kernel is NOT
 #: `h3_config.DENSE_BACKEND_NODE` (core's ModelAttentionBackend on kitchen

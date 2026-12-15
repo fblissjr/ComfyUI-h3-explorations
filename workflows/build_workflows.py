@@ -107,7 +107,7 @@ from h3_config import (  # noqa: E402
     DAILY_DIR, DAILY_GRAPHS, SINGLE_FRAME_DIR,
     CORE_LOADED_ENCODERS, DRAFT_VAE,
     CANVAS, FPS, LENGTH, LONG_LENGTH, LONG_WINDOW, MODELS,
-    SAMPLING, SAGE_NODE, DENSE_BACKEND_NODE, DENSE_CHAINS, DEFAULT_DENSE_CHAIN, SEED, SIGMA_SHIFT, SOL_CORE_NODE, SOL_CORE_DEFAULTS,
+    SAMPLING, SAGE_NODE, DENSE_BACKEND_NODE, DENSE_CHAINS, DEFAULT_DENSE_CHAIN, SEED, SIGMA_SHIFT, SOL_CORE_NODE, SOL_CORE_DEFAULTS, SOL_CORE_SPARK,
     REF_VIDEO_LOADER, REF_QWEN_SHORT_EDGE, SEGMENTER, SUBJECT_TRACK, MASKED_SOURCE,
     MASKED_MOTION_STEPS, MASKED_MOTION_SOURCE, MASKED_PROMPT, MASKED_PROMPT_NODE,
     SAPIENS2, SUBJECT_PARTS, MASKED_PARTS_SOURCE, MASKED_PARTS_PROMPT,
@@ -1860,10 +1860,12 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
               dual_channel_cover: bool | dict = False,
               three_ref_cover: bool | dict = False,
               # Core's BlockSparseAttention at these API inputs, in Sol's slot
-              # (node 21). For a checkpoint trained with VSA whose upstream
-              # recipe is core's node. No shipped graph sets it since the
-              # FastH3 graphs were retired on 2026-11-04.
-              core_vsa: dict | None = None,
+              # (node 21), over the same dense backend. Any of its methods:
+              # `vsa` for a checkpoint trained with VSA whose upstream recipe
+              # is core's node (the FastH3 graphs, retired 2026-11-04, set it
+              # as `core_vsa`), or `spark-attn` for the Spark-Attn probe twins
+              # (h3_config.SOL_CORE_SPARK, 2026-12-15).
+              core_sparse: dict | None = None,
               # Scouting: the video decoded by h3_config.DRAFT_VAE, and the
               # latent the decoders read saved in two halves (video, audio) so
               # a keeper is decoded for real by h3_decode_saved_latent_api.json.
@@ -2569,12 +2571,12 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
                           else {"head_chunks": head_chunks}),
                        **({} if sage_mode is None else {"mode": sage_mode}))}}
         model_src = ["20", 0]
-    if core_vsa is not None:
+    if core_sparse is not None:
         if sol is not None:
-            raise SystemExit("core_vsa takes Sol's slot and replaces the block attention; "
+            raise SystemExit("core_sparse takes Sol's slot and replaces the block attention; "
                              "pass it with sol=None")
         g["21"] = {"class_type": SOL_CORE_NODE,
-                   "inputs": {"model": model_src, **core_vsa}}
+                   "inputs": {"model": model_src, **core_sparse}}
         model_src = ["21", 0]
     if sol is not None and sol_impl == "core":
         # ComfyUI core's own Sol node in our node's slot, at ITS OWN schema

@@ -354,6 +354,27 @@ DECLARED: dict[tuple[str, str], tuple] = {
                 "h3_probe_t2v_exact_tail, which keep the chain as most people run "
                 "it and the arm as it rendered. The node default is "
                 "sol_attn_h3.SOL_DENSE_TAIL."),
+    # Core's sparse node is carried only by the Spark-Attn probe twins
+    # (2026-12-15, workflows/_catalog.py::_SPARK_OF), all at
+    # h3_config.SOL_CORE_SPARK, which copies the shipped Sol recipe's window
+    # and protected block so the method is the one variable against each
+    # twin's Sol baseline.
+    ("BlockSparseAttention", "start_percent"):
+        ("HOUSE", "the shipped Sol recipe's start (h3_config.SOL_RECOMMENDED_CUDA), "
+                  "copied into h3_config.SOL_CORE_SPARK so a Spark twin differs from "
+                  "its Sol baseline only in the method; core's default moved to 0.0 "
+                  "with spark-attn (core f716c7c88, 2026-12-08)",
+         h3_config.SOL_CORE_SPARK["start_percent"]),
+    ("BlockSparseAttention", "dense_blocks"):
+        ("HOUSE", "the shipped Sol recipe's protected block (h3_config.SOL_DENSE_TAIL: "
+                  "block 49 feeds final_layer.video_out), copied into "
+                  "h3_config.SOL_CORE_SPARK for the same reason",
+         h3_config.SOL_CORE_SPARK["dense_blocks"]),
+    ("BlockSparseAttention", "verbose"):
+        ("HOUSE", "on in h3_config.SOL_CORE_SPARK so the server log says which "
+                  "attention shapes went sparse: kitchen falls back to dense without "
+                  "an error, so the log is what shows the method ran",
+         h3_config.SOL_CORE_SPARK["verbose"]),
     ("MiniMaxH3SageAttention", "mode"):
         ("ARM", "'fp8++ balanced' on the block-49 sage-chain arms "
                 "h3_probe_t2v_levers and h3_probe_t2v_policy: the fork's per-head "
