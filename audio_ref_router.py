@@ -994,7 +994,9 @@ class MiniMaxH3AudioRefRouter(io.ComfyNode):
                         "reference audio in the graph (a single <Audio 1>, or a <Video 1> with its "
                         "soundtrack) 'ref_audio_1' names that one, so melody_end_percent releases the "
                         "only reference audio and keeps the video rows; 'ref_audio_2' then has "
-                        "nothing to act on."
+                        "nothing to act on. Rendered once that way (2026-12-15, a reused spoken track "
+                        "released at 0.5): the owner heard the result as broken. Keep a track you "
+                        "want reused on every step."
                     ),
                 ),
                 io.Int.Input(
