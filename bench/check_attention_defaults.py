@@ -60,19 +60,20 @@ exempt filenames is the shape that goes stale silently, which is the objection
     have live Sol, that is a failure, not a pass. So an exemption that stops
     being true goes red instead of quietly covering a graph nobody checks.
 
-## Spark in Sol's slot, since 2026-12-15
+## Spark on Sol's node, since 2026-12-15
 
-The owner moved the slot to core's Spark-Attn (`BlockSparseAttention` on
-spark-attn at `h3_config.SOL_CORE_SPARK`) wherever `h3_config.spark_replaces_sol`
-admits a graph, and kept Sol everywhere else. This check calls that resolver
-rather than restating it: a graph it admits must carry exactly one live Spark
-node at those values and no live Sol, and every other graph keeps the Sol rules
-above. One control does not go through the resolver: a graph with live Spark
+The owner put Spark-Attn on `MiniMaxH3Sol` (`selection` spark-attn at
+`h3_config.SOL_SPARK`) wherever `h3_config.spark_replaces_sol` admits a graph,
+and kept the tau recipe everywhere else. This check calls that resolver rather
+than restating it: a graph it admits must carry exactly one live Sol node, on
+spark-attn at SOL_SPARK's values; every other graph's Sol is graded against the
+tau recipe, and Sol on spark-attn there fails. One control does not go through
+the resolver: a graph with core's `BlockSparseAttention` live on spark-attn
 fails if it carries one of our nodes whose module installs the attention hook
 (`optimized_attention_override`, a double_block patch), because core's sparse
-producer never calls that hook and such a node would silently not act. That
-is the failure the allowlist exists to prevent, read from the code, so a slip in
-the allowlist itself goes red too.
+producer replaces the block's attention and never calls that hook, so such a
+node would silently not act. Core's node on spark-attn in any shipped graph
+fails too: Spark runs on our node.
 
 ## The dense floor, since 2026-09-15
 
@@ -100,7 +101,13 @@ wired into a graph on the exemption list (`exemptions_necessary`).
 slipped into `h3_config.SPARK_NODES` and wired into a Spark graph
 (`spark_no_hooks` named it and `steering/query_router.py`); the pre-switch Sol
 graph served for an admitted stem (`spark_slot`); Spark's `keep_percent`
-edited in one graph (`spark_slot` values).
+edited in one graph (`spark_slot` values). Those three ran against core's node
+in the slot, which our node replaced the same day; against our node, four ways,
+in-process through `load`: the tau recipe on an admitted graph (`spark_slot`
+and the SOL_SPARK values), SOL_SPARK on a graph the rule keeps on tau, core's
+node in a QueryRouter graph's slot (`spark_no_hooks`), and keep_percent 20 on
+one Spark graph (the resolver no longer admits it, so it reads as Spark where
+tau is kept).
 
     python bench/check_attention_defaults.py
 
@@ -130,9 +137,10 @@ SAGE = "MiniMaxH3SageAttention"
 # ComfyUI core's node, the dense kernel under Sol since 2026-09-15; graded
 # against h3_config.DENSE_BACKEND_NODE.
 BACKEND = "ModelAttentionBackend"
-# ComfyUI core's block-sparse node; at h3_config.SOL_CORE_SPARK it is Spark-Attn,
-# in Sol's slot wherever h3_config.spark_replaces_sol admits the graph.
-SPARK = h3_config.SOL_CORE_NODE
+# ComfyUI core's block-sparse node. On spark-attn it replaces H3's block
+# attention on sparse steps, past the attention hook; Spark runs on our node.
+CORE_SPARSE = h3_config.SOL_CORE_NODE
+SPARK_SELECTION = h3_config.SOL_SPARK["selection"]
 
 OUTPUT_TYPES = {"VHS_VideoCombine", "SaveImage", "PreviewImage", "SaveAudio",
                 "SaveAnimatedWEBP", "SaveWEBM", "SaveVideo", "PreviewAny",
@@ -385,10 +393,11 @@ def main() -> int:
         sol = attn_nodes(g, SOL)
         sage = attn_nodes(g, SAGE)
         backend = attn_nodes(g, BACKEND)
-        spark = [n for n in attn_nodes(g, SPARK)
-                 if n[1].get("selection") == h3_config.SOL_CORE_SPARK["selection"]]
+        core_spark = [n for n in attn_nodes(g, CORE_SPARSE)
+                      if n[1].get("selection") == SPARK_SELECTION]
         checked["sol"] += len(sol)
-        checked["spark"] += len(spark)
+        checked["spark"] += sum(1 for n in sol
+                                if n[2] == "live" and n[1].get("selection") == SPARK_SELECTION)
         checked["sage"] += len(sage)
         checked["backend"] += len(backend)
 
@@ -430,7 +439,7 @@ def main() -> int:
                         f"{vals.get(k)!r}, h3_config.DENSE_BACKEND_NODE says {want!r}")
 
         # --- no_orphans: applies to EVERY graph, exempt or not -------------
-        for nid, _vals, state in sol + sage + backend + spark:
+        for nid, _vals, state in sol + sage + backend + core_spark:
             if state == "orphaned":
                 problems.append(
                     f"{p.relative_to(_REPO)}: node {nid} is present but its MODEL "
@@ -439,49 +448,38 @@ def main() -> int:
                     f"purpose, leave it out of the graph.")
 
         live_sol = [n for n in sol if n[2] == "live"]
-        live_spark = [n for n in spark if n[2] == "live"]
+        live_core_spark = [n for n in core_spark if n[2] == "live"]
+        live_on_spark = [n for n in live_sol if n[1].get("selection") == SPARK_SELECTION]
 
-        # --- spark_no_hooks: independent of the resolver ------------------
-        if live_spark:
+        # --- spark_no_hooks: core's node, independent of the resolver -------
+        if live_core_spark:
             types = {n.get("class_type") for n in g.values() if isinstance(n, dict)}
             for t in sorted(types & set(hooking)):
                 problems.append(
-                    f"{p.relative_to(_REPO)}: runs Spark ({SPARK}) and carries {t}, "
-                    f"defined in {hooking[t]}, which installs the attention hook. "
-                    f"Core's sparse producer never calls that hook, so {t} would not "
-                    f"act on Spark's sparse steps. Keep Sol here (h3_config.SPARK_NODES).")
+                    f"{p.relative_to(_REPO)}: runs core's {CORE_SPARSE} on spark-attn and "
+                    f"carries {t}, defined in {hooking[t]}, which installs the attention "
+                    f"hook. Core's sparse producer never calls that hook, so {t} would not "
+                    f"act on Spark's sparse steps. Use {SOL} on spark-attn (h3_config.SOL_SPARK).")
+            if not exempt_reason:
+                problems.append(
+                    f"{p.relative_to(_REPO)}: carries core's {CORE_SPARSE} on spark-attn; "
+                    f"Spark runs on {SOL} (h3_config.SOL_SPARK). Regenerate.")
 
         # --- spark_slot: the resolver's answer -----------------------------
         wants_spark = (not in_image and not exempt_reason
                        and h3_config.spark_replaces_sol(g, stem))
-        if wants_spark:
-            if live_sol:
-                problems.append(
-                    f"{p.relative_to(_REPO)}: h3_config.spark_replaces_sol puts Spark in "
-                    f"Sol's slot here, but the graph carries live {SOL}. Regenerate.")
-            if len(live_spark) != 1:
-                problems.append(
-                    f"{p.relative_to(_REPO)}: h3_config.spark_replaces_sol puts Spark in "
-                    f"Sol's slot here; the graph has {len(live_spark)} live {SPARK} "
-                    f"node(s) on {h3_config.SOL_CORE_SPARK['selection']!r}, wants 1.")
-            for nid, vals, _state in live_spark:
-                for k, want in h3_config.SOL_CORE_SPARK.items():
-                    if vals.get(k) != want:
-                        problems.append(
-                            f"{p.relative_to(_REPO)}: node {nid} {SPARK}.{k} is "
-                            f"{vals.get(k)!r}, h3_config.SOL_CORE_SPARK says {want!r}")
-            continue_sol_rules = False
-        else:
-            continue_sol_rules = True
-            if live_spark and not exempt_reason:
-                problems.append(
-                    f"{p.relative_to(_REPO)}: carries a live Spark {SPARK}, but "
-                    f"h3_config.spark_replaces_sol keeps Sol on this graph.")
+        if wants_spark and (len(live_sol) != 1 or len(live_on_spark) != 1):
+            problems.append(
+                f"{p.relative_to(_REPO)}: h3_config.spark_replaces_sol puts Spark on "
+                f"{SOL} here; the graph has {len(live_sol)} live {SOL}, "
+                f"{len(live_on_spark)} on {SPARK_SELECTION!r}, wants 1 and 1. Regenerate.")
+        elif not wants_spark and live_on_spark:
+            problems.append(
+                f"{p.relative_to(_REPO)}: carries {SOL} on {SPARK_SELECTION!r}, but "
+                f"h3_config.spark_replaces_sol keeps the tau recipe on this graph.")
 
         # --- sol_reachable / exemptions_necessary --------------------------
-        if not continue_sol_rules:
-            pass
-        elif in_image or exempt_reason:
+        if in_image or exempt_reason:
             if live_sol:
                 why = "single-frame (from GRAPH_DIRS)" if in_image else exempt_reason
                 problems.append(
@@ -490,10 +488,9 @@ def main() -> int:
                     f"it or the graph, do not leave both.")
         elif not live_sol:
             problems.append(
-                f"{p.relative_to(_REPO)}: no reachable {SOL}, and "
-                f"h3_config.spark_replaces_sol keeps Sol on this graph: block-sparse "
-                f"attention is on by default in every shipped video workflow. If this "
-                f"graph is a new exception, add it to SOL_EXEMPT_STEMS with a mechanism.")
+                f"{p.relative_to(_REPO)}: no reachable {SOL}: block-sparse attention "
+                f"is on by default in every shipped video workflow. If this graph is "
+                f"a new exception, add it to SOL_EXEMPT_STEMS with a mechanism.")
 
         # --- sol_values ----------------------------------------------------
         # Two things make the expected config vary per graph, and BOTH are
@@ -520,7 +517,11 @@ def main() -> int:
         for nid, vals, state in sol:
             if state != "live":
                 continue
-            expected = h3_config.sol_for_graph(graph_steps)
+            # A Spark graph's Sol is graded on SOL_SPARK, every other on the
+            # tau recipe the resolver gives for its step count.
+            expected = (h3_config.SOL_SPARK if wants_spark
+                        else h3_config.sol_for_graph(graph_steps))
+            recipe = "SOL_SPARK" if wants_spark else "SOL_RECOMMENDED_CUDA"
             for k, want in expected.items():
                 if k in dev_fields:
                     if k in vals and vals[k] != want:
@@ -529,7 +530,7 @@ def main() -> int:
                 if k in vals and vals[k] != want:
                     problems.append(
                         f"{p.relative_to(_REPO)}: node {nid} {SOL}.{k} is "
-                        f"{vals[k]!r}, h3_config.SOL_RECOMMENDED_CUDA says {want!r}"
+                        f"{vals[k]!r}, h3_config.{recipe} says {want!r}"
                         + (f" at {graph_steps} steps" if k == "end_percent" else ""))
 
         # --- sage_values ---------------------------------------------------
@@ -575,7 +576,7 @@ def main() -> int:
                 f"graph_paths(). Remove the entry.")
 
     print(f"  {checked['graphs']} graphs, {checked['sol']} {SOL}, "
-          f"{checked['spark']} Spark {SPARK}, "
+          f"{checked['spark']} of them on {SPARK_SELECTION}, "
           f"{checked['backend']} {BACKEND} and {checked['sage']} {SAGE} node(s)")
     print(f"  dense floor: {floors['ck']} on {BACKEND} "
           f"{h3_config.DENSE_BACKEND_NODE['attention']!r} (the default), "
@@ -599,7 +600,7 @@ def main() -> int:
             print(f"    - {pr}")
         return 1
     print(f"  {len(hooking)} class(es) defined in modules that install the attention "
-          f"hook, none of them in a Spark graph")
+          f"hook, none of them in a graph on core's {CORE_SPARSE}")
     print("  ok    every live node matches h3_config, Sol or Spark as "
           "h3_config.spark_replaces_sol says, every exemption is necessary, no orphans")
     return 0

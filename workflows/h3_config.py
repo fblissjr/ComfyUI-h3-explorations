@@ -788,41 +788,35 @@ SOL_RECOMMENDED_CUDA = dict(
 # 2026-11-17; the note on SOL_ROWS_VIDEO_REFERENCES_ROUTED above).
 SOL_RECOMMENDED_CUDA.update(SOL_ROWS_VIDEO_REFERENCES_ROUTED)
 
-#: Core's `BlockSparseAttention` on its `spark-attn` method, in Sol's slot, for
-#: the Spark-Attn probe twins (owner, 2026-12-15: first try of the method).
-#: Spark-Attn (kitchen #367, core `f716c7c88`) is training-free: it regroups
-#: each head's keys so a block holds similar keys, keeps a fixed share of key
-#: blocks exact and summarizes the rest per query row. It reaches kitchen as
-#: `sol_attn(topk_ratio=keep_percent/100, key_order_from=0)`.
+#: **Spark-Attn on our node: `MiniMaxH3Sol` with `selection` spark-attn**, the
+#: recipe every graph `spark_replaces_sol` admits carries in Sol's slot (owner,
+#: 2026-12-15). Spark-Attn (arXiv 2611.24256; kitchen #367) keeps a fixed share
+#: of key blocks per query block, chosen after each head's keys are regrouped
+#: by similarity, and summarizes the rest per query row.
 #:
-#: Built so the METHOD is the one variable against the shipped Sol twin: the
-#: window, the protected block and the token floor are the recipe's, read
-#: from SOL_RECOMMENDED_CUDA rather than typed. `keep_percent` is 10, half of
-#: core's spark default of 20 (owner, 2026-12-15): on Pika t2va and ref2va at
-#: the shipped seed, 10 sampled faster per step than Sol and 20 slower, and on
-#: ref2va the owner judged 10 better than Sol (Sol morphed a held plate into a
-#: paper check; Spark kept the plate). One scene each, one seed; the sampler
-#: lines and clips are in data/results/2026-12-15_spark_pika_t2v_pair.md.
-#: `exact_kv_and_rows` is core's default and, under spark-attn, keeps every
-#: conditioning row exact (core's tooltip), which is what our recipe does on a
-#: graph without a video reference. `verbose` on, so the server log says which
-#: attention shapes went sparse.
-#:
-#: What this arm does NOT carry, against MiniMaxH3Sol: the rotated quantizer
-#: (core passes no `rotate`, so exact blocks quantize plain INT8, the setting
-#: that had the block 45/48 outliers), routed video-reference rows, tau tables
-#: and the `blk_cnt` route observer. A loss here can be the quantizer, not
-#: the method.
-SOL_CORE_SPARK = {
+#: Derived from SOL_RECOMMENDED_CUDA so the selection is the one variable
+#: against the Sol twin: the window, block 49 dense and the token floor are the
+#: recipe's. What differs, and why:
+#:   - `selection` spark-attn at keep 10: on Pika t2va and ref2va at the shipped
+#:     seed, 10 sampled faster per step than Sol and 20 slower; the owner judged
+#:     ref2va at 10 better than Sol once (a held plate) and could not tell them
+#:     apart on the rest. On our node it samples as fast as core's node and the
+#:     owner saw no difference on the router pair or the plate scene.
+#:   - `quantizer` plain: the kernel takes no rotate or qk_balance with key
+#:     grouping (`sol_attn_h3.py::spark_conflicts`).
+#:   - `rows` as sink_conditioning: per-segment rows can need a tau map, which
+#:     the kernel takes no top-k with; exact_kv_and_all_rows keeps every
+#:     conditioning row exact, as core's spark-attn does.
+#: Core's own BlockSparseAttention held this slot for the afternoon of
+#: 2026-12-15 (3abd689e); on H3 it replaces the block attention on sparse steps,
+#: so the attention-hook nodes did not act there. Record:
+#: data/results/2026-12-15_spark_pika_t2v_pair.md (untracked).
+SOL_SPARK = {
+    **{k: v for k, v in SOL_RECOMMENDED_CUDA.items() if k != "rows" and not k.startswith("rows.")},
+    "quantizer": "plain",
+    "rows": "as sink_conditioning",
     "selection": "spark-attn",
     "selection.keep_percent": 10.0,
-    "start_percent": SOL_RECOMMENDED_CUDA["start_percent"],
-    "end_percent": SOL_RECOMMENDED_CUDA["end_percent"],
-    "dense_blocks": SOL_RECOMMENDED_CUDA["dense_blocks"],
-    "min_tokens": SOL_RECOMMENDED_CUDA["min_tokens"],
-    "extra_tokens": SOL_CORE_DEFAULTS["extra_tokens"],   # ignored by spark-attn (core's tooltip)
-    "sink_conditioning": "exact_kv_and_rows",
-    "verbose": True,
 }
 
 # The Sol config for a PDD arm. **Since 2026-09-11 it is the base recipe
@@ -907,23 +901,25 @@ def sol_for_graph(steps, _legacy_steps=None):
     return sol
 
 
-#: **Where Spark-Attn replaces Sol (owner, 2026-12-15).** Core's
-#: BlockSparseAttention on spark-attn at SOL_CORE_SPARK takes MiniMaxH3Sol's
-#: slot on a graph made only of these node types: the ones the 2026-12-15
-#: Spark renders ran through (t2va and ref2va with still pictures, Pika 6-step
-#: and base 16-step; fl2va's graphs use the same types, approved by the owner
-#: and not rendered), plus nodes that only preview or produce prompt text.
-#: Every other graph keeps Sol, for one of two reasons. Many of our nodes act
-#: through ComfyUI's attention hook (`optimized_attention_override`) or a
-#: double_block patch, which core's sparse producer
-#: (`comfy_extras/nodes_sparse_attention.py::h3_sparse_attention`) never calls,
-#: so on Spark's sparse steps they would silently not act. And no Spark render
-#: has covered audio, video, masked, frozen, guided or released inputs.
-#: An allowlist, so a new node keeps Sol until a Spark render covers it;
-#: `bench/check_attention_defaults.py` grades every graph against
-#: `spark_replaces_sol` and separately fails a Spark graph that carries one of
-#: our nodes from a module that installs the attention hook. Record:
-#: data/results/2026-12-15_spark_pika_t2v_pair.md (untracked).
+#: **Where Sol's node runs Spark-Attn (owner, 2026-12-15).** `MiniMaxH3Sol`
+#: carries SOL_SPARK in place of the tau recipe on a graph made only of these
+#: node types. Two grounds for a type being here:
+#:   - Rendered under Spark: the chain of the 2026-12-15 Spark renders (t2va and
+#:     ref2va with still pictures, Pika 6-step and base 16-step; fl2va's graphs
+#:     use the same types, approved by the owner and not rendered), and
+#:     SpatialQueryRouter with ReleaseReferences (the dual-reference split).
+#:   - The attention-hook nodes, on mechanism: each installs above Sol on
+#:     `optimized_attention_override` (or wraps the block) and calls through to
+#:     it for its base output, and tau and spark differ only in the arguments of
+#:     Sol's one kernel call, so the chain around that call is unchanged.
+#:     `bench/check_sol_node_equivalence.py` drives the steering chain into a
+#:     spark call on CPU. QueryRouter, ClauseVolume, Steer, SelfMaskRouter,
+#:     ArticulationRouter and AudioRefRouter have not rendered under Spark.
+#: Plus nodes that only preview or produce prompt text. Every other graph keeps
+#: tau, because no Spark render has covered audio, video, masked, frozen,
+#: guided or trajectory inputs. An allowlist, so a new node keeps tau until a
+#: Spark render covers it; `bench/check_attention_defaults.py` grades every
+#: graph against `spark_replaces_sol`.
 SPARK_NODES = frozenset({
     # the chain the Spark renders ran
     "UNETLoader", "VAELoader", "MiniMaxH3EncoderLoader", "MiniMaxH3LoRABranch",
@@ -937,30 +933,40 @@ SPARK_NODES = frozenset({
     "ModelPreviewOverrideKJ", "GetPreviewOverrideFramesKJ", "PreviewImage", "PreviewAny",
     # prompt text and values only
     "MiniMaxH3PromptExpander", "PrimitiveInt", "PrimitiveStringMultiline",
+    # rendered under Spark on our node (the dual-reference split, 2026-12-15)
+    "MiniMaxH3SpatialQueryRouter", "MiniMaxH3ReleaseReferences",
+    # the attention-hook nodes, on mechanism (the note above)
+    "MiniMaxH3QueryRouter", "MiniMaxH3ClauseVolume", "MiniMaxH3Steer",
+    "MiniMaxH3SelfMaskRouter", "MiniMaxH3ArticulationRouter", "MiniMaxH3AudioRefRouter",
 })
 
 
 def spark_replaces_sol(graph: dict, stem: str) -> bool:
-    """Whether this graph runs Spark (SOL_CORE_SPARK) in Sol's slot: the one rule
-    the generator applies and `bench/check_attention_defaults.py` grades against.
+    """Whether this graph's `MiniMaxH3Sol` runs SOL_SPARK rather than the tau
+    recipe: the one rule the generator applies and
+    `bench/check_attention_defaults.py` grades against.
 
-    True when every node is in SPARK_NODES (or is the slot's own Sol or core
-    node), the dense floor is the kitchen backend Spark was rendered over, a
-    Sol node present carries the recipe (SOL_RECOMMENDED_CUDA) and not an
-    arm's own values, and the graph is not a probe or candidate: those are
-    records of what they rendered and keep it.
+    True when every node is in SPARK_NODES (or is the Sol node), the dense
+    floor is the kitchen backend Spark was rendered over, every Sol node
+    carries one of the two recipes (SOL_RECOMMENDED_CUDA or SOL_SPARK, so the
+    answer is the same on the generator's tau build and on the shipped graph)
+    and not an arm's own values, and the graph is not a probe or candidate:
+    those are records of what they rendered and keep it.
     """
     if stem.startswith(("h3_probe_", "h3_candidate_")):
         return False
     types = {n.get("class_type") for n in graph.values() if isinstance(n, dict)}
-    if "ModelAttentionBackend" not in types:
+    if "ModelAttentionBackend" not in types or "MiniMaxH3Sol" not in types:
         return False
-    if types - SPARK_NODES - {"MiniMaxH3Sol", SOL_CORE_NODE}:
+    if types - SPARK_NODES - {"MiniMaxH3Sol"}:
         return False
+
+    def carries(vals, recipe):
+        return all(vals.get(k) == v for k, v in recipe.items())
     for n in graph.values():
         if isinstance(n, dict) and n.get("class_type") == "MiniMaxH3Sol":
             vals = n.get("inputs", {})
-            if any(k in vals and vals[k] != v for k, v in SOL_RECOMMENDED_CUDA.items()):
+            if not (carries(vals, SOL_RECOMMENDED_CUDA) or carries(vals, SOL_SPARK)):
                 return False
     return True
 

@@ -1982,9 +1982,9 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
                        dict(extra, save_latents=True, probe_step_x0=True,
                             out_prefix=extra.get("out_prefix", f"Video/{stem}") + "_x0"),
                        f"{note}; saves every step's x0 and the final latent (one or two renders only)"))
-    # Sol probe twins (owner, 2026-12-15). Spark-Attn (h3_config.SOL_CORE_SPARK)
-    # took Sol's slot on these six baselines (h3_config.spark_replaces_sol); each
-    # twin is its baseline with MiniMaxH3Sol kept, so a matched-seed Sol arm
+    # Sol probe twins (owner, 2026-12-15). Spark-Attn (h3_config.SOL_SPARK) runs
+    # on these six baselines (h3_config.spark_replaces_sol); each twin is its
+    # baseline with MiniMaxH3Sol kept on tau, so a matched-seed tau arm
     # stays one graph away while the one open slip is watched (a ref2va speaker
     # swap on one seed, data/results/2026-12-15_spark_pika_t2v_pair.md). Built
     # from the baseline entry, so prompt, seed, canvas, LoRA and schedule cannot

@@ -201,21 +201,24 @@
     }
   },
   "21": {
-    "class_type": "BlockSparseAttention",
+    "class_type": "MiniMaxH3Sol",
     "inputs": {
       "model": [
         "58",
         0
       ],
-      "selection": "spark-attn",
-      "selection.keep_percent": 10.0,
+      "tau": 1.0,
       "start_percent": 0.2,
       "end_percent": 1.0,
-      "dense_blocks": "49",
       "min_tokens": 12288,
-      "extra_tokens": 256,
-      "sink_conditioning": "exact_kv_and_rows",
-      "verbose": true
+      "sink_conditioning": "exact_kv_and_all_rows",
+      "verbose": true,
+      "dense_blocks": "49",
+      "quantizer": "plain",
+      "token_routing": "off",
+      "rows": "as sink_conditioning",
+      "selection": "spark-attn",
+      "selection.keep_percent": 10.0
     }
   },
   "26": {

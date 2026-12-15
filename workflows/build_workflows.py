@@ -107,7 +107,7 @@ from h3_config import (  # noqa: E402
     DAILY_DIR, DAILY_GRAPHS, SINGLE_FRAME_DIR,
     CORE_LOADED_ENCODERS, DRAFT_VAE,
     CANVAS, FPS, LENGTH, LONG_LENGTH, LONG_WINDOW, MODELS,
-    SAMPLING, SAGE_NODE, DENSE_BACKEND_NODE, DENSE_CHAINS, DEFAULT_DENSE_CHAIN, SEED, SIGMA_SHIFT, SOL_CORE_NODE, SOL_CORE_DEFAULTS, SOL_CORE_SPARK, spark_replaces_sol,
+    SAMPLING, SAGE_NODE, DENSE_BACKEND_NODE, DENSE_CHAINS, DEFAULT_DENSE_CHAIN, SEED, SIGMA_SHIFT, SOL_CORE_NODE, SOL_CORE_DEFAULTS, SOL_SPARK, spark_replaces_sol,
     REF_VIDEO_LOADER, REF_QWEN_SHORT_EDGE, SEGMENTER, SUBJECT_TRACK, MASKED_SOURCE,
     MASKED_MOTION_STEPS, MASKED_MOTION_SOURCE, MASKED_PROMPT, MASKED_PROMPT_NODE,
     SAPIENS2, SUBJECT_PARTS, MASKED_PARTS_SOURCE, MASKED_PARTS_PROMPT,
@@ -225,10 +225,13 @@ SOL_WIDGETS = ("tau", "quantizer", "dense_blocks", "sink_conditioning", "token_r
                "start_percent", "end_percent", "min_tokens", "verbose")
 # The optional `rows` DynamicCombo (`sol_attn_h3.py::ROWS_PER_SEGMENT`), which a
 # recipe carries as `rows` plus `rows.<input>` keys, the way `token_routing`
-# carries `token_routing.blocks`. No shipped recipe sets it yet; a recipe
-# without it emits no `rows` key and the node runs `as sink_conditioning`.
+# carries `token_routing.blocks`. A recipe without it emits no `rows` key and
+# the node runs `as sink_conditioning`.
 SOL_ROWS_NESTED = {"per segment": ("text_rows", "reference_rows", "audio_rows",
                                    "video_reference_rows")}
+# The optional `selection` DynamicCombo (`sol_attn_h3.py::SOL_SELECTION_SPARK`),
+# carried as `selection` plus `selection.keep_percent` (h3_config.SOL_SPARK).
+SOL_SELECTION_NESTED = {"spark-attn": ("keep_percent",)}
 
 
 def _distill(lora, key):
@@ -254,6 +257,9 @@ def sol_api_inputs(sol):
     known = set(SOL_WIDGETS) | {f"token_routing.{k}" for k in nested}
     if "rows" in sol:
         known |= {"rows"} | {f"rows.{k}" for k in SOL_ROWS_NESTED.get(sol["rows"], ())}
+    if "selection" in sol:
+        known |= {"selection"} | {f"selection.{k}"
+                                  for k in SOL_SELECTION_NESTED.get(sol["selection"], ())}
     unknown = sorted(set(sol) - known)
     if unknown:
         raise KeyError(f"Sol config carries {unknown}, which {SOL_NODE} does not declare "
@@ -1863,8 +1869,8 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
               # (node 21), over the same dense backend. Any of its methods:
               # `vsa` for a checkpoint trained with VSA whose upstream recipe
               # is core's node (the FastH3 graphs, retired 2026-11-04, set it
-              # as `core_vsa`), or `spark-attn` for the Spark-Attn probe twins
-              # (h3_config.SOL_CORE_SPARK, 2026-12-15).
+              # as `core_vsa`). Spark-Attn runs on our own node instead
+              # (h3_config.SOL_SPARK), where the attention-hook nodes act.
               core_sparse: dict | None = None,
               # Scouting: the video decoded by h3_config.DRAFT_VAE, and the
               # latent the decoders read saved in two halves (video, audio) so
@@ -5818,9 +5824,10 @@ def main():
 
     # BLOCK-SPARSE ATTENTION IS ON BY DEFAULT in every video workflow (except image
     # workflows): the owner's standing direction of 2026-08-17, for Sol-Attn. Since
-    # 2026-12-15 (owner) the slot holds core's Spark-Attn (h3_config.SOL_CORE_SPARK)
-    # on every graph `h3_config.spark_replaces_sol` admits, and Sol everywhere else;
-    # the rule and its reasons live there. A test can still bypass it with sol_on=False.
+    # 2026-12-15 (owner) our Sol node runs Spark-Attn (h3_config.SOL_SPARK) on every
+    # graph `h3_config.spark_replaces_sol` admits, and the tau recipe everywhere
+    # else; the rule and its reasons live there. A test can still bypass it with
+    # sol_on=False.
     # Every shipped graph is API format: the editor loads one by input name
     # and arranges it, and every runner drives it over /prompt.
     alt_chain = args.chain != DEFAULT_DENSE_CHAIN
@@ -5855,18 +5862,18 @@ def main():
             wf = build_api(task, sage=sage_on, prompt=prompt,
                            sol=(_sol_with_overrides(extra) if sol_on else None),
                            **dense, **rest)
-            # Spark in Sol's slot where h3_config.spark_replaces_sol admits the
+            # Spark on Sol's node where h3_config.spark_replaces_sol admits the
             # graph as built: the rule reads the nodes the graph carries, so it
-            # is decided on the Sol build and the graph is built again with
-            # core's node. An entry that tunes Sol is studying Sol.
+            # is decided on the tau build and the graph is built again with the
+            # Spark recipe. An entry that tunes Sol is studying Sol.
             if sol_on and spark_replaces_sol(wf, fname.removesuffix(".json")):
                 if extra.get("sol_overrides"):
                     raise SystemExit(
                         f"{fname}: carries sol_overrides but h3_config.spark_replaces_sol "
-                        "puts Spark in Sol's slot, which would drop them silently. Make it "
+                        "puts Spark on Sol's node, which would drop them silently. Make it "
                         "a probe (h3_probe_*) or remove the overrides.")
-                wf = build_api(task, sage=sage_on, prompt=prompt, sol=None,
-                               core_sparse=SOL_CORE_SPARK, **dense, **rest)
+                wf = build_api(task, sage=sage_on, prompt=prompt, sol=dict(SOL_SPARK),
+                               **dense, **rest)
         if extra.get("preview_override"):
             _wire_kj_preview_override(wf, single_frame=bool(extra.get("single_frame")))
         if alt_chain:

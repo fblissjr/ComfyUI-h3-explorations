@@ -330,19 +330,23 @@ DECLARED: dict[tuple[str, str], tuple] = {
                 "h3_probe_t2v_rotate (the Tier 2 witness) and "
                 "h3_probe_t2v_sage_rotate (the sage chain with every lever), Sol's "
                 "Hadamard rotation of q/k before INT8 (2026-09-15, "
-                "docs/attention/h3_quant_policy.md). The node default 'rotated' "
+                "docs/attention/h3_quant_policy.md); 'plain' on every graph on "
+                "selection spark-attn (h3_config.SOL_SPARK), since the kernel takes "
+                "no rotation with key grouping. The node default 'rotated' "
                 "(sol_attn_h3.SOL_QUANTIZER_DEFAULT) everywhere else. Replaced the "
                 "qk_balance and rotate rows with the 2026-09-27 node redesign; "
                 "the per-graph value is graded by "
                 "bench/check_attention_defaults.py::DEVIATIONS"),
     ("MiniMaxH3Sol", "rows"):
-        ("HOUSE", "'per segment' on every Sol graph (owner, 2026-11-17), against the "
-                  "node default: with h3_config.SOL_ROWS_VIDEO_REFERENCES_ROUTED it "
-                  "routes video-reference rows and keeps every other conditioning "
-                  "row exact. The A/B looked the same to the owner on playback and "
-                  "routed sampled faster "
-                  "(bench/results/2026-11-17_sol_video_reference_rows_ab.md)",
-         h3_config.SOL_ROWS_VIDEO_REFERENCES_ROUTED["rows"]),
+        ("ARM", "'per segment' on every Sol graph on tau (owner, 2026-11-17): with "
+                "h3_config.SOL_ROWS_VIDEO_REFERENCES_ROUTED it routes video-reference "
+                "rows and keeps every other conditioning row exact; the A/B looked the "
+                "same to the owner on playback and routed sampled faster "
+                "(bench/results/2026-11-17_sol_video_reference_rows_ab.md). The node "
+                "default 'as sink_conditioning' on every graph on spark-attn "
+                "(h3_config.SOL_SPARK), since per-segment rows can need a tau map the "
+                "kernel takes no top-k with. Graded per graph by "
+                "bench/check_attention_defaults.py against the two recipes"),
     ("MiniMaxH3Sol", "rows.video_reference_rows"):
         ("HOUSE", "'routed' on every Sol graph (owner, 2026-11-17), the half of "
                   "h3_config.SOL_ROWS_VIDEO_REFERENCES_ROUTED that differs from the "
@@ -354,33 +358,13 @@ DECLARED: dict[tuple[str, str], tuple] = {
                 "h3_probe_t2v_exact_tail, which keep the chain as most people run "
                 "it and the arm as it rendered. The node default is "
                 "sol_attn_h3.SOL_DENSE_TAIL."),
-    # Core's sparse node is carried only by the Spark-Attn probe twins
-    # (2026-12-15, workflows/_catalog.py::_SPARK_OF), all at
-    # h3_config.SOL_CORE_SPARK, which copies the shipped Sol recipe's window
-    # and protected block so the method is the one variable against each
-    # twin's Sol baseline.
-    ("BlockSparseAttention", "start_percent"):
-        ("HOUSE", "the shipped Sol recipe's start (h3_config.SOL_RECOMMENDED_CUDA), "
-                  "copied into h3_config.SOL_CORE_SPARK so a Spark twin differs from "
-                  "its Sol baseline only in the method; core's default moved to 0.0 "
-                  "with spark-attn (core f716c7c88, 2026-12-08)",
-         h3_config.SOL_CORE_SPARK["start_percent"]),
-    ("BlockSparseAttention", "dense_blocks"):
-        ("HOUSE", "the shipped Sol recipe's protected block (h3_config.SOL_DENSE_TAIL: "
-                  "block 49 feeds final_layer.video_out), copied into "
-                  "h3_config.SOL_CORE_SPARK for the same reason",
-         h3_config.SOL_CORE_SPARK["dense_blocks"]),
-    ("BlockSparseAttention", "selection.keep_percent"):
-        ("HOUSE", "10 in h3_config.SOL_CORE_SPARK against core's spark default of 20 "
-                  "(owner, 2026-12-15): on Pika t2va and ref2va 10 sampled faster per "
-                  "step than Sol and 20 slower, and on ref2va the owner judged 10 "
-                  "better than Sol (data/results/2026-12-15_spark_pika_t2v_pair.md)",
-         h3_config.SOL_CORE_SPARK["selection.keep_percent"]),
-    ("BlockSparseAttention", "verbose"):
-        ("HOUSE", "on in h3_config.SOL_CORE_SPARK so the server log says which "
-                  "attention shapes went sparse: kitchen falls back to dense without "
-                  "an error, so the log is what shows the method ran",
-         h3_config.SOL_CORE_SPARK["verbose"]),
+    ("MiniMaxH3Sol", "selection"):
+        ("HOUSE", "'spark-attn' on every graph h3_config.spark_replaces_sol admits "
+                  "(owner, 2026-12-15), against the node default 'tau': Spark-Attn at "
+                  "keep 10 sampled faster per step than tau and the owner could not "
+                  "tell them apart (data/results/2026-12-15_spark_pika_t2v_pair.md). "
+                  "Its keep_percent is the node default; quantizer 'plain' is on the "
+                  "quantizer row", h3_config.SOL_SPARK["selection"]),
     ("MiniMaxH3SageAttention", "mode"):
         ("ARM", "'fp8++ balanced' on the block-49 sage-chain arms "
                 "h3_probe_t2v_levers and h3_probe_t2v_policy: the fork's per-head "

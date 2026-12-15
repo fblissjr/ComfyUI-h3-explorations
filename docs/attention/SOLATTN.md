@@ -5,63 +5,51 @@ block-sparse attention. Each 64-token query block attends a routed subset of key
 blocks exactly and covers the rest with one pooled term per block, so the whole
 sequence still contributes to the softmax denominator.
 
-## Spark-Attn holds Sol's slot on the plain graphs, since 2026-12-15
+## Spark-Attn on Sol's node, since 2026-12-15
 
-The owner moved the shipped t2va, fl2va and still-picture ref2va graphs to
-ComfyUI core's `BlockSparseAttention` on `spark-attn` at
-`workflows/h3_config.py::SOL_CORE_SPARK` (keep 10 percent of key blocks, Sol's
-window, block 49 dense, every conditioning row exact). Which graphs is one
-rule, `workflows/h3_config.py::spark_replaces_sol`; `bench/check_attention_defaults.py`
-grades every graph against it and prints the count. The renders behind it, all
-one seed each: Pika t2va and ref2va and base 16-step ref2va, where keep 10
-sampled faster per step than Sol and the owner saw no difference, except one
-ref2va pair where Spark kept a held plate and Sol did not, and one where Sol
-kept the right cook in a later shot and Spark did not. The sampler lines and
-clips are in `data/results/2026-12-15_spark_pika_t2v_pair.md` (untracked). The
-Sol arm of each switched baseline ships as a twin, `h3_probe_sol_*`
-(`workflows/_catalog.py::_SOL_TWIN_OF`).
+Spark-Attn (arXiv 2611.24256, "Spark-H3", written for MiniMax-H3; kitchen #367)
+keeps a fixed share of key blocks per query block, chosen after each head's keys
+are regrouped by similarity, and summarizes the rest per query row. The owner
+moved the shipped graphs to it on `MiniMaxH3Sol` itself: `selection` spark-attn
+at `workflows/h3_config.py::SOL_SPARK` (keep 10 percent, Sol's window, block 49
+dense, every conditioning row exact, quantizer plain). Which graphs is one rule,
+`workflows/h3_config.py::spark_replaces_sol`; `bench/check_attention_defaults.py`
+grades every graph against it and prints the count.
 
-**Sol stays, and this page stays its authority, wherever a graph carries
-anything else:**
-- **Our attention-hook nodes.** QueryRouter, SpatialQueryRouter, ClauseVolume,
-  ArticulationRouter, AudioRefRouter, Steer, SelfMaskRouter and ExactBlocks
-  install `optimized_attention_override` or a double_block patch. Core's
-  sparse producer (`comfy_extras/nodes_sparse_attention.py::h3_sparse_attention`)
-  calls the kernel directly and never that hook, so under Spark those nodes
-  would silently not act on the sparse steps.
-- **Inputs no Spark render has covered:** `<Video N>`, `<Audio N>`, masked
-  sources, frozen audio, latent guides, sound cues, trajectories, reference
-  release, hidden preambles.
-- **Probes and candidates**, which are records of what they rendered.
-
-So the fork and its `rotate` stay required. Two caveats on Spark itself:
-- **No rotation.** Spark's exact blocks run core's unrotated INT8 quantizer, which
-  is what rotation fixed on blocks 45 and 48 (`docs/attention/h3_quant_policy.md`).
-- **Two upstream top-k tests fail on this card.** `coderef/comfy-kitchen/tests/test_sol_attn.py`'s
-  `test_topk_ties_over_select` and `test_topk_kernel_budget_excludes_sinks` fail with identical values on
-  the stock comfy-kitchen 0.2.44 wheel and on our fork build: upstream's, on the
-  top-k path Spark uses.
-
-**Spark-Attn on our own node, for the graphs that need the hook (2026-12-15).**
-`MiniMaxH3Sol`'s `selection` input (appended last; `tau` is the node as before)
-has a `spark-attn` choice that makes core's spark-attn kernel call from inside
-the attention hook, so the hook nodes above keep acting under it.
-- **Same call as core's override.** `bench/check_sol_node_equivalence.py`,
-  `spark-attn through our override == core's spark-attn override`, is bitwise.
-  It is not core's H3 producer path, which reuses the previous step's key means
-  and value scales.
-- **No rotation, no observer.** The kernel refuses `rotate`, `qk_balance`, `blk_cnt`
-  and `tau_map` together with key grouping. `sol_attn_h3.py::spark_conflicts`
+- **The renders behind it, one seed each.** Pika t2va and ref2va and base 16-step
+  ref2va: keep 10 sampled faster per step than tau, and the owner saw no
+  difference except one ref2va pair split a win each (Spark kept a held plate,
+  tau kept the right cook in a later shot). Our node against core's node on the
+  plate scene and on the dual-reference router split: same per-step speed, and
+  the owner could not tell them apart. Sampler lines and clips:
+  `data/results/2026-12-15_spark_pika_t2v_pair.md` (untracked).
+- **Why our node and not core's.** Core's `BlockSparseAttention` replaces H3's
+  block attention on its sparse steps (`comfy_extras/nodes_sparse_attention.py::h3_sparse_attention`)
+  and never calls the attention hook, so our hook nodes (routers, Steer,
+  ClauseVolume, SelfMaskRouter) would not act there; several refuse core's node
+  outright ("not core chunked BlockSparseAttention" in `steering/hooks.py`,
+  `steering/nodes.py`, `steering/spatial_query_router.py`, `steering/live_policy.py`).
+  Our node makes the same kernel call from inside the hook:
+  `bench/check_sol_node_equivalence.py`, `spark-attn through our override == core's spark-attn override`,
+  is bitwise. It is not core's H3 producer path, which reuses the previous
+  step's key means and value scales.
+- **No rotation, no observer.** The kernel refuses `rotate`, `qk_balance`,
+  `blk_cnt` and `tau_map` together with key grouping. `sol_attn_h3.py::spark_conflicts`
   refuses them before sampling, and a check case goes red if a kernel build
-  starts accepting one. The mode therefore runs quantizer `plain`, unrotated
-  like core's.
-- **Renders.** The renders on `h3_r2v_dual_ref_spatial_split_pika` and the old-man
-  Pika ref2va, with their sampler lines, are in
-  `data/results/2026-12-15_spark_pika_t2v_pair.md` (untracked). No graph ships
-  this mode yet.
-- **Some hook nodes refuse core's node outright** when it is wired before them
-  (`steering/hooks.py`, `steering/nodes.py`, `steering/spatial_query_router.py`,
-  `steering/live_policy.py`: "not core chunked BlockSparseAttention").
+  starts accepting one. So Spark runs plain INT8, the setting that had the
+  block 45 and 48 outliers rotation fixed (`docs/attention/h3_quant_policy.md`).
+- **Two upstream top-k tests fail on this card.** `coderef/comfy-kitchen/tests/test_sol_attn.py`'s
+  `test_topk_ties_over_select` and `test_topk_kernel_budget_excludes_sinks` fail
+  with identical values on the stock comfy-kitchen 0.2.44 wheel and on our fork
+  build: upstream's, on the top-k path Spark uses.
+
+**Tau stays, and this page stays its authority, wherever a graph carries
+anything else:** inputs no Spark render has covered (`<Video N>`, `<Audio N>`,
+masked sources, frozen audio, latent guides, sound cues, trajectories, edit
+guidance, hidden preambles), and probes and candidates, which are records of
+what they rendered. The tau arm of each of the six first switched baselines
+ships as a twin, `h3_probe_sol_*` (`workflows/_catalog.py::_SOL_TWIN_OF`). So
+the fork and its `rotate` stay required.
 
 ## Start here: this page, and the two it links to
 
