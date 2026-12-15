@@ -78,6 +78,22 @@ Dropped: "tap anything" as its own step, and lens words taken from the measureme
 - A raw depth map sent to the expander as a picture is a risk, not a plan.
 - The 2026-10-11 ruling for the masked lane, show the model layers and hand it no figure as a number ([`../masked_v2v/meta_perception_models.md`](../masked_v2v/meta_perception_models.md), "Depth and geometry"), is about what H3 is shown, not the expander. The brief's failure to carry figures points the same way.
 
+## Showing the expander more than text
+
+The owner's question: why send Heylook only text when it reads pictures, video and sound. Checked on 2026-12-15 against the app and the Heylook source on the Mac: Expand sends pictures and text and nothing else; Heylook accepts a video block made of frames, and has an audio input type; a camera move reaches the expander as a text brief (`describe_camera_trajectory_brief`, called in `app/heylook_bridge.py`), while H3 is given the proxy clip.
+
+One step is promoted, for after the test above is judged: on one first-frame video with a camera move, Expand with the text brief against Expand with the proxy clip's frames sent as a video block, matched seed, ship or kill. The frames already exist, the expander would see what H3 sees under the same `<Video N>`, and both sessions on the render machine named it unprompted.
+
+The rest are notes until one of them has a prompt that is wrong without it:
+
+- Frames of a reference video, for video edits and extensions. What Expand sends for those slots today was not traced.
+- A tighter crop of a subject, for details the expander drops. The cap it missed is the case; whether resolution caused the miss is not known.
+- A mark where the owner tapped, once a tap tool exists.
+- The depth map or the top-down map as a picture. The expander's spatial wording was right without it, so there is no wrong prompt for it to fix yet.
+- Sound from a reference clip. No model in the Studio's catalog advertised audio, per the render machine.
+
+A helper picture must not shift `<Picture N>` numbering. Replace a picture's copy, or use the system-media route; a caption telling the expander to ignore a picture is not a guard.
+
 ## Not in this plan
 
 A scene, person or object probe, and thresholds fitted from labelled photos. If a probe comes back, the embeddings to fit it on are already served by Heylook (`POST /v1/embeddings`, on its non-evicting worker).
