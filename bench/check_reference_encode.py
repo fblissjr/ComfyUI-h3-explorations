@@ -77,8 +77,20 @@ REPO = Path(__file__).resolve().parent.parent
 #: branches in `Attention.forward` (inactive when `fixed_kv == False`); held to
 #: core's output on the shipped 32B Qwen3-VL encoder (`ref_rows_max_rel_diff =
 #: 1.87e-6`, `prompt_rows_max_rel_diff = 3.99e-7`, `tags_equal = True`).
+#:
+#: `Llama2_.forward` moved again on 2026-12-15, re-read at core `f6b4fcb4e4`.
+#: Core `84cae5763` builds the prefetch queue from `(layer, kv.storage)` pairs
+#: and wraps the layer call in `past_kv.cast(...)`, both only under `fixed_kv`;
+#: core `7f20a415b` taps an explicit layer list before `self.norm`, only under
+#: `only_layers`. The conditioning path has neither (`MiniMaxH3ClipModel` asks
+#: for `layer="last"` and passes no kept cache), `_lm_pass` copies none of the
+#: four hunks, and the two functions it calls per layer still hash to their
+#: pins. The server measurement was NOT re-run for this move, since no line
+#: that executes on either side changed; the small-model case below ran green
+#: against the new source. `bench/measure_reference_split.py` is the command
+#: if a record on the real encoder at this core is wanted.
 PINNED = {
-    "Llama2_.forward": "e7d053b537d0e53d",
+    "Llama2_.forward": "a17891345f12bfea",
     "Attention.forward": "44cf4bc54bc750b9",
     "TransformerBlock.forward": "71b138c2606ad2a3",
 }
