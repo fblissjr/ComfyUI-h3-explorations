@@ -82,23 +82,26 @@ Dropped: "tap anything" as its own step, and lens words taken from the measureme
 
 The owner's question: why send Heylook only text when it reads pictures, video and sound. Checked on 2026-12-15 against the app and the Heylook source on the Mac: Expand sends pictures and text and nothing else; Heylook accepts a video block made of frames, and has an audio input type; a camera move reaches the expander as a text brief (`describe_camera_trajectory_brief`, called in `app/heylook_bridge.py`), while H3 is given the proxy clip.
 
-One step is promoted, for after the test above is judged: on one first-frame video with a camera move, Expand with the text brief against Expand with the proxy clip's frames sent as a video block, matched seed, ship or kill. The frames already exist, the expander would see what H3 sees under the same `<Video N>`, and both sessions on the render machine named it unprompted.
+What the selected expander can take decides which of these can run. Per the render machine, the Gemma 4 model used for the test lists vision only in the Studio's catalog: no video and no system media. So every item below is gated on the selected model's capabilities (`GET /v1/models`), with today's text as the fallback.
+
+One step is promoted, for after the test above is judged: a marked tap. Draw a ring on a copy of the picture where the owner tapped, send Heylook the marked copy in place of the clean one, and give H3 the clean one. One Expand and one still against the same request without the mark. It runs on a vision-only model, and it answers the weak point of tap to focus, which is that a tap gives a place and not a name.
+
+Next, once a video-capable expander is selected: on one first-frame video with a camera move, Expand with the text brief against Expand with the proxy clip's frames sent as a video block, both arms on that model. The frames already exist and the expander would see what H3 sees under the same `<Video N>`.
 
 The rest are notes until one of them has a prompt that is wrong without it:
 
 - Frames of a reference video, for video edits and extensions. What Expand sends for those slots today was not traced.
-- A tighter crop of a subject, for details the expander drops. The cap it missed is the case; whether resolution caused the miss is not known.
-- A mark where the owner tapped, once a tap tool exists.
-- The depth map or the top-down map as a picture. The expander's spatial wording was right without it, so there is no wrong prompt for it to fix yet.
+- A tighter crop of a subject, for details the expander drops. Not shown to be needed: the cap was missed in the two-picture stairwell run, and was named in every arm when the same picture was sent alone to another model.
+- The depth map or the top-down map as a picture. If no arm of the test above beats off, there is no wrong prompt for it to fix.
 - Sound from a reference clip. No model in the Studio's catalog advertised audio, per the render machine.
 
 Sizing pictures for whichever expander is selected, with no rule per model family in the pack or the app. This also waits for the test above, since it changes the pixels the expander gets:
 
 - Model loaded: ask Heylook what size that model wants (`heylook_client.py::plan_heylook_images`, which calls `POST /v1/models/{id}/image-plan` and today has no caller outside a bench check), and resize once to that.
 - Model not loaded: fall back to the advertised geometry. `heylook_client.py::prepare_heylook_image` reads three of its fields; add `max_soft_tokens`, following Heylook's own solver (`solve_aligned_size_for_budget` in its `vision_resize.py`).
-- The same call, without a budget, shows what size the selected model saw a picture at. Run it on the selfie before trying crops for the missed cap.
+- The same call, without a budget, shows what size the selected model saw a picture at.
 
-A helper picture must not shift `<Picture N>` numbering. Replace a picture's copy, or use the system-media route; a caption telling the expander to ignore a picture is not a guard.
+A helper picture must not shift `<Picture N>` numbering. Replace a picture's copy, or use the system-media route where the model has one; a caption telling the expander to ignore a picture is not a guard. The Studio's prompt lint is: per the render machine it rejects a prompt that cites a picture H3 will not receive.
 
 ## Not in this plan
 
