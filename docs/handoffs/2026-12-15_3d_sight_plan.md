@@ -56,7 +56,7 @@ The test this section used to describe has been read by the owner. The record is
 - This plan's answer to that outcome was to retire the brief. The owner has not said so. Recommendation: retire it from still edits once the control below exists, because a second Expand changed more than the brief did.
 - The first set's other three pictures were never judged; the owner set them aside as made before the prompt fix.
 
-The one step promoted from here is [`2026-12-15_layout_only_reference.md`](2026-12-15_layout_only_reference.md): H3-Image given a depth picture in place of a photo keeps the photo's layout and takes everything else from the prompt and the other pictures. The owner has seen it and said it works.
+The one step promoted from here is now shipped in Studio (`app/` `a0be6df`, backed by `scene_geometry.py::nearness_to_grayscale_rgb` `85220adc` and the Stage B `RGB -> Heylook, depth -> H3` Expand check in `data/results/2026-12-15_3d_sight_ab/depth_fill/expand_ab.json`): marking a picture `Layout only` sends H3 a grayscale depth picture in place of the photo while keeping its layout and taking identity and surfaces from the prompt and other pictures. The `+3D Sight` toggle remains untouched pending the owner's decision.
 
 ## Paths after that, in order
 
