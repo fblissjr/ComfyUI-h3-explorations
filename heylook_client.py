@@ -59,6 +59,7 @@ HEYLOOK_MIN_V2458_VERSION = "2.0.458"
 HEYLOOK_LOAD_TIMEOUT_S = 120.0
 DEFAULT_STREAM_TIMEOUT = httpx.Timeout(connect=10.0, read=HEYLOOK_LOAD_TIMEOUT_S, write=30.0, pool=10.0)
 THINKING_MODES: tuple[str, ...] = ("model default", "on", "off")
+THINKING_LOOP_GUARD_MODES: tuple[str, ...] = ("off", "standard", "strict")
 SAMPLER_MODES: tuple[str, ...] = ("heylook / preset default", "custom")
 
 STANDARD_SAMPLER_KEYS: tuple[str, ...] = (
@@ -93,6 +94,7 @@ VALID_PRESET_PARAM_KEYS: frozenset[str] = frozenset(
         "reasoning_effort",
         "seed",
         "thinking_budget_tokens",
+        "thinking_loop_guard",
     }
 )
 
@@ -409,6 +411,18 @@ def validate_preset_params(
                 logger.warning("Ignoring %s", msg)
                 continue
             cleaned[key] = val.strip()
+        elif key == "thinking_loop_guard":
+            norm_lg = val.strip().lower() if isinstance(val, str) else ""
+            if norm_lg not in THINKING_LOOP_GUARD_MODES:
+                msg = (
+                    f"{label}: preset param thinking_loop_guard={val!r} must be one of "
+                    f"{list(THINKING_LOOP_GUARD_MODES)}"
+                )
+                if strict:
+                    raise ValueError(msg)
+                logger.warning("Ignoring %s", msg)
+                continue
+            cleaned[key] = norm_lg
 
     return cleaned
 
@@ -1493,11 +1507,19 @@ def _compile_preset_body_fields(preset: dict, model_row: dict) -> dict:
         if off_tok:
             body["reasoning_effort"] = off_tok
 
+    loop_guard = params.pop("thinking_loop_guard", None)
     for removed_key in ("steering", "response_format", "vision_tokens"):
         params.pop(removed_key, None)
     for k, v in params.items():
         if v is not None:
             body[k] = v
+    if (
+        loop_guard in THINKING_LOOP_GUARD_MODES
+        and "thinking_loop_guard" in caps
+        and switch is not False
+        and not thinking_disabled
+    ):
+        body["thinking_loop_guard"] = loop_guard
     return body
 
 
@@ -2187,6 +2209,26 @@ def build_heylook_request_body(
                 think_obj["type"] = "enabled"
             body["thinking"] = think_obj
 
+    t_val = body.get("thinking")
+    eff_effort_lower = str(body.get("reasoning_effort") or "").strip().lower()
+    thinking_disabled = (
+        thinking == "off"
+        or t_val is False
+        or (isinstance(t_val, Mapping) and str(t_val.get("type") or "").strip().lower() == "disabled")
+        or (bool(eff_effort_lower) and eff_effort_lower in depth_off_lower)
+    )
+    if "thinking_loop_guard" in body:
+        raw_lg = body.get("thinking_loop_guard")
+        lg_norm = raw_lg.strip().lower() if isinstance(raw_lg, str) else ""
+        if (
+            "thinking_loop_guard" not in caps
+            or thinking_disabled
+            or lg_norm not in THINKING_LOOP_GUARD_MODES
+        ):
+            body.pop("thinking_loop_guard", None)
+        else:
+            body["thinking_loop_guard"] = lg_norm
+
     if request_seed is not None and (allowed_set is None or "seed" in allowed_set):
         body["seed"] = int(request_seed) & 0x7FFFFFFF
 
@@ -2869,13 +2911,17 @@ def build_heylook_provenance(
     if sys_media_count > 0:
         prov["system_media_count"] = sys_media_count
     raw_decoding = getattr(res, "decoding", None)
+    if not (isinstance(raw_decoding, Mapping) and raw_decoding):
+        raw_perf_dec = getattr(res, "performance", None)
+        if isinstance(raw_perf_dec, Mapping):
+            raw_decoding = raw_perf_dec.get("decoding")
     decoding_info = raw_decoding if isinstance(raw_decoding, Mapping) and raw_decoding else None
     if decoding_info:
         prov["decoding"] = dict(decoding_info)
 
     sent = {
         k: body_map[k]
-        for k in (*ALL_OVERRIDE_SAMPLER_KEYS, "thinking", "reasoning_effort", "seed")
+        for k in (*ALL_OVERRIDE_SAMPLER_KEYS, "thinking", "reasoning_effort", "thinking_loop_guard", "seed")
         if k in body_map
     }
     if sent:

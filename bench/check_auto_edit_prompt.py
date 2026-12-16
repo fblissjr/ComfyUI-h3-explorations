@@ -3001,6 +3001,108 @@ def check_hardening_pass_contracts() -> None:
             "_req_headers and fetch_heylook_server_version tolerate minimal stand-in clients without .headers",
         )
 
+        # thinking_loop_guard validation, capability/thinking-off gating, and decoding provenance
+        norm_lg = hlc.validate_preset_params({"thinking_loop_guard": "STRICT"}, strict=True)
+        ok(
+            norm_lg == {"thinking_loop_guard": "strict"},
+            "validate_preset_params accepts and lowercases thinking_loop_guard",
+        )
+        lg_strict_rejected = False
+        try:
+            hlc.validate_preset_params({"thinking_loop_guard": "turbo"}, strict=True)
+        except ValueError:
+            lg_strict_rejected = True
+        lg_nonstrict = hlc.validate_preset_params(
+            {"thinking_loop_guard": "turbo", "temperature": 0.7}, strict=False
+        )
+        ok(
+            lg_strict_rejected and lg_nonstrict == {"temperature": 0.7},
+            "validate_preset_params rejects invalid thinking_loop_guard under strict=True and drops under strict=False",
+        )
+
+        mlx_lg_row = {
+            "id": "qwen4-mlx",
+            "capabilities": ["chat", "thinking", "thinking_loop_guard"],
+            "engine": {"decoding": {"request_fields": None}},
+        }
+        gguf_lg_row = {
+            "id": "qwen4-gguf",
+            "capabilities": ["chat", "thinking"],
+            "engine": {"decoding": {"request_fields": None}},
+        }
+        comp_mlx = hlc._compile_preset_body_fields(
+            {"name": "lg", "params": {"thinking_loop_guard": "strict"}},
+            mlx_lg_row,
+        )
+        comp_gguf = hlc._compile_preset_body_fields(
+            {"name": "lg", "params": {"thinking_loop_guard": "strict"}},
+            gguf_lg_row,
+        )
+        comp_off = hlc._compile_preset_body_fields(
+            {"name": "lg", "params": {"enable_thinking": False, "thinking_loop_guard": "standard"}},
+            mlx_lg_row,
+        )
+        ok(
+            comp_mlx.get("thinking_loop_guard") == "strict"
+            and "thinking_loop_guard" not in comp_gguf
+            and "thinking_loop_guard" not in comp_off,
+            "_compile_preset_body_fields capability-gates thinking_loop_guard and drops it when enable_thinking=False",
+        )
+
+        body_lg_keep = hlc.build_heylook_request_body(
+            model_row=mlx_lg_row,
+            system_prompt="sys",
+            user_prompt="hi",
+            prepared_images=[],
+            thinking="model default",
+            preset_fields={"thinking_loop_guard": "STANDARD"},
+        )
+        body_lg_off = hlc.build_heylook_request_body(
+            model_row=mlx_lg_row,
+            system_prompt="sys",
+            user_prompt="hi",
+            prepared_images=[],
+            thinking="off",
+            preset_fields={"thinking_loop_guard": "standard"},
+        )
+        body_lg_gguf = hlc.build_heylook_request_body(
+            model_row=gguf_lg_row,
+            system_prompt="sys",
+            user_prompt="hi",
+            prepared_images=[],
+            thinking="on",
+            preset_fields={"thinking_loop_guard": "standard"},
+        )
+        ok(
+            body_lg_keep.get("thinking_loop_guard") == "standard"
+            and "thinking_loop_guard" not in body_lg_off
+            and "thinking_loop_guard" not in body_lg_gguf,
+            "build_heylook_request_body preserves thinking_loop_guard on capable MLX models and strips it when thinking=off or capability is absent",
+        )
+
+        prov_dec_direct = hlc.build_heylook_provenance(
+            model_row=mlx_lg_row,
+            request_body=body_lg_keep,
+            res=hlc.HeylookStreamResult(
+                model="qwen4-mlx",
+                decoding={"thinking_loop_guard": "standard", "thinking_loop_broken_at": 640},
+            ),
+        )
+        prov_dec_perf = hlc.build_heylook_provenance(
+            model_row=mlx_lg_row,
+            request_body=body_lg_keep,
+            res=hlc.HeylookStreamResult(
+                model="qwen4-mlx",
+                performance={"decoding": {"thinking_loop_guard": "strict", "thinking_loop_broken_at": 312}},
+            ),
+        )
+        ok(
+            prov_dec_direct.get("decoding") == {"thinking_loop_guard": "standard", "thinking_loop_broken_at": 640}
+            and prov_dec_perf.get("decoding") == {"thinking_loop_guard": "strict", "thinking_loop_broken_at": 312}
+            and prov_dec_direct.get("sent", {}).get("thinking_loop_guard") == "standard",
+            "build_heylook_provenance captures decoding (from res.decoding or performance.decoding) and sent thinking_loop_guard",
+        )
+
 
 def main() -> int:
     check_concepts_and_sections()
