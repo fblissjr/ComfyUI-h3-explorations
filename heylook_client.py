@@ -96,14 +96,34 @@ VALID_PRESET_PARAM_KEYS: frozenset[str] = frozenset(
     }
 )
 
+SAMPLER_FIELD_SPECS: dict[str, dict[str, Any]] = {
+    "max_tokens": {"kind": "int", "min": 1, "max": 1048576, "label": "Max tokens", "group": "core"},
+    "temperature": {"kind": "float", "min": 0.0, "max": 2.0, "label": "Temperature", "group": "core"},
+    "top_p": {"kind": "float", "min": 0.0, "max": 1.0, "label": "Top-p", "group": "core"},
+    "top_k": {"kind": "int", "min": 0, "max": 100000, "label": "Top-k", "group": "core"},
+    "min_p": {"kind": "float", "min": 0.0, "max": 1.0, "label": "Min-p", "group": "core"},
+    "thinking_budget_tokens": {
+        "kind": "int",
+        "min": 0,
+        "max": 1048576,
+        "label": "Thinking budget",
+        "group": "core",
+        "capability": "thinking_budget",
+        "depends_on": {"enable_thinking": True},
+        "wire_target": "thinking.budget_tokens",
+    },
+    "repetition_penalty": {"kind": "float", "min": 0.1, "max": 2.0, "label": "Repetition penalty", "group": "core"},
+    "presence_penalty": {"kind": "float", "min": 0.0, "max": 2.0, "label": "Presence penalty", "group": "core"},
+    "repetition_context_size": {"kind": "int", "min": 1, "max": 131072, "label": "Repetition window", "group": "advanced"},
+    "loop_contrast": {"kind": "float", "min": 0.0, "max": 2.0, "label": "Loop contrast", "group": "advanced", "capability": "loop_contrast"},
+    "layer_contrast": {"kind": "float", "min": 0.0, "max": 2.0, "label": "Layer contrast", "group": "advanced", "capability": "layer_contrast"},
+}
+SAMPLER_KEY_ALIASES: dict[str, str] = {"thinking_budget": "thinking_budget_tokens"}
+
 _PRESET_FLOAT_BOUNDS: dict[str, tuple[float, float]] = {
-    "temperature": (0.0, 2.0),
-    "top_p": (0.0, 1.0),
-    "min_p": (0.0, 1.0),
-    "repetition_penalty": (0.1, 2.0),
-    "presence_penalty": (0.0, 2.0),
-    "loop_contrast": (0.0, 2.0),
-    "layer_contrast": (0.0, 2.0),
+    name: (float(spec["min"]), float(spec["max"]))
+    for name, spec in SAMPLER_FIELD_SPECS.items()
+    if spec["kind"] == "float"
 }
 _PRESET_INT_BOUNDS: dict[str, tuple[int, int | None]] = {
     "top_k": (0, None),
@@ -112,6 +132,191 @@ _PRESET_INT_BOUNDS: dict[str, tuple[int, int | None]] = {
     "seed": (0, 4294967294),
     "thinking_budget_tokens": (0, None),
 }
+
+
+def canonical_sampler_key(name: str) -> str:
+    """Map legacy client sampler names (e.g. `thinking_budget`) to canonical `/v1/presets/schema` keys."""
+    return SAMPLER_KEY_ALIASES.get(name, name)
+
+
+def read_thinking_budget(params: Mapping[str, Any] | None) -> int | None:
+    """Extract `thinking_budget_tokens` (or legacy `thinking_budget`) as an integer or None."""
+    if not isinstance(params, Mapping):
+        return None
+    raw = params.get("thinking_budget_tokens")
+    if raw in (None, ""):
+        raw = params.get("thinking_budget")
+    if raw in (None, ""):
+        return None
+    return int(raw)
+
+
+def build_sampler_field_specs(preset_schema: Mapping[str, Any] | None = None) -> list[dict[str, Any]]:
+    """Build capability- and `depends_on`-gated sampler specs from `GET /v1/presets/schema`.
+
+    Intentionally drops server `providers` hints so frontend controls follow `capability`,
+    `depends_on`, and `request_fields` exclusively (single-capability-gate rule).
+    """
+    raw_fields = preset_schema.get("sampler_fields") if isinstance(preset_schema, Mapping) else None
+    server_fields = raw_fields if isinstance(raw_fields, Mapping) else {}
+    out: list[dict[str, Any]] = []
+    for name, fallback in SAMPLER_FIELD_SPECS.items():
+        srv = server_fields.get(name) if isinstance(server_fields.get(name), Mapping) else {}
+        srv_type = str(srv.get("type") or "").strip().lower()
+        kind = "int" if srv_type == "integer" else ("float" if srv_type == "number" else fallback["kind"])
+        raw_min = srv.get("min")
+        raw_ex_min = srv.get("exclusive_min")
+        if raw_min is not None:
+            min_val: int | float = int(raw_min) if kind == "int" else float(raw_min)
+        elif raw_ex_min is not None:
+            min_val = int(raw_ex_min) + 1 if kind == "int" else float(raw_ex_min)
+        else:
+            min_val = fallback["min"]
+        raw_max = srv.get("max")
+        max_val: int | float = (
+            (int(raw_max) if kind == "int" else float(raw_max))
+            if raw_max is not None
+            else fallback["max"]
+        )
+        entry: dict[str, Any] = {
+            "name": name,
+            "kind": kind,
+            "min": min_val,
+            "max": max_val,
+            "label": fallback["label"],
+            "group": fallback["group"],
+            "capability": srv["capability"] if "capability" in srv else fallback.get("capability"),
+        }
+        if "depends_on" in srv or "depends_on" in fallback:
+            dep = srv["depends_on"] if "depends_on" in srv else fallback.get("depends_on")
+            if isinstance(dep, Mapping):
+                entry["depends_on"] = dict(dep)
+            elif dep is None:
+                entry["depends_on"] = None
+        if raw_ex_min is not None:
+            entry["exclusive_min"] = float(raw_ex_min)
+        wire_t = srv.get("wire_target") if "wire_target" in srv else fallback.get("wire_target")
+        if wire_t:
+            entry["wire_target"] = str(wire_t)
+        desc = srv.get("description") if isinstance(srv.get("description"), str) else ""
+        if desc.strip():
+            entry["description"] = desc.strip()
+        out.append(entry)
+    return out
+
+
+def parse_sampler_field(name: str, raw: Any) -> int | float | None:
+    """Validate and parse a single sampler override field against `SAMPLER_FIELD_SPECS`."""
+    canon = canonical_sampler_key(name)
+    if raw is None:
+        return None
+    if isinstance(raw, str) and raw.strip() == "":
+        return None
+    if isinstance(raw, bool):
+        raise ValueError(f"{canon} must be a number, got {raw!r}")
+    spec = SAMPLER_FIELD_SPECS[canon]
+    try:
+        if spec["kind"] == "int":
+            if isinstance(raw, float):
+                if not raw.is_integer():
+                    raise ValueError(f"{canon} must be an integer, got {raw!r}")
+                val: int | float = int(raw)
+            else:
+                val = int(str(raw).strip()) if isinstance(raw, str) else int(raw)
+        else:
+            val = float(raw)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{canon} must be a valid {spec['kind']}, got {raw!r}") from exc
+    if not math.isfinite(val):
+        raise ValueError(f"{canon} must be finite, got {raw!r}")
+    lo, hi = spec["min"], spec["max"]
+    if val < lo or val > hi:
+        raise ValueError(f"{canon} must be between {lo} and {hi}, got {val}")
+    return val
+
+
+def raw_sampler_field_from_mapping(raw: Mapping[str, Any], key: str) -> tuple[bool, Any]:
+    """Read `(present, value)` for canonical sampler `key`, honoring legacy aliases."""
+    if key in raw and raw.get(key) not in (None, ""):
+        return True, raw.get(key)
+    for alias, target in SAMPLER_KEY_ALIASES.items():
+        if target == key and alias in raw and raw.get(alias) not in (None, ""):
+            return True, raw.get(alias)
+    if key in raw:
+        return True, raw.get(key)
+    for alias, target in SAMPLER_KEY_ALIASES.items():
+        if target == key and alias in raw:
+            return True, raw.get(alias)
+    return False, None
+
+
+def parse_sampler_params(payload: Mapping[str, Any], *, strict: bool = True) -> dict[str, int | float | None]:
+    """Parse all known `SAMPLER_FIELD_SPECS` entries from a request or profile mapping."""
+    out: dict[str, int | float | None] = {}
+    for key in SAMPLER_FIELD_SPECS:
+        _present, raw_val = raw_sampler_field_from_mapping(payload, key)
+        try:
+            out[key] = parse_sampler_field(key, raw_val)
+        except ValueError:
+            if strict:
+                raise
+            out[key] = None
+    return out
+
+
+def build_sampler_overrides(
+    sampler_params: Mapping[str, int | float | None],
+    *,
+    thinking: str,
+    model_row: Mapping[str, Any] | None = None,
+    existing_thinking: Any = None,
+) -> dict[str, Any]:
+    """Build capability-gated wire sampler overrides using ONLY explicitly provided non-null fields."""
+    row = model_row or {}
+    engine = row.get("engine") or {}
+    dec = engine.get("decoding") or {}
+    rf_meta = dec.get("request_fields")
+    allowed_fields = rf_meta.get("value") if isinstance(rf_meta, Mapping) else None
+    allowed_set = set(allowed_fields) if isinstance(allowed_fields, list) else None
+
+    overrides: dict[str, Any] = {}
+    for key in ALL_OVERRIDE_SAMPLER_KEYS:
+        val = sampler_params.get(key)
+        if val is None:
+            continue
+        if allowed_set is not None and key not in allowed_set:
+            continue
+        overrides[key] = val
+
+    if allowed_set is not None:
+        for k in list(overrides.keys()):
+            if k not in allowed_set:
+                overrides.pop(k, None)
+    caps = set(row.get("capabilities") or ())
+    if overrides.get("loop_contrast") is not None and row and "loop_contrast" not in caps:
+        overrides.pop("loop_contrast", None)
+    if overrides.get("layer_contrast") is not None and row and "layer_contrast" not in caps:
+        overrides.pop("layer_contrast", None)
+
+    budget = read_thinking_budget(sampler_params)
+    preset_disabled = existing_thinking is False or (
+        isinstance(existing_thinking, Mapping) and existing_thinking.get("type") == "disabled"
+    )
+    if (
+        budget is not None
+        and thinking != "off"
+        and (thinking == "on" or not preset_disabled)
+        and (not row or "thinking_budget" in caps)
+    ):
+        think_obj: dict[str, Any] = (
+            dict(existing_thinking) if isinstance(existing_thinking, Mapping) else {}
+        )
+        budget_int = int(budget)
+        think_obj["budget_tokens"] = budget_int
+        if thinking == "on" or existing_thinking is True or budget_int == 0:
+            think_obj["type"] = "enabled"
+        overrides["thinking"] = think_obj
+    return overrides
 
 
 def validate_preset_params(
