@@ -715,6 +715,14 @@ DECLARED: dict[tuple[str, str], tuple] = {
         ("HOUSE", "'on' on the two auto-edit guidance graphs, same call and same split as the "
                   "prompt expander above: thinking sent, effort from the heylook preset.",
          "on"),
+    ("MiniMaxH3EncodeImageReferences", "codec_pruning"):
+        ("ARM", "'default' on `h3_image_edit_pruned`, against node default 'off': "
+                "opt-in training-free CodecOPSD pruning graph (`build_workflows.py`, "
+                "1ff3aeeb, 2026-12-16)."),
+    ("MiniMaxH3ReferenceConditioning", "codec_pruning"):
+        ("ARM", "'default' on `h3_ref_video_motion_pruned`, against node default 'off': "
+                "opt-in training-free CodecOPSD pruning graph (`build_workflows.py`, "
+                "1ff3aeeb, 2026-12-16)."),
 }
 
 #: **There is deliberately no exception table here.** One was written on

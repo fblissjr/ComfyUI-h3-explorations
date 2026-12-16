@@ -213,10 +213,24 @@ def small_model_cases(enc, check):
           and len(core_trace["make"]) == 1
           and len(core_trace["pops"]) == len(lm.layers) + 1,
           f"core={core_trace} split={split_trace}")
-    bad_opts = {"make": [{**core_trace["make"][0], "prefetch_dynamic_vbars": True}], "pops": core_trace["pops"]}
-    bad_scope = {"make": core_trace["make"], "pops": [(m, g, "other", c) for m, g, _, c in core_trace["pops"]]}
-    check("RED CONTROL: changed prefetch options or malloc_scope is detected",
-          bad_opts != core_trace and bad_scope != core_trace)
+    orig_prefetch_vbars = lm.prefetch_dynamic_vbars
+    lm.prefetch_dynamic_vbars = True
+    try:
+        bad_opts_trace = _trace_prefetch(
+            lambda: lm(None, embeds=probe_embeds.clone(), past_key_values=[], dtype=torch.float32)
+        )
+    finally:
+        lm.prefetch_dynamic_vbars = orig_prefetch_vbars
+
+    def _drifted_scope_call():
+        q = _mp.make_prefetch_queue(list(lm.layers), torch.device("cpu"), {"prefetch_dynamic_vbars": False})
+        _mp.prefetch_queue_pop(q, torch.device("cpu"), lm.layers[0], malloc_scope="step")
+
+    bad_scope_trace = _trace_prefetch(_drifted_scope_call)
+    check("RED CONTROL: changed prefetch options or malloc_scope is detected by _trace_prefetch",
+          bad_opts_trace["make"] == [{"prefetch_dynamic_vbars": True}]
+          and bad_opts_trace != core_trace
+          and bad_scope_trace != core_trace)
 
 
 def release_draw(enc, check, torch) -> None:

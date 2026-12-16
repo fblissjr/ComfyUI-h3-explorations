@@ -53,8 +53,18 @@ SEQ = 2048   # rows per fixture record; must exceed the donor's video + audio ro
 def _graph(length: int) -> dict:
     g = json.loads(DONOR.read_text(encoding="utf-8"))
     for n in g.values():
+        if not isinstance(n, dict):
+            continue
+        ins = n.get("inputs") or {}
         if n.get("class_type") == "MiniMaxH3Resolution":
-            n["inputs"]["length"] = length
+            ins["length"] = length
+        # Synthetic fixtures test manifest stamping and validation rather than
+        # live model-weight bytes; prefixing with `fixture_synthetic/` preserves
+        # filename quantization tokens while avoiding SHA-256 hashing ~30 GB on disk.
+        for key in ("unet_name", "clip_name", "encoder_name", "vae_name", "lora_name"):
+            val = ins.get(key)
+            if isinstance(val, str) and val and not val.startswith("fixture_synthetic/"):
+                ins[key] = f"fixture_synthetic/{val}"
     return g
 
 
