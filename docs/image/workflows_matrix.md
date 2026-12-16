@@ -9,7 +9,7 @@ Prose guides & companion index: [`image/h3_image.md`](h3_image.md), [`image/h3_i
 
 ## Architecture & Data Flow by Model Variant
 
-### MiniMax-H3-Image (14 workflows: 10 T2I, 4 Edit)
+### MiniMax-H3-Image (15 workflows: 10 T2I, 5 Edit)
 
 - **Latent & stream structure**: 1-stream image latent `[1, 24, 1, H//16, W//16]` (no audio stream, no `MiniMaxH3SigmaShift`, no `MiniMaxH3Preflight`)
 - **DiT(s)**: `minimax_h3_image_pruned_int8_convrot.safetensors`
@@ -53,7 +53,7 @@ Prose guides & companion index: [`image/h3_image.md`](h3_image.md), [`image/h3_i
 - **Edit (guide latent) data flow**: `LoadImage x1 -> MiniMaxH3Resolution -> MiniMaxH3Conditioning(single_frame=True) -> MiniMaxH3GuideLatent(frame=0, single_frame=True) -> MiniMaxH3Preflight -> SamplerCustomAdvanced -> VAEDecode -> PreviewImage`
 - **Edit (guide latent) data flow**: `LoadImage x1 -> MiniMaxH3Resolution -> MiniMaxH3Conditioning(single_frame=True) -> MiniMaxH3GuideLatent(frame=0, single_frame=True) -> MiniMaxH3Preflight -> SamplerCustomAdvanced (MiniMaxH3Steer + MiniMaxH3ReleaseReferences) -> VAEDecode -> PreviewImage`
 
-## Image Workflows Matrix (22 graphs)
+## Image Workflows Matrix (23 graphs)
 
 | Workflow | Variant | Task & Flow | DiT & LoRA | Qwen TE | VAE & Precision | Size / MP Defaults | Sampler · Steps · Shift | Steering / Seed / Output |
 |---|---|---|---|---|---|---|---|---|
@@ -70,6 +70,7 @@ Prose guides & companion index: [`image/h3_image.md`](h3_image.md), [`image/h3_i
 | [`h3_image_edit_api.json`](../../workflows/image/h3_image_edit_api.json) | MiniMax-H3-Image | Edit 1 ref (supports 1..16, `crop_32`) | `minimax_h3_image_pruned_int8_convrot.safetensors` | `qwen3vl_32b_minimax_h3_bf16_pruned.safetensors` | `minimax_h3_image_vae_fp32.safetensors (enc=fp32, dec=native)` | `same as the picture`: 16 -> 4 MP (downscale) | `euler · 6 · shift none` | seed `1234` · `PreviewImage` |
 | [`h3_image_edit_control_vector_api.json`](../../workflows/image/h3_image_edit_control_vector_api.json) | MiniMax-H3-Image | Edit 1 ref (supports 1..16, `crop_32`) + CV | `minimax_h3_image_pruned_int8_convrot.safetensors` | `qwen3vl_32b_minimax_h3_bf16_pruned.safetensors` | `minimax_h3_image_vae_fp32.safetensors (enc=fp32, dec=native)` | `same as the picture`: 16 -> 4 MP (downscale) | `euler · 6 · shift none` | `MiniMaxH3Steer(film_16mm_1974, 1.15, add_norm_matched_erasure, auto)` · `MiniMaxH3ReleaseReferences(end=0.5, clean=0.999)` · seed `1234` · `PreviewImage` |
 | [`h3_image_edit_heylook_api.json`](../../workflows/image/h3_image_edit_heylook_api.json) | MiniMax-H3-Image | Edit 1 ref (supports 1..16, `crop_32`) + `MiniMaxH3ImagePromptExpander` (`auto`) | `minimax_h3_image_pruned_int8_convrot.safetensors` | `qwen3vl_32b_minimax_h3_bf16_pruned.safetensors` | `minimax_h3_image_vae_fp32.safetensors (enc=fp32, dec=native)` | `same as the picture (expander)`: 16 -> 4 MP (downscale) | `euler · 6 · shift none` | seed `1234` · `PreviewImage` |
+| [`h3_image_edit_pruned_api.json`](../../workflows/image/h3_image_edit_pruned_api.json) | MiniMax-H3-Image | Edit 1 ref (supports 1..16, `crop_32`) | `minimax_h3_image_pruned_int8_convrot.safetensors` | `qwen3vl_32b_minimax_h3_bf16_pruned.safetensors` | `minimax_h3_image_vae_fp32.safetensors (enc=fp32, dec=native)` | `same as the picture`: 16 -> 4 MP (downscale) | `euler · 6 · shift none` | seed `1234` · `PreviewImage` |
 | [`h3_preview_image_edit_api.json`](../../workflows/image/h3_preview_image_edit_api.json) | MiniMax-H3-Image | Edit 1 ref (supports 1..16, `crop_32`) + Live Preview (KJ) | `minimax_h3_image_pruned_int8_convrot.safetensors` | `qwen3vl_32b_minimax_h3_bf16_pruned.safetensors` | `minimax_h3_image_vae_fp32.safetensors (enc=fp32, dec=native)` | `same as the picture`: 16 -> 4 MP (downscale) | `euler · 6 · shift none` | seed `1234` · `PreviewImage` |
 | [`h3_pika_image_t2i_api.json`](../../workflows/image/h3_pika_image_t2i_api.json) | Pika H3 Flex (t=1) | T2I | `minimax_h3_fl2va_pruned_int8_convrot.safetensors + h3/pika_h3_flex_fl2va_svd995_bf16.safetensors (1)` | `qwen3vl_32b_minimax_h3_bf16_pruned.safetensors` | `minimax_h3_image_vae_fp32.safetensors` | `square` (`768x768`), direct | `lcm · 6 · shift 12 / 3` | seed `730451892` · `PreviewImage` |
 | [`h3_pika_image_t2i_control_vector_api.json`](../../workflows/image/h3_pika_image_t2i_control_vector_api.json) | Pika H3 Flex (t=1) | T2I + CV | `minimax_h3_fl2va_pruned_int8_convrot.safetensors + h3/pika_h3_flex_fl2va_svd995_bf16.safetensors (1)` | `qwen3vl_32b_minimax_h3_bf16_pruned.safetensors` | `minimax_h3_image_vae_fp32.safetensors` | `square` (`768x768`), direct | `lcm · 6 · shift 12 / 3` | `MiniMaxH3Steer(film_16mm_1974, 1.15, add_norm_matched_erasure, auto)` · seed `730451892` · `PreviewImage` |

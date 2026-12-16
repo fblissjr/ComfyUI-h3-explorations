@@ -92,6 +92,7 @@ _OUR_NODES = {
     "MiniMaxH3ClauseVolume", "MiniMaxH3ArticulationRouter",
     "MiniMaxH3AudioRefRouter", "MiniMaxH3AudioRefineMask",
     "MiniMaxH3FreezeAudioChannel", "MiniMaxH3UnfreezeAudioChannel",
+    "MiniMaxH3PruneReferences",
     "MiniMaxH3DecodeAudio",
 }
 
@@ -1721,6 +1722,69 @@ def _wire_midlayer_encoder_steer(g: dict[str, Any], midlayer_steer: Any) -> None
             ins["clip"] = list(clip_src)
 
 
+def _wire_codec_pruning(
+    g: dict[str, Any],
+    model_src: list[Any],
+    spec: dict[str, Any],
+    *,
+    is_image: bool = False,
+) -> list[Any]:
+    """Attach `codec_pruning` inputs onto reference encode/conditioning and `MiniMaxH3PruneReferences` (`240`)."""
+    mode = str(spec.get("mode", "default"))
+    if mode not in ("off", "default", "priority", "threshold"):
+        raise SystemExit(f"unknown codec_pruning mode {mode!r}")
+    enc_node = (
+        g["132"]
+        if isinstance(g.get("132"), dict)
+        and g["132"].get("class_type") in ("MiniMaxH3EncodeReferences", "MiniMaxH3EncodeImageReferences")
+        else g.get("5")
+    )
+    if not isinstance(enc_node, dict) or enc_node.get("class_type") not in (
+        "MiniMaxH3ReferenceConditioning",
+        "MiniMaxH3EncodeReferences",
+        "MiniMaxH3EncodeImageReferences",
+    ):
+        raise SystemExit("codec_pruning requires a reference conditioning or encode node")
+    enc_in = enc_node["inputs"]
+    enc_in["codec_pruning"] = mode
+    if mode != "off":
+        if mode == "priority":
+            enc_in["codec_pruning.drop_rate"] = int(spec.get("drop_rate", 66))
+        enc_in["codec_pruning.vlm_drop"] = bool(spec.get("vlm_drop", True))
+        enc_in["codec_pruning.prune_backend"] = str(spec.get("prune_backend", "pytorch"))
+        if is_image or enc_node["class_type"] == "MiniMaxH3EncodeImageReferences":
+            enc_in["codec_pruning.keep_slots"] = str(spec.get("keep_slots", ""))
+    lora_spec = spec.get("lora")
+    if lora_spec:
+        anchor_id = next((nid for nid in ("19", "58", "9") if isinstance(g.get(nid), dict)), None)
+        if anchor_id is not None:
+            anchor_in = g[anchor_id]["inputs"]
+            g["241"] = {
+                "class_type": LORA_BRANCH_NODE,
+                "inputs": {
+                    "model": anchor_in["model"],
+                    "lora_name": str(lora_spec[0]),
+                    "strength": float(lora_spec[1]),
+                    "modules": "all",
+                    "blocks": "all",
+                    "start_percent": 0.0,
+                    "end_percent": 1.0,
+                    "first_step_mean_scale": 1.0,
+                    "row_scope": "ref_img",
+                },
+            }
+            anchor_in["model"] = ["241", 0]
+    g["240"] = {
+        "class_type": "MiniMaxH3PruneReferences",
+        "inputs": {
+            "model": model_src,
+            "start_percent": float(spec.get("start_percent", 0.0)),
+            "end_percent": float(spec.get("end_percent", 1.0)),
+        },
+    }
+    return ["240", 0]
+
+
 def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
               length: int = LENGTH, seed: int = SEED,
               sol: dict | None = None, sol_impl: str = "ours",
@@ -1954,6 +2018,7 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
               ab_baseline_control_vector: dict | None = None,
               media_control_vector: dict | None = None,
               release_references: bool | dict | None = None,
+              codec_pruning: dict | None = None,
               split_references: bool = False,
               task_lora: tuple[str, float] | None = None,
               hidden_preamble: dict | None = None,
@@ -2853,6 +2918,9 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
             },
         }
         model_src = ["152", 0]
+
+    if codec_pruning is not None:
+        model_src = _wire_codec_pruning(g, model_src, codec_pruning, is_image=bool(single_frame))
 
     if cache is not None:
         # Step caching, after the attention nodes: the cache is a
@@ -4407,6 +4475,7 @@ def build_h3_image_api(
     encoder_lens: dict | None = None,
     hidden_preamble: dict | None = None,
     lens_blend: dict | None = None,
+    codec_pruning: dict | None = None,
 ) -> dict:
     """Build an API-format workflow for MiniMax-H3-Image: text to image, or an edit of one or more pictures.
 
@@ -4677,6 +4746,8 @@ def build_h3_image_api(
         model_src = ["149", 0]
     if self_mask_router is not None:
         model_src = _wire_self_mask_router(g, model_src, resolved_prompt, self_mask_router)
+    if codec_pruning is not None:
+        model_src = _wire_codec_pruning(g, model_src, codec_pruning, is_image=True)
     g["9"]["inputs"]["model"] = model_src
     if edit_guidance is not None:
         _wire_edit_guidance(g, resolved_prompt, edit_guidance)

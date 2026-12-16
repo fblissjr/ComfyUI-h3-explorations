@@ -241,7 +241,7 @@ with none is a helper the others import.
 | `vendor_config/` | 8 | [below](#vendor_config) |
 | `vendor_guides/` | 19 | [below](#vendor_guides) |
 | `web/` | 4 | [below](#web) |
-| `workflows/` | 152 | [`workflows/README.md`](workflows/README.md) |
+| `workflows/` | 154 | [`workflows/README.md`](workflows/README.md) |
 
 ## .claude/
 
