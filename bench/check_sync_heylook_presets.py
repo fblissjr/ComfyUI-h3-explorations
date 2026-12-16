@@ -51,10 +51,10 @@ def check_catalog_and_fenced_blocks() -> str:
     assert shp.PRESETS_MANIFEST == REPO / "docs" / "system_prompts" / "presets.toml"
     assert shp.PRESETS_MANIFEST.is_file()
     reloaded = shp.load_preset_catalog(shp.PRESETS_MANIFEST, repo=REPO)
-    assert reloaded == shp.PRESET_CATALOG and len(reloaded) == 21, len(reloaded)
+    assert reloaded == shp.PRESET_CATALOG and len(reloaded) == 22, len(reloaded)
 
     specs = shp.filter_catalog(None, repo=REPO)
-    assert len(specs) == 21, len(specs)
+    assert len(specs) == 22, len(specs)
     texts: dict[str, str] = {}
     for spec in specs:
         assert spec.rel_path.startswith("docs/system_prompts/"), spec.rel_path
@@ -91,7 +91,7 @@ def check_catalog_and_fenced_blocks() -> str:
         assert len(demo_specs) == 1 and demo_specs[0].rel_path == "prompts/nested/fenced.md"
         assert shp.read_spec_text(demo_specs[0], repo=td_p) == "Block one text."
 
-    return "21 presets.toml catalog entries (manifest-relative + fenced_block_index) load & format names"
+    return "22 presets.toml catalog entries (manifest-relative + fenced_block_index) load & format names"
 
 
 def check_exact_matching_and_param_preservation() -> str:
@@ -227,7 +227,7 @@ def check_prefix_and_idempotency() -> str:
     client = _mock_client(remote, ops)
 
     specs = shp.filter_catalog(None, repo=REPO)
-    assert len(specs) == 21
+    assert len(specs) == 22
     a1 = shp.execute_sync(
         "http://127.0.0.1:8080",
         specs,
@@ -236,7 +236,7 @@ def check_prefix_and_idempotency() -> str:
         client=client,
         repo=REPO,
     )
-    assert len(a1) == 21 and all(a.action == "create" for a in a1), [(a.target_name, a.action) for a in a1]
+    assert len(a1) == 22 and all(a.action == "create" for a in a1), [(a.target_name, a.action) for a in a1]
     assert all(a.target_name.startswith("h3app_") for a in a1)
     assert all(a.new_params == shp.DEFAULT_PRESET_PARAMS for a in a1)
     remote_names = {r["name"] for r in remote}
@@ -244,7 +244,7 @@ def check_prefix_and_idempotency() -> str:
     assert remote[0]["system_prompt"] == "Untouched pre-existing user preset."
     assert all("<!-- H3_LOCAL_" not in r["system_prompt"] for r in remote)
     created_rows = [r for r in remote if str(r.get("name", "")).startswith("h3app_")]
-    assert len(created_rows) == 21 and all(r["params"] == shp.DEFAULT_PRESET_PARAMS for r in created_rows)
+    assert len(created_rows) == 22 and all(r["params"] == shp.DEFAULT_PRESET_PARAMS for r in created_rows)
 
     # Re-run must be 100% unchanged and perform 0 writes
     ops.clear()
@@ -256,7 +256,7 @@ def check_prefix_and_idempotency() -> str:
         client=client,
         repo=REPO,
     )
-    assert len(a2) == 21 and all(a.action == "unchanged" for a in a2), [(a.target_name, a.action) for a in a2]
+    assert len(a2) == 22 and all(a.action == "unchanged" for a in a2), [(a.target_name, a.action) for a in a2]
     assert len(ops) == 1 and ops[0][0] == "GET" and ops[0][1] == "/v1/presets", ops
 
     # Removed --overlays flag and 'overlay' filter selector must fail fast
@@ -272,7 +272,7 @@ def check_prefix_and_idempotency() -> str:
     except ValueError:
         pass
 
-    return "21 h3app_* canonical presets create cleanly with 0 sentinel comments, re-sync with 0 diffs, and reject removed --overlays/overlay"
+    return "22 h3app_* canonical presets create cleanly with 0 sentinel comments, re-sync with 0 diffs, and reject removed --overlays/overlay"
 
 
 def check_access_gate_auth_forwarding() -> str:
@@ -629,7 +629,7 @@ def check_insert_md_option() -> str:
         )
         assert expected_anchor in t2i_injected, t2i_injected[:600]
 
-        # Verify clean insertion across all 21 catalog presets (thinking-block, Plan silently, and fallback presets)
+        # Verify clean insertion across all 22 catalog presets (thinking-block, Plan silently, and fallback presets)
         acts = shp.execute_sync(
             "http://127.0.0.1:8080",
             specs,
@@ -638,12 +638,12 @@ def check_insert_md_option() -> str:
             client=client,
             repo=REPO,
         )
-        assert len(acts) == 21 and all(a.action == "create" for a in acts)
+        assert len(acts) == 22 and all(a.action == "create" for a in acts)
         for act in acts:
             assert f"\n\n{block_text}\n\n" in act.new_system_prompt, act.target_name
             assert act.diff_text, act.target_name
 
-        # Idempotent re-run with identical insert_text must report 21 unchanged & 0 writes
+        # Idempotent re-run with identical insert_text must report 22 unchanged & 0 writes
         ops.clear()
         acts_2 = shp.execute_sync(
             "http://127.0.0.1:8080",
@@ -653,7 +653,7 @@ def check_insert_md_option() -> str:
             client=client,
             repo=REPO,
         )
-        assert len(acts_2) == 21 and all(a.action == "unchanged" for a in acts_2)
+        assert len(acts_2) == 22 and all(a.action == "unchanged" for a in acts_2)
         assert len(ops) == 1 and ops[0][0] == "GET" and ops[0][1] == "/v1/presets", ops
 
         # Generalized placement modes: --insert-marker, --insert-after, --insert-before, --insert-at, --insert-strict
@@ -1162,9 +1162,9 @@ def check_track1_server_sync_and_external_key() -> str:
         )
         assert canon.get("edit", {}).get("name") == "Owner Renamed Image Edit", canon
 
-        # 4. All 21 PRESET_CATALOG specs carry lowercase tags (h3-video-sections & aspect-ratio)
+        # 4. All 22 PRESET_CATALOG specs carry lowercase tags (h3-video-sections & aspect-ratio)
         cat_by_name = {s.name: s for s in shp.PRESET_CATALOG}
-        assert len(cat_by_name) == 21
+        assert len(cat_by_name) == 22
         for nm, s in cat_by_name.items():
             assert s.tags and all(t == t.lower() and t.strip() == t for t in s.tags), (nm, s.tags)
         for v_nm in ("h3-video-t2va", "h3-video-i2va", "h3-video-fl2va", "h3-video-l2va", "h3-video-ref2va"):

@@ -160,3 +160,11 @@ group = "query_router"
 path = "h3_query_router/swap_soundscape_system_prompt.md"
 description = "Query Router strict soundscape/music-only rewrite"
 tags = ["query-router", "soundscape"]
+
+# Optional @extend add-on templates (selectable in Studio's Template sheet)
+[[presets]]
+name = "h3-addon-photography"
+group = "addon"
+path = "h3_image/photography_addon.md"
+description = "Append-only photographic optics, natural depth of field, and practical light add-on"
+tags = ["addon", "photography", "h3-image"]

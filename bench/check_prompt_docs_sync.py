@@ -242,6 +242,11 @@ H3_IMAGE_FORBIDDEN_SUBSTRINGS = (
 )
 
 
+H3_IMAGE_ADDON_SPECS = (
+    ("photography_addon.md", ("@extend:append", "depth of field")),
+)
+
+
 def h3_image_system_prompts() -> int:
     """Verify the standalone `docs/system_prompts/h3_image/` suite and retirement of the top-level vendor duplicates."""
     sys.path.insert(0, str(REPO / "workflows"))
@@ -261,7 +266,11 @@ def h3_image_system_prompts() -> int:
         print("  FAIL  docs/system_prompts/h3_image/README.md is missing")
         return bad + 1
 
-    expected_names = {"README.md", *(name for name, _, _ in H3_IMAGE_SUITE_SPECS)}
+    expected_names = {
+        "README.md",
+        *(name for name, _, _ in H3_IMAGE_SUITE_SPECS),
+        *(name for name, _ in H3_IMAGE_ADDON_SPECS),
+    }
     actual_names = {p.name for p in H3_IMAGE_SUITE_DIR.glob("*.md")}
     unexpected = sorted(actual_names - expected_names)
     if unexpected:
@@ -310,6 +319,29 @@ def h3_image_system_prompts() -> int:
                 print(f"  FAIL  h3_image/{name}: {ratio_err}")
         else:
             print(f"  ok    h3_image/{name} carries all {len(pins)} rule pin(s), ratio contract, and zero lore/fences")
+
+    for name, pins in H3_IMAGE_ADDON_SPECS:
+        path = H3_IMAGE_SUITE_DIR / name
+        if not path.exists():
+            bad += 1
+            print(f"  FAIL  missing docs/system_prompts/h3_image/{name}")
+            continue
+        raw = path.read_text(encoding="utf-8")
+        low = flat(raw).lower()
+        leaks = [tok for tok in H3_IMAGE_FORBIDDEN_SUBSTRINGS if tok in low]
+        if cjk_re.search(raw):
+            leaks.append("<CJK characters>")
+        if "aspect_ratio:" in low:
+            leaks.append("aspect_ratio:")
+        miss = [pin for pin in pins if flat(pin).lower() not in low]
+        if leaks or miss:
+            bad += 1
+            if leaks:
+                print(f"  FAIL  h3_image/{name} contains forbidden tokens: {', '.join(repr(x) for x in leaks)}")
+            if miss:
+                print(f"  FAIL  h3_image/{name} missing pinned rule(s): {', '.join(repr(x) for x in miss)}")
+        else:
+            print(f"  ok    h3_image/{name} carries all {len(pins)} add-on pin(s) and zero lore/fences")
     return bad
 
 

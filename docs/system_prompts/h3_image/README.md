@@ -18,6 +18,7 @@ Every prompt file in this folder is **pure standalone prompt text**—no outer m
 | [`t2i_design_aspect_ratio_system_prompt.md`](t2i_design_aspect_ratio_system_prompt.md) | Same as `t2i_design_system_prompt.md` | Single paragraph + trailing `aspect_ratio: <10 presets>` | Automated runs for posters, infographics, UI screens, and design sheets |
 | [`edit_system_prompt.md`](edit_system_prompt.md) | **Image Editing** (`1–16` `<Picture N>` references) — natural 3-beat prose paragraph (`Preserve -> Change -> Finished Image`, referencing attached photos sequentially as `<Picture 1>`, `<Picture 2>`, ... with `"double-quoted"` visible text) | Single plain-text paragraph | Manual copy-paste into vision-capable LLM apps (works both with unlabeled chat attachments in order and ComfyUI's `<Picture N>:`-labeled expander node) with `MiniMax H3 Image Size` set to `same as the picture` |
 | [`edit_aspect_ratio_system_prompt.md`](edit_aspect_ratio_system_prompt.md) | Same as `edit_system_prompt.md` | Single paragraph + trailing `aspect_ratio: <same as the picture \| W:H>` | Automated VLM edit runs where crops, outpaints, or explicit target shapes may change the canvas ratio |
+| [`photography_addon.md`](photography_addon.md) | **Photography Add-On** (`@extend:append`, synced as `h3-addon-photography`) | Append-only guidance | Selectable in Studio's Template sheet to ground photorealistic scenes with natural camera lens perspective, depth of field, and practical light |
 
 ---
 
