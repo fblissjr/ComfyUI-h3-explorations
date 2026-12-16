@@ -1334,6 +1334,7 @@ def describe_camera_trajectory_brief(
     camera_trajectory: dict[str, Any] | None,
     *,
     length: int = 141,
+    num_pictures: int = 1,
 ) -> tuple[str, str]:
     """Build a canonical camera-movement prompt brief + short UI badge for active 3D Camera Trajectory.
 
@@ -1378,11 +1379,25 @@ def describe_camera_trajectory_brief(
     move_desc = _summarize_camera_motion(poses_for_summary) if poses_for_summary else preset.replace("_", " ")
     label = "custom 3D path" if preset == "custom_keyframes" else f"{preset.replace('_', ' ')} ({strength:.2f}x)"
     short_summary = f"3D Cam: {move_desc}"
+    pic_count = max(1, int(num_pictures))
+    multi_pic_line = ""
+    if pic_count == 2:
+        multi_pic_line = (
+            "\n- Starting view is anchored on <Picture 1>; <Picture 2> provides an additional view/detail "
+            "of the scene revealed as the camera moves — weave it smoothly into the continuous shot without cutting."
+        )
+    elif pic_count >= 3:
+        multi_pic_line = (
+            f"\n- Starting view is anchored on <Picture 1>; <Picture 2> through <Picture {pic_count}> "
+            "provide additional views/details of the scene revealed as the camera moves — weave them smoothly into "
+            "the continuous shot without cutting."
+        )
     brief = (
         f"ACTIVE 3D CAMERA TRAJECTORY (<Video 1> 2D-Gaussian splat proxy, released at {release_pct}%):\n"
         f"- Planned camera move ({label}): {move_desc}.\n"
         f"- Match the prompt's camera movement prose directly to this 3D trajectory (do NOT write 'static' or "
         f"'locked-off camera' or a contradictory opposite pan/dolly when this move is active)."
+        f"{multi_pic_line}"
     )
     return brief, short_summary
 
