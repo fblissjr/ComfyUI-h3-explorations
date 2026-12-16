@@ -95,6 +95,8 @@ try:
         clip_reply_note,
         split_reply_intro,
         split_reply_signoff,
+        strip_leading_think,
+        strip_simple_fence,
         unwrap_reply_fence,
         build_heylook_request_body,
         cancel_heylook_request,
@@ -149,6 +151,8 @@ except ImportError:  # run from the repo root by a check
         clip_reply_note,
         split_reply_intro,
         split_reply_signoff,
+        strip_leading_think,
+        strip_simple_fence,
         unwrap_reply_fence,
         build_heylook_request_body,
         cancel_heylook_request,
@@ -237,16 +241,13 @@ def tidy_expander_reply(text: str) -> tuple[str, str | None, list[str]]:
     """
     if not isinstance(text, str):
         raise ValueError(f"expected str reply, got {type(text).__name__}")
-    s = text.strip()
-    while s.startswith("<think>"):
-        end = s.find("</think>")
-        if end < 0:
-            raise ValueError("expander reply has an unclosed <think> block")
-        s = s[end + len("</think>"):].strip()
-    if "</think>" in s and "<think>" not in s.split("</think>", 1)[0]:
-        s = s.split("</think>", 1)[1].strip()
-    if "<think>" in s:
-        raise ValueError("expander reply has an unclosed or mid-caption <think> tag")
+    s = strip_leading_think(
+        text,
+        strict=True,
+        unclosed_msg="expander reply has an unclosed <think> block",
+        mid_msg="expander reply has an unclosed or mid-caption <think> tag",
+        error_cls=ValueError,
+    )
 
     notes: list[str] = []
     s, fence_notes = unwrap_reply_fence(s)
@@ -639,24 +640,7 @@ def expand_image_prompt(
     eff_fallbacks = tuple(dict.fromkeys([DEFAULT_HEYLOOK_MODEL, *fallback_models]))
 
     def _strip_plain_fallback_text(raw_text: str) -> str:
-        raw_plain = (raw_text or "").strip()
-        while raw_plain.startswith("<think>"):
-            end_tk = raw_plain.find("</think>")
-            if end_tk < 0:
-                raw_plain = ""
-                break
-            raw_plain = raw_plain[end_tk + len("</think>") :].strip()
-        if "</think>" in raw_plain and "<think>" not in raw_plain.split("</think>", 1)[0]:
-            raw_plain = raw_plain.split("</think>", 1)[1].strip()
-        if "<think>" in raw_plain:
-            raw_plain = ""
-        if raw_plain.startswith("```") and raw_plain.endswith("```"):
-            first_nl = raw_plain.find("\n")
-            if first_nl > 0:
-                inner = raw_plain[first_nl + 1 : -3].strip()
-                if "```" not in inner:
-                    raw_plain = inner
-        return raw_plain
+        return strip_simple_fence(strip_leading_think(raw_text or "", strict=False))
 
     # What tidying removed from the reply that was used, one note per change (`tidy_expander_reply`).
     # Each validation replaces it, so after a repair it describes the repaired reply.

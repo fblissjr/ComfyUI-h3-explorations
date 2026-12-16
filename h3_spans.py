@@ -20,6 +20,11 @@ from typing import Any, Callable, Mapping, Sequence
 
 import torch
 
+try:
+    from . import h3_prompt_contract as _pc
+except ImportError:
+    import h3_prompt_contract as _pc  # type: ignore[no-redef]
+
 VISION_START = 151652
 VISION_END = 151653
 IMAGE_PAD = 151655
@@ -85,19 +90,9 @@ LABEL_RE = re.compile(r"(?:<(?:Picture|Video|Audio) \d+>|Picture \d+): ")
 AUDIO_LABEL_PREFIX_RE = re.compile(r"^(?:<Audio \d+>: )+")
 TIMESTAMP_RE = re.compile(r"<\d+(?:\.\d+)? seconds>")
 SPEAKER_RE = re.compile(r"\(S\d+(?:,\s*S\d+)*\)")
-SECTION_HEADER_RE = re.compile(
-    r"(?:^|\n)[ \t]*(summary|subject_definitions|retention_analysis|"
-    r"integrated_multimodal_description|detailed_description|"
-    r"overall_soundscape|non_diegetic_music):"
-)
-_SUMMARY_TASK_TYPES = (
-    r"(?:keyframe completion|reference generation|video editing|"
-    r"video continuation|audio reuse|audio reference)"
-)
-_RETENTION_MODES = (
-    r"(?:fully_preserved|partially_preserved|attribute_transfer|"
-    r"weak_reference|fully_copy|partially_copy|reference)"
-)
+SECTION_HEADER_RE = _pc.SECTION_HEADER_RE
+_SUMMARY_TASK_TYPES = f"(?:{'|'.join(sorted(_pc.LEGAL_TASK_TAGS))})"
+_RETENTION_MODES = f"(?:{'|'.join(sorted(_pc.ALL_RETENTION_MARKERS))})"
 STRUCTURAL_TAG_RE = re.compile(
     rf"\[[ \t]*{_SUMMARY_TASK_TYPES}(?:[ \t]*\+[ \t]*{_SUMMARY_TASK_TYPES})*[ \t]*\]"
     rf"|<(?:\bSubject|\bPicture|\bVideo|\bAudio)\s+\d+>(?:\s*\([^)\n]*\))?\s*:\s*{_RETENTION_MODES}\s*-"

@@ -177,15 +177,7 @@ CANONICAL_PROVENANCE_KEYS: tuple[str, ...] = (
     "created_utc",
 )
 
-SECTION_HEADER_PREFIXES: tuple[str, ...] = (
-    "integrated_multimodal_description:",
-    "subject_definitions:",
-    "summary:",
-    "retention_analysis:",
-    "detailed_description:",
-    "overall_soundscape:",
-    "non_diegetic_music:",
-)
+SECTION_HEADER_PREFIXES: tuple[str, ...] = import_repo_module("h3_prompt_contract").SECTION_HEADER_PREFIXES
 SECTION_AND_SHOT_MARKERS: tuple[str, ...] = (*SECTION_HEADER_PREFIXES, "[Shot ")
 MAX_SHARED_INTERIOR_WORDS: int = 5
 

@@ -75,6 +75,18 @@ AUDIO_RETENTION_MARKERS: frozenset[str] = frozenset({
     "reference",
     "weak_reference",
 })
+ALL_RETENTION_MARKERS: frozenset[str] = VISUAL_RETENTION_MARKERS | AUDIO_RETENTION_MARKERS
+ALL_SECTIONS: tuple[str, ...] = (
+    "integrated_multimodal_description",
+    "subject_definitions",
+    "summary",
+    "retention_analysis",
+    "detailed_description",
+    "overall_soundscape",
+    "non_diegetic_music",
+)
+SECTION_HEADER_PREFIXES: tuple[str, ...] = tuple(f"{s}:" for s in ALL_SECTIONS)
+SECTION_HEADER_RE = re.compile(rf"(?:^|\n)[ \t]*({'|'.join(ALL_SECTIONS)}):")
 
 I2VA_PART_ONE = (
     "For the target video, at 0.00 seconds into the target video, "

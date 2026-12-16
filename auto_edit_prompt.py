@@ -50,6 +50,8 @@ try:
         clip_reply_note,
         split_reply_intro,
         split_reply_signoff,
+        strip_leading_think,
+        strip_simple_fence,
         unwrap_reply_fence,
         _extract_inline_thinking,
         _extract_system_text,
@@ -95,6 +97,8 @@ except ImportError:  # run from the repo root by a check or script
         clip_reply_note,
         split_reply_intro,
         split_reply_signoff,
+        strip_leading_think,
+        strip_simple_fence,
         unwrap_reply_fence,
         _extract_inline_thinking,
         _extract_system_text,
@@ -165,15 +169,7 @@ _TASK_BRACKET_RE = re.compile(r"^\s*(\[[^\]]+\])")
 _RETENTION_LINE_RE = re.compile(
     r"^([ \t]*<(Subject|Picture|Video|Audio)\s+\d+>(?:\s*\([^)\n]*\))?\s*:\s*)([a-z_]+)(.*)$"
 )
-_RETENTION_MODES = frozenset({
-    "fully_preserved",
-    "partially_preserved",
-    "attribute_transfer",
-    "weak_reference",
-    "fully_copy",
-    "partially_copy",
-    "reference",
-})
+_RETENTION_MODES = _pc.ALL_RETENTION_MARKERS
 _UNSECTIONED_ALIASES = frozenset({"_unsectioned", "unsectioned", "prompt", "text", "caption", "body"})
 _SECTION_ALIAS_MAP = {
     "subject_definitions": "subject_definitions",
@@ -604,23 +600,12 @@ def resolve_allowed_sections(
 def _strip_think_and_fence(raw_text: str) -> str:
     if not isinstance(raw_text, str):
         raise ValueError(f"expected str reply, got {type(raw_text).__name__}")
-    s = raw_text.strip()
-    while s.startswith("<think>"):
-        end = s.find("</think>")
-        if end < 0:
-            raise ValidationRepairError("reply contains an unclosed <think> block")
-        s = s[end + len("</think>") :].strip()
-    if "</think>" in s and "<think>" not in s.split("</think>", 1)[0]:
-        s = s.split("</think>", 1)[1].strip()
-    if "<think>" in s:
-        raise ValidationRepairError("reply contains an unclosed or mid-output <think> tag")
-
-    if s.startswith("```") and s.endswith("```"):
-        first_nl = s.find("\n")
-        if first_nl > 0:
-            inner = s[first_nl + 1 : -3].strip()
-            if "```" not in inner:
-                s = inner
+    s = strip_leading_think(
+        raw_text,
+        strict=True,
+        error_cls=ValidationRepairError,
+    )
+    s = strip_simple_fence(s)
     if not s:
         raise ValidationRepairError("model returned an empty reply")
     return s

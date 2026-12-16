@@ -3521,6 +3521,48 @@ def unwrap_reply_fence(text: str) -> tuple[str, list[str]]:
     return inner, notes
 
 
+def strip_leading_think(
+    raw_text: str,
+    *,
+    strict: bool = True,
+    unclosed_msg: str = "reply contains an unclosed <think> block",
+    mid_msg: str = "reply contains an unclosed or mid-output <think> tag",
+    error_cls: type[Exception] = ValueError,
+) -> str:
+    """Strip leading `<think>...</think>` blocks (or prefilled `...</think>`).
+
+    When `strict=True`, raises `error_cls` on unclosed or mid-output `<think>` tags;
+    when `strict=False`, returns `""` instead.
+    """
+    s = raw_text.strip()
+    while s.startswith("<think>"):
+        end = s.find("</think>")
+        if end < 0:
+            if strict:
+                raise error_cls(unclosed_msg)
+            return ""
+        s = s[end + len("</think>") :].strip()
+    if "</think>" in s and "<think>" not in s.split("</think>", 1)[0]:
+        s = s.split("</think>", 1)[1].strip()
+    if "<think>" in s:
+        if strict:
+            raise error_cls(mid_msg)
+        return ""
+    return s
+
+
+def strip_simple_fence(text: str) -> str:
+    """Unwrap a single outer ```` ```...``` ```` block if it contains no inner backtick fences."""
+    s = text.strip()
+    if s.startswith("```") and s.endswith("```"):
+        first_nl = s.find("\n")
+        if first_nl > 0:
+            inner = s[first_nl + 1 : -3].strip()
+            if "```" not in inner:
+                return inner
+    return s
+
+
 _H3_SECTION_INTRO_GUARD = frozenset({
     "summary",
     "subject_definitions",

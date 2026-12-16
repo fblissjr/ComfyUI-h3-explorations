@@ -16,6 +16,11 @@ from __future__ import annotations
 import re
 from typing import Any
 
+try:
+    from . import h3_prompt_contract as _pc
+except ImportError:
+    import h3_prompt_contract as _pc  # type: ignore[no-redef]
+
 #: The arrow between the two sides of an edit or a contrast clause.
 PAIR_SPLIT_RE = re.compile(r"\s*(?:\|\|\||-->|->|=>|::)\s*")
 #: A line that aims its edit at the soundscape section.
@@ -44,16 +49,9 @@ SECTION_EDIT_PREFIX_RE = re.compile(
     re.IGNORECASE,
 )
 #: Section header line boundaries for locating a named H3 section body.
-_SECTION_BOUNDARY_RE = re.compile(
-    r"(?:^|\n)[ \t]*(integrated_multimodal_description|subject_definitions|summary|"
-    r"retention_analysis|detailed_description|overall_soundscape|non_diegetic_music):"
-)
+_SECTION_BOUNDARY_RE = _pc.SECTION_HEADER_RE
 #: A section header or a shot header of the sectioned prompt formats.
-HEADER_TOKEN_RE = re.compile(
-    r"\b(?:integrated_multimodal_description|subject_definitions|summary|"
-    r"retention_analysis|detailed_description|overall_soundscape|non_diegetic_music):|"
-    r"\[Shot\s+\d+\]"
-)
+HEADER_TOKEN_RE = re.compile(rf"\b(?:{'|'.join(_pc.ALL_SECTIONS)}):|\[Shot\s+\d+\]")
 _DIALOGUE_RE = re.compile(r"<d>.*?</d>", re.S)
 _TAG_RE = re.compile(r"<(?:Subject|Picture|Video|Audio)\s+\d+>|\(S\d+(?:,\s*S\d+)*\)|</?d>|<\|[a-z_]+\|>")
 #: Lines of a pair-authoring block that are metadata, not clauses, so a `;` in them splits nothing.
