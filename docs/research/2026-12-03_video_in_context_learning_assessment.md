@@ -242,7 +242,7 @@ The paper leaves open (Sec. 6, p. 9): *"What is the mechanism behind these resul
 
 ### 3.5 Parked Behavioral Diagnostic (Optional): Space/Time Integration (*Anorthoscopic Slit* & *Dot Kinetogram*)
 
-The website's `#archive` demos map onto two known physical boundaries of MiniMax H3, **parked as purely behavioral optional diagnostics** (not a standalone priority). They only become causal tests of H3's `17n`-lattice (`B03 H29` / `B01 H16` / `B10 H18`) or `B26 H37` ([`docs/self_attention.md`](../self_attention.md), [`docs/handoffs/2026-12-01_self_attention_next_moves.md`](../handoffs/2026-12-01_self_attention_next_moves.md)) **if** H3 first passes them at baseline *and* they are paired with causal head interventions:
+The website's `#archive` demos map onto two known physical boundaries of MiniMax H3, **parked as purely behavioral optional diagnostics** (not a standalone priority). They only become causal tests of H3's `17n`-lattice (`B03 H29` / `B01 H16` / `B10 H18`) or `B26 H37` ([`docs/self_attention.md`](../self_attention.md)) **if** H3 first passes them at baseline *and* they are paired with causal head interventions:
 - **Dot kinetogram (`Door 2` optical-flow isolation):** `Qwen3-VL-32B` (`Door 1`) samples `<Video N>` only at **`2 fps`** (`(0, 12), (24, 36)` frame pairs), so sub-12-frame motion is invisible to Qwen and reaches the DiT exclusively through `H3-VisualVAE` (`Door 2`).
 - **Anorthoscopic slit perception (cross-`17n`-clip integration):** Because H3's Video VAE resets every `17` frames (`0, 17, 34, ...`), removing black slit occluders across a `>= 90`-frame clip probes whether DiT self-attention accumulates object identity across multiple `17`-frame VAE boundaries.
 

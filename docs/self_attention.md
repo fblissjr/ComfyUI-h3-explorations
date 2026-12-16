@@ -28,7 +28,7 @@ distributed**, and **completely freezing `Q_txt → K_vid` (`Sweep 3`) decouples
 
 > [!IMPORTANT]
 > ### Living Frontier: Next Moves & Open Questions *(as of `2026-12-08`)*
-> *Maintenance rule for the next agent: **overwrite or delete entries as they resolve — never append**, so this stays a tight horizon above the fold rather than a changelog. Consumable pickup reminder lives in [`docs/handoffs/2026-12-01_self_attention_next_moves.md`](handoffs/2026-12-01_self_attention_next_moves.md) (delete when absorbed); broader multi-track backlog lives in [`docs/next_steps.md`](next_steps.md).*
+> *Maintenance rule for the next agent: **overwrite or delete entries as they resolve — never append**, so this stays a tight horizon above the fold rather than a changelog. Broader multi-track backlog lives in [`docs/next_steps.md`](next_steps.md).*
 >
 > **Recently closed (`2026-12-05`, `data/results/records/2026-12-05_vision_gain_and_q1_ramp.md`, `data/results/records/2026-12-05_critic_rescue_and_artic9_gate.md`):**
 > - **Shipped (opt-in):** Sweep 3 `q1` temporal-horizon seal (`Q_txt -> K_vid/K_aud` past the clamped ramp midpoint `0.5 * (ramp_start_frac + ramp_end_frac)`) promoted into [`MiniMaxH3ClauseVolume`](../steering/lse_surgery.py) as append-only `seal_ramp_qtxt` (`default=False` for multi-shot/late-`<d>` safety; calibrated sweet spot `ramp_end_gain = 8.0` on single-shot storm ramps: Kyoto `+18.6 dB / +249.3% d2` with `gt200 = 0.021` zero whiteout; held-out harbor storm showed a tradeoff: `+70.7%` vs `+18.5%` stock visual `d2` surge, while early audio was `+8.2 dB` louder than stock `-35.8` vs `-44.0 dBFS`).
@@ -559,7 +559,7 @@ Mapping the final unmeasured query row of H3's `5 × 5` matrix (`Q_txt → {K_tx
 
 ## 4. Active Mechanistic Frontier *(Lives at Top of Page)*
 
-To avoid stale duplicated lists, active next moves and open mechanistic questions are maintained **once** in the **Living Frontier** box at the top of this page (with tomorrow's consumable pickup note in [`docs/handoffs/2026-12-01_self_attention_next_moves.md`](handoffs/2026-12-01_self_attention_next_moves.md) and the full cross-repo queue in [`docs/next_steps.md`](next_steps.md)). Any node-code change is built in a worktree outside `custom_nodes` (root [`../AGENTS.md`](../AGENTS.md), operative rule 3).
+To avoid stale duplicated lists, active next moves and open mechanistic questions are maintained **once** in the **Living Frontier** box at the top of this page (with the full cross-repo queue in [`docs/next_steps.md`](next_steps.md)). Any node-code change is built in a worktree outside `custom_nodes` (root [`../AGENTS.md`](../AGENTS.md), operative rule 3).
 
 ---
 
