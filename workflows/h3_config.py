@@ -829,8 +829,8 @@ SOL_SPARK_PICTURE_REFS = {**SOL_SPARK, "selection.reference_rows": "sparse"}
 #: What makes a graph still-picture ref2va for `spark_recipe`: it appends
 #: reference pictures, and carries no `MiniMaxH3Conditioning`, the node that
 #: takes fl2va's first and last keyframes, which "sparse" would also move and
-#: no render has covered. Video and audio references never reach Spark
-#: (SPARK_NODES leaves their nodes out).
+#: no render has covered. Audio references never reach Spark
+#: (SPARK_NODES leaves `MiniMaxH3AppendRefAudio` out).
 SPARK_PICTURE_REF_NODE = "MiniMaxH3AppendRefImage"
 SPARK_KEYFRAME_NODE = "MiniMaxH3Conditioning"
 
@@ -930,18 +930,23 @@ def sol_for_graph(steps, _legacy_steps=None):
 #:     `bench/check_sol_node_equivalence.py` drives the steering chain into a
 #:     spark call on CPU. QueryRouter, ClauseVolume, Steer, SelfMaskRouter,
 #:     ArticulationRouter and AudioRefRouter have not rendered under Spark.
+#:   - Video-ref + pruned Ref2VA (`MiniMaxH3AppendRefVideo`, `VHS_LoadVideoFFmpeg`,
+#:     `MiniMaxH3PruneReferences`), rendered 2026-12-16: `base16_prune_spark`
+#:     ran `325.2s` vs `369.5s` Sol (`base16_prune_sol`); owner found it looked
+#:     and sounded good.
 #: Plus nodes that only preview or produce prompt text. Every other graph keeps
-#: tau, because no Spark render has covered audio, video, masked, frozen,
-#: guided or trajectory inputs. An allowlist, so a new node keeps tau until a
-#: Spark render covers it; `bench/check_attention_defaults.py` grades every
-#: graph against `spark_replaces_sol`.
+#: tau, because no Spark render has covered audio, masked, frozen, guided or
+#: trajectory inputs. An allowlist, so a new node keeps tau until a Spark
+#: render covers it; `bench/check_attention_defaults.py` grades every graph
+#: against `spark_replaces_sol`.
 SPARK_NODES = frozenset({
     # the chain the Spark renders ran
     "UNETLoader", "VAELoader", "MiniMaxH3EncoderLoader", "MiniMaxH3LoRABranch",
     "MiniMaxH3SigmaShift", "ModelAttentionBackend", "MiniMaxH3Resolution",
     "MiniMaxH3Preflight", "MiniMaxH3Conditioning", "MiniMaxH3ReferenceConditioning",
     "MiniMaxH3PromptOnReferences", "MiniMaxH3EncodeReferences",
-    "MiniMaxH3AppendRefImage", "LoadImage", "RandomNoise", "KSamplerSelect",
+    "MiniMaxH3AppendRefImage", "MiniMaxH3AppendRefVideo", "MiniMaxH3PruneReferences",
+    "LoadImage", "VHS_LoadVideoFFmpeg", "RandomNoise", "KSamplerSelect",
     "BasicScheduler", "ManualSigmas", "BasicGuider", "SamplerCustomAdvanced",
     "VAEDecode", "MiniMaxH3DecodeAudio", "VHS_VideoCombine",
     # preview only (KJ's override is a sampler preview callback)
