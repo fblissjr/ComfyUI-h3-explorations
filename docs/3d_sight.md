@@ -32,24 +32,24 @@ For an external comparison of how Meta's `Surround` and `MapAnything` bear on th
 
 ## What happens on Expand
 
-1. The page shows the toggle when a picture is attached and the engine is not Ideogram (`app/web/src/components/PromptCard.tsx`), and sends `include_spatial_3d`.
-2. The server reads the flag in one place, the expand worker in `app/heylook_bridge.py`. It is dropped for Ideogram. Remix and the query router do not read it.
+1. The page shows the `+3D Sight` toggle when any picture is attached (`app/web/src/components/PromptCard.tsx`), including Ideogram 4.6 edits, and sends `include_spatial_3d`.
+2. The server reads the flag in one place, the expand worker in `app/heylook_bridge.py`. Remix and the query router do not read it.
 3. Before measuring, the server asks ComfyUI whether a render is running. If one is, MoGe-2 runs on the CPU so it does not take memory from the render.
-4. Only the first attached picture is measured. It is shrunk first (`max_edge` in `describe_spatial_3d_bytes`, `app/camera_preview.py`). Nothing is cached for 3D Sight: each Expand measures again. The camera preview keeps its own short-lived cache of the same measurement (`CameraSplatCache` in `app/camera_preview.py`), which this path does not read.
-5. The field of view is assumed, not read from the picture, unless the caller asks for `auto_moge` (`scene_geometry.py::resolve_fov_arg`). Expand uses the default of `describe_scene_spatial_3d`, which assumes one. The brief states a field of view only when it was measured (`fov_measured`).
-6. The points are reduced to: a foreground pivot (`scene_geometry.py::compute_pivot_z`), near, middle and far depth quantiles, a near-to-far range for each third of the frame, a depth class (`flat_or_shallow`, `close_interior`, `medium_interior`, `deep_exterior`, the last three cut on the far depth alone, so an outdoor scene can be called a room) and one sentence on which side sits closer.
-7. `format_spatial_3d_brief` words the result. The picture is named the way the slot's prompt names it (`_spatial_picture_label` in `app/heylook_bridge.py`), and the last line asks for different uses on a video and on a still.
-8. The brief is appended to the end of the user turn (video) or to the idea (image). The system prompt is untouched and no extra image is sent. When a camera move is set on a video, its own brief is appended beside it (`describe_camera_trajectory_brief`).
+4. Only the first attached picture is measured (`describe_spatial_3d_bytes` in `app/camera_preview.py`). When Expand has no floorplan requested, it shares the same `CameraSplatCache` entry at `FOCUS_DEPTH_MAX_EDGE` (`384 px`, `cinema_50`) with Tap to Focus and `Layout only`, so each uploaded picture runs MoGe-2 at most once.
+5. The field of view is assumed, not read from the picture, unless the caller asks for `auto_moge` (`scene_geometry.py::resolve_fov_arg`). Expand uses the default of `summarize_depth_map` / `describe_scene_spatial_3d`, which assumes one. The brief states a field of view only when it was measured (`fov_measured`).
+6. The points are summarized into: a foreground pivot (`scene_geometry.py::compute_pivot_z`), near, middle and far depth quantiles, a near-to-far range for each third of the frame, neutral depth-range descriptions (`depth_class`: `flat_or_shallow`, `close_interior`, `medium_interior`, `deep_exterior` without room/tabletop place guesses), and one sentence on which side sits closer.
+7. `format_spatial_3d_brief` words the result as neutral reference measurements (`_spatial_picture_label` in `app/heylook_bridge.py`: `<Picture 1>`, `Picture 1`, `image 1`, or `the attached image`) with no `"room acoustics"` or directive framing constraints, explicitly instructing Heylook to follow the user's request whenever it reframes, repositions, or changes the scene. Image expansion calls in `heylook_client.py::prepare_heylook_images_for_model` also honor `engine.vision.max_soft_tokens`, strip removed `422` `/v1/messages` fields (`response_format`, `vision_tokens`), and consult resident `POST /v1/models/{id}/image-plan` (falling back silently on `409`/errors).
+8. The brief is appended to the end of the user turn (video) or to the idea (image / Ideogram). The system prompt is untouched and no extra image is sent. When a camera move is set on a video, its own brief is appended beside it (`describe_camera_trajectory_brief`).
 9. The page gets a one-line summary to show under the prompt. If the measurement was asked for and did not make it into the prompt, the page gets a notice that names the cause (`_spatial_skip_notice`).
 
 The brief has this shape. The values come from the measurement; the bracketed parts vary.
 
 ```text
 METRIC 3D SPATIAL MEASUREMENTS OF <picture label> (HyDen MoGe-2 depth estimate from the single picture):
-- Scene depth: <depth class sentence>.
+- Depth range: <neutral depth range sentence>.
 - Depth bands: foreground pivot <m>, near <m>, mid <m>, background <m> (ratio <x>).
 - Left / Center / Right depth: L=<near>-<far>, C=<near>-<far>, R=<near>-<far>. <which side sits closer>
-- Use these spatial relationships when describing <uses for a video or for a still>; do not invent contradictory placement.
+- Reference measurements only; follow the user's request whenever it reframes, repositions, or changes the scene.
 ```
 
 ## What it leaves out
@@ -139,7 +139,7 @@ None of this is built. Each row needs one real scene against a baseline at a mat
 | Measure the picture the output keeps the layout of | The slot is known at the call site | A rule per slot, and a scene, person or object call for composite edits |
 | Depth order per subject ("the woman stands in front of the man, who is by the far wall") | The point map; the mask tools in [`masked_v2v/meta_perception_models.md`](masked_v2v/meta_perception_models.md) | Joining masks to points, and wording the order |
 | Staging words in place of metres (shot size, near, middle distance, far) | Pivot depth and the depth class | A mapping to the words the vendor guides use |
-| Send H3 the depth picture in place of a photo, as a layout-only reference | Built in Studio (`app/` `a0be6df`, `POST /api/layout_depth` + [`../scene_geometry.py`](../scene_geometry.py)`::nearness_to_grayscale_rgb` `85220adc`), reusing Tap-to-Focus's cached MoGe-2 measurement and routing `<Picture 2+>` canvas sizing; `RGB -> Heylook, depth -> H3` Expand check recorded in `depth_fill/expand_ab.json`; matched pair through the live Studio in `layout_live/`, kept | The hair given the background's depth in the Studio's depth picture, which fixed the head size by hand (`head_fix/`), and something in the Studio to find the hair; a second scene |
+| Send H3 the depth picture in place of a photo, as a layout-only reference | Built in Studio (`app/` `a0be6df` & `ca16758` across all non-video edits, `POST /api/layout_depth` + [`../scene_geometry.py`](../scene_geometry.py)`::nearness_to_grayscale_rgb` `85220adc`), reusing Tap-to-Focus's cached MoGe-2 measurement and routing `<Picture 2+>` canvas sizing; `RGB -> Heylook, depth -> H3` Expand check recorded in `depth_fill/expand_ab.json`; matched pair through the live Studio in `layout_live/`, kept | Hair-to-wall fill in `head_fix/` worked with a script, **but the owner ruled (`2026-12-15`) not to add Sapiens into Studio for this** — if addressed later, use a prompt sentence or non-Sapiens boundary cue |
 | Show the expander the top-down map | The renderer | Sending it as a second image, and a check that it helps. The depth picture sent that way changed nothing (above) |
 | Help an image edit place an object ("behind the armchair") | Depth at any pixel, and the still wording | Free space at a depth, and the size an object should have there |
 | Check the output against the source | `score_video_3d_consistency`, and the same measurement run on a rendered frame | A comparison of the two layouts, and a place to show it |

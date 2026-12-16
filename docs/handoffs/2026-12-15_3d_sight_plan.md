@@ -56,7 +56,9 @@ The test this section used to describe has been read by the owner. The record is
 - This plan's answer to that outcome was to retire the brief. The owner has not said so. Recommendation: retire it from still edits once the control below exists, because a second Expand changed more than the brief did.
 - The first set's other three pictures were never judged; the owner set them aside as made before the prompt fix.
 
-The one step promoted from here is now shipped in Studio (`app/` `a0be6df`, backed by `scene_geometry.py::nearness_to_grayscale_rgb` `85220adc` and the Stage B `RGB -> Heylook, depth -> H3` Expand check in `data/results/2026-12-15_3d_sight_ab/depth_fill/expand_ab.json`): marking a picture `Layout only` sends H3 a grayscale depth picture in place of the photo while keeping its layout and taking identity and surfaces from the prompt and other pictures. The `+3D Sight` toggle remains untouched pending the owner's decision. The matched pair through the live Studio is written up in [`../3d_sight.md`](../3d_sight.md): the mark is kept, with a head-size fault logged.
+The one step promoted from here is now shipped in Studio (`app/` `a0be6df` and `ca16758`, backed by `scene_geometry.py::nearness_to_grayscale_rgb` `85220adc` and `data/results/2026-12-15_3d_sight_ab/depth_fill/expand_ab.json`). Later on `2026-12-15`, at the owner's direction:
+- **`+3D Sight` enabled for all picture workflows (including Ideogram 4.6) without pre-assumed prompts:** removed the `"Full room"` / `"Close tabletop"` location labels and `"room acoustics"` / `"do not invent contradictory placement"` directives from `video_geometry.py::summarize_depth_map` and `video_geometry.py::format_spatial_3d_brief`, unified `+3D Sight` onto `CameraSplatCache`, and wired `heylook_client.py::prepare_heylook_images_for_model` (`POST /v1/models/{id}/image-plan`, `max_soft_tokens`, `422`-field stripping).
+- **No Sapiens in Studio:** the owner rejected adding Sapiens part segmentation for `Layout only` hair-to-wall fill.
 
 ## Paths after that, in order
 
@@ -113,11 +115,7 @@ The rest are notes until one of them has a prompt that is wrong without it:
 - The depth map or the top-down map as a picture. If no arm of the test above beats off, there is no wrong prompt for it to fix. The depth picture was tried once and changed nothing ("Known wires and unknowns"); the top-down map was not tried.
 - Sound from a reference clip. No model in the Studio's catalog advertised audio, per the render machine.
 
-Sizing pictures for whichever expander is selected, with no rule per model family in the pack or the app. This also waits for the test above, since it changes the pixels the expander gets:
-
-- Model loaded: ask Heylook what size that model wants (`heylook_client.py::plan_heylook_images`, which calls `POST /v1/models/{id}/image-plan` and today has no caller outside a bench check), and resize once to that.
-- Model not loaded: fall back to the advertised geometry. `heylook_client.py::prepare_heylook_image` reads three of its fields; add `max_soft_tokens`, following Heylook's own solver (`solve_aligned_size_for_budget` in its `vision_resize.py`).
-- The same call, without a budget, shows what size the selected model saw a picture at.
+Sizing pictures for whichever expander is selected now runs through `heylook_client.py::prepare_heylook_images_for_model`: it honors `engine.vision.max_soft_tokens` alongside `patch_align_px`, calls `POST /v1/models/{id}/image-plan` once for resident models (`client` reused, falling back silently on `409`/errors), and strips removed `422` fields (`response_format`, `vision_tokens`) in `build_heylook_request_body`.
 
 A helper picture must not shift `<Picture N>` numbering. Replace a picture's copy, or use the system-media route where the model has one; a caption telling the expander to ignore a picture is not a guard. The Studio's prompt lint is: per the render machine it rejects a prompt that cites a picture H3 will not receive.
 

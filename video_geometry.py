@@ -1156,14 +1156,15 @@ def format_spatial_3d_brief(
     picture_label: str = "<Picture 1>",
     is_video: bool = True,
 ) -> str:
-    """Word a `describe_scene_spatial_3d` result as the brief a prompt expander reads.
+    """Word a `describe_scene_spatial_3d` result as neutral reference measurements for an expander.
 
     `picture_label` is how the caller's prompt mode names the measured picture (`<Picture 1>`,
-    bare `Picture 1` for first-and-last-frame, or plain words where the mode allows no tag).
-    `is_video` picks what the brief asks the numbers to be used for: a still has no camera move
-    and no room sound. The field of view is stated only when the picture was measured for it
-    (`fov_measured`); an assumed one is a setting, not a fact about the picture.
+    bare `Picture 1` for first-and-last-frame, `image 1` for Ideogram, or plain words where the
+    mode allows no tag). The field of view is stated only when the picture was measured for it
+    (`fov_measured`); an assumed one is a setting, not a fact about the picture. Carries zero
+    pre-assumed location nouns or directive framing constraints.
     """
+    _ = is_video  # kept for signature compatibility with callers
     zones = res["zones"]
     label = (picture_label or "").strip() or "the attached picture"
     if res.get("fov_measured"):
@@ -1173,12 +1174,7 @@ def format_spatial_3d_brief(
             f"(~{float(res['focal_35mm']):.0f}mm full-frame equiv); {res['depth_desc']}.\n"
         )
     else:
-        lens_line = f"- Scene depth: {res['depth_desc']}.\n"
-    use_for = (
-        "foreground/background order, camera moves, and room acoustics"
-        if is_video
-        else "foreground/background order, relative scale, and what overlaps what"
-    )
+        lens_line = f"- Depth range: {res['depth_desc']}.\n"
     return (
         f"METRIC 3D SPATIAL MEASUREMENTS OF {label} (HyDen MoGe-2 depth estimate from the single picture):\n"
         f"{lens_line}"
@@ -1188,9 +1184,105 @@ def format_spatial_3d_brief(
         f"- Left / Center / Right depth: L={zones['left']['near_m']:.1f}-{zones['left']['far_m']:.1f}m, "
         f"C={zones['center']['near_m']:.1f}-{zones['center']['far_m']:.1f}m, "
         f"R={zones['right']['near_m']:.1f}-{zones['right']['far_m']:.1f}m. {res['lr_note']}\n"
-        f"- Use these spatial relationships when describing {use_for}; "
-        f"do not invent contradictory placement."
+        "- Reference measurements only; follow the user's request whenever it reframes, repositions, "
+        "or changes the scene."
     )
+
+
+def summarize_depth_map(
+    dep: np.ndarray,
+    val: np.ndarray,
+    fov_xy: tuple[float, float],
+    *,
+    fov_measured: bool = False,
+    device: str = "cpu",
+    moge_seconds: float = 0.0,
+    elapsed_seconds: float = 0.0,
+    floorplan_png: bytes = b"",
+) -> dict[str, Any]:
+    """Summarize a precomputed `dep`/`val` MoGe-2 depth map into the `describe_scene_spatial_3d` payload."""
+    h, w = dep.shape[:2]
+    valid_frac = float(val.mean()) if val.size > 0 else 0.0
+    pivot_z, bg_p90, depth_ratio = _compute_pivot_z(dep, val)
+
+    if valid_frac >= 0.05:
+        v_depths = dep[val]
+        near_p10 = float(np.quantile(v_depths, 0.10))
+        median_z = float(np.quantile(v_depths, 0.50))
+        far_p90 = float(np.quantile(v_depths, 0.90))
+    else:
+        near_p10, median_z, far_p90 = pivot_z, pivot_z, bg_p90
+
+    fx_rad = math.radians(max(15.0, min(140.0, float(fov_xy[0]))))
+    focal_35mm = round(36.0 / max(1e-4, 2.0 * math.tan(fx_rad * 0.5)), 1)
+
+    thirds_x = [("left", 0, w // 3), ("center", w // 3, (2 * w) // 3), ("right", (2 * w) // 3, w)]
+    zones: dict[str, dict[str, float]] = {}
+    for name, x0, x1 in thirds_x:
+        sub_v = val[:, x0:x1]
+        sub_d = dep[:, x0:x1]
+        if bool(sub_v.any()):
+            zs = sub_d[sub_v]
+            zones[name] = {
+                "near_m": round(float(np.quantile(zs, 0.15)), 2),
+                "median_m": round(float(np.quantile(zs, 0.50)), 2),
+                "far_m": round(float(np.quantile(zs, 0.85)), 2),
+            }
+        else:
+            zones[name] = {"near_m": round(pivot_z, 2), "median_m": round(median_z, 2), "far_m": round(far_p90, 2)}
+
+    if valid_frac < 0.10 or depth_ratio < 1.25:
+        depth_class = "flat_or_shallow"
+        depth_desc = "Flat or very shallow depth (minimal foreground-to-background separation)"
+    elif far_p90 < 4.5:
+        depth_class = "close_interior"
+        depth_desc = "Short depth range (foreground and background sit close together)"
+    elif far_p90 < 18.0:
+        depth_class = "medium_interior"
+        depth_desc = "Medium depth range (distinct foreground, middle ground, and background)"
+    else:
+        depth_class = "deep_exterior"
+        depth_desc = "Deep depth range (foreground separates strongly from a distant background)"
+
+    l_med, c_med, r_med = zones["left"]["median_m"], zones["center"]["median_m"], zones["right"]["median_m"]
+    if l_med < r_med * 0.78:
+        lr_note = f"Left third sits closer ({l_med:.1f}m) while space opens deeper to the right ({r_med:.1f}m)."
+    elif r_med < l_med * 0.78:
+        lr_note = f"Right third sits closer ({r_med:.1f}m) while space opens deeper to the left ({l_med:.1f}m)."
+    elif c_med < min(l_med, r_med) * 0.82:
+        lr_note = f"Center subject sits prominently in foreground ({c_med:.1f}m) ahead of both sides."
+    else:
+        lr_note = f"Balanced horizontal depth across left ({l_med:.1f}m), center ({c_med:.1f}m), and right ({r_med:.1f}m)."
+
+    floorplan_data_url = (
+        f"data:image/png;base64,{base64.b64encode(floorplan_png).decode('ascii')}"
+        if floorplan_png
+        else ""
+    )
+
+    res: dict[str, Any] = {
+        "ok": True,
+        "device": device,
+        "elapsed_seconds": round(float(elapsed_seconds), 3),
+        "moge_seconds": round(float(moge_seconds), 3),
+        "fov_deg": [round(float(fov_xy[0]), 1), round(float(fov_xy[1]), 1)],
+        "fov_measured": bool(fov_measured),
+        "focal_35mm": focal_35mm,
+        "valid_frac": round(valid_frac, 3),
+        "pivot_z_m": round(pivot_z, 2),
+        "near_p10_m": round(near_p10, 2),
+        "median_z_m": round(median_z, 2),
+        "far_p90_m": round(far_p90, 2),
+        "depth_ratio": round(depth_ratio, 2),
+        "depth_class": depth_class,
+        "depth_desc": depth_desc,
+        "zones": zones,
+        "lr_note": lr_note,
+        "floorplan_png_bytes": floorplan_png,
+        "floorplan_data_url": floorplan_data_url,
+    }
+    res["spatial_brief"] = format_spatial_3d_brief(res)
+    return res
 
 
 def describe_scene_spatial_3d(
@@ -1229,62 +1321,8 @@ def describe_scene_spatial_3d(
         prefer_cuda=prefer_cuda,
         _model=_model,
     )
-    h, w = dep.shape[:2]
-    valid_frac = float(val.mean()) if val.size > 0 else 0.0
-    pivot_z, bg_p90, depth_ratio = _compute_pivot_z(dep, val)
-
-    if valid_frac >= 0.05:
-        v_depths = dep[val]
-        near_p10 = float(np.quantile(v_depths, 0.10))
-        median_z = float(np.quantile(v_depths, 0.50))
-        far_p90 = float(np.quantile(v_depths, 0.90))
-    else:
-        near_p10, median_z, far_p90 = pivot_z, pivot_z, bg_p90
-
-    # 35mm full-frame equivalent focal length from horizontal FOV
-    fx_rad = math.radians(max(15.0, min(140.0, fov_xy[0])))
-    focal_35mm = round(36.0 / max(1e-4, 2.0 * math.tan(fx_rad * 0.5)), 1)
-
-    # Horizontal thirds depth profile (Left / Center / Right)
-    thirds_x = [("left", 0, w // 3), ("center", w // 3, (2 * w) // 3), ("right", (2 * w) // 3, w)]
-    zones: dict[str, dict[str, float]] = {}
-    for name, x0, x1 in thirds_x:
-        sub_v = val[:, x0:x1]
-        sub_d = dep[:, x0:x1]
-        if bool(sub_v.any()):
-            zs = sub_d[sub_v]
-            zones[name] = {
-                "near_m": round(float(np.quantile(zs, 0.15)), 2),
-                "median_m": round(float(np.quantile(zs, 0.50)), 2),
-                "far_m": round(float(np.quantile(zs, 0.85)), 2),
-            }
-        else:
-            zones[name] = {"near_m": round(pivot_z, 2), "median_m": round(median_z, 2), "far_m": round(far_p90, 2)}
-
-    # Classify overall 3D scene structure (handles flat 2D artwork / macro / interior / exterior)
-    if valid_frac < 0.10 or depth_ratio < 1.25:
-        depth_class = "flat_or_shallow"
-        depth_desc = "Shallow / flat composition (minimal foreground-to-background parallax)"
-    elif far_p90 < 4.5:
-        depth_class = "close_interior"
-        depth_desc = "Close tabletop / tight interior space"
-    elif far_p90 < 18.0:
-        depth_class = "medium_interior"
-        depth_desc = "Full room / medium architectural depth"
-    else:
-        depth_class = "deep_exterior"
-        depth_desc = "Deep architectural or outdoor vista"
-
-    # Summarize horizontal occlusion bias cleanly
-    l_med, c_med, r_med = zones["left"]["median_m"], zones["center"]["median_m"], zones["right"]["median_m"]
-    if l_med < r_med * 0.78:
-        lr_note = f"Left third sits closer ({l_med:.1f}m) while space opens deeper to the right ({r_med:.1f}m)."
-    elif r_med < l_med * 0.78:
-        lr_note = f"Right third sits closer ({r_med:.1f}m) while space opens deeper to the left ({l_med:.1f}m)."
-    elif c_med < min(l_med, r_med) * 0.82:
-        lr_note = f"Center subject sits prominently in foreground ({c_med:.1f}m) ahead of both sides."
-    else:
-        lr_note = f"Balanced horizontal depth across left ({l_med:.1f}m), center ({c_med:.1f}m), and right ({r_med:.1f}m)."
+    pivot_z, _bg_p90, _depth_ratio = _compute_pivot_z(dep, val)
+    far_p90 = float(np.quantile(dep[val], 0.90)) if (val.size > 0 and float(val.mean()) >= 0.05) else _bg_p90
 
     floorplan_png = (
         _render_topdown_floorplan_png(
@@ -1298,36 +1336,16 @@ def describe_scene_spatial_3d(
         if include_floorplan
         else b""
     )
-    floorplan_data_url = (
-        f"data:image/png;base64,{base64.b64encode(floorplan_png).decode('ascii')}"
-        if floorplan_png
-        else ""
+    return summarize_depth_map(
+        dep,
+        val,
+        fov_xy,
+        fov_measured=(fov_mode == "auto_moge"),
+        device=run_dev,
+        moge_seconds=moge_s,
+        elapsed_seconds=time.perf_counter() - t0,
+        floorplan_png=floorplan_png,
     )
-
-    res: dict[str, Any] = {
-        "ok": True,
-        "device": run_dev,
-        "elapsed_seconds": round(time.perf_counter() - t0, 3),
-        "moge_seconds": round(moge_s, 3),
-        "fov_deg": [round(fov_xy[0], 1), round(fov_xy[1], 1)],
-        # Only `auto_moge` reads the field of view off the picture; the other modes are told it.
-        "fov_measured": fov_mode == "auto_moge",
-        "focal_35mm": focal_35mm,
-        "valid_frac": round(valid_frac, 3),
-        "pivot_z_m": round(pivot_z, 2),
-        "near_p10_m": round(near_p10, 2),
-        "median_z_m": round(median_z, 2),
-        "far_p90_m": round(far_p90, 2),
-        "depth_ratio": round(depth_ratio, 2),
-        "depth_class": depth_class,
-        "depth_desc": depth_desc,
-        "zones": zones,
-        "lr_note": lr_note,
-        "floorplan_png_bytes": floorplan_png,
-        "floorplan_data_url": floorplan_data_url,
-    }
-    res["spatial_brief"] = format_spatial_3d_brief(res)
-    return res
 
 
 def describe_camera_trajectory_brief(

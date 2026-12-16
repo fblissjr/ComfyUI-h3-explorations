@@ -790,19 +790,24 @@ def _snap_dimensions_to_patch_align(
     patch_align_px: int | None = None,
     min_pixels: int | None = None,
     max_pixels: int | None = None,
+    max_soft_tokens: int | None = None,
 ) -> tuple[int, int]:
-    """Compute target `(w, h)` bounded by `max_edge`/`max_pixels` and optionally snapped to `patch_align_px`."""
+    """Compute target `(w, h)` bounded by `max_edge`/`max_pixels`/`max_soft_tokens` and snapped to `patch_align_px`."""
     w = max(1, int(orig_w))
     h = max(1, int(orig_h))
     if max(w, h) > max_edge:
         scale = float(max_edge) / float(max(w, h))
         w = max(1, int(round(w * scale)))
         h = max(1, int(round(h * scale)))
-    if max_pixels and max_pixels > 0 and (w * h) > int(max_pixels):
-        scale = math.sqrt(float(max_pixels) / float(w * h))
+    align = int(patch_align_px) if patch_align_px and int(patch_align_px) > 1 else 0
+    eff_max_pixels = int(max_pixels) if (max_pixels and int(max_pixels) > 0) else 0
+    if max_soft_tokens and int(max_soft_tokens) > 0 and align > 0:
+        soft_cap = int(max_soft_tokens) * align * align
+        eff_max_pixels = min(eff_max_pixels, soft_cap) if eff_max_pixels > 0 else soft_cap
+    if eff_max_pixels > 0 and (w * h) > eff_max_pixels:
+        scale = math.sqrt(float(eff_max_pixels) / float(w * h))
         w = max(1, int(w * scale))
         h = max(1, int(h * scale))
-    align = int(patch_align_px) if patch_align_px and int(patch_align_px) > 1 else 0
     if not align:
         return w, h
     tw = max(align, int(round(w / align)) * align)
@@ -814,8 +819,8 @@ def _snap_dimensions_to_patch_align(
             th -= align
         else:
             break
-    if max_pixels and max_pixels > 0:
-        while (tw * th) > int(max_pixels) and (tw > align or th > align):
+    if eff_max_pixels > 0:
+        while (tw * th) > eff_max_pixels and (tw > align or th > align):
             if tw >= th and tw > align:
                 tw -= align
             elif th > align:
@@ -827,10 +832,10 @@ def _snap_dimensions_to_patch_align(
         while (tw * th) < min_px:
             cand_w = tw + align if (tw * orig_h <= th * orig_w) else tw
             cand_h = th if cand_w != tw else (th + align)
-            if max(cand_w, cand_h) > max_edge or (max_pixels and cand_w * cand_h > int(max_pixels)):
+            if max(cand_w, cand_h) > max_edge or (eff_max_pixels > 0 and cand_w * cand_h > eff_max_pixels):
                 alt_w = tw if cand_w != tw else (tw + align)
                 alt_h = th + align if (alt_w == tw) else th
-                if max(alt_w, alt_h) > max_edge or (max_pixels and alt_w * alt_h > int(max_pixels)):
+                if max(alt_w, alt_h) > max_edge or (eff_max_pixels > 0 and alt_w * alt_h > eff_max_pixels):
                     break
                 tw, th = alt_w, alt_h
             else:
@@ -843,36 +848,45 @@ def prepare_heylook_image(
     *,
     vision_meta: Mapping[str, Any] | None = None,
     max_edge: int | None = None,
+    target_size: tuple[int, int] | None = None,
 ) -> tuple[str, str]:
     """Downscale a file/bytes image for `heylook` `/v1/messages` (`(raw_base64, media_type)`).
 
     Applies EXIF orientation after inspecting `.format`, bounds longest edge at
-    `max_edge` (default 2048 px), optionally snaps `(w, h)` to `engine.vision.patch_align_px`
-    and `>= min_pixels` for MLX zero-resample fast path, keeps PNG as PNG, and
-    encodes everything else as quality-85 RGB JPEG.
+    `max_edge` (default 2048 px), optionally resizes once to `target_size` (e.g. from
+    `POST /v1/models/{id}/image-plan`) or snaps `(w, h)` to `engine.vision.patch_align_px`,
+    `>= min_pixels`, and `max_soft_tokens`, keeps PNG as PNG, and encodes everything else
+    as quality-85 RGB JPEG.
     """
     src = _pyio.BytesIO(path_or_bytes) if isinstance(path_or_bytes, bytes) else path_or_bytes
     with Image.open(src) as opened:
         keep_png = (opened.format or "").upper() == "PNG"
         img = ImageOps.exif_transpose(opened)
     eff_max = max(32, int(max_edge)) if max_edge is not None else HEYLOOK_IMAGE_MAX_EDGE
-    vmeta = vision_meta if isinstance(vision_meta, Mapping) else {}
-    patch_align = vmeta.get("patch_align_px")
-    min_px = vmeta.get("min_pixels")
-    max_px = vmeta.get("max_pixels")
-    if patch_align or min_px or max_px:
-        tw, th = _snap_dimensions_to_patch_align(
-            img.width,
-            img.height,
-            max_edge=eff_max,
-            patch_align_px=patch_align,
-            min_pixels=min_px,
-            max_pixels=max_px,
-        )
+    if target_size is not None and len(target_size) == 2 and target_size[0] > 0 and target_size[1] > 0:
+        tw, th = int(target_size[0]), int(target_size[1])
         if (tw, th) != (img.width, img.height):
             img = img.resize((tw, th), Image.Resampling.LANCZOS)
     else:
-        img.thumbnail((eff_max, eff_max), Image.Resampling.LANCZOS)
+        vmeta = vision_meta if isinstance(vision_meta, Mapping) else {}
+        patch_align = vmeta.get("patch_align_px")
+        min_px = vmeta.get("min_pixels")
+        max_px = vmeta.get("max_pixels")
+        max_soft = vmeta.get("max_soft_tokens")
+        if patch_align or min_px or max_px or max_soft:
+            tw, th = _snap_dimensions_to_patch_align(
+                img.width,
+                img.height,
+                max_edge=eff_max,
+                patch_align_px=patch_align,
+                min_pixels=min_px,
+                max_pixels=max_px,
+                max_soft_tokens=max_soft,
+            )
+            if (tw, th) != (img.width, img.height):
+                img = img.resize((tw, th), Image.Resampling.LANCZOS)
+        else:
+            img.thumbnail((eff_max, eff_max), Image.Resampling.LANCZOS)
     buf = _pyio.BytesIO()
     if keep_png:
         img.save(buf, format="PNG", optimize=True)
@@ -906,7 +920,8 @@ def prepare_heylook_tensor(
     patch_align = vmeta.get("patch_align_px")
     min_px = vmeta.get("min_pixels")
     max_px = vmeta.get("max_pixels")
-    if patch_align or min_px or max_px:
+    max_soft = vmeta.get("max_soft_tokens")
+    if patch_align or min_px or max_px or max_soft:
         tw, th = _snap_dimensions_to_patch_align(
             img.width,
             img.height,
@@ -914,6 +929,7 @@ def prepare_heylook_tensor(
             patch_align_px=patch_align,
             min_pixels=min_px,
             max_pixels=max_px,
+            max_soft_tokens=max_soft,
         )
         if (tw, th) != (img.width, img.height):
             img = img.resize((tw, th), Image.Resampling.LANCZOS)
@@ -1235,7 +1251,8 @@ def _compile_preset_body_fields(preset: dict, model_row: dict) -> dict:
         if off_tok:
             body["reasoning_effort"] = off_tok
 
-    params.pop("steering", None)
+    for removed_key in ("steering", "response_format", "vision_tokens"):
+        params.pop(removed_key, None)
     for k, v in params.items():
         if v is not None:
             body[k] = v
@@ -1372,7 +1389,8 @@ def resolve_heylook_preset_stack(
         if isinstance(payload, Mapping)
         else {}
     )
-    out.pop("steering", None)
+    for removed_key in ("steering", "response_format", "vision_tokens"):
+        out.pop(removed_key, None)
     if placement == "first_user" and resolved_sys_media:
         out["_hoist_first_user_media"] = resolved_sys_media
     out["_resolved_system_prompt"] = str(data.get("resolved_system_prompt") or "")
@@ -1825,12 +1843,14 @@ def build_heylook_request_body(
     elif system_prompt:
         body["system"] = system_prompt
 
-    body.pop("steering", None)
+    for removed_key in ("steering", "response_format", "vision_tokens"):
+        body.pop(removed_key, None)
     if sampler_mode == "custom" and sampler_overrides:
         for k, v in sampler_overrides.items():
-            if k != "steering" and v is not None:
+            if k not in ("steering", "response_format", "vision_tokens") and v is not None:
                 body[k] = v
-    body.pop("steering", None)
+    for removed_key in ("steering", "response_format", "vision_tokens"):
+        body.pop(removed_key, None)
 
     if body.get("loop_contrast") is not None and "loop_contrast" not in caps:
         body.pop("loop_contrast", None)
@@ -1976,7 +1996,8 @@ def build_heylook_request_body(
     if extra_messages:
         messages.extend(extra_messages)
 
-    body.pop("steering", None)
+    for removed_key in ("steering", "response_format", "vision_tokens"):
+        body.pop(removed_key, None)
     body["model"] = model_row["id"]
     body["messages"] = messages
     body["stream"] = True
@@ -2950,6 +2971,7 @@ def plan_heylook_images(
     *,
     max_tokens: int | None = None,
     api_key: str | None = None,
+    client: httpx.Client | None = None,
 ) -> dict[str, Any]:
     """Call `POST /v1/models/{id}/image-plan` (resident models; returns `{'resident': False}` on 409)."""
     base = normalize_heylook_base_url(base_url)
@@ -2959,14 +2981,82 @@ def plan_heylook_images(
     }
     if max_tokens is not None:
         payload["max_tokens"] = int(max_tokens)
-    hdrs = _req_headers({"Content-Type": "application/json", "Accept": "application/json"}, api_key=api_key)
-    with make_heylook_client(base, timeout=10.0, api_key=api_key) as client:
-        r = client.post(f"{base}/v1/models/{encoded}/image-plan", headers=hdrs, json=payload)
+    req_id = str(uuid.uuid4())
+    hdrs = _req_headers(
+        {"Content-Type": "application/json", "Accept": "application/json", "X-Request-ID": req_id},
+        client=client,
+        api_key=api_key,
+    )
+    if client is not None:
+        r = client.post(f"{base}/v1/models/{encoded}/image-plan", headers=hdrs, json=payload, timeout=10.0)
+    else:
+        with make_heylook_client(base, timeout=10.0, api_key=api_key) as owned_client:
+            r = owned_client.post(f"{base}/v1/models/{encoded}/image-plan", headers=hdrs, json=payload)
     if r.status_code == 409:
         return {"resident": False, "images": []}
     if r.status_code >= 400:
         raise _http_error(r, base, f"/v1/models/{encoded}/image-plan")
     return {"resident": True, **(r.json() or {})}
+
+
+def prepare_heylook_images_for_model(
+    raw_images: Sequence[bytes | str | Path],
+    *,
+    base_url: str = "",
+    model_row: Mapping[str, Any] | None = None,
+    client: httpx.Client | None = None,
+    max_edge: int | None = None,
+    api_key: str | None = None,
+) -> list[tuple[str, str]]:
+    """Resize/encode images for a discovered `heylook` model, consulting `/image-plan` when resident."""
+    items = list(raw_images)
+    if not items:
+        return []
+    engine = (model_row or {}).get("engine") if isinstance(model_row, Mapping) else {}
+    vision_meta = engine.get("vision") if isinstance(engine, Mapping) and isinstance(engine.get("vision"), Mapping) else None
+    eff_max = max(32, int(max_edge)) if max_edge is not None else HEYLOOK_IMAGE_MAX_EDGE
+
+    capped_sizes: list[tuple[int, int]] = []
+    for item in items:
+        src = _pyio.BytesIO(item) if isinstance(item, bytes) else item
+        with Image.open(src) as opened:
+            img = ImageOps.exif_transpose(opened)
+            w, h = img.size
+        if max(w, h) > eff_max:
+            scale = float(eff_max) / float(max(w, h))
+            w = max(1, int(round(w * scale)))
+            h = max(1, int(round(h * scale)))
+        capped_sizes.append((int(w), int(h)))
+
+    planned_targets: list[tuple[int, int] | None] = [None] * len(items)
+    model_id = str((model_row or {}).get("id") or "").strip() if isinstance(model_row, Mapping) else ""
+    if base_url and model_id and capped_sizes:
+        try:
+            plan = plan_heylook_images(
+                base_url,
+                model_id,
+                capped_sizes,
+                api_key=api_key,
+                client=client,
+            )
+            if plan.get("resident") and isinstance(plan.get("images"), list):
+                for idx, entry in enumerate(plan["images"][: len(items)]):
+                    if isinstance(entry, Mapping) and isinstance(entry.get("target"), (list, tuple)) and len(entry["target"]) == 2:
+                        tw, th = int(entry["target"][0]), int(entry["target"][1])
+                        if tw > 0 and th > 0 and max(tw, th) <= eff_max:
+                            planned_targets[idx] = (tw, th)
+        except Exception:
+            planned_targets = [None] * len(items)
+
+    return [
+        prepare_heylook_image(
+            item,
+            vision_meta=vision_meta,
+            max_edge=max_edge,
+            target_size=planned_targets[idx],
+        )
+        for idx, item in enumerate(items)
+    ]
 
 
 def embed_heylook_items(
@@ -3265,13 +3355,16 @@ def run_heylook_chat(
                 **key_kw,
             )
 
-        vision_meta = (model_row.get("engine") or {}).get("vision") if isinstance(model_row.get("engine"), Mapping) else None
         prep_imgs = list(options.prepared_images)
         if not prep_imgs and options.raw_images:
-            prep_imgs = [
-                prepare_heylook_image(raw, vision_meta=vision_meta, max_edge=options.image_max_edge)
-                for raw in options.raw_images
-            ]
+            prep_imgs = prepare_heylook_images_for_model(
+                options.raw_images,
+                base_url=base,
+                model_row=model_row,
+                client=c,
+                max_edge=options.image_max_edge,
+                api_key=options.api_key,
+            )
 
         user_prompt = (
             build_user_prompt(preset_fields, preset_sys, extend_mode, effective_sys)

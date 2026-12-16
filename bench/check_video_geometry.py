@@ -243,10 +243,17 @@ def main() -> int:
         assert "METRIC 3D SPATIAL MEASUREMENTS" in sp["spatial_brief"]
         # The default `cinema_50` field of view is assumed, so the brief does not state one.
         assert sp["fov_measured"] is False and "FOV" not in sp["spatial_brief"], sp["spatial_brief"]
-        assert "<Picture 1>" in sp["spatial_brief"] and "camera moves" in sp["spatial_brief"], sp["spatial_brief"]
+        assert "<Picture 1>" in sp["spatial_brief"], sp["spatial_brief"]
+        assert "Reference measurements only" in sp["spatial_brief"], sp["spatial_brief"]
+        assert (
+            "room acoustics" not in sp["spatial_brief"]
+            and "contradictory placement" not in sp["spatial_brief"]
+            and "Full room" not in sp["spatial_brief"]
+            and "Close tabletop" not in sp["spatial_brief"]
+        ), sp["spatial_brief"]
         still_brief = vg.format_spatial_3d_brief(sp, picture_label="Picture 1", is_video=False)
         assert " OF Picture 1 " in still_brief and "<Picture" not in still_brief, still_brief
-        assert "camera moves" not in still_brief and "room acoustics" not in still_brief, still_brief
+        assert "Reference measurements only" in still_brief, still_brief
         assert "horizontal FOV" in vg.format_spatial_3d_brief({**sp, "fov_measured": True})
         assert sp["floorplan_png_bytes"].startswith(b"\x89PNG\r\n\x1a\n")
         assert sp["floorplan_data_url"].startswith("data:image/png;base64,")

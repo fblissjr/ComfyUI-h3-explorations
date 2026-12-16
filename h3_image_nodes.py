@@ -107,6 +107,7 @@ try:
         normalize_heylook_base_url,
         parse_extend_directive,
         prepare_heylook_image,
+        prepare_heylook_images_for_model,
         prepare_heylook_tensor,
         probe_heylook_catalog,
         probe_heylook_server_info,
@@ -157,6 +158,7 @@ except ImportError:  # run from the repo root by a check
         normalize_heylook_base_url,
         parse_extend_directive,
         prepare_heylook_image,
+        prepare_heylook_images_for_model,
         prepare_heylook_tensor,
         probe_heylook_catalog,
         probe_heylook_server_info,
@@ -687,7 +689,12 @@ def expand_image_prompt(
         if prepared_images is not None:
             prepared = list(prepared_images)
         elif raw_blobs:
-            prepared = [prepare_heylook_image(b, vision_meta=vision_meta) for b in raw_blobs]
+            prepared = prepare_heylook_images_for_model(
+                raw_blobs,
+                base_url=base,
+                model_row=model_row,
+                client=http_client,
+            )
         else:
             prepared = [prepare_heylook_tensor(t, index=i, vision_meta=vision_meta) for i, t in enumerate(img_tensors, start=1)]
 
