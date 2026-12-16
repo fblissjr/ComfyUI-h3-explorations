@@ -8,8 +8,8 @@ Router for structured multi-track dossiers in `docs/`. Format and invariants liv
 
 | Project | Status | Where to Open |
 | :--- | :--- | :--- |
-| **Studio Heylook & Consolidation** | Landed Heylook/media consolidation (`4bd9afe`–`e0cb215` frontend DRY, `fc7ae42` `app/comfy_client.py`, `8708574` `app/payload_schemas.py`) | [`2026-12-16_onion_and_dry_map/README.md`](2026-12-16_onion_and_dry_map/README.md) |
-| **Onion & DRY Architecture Map** | Pack, `app/` backend, and `app/web/src/` map updated through B1–B2 + Frontend DRY | [`2026-12-16_onion_and_dry_map/README.md`](2026-12-16_onion_and_dry_map/README.md) |
+| **Studio Heylook & Consolidation** | Landed Heylook/media consolidation (`4bd9afe`–`e0cb215` frontend DRY; `fc7ae42`, `8708574`, `0de0c1d` backend DRY; `7971834f`, `804ba6a7`, `12be5ed6` pack DRY) | [`2026-12-16_onion_and_dry_map/README.md`](2026-12-16_onion_and_dry_map/README.md) |
+| **Onion & DRY Architecture Map** | Pack Priorities #1–2 (`steering/hooks.py`, `h3_layout.py`) & Backend B1–B3 (`heylook_client.py`, `app/comfy_client.py`, `app/payload_schemas.py`) landed; next: Pack #3–6 & file splits | [`2026-12-16_onion_and_dry_map/README.md`](2026-12-16_onion_and_dry_map/README.md) |
 | **3D Sight & Layout-Only Edits** | Built in Studio (`+3D Sight`, `Layout only`, `Tap to focus`); next: photography add-on & role-based wording | [`../3d_sight.md`](../3d_sight.md), [`../handoffs/2026-12-15_3d_sight_plan.md`](../handoffs/2026-12-15_3d_sight_plan.md) |
 | **Self-Attention & Steering** | Active research / handoff (`2026-12-01`) | [`../handoffs/2026-12-01_self_attention_next_moves.md`](../handoffs/2026-12-01_self_attention_next_moves.md), [`../steering.md`](../steering.md) |
 | **CodecOPSD Evaluation** | Native `cb16c65d` landed (`codec_prune.py`: `3.28x` H3-Image, `1.67x` Ref2VA + `MiniMaxH3Sol`); **awaiting owner eye check** before wiring `app/graph_builder.py` | [`../upstream/sweeps/2026-12-15.md`](../upstream/sweeps/2026-12-15.md), [`../../codec_prune.py`](../../codec_prune.py) |
