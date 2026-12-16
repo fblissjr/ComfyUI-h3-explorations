@@ -42,50 +42,15 @@ from comfy_api.latest import io
 from comfy_extras.nodes_minimax_h3 import _av_latent, _encode_ref_audio, _resize
 
 try:
-    from .audio_resample import resample as _resample_audio
-    from .h3_audio_rules import (
-        AUDIO_HOP_LENGTH,
-        AUDIO_SAMPLE_RATE,
-        DC_OFFSET_WARN,
-        PEAK_CLIP_CEILING,
-    )
+    from .h3_audio_vae import prepare_audio_for_vae_encode
 except ImportError:
-    from audio_resample import resample as _resample_audio
-    from h3_audio_rules import (
-        AUDIO_HOP_LENGTH,
-        AUDIO_SAMPLE_RATE,
-        DC_OFFSET_WARN,
-        PEAK_CLIP_CEILING,
-    )
+    from h3_audio_vae import prepare_audio_for_vae_encode
 
 
 def _encode_guide_audio_aligned(audio_vae, audio):
     """Encode guide audio matching sglang & reference_conditioning: float32, mono->stereo, resample, DC+clip_guard, right-pad to hop."""
-    waveform = audio["waveform"][:1].to(torch.float32)
-    sample_rate = audio["sample_rate"]
-    channels = int(waveform.shape[1])
-    if channels == 1:
-        waveform = waveform.repeat(1, 2, 1)
-    elif channels != 2:
-        raise ValueError(
-            f"MiniMaxH3GuideLatent: audio must be mono or stereo, got {channels} channels"
-        )
-    vae_rate = getattr(audio_vae, "audio_sample_rate", AUDIO_SAMPLE_RATE)
-    if sample_rate != vae_rate:
-        waveform = _resample_audio(waveform, sample_rate, vae_rate)
-    if waveform.numel():
-        dc = float(waveform.mean().item())
-        if abs(dc) > DC_OFFSET_WARN:
-            waveform = waveform - dc
-        peak = float(waveform.abs().max().item())
-        if peak > 1.0:
-            waveform = waveform * (PEAK_CLIP_CEILING / peak)
-    spacial_fn = getattr(audio_vae, "spacial_compression_encode", None)
-    hop = int(spacial_fn()) if callable(spacial_fn) else AUDIO_HOP_LENGTH
-    right = -int(waveform.shape[-1]) % hop
-    if right:
-        waveform = torch.nn.functional.pad(waveform, (0, right))
-    return _encode_ref_audio(audio_vae, {"waveform": waveform, "sample_rate": vae_rate})
+    prepared = prepare_audio_for_vae_encode(audio_vae, audio, field="MiniMaxH3GuideLatent")
+    return _encode_ref_audio(audio_vae, prepared)
 
 
 def resolve_guide_frames(

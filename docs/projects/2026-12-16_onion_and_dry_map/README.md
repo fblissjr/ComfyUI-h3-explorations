@@ -35,6 +35,10 @@ Every symbol and file below resolves on disk (`bench/check_doc_links.py`).
    - Split `app/heylook_bridge.py` (`2,424` -> `120`-line compatibility facade) into cycle-free `app/heylook_settings.py` (`514` lines), `app/heylook_expanders.py` (`1,037` lines), and `app/heylook_flight.py` (`947` lines) while preserving `monkeypatch` hooks on `heylook_bridge` (`HEYLOOK_STREAM_TIMEOUT`, `fetch_temp_upload_bytes`, `DEFAULT_HEYLOOK_SETTINGS_PATH`, `_pt`, `_hc`).
 9. **Studio Backend Slice B2 `server.py` Route Split (`app/` commit `782e23c`):**
    - Split `app/server.py` (`3,684` -> `386`-line entrypoint, SPA static routes, app factory, and compatibility facade) into cycle-free `app/routes_studio.py` (`1,300` lines), `app/routes_heylook.py` (`566` lines), and `app/routes_media.py` (`1,683` lines) while preserving dynamic test `monkeypatch` hooks via `app/routes_studio.py::_server_attr`.
+10. **Python Pack DRY Slice P5 (this commit):**
+    - Unified audio VAE encode prep (`h3_audio_vae.py::condition_audio_level`, `h3_audio_vae.py::right_pad_to_hop`, `h3_audio_vae.py::prepare_audio_for_vae_encode`) across `guide_latent.py::_encode_guide_audio_aligned`, `reference_conditioning.py::_encode_ref_audio_aligned`, and `audio_freeze.py::condition_level` / `MiniMaxH3EncodeAudioTrack.execute`.
+    - Read `H3-Image` Qwen3-VL grid bounds (`H3_IMAGE_QWEN_GRID`, `H3_IMAGE_QWEN_MIN_PIXELS`, `H3_IMAGE_QWEN_MAX_PIXELS`) from `reference_geometry.py::release_qwen_grid_bounds` inside `reference_encode.py`.
+    - Delegated `attention.py::_flash_or_exact_lse_bhnd` to `steering/lse_surgery.py::lse_attention_bhnd`.
 
 ---
 
@@ -42,9 +46,7 @@ Every symbol and file below resolves on disk (`bench/check_doc_links.py`).
 
 ### A. Python Pack Root & `steering/`
 
-| Priority | Duplicated Onion / Drift | Canonical Target | Est. Deletable |
-| :--- | :--- | :--- | :--- |
-| **5** | **Audio conditioning prep, `H3-Image` grid bounds, & LSE kernels:** `reference_conditioning.py`, `guide_latent.py`, `audio_freeze.py` hop-pad/clip/DC guards (`audio_freeze.py` downmixes `>2` ch while the other two reject); `reference_encode.py` hardcoding Qwen grid bounds instead of `reference_geometry.py`; LSE attention/merge split between `attention.py` and `steering/lse_surgery.py` | `h3_audio_vae.py`, `reference_geometry.py`, `steering/lse_surgery.py` / `attention.py` | ~250–340 lines |
+*All Pack Priorities #1–#6 are complete.*
 
 ---
 

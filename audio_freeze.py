@@ -87,7 +87,8 @@ from comfy_api.latest import io
 
 from .attention import install_lse_balance_override
 from .audio_resample import RESAMPLER, resample
-from .h3_audio_rules import AUDIO_SAMPLE_RATE, DC_OFFSET_WARN, PEAK_CLIP_CEILING
+from .h3_audio_rules import AUDIO_SAMPLE_RATE
+from .h3_audio_vae import condition_audio_level, right_pad_to_hop
 from .h3_rules import chain_lengths
 
 #: The chained window lengths as words, for the messages and tooltips below: worked out from the rule
@@ -191,22 +192,7 @@ def condition_level(piece: torch.Tensor, level: str) -> tuple[torch.Tensor, list
     The vendor's path applies no gain at all, so `clip_guard` changes a
     well-formed file by nothing.
     """
-    notes: list[str] = []
-    if level == "none":
-        return piece, notes
-    dc = float(piece.mean())
-    if abs(dc) > DC_OFFSET_WARN:
-        piece = piece - dc
-        notes.append(f"DC offset {dc:+.4f} removed")
-    peak = float(piece.abs().max()) if piece.numel() else 0.0
-    target = PEAK_CLIP_CEILING
-    if level == "peak" and peak > 1e-6:
-        piece = piece * (target / peak)
-        notes.append(f"peak {peak:.3f} scaled to {target}")
-    elif peak > 1.0:
-        piece = piece * (target / peak)
-        notes.append(f"peak {peak:.3f} exceeded full scale; scaled to {target}")
-    return piece, notes
+    return condition_audio_level(piece, level)
 
 
 def audio_grid(audio_vae) -> tuple[int, int]:
@@ -834,9 +820,7 @@ class MiniMaxH3EncodeTrack(io.ComfyNode):
             waveform = resample(waveform, rate, vae_rate)
         waveform, level_fixes = condition_level(waveform, level)
         fixes += level_fixes
-        right = -int(waveform.shape[-1]) % hop
-        if right:
-            waveform = torch.nn.functional.pad(waveform, (0, right))
+        waveform = right_pad_to_hop(waveform, hop)
         z = audio_vae.encode(waveform.movedim(1, -1))
         report = (f"encoded {int(z.shape[-1])} audio latent steps ({z.shape[-1] / AUDIO_LATENT_FPS:.3f}s) "
                   f"from {rate} Hz {int(audio['waveform'].shape[1])} ch"

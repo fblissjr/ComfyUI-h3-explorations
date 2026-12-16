@@ -174,6 +174,12 @@ def qwen_image_settings(image_policy: str) -> tuple[tuple[int, int], dict]:
     raise ValueError(f"no configured Qwen processor for policy {image_policy!r}")
 
 
+def release_qwen_grid_bounds() -> tuple[int, int, int]:
+    """Return `(grid_factor, min_pixels, max_pixels)` from `vendor_config`."""
+    (min_pixels, max_pixels), geometry = qwen_image_settings("release")
+    return int(geometry["patch_size"]) * int(geometry["merge_size"]), int(min_pixels), int(max_pixels)
+
+
 def qwen_image_size(width: int, height: int, image_policy: str) -> tuple[int, int]:
     """Return the selected still policy's Qwen view as ``(width, height)``.
 

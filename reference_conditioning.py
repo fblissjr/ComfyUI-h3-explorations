@@ -72,10 +72,9 @@ from .codec_prune import (
 
 from .h3_audio_rules import (
     AUDIO_SAMPLE_RATE,
-    DC_OFFSET_WARN,
-    PEAK_CLIP_CEILING,
     RESAMPLE_MARGIN_SECONDS,
 )
+from .h3_audio_vae import prepare_audio_for_vae_encode
 from .h3_rules import (REF_DIT_SHORT_EDGE, REF_QWEN_SHORT_EDGE, aspect_in_range,
                        describe_aspect_range,
                        normalize_prompt)
@@ -325,28 +324,8 @@ def _encode_ref_audio_aligned(audio_vae, audio, *, max_duration: float | None = 
     Core's own H3 nodes still take the crop until Comfy-Org/ComfyUI#15972 or an
     equivalent lands; this is our reference path only.
     """
-    waveform = audio["waveform"][:1].to(torch.float32)
-    sample_rate = audio["sample_rate"]
-    vae_rate = getattr(audio_vae, "audio_sample_rate", AUDIO_SAMPLE_RATE)  # core's fallback
-    if sample_rate != vae_rate:
-        from .audio_resample import resample
-        waveform = resample(waveform, sample_rate, vae_rate)
-    if max_duration is not None:
-        cap = max(1, int(round(float(max_duration) * vae_rate)))
-        if int(waveform.shape[-1]) > cap:
-            waveform = waveform[..., :cap]
-    if waveform.numel():
-        dc = float(waveform.mean().item())
-        if abs(dc) > DC_OFFSET_WARN:
-            waveform = waveform - dc
-        peak = float(waveform.abs().max().item())
-        if peak > 1.0:
-            waveform = waveform * (PEAK_CLIP_CEILING / peak)
-    hop = int(audio_vae.spacial_compression_encode())
-    right = -int(waveform.shape[-1]) % hop
-    if right:
-        waveform = torch.nn.functional.pad(waveform, (0, right))
-    return _encode_ref_audio(audio_vae, {"waveform": waveform, "sample_rate": vae_rate})
+    prepared = prepare_audio_for_vae_encode(audio_vae, audio, max_duration=max_duration)
+    return _encode_ref_audio(audio_vae, prepared)
 
 
 def _prepare_reference_video(frames, loaded_fps: float, frame_count: int):

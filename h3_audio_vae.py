@@ -17,14 +17,27 @@ import logging
 import math
 import traceback
 from collections.abc import Mapping
+from typing import Any
 
 import torch
 from comfy_api.latest import io
 
 try:
-    from .h3_audio_rules import AUDIO_HOP_LENGTH, AUDIO_SAMPLE_RATE, PEAK_CLIP_CEILING
+    from .audio_resample import resample as _resample_audio
+    from .h3_audio_rules import (
+        AUDIO_HOP_LENGTH,
+        AUDIO_SAMPLE_RATE,
+        DC_OFFSET_WARN,
+        PEAK_CLIP_CEILING,
+    )
 except ImportError:
-    from h3_audio_rules import AUDIO_HOP_LENGTH, AUDIO_SAMPLE_RATE, PEAK_CLIP_CEILING
+    from audio_resample import resample as _resample_audio
+    from h3_audio_rules import (
+        AUDIO_HOP_LENGTH,
+        AUDIO_SAMPLE_RATE,
+        DC_OFFSET_WARN,
+        PEAK_CLIP_CEILING,
+    )
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +48,63 @@ def _clip_guard(audio: torch.Tensor, ceiling: float = PEAK_CLIP_CEILING) -> tupl
         return audio, []
     scale = ceiling / peak
     return audio * scale, [f"clip_guard scaled peak {peak:.4f} -> {ceiling:.3f}"]
+
+
+def condition_audio_level(waveform: torch.Tensor, level: str = "clip_guard") -> tuple[torch.Tensor, list[str]]:
+    """Normalize DC offset and full-scale peaks (`clip_guard`, `peak`, or `none`) for H3 AudioVAE."""
+    notes: list[str] = []
+    if level == "none" or not waveform.numel():
+        return waveform, notes
+    dc = float(waveform.mean().item())
+    if abs(dc) > DC_OFFSET_WARN:
+        waveform = waveform - dc
+        notes.append(f"DC offset {dc:+.4f} removed")
+    peak = float(waveform.abs().max().item())
+    target = PEAK_CLIP_CEILING
+    if level == "peak" and peak > 1e-6:
+        waveform = waveform * (target / peak)
+        notes.append(f"peak {peak:.3f} scaled to {target}")
+    elif peak > 1.0:
+        waveform = waveform * (target / peak)
+        notes.append(f"peak {peak:.3f} exceeded full scale; scaled to {target}")
+    return waveform, notes
+
+
+def right_pad_to_hop(waveform: torch.Tensor, hop: int) -> torch.Tensor:
+    """Right-pad a `[B, C, L]` waveform with zeros to an exact integer multiple of `hop`."""
+    right = -int(waveform.shape[-1]) % int(hop)
+    if right:
+        return torch.nn.functional.pad(waveform, (0, right))
+    return waveform
+
+
+def prepare_audio_for_vae_encode(
+    audio_vae,
+    audio: Mapping[str, Any],
+    *,
+    max_duration: float | None = None,
+    field: str = "audio",
+) -> dict[str, Any]:
+    """Prepare audio for `H3-AudioVAE` encode: stereo, VAE rate, clip guard, right-pad to hop."""
+    waveform = audio["waveform"][:1].to(torch.float32)
+    sample_rate = audio["sample_rate"]
+    channels = int(waveform.shape[1])
+    if channels == 1:
+        waveform = waveform.repeat(1, 2, 1)
+    elif channels != 2:
+        raise ValueError(f"{field}: audio must be mono or stereo, got {channels} channels")
+    vae_rate = getattr(audio_vae, "audio_sample_rate", AUDIO_SAMPLE_RATE)
+    if sample_rate != vae_rate:
+        waveform = _resample_audio(waveform, sample_rate, vae_rate)
+    if max_duration is not None:
+        cap = max(1, int(round(float(max_duration) * vae_rate)))
+        if int(waveform.shape[-1]) > cap:
+            waveform = waveform[..., :cap]
+    waveform, _ = condition_audio_level(waveform, "clip_guard")
+    spacial_fn = getattr(audio_vae, "spacial_compression_encode", None)
+    hop = int(spacial_fn()) if callable(spacial_fn) else AUDIO_HOP_LENGTH
+    waveform = right_pad_to_hop(waveform, hop)
+    return {"waveform": waveform, "sample_rate": vae_rate}
 
 
 def decode_audio_1d_chunked(

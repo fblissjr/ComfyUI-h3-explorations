@@ -104,6 +104,7 @@ from .reference_conditioning import (
     _order_records,
     _reference_tuple,
 )
+from .reference_geometry import release_qwen_grid_bounds
 from .reference_order import assign_labels
 
 logger = logging.getLogger(__name__)
@@ -763,9 +764,7 @@ H3_IMAGE_VAE_CELL = 16
 H3_IMAGE_LATENT_CHANNELS = 24
 #: Qwen3-VL image processor grid and pixel bounds (`vendor_config/preprocessor_config.json`:
 #: `patch_size=16 * merge_size=2`, `size.shortest_edge`, `size.longest_edge`).
-H3_IMAGE_QWEN_GRID = 32
-H3_IMAGE_QWEN_MIN_PIXELS = 65536
-H3_IMAGE_QWEN_MAX_PIXELS = 16777216
+H3_IMAGE_QWEN_GRID, H3_IMAGE_QWEN_MIN_PIXELS, H3_IMAGE_QWEN_MAX_PIXELS = release_qwen_grid_bounds()
 
 
 @contextlib.contextmanager

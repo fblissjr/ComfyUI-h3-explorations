@@ -45,12 +45,14 @@ try:
     from . import h3_layout as _h3layout
     from . import steer_attention_hooks as _steer_hooks
     from .block_spec import parse_blocks as _parse_blocks
+    from .steering import lse_surgery as _lse_surgery
 except ImportError:                              # loaded as a top-level module
     import h3_trace as _trace
     import h3_capture as _capture
     import h3_layout as _h3layout
     import steer_attention_hooks as _steer_hooks
     from block_spec import parse_blocks as _parse_blocks
+    from steering import lse_surgery as _lse_surgery
 
 logger = logging.getLogger(__name__)
 
@@ -574,25 +576,8 @@ def _flash_or_exact_lse_bhnd(
     vh: torch.Tensor,
     scale: float | None = None,
 ) -> tuple[torch.Tensor, torch.Tensor]:
-    """Compute `(output [B, H, Q, D], lse [B, H, Q] in natural log)`."""
-    if (
-        qh.device.type == "cuda"
-        and qh.dtype in (torch.bfloat16, torch.float16)
-        and qh.shape[-1] <= 256
-    ):
-        o, lse = torch.ops.aten._scaled_dot_product_flash_attention(
-            qh, kh, vh, 0.0, False, False, scale=scale
-        )[:2]
-        return o, lse
-
-    work_dtype = torch.float64 if qh.dtype == torch.float64 else torch.float32
-    s = (float(qh.shape[-1]) ** -0.5) if scale is None else float(scale)
-    scores = torch.matmul(qh.to(work_dtype), kh.to(work_dtype).transpose(-2, -1)) * s
-    lse = torch.logsumexp(scores, dim=-1)
-    probs = torch.exp(scores - lse.unsqueeze(-1))
-    out = torch.matmul(probs, vh.to(work_dtype)).to(qh.dtype)
-    lse_out = lse if qh.dtype == torch.float64 else lse.to(torch.float32)
-    return out, lse_out
+    """Compute `(output [B, H, Q, D], lse [B, H, Q] in natural log)` via `steering.lse_surgery`."""
+    return _lse_surgery.lse_attention_bhnd(qh, kh, vh, backend="flash", scale=scale, allow_sage=False)
 
 
 def _compute_lse_delta_bhnd(
