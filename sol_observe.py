@@ -431,16 +431,10 @@ def graph_summary(graph: dict) -> dict:
         if isinstance(n, dict) and "class_type" in n:
             by_type.setdefault(n["class_type"], []).append(n)
     first = lambda ct: (by_type.get(ct) or [None])[0]    # noqa: E731
-    pdd = first("MiniMaxH3PDDLoRA")
     res = first("MiniMaxH3Resolution")
     sched = first("BasicScheduler")
     return {
         "class_types": sorted(by_type),
-        "pdd": None if pdd is None else {
-            "lora_name": pdd["inputs"].get("lora_name"),
-            "steps": _linked(graph, pdd["inputs"].get("steps")),
-            "strength": pdd["inputs"].get("strength"),
-            "nfe": pdd["inputs"].get("nfe")},
         "unet": (first("UNETLoader") or {}).get("inputs", {}).get("unet_name"),
         "sampler": (first("KSamplerSelect") or {}).get("inputs", {}).get("sampler_name"),
         "scheduler": None if sched is None else {

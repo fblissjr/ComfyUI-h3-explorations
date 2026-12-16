@@ -3052,15 +3052,6 @@ def graph_schedule(graph) -> tuple:
     So the rule lives here rather than three times:
 
       * `BasicScheduler` present -> its `steps` and its `scheduler`.
-      * otherwise, a `MiniMaxH3PDDLoRA` with a non-zero `steps` -> that count,
-        and the scheduler is **`simple` by construction**, not by declaration.
-        The node emits `1 - pdd_time_grid`, which IS the plain shifted schedule
-        for the block count and is bit-identical to `BasicScheduler(simple, N)`
-        at every count the shipped graphs run (`bench/check_pdd_sigmas.py`
-        grades that against ComfyUI's own `calculate_sigmas`). Reporting
-        `simple` here is therefore a fact about the emitted vector and not a
-        convenient label -- if that equality ever breaks, that check goes red
-        before anything reading this does.
       * a `ManualSigmas` node -> the step count is `len(vector) - 1`, and the
         scheduler is **`manual`**. Added 2026-08-28 with the tail-weighted PDD
         partition, the first graph whose schedule is neither a

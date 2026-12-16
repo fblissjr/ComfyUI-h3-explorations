@@ -84,16 +84,12 @@ def describe(g: dict) -> dict:
     for cls in LORA_LOADER_CLASSES:
         for i in by.get(cls, []):
             d = {"file": i.get("lora_name")}
-            for k in ("strength", "strength_model", "head_strength", "blocks", "modules", "backbone_apply"):
+            for k in ("strength", "strength_model", "blocks", "modules"):
                 if k in i and not isinstance(i[k], list):
                     d[k] = i[k]
             loras.append(d)
     sched = [f"{i.get('scheduler')} {i.get('steps')}" for i in by.get("BasicScheduler", [])]
     sched += [f"sigmas {i.get('sigmas')}" for i in by.get("ManualSigmas", [])]
-    sched += [f"PDD node {i.get('steps')} steps" for i in by.get("MiniMaxH3PDDLoRA", [])
-              if isinstance(i.get("steps"), int) and i.get("steps")]
-    sched += [f"PDD node steps from {i.get('steps')[0]}" for i in by.get("MiniMaxH3PDDLoRA", [])
-              if isinstance(i.get("steps"), list)]
     attn = []
     for i in by.get("BlockSparseAttention", []):
         attn.append(f"VSA keep {i.get('selection.keep_percent')} from {i.get('start_percent')}"

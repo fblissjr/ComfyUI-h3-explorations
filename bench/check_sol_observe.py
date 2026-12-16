@@ -737,7 +737,7 @@ def main() -> int:
         w, x = renders
         assert w["workflow_file"] == "h3_probe_sol_text_to_video_api.json" and w["match"].startswith("shipped"), w
         assert w["process_render_index"] == 0 and w["prior_prompt_ids"] == []
-        assert w["summary"]["pdd"] is None, w["summary"]["pdd"]
+        assert "pdd" not in w["summary"], w["summary"]
         assert w["summary"]["scheduler"] == {"scheduler": "simple", "steps": 16} and w["summary"]["sampler"] == "euler"
         assert w["summary"]["resolution"]["length"] == 362 and w["summary"]["sol_nodes"] == 1
         assert w["graph_sha256"] == obs.graph_sha256(shipped)

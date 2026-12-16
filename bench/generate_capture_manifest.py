@@ -510,11 +510,6 @@ def extract_from_workflow(wf: dict, input_base: Path):
             "rank": int(_rank.group(1)) if _rank else None,
             "loader": str(wf[_nid].get("class_type", "")),
         }
-        if _record["loader"] == "MiniMaxH3PDDLoRA":
-            # heads-on and heads-off are different experiments and nothing else
-            # in the manifest distinguishes them.
-            _record["pdd_patch_heads"] = _scalar(_inp.get("patch_heads"), bool,
-                                                missing=True, unknown=None)
         if _record["loader"] == "MiniMaxH3TurboLoRA":
             # Selects merge-vs-bypass, which is two numerically different
             # renders; without it both produce identical manifests.

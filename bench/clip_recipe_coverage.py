@@ -59,20 +59,13 @@ from diff_clip_graphs import graph_of  # noqa: E402
 #: `LoraLoaderModelOnly` calls it `strength_model`). `H3ExactLoRA` is the
 #: mutant repo's node and is listed so its graphs, if one is passed in, reduce
 #: to the same recipe as the pack node it was parity checked against.
-LORA_CLASSES = {"MiniMaxH3PDDLoRA": "strength", "MiniMaxH3LoRABranch": "strength",
+LORA_CLASSES = {"MiniMaxH3LoRABranch": "strength",
                 "H3ExactLoRA": "strength", "LoraLoaderModelOnly": "strength_model"}
 
 #: Inputs that change the output, beyond file, strength and blocks, with the
 #: value that leaves them inert. A LoRA whose input differs carries `name=value`
-#: in its recipe. Provenance: the defaults in `pdd_lora.py` and `lora_branch.py`
-#: `define_schema`, inherited. `H3ExactLoRA` takes none of them and computes
-#: what `MiniMaxH3PDDLoRA` computes at these defaults (the parity check that
-#: showed it, `check_mutant_parity.py`, is in git), so the two reduce alike.
-#: The PDD node's `steps` is not here: it decides the
-#: schedule only through the node's SIGMAS output, so it lands in `sigmas`.
+#: in its recipe. Provenance: the defaults in `lora_branch.py` `define_schema`.
 LORA_KNOBS = {
-    "MiniMaxH3PDDLoRA": {"patch_heads": True, "nfe": 0, "head_strength": -1.0, "unmerged_blocks": "",
-                         "unmerged_strength": -1.0, "unmerged_window": "", "backbone_apply": "exact branch"},
     "MiniMaxH3LoRABranch": {"modules": "all", "start_percent": 0.0, "end_percent": 1.0},
 }
 
@@ -119,21 +112,11 @@ def recipe(graph: dict) -> dict:
     else:
         task = "t2v"
     loras = sorted(_lora(graph, cls, i) for cls in LORA_CLASSES for i in by_class.get(cls, []))
-    # A PDD node whose SIGMAS output (index 1) feeds a node emits the schedule
-    # from its `steps`; it is named, not computed, since computing it needs the
-    # file's metadata. `pdd:8` and PDD8's sigmas pinned in a ManualSigmas node
-    # are the same schedule and still read as different recipes.
-    consumed = {str(v[0]) for n in graph.values() for v in n.get("inputs", {}).values()
-                if isinstance(v, list) and len(v) == 2 and v[1] == 1}
-    pdd_sigmas = [(f"pdd:{_value(graph, n.get('inputs', {}).get('steps', 8))}",)
-                  for nid, n in graph.items()
-                  if n["class_type"] == "MiniMaxH3PDDLoRA" and nid in consumed]
     return {
         "task": task,
         "unets": tuple(sorted(i.get("unet_name", "") for i in by_class.get("UNETLoader", []))),
         "loras": tuple(loras),
-        "sigmas": tuple(sorted([_sigmas(i.get("sigmas", "")) for i in by_class.get("ManualSigmas", [])]
-                               + pdd_sigmas, key=str)),
+        "sigmas": tuple(sorted(_sigmas(i.get("sigmas", "")) for i in by_class.get("ManualSigmas", []))),
         "shift": tuple(sorted(f"{i.get('shift_video')}/{i.get('shift_audio')}"
                               for i in by_class.get("MiniMaxH3SigmaShift", []))),
         "vsa_keep": tuple(sorted(str(i.get("selection.keep_percent"))
