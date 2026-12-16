@@ -76,6 +76,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
     PIKA_STEPS = bw.PIKA_STEPS
     PIKA_STILL_EDIT_PROMPT = bw.PIKA_STILL_EDIT_PROMPT
     PIKA_STRENGTH = bw.PIKA_STRENGTH
+    PIKA_DEFAULTS = dict(steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER)
     PLACEHOLDER_IMAGE_A = bw.PLACEHOLDER_IMAGE_A
     PLACEHOLDER_IMAGE_B = bw.PLACEHOLDER_IMAGE_B
     PORTAL_TEAR_ROOM_BASE_I2V_PROMPT = bw.PORTAL_TEAR_ROOM_BASE_I2V_PROMPT
@@ -856,14 +857,14 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
         ("h3_text_to_video_pika.json", "t2v-pika", "t2v",
          LONG_T2V_PROMPT,
          dict(lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               out_prefix="Video/h3_t2v_pika"),
          "text -> video + audio on Pika H3 Flex 6-step LCM (SVD995 branch)"),
         ("h3_first_last_frame_pika.json", "fl2v-pika", "i2v", None,
          dict(last_frame=True, out_prefix="Video/h3_fl2v_pika", **FL2V_CANVAS,
               lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS),
          "first frame + last frame + text -> video + audio on Pika H3 Flex 6-step LCM (SVD995 branch)"),
         ("h3_still_to_video_fl2va_midguide_pika.json", "fl2v-pika-midguide", "i2v", None,
@@ -871,7 +872,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
               mid_guides=((85, PLACEHOLDER_IMAGE_B),),
               release_references=dict(guide_end_percent=MID_GUIDE_RELEASE_END),
               lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS),
          "Still-to-Video FL2VA + 17*m mid-beat waypoint (192f dual-clock, Pika 6-step LCM): first_frame + last_frame + MiniMaxH3GuideLatent(frame_idx=85) + MiniMaxH3ReleaseReferences(guide_end_percent=0.33)"),
         ("h3_image_ref_plus_text_to_video_pika.json", "r2v-pika", "r2v",
@@ -880,7 +881,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
               split_references=True,
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
               ref_size_policy=PIKA_REF_SIZE_POLICY, ref_upscale=PIKA_REF_UPSCALE,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               out_prefix="Video/h3_r2v_pika"),
          "reference image + text -> video + audio on Pika H3 Flex 6-step LCM (SVD995 branch); references encoded once (MiniMaxH3EncodeReferences) and cached across prompt tweaks (MiniMaxH3PromptOnReferences)"),
@@ -894,7 +895,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
         ("h3_text_to_video_pika_control_vector.json", "t2v-pika-control-vector", "t2v",
          LONG_T2V_PROMPT,
          dict(lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               control_vector=dict(
                   vector="film_16mm_1974",
@@ -905,7 +906,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
         ("h3_text_to_video_pika_midlayer_steer.json", "t2v-pika-midlayer-steer", "t2v",
          LONG_T2V_PROMPT,
          dict(lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               midlayer_steer=dict(
                   vector="claymation_stopmotion",
@@ -917,7 +918,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          _bank_prompt("t2va_cooking_show_meltdown"),
          dict(width=1152, height=768, length=192,
               lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               control_vector=[
                   dict(vector="noir", strength=0.90),
@@ -930,7 +931,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          _bank_prompt("t2va_stairwell_dialogue"),
          dict(width=1344, height=768, length=192,
               lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               query_router=dict(
                   section_split="off",
@@ -948,7 +949,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          _bank_prompt("t2va_stairwell_dialogue"),
          dict(width=1344, height=768, length=141,
               lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               query_router=dict(
                   section_split="off",
@@ -968,7 +969,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          _bank_prompt("t2va_stairwell_dialogue"),
          dict(width=1344, height=768, length=141,
               lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               hidden_preamble=dict(
                   preamble=H3_VIDEO_HIDDEN_PREAMBLE_BRIEF,
@@ -982,7 +983,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          _bank_prompt("t2va_spatial_summer_street"),
          dict(width=1344, height=768, length=141,
               lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               spatial_query_router=dict(
                   region_prompt=_bank_prompt("t2va_spatial_cyberpunk_rain"),
@@ -1000,7 +1001,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          _bank_prompt("t2va_silent_film"),
          dict(width=1344, height=768, length=192,
               lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               spatial_query_router=dict(
                   region_prompt=_bank_prompt("t2va_arena_rock_video"),
@@ -1023,7 +1024,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          SPATIAL_BINAURAL_STAIRWELL_PROMPT,
          dict(width=1344, height=768, length=192,
               lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               spatial_query_router=dict(
                   region_prompt=SPATIAL_BINAURAL_FERRY_PROMPT,
@@ -1052,7 +1053,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
               sound_cues="0.5s: thud @0.8\n1.5s: thud @0.8\n2.5s: thud @0.8\n3.5s: thud @0.8\n4.5s: thud @0.8",
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
               ref_size_policy=PIKA_REF_SIZE_POLICY, ref_upscale=PIKA_REF_UPSCALE,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               release_references=dict(end_percent=0.33, audio_end_percent=0.33),
               spatial_director=dict(
@@ -1085,7 +1086,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          MV_VIOLIN_FREEZE_BASE_PROMPT,
          dict(width=1344, height=768, length=141,
               lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               freeze_audio=True,
               freeze_track="h3_trio_groove_20261123.wav",
@@ -1115,7 +1116,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
               mid_guides=((0, PLACEHOLDER_IMAGE_B),),
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
               ref_size_policy=PIKA_REF_SIZE_POLICY, ref_upscale=PIKA_REF_UPSCALE,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               freeze_audio=True,
               freeze_track="h3_trio_groove_20261123.wav",
@@ -1141,7 +1142,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          MV_VIOLIN_FREEZE_BASE_PROMPT,
          dict(width=1344, height=768, length=141,
               lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               freeze_audio=True,
               freeze_track="h3_trio_groove_20261123.wav",
@@ -1180,7 +1181,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          ),
          dict(width=1344, height=768, length=141,
               lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               clause_volume=dict(
                   target_phrases=(
@@ -1200,7 +1201,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          MV_VIOLIN_FREEZE_BASE_PROMPT,
          dict(width=1344, height=768, length=141,
               lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               freeze_audio=True,
               freeze_track="h3_trio_groove_20261123.wav",
@@ -1216,7 +1217,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          SPATIAL_BINAURAL_STAIRWELL_PROMPT,
          dict(width=1344, height=768, length=141,
               lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               self_mask_router=dict(
                   mask_source="right_speaker",
@@ -1245,7 +1246,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          SELF_MASK_CONTRASTIVE_COURTYARD_PROMPT,
          dict(width=1344, height=768, length=141,
               lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               self_mask_router=dict(
                   mask_source="text_phrase",
@@ -1275,7 +1276,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          AUDIO_TRANSIENTS_STUDY_BASE_PROMPT,
          dict(width=1344, height=768, length=141,
               lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               self_mask_router=dict(
                   mask_source="audio_transients",
@@ -1299,7 +1300,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
               first_frame_image="portal_tear_sunny_study_room.png",
               canvas_mode="explicit",
               lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               sound_cues="0.5s: slam",
               spatial_query_router=dict(
@@ -1331,7 +1332,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
               ref_image_count=2,
               split_references=True,
               release_references=dict(end_percent=0.50),
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               spatial_query_router=dict(
                   region_prompt=DUAL_REF_SPLIT_RIGHT_PROMPT,
@@ -1350,7 +1351,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          dict(width=1344, height=768, length=192, last_frame=True,
               canvas_mode="explicit",
               lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               query_router=dict(
                   section_split="off",
@@ -1371,7 +1372,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
               width=1344, height=768, length=192,
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
               ref_size_policy=PIKA_REF_SIZE_POLICY, ref_upscale=PIKA_REF_UPSCALE,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               query_router=dict(
                   section_split="off",
@@ -1392,7 +1393,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
         ("h3_first_last_frame_pika_control_vector.json", "fl2v-pika-control-vector", "i2v", None,
          dict(length=141, last_frame=True, out_prefix="Video/h3_fl2v_pika_control_vector", **FL2V_CANVAS,
               lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               control_vector=dict(
                   vector="noir",
@@ -1406,7 +1407,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
               split_references=True,
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
               ref_size_policy=PIKA_REF_SIZE_POLICY, ref_upscale=PIKA_REF_UPSCALE,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               control_vector=dict(
                   vector="film_16mm_1974",
@@ -1422,7 +1423,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
               split_references=True,
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
               ref_size_policy=PIKA_REF_SIZE_POLICY, ref_upscale=PIKA_REF_UPSCALE,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               midlayer_steer=dict(
                   vector="cyberpunk_neon_rain",
@@ -1436,7 +1437,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
         ("h3_text_to_video_pika_edit_guidance.json", "t2v-pika-edit-guidance", "t2v",
          LONG_T2V_PROMPT,
          dict(lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               edit_guidance=dict(
                   edits=_edit_guidance_text("t2va_market_claymation"),
@@ -1448,7 +1449,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          dict(ref_images=SCENE_REF_IMAGES["kitchen"], ref_image_count=1,
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
               ref_size_policy=PIKA_REF_SIZE_POLICY, ref_upscale=PIKA_REF_UPSCALE,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               edit_guidance=dict(
                   edits=_edit_guidance_text("ref2va_kitchen_sitcom"),
@@ -1459,7 +1460,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
         ("h3_text_to_video_pika_prompt_expander.json", "t2v-pika-prompt-expander", "t2v",
          "A moody rain-slicked neon ramen stall at midnight, steam rising from hot broth as a tired cook ladles noodles.",
          dict(lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               width=1152, height=768, length=192,
               prompt_expander=dict(),
@@ -1469,7 +1470,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          "Transition smoothly from the opening frame of Picture 1 through a cinematic mid-clip cut to the closing vista of Picture 2.",
          dict(last_frame=True,
               lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               width=1152, height=768, length=192,
               prompt_expander=dict(),
@@ -1480,7 +1481,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          dict(ref_images=SCENE_REF_IMAGES["kitchen"], ref_image_count=1,
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
               ref_size_policy=PIKA_REF_SIZE_POLICY, ref_upscale=PIKA_REF_UPSCALE,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               width=1152, height=768, length=192,
               release_references=True,
@@ -1491,7 +1492,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
         ("h3_text_to_video_pika_auto_edit_guidance.json", "t2v-pika-auto-edit-guidance", "t2v",
          LONG_T2V_PROMPT,
          dict(lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               edit_guidance=dict(
                   auto_edit=dict(concept="cyberpunk_neon_rain"),
@@ -1503,7 +1504,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          dict(ref_images=SCENE_REF_IMAGES["kitchen"], ref_image_count=1,
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
               ref_size_policy=PIKA_REF_SIZE_POLICY, ref_upscale=PIKA_REF_UPSCALE,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               release_references=True,
               edit_guidance=dict(
@@ -1523,7 +1524,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
               guide_video=True,
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
               ref_size_policy=PIKA_REF_SIZE_POLICY, ref_upscale=PIKA_REF_UPSCALE,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               out_prefix="Video/h3_guide_video_edit"),
          "reference image + guide video + text -> edited video + audio on Pika H3 Flex 6-step LCM (SVD995 branch), the clip anchored by MiniMaxH3GuideLatent, no edit LoRA"),
@@ -1531,7 +1532,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          SOUND_GUIDE_T2V_PROMPT,
          dict(length=124,
               lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               guide_audio=SOUND_GUIDE_ISLANDS,
               release_references=dict(audio_end_percent=SOUND_GUIDE_AUDIO_RELEASE_END),
@@ -1542,7 +1543,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          _bank_prompt("t2va_freight_elevator"),
          dict(length=141,
               lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               sound_cues="24: thud\n72: click\n114: slam",
               release_references=dict(audio_end_percent=SOUND_CUES_AUDIO_RELEASE_END),
@@ -1556,7 +1557,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
               sound_cues=DPAD_SOUND_CUES,
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
               ref_size_policy=PIKA_REF_SIZE_POLICY, ref_upscale=PIKA_REF_UPSCALE,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               release_references=dict(
                   video_end_percent=DPAD_VIDEO_RELEASE_END,
@@ -1573,7 +1574,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
               guide_first_ref_frame=True,
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
               ref_size_policy=PIKA_REF_SIZE_POLICY, ref_upscale=PIKA_REF_UPSCALE,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               release_references=dict(video_end_percent=CAMERA_SPLAT_VIDEO_RELEASE_END),
               out_prefix="Video/h3_r2v_camera_splat_pika"),
@@ -1587,7 +1588,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
               guide_first_ref_frame=True,
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
               ref_size_policy=PIKA_REF_SIZE_POLICY, ref_upscale=PIKA_REF_UPSCALE,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               release_references=dict(video_end_percent=CAMERA_SPLAT_VIDEO_RELEASE_END),
               out_prefix="Video/h3_r2v_camera_transfer_pika"),
@@ -1605,7 +1606,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          SPATIAL_PORTAL_T2V_PROMPT,
          dict(length=141,
               lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               spatial_director=True,
               director_hud=dict(
@@ -1622,7 +1623,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          _bank_prompt("t2va_disco_roller_rink"),
          dict(width=1152, height=768, length=141,
               lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               spatial_director=dict(
                   events_json=json.dumps({
@@ -1660,7 +1661,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
               sound_cues="from_director",
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
               ref_size_policy=PIKA_REF_SIZE_POLICY, ref_upscale=PIKA_REF_UPSCALE,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               release_references=dict(
                   video_end_percent=DPAD_VIDEO_RELEASE_END,
@@ -1683,7 +1684,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
               ref_images=SPATIAL_PORTAL_REF_IMAGES, ref_image_count=1,
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
               ref_size_policy=PIKA_REF_SIZE_POLICY, ref_upscale=PIKA_REF_UPSCALE,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               spatial_director=True,
               director_hud=dict(
@@ -1701,7 +1702,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          dict(length=141,
               first_frame=True,
               lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               spatial_director=True,
               director_hud=dict(
@@ -1742,7 +1743,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          PIKA_IMAGE_T2I_PROMPT,
          dict(single_frame=True,
               lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               width=768, height=768,
               out_prefix="Image/h3_pika_image_t2i"),
@@ -1752,7 +1753,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          dict(ref_images=(PLACEHOLDER_IMAGE_A,), ref_image_count=1,
               ref_size_policy="match", single_frame=True,
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               width=768, height=768,
               out_prefix="Image/h3_pika_image_edit"),
@@ -1768,7 +1769,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          PIKA_IMAGE_T2I_PROMPT,
          dict(single_frame=True,
               lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               width=768, height=768,
               control_vector=dict(
@@ -1782,7 +1783,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          dict(ref_images=(PLACEHOLDER_IMAGE_A,), ref_image_count=1,
               ref_size_policy="match", single_frame=True,
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               width=768, height=768,
               control_vector=dict(
@@ -1804,7 +1805,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          dict(ref_images_on=False,
               single_frame=True, guide_image=True, guide_file=PLACEHOLDER_IMAGE_A,
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               width=768, height=768,
               out_prefix="Image/h3_probe_pika_image_guide_edit"),
@@ -1814,7 +1815,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          dict(ref_images_on=False,
               single_frame=True, guide_image=True, guide_file=PLACEHOLDER_IMAGE_A,
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
-              steps=PIKA_STEPS, sampler_name=PIKA_SAMPLER,
+              **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               width=768, height=768,
               control_vector=dict(
