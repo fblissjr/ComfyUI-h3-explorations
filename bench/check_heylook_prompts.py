@@ -769,6 +769,8 @@ def check_provenance_and_llm_pairs_contracts() -> str:
         "system_prompt",
         "user_prompt",
         "images_sent",
+        "sent_images",
+        "sent_briefs",
         "stop_reason",
         "thought_chars",
         "timing",

@@ -64,7 +64,9 @@ try:
         format_heylook_report,
         make_heylook_client,
         parse_extend_directive,
+        _prepare_heylook_tensor_with_size,
         prepare_heylook_image,
+        prepare_heylook_images_with_meta,
         prepare_heylook_tensor,
         probe_heylook_server_info,
         resolve_heylook_base_url,
@@ -72,6 +74,7 @@ try:
         resolve_heylook_preset_prefix,
         resolve_heylook_preset_stack_for_request,
         stream_heylook_message,
+        stream_heylook_with_repair,
         try_inherit_heylook_preset,
         with_heylook_backoff,
     )
@@ -106,7 +109,9 @@ except ImportError:  # run from the repo root by a check or script
         format_heylook_report,
         make_heylook_client,
         parse_extend_directive,
+        _prepare_heylook_tensor_with_size,
         prepare_heylook_image,
+        prepare_heylook_images_with_meta,
         prepare_heylook_tensor,
         probe_heylook_server_info,
         resolve_heylook_base_url,
@@ -114,6 +119,7 @@ except ImportError:  # run from the repo root by a check or script
         resolve_heylook_preset_prefix,
         resolve_heylook_preset_stack_for_request,
         stream_heylook_message,
+        stream_heylook_with_repair,
         try_inherit_heylook_preset,
         with_heylook_backoff,
     )
@@ -1991,6 +1997,9 @@ def run_auto_edit_rewrite(
     client: httpx.Client | None = None,
     interrupt_check: Callable[[], None] | None = None,
     cancel_token: HeylookCancelToken | None = None,
+    image_label_template: str | None = "<Picture {idx}>:",
+    image_kinds: Sequence[str] | None = None,
+    sent_briefs: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Execute or cache-hit one `MiniMaxH3AutoEditPrompt` rewrite (or fresh generation when `original` is blank) and compile its `EditPlan`."""
     orig_norm = _rules.normalize_prompt(original)
@@ -2389,10 +2398,20 @@ def run_auto_edit_rewrite(
                     f"Saved model '{model}' is unavailable on Heylook — fell back to Auto ({resolved_row_id})."
                 )
             vision_meta = (model_row.get("engine") or {}).get("vision") if isinstance(model_row.get("engine"), Mapping) else None
+            img_meta: list[dict[str, Any]] = []
             if raw_blobs:
-                prepared_images = [prepare_heylook_image(b, vision_meta=vision_meta) for b in raw_blobs]
+                prepared_images, img_meta = prepare_heylook_images_with_meta(
+                    raw_blobs,
+                    base_url=base,
+                    model_row=model_row,
+                    client=req_client,
+                )
             elif vision_tensors:
-                prepared_images = [prepare_heylook_tensor(t, index=i, vision_meta=vision_meta) for i, t in enumerate(vision_tensors, start=1)]
+                prepared_images = []
+                for i, t in enumerate(vision_tensors, start=1):
+                    enc, (tw, th) = _prepare_heylook_tensor_with_size(t, index=i, vision_meta=vision_meta)
+                    prepared_images.append(enc)
+                    img_meta.append({"width": tw, "height": th, "media_type": enc[1], "planned": False})
             else:
                 prepared_images = []
 
@@ -2528,77 +2547,21 @@ def run_auto_edit_rewrite(
             if hit is not None:
                 return hit
 
-            body = build_heylook_request_body(
-                model_row=model_row,
-                system_prompt=sys_prompt,
-                user_prompt=final_user_prompt,
-                prepared_images=prepared_images,
-                thinking=thinking,
-                request_seed=req_seed,
-                preset_fields=preset_fields,
-                sampler_mode=eff_sampler_mode,
-                sampler_overrides=explicit_sampler_overrides,
-                reasoning_effort_override=req_effort,
-                default_reasoning_effort=req_effort,
-                thinking_budget=eff_budget,
-                extra_user_content=extra_media_blocks or None,
-            )
-            final_req_body = body
-            body_sys_txt, _body_media_cnt = _extract_system_text(body.get("system"))
             effective_sys_for_hash = str(
-                body_sys_txt
-                or sys_prompt
+                sys_prompt
                 or (
                     resolve_fresh_system_prompt(resolved_mode, has_images=has_any_visual_media)
                     if is_fresh_mode
                     else _read_system_prompt_file(rewrite_mode)
                 )
             )
-            res: HeylookStreamResult = with_heylook_backoff(
-                lambda: stream_heylook_message(
-                    base,
-                    body,
-                    client=req_client,
-                    interrupt_check=eff_interrupt,
-                    cancel_token=cancel_token,
-                    on_event=on_event,
-                ),
-                interrupt_check=eff_interrupt,
-                cancel_token=cancel_token,
-            )
-            t1 = res.thinking or _extract_inline_thinking(res.text)
-            if t1:
-                thinking_parts.append(t1)
-
             try:
-                validated = _run_validator(res.text)
-            except ValidationRepairError as first_err:
-                if res.stop_reason == "max_tokens":
-                    raise RuntimeError(
-                        f"heylook stopped at max_tokens before completing a valid rewrite ({first_err}). "
-                        "Raise max_tokens or switch thinking to 'off' / lower reasoning_effort."
-                    ) from first_err
-                eff_interrupt()
-                if cancel_token is not None:
-                    cancel_token.check()
-                repair_used = True
-                if isinstance(res.usage, Mapping):
-                    prior_usages.append(dict(res.usage))
-                repair_msg = build_repair_user_prompt(
-                    str(first_err),
-                    is_fresh_mode=is_fresh_mode,
-                    use_native=use_native,
-                    resolved_mode=resolved_mode,
-                    allowed_sections=allowed_sections,
-                    orig_section_names=[c.name for c in orig_chunks],
-                )
-                rep_user_prompt, rep_extra_msgs = build_heylook_repair_turn(
-                    final_user_prompt, res, repair_msg
-                )
-                repair_body = build_heylook_request_body(
+                res, final_req_body, new_thinking, prior_usages, repair_used, _rep_reason, validated = stream_heylook_with_repair(
+                    base_url=base,
+                    client=req_client,
                     model_row=model_row,
                     system_prompt=sys_prompt,
-                    user_prompt=rep_user_prompt,
+                    user_prompt=final_user_prompt,
                     prepared_images=prepared_images,
                     thinking=thinking,
                     request_seed=req_seed,
@@ -2609,30 +2572,33 @@ def run_auto_edit_rewrite(
                     default_reasoning_effort=req_effort,
                     thinking_budget=eff_budget,
                     extra_user_content=extra_media_blocks or None,
-                    extra_messages=rep_extra_msgs,
-                )
-                final_req_body = repair_body
-                res = with_heylook_backoff(
-                    lambda: stream_heylook_message(
-                        base,
-                        repair_body,
-                        client=req_client,
-                        interrupt_check=eff_interrupt,
-                        cancel_token=cancel_token,
-                        on_event=on_event,
-                    ),
+                    image_label_template=image_label_template,
                     interrupt_check=eff_interrupt,
                     cancel_token=cancel_token,
+                    on_event=on_event,
+                    validator=_run_validator,
+                    repair_prompt_builder=lambda first_err, r: build_repair_user_prompt(
+                        str(first_err),
+                        is_fresh_mode=is_fresh_mode,
+                        use_native=use_native,
+                        resolved_mode=resolved_mode,
+                        allowed_sections=allowed_sections,
+                        orig_section_names=[c.name for c in orig_chunks],
+                    ),
+                    repair_on_error=True,
+                    max_tokens_msg=lambda first_err: (
+                        f"heylook stopped at max_tokens before completing a valid rewrite ({first_err}). "
+                        "Raise max_tokens or switch thinking to 'off' / lower reasoning_effort."
+                    ),
                 )
-                t2 = res.thinking or _extract_inline_thinking(res.text)
-                if t2:
-                    thinking_parts.append(t2)
-                try:
-                    validated = _run_validator(res.text)
-                except ValidationRepairError as second_err:
-                    raise ValueError(
-                        f"MiniMaxH3AutoEditPrompt validation failed after 1 repair attempt: {second_err}"
-                    ) from second_err
+            except ValidationRepairError as second_err:
+                raise ValueError(
+                    f"MiniMaxH3AutoEditPrompt validation failed after 1 repair attempt: {second_err}"
+                ) from second_err
+            thinking_parts.extend(new_thinking)
+            body_sys_txt, _body_media_cnt = _extract_system_text(final_req_body.get("system"))
+            if body_sys_txt:
+                effective_sys_for_hash = body_sys_txt
         except BaseException:
             if cancel_token is not None and cancel_token.is_cancelled:
                 cancel_token.check()
@@ -2653,6 +2619,9 @@ def run_auto_edit_rewrite(
         reasoning_effort=req_effort,
         repair_used=repair_used,
         extra_usage=prior_usages,
+        image_meta=img_meta or None,
+        image_kinds=image_kinds,
+        sent_briefs=sent_briefs,
     )
 
     telem = format_heylook_report(

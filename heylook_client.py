@@ -22,6 +22,7 @@ import base64
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import hashlib
+import inspect
 import io as _pyio
 import json
 import logging
@@ -35,7 +36,7 @@ import time
 import urllib.parse
 import uuid
 from pathlib import Path
-from typing import Any, Callable, Mapping
+from typing import Any, Callable, Mapping, Sequence
 
 import httpx
 import numpy as np
@@ -843,21 +844,14 @@ def _snap_dimensions_to_patch_align(
     return tw, th
 
 
-def prepare_heylook_image(
+def _prepare_heylook_image_with_size(
     path_or_bytes: bytes | str | Path,
     *,
     vision_meta: Mapping[str, Any] | None = None,
     max_edge: int | None = None,
     target_size: tuple[int, int] | None = None,
-) -> tuple[str, str]:
-    """Downscale a file/bytes image for `heylook` `/v1/messages` (`(raw_base64, media_type)`).
-
-    Applies EXIF orientation after inspecting `.format`, bounds longest edge at
-    `max_edge` (default 2048 px), optionally resizes once to `target_size` (e.g. from
-    `POST /v1/models/{id}/image-plan`) or snaps `(w, h)` to `engine.vision.patch_align_px`,
-    `>= min_pixels`, and `max_soft_tokens`, keeps PNG as PNG, and encodes everything else
-    as quality-85 RGB JPEG.
-    """
+) -> tuple[tuple[str, str], tuple[int, int]]:
+    """Downscale a file/bytes image for `heylook` `/v1/messages`, returning `((b64, media_type), (width, height))`."""
     src = _pyio.BytesIO(path_or_bytes) if isinstance(path_or_bytes, bytes) else path_or_bytes
     with Image.open(src) as opened:
         keep_png = (opened.format or "").upper() == "PNG"
@@ -887,6 +881,7 @@ def prepare_heylook_image(
                 img = img.resize((tw, th), Image.Resampling.LANCZOS)
         else:
             img.thumbnail((eff_max, eff_max), Image.Resampling.LANCZOS)
+    out_size = (int(img.width), int(img.height))
     buf = _pyio.BytesIO()
     if keep_png:
         img.save(buf, format="PNG", optimize=True)
@@ -894,17 +889,41 @@ def prepare_heylook_image(
     else:
         img.convert("RGB").save(buf, format="JPEG", quality=HEYLOOK_JPEG_QUALITY)
         media_type = "image/jpeg"
-    return base64.b64encode(buf.getvalue()).decode("ascii"), media_type
+    return (base64.b64encode(buf.getvalue()).decode("ascii"), media_type), out_size
 
 
-def prepare_heylook_tensor(
+def prepare_heylook_image(
+    path_or_bytes: bytes | str | Path,
+    *,
+    vision_meta: Mapping[str, Any] | None = None,
+    max_edge: int | None = None,
+    target_size: tuple[int, int] | None = None,
+) -> tuple[str, str]:
+    """Downscale a file/bytes image for `heylook` `/v1/messages` (`(raw_base64, media_type)`).
+
+    Applies EXIF orientation after inspecting `.format`, bounds longest edge at
+    `max_edge` (default 2048 px), optionally resizes once to `target_size` (e.g. from
+    `POST /v1/models/{id}/image-plan`) or snaps `(w, h)` to `engine.vision.patch_align_px`,
+    `>= min_pixels`, and `max_soft_tokens`, keeps PNG as PNG, and encodes everything else
+    as quality-85 RGB JPEG.
+    """
+    encoded, _ = _prepare_heylook_image_with_size(
+        path_or_bytes,
+        vision_meta=vision_meta,
+        max_edge=max_edge,
+        target_size=target_size,
+    )
+    return encoded
+
+
+def _prepare_heylook_tensor_with_size(
     img_tensor: Any,
     *,
     index: int = 1,
     vision_meta: Mapping[str, Any] | None = None,
     max_edge: int | None = None,
-) -> tuple[str, str]:
-    """Downscale a ComfyUI `[1, H, W, C]` float image tensor to `(raw_base64, media_type)`."""
+) -> tuple[tuple[str, str], tuple[int, int]]:
+    """Downscale a ComfyUI `[1, H, W, C]` float image tensor, returning `((b64, media_type), (width, height))`."""
     shape = tuple(int(d) for d in img_tensor.shape)
     if len(shape) != 4 or shape[0] != 1 or shape[3] not in (3, 4):
         raise ValueError(
@@ -935,6 +954,7 @@ def prepare_heylook_tensor(
             img = img.resize((tw, th), Image.Resampling.LANCZOS)
     else:
         img.thumbnail((eff_max, eff_max), Image.Resampling.LANCZOS)
+    out_size = (int(img.width), int(img.height))
     buf = _pyio.BytesIO()
     if has_alpha:
         img.save(buf, format="PNG", optimize=True)
@@ -942,7 +962,24 @@ def prepare_heylook_tensor(
     else:
         img.save(buf, format="JPEG", quality=HEYLOOK_JPEG_QUALITY)
         media_type = "image/jpeg"
-    return base64.b64encode(buf.getvalue()).decode("ascii"), media_type
+    return (base64.b64encode(buf.getvalue()).decode("ascii"), media_type), out_size
+
+
+def prepare_heylook_tensor(
+    img_tensor: Any,
+    *,
+    index: int = 1,
+    vision_meta: Mapping[str, Any] | None = None,
+    max_edge: int | None = None,
+) -> tuple[str, str]:
+    """Downscale a ComfyUI `[1, H, W, C]` float image tensor to `(raw_base64, media_type)`."""
+    encoded, _ = _prepare_heylook_tensor_with_size(
+        img_tensor,
+        index=index,
+        vision_meta=vision_meta,
+        max_edge=max_edge,
+    )
+    return encoded
 
 
 def build_heylook_video_blocks(
@@ -2419,6 +2456,88 @@ def settings_set_fields(
     return out
 
 
+_IMAGE_LABEL_BLOCK_RE = re.compile(r"^(?:<Picture\s+\d+>|Picture\s+\d+|Image\s+\d+):?$", re.I)
+
+
+def _decode_b64_image_size(b64_data: str) -> tuple[int, int]:
+    if not b64_data:
+        return 0, 0
+    try:
+        raw = base64.b64decode(b64_data)
+        with Image.open(_pyio.BytesIO(raw)) as im:
+            return int(im.width), int(im.height)
+    except Exception:
+        return 0, 0
+
+
+def _extract_sent_images(
+    blocks: list[Any],
+    *,
+    image_meta: Sequence[Mapping[str, Any]] | None = None,
+    image_kinds: Sequence[str] | None = None,
+) -> list[dict[str, Any]]:
+    """Derive structural `sent_images` provenance directly from `messages[0].content` wire blocks."""
+    out: list[dict[str, Any]] = []
+    img_idx = 0
+    for b_idx, blk in enumerate(blocks):
+        if not isinstance(blk, Mapping) or blk.get("type") != "image":
+            continue
+        label = "unlabeled"
+        if b_idx > 0 and isinstance(blocks[b_idx - 1], Mapping) and blocks[b_idx - 1].get("type") == "text":
+            prev_txt = str(blocks[b_idx - 1].get("text") or "").strip()
+            if prev_txt and (_IMAGE_LABEL_BLOCK_RE.fullmatch(prev_txt) or (len(prev_txt) <= 32 and prev_txt.endswith(":"))):
+                label = prev_txt
+        src = blk.get("source") if isinstance(blk.get("source"), Mapping) else {}
+        media_type = str(src.get("media_type") or "").strip()
+        meta = image_meta[img_idx] if (image_meta is not None and img_idx < len(image_meta) and isinstance(image_meta[img_idx], Mapping)) else {}
+        if not media_type:
+            media_type = str(meta.get("media_type") or "image/jpeg").strip() or "image/jpeg"
+        w = int(meta.get("width") or 0)
+        h = int(meta.get("height") or 0)
+        if w <= 0 or h <= 0:
+            w, h = _decode_b64_image_size(str(src.get("data") or ""))
+        planned = bool(meta.get("planned", False))
+        raw_kind = (
+            str(image_kinds[img_idx]).strip()
+            if (image_kinds is not None and img_idx < len(image_kinds) and image_kinds[img_idx])
+            else str(meta.get("kind") or "rgb").strip()
+        )
+        kind = raw_kind if raw_kind in ("rgb", "rgb+focus_ring", "depth") else "rgb"
+        out.append(
+            {
+                "slot": img_idx + 1,
+                "label": label,
+                "kind": kind,
+                "width": max(0, w),
+                "height": max(0, h),
+                "media_type": media_type,
+                "planned": planned,
+            }
+        )
+        img_idx += 1
+    return out
+
+
+def _normalize_sent_briefs(sent_briefs: Mapping[str, Any] | None) -> dict[str, Any]:
+    if not isinstance(sent_briefs, Mapping):
+        return {}
+    out: dict[str, Any] = {}
+    s3d = sent_briefs.get("spatial_3d_slot")
+    if isinstance(s3d, int) and not isinstance(s3d, bool) and s3d >= 1:
+        out["spatial_3d_slot"] = int(s3d)
+    if sent_briefs.get("camera_trajectory") is True:
+        out["camera_trajectory"] = True
+    raw_lo = sent_briefs.get("layout_only_slots")
+    if isinstance(raw_lo, (list, tuple)):
+        slots = sorted({int(x) for x in raw_lo if isinstance(x, int) and not isinstance(x, bool) and x >= 1})
+        if slots:
+            out["layout_only_slots"] = slots
+    fring = sent_briefs.get("focus_ring_slot")
+    if isinstance(fring, int) and not isinstance(fring, bool) and fring >= 1:
+        out["focus_ring_slot"] = int(fring)
+    return out
+
+
 def build_heylook_provenance(
     *,
     requested_model: str = "",
@@ -2442,6 +2561,9 @@ def build_heylook_provenance(
     settings_fields: Mapping[str, Any] | None = None,
     repair_reason: str = "",
     thinking_text: str | None = None,
+    image_meta: Sequence[Mapping[str, Any]] | None = None,
+    image_kinds: Sequence[str] | None = None,
+    sent_briefs: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build canonical `HeylookProvenance` dict for A/B model and prompt reproducibility.
 
@@ -2580,6 +2702,12 @@ def build_heylook_provenance(
             prov["user_prompt"] = user_text
         if n_images:
             prov["images_sent"] = n_images
+            sent_imgs = _extract_sent_images(blocks, image_meta=image_meta, image_kinds=image_kinds)
+            if sent_imgs:
+                prov["sent_images"] = sent_imgs
+    clean_briefs = _normalize_sent_briefs(sent_briefs)
+    if clean_briefs:
+        prov["sent_briefs"] = clean_briefs
     if res is not None:
         # Read defensively: callers pass stream results and stand-ins with fewer attributes.
         stop = getattr(res, "stop_reason", None)
@@ -2999,7 +3127,7 @@ def plan_heylook_images(
     return {"resident": True, **(r.json() or {})}
 
 
-def prepare_heylook_images_for_model(
+def prepare_heylook_images_with_meta(
     raw_images: Sequence[bytes | str | Path],
     *,
     base_url: str = "",
@@ -3007,11 +3135,11 @@ def prepare_heylook_images_for_model(
     client: httpx.Client | None = None,
     max_edge: int | None = None,
     api_key: str | None = None,
-) -> list[tuple[str, str]]:
-    """Resize/encode images for a discovered `heylook` model, consulting `/image-plan` when resident."""
+) -> tuple[list[tuple[str, str]], list[dict[str, Any]]]:
+    """Resize/encode images for a discovered `heylook` model, returning `(prepared, meta_list)`."""
     items = list(raw_images)
     if not items:
-        return []
+        return [], []
     engine = (model_row or {}).get("engine") if isinstance(model_row, Mapping) else {}
     vision_meta = engine.get("vision") if isinstance(engine, Mapping) and isinstance(engine.get("vision"), Mapping) else None
     eff_max = max(32, int(max_edge)) if max_edge is not None else HEYLOOK_IMAGE_MAX_EDGE
@@ -3048,15 +3176,46 @@ def prepare_heylook_images_for_model(
         except Exception:
             planned_targets = [None] * len(items)
 
-    return [
-        prepare_heylook_image(
+    prepared: list[tuple[str, str]] = []
+    metas: list[dict[str, Any]] = []
+    for idx, item in enumerate(items):
+        encoded, (ow, oh) = _prepare_heylook_image_with_size(
             item,
             vision_meta=vision_meta,
             max_edge=max_edge,
             target_size=planned_targets[idx],
         )
-        for idx, item in enumerate(items)
-    ]
+        prepared.append(encoded)
+        metas.append(
+            {
+                "width": ow,
+                "height": oh,
+                "media_type": encoded[1],
+                "planned": planned_targets[idx] is not None,
+            }
+        )
+    return prepared, metas
+
+
+def prepare_heylook_images_for_model(
+    raw_images: Sequence[bytes | str | Path],
+    *,
+    base_url: str = "",
+    model_row: Mapping[str, Any] | None = None,
+    client: httpx.Client | None = None,
+    max_edge: int | None = None,
+    api_key: str | None = None,
+) -> list[tuple[str, str]]:
+    """Resize/encode images for a discovered `heylook` model, consulting `/image-plan` when resident."""
+    prepared, _ = prepare_heylook_images_with_meta(
+        raw_images,
+        base_url=base_url,
+        model_row=model_row,
+        client=client,
+        max_edge=max_edge,
+        api_key=api_key,
+    )
+    return prepared
 
 
 def embed_heylook_items(
@@ -3227,6 +3386,146 @@ class HeylookChatOptions:
     fallback_models: tuple[str, ...] = ()
     api_key: str | None = None
     addon_template: str = ""
+    image_meta: Sequence[Mapping[str, Any]] | None = None
+    image_kinds: Sequence[str] | None = None
+    sent_briefs: Mapping[str, Any] | None = None
+
+
+def stream_heylook_with_repair(
+    *,
+    base_url: str,
+    client: httpx.Client,
+    model_row: dict[str, Any],
+    system_prompt: str,
+    user_prompt: str,
+    prepared_images: list[tuple[str, str]],
+    thinking: str = "model default",
+    request_seed: int | None = None,
+    preset_fields: dict[str, Any] | None = None,
+    sampler_mode: str = "heylook / preset default",
+    sampler_overrides: dict[str, Any] | None = None,
+    reasoning_effort_override: str = "",
+    default_reasoning_effort: str = "",
+    thinking_budget: int | None = None,
+    extra_user_content: list[dict[str, Any]] | None = None,
+    image_label_template: str | None = "<Picture {idx}>:",
+    api_key: str | None = None,
+    interrupt_check: Callable[[], None] | None = None,
+    cancel_token: HeylookCancelToken | None = None,
+    on_event: Callable[[dict[str, Any]], None] | None = None,
+    validator: Callable[[str], Any] | None = None,
+    repair_prompt_builder: Callable[[Exception, HeylookStreamResult], str] | None = None,
+    repair_on_error: bool = True,
+    max_tokens_msg: str | Callable[[Exception], str] | None = None,
+) -> tuple[
+    HeylookStreamResult,
+    dict[str, Any],
+    list[str],
+    list[dict[str, Any]],
+    bool,
+    str,
+    Any,
+]:
+    """Build `/v1/messages` body, stream with backoff, and run optional 1-shot validation repair."""
+    body = build_heylook_request_body(
+        model_row=model_row,
+        system_prompt=system_prompt,
+        user_prompt=user_prompt,
+        prepared_images=prepared_images,
+        thinking=thinking,
+        request_seed=request_seed,
+        preset_fields=preset_fields,
+        sampler_mode=sampler_mode,
+        sampler_overrides=sampler_overrides,
+        reasoning_effort_override=reasoning_effort_override,
+        default_reasoning_effort=default_reasoning_effort,
+        thinking_budget=thinking_budget,
+        extra_user_content=extra_user_content,
+        image_label_template=image_label_template,
+    )
+    res = with_heylook_backoff(
+        lambda: stream_heylook_message(
+            base_url,
+            body,
+            client=client,
+            interrupt_check=interrupt_check,
+            cancel_token=cancel_token,
+            api_key=api_key,
+            on_event=on_event,
+        ),
+        interrupt_check=interrupt_check,
+        cancel_token=cancel_token,
+    )
+    thinking_parts: list[str] = []
+    prior_usages: list[dict[str, Any]] = []
+    final_body = body
+    t1 = res.thinking or _extract_inline_thinking(res.text)
+    if t1:
+        thinking_parts.append(t1)
+
+    repair_used = False
+    repair_reason = ""
+    validated: Any = None
+    if validator is not None:
+        try:
+            validated = validator(res.text)
+        except Exception as first_err:
+            if res.stop_reason == "max_tokens":
+                if callable(max_tokens_msg):
+                    msg = max_tokens_msg(first_err)
+                else:
+                    msg = max_tokens_msg or (
+                        f"heylook stopped at max_tokens before completing a valid reply ({first_err}). "
+                        "Turn thinking off or lower reasoning_effort in Settings."
+                    )
+                raise RuntimeError(msg) from first_err
+            if not repair_on_error or repair_prompt_builder is None:
+                raise
+            if interrupt_check is not None:
+                interrupt_check()
+            if cancel_token is not None:
+                cancel_token.check()
+            repair_used = True
+            repair_reason = str(first_err)
+            if isinstance(res.usage, Mapping):
+                prior_usages.append(dict(res.usage))
+            repair_msg = repair_prompt_builder(first_err, res)
+            rep_user_prompt, rep_extra_msgs = build_heylook_repair_turn(user_prompt, res, repair_msg)
+            final_body = build_heylook_request_body(
+                model_row=model_row,
+                system_prompt=system_prompt,
+                user_prompt=rep_user_prompt,
+                prepared_images=prepared_images,
+                thinking=thinking,
+                request_seed=request_seed,
+                preset_fields=preset_fields,
+                sampler_mode=sampler_mode,
+                sampler_overrides=sampler_overrides,
+                reasoning_effort_override=reasoning_effort_override,
+                default_reasoning_effort=default_reasoning_effort,
+                thinking_budget=thinking_budget,
+                extra_user_content=extra_user_content,
+                extra_messages=rep_extra_msgs,
+                image_label_template=image_label_template,
+            )
+            res = with_heylook_backoff(
+                lambda: stream_heylook_message(
+                    base_url,
+                    final_body,
+                    client=client,
+                    interrupt_check=interrupt_check,
+                    cancel_token=cancel_token,
+                    api_key=api_key,
+                    on_event=on_event,
+                ),
+                interrupt_check=interrupt_check,
+                cancel_token=cancel_token,
+            )
+            t2 = res.thinking or _extract_inline_thinking(res.text)
+            if t2:
+                thinking_parts.append(t2)
+            validated = validator(res.text)
+    return res, final_body, thinking_parts, prior_usages, repair_used, repair_reason, validated
 
 
 @dataclass
@@ -3356,8 +3655,9 @@ def run_heylook_chat(
             )
 
         prep_imgs = list(options.prepared_images)
+        img_meta: list[Mapping[str, Any]] = list(options.image_meta or ())
         if not prep_imgs and options.raw_images:
-            prep_imgs = prepare_heylook_images_for_model(
+            prep_imgs, img_meta = prepare_heylook_images_with_meta(
                 options.raw_images,
                 base_url=base,
                 model_row=model_row,
@@ -3366,11 +3666,17 @@ def run_heylook_chat(
                 api_key=options.api_key,
             )
 
-        user_prompt = (
-            build_user_prompt(preset_fields, preset_sys, extend_mode, effective_sys)
-            if build_user_prompt is not None
-            else options.user_prompt
-        )
+        if build_user_prompt is not None:
+            try:
+                n_params = len(inspect.signature(build_user_prompt).parameters)
+            except (TypeError, ValueError):
+                n_params = 4
+            if n_params >= 5:
+                user_prompt = build_user_prompt(preset_fields, preset_sys, extend_mode, effective_sys, sys_source)
+            else:
+                user_prompt = build_user_prompt(preset_fields, preset_sys, extend_mode, effective_sys)
+        else:
+            user_prompt = options.user_prompt
 
         clean_overrides = (
             {k: v for k, v in options.sampler_overrides.items() if v is not None}
@@ -3384,7 +3690,9 @@ def run_heylook_chat(
             "custom" if clean_overrides else "heylook / preset default"
         )
 
-        body = build_heylook_request_body(
+        res, final_body, thinking_parts, prior_usages, repair_used, repair_reason, validated = stream_heylook_with_repair(
+            base_url=base,
+            client=c,
             model_row=model_row,
             system_prompt=effective_sys,
             user_prompt=user_prompt,
@@ -3399,87 +3707,14 @@ def run_heylook_chat(
             thinking_budget=options.thinking_budget if has_budget else None,
             extra_user_content=options.extra_user_content,
             image_label_template=options.image_label_template,
-        )
-
-        res = with_heylook_backoff(
-            lambda: stream_heylook_message(
-                base,
-                body,
-                client=c,
-                interrupt_check=interrupt_check,
-                cancel_token=cancel_token,
-                api_key=options.api_key,
-                on_event=on_event,
-            ),
+            api_key=options.api_key,
             interrupt_check=interrupt_check,
             cancel_token=cancel_token,
+            on_event=on_event,
+            validator=validator,
+            repair_prompt_builder=repair_prompt_builder,
+            repair_on_error=repair_prompt_builder is not None,
         )
-
-        thinking_parts: list[str] = []
-        prior_usages: list[dict[str, Any]] = []
-        final_body = body
-        t1 = res.thinking or _extract_inline_thinking(res.text)
-        if t1:
-            thinking_parts.append(t1)
-
-        repair_used = False
-        repair_reason = ""
-        validated: Any = None
-        if validator is not None:
-            try:
-                validated = validator(res.text)
-            except Exception as first_err:
-                if res.stop_reason == "max_tokens":
-                    raise RuntimeError(
-                        f"heylook stopped at max_tokens before completing a valid reply ({first_err}). "
-                        "Turn thinking off or lower reasoning_effort in Settings."
-                    ) from first_err
-                if repair_prompt_builder is None:
-                    raise
-                if interrupt_check is not None:
-                    interrupt_check()
-                if cancel_token is not None:
-                    cancel_token.check()
-                repair_used = True
-                repair_reason = str(first_err)
-                if isinstance(res.usage, dict):
-                    prior_usages.append(dict(res.usage))
-                repair_msg = repair_prompt_builder(first_err, res)
-                rep_user_prompt, rep_extra_msgs = build_heylook_repair_turn(user_prompt, res, repair_msg)
-                final_body = build_heylook_request_body(
-                    model_row=model_row,
-                    system_prompt=effective_sys,
-                    user_prompt=rep_user_prompt,
-                    prepared_images=prep_imgs,
-                    thinking=options.thinking,
-                    request_seed=options.seed,
-                    preset_fields=preset_fields,
-                    sampler_mode=eff_sampler_mode,
-                    sampler_overrides=clean_overrides or None,
-                    reasoning_effort_override=req_effort,
-                    default_reasoning_effort=req_default_effort,
-                    thinking_budget=options.thinking_budget if has_budget else None,
-                    extra_user_content=options.extra_user_content,
-                    extra_messages=rep_extra_msgs,
-                    image_label_template=options.image_label_template,
-                )
-                res = with_heylook_backoff(
-                    lambda: stream_heylook_message(
-                        base,
-                        final_body,
-                        client=c,
-                        interrupt_check=interrupt_check,
-                        cancel_token=cancel_token,
-                        api_key=options.api_key,
-                        on_event=on_event,
-                    ),
-                    interrupt_check=interrupt_check,
-                    cancel_token=cancel_token,
-                )
-                t2 = res.thinking or _extract_inline_thinking(res.text)
-                if t2:
-                    thinking_parts.append(t2)
-                validated = validator(res.text)
 
         _sys_txt, sys_media_cnt = _extract_system_text(final_body.get("system"))
         prov = build_heylook_provenance(
@@ -3504,6 +3739,9 @@ def run_heylook_chat(
             ),
             repair_reason=repair_reason,
             thinking_text="\n\n---\n\n".join(thinking_parts),
+            image_meta=img_meta or None,
+            image_kinds=options.image_kinds,
+            sent_briefs=options.sent_briefs,
         )
         return HeylookChatOutcome(
             res=res,
