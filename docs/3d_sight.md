@@ -106,6 +106,13 @@ Run by the same session after the sets above; each folder named here is in the s
 - A clay-shaded picture of the same measurement held the layout as the depth picture did and gained nothing over it.
 - The owner, after the three sheets, asked whether to test harder scenes before building: "No I think it works." The Studio control is now built (`app/` `a0be6df`, reusing [`../scene_geometry.py`](../scene_geometry.py)`::nearness_to_grayscale_rgb` from `85220adc` and `POST /api/layout_depth`). Before building, a two-arm prompt-only Expand check (`data/results/2026-12-15_3d_sight_ab/depth_fill/expand_ab.json`, `gemma-4-26B-A4B-it-8bit`, `seed = 42`, `h3-image-edit-ar`) tested showing Heylook the grey depth picture vs. showing Heylook the RGB photo while telling it H3 gets only the depth map (`RGB -> Heylook, depth -> H3`); the RGB arm produced zero source-photo leaks and richer geometry nouns, so Studio Expand keeps sending Heylook the RGB photo alongside that depth-map instruction while H3 receives only the grayscale depth PNG.
 
+**The mark through the live Studio (`layout_live/`).** After the Studio was restarted on `a0be6df`, one edit went through its own routes twice, with the request bodies the page builds and one expander seed and one render seed: the workshop photo and the owner's photo with the photo sent as it is, and the same with picture 1 marked `Layout only`. The page's controls were not clicked.
+
+- Both stills keep the pose and the hold and take the person from `<Picture 2>`. The still given the photo keeps pieces of the photo's object inside the new one and swaps the benches for a console wall. The marked still has nothing of the photo's object and keeps a work surface where each bench was.
+- The head is too large in the marked still. `head_outline_sheet.jpg` draws the depth picture's figure outline over each still: given the photo, the head sits inside the outline; in the marked still, and in the hand-written still from `depth_fill/`, the cap and face fill it. The outline is the workshop man's head and hair as one shape, and a depth picture has no line between the two.
+- The verdict reached the session as a note the owner pasted, which also raised the fault: keep the mark for the layout and for carrying nothing over from the photo, and log the head-size fault.
+- Not tried: a sentence asking for natural head proportions, a depth picture with the hair or head left unmeasured, a body mesh in place of the figure. One scene, one seed.
+
 ## What talking-head already settled
 
 The `talking-head` repo solved the same problem for a webcam: cheap perception that runs all the time, a language model that sometimes gets the pixels, and text cues between them. Its rules are in the comment at the top of `src/talking_head/orchestrator/probes/default.json` and in `src/talking_head/orchestrator/decisions_vision.py`. Each one applies here.
@@ -128,7 +135,7 @@ None of this is built. Each row needs one real scene against a baseline at a mat
 | Measure the picture the output keeps the layout of | The slot is known at the call site | A rule per slot, and a scene, person or object call for composite edits |
 | Depth order per subject ("the woman stands in front of the man, who is by the far wall") | The point map; the mask tools in [`masked_v2v/meta_perception_models.md`](masked_v2v/meta_perception_models.md) | Joining masks to points, and wording the order |
 | Staging words in place of metres (shot size, near, middle distance, far) | Pivot depth and the depth class | A mapping to the words the vendor guides use |
-| Send H3 the depth picture in place of a photo, as a layout-only reference | Built in Studio (`app/` `a0be6df`, `POST /api/layout_depth` + [`../scene_geometry.py`](../scene_geometry.py)`::nearness_to_grayscale_rgb` `85220adc`), reusing Tap-to-Focus's cached MoGe-2 measurement and routing `<Picture 2+>` canvas sizing; `RGB -> Heylook, depth -> H3` Expand check recorded in `depth_fill/expand_ab.json` | Owner matched-seed A/B still comparison through Studio |
+| Send H3 the depth picture in place of a photo, as a layout-only reference | Built in Studio (`app/` `a0be6df`, `POST /api/layout_depth` + [`../scene_geometry.py`](../scene_geometry.py)`::nearness_to_grayscale_rgb` `85220adc`), reusing Tap-to-Focus's cached MoGe-2 measurement and routing `<Picture 2+>` canvas sizing; `RGB -> Heylook, depth -> H3` Expand check recorded in `depth_fill/expand_ab.json`; matched pair through the live Studio in `layout_live/`, kept | A fix for the head drawn to fill the source's head-and-hair outline; a second scene |
 | Show the expander the top-down map | The renderer | Sending it as a second image, and a check that it helps. The depth picture sent that way changed nothing (above) |
 | Help an image edit place an object ("behind the armchair") | Depth at any pixel, and the still wording | Free space at a depth, and the size an object should have there |
 | Check the output against the source | `score_video_3d_consistency`, and the same measurement run on a rendered frame | A comparison of the two layouts, and a place to show it |
@@ -140,4 +147,5 @@ None of this is built. Each row needs one real scene against a baseline at a mat
 - Put words the prompt language has into the prompt, and numbers into the summary.
 - No brief is better than a wrong one.
 - Depth has changed a render only where H3 was given it as a picture or a clip. Handed to the expander, as words or as a picture, it has changed nothing so far.
+- A depth picture carries the source's outline, hair and headwear included. A person swapped in is drawn to fill it.
 - One real scene against baseline at a matched seed decides ship or kill. The owner's eye judges the pair.

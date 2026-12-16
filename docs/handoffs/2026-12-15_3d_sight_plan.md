@@ -56,7 +56,7 @@ The test this section used to describe has been read by the owner. The record is
 - This plan's answer to that outcome was to retire the brief. The owner has not said so. Recommendation: retire it from still edits once the control below exists, because a second Expand changed more than the brief did.
 - The first set's other three pictures were never judged; the owner set them aside as made before the prompt fix.
 
-The one step promoted from here is now shipped in Studio (`app/` `a0be6df`, backed by `scene_geometry.py::nearness_to_grayscale_rgb` `85220adc` and the Stage B `RGB -> Heylook, depth -> H3` Expand check in `data/results/2026-12-15_3d_sight_ab/depth_fill/expand_ab.json`): marking a picture `Layout only` sends H3 a grayscale depth picture in place of the photo while keeping its layout and taking identity and surfaces from the prompt and other pictures. The `+3D Sight` toggle remains untouched pending the owner's decision.
+The one step promoted from here is now shipped in Studio (`app/` `a0be6df`, backed by `scene_geometry.py::nearness_to_grayscale_rgb` `85220adc` and the Stage B `RGB -> Heylook, depth -> H3` Expand check in `data/results/2026-12-15_3d_sight_ab/depth_fill/expand_ab.json`): marking a picture `Layout only` sends H3 a grayscale depth picture in place of the photo while keeping its layout and taking identity and surfaces from the prompt and other pictures. The `+3D Sight` toggle remains untouched pending the owner's decision. The matched pair through the live Studio is written up in [`../3d_sight.md`](../3d_sight.md): the mark is kept, with a head-size fault logged.
 
 ## Paths after that, in order
 
