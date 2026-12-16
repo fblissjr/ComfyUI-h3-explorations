@@ -14,7 +14,8 @@ one:
                              `TransformerBlock.forward` stay hashed in `PINNED`;
                              `Llama2_.forward` is shared with ComfyUI LLM
                              generation/DFlash decode paths and is held by
-                             `small_model_cases` behavioral parity directly
+                             `small_model_cases` behavioral parity plus a
+                             `comfy.model_prefetch` call-contract spy directly
                              against live `Llama2_.forward`.
   the loop against core      a small random `Llama2_` at the 32B config's
     on a small model         shape of things (deepstack, mrope, grouped key
@@ -174,6 +175,48 @@ def small_model_cases(enc, check):
     ratios, _tags = run([11, 11], [(4, 4, 6), (4, 6, 4)], 9, shift=1)
     check("RED CONTROL: prompt positions off by one are far outside the bound",
           ratios[-1] > 100 * SMALL_MODEL_TOL, f"prompt rows {ratios[-1]:.1e}")
+
+    import comfy.model_prefetch as _mp
+
+    def _trace_prefetch(fn):
+        orig_make = _mp.make_prefetch_queue
+        orig_pop = _mp.prefetch_queue_pop
+        trace = {"make": [], "pops": []}
+
+        def spy_make(queue, dev, transformer_options):
+            trace["make"].append(dict(transformer_options))
+            return orig_make(queue, dev, transformer_options)
+
+        def spy_pop(queue, dev, module, dtype=None, core=None, enable_graph=False,
+                    generator=None, malloc_scope=None, malloc_close_scope=False):
+            trace["pops"].append((module is not None, bool(enable_graph), malloc_scope, core is not None))
+            return orig_pop(queue, dev, module, dtype=dtype, core=core, enable_graph=enable_graph,
+                            generator=generator, malloc_scope=malloc_scope,
+                            malloc_close_scope=malloc_close_scope)
+
+        _mp.make_prefetch_queue = spy_make
+        _mp.prefetch_queue_pop = spy_pop
+        try:
+            with torch.inference_mode():
+                fn()
+        finally:
+            _mp.make_prefetch_queue = orig_make
+            _mp.prefetch_queue_pop = orig_pop
+        return trace
+
+    probe_embeds = torch.randn(1, 12, hidden)
+    probe_pos = enc._positions([], 0, 12, device)
+    core_trace = _trace_prefetch(lambda: lm(None, embeds=probe_embeds.clone(), dtype=torch.float32))
+    split_trace = _trace_prefetch(lambda: enc._lm_pass(lm, probe_embeds.clone(), probe_pos, keep=True))
+    check("comfy.model_prefetch contract matches Llama2_.forward on conditioning path",
+          core_trace == split_trace
+          and len(core_trace["make"]) == 1
+          and len(core_trace["pops"]) == len(lm.layers) + 1,
+          f"core={core_trace} split={split_trace}")
+    bad_opts = {"make": [{**core_trace["make"][0], "prefetch_dynamic_vbars": True}], "pops": core_trace["pops"]}
+    bad_scope = {"make": core_trace["make"], "pops": [(m, g, "other", c) for m, g, _, c in core_trace["pops"]]}
+    check("RED CONTROL: changed prefetch options or malloc_scope is detected",
+          bad_opts != core_trace and bad_scope != core_trace)
 
 
 def release_draw(enc, check, torch) -> None:
