@@ -28,6 +28,8 @@ MoGe-2 turns one picture into a metric point for every pixel, a validity mask an
 
 The camera rows are where the measurement acts on the render directly. 3D Sight is the only row that goes through language, which is why it is the weakest link and the one with the most room.
 
+For an external comparison of how Meta's `Surround` and `MapAnything` bear on the 2D-Gaussian splat camera rows above (multi-view surfels, joint pose estimation, `Sim(3)` adherence checks, and environment guardrails), see [`research/2026-12-15_surround_and_mapanything_for_2d_splat.md`](research/2026-12-15_surround_and_mapanything_for_2d_splat.md).
+
 ## What happens on Expand
 
 1. The page shows the toggle when a picture is attached and the engine is not Ideogram (`app/web/src/components/PromptCard.tsx`), and sends `include_spatial_3d`.
