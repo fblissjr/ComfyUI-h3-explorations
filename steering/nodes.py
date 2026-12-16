@@ -26,7 +26,13 @@ from comfy_api.latest import io
 from . import hooks as _steer_hooks
 from . import mixer as _mixer
 from . import xray as _j_lens
-from .constants import import_repo_module as _repo
+from .constants import (
+    STEER_EDIT_PASSES,
+    STEER_MODES,
+    STEER_STREAMS,
+    STEER_TARGETS,
+    import_repo_module as _repo,
+)
 from .encode import (
     _attach_refiner_lora_branches,
     _encode_media_frame_and_prompt,
@@ -63,21 +69,9 @@ _substrate = _repo("substrate")
 CONTROL_VECTORS_FOLDER = "control_vectors"
 WRAPPER_KEY = "h3_control_vectors"
 MASK_MODES = _spans.INFERENCE_MASK_MODES
-STEER_MODES: tuple[str, ...] = ("add_norm_matched_erasure", "add_norm_matched", "add", "project_out")
-STEER_TARGETS: tuple[str, ...] = (
-    "scene_only",
-    "description_only",
-    "look_only",
-    "soundscape_only",
-    "after_dialogue",
-    "non_vision",
-    "vision_tokens",
-)
-STEER_STREAMS: tuple[str, ...] = ("both", "video_only", "audio_only")
 STEER_NODE_TARGETS: tuple[str, ...] = (*STEER_TARGETS, "auto")
 STEER_NODE_STREAMS: tuple[str, ...] = (*STEER_STREAMS, "auto")
 STEER_NODE_BLOCK_BANDS: tuple[str, ...] = (*_steer_hooks.STEER_BLOCK_BANDS, "auto")
-STEER_EDIT_PASSES: tuple[str, ...] = ("both", "edited_only", "original_only")
 H3ControlVector = io.Custom("MINIMAX_H3_CONTROL_VECTOR")
 H3EditPlan = io.Custom("MINIMAX_H3_EDIT_PLAN")
 _APPLY_DEFAULTS = {

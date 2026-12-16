@@ -61,6 +61,13 @@ answers it; this section only says what is here.
 The node ids are the ones each module passes as `node_id=`; a module
 with none is a helper the others import.
 
+### _*
+
+| module | nodes it defines | what it says it does |
+|---|---|---|
+| [`__init__.py`](__init__.py) |  | ComfyUI-h3-explorations: tinkering and research hub for the MiniMax H3 ecosystem. |
+| [`_steering_shim.py`](_steering_shim.py) |  | Shared Option-B package loader for root steering compatibility shims. |
+
 ### audio_*
 
 | module | nodes it defines | what it says it does |
@@ -161,7 +168,6 @@ with none is a helper the others import.
 
 | module | nodes it defines | what it says it does |
 |---|---|---|
-| [`__init__.py`](__init__.py) |  | ComfyUI-h3-explorations: tinkering and research hub for the MiniMax H3 ecosystem. |
 | [`attention.py`](attention.py) |  | SageAttention forward for MiniMax H3's packed self-attention. |
 | [`auto_edit_prompt.py`](auto_edit_prompt.py) | `MiniMaxH3AutoEditPrompt` | `heylook`-Driven Auto-Edit Guidance (`MiniMaxH3AutoEditPrompt`) and 4-Axis `EditPlan`. |
 | [`block_spec.py`](block_spec.py) |  | Parsing for the block-index specs several nodes take as a string widget. |

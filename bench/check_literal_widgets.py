@@ -78,10 +78,6 @@ LITERAL_ZERO = {
     ("steering/nodes.py", "strength"): (
         "zero strength is zero strength. The `!= 0.0` guard skips running "
         "`apply_post_refiner` for a control vector that contributes nothing."),
-    ("steering/nodes.py", "start_percent"): (
-        "zero start_percent is step 0 of the schedule. The `<= 0.0` test with "
-        "`end_percent >= 1.0` short-circuits the step-index lookup when the "
-        "active window covers the entire schedule."),
     ("steering/spatial_query_router.py", "start_percent"): (
         "zero start_percent is step 0 of the sampling schedule. The `< 0.0` "
         "guard only validates the `[0.0, 1.0]` bound and raises ValueError on "

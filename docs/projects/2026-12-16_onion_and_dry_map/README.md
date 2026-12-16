@@ -24,6 +24,10 @@ Every symbol and file below resolves on disk (`bench/check_doc_links.py`).
 5. **Python Pack DRY Slices P1–P2 (root commits `7971834f`, `804ba6a7`):**
    - `h3_layout.py::ensure_packed_layout` and `h3_layout.py::drop_layout_segments` + `steering/hooks.py::step_in_window` unify `PackedLayout` reconstruction, segment-drop loops, and step-window gating across `steering/nodes.py`, `audio_ref_router.py`, `audio_freeze_song.py`, and `codec_prune.py`.
    - `steering/hooks.py::delegate_attention_override`, `steering/hooks.py::check_double_block_compatible`, and `steering/hooks.py::check_runtime_conflicts` unify container delegation, `double_block` compatibility checks, and step-time conflict guards across `steering/spatial_query_router.py`, `steering/live_policy.py`, `steering/lse_surgery.py`, `steering/query_router.py`, `steering/nodes.py`, `audio_ref_router.py`, `reference_binding.py`, and `attention.py`.
+6. **Python Pack DRY Slices P3, P4, & P6 (root commits `2f3f881e`, `2a965d17`, & follow-up shim commit):**
+   - `h3_spans.py::resolve_hf_tokenizer`, `h3_spans.py::lookup_span_masks`, `h3_spans.py::bind_span_masks_to_meta`, `h3_spans.py::transform_span_masks_1d`, and `h3_spans.py::match_phrases_in_pieces` unify span-mask binding/padding/slicing, lookup chains, and substring phrase matching across `h3_lens.py` (`_attach_lens_span_masks`, `_slice_span_masks_drop_row0`), `steering/encode.py`, `steering/lse_surgery.py`, and `steering/nodes.py`.
+   - `h3_prompt_contract.py::ALL_SECTIONS`, `h3_prompt_contract.py::ALL_RETENTION_MARKERS`, `h3_prompt_contract.py::SECTION_HEADER_RE`, `h3_prompt_contract.py::SECTION_HEADER_PREFIXES` + `heylook_client.py::strip_leading_think` / `heylook_client.py::strip_simple_fence` unify H3 section/retention grammar and `<think>`/fence stripping across `h3_spans.py`, `h3_prompt_edit.py`, `auto_edit_prompt.py`, `h3_image_nodes.py`, and `steering/constants.py`.
+   - `_steering_shim.py::ensure_steering_pkg` replaces the four duplicated Option-B package shims (`control_vector_nodes.py`, `steer_attention_hooks.py`, `j_lens.py`, `control_vectors.py`), `steering/nodes.py` imports `STEER_*` from `steering/constants.py`, and dead `_extract_vision_tensors_from_references` was removed from `auto_edit_prompt.py`.
 
 ---
 
@@ -33,10 +37,7 @@ Every symbol and file below resolves on disk (`bench/check_doc_links.py`).
 
 | Priority | Duplicated Onion / Drift | Canonical Target | Est. Deletable |
 | :--- | :--- | :--- | :--- |
-| **3** | **Span-mask attachment/lookup & CPU phrase tokenization:** `h3_spans.py::attach_span_masks` vs manual attachment in `steering/encode.py::encode_conditioning_for_vector` and `h3_lens.py` + 3 token-piece alignment copies (`h3_spans.py::phrase_token_mask`, `steering/lse_surgery.py::locate_clause_token_span`, `steering/live_policy.py::resolve_phrase_token_indices`) | `h3_spans.py` (configurable word-boundary vs substring predicate) | ~180–220 lines |
-| **4** | **H3 prompt section/tag grammar & `<think>`/fence strippers:** `h3_prompt_contract.py` regexes/sections duplicated in `h3_prompt_edit.py`, `auto_edit_prompt.py`, `steering/constants.py`; 3 `<think>`/fence loops (`heylook_client.py::unwrap_reply_fence`, `auto_edit_prompt.py`, `h3_image_nodes.py::tidy_expander_reply`) | `h3_prompt_contract.py` + `heylook_client.py` | ~155–185 lines |
 | **5** | **Audio conditioning prep, `H3-Image` grid bounds, & LSE kernels:** `reference_conditioning.py`, `guide_latent.py`, `audio_freeze.py` hop-pad/clip/DC guards (`audio_freeze.py` downmixes `>2` ch while the other two reject); `reference_encode.py` hardcoding Qwen grid bounds instead of `reference_geometry.py`; LSE attention/merge split between `attention.py` and `steering/lse_surgery.py` | `h3_audio_vae.py`, `reference_geometry.py`, `steering/lse_surgery.py` / `attention.py` | ~250–340 lines |
-| **6** | **Option-B `_ensure_steering_pkg()` shims & dead code:** 4 identical shims (`control_vector_nodes.py`, `steer_attention_hooks.py`, `j_lens.py`, `control_vectors.py`); `STEER_*` constants duplicated between `steering/nodes.py` and `steering/constants.py`; unused `auto_edit_prompt.py::_extract_vision_tensors_from_references` | `steering/constants.py` + small shared loader | ~110 lines |
 
 ---
 

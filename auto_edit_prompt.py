@@ -1843,32 +1843,6 @@ def _extract_vision_items_from_references(
     return image_tensors, video_items
 
 
-def _extract_vision_tensors_from_references(
-    references: Any,
-    *,
-    max_total: int = 8,
-) -> list[Any]:
-    """Collect still images + up to 3 evenly spaced keyframes per `<Video N>` from `H3References`."""
-    if not references or not isinstance(references, (tuple, list)):
-        return []
-    tensors: list[Any] = []
-    for item in references:
-        if len(tensors) >= max_total:
-            break
-        if hasattr(item, "image") and getattr(item, "image", None) is not None:
-            tensors.append(item.image)
-        elif hasattr(item, "frames") and getattr(item, "frames", None) is not None:
-            frames = item.frames
-            if hasattr(frames, "shape") and len(frames.shape) == 4 and int(frames.shape[0]) > 0:
-                n_f = int(frames.shape[0])
-                sample_idxs = sorted({0, n_f // 2, n_f - 1})
-                for s_idx in sample_idxs:
-                    if len(tensors) >= max_total:
-                        break
-                    tensors.append(frames[s_idx : s_idx + 1])
-    return tensors
-
-
 _REPAIR_SLUG_REPLACEMENTS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\bH3\s+prompt\s+contract\s+violation\b", re.IGNORECASE), "Prompt validation error"),
     (re.compile(r"\bMiniMaxH3\w*\b", re.IGNORECASE), "prompt validator"),
