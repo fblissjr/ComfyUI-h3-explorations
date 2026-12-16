@@ -31,7 +31,6 @@ key/value buffers in place:
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-import copy
 import functools
 import logging
 import math
@@ -160,52 +159,9 @@ def _drop_melody_from_layout(
                 dropped += n
             ref_aud_idx += 1
 
-    if dropped == 0:
+    if not drop_indices:
         return orig_layout, 0
-
-    kept_pos: list[torch.Tensor] = []
-    new_segments: list[tuple[int, int, str]] = []
-    new_img_pos: list[torch.Tensor] = []
-    new_img_update: list[torch.Tensor] = []
-    new_audio_pos: list[torch.Tensor] = []
-    new_audio_update: list[torch.Tensor] = []
-    off = 0
-    for seg_i, (a, b, kind) in enumerate(orig_layout.segments):
-        if seg_i in drop_indices:
-            continue
-        n = int(b) - int(a)
-        kept_pos.append(orig_layout.position_ids[int(a) : int(b)])
-        new_segments.append((off, off + n, str(kind)))
-        if kind in ("cond", "ref_img"):
-            new_img_pos.append(torch.arange(off, off + n))
-            new_img_update.append(torch.zeros(n, dtype=torch.bool))
-        elif kind == "video":
-            new_img_pos.append(torch.arange(off, off + n))
-            new_img_update.append(torch.ones(n, dtype=torch.bool))
-        elif kind in ("cond_audio", "ref_audio"):
-            new_audio_pos.append(torch.arange(off, off + n))
-            new_audio_update.append(torch.zeros(n, dtype=torch.bool))
-        elif kind == "audio":
-            new_audio_pos.append(torch.arange(off, off + n))
-            new_audio_update.append(torch.ones(n, dtype=torch.bool))
-        off += n
-
-    released = copy.copy(orig_layout)
-    released.seq_len = off
-    released.position_ids = torch.cat(kept_pos, dim=0)
-    released.img_pos = torch.cat(new_img_pos) if new_img_pos else torch.empty(0, dtype=torch.long)
-    released.img_update = (
-        torch.cat(new_img_update) if new_img_update else torch.empty(0, dtype=torch.bool)
-    )
-    released.audio_pos = (
-        torch.cat(new_audio_pos) if new_audio_pos else torch.empty(0, dtype=torch.long)
-    )
-    released.audio_update = (
-        torch.cat(new_audio_update) if new_audio_update else torch.empty(0, dtype=torch.bool)
-    )
-    released.signature = orig_layout.signature
-    released.segments = new_segments
-    return released, dropped
+    return _h3layout.drop_layout_segments(orig_layout, drop_indices)
 
 
 def _strip_melody_payload_entries(
@@ -808,28 +764,9 @@ def _make_audio_ref_router_wrapper(
 
         melody_dropped_step = False
         if drop_melody or soften_melody:
-            orig_layout = payload.get("layout")
-            if (
-                torch.is_tensor(x[0])
-                and x[0].ndim == 5
-                and torch.is_tensor(x[1])
-                and x[1].ndim >= 1
-            ):
-                target_sig = (
-                    int(context.shape[1]),
-                    int(x[0].shape[2]),
-                    (int(x[0].shape[3]) + 1) // 2 * 2,
-                    (int(x[0].shape[4]) + 1) // 2 * 2,
-                    int(x[1].shape[-1]),
-                )
-                if orig_layout is None or getattr(orig_layout, "signature", None) != target_sig:
-                    from comfy.ldm.minimax.model import PackedLayout
-
-                    orig_layout = PackedLayout(
-                        *target_sig,
-                        keyframes=payload.get("keyframes"),
-                        refs=payload.get("refs"),
-                    )
+            orig_layout = _h3layout.ensure_packed_layout(
+                payload.get("layout"), x, context, payload
+            )
 
             if drop_melody:
                 per_layout = None

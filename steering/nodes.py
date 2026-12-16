@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import copy
 import dataclasses
 import hashlib
 import importlib
@@ -58,6 +57,7 @@ _cv = _repo("control_vectors")
 _spans = _repo("h3_spans")
 _pair_compiler = _repo("h3_pair_compiler")
 _rules = _repo("h3_rules")
+_h3_layout = _repo("h3_layout")
 _substrate = _repo("substrate")
 
 CONTROL_VECTORS_FOLDER = "control_vectors"
@@ -237,49 +237,7 @@ def _step_in_window(
     start_percent: float,
     end_percent: float,
 ) -> bool:
-    if start_percent >= end_percent:
-        return False
-    if start_percent <= 0.0 and end_percent >= 1.0:
-        return True
-    t_opts = transformer_options or {}
-    sched = t_opts.get("sample_sigmas")
-    cur = t_opts.get("sigmas")
-    if cur is None and timestep is not None:
-        cur = timestep
-    if sched is not None and cur is not None:
-        sched_t = (
-            sched.detach().flatten().to(dtype=torch.float64, device="cpu")
-            if isinstance(sched, torch.Tensor)
-            else torch.tensor(list(sched), dtype=torch.float64)
-        )
-        if int(sched_t.numel()) >= 2:
-            cur_val = float(
-                cur.detach().flatten()[0].item()
-                if isinstance(cur, torch.Tensor)
-                else cur[0]
-                if isinstance(cur, (list, tuple))
-                else cur
-            )
-            if cur is timestep and cur_val > 1.0 and float(sched_t.max().item()) <= 1.0001:
-                cur_val /= 1000.0
-            n_steps = int(sched_t.numel()) - 1
-            step_idx = int((sched_t[:n_steps] - cur_val).abs().argmin().item())
-            frac = step_idx / n_steps
-            return bool(start_percent <= frac < end_percent)
-    if cur is not None:
-        cur_val = float(
-            cur.detach().flatten()[0].item()
-            if isinstance(cur, torch.Tensor)
-            else cur[0]
-            if isinstance(cur, (list, tuple))
-            else cur
-        )
-        if cur is timestep and 1.0 < cur_val <= 1000.0:
-            cur_val /= 1000.0
-        if 0.0 <= cur_val <= 1.0:
-            frac = 1.0 - cur_val
-            return bool(start_percent <= frac < end_percent)
-    return True
+    return _steer_hooks.step_in_window(transformer_options, timestep, start_percent, end_percent)
 
 
 def _stream_time(timestep: Any) -> float | None:
@@ -709,82 +667,29 @@ def _drop_cond_from_layout(
     dropped_aud = 0
     ref_idx_scan = 0
     cond_idx_scan = 0
-    for a, b, kind in orig_layout.segments:
+    drop_indices: set[int] = set()
+    for seg_i, (a, b, kind) in enumerate(orig_layout.segments):
         n = int(b) - int(a)
         if kind == "ref_img":
             rk = kinds_seq[ref_idx_scan] if ref_idx_scan < len(kinds_seq) else None
             ref_idx_scan += 1
             if drop_visual or (eff_drop_vid_ref and rk in ("video", "video_audio")):
                 dropped_vis += n
+                drop_indices.add(seg_i)
         elif kind == "cond":
             keep_cond = cond_keep[cond_idx_scan] if cond_idx_scan < len(cond_keep) else True
             cond_idx_scan += 1
             if drop_visual or (eff_drop_guide and not keep_cond):
                 dropped_vis += n
+                drop_indices.add(seg_i)
         elif kind == "cond_audio" and drop_guide_audio:
             dropped_aud += n
+            drop_indices.add(seg_i)
 
     if dropped_vis == 0 and dropped_aud == 0:
         return orig_layout, 0, 0
 
-    kept_pos: list[torch.Tensor] = []
-    new_segments: list[tuple[int, int, str]] = []
-    new_img_pos: list[torch.Tensor] = []
-    new_img_update: list[torch.Tensor] = []
-    new_audio_pos: list[torch.Tensor] = []
-    new_audio_update: list[torch.Tensor] = []
-    off = 0
-    ref_idx = 0
-    cond_idx = 0
-    for a, b, kind in orig_layout.segments:
-        if kind == "ref_img":
-            rk = kinds_seq[ref_idx] if ref_idx < len(kinds_seq) else None
-            ref_idx += 1
-            if drop_visual or (eff_drop_vid_ref and rk in ("video", "video_audio")):
-                continue
-        elif kind == "cond":
-            keep_cond = cond_keep[cond_idx] if cond_idx < len(cond_keep) else True
-            cond_idx += 1
-            if drop_visual or (eff_drop_guide and not keep_cond):
-                continue
-        elif drop_guide_audio and kind == "cond_audio":
-            continue
-        n = int(b) - int(a)
-        kept_pos.append(orig_layout.position_ids[int(a) : int(b)])
-        new_segments.append((off, off + n, str(kind)))
-        if kind in ("cond", "ref_img"):
-            new_img_pos.append(torch.arange(off, off + n))
-            new_img_update.append(torch.zeros(n, dtype=torch.bool))
-        elif kind == "video":
-            new_img_pos.append(torch.arange(off, off + n))
-            new_img_update.append(torch.ones(n, dtype=torch.bool))
-        elif kind in ("cond_audio", "ref_audio"):
-            new_audio_pos.append(torch.arange(off, off + n))
-            new_audio_update.append(torch.zeros(n, dtype=torch.bool))
-        elif kind == "audio":
-            new_audio_pos.append(torch.arange(off, off + n))
-            new_audio_update.append(torch.ones(n, dtype=torch.bool))
-        off += n
-
-    released = copy.copy(orig_layout)
-    released.seq_len = off
-    released.position_ids = torch.cat(kept_pos, dim=0)
-    released.img_pos = (
-        torch.cat(new_img_pos) if new_img_pos else torch.empty(0, dtype=torch.long)
-    )
-    released.img_update = (
-        torch.cat(new_img_update) if new_img_update else torch.empty(0, dtype=torch.bool)
-    )
-    released.audio_pos = (
-        torch.cat(new_audio_pos) if new_audio_pos else torch.empty(0, dtype=torch.long)
-    )
-    released.audio_update = (
-        torch.cat(new_audio_update)
-        if new_audio_update
-        else torch.empty(0, dtype=torch.bool)
-    )
-    released.signature = orig_layout.signature
-    released.segments = new_segments
+    released, _ = _h3_layout.drop_layout_segments(orig_layout, drop_indices)
     return released, dropped_vis, dropped_aud
 
 
@@ -919,41 +824,9 @@ def _make_control_vector_wrapper(
         if drop_vis or drop_vid_ref or drop_guide or drop_aud or want_vis_aug or want_aud_aug:
             new_payload = dict(payload)
             if drop_vis or drop_vid_ref or drop_guide or drop_aud:
-                orig_layout = payload.get("layout")
-                target_sig: tuple[int, int, int, int, int] | None = None
-                if (
-                    is_av_x
-                    and torch.is_tensor(x[0])
-                    and x[0].ndim == 5
-                    and torch.is_tensor(x[1])
-                    and x[1].ndim >= 1
-                ):
-                    target_sig = (
-                        int(context.shape[1]),
-                        int(x[0].shape[2]),
-                        (int(x[0].shape[3]) + 1) // 2 * 2,
-                        (int(x[0].shape[4]) + 1) // 2 * 2,
-                        int(x[1].shape[-1]),
-                    )
-                elif torch.is_tensor(x) and x.ndim == 5:
-                    target_sig = (
-                        int(context.shape[1]),
-                        int(x.shape[2]),
-                        (int(x.shape[3]) + 1) // 2 * 2,
-                        (int(x.shape[4]) + 1) // 2 * 2,
-                        0,
-                    )
-                if target_sig is not None and (
-                    orig_layout is None
-                    or getattr(orig_layout, "signature", None) != target_sig
-                ):
-                    from comfy.ldm.minimax.model import PackedLayout
-
-                    orig_layout = PackedLayout(
-                        *target_sig,
-                        keyframes=payload.get("keyframes"),
-                        refs=payload.get("refs"),
-                    )
+                orig_layout = _h3_layout.ensure_packed_layout(
+                    payload.get("layout"), x, context, payload
+                )
 
                 ref_img_kinds = _ref_img_segment_kinds(payload.get("refs")) if drop_vid_ref else ()
                 cond_keep = (

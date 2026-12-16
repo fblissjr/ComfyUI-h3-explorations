@@ -118,7 +118,6 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 import contextlib
-import copy
 import glob
 import json
 import logging
@@ -160,6 +159,8 @@ from .loop_output import (BT709_TAGS, CLEAN_OUTPUT_ARGS, SAY_BT709, TO_BT709, jo
                           window_dir, write_metadata_png)
 from .reference_conditioning import H3References, MiniMaxH3ReferenceConditioning, RuntimeVideoReference, _order_records
 from .reference_order import assign_labels
+from .steering.hooks import step_in_window as _steer_step_in_window
+from . import h3_layout as _h3layout
 from . import video_mask
 
 logger = logging.getLogger(__name__)
@@ -542,50 +543,11 @@ def _attach_anchor_to_conditioning(cond, anchor_latent: torch.Tensor, context_st
 
 
 def _anchor_step_active(transformer_options: Any, timestep: Any, end_cutoff: float) -> bool:
-    """Match `control_vector_nodes._step_in_window(transformer_options, timestep, 0.0, end_cutoff)`."""
-    if end_cutoff < 0.05:
+    """Match `steering.hooks.step_in_window(transformer_options, timestep, 0.0, end_cutoff)`."""
+    cutoff = float(end_cutoff)
+    if cutoff < 0.05:
         return False
-    if end_cutoff >= 1.0:
-        return True
-    t_opts = transformer_options or {}
-    sched = t_opts.get("sample_sigmas")
-    cur = t_opts.get("sigmas")
-    if cur is None and timestep is not None:
-        cur = timestep
-    if sched is not None and cur is not None:
-        sched_t = (
-            sched.detach().flatten().to(dtype=torch.float64, device="cpu")
-            if isinstance(sched, torch.Tensor)
-            else torch.tensor(list(sched), dtype=torch.float64)
-        )
-        if int(sched_t.numel()) >= 2:
-            cur_val = float(
-                cur.detach().flatten()[0].item()
-                if isinstance(cur, torch.Tensor)
-                else cur[0]
-                if isinstance(cur, (list, tuple))
-                else cur
-            )
-            if cur is timestep and cur_val > 1.0 and float(sched_t.max().item()) <= 1.0001:
-                cur_val /= 1000.0
-            n_sched = int(sched_t.numel()) - 1
-            idx_step = int((sched_t[:n_sched] - cur_val).abs().argmin().item())
-            frac_step = idx_step / n_sched
-            return bool(frac_step < end_cutoff)
-    if cur is not None:
-        cur_val = float(
-            cur.detach().flatten()[0].item()
-            if isinstance(cur, torch.Tensor)
-            else cur[0]
-            if isinstance(cur, (list, tuple))
-            else cur
-        )
-        if cur is timestep and 1.0 < cur_val <= 1000.0:
-            cur_val /= 1000.0
-        if 0.0 <= cur_val <= 1.0:
-            frac_step = 1.0 - cur_val
-            return bool(frac_step < end_cutoff)
-    return True
+    return _steer_step_in_window(transformer_options, timestep, 0.0, cutoff)
 
 
 def _section_anchor_spans(orig_layout: Any, refs: Any) -> list[tuple[int, int]]:
@@ -627,60 +589,16 @@ def _drop_section_anchor_from_layout(orig_layout: Any, refs: Any) -> Any:
     if not any(anchor_flags):
         return orig_layout
 
-    kept_pos: list[torch.Tensor] = []
-    new_segments: list[tuple[int, int, str]] = []
-    new_img_pos: list[torch.Tensor] = []
-    new_img_update: list[torch.Tensor] = []
-    new_audio_pos: list[torch.Tensor] = []
-    new_audio_update: list[torch.Tensor] = []
-
-    off_pos = 0
+    drop_indices: set[int] = set()
     ref_cursor = 0
-    dropped = False
-    for seg_a, seg_b, seg_kind in orig_layout.segments:
+    for seg_i, (_seg_a, _seg_b, seg_kind) in enumerate(orig_layout.segments):
         if seg_kind == "ref_img":
             is_anchor = anchor_flags[ref_cursor] if ref_cursor < len(anchor_flags) else False
             ref_cursor += 1
             if is_anchor:
-                dropped = True
-                continue
-        n_seg = int(seg_b) - int(seg_a)
-        kept_pos.append(orig_layout.position_ids[int(seg_a) : int(seg_b)])
-        new_segments.append((off_pos, off_pos + n_seg, str(seg_kind)))
-        if seg_kind in ("cond", "ref_img"):
-            new_img_pos.append(torch.arange(off_pos, off_pos + n_seg))
-            new_img_update.append(torch.zeros(n_seg, dtype=torch.bool))
-        elif seg_kind == "video":
-            new_img_pos.append(torch.arange(off_pos, off_pos + n_seg))
-            new_img_update.append(torch.ones(n_seg, dtype=torch.bool))
-        elif seg_kind in ("cond_audio", "ref_audio"):
-            new_audio_pos.append(torch.arange(off_pos, off_pos + n_seg))
-            new_audio_update.append(torch.zeros(n_seg, dtype=torch.bool))
-        elif seg_kind == "audio":
-            new_audio_pos.append(torch.arange(off_pos, off_pos + n_seg))
-            new_audio_update.append(torch.ones(n_seg, dtype=torch.bool))
-        off_pos += n_seg
+                drop_indices.add(seg_i)
 
-    if not dropped:
-        return orig_layout
-
-    released = copy.copy(orig_layout)
-    released.seq_len = off_pos
-    released.position_ids = torch.cat(kept_pos, dim=0)
-    released.img_pos = (
-        torch.cat(new_img_pos) if new_img_pos else torch.empty(0, dtype=torch.long)
-    )
-    released.img_update = (
-        torch.cat(new_img_update) if new_img_update else torch.empty(0, dtype=torch.bool)
-    )
-    released.audio_pos = (
-        torch.cat(new_audio_pos) if new_audio_pos else torch.empty(0, dtype=torch.long)
-    )
-    released.audio_update = (
-        torch.cat(new_audio_update) if new_audio_update else torch.empty(0, dtype=torch.bool)
-    )
-    released.signature = orig_layout.signature
-    released.segments = new_segments
+    released, _ = _h3layout.drop_layout_segments(orig_layout, drop_indices)
     return released
 
 
@@ -731,42 +649,9 @@ def attach_section_anchor_release(
         if not any(isinstance(r, Mapping) and bool(r.get("section_anchor")) for r in refs):
             return executor(x, timestep, context, transformer_options, **kwargs)
 
-        orig_layout = payload.get("layout")
-        is_av_x = isinstance(x, (list, tuple)) and len(x) >= 2
-        target_sig: tuple[int, int, int, int, int] | None = None
-        if (
-            is_av_x
-            and torch.is_tensor(x[0])
-            and x[0].ndim == 5
-            and torch.is_tensor(x[1])
-            and x[1].ndim >= 1
-        ):
-            target_sig = (
-                int(context.shape[1]),
-                int(x[0].shape[2]),
-                (int(x[0].shape[3]) + 1) // 2 * 2,
-                (int(x[0].shape[4]) + 1) // 2 * 2,
-                int(x[1].shape[-1]),
-            )
-        elif torch.is_tensor(x) and x.ndim == 5:
-            target_sig = (
-                int(context.shape[1]),
-                int(x.shape[2]),
-                (int(x.shape[3]) + 1) // 2 * 2,
-                (int(x.shape[4]) + 1) // 2 * 2,
-                0,
-            )
-        if target_sig is not None and (
-            orig_layout is None
-            or getattr(orig_layout, "signature", None) != target_sig
-        ):
-            from comfy.ldm.minimax.model import PackedLayout
-
-            orig_layout = PackedLayout(
-                *target_sig,
-                keyframes=payload.get("keyframes"),
-                refs=refs,
-            )
+        orig_layout = _h3layout.ensure_packed_layout(
+            payload.get("layout"), x, context, payload
+        )
 
         if _anchor_step_active(transformer_options, timestep, float(end_cutoff)):
             spans = _section_anchor_spans(orig_layout, refs) if orig_layout is not None else []

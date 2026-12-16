@@ -99,3 +99,116 @@ def video_reference_spans(options, tokens=None):
     except TypeError:
         pass
     return spans
+
+
+def ensure_packed_layout(orig_layout, x, context, payload):
+    """Return `orig_layout` if its signature matches `x`/`context`, else construct `PackedLayout`."""
+    import torch
+
+    is_av_x = isinstance(x, (list, tuple)) and len(x) >= 2
+    target_sig = None
+    if (
+        is_av_x
+        and torch.is_tensor(x[0])
+        and x[0].ndim == 5
+        and torch.is_tensor(x[1])
+        and x[1].ndim >= 1
+    ):
+        target_sig = (
+            int(context.shape[1]),
+            int(x[0].shape[2]),
+            (int(x[0].shape[3]) + 1) // 2 * 2,
+            (int(x[0].shape[4]) + 1) // 2 * 2,
+            int(x[1].shape[-1]),
+        )
+    elif torch.is_tensor(x) and x.ndim == 5:
+        target_sig = (
+            int(context.shape[1]),
+            int(x.shape[2]),
+            (int(x.shape[3]) + 1) // 2 * 2,
+            (int(x.shape[4]) + 1) // 2 * 2,
+            0,
+        )
+    if target_sig is not None and (
+        orig_layout is None or getattr(orig_layout, "signature", None) != target_sig
+    ):
+        from comfy.ldm.minimax.model import PackedLayout
+
+        p = payload or {}
+        return PackedLayout(
+            *target_sig,
+            keyframes=p.get("keyframes"),
+            refs=p.get("refs"),
+        )
+    return orig_layout
+
+
+def drop_layout_segments(orig_layout, drop_indices):
+    """Shallow-copy `orig_layout` without segments in `drop_indices`, preserving 3D RoPE coords."""
+    if (
+        not drop_indices
+        or orig_layout is None
+        or not (
+            hasattr(orig_layout, "segments")
+            and hasattr(orig_layout, "position_ids")
+            and hasattr(orig_layout, "signature")
+        )
+    ):
+        return orig_layout, 0
+
+    import copy
+    import torch
+
+    drop_set = frozenset(drop_indices)
+    kept_pos = []
+    new_segments = []
+    new_img_pos = []
+    new_img_update = []
+    new_audio_pos = []
+    new_audio_update = []
+    off = 0
+    dropped_rows = 0
+    for seg_i, (a, b, kind) in enumerate(orig_layout.segments):
+        n = int(b) - int(a)
+        if seg_i in drop_set:
+            dropped_rows += n
+            continue
+        kept_pos.append(orig_layout.position_ids[int(a) : int(b)])
+        new_segments.append((off, off + n, str(kind)))
+        if kind in ("cond", "ref_img"):
+            new_img_pos.append(torch.arange(off, off + n))
+            new_img_update.append(torch.zeros(n, dtype=torch.bool))
+        elif kind == "video":
+            new_img_pos.append(torch.arange(off, off + n))
+            new_img_update.append(torch.ones(n, dtype=torch.bool))
+        elif kind in ("cond_audio", "ref_audio"):
+            new_audio_pos.append(torch.arange(off, off + n))
+            new_audio_update.append(torch.zeros(n, dtype=torch.bool))
+        elif kind == "audio":
+            new_audio_pos.append(torch.arange(off, off + n))
+            new_audio_update.append(torch.ones(n, dtype=torch.bool))
+        off += n
+
+    if dropped_rows == 0:
+        return orig_layout, 0
+
+    released = copy.copy(orig_layout)
+    released.seq_len = off
+    released.position_ids = torch.cat(kept_pos, dim=0)
+    released.img_pos = (
+        torch.cat(new_img_pos) if new_img_pos else torch.empty(0, dtype=torch.long)
+    )
+    released.img_update = (
+        torch.cat(new_img_update) if new_img_update else torch.empty(0, dtype=torch.bool)
+    )
+    released.audio_pos = (
+        torch.cat(new_audio_pos) if new_audio_pos else torch.empty(0, dtype=torch.long)
+    )
+    released.audio_update = (
+        torch.cat(new_audio_update)
+        if new_audio_update
+        else torch.empty(0, dtype=torch.bool)
+    )
+    released.signature = orig_layout.signature
+    released.segments = new_segments
+    return released, dropped_rows

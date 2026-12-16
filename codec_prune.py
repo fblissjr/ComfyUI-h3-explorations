@@ -678,13 +678,12 @@ def pruned_layout(
     return lay
 
 
-def _step_fraction(transformer_options: dict[str, Any]) -> float | None:
-    sched = transformer_options.get("sample_sigmas")
-    cur = transformer_options.get("sigmas")
-    if sched is None or cur is None or len(sched) < 2:
-        return None
-    i = int((sched - float(cur.flatten()[0])).abs().argmin())
-    return i / float(len(sched) - 1)
+def _step_in_window(transformer_options: dict[str, Any], timestep: Any, start_percent: float, end_percent: float) -> bool:
+    try:
+        from .steering.hooks import step_in_window
+    except ImportError:
+        from steering.hooks import step_in_window
+    return step_in_window(transformer_options, timestep, start_percent, end_percent)
 
 
 class DropWrapper:
@@ -708,9 +707,7 @@ class DropWrapper:
                     "requires vlm_drop=False on the encode node, because vlm_drop=True already "
                     "dropped Qwen vision tokens at encode time."
                 )
-            frac = _step_fraction(transformer_options)
-            active = True if frac is None else (self.start_percent <= frac < self.end_percent)
-            if not active:
+            if not _step_in_window(transformer_options, timestep, self.start_percent, self.end_percent):
                 return executor(
                     x, timestep, context, transformer_options, minimax_payload=minimax_payload, **kwargs
                 )
