@@ -347,15 +347,19 @@ def make_override(previous=None):
         options = kwargs.get("transformer_options")
 
         def passthrough(q_u, k_u, v_u):
-            if not torch.is_tensor(q_u):
-                if previous is not None and getattr(previous, "container_function", None) is not None:
-                    return previous.container_function(
-                        q_u, k_u, v_u, heads, mask=mask, attn_precision=attn_precision,
-                        skip_reshape=skip_reshape, skip_output_reshape=skip_output_reshape, **kwargs)
-                q_u, k_u, v_u = q_u.take(), k_u.take(), v_u.take()
-            target = func if previous is None else functools.partial(previous, func)
-            return target(q_u, k_u, v_u, heads, mask=mask, attn_precision=attn_precision,
-                          skip_reshape=skip_reshape, skip_output_reshape=skip_output_reshape, **kwargs)
+            return _steer_hooks.delegate_attention_override(
+                previous,
+                func,
+                q_u,
+                k_u,
+                v_u,
+                heads,
+                mask=mask,
+                attn_precision=attn_precision,
+                skip_reshape=skip_reshape,
+                skip_output_reshape=skip_output_reshape,
+                **kwargs,
+            )
 
         rt = options.get(RT_KEY) if isinstance(options, dict) else None
         if rt is None or not skip_reshape or mask is not None:

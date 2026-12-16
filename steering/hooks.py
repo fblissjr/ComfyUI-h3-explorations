@@ -1738,6 +1738,141 @@ def has_steer_block_patch(patch: Any) -> bool:
     return False
 
 
+_RUNTIME_LABELS: dict[str, str] = {
+    "_h3_steer_runtime": "an active 1x H3SteerRuntime (MiniMaxH3QueryRouter / hook-mode MiniMaxH3Steer)",
+    "_h3_spatial_qr_rt": "MiniMaxH3SpatialQueryRouter",
+    "_h3_clause_volume_cfg": "MiniMaxH3ClauseVolume",
+    "_h3_artic_router_active": "MiniMaxH3ArticulationRouter",
+    "_h3_audio_ref_router_rt": "MiniMaxH3AudioRefRouter",
+}
+
+_RUNTIME_CONFLICTS: dict[str, tuple[str, ...]] = {
+    "_h3_steer_runtime": ("_h3_steer_runtime", "_h3_spatial_qr_rt"),
+    "_h3_spatial_qr_rt": (
+        "_h3_steer_runtime",
+        "_h3_clause_volume_cfg",
+        "_h3_artic_router_active",
+        "_h3_audio_ref_router_rt",
+    ),
+    "_h3_clause_volume_cfg": ("_h3_spatial_qr_rt", "_h3_artic_router_active"),
+    "_h3_artic_router_active": ("_h3_spatial_qr_rt", "_h3_clause_volume_cfg"),
+    "_h3_audio_ref_router_rt": ("_h3_spatial_qr_rt",),
+}
+
+
+def check_runtime_conflicts(
+    transformer_options: Any,
+    current_key: str,
+    *,
+    current_label: str,
+) -> None:
+    """Raise ValueError when `transformer_options` holds a step-incompatible H3 runtime."""
+    if not isinstance(transformer_options, Mapping):
+        return
+    for conflict_key in _RUNTIME_CONFLICTS.get(current_key, ()):
+        val = transformer_options.get(conflict_key)
+        is_active = bool(val) if conflict_key == "_h3_artic_router_active" else (val is not None)
+        if is_active:
+            other = _RUNTIME_LABELS.get(conflict_key, conflict_key)
+            verb = "cannot stack with" if conflict_key == current_key else "cannot share the same sampler step with"
+            raise ValueError(
+                f"{current_label} {verb} {other}; "
+                "separate their start/end_percent windows or disable one of the hooks."
+            )
+
+
+def check_double_block_compatible(
+    model_clone: Any,
+    *,
+    orig_model: Any = None,
+    node_label: str,
+    frozen_cache_msg: str | None = None,
+    forbid_object_patched_attn: bool = False,
+) -> dict[Any, Any]:
+    """Validate `double_block` hook compatibility and return `patches_replace['dit']`."""
+    from comfy.patcher_extension import WrappersMP
+
+    t_opts = getattr(model_clone, "model_options", {}).setdefault("transformer_options", {})
+    dm_wrappers = getattr(model_clone, "wrappers", {}).get(WrappersMP.DIFFUSION_MODEL, {})
+    dit_replaces = t_opts.get("patches_replace", {}).get("dit", {})
+    if (
+        (orig_model is not None and hasattr(orig_model, "_h3_frozen_video_cache"))
+        or hasattr(model_clone, "_h3_frozen_video_cache")
+        or any("frozen_video_cache" in str(wk) for wk in dm_wrappers)
+    ):
+        raise ValueError(
+            frozen_cache_msg
+            or f"{node_label} cannot stack with MiniMaxH3FrozenVideoCache (cached steps skip double_block hooks)"
+        )
+    for b_patch in dit_replaces.values():
+        b_mod = getattr(b_patch, "__module__", "") or ""
+        b_qname = getattr(b_patch, "__qualname__", "") or ""
+        if "nodes_sparse_attention" in b_mod or "make_h3_block_patch" in b_qname:
+            raise ValueError(
+                f"{node_label} requires dense optimized_attention or MiniMaxH3Sol, "
+                "not core chunked BlockSparseAttention"
+            )
+    if forbid_object_patched_attn:
+        for key, patched in getattr(model_clone, "object_patches", {}).items():
+            if not str(key).endswith(".forward"):
+                continue
+            parts = str(key).rsplit(".", 2)
+            owner = parts[-2].lower() if len(parts) >= 2 else ""
+            if "attn" not in owner or "cross" in owner or owner == "attn2":
+                continue
+            if getattr(patched, "_uses_optimized_attention", False):
+                continue
+            raise ValueError(
+                f"{node_label} cannot run with object-patched attention forward ({key}, e.g. "
+                "MiniMaxH3SageAttention — even under MiniMaxH3Sol, Step 0 bypasses optimized_attention_override). "
+                "Use ModelAttentionBackend('comfy kitchen attention') with optional MiniMaxH3Sol instead."
+            )
+    return dit_replaces
+
+
+def delegate_attention_override(
+    previous: Any,
+    func: Any,
+    q: Any,
+    k: Any,
+    v: Any,
+    heads: Any,
+    *,
+    mask: Any = None,
+    attn_precision: Any = None,
+    skip_reshape: bool = False,
+    skip_output_reshape: bool = False,
+    **kwargs: Any,
+) -> Any:
+    """Forward an `optimized_attention_override` call to `previous` or `func`, preserving container ownership."""
+    if not torch.is_tensor(q):
+        if previous is not None and getattr(previous, "container_function", None) is not None:
+            return previous.container_function(
+                q,
+                k,
+                v,
+                heads,
+                mask=mask,
+                attn_precision=attn_precision,
+                skip_reshape=skip_reshape,
+                skip_output_reshape=skip_output_reshape,
+                **kwargs,
+            )
+        q, k, v = q.take(), k.take(), v.take()
+    target = functools.partial(previous, func) if callable(previous) else func
+    return target(
+        q,
+        k,
+        v,
+        heads,
+        mask=mask,
+        attn_precision=attn_precision,
+        skip_reshape=skip_reshape,
+        skip_output_reshape=skip_output_reshape,
+        **kwargs,
+    )
+
+
 def make_steer_attention_override(previous: Any = None) -> Callable[..., Any]:
     """Build call-local `optimized_attention_override` delegating cleanly to `previous`."""
 
@@ -1756,22 +1891,9 @@ def make_steer_attention_override(previous: Any = None) -> Callable[..., Any]:
         options = kwargs.get("transformer_options")
 
         def _pass_through(q_u, k_u, v_u):
-            if not torch.is_tensor(q_u):
-                if previous is not None and getattr(previous, "container_function", None) is not None:
-                    return previous.container_function(
-                        q_u,
-                        k_u,
-                        v_u,
-                        heads,
-                        mask=mask,
-                        attn_precision=attn_precision,
-                        skip_reshape=skip_reshape,
-                        skip_output_reshape=skip_output_reshape,
-                        **kwargs,
-                    )
-                q_u, k_u, v_u = q_u.take(), k_u.take(), v_u.take()
-            target = func if previous is None else functools.partial(previous, func)
-            return target(
+            return delegate_attention_override(
+                previous,
+                func,
                 q_u,
                 k_u,
                 v_u,
@@ -1862,27 +1984,16 @@ def install_steer_block_hooks(
     node_label: str = "MiniMaxH3Steer",
 ) -> H3SteerStepWorkspace:
     """Validate H3 compatibility, attach reusable `H3SteerBlockPatch` hooks, and return workspace."""
-    from comfy.patcher_extension import CallbacksMP, WrappersMP
+    from comfy.patcher_extension import CallbacksMP
 
-    t_opts = getattr(model_clone, "model_options", {}).setdefault("transformer_options", {})
-    dm_wrappers = getattr(model_clone, "wrappers", {}).get(WrappersMP.DIFFUSION_MODEL, {})
-    dit_replaces = t_opts.get("patches_replace", {}).get("dit", {})
-    if (
-        hasattr(model_clone, "_h3_frozen_video_cache")
-        or any("frozen_video_cache" in str(wk) for wk in dm_wrappers)
-    ):
-        raise ValueError(
+    dit_replaces = check_double_block_compatible(
+        model_clone,
+        node_label=node_label,
+        frozen_cache_msg=(
             f"{node_label} block_band / 1x stream split cannot be combined with MiniMaxH3FrozenVideoCache "
             "(cached steps skip double_block hooks)"
-        )
-    for b_patch in dit_replaces.values():
-        b_mod = getattr(b_patch, "__module__", "") or ""
-        b_qname = getattr(b_patch, "__qualname__", "") or ""
-        if "nodes_sparse_attention" in b_mod or "make_h3_block_patch" in b_qname:
-            raise ValueError(
-                f"{node_label} block_band / 1x stream split requires dense optimized_attention or "
-                "MiniMaxH3Sol, not core chunked BlockSparseAttention"
-            )
+        ),
+    )
     ws = H3SteerStepWorkspace()
     model_clone.add_callback_with_key(
         CallbacksMP.ON_CLEANUP,

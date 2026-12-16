@@ -1176,26 +1176,12 @@ def _make_spatial_attn_override(previous: Any = None):
         options = kwargs.get("transformer_options")
 
         def _pass():
-            q_u, k_u, v_u = q, k, v
-            if not torch.is_tensor(q_u):
-                if previous is not None and getattr(previous, "container_function", None) is not None:
-                    return previous.container_function(
-                        q_u,
-                        k_u,
-                        v_u,
-                        heads,
-                        mask=mask,
-                        attn_precision=attn_precision,
-                        skip_reshape=skip_reshape,
-                        skip_output_reshape=skip_output_reshape,
-                        **kwargs,
-                    )
-                q_u, k_u, v_u = q_u.take(), k_u.take(), v_u.take()
-            target = func if previous is None else functools.partial(previous, func)
-            return target(
-                q_u,
-                k_u,
-                v_u,
+            return _steer_hooks.delegate_attention_override(
+                previous,
+                func,
+                q,
+                k,
+                v,
                 heads,
                 mask=mask,
                 attn_precision=attn_precision,
@@ -1304,15 +1290,13 @@ def attach_spatial_query_router(
 
     from comfy.patcher_extension import CallbacksMP, WrappersMP
 
-    t_opts = m.model_options.setdefault("transformer_options", {})
     dm_wrappers = m.wrappers.get(WrappersMP.DIFFUSION_MODEL, {})
-    dit_replaces = t_opts.get("patches_replace", {}).get("dit", {})
-    if (
-        hasattr(model, "_h3_frozen_video_cache")
-        or hasattr(m, "_h3_frozen_video_cache")
-        or any("frozen_video_cache" in str(wk) for wk in dm_wrappers)
-    ):
-        raise ValueError("MiniMaxH3SpatialQueryRouter cannot stack with MiniMaxH3FrozenVideoCache")
+    dit_replaces = _steer_hooks.check_double_block_compatible(
+        m,
+        orig_model=model,
+        node_label="MiniMaxH3SpatialQueryRouter",
+        forbid_object_patched_attn=True,
+    )
 
     if SPATIAL_ROUTER_WRAPPER_KEY in dm_wrappers or any(
         _has_spatial_block_patch(b_patch) for b_patch in dit_replaces.values()
@@ -1324,30 +1308,6 @@ def attach_spatial_query_router(
             "MiniMaxH3SpatialQueryRouter cannot be stacked downstream of MiniMaxH3SelfMaskRouter "
             "(both install double_block patches driving `_h3_spatial_qr_rt`; use mask_source='thermostat_only' "
             "or a single spatial router per pass)"
-        )
-
-    for b_patch in dit_replaces.values():
-        b_mod = getattr(b_patch, "__module__", "") or ""
-        b_qname = getattr(b_patch, "__qualname__", "") or ""
-        if "nodes_sparse_attention" in b_mod or "make_h3_block_patch" in b_qname:
-            raise ValueError(
-                "MiniMaxH3SpatialQueryRouter requires dense optimized_attention or MiniMaxH3Sol, "
-                "not core chunked BlockSparseAttention"
-            )
-
-    for key, patched in getattr(m, "object_patches", {}).items():
-        if not str(key).endswith(".forward"):
-            continue
-        parts = str(key).rsplit(".", 2)
-        owner = parts[-2].lower() if len(parts) >= 2 else ""
-        if "attn" not in owner or "cross" in owner or owner == "attn2":
-            continue
-        if getattr(patched, "_uses_optimized_attention", False):
-            continue
-        raise ValueError(
-            f"MiniMaxH3SpatialQueryRouter cannot run with object-patched attention forward ({key}, e.g. "
-            "MiniMaxH3SageAttention — even under MiniMaxH3Sol, Step 0 bypasses optimized_attention_override). "
-            "Use ModelAttentionBackend('comfy kitchen attention') with optional MiniMaxH3Sol instead."
         )
 
     iso_set = parse_isolation_blocks(iso_mode, len(dm.blocks))
@@ -1367,26 +1327,11 @@ def attach_spatial_query_router(
     def _wrapper(executor, x, timestep, context, transformer_options={}, **kwargs):
         if not _steer_hooks.step_in_window(transformer_options, timestep, s_pct, e_pct):
             return executor(x, timestep, context, transformer_options, **kwargs)
-        if isinstance(transformer_options, dict) and transformer_options.get("_h3_steer_runtime") is not None:
-            raise ValueError(
-                "MiniMaxH3SpatialQueryRouter cannot share the same sampler step with an active 1x H3SteerRuntime "
-                "(e.g. MiniMaxH3QueryRouter or hook-mode MiniMaxH3Steer); separate their start/end_percent windows "
-                "or use MiniMaxH3SpatialQueryRouter's audio_zone input."
-            )
-        if isinstance(transformer_options, dict):
-            if transformer_options.get("_h3_clause_volume_cfg") is not None:
-                raise ValueError(
-                    "MiniMaxH3SpatialQueryRouter cannot share the same sampler step with MiniMaxH3ClauseVolume."
-                )
-            if transformer_options.get("_h3_artic_router_active"):
-                raise ValueError(
-                    "MiniMaxH3SpatialQueryRouter cannot share the same sampler step with MiniMaxH3ArticulationRouter."
-                )
-            if transformer_options.get("_h3_audio_ref_router_rt") is not None:
-                raise ValueError(
-                    "MiniMaxH3SpatialQueryRouter cannot share the same sampler step with MiniMaxH3AudioRefRouter; "
-                    "separate their start/end_percent windows."
-                )
+        _steer_hooks.check_runtime_conflicts(
+            transformer_options,
+            "_h3_spatial_qr_rt",
+            current_label="MiniMaxH3SpatialQueryRouter",
+        )
         with _steer_hooks.pause_malloc_graph_ctx(), torch.no_grad():
             cache_key = (id(raw_b), str(context.device), str(context.dtype))
             ctx_b = ref_cache.get(cache_key)

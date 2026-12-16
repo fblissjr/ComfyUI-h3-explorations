@@ -761,20 +761,9 @@ def make_lse_balance_override(previous=None):
         held = not torch.is_tensor(q)
 
         def fallback():
-            if held:
-                return previous.container_function(
-                    q,
-                    k,
-                    v,
-                    heads,
-                    mask=mask,
-                    attn_precision=attn_precision,
-                    skip_reshape=skip_reshape,
-                    skip_output_reshape=skip_output_reshape,
-                    **kwargs,
-                )
-            target = func if previous is None else functools.partial(previous, func)
-            return target(
+            return _steer_hooks.delegate_attention_override(
+                previous,
+                func,
                 q,
                 k,
                 v,

@@ -1665,18 +1665,11 @@ def _make_control_vector_wrapper(
             aud_uses_shadow_b: bool,
             aud_unswapped_blocks: frozenset[int] = frozenset(),
         ) -> Any:
-            if isinstance(transformer_options, dict) and transformer_options.get("_h3_steer_runtime") is not None:
-                raise ValueError(
-                    "MiniMaxH3Steer 1x hook mode (streams!='both' or block_band!='all') cannot stack with another "
-                    "active 1x H3SteerRuntime (e.g. MiniMaxH3QueryRouter); use streams='both' & block_band='all', "
-                    "or split_backend='legacy_2x', or disable one of the two 1x attention hooks."
-                )
-            if isinstance(transformer_options, dict) and transformer_options.get("_h3_spatial_qr_rt") is not None:
-                raise ValueError(
-                    "MiniMaxH3Steer 1x hook mode (streams!='both' or block_band!='all') cannot share the same "
-                    "sampler step with MiniMaxH3SpatialQueryRouter; use streams='both' & block_band='all', or "
-                    "separate their start/end_percent windows."
-                )
+            _steer_hooks.check_runtime_conflicts(
+                transformer_options,
+                "_h3_steer_runtime",
+                current_label="MiniMaxH3Steer 1x hook mode (streams!='both' or block_band!='all')",
+            )
             with _steer_hooks.pause_malloc_graph_ctx():
                 rt = _steer_hooks.H3SteerRuntime(
                     dm=dm_exec,
@@ -2624,25 +2617,15 @@ def attach_control_vector(
     needs_hooks = _specs_need_attention_hooks(updated, dm, is_h3_image=is_h3_img)
     ws_for_wrapper = None
     if needs_hooks:
-        dm_wrappers = m.wrappers.get(WrappersMP.DIFFUSION_MODEL, {})
-        dit_replaces = t_opts.get("patches_replace", {}).get("dit", {})
-        if (
-            hasattr(model, "_h3_frozen_video_cache")
-            or hasattr(m, "_h3_frozen_video_cache")
-            or any("frozen_video_cache" in str(wk) for wk in dm_wrappers)
-        ):
-            raise ValueError(
+        dit_replaces = _steer_hooks.check_double_block_compatible(
+            m,
+            orig_model=model,
+            node_label="MiniMaxH3Steer block_band / 1x stream split",
+            frozen_cache_msg=(
                 "MiniMaxH3Steer block_band / 1x stream split cannot be combined with MiniMaxH3FrozenVideoCache "
                 "(cached steps skip double_block hooks)"
-            )
-        for b_patch in dit_replaces.values():
-            b_mod = getattr(b_patch, "__module__", "") or ""
-            b_qname = getattr(b_patch, "__qualname__", "") or ""
-            if "nodes_sparse_attention" in b_mod or "make_h3_block_patch" in b_qname:
-                raise ValueError(
-                    "MiniMaxH3Steer block_band / 1x stream split requires dense optimized_attention or "
-                    "MiniMaxH3Sol, not core chunked BlockSparseAttention"
-                )
+            ),
+        )
         ws_for_wrapper = _steer_hooks.H3SteerStepWorkspace()
         m.add_callback_with_key(
             CallbacksMP.ON_CLEANUP,

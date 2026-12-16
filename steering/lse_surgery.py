@@ -740,34 +740,9 @@ def _pass_through_prev(
     kw: dict[str, Any],
 ):
     """Delegate cleanly to `prev_override`, preserving ComfyUI single-owner `container_function`."""
-    if not torch.is_tensor(q):
-        if prev_override is not None and getattr(prev_override, "container_function", None) is not None:
-            return prev_override.container_function(
-                q,
-                k,
-                v,
-                n_heads,
-                mask=mask,
-                attn_precision=attn_precision,
-                skip_reshape=skip_reshape,
-                skip_output_reshape=skip_output_reshape,
-                **kw,
-            )
-        q, k, v = q.take(), k.take(), v.take()
-    if callable(prev_override):
-        return prev_override(
-            next_fn,
-            q,
-            k,
-            v,
-            n_heads,
-            mask=mask,
-            attn_precision=attn_precision,
-            skip_reshape=skip_reshape,
-            skip_output_reshape=skip_output_reshape,
-            **kw,
-        )
-    return next_fn(
+    return _steer_hooks.delegate_attention_override(
+        prev_override,
+        next_fn,
         q,
         k,
         v,
@@ -824,14 +799,11 @@ def attach_vid_to_aud_artic_surgery(
 
     def _wrapper(executor, x, timestep, context, transformer_options, **kwargs):
         to = dict(transformer_options or {})
-        if to.get("_h3_spatial_qr_rt") is not None:
-            raise ValueError(
-                "MiniMaxH3ArticulationRouter cannot share the same sampler step with MiniMaxH3SpatialQueryRouter."
-            )
-        if to.get("_h3_clause_volume_cfg") is not None:
-            raise ValueError(
-                "MiniMaxH3ArticulationRouter cannot share the same sampler step with MiniMaxH3ClauseVolume."
-            )
+        _steer_hooks.check_runtime_conflicts(
+            to,
+            "_h3_artic_router_active",
+            current_label="MiniMaxH3ArticulationRouter",
+        )
         to["_h3_artic_router_active"] = True
         prev_override = to.get("optimized_attention_override")
 
@@ -1055,14 +1027,11 @@ def attach_clause_volume_knob(
         cond_or_uncond = to.get("cond_or_uncond")
         if isinstance(cond_or_uncond, (list, tuple)) and cond_or_uncond and 0 not in cond_or_uncond:
             return executor(x, timestep, context, to, **kwargs)
-        if to.get("_h3_spatial_qr_rt") is not None:
-            raise ValueError(
-                "MiniMaxH3ClauseVolume cannot share the same sampler step with MiniMaxH3SpatialQueryRouter."
-            )
-        if to.get("_h3_artic_router_active"):
-            raise ValueError(
-                "MiniMaxH3ClauseVolume cannot share the same sampler step with MiniMaxH3ArticulationRouter."
-            )
+        _steer_hooks.check_runtime_conflicts(
+            to,
+            "_h3_clause_volume_cfg",
+            current_label="MiniMaxH3ClauseVolume",
+        )
         prev_override = to.get("optimized_attention_override")
         payload = kwargs.get("minimax_payload") or {}
         sm = kwargs.get("h3_span_masks") or payload.get("h3_span_masks")

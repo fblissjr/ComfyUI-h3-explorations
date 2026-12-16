@@ -602,22 +602,9 @@ def make_audio_ref_router_override(previous: Any = None):
         options = kwargs.get("transformer_options")
 
         def _pass_through(q_u, k_u, v_u):
-            if not torch.is_tensor(q_u):
-                if previous is not None and getattr(previous, "container_function", None) is not None:
-                    return previous.container_function(
-                        q_u,
-                        k_u,
-                        v_u,
-                        heads,
-                        mask=mask,
-                        attn_precision=attn_precision,
-                        skip_reshape=skip_reshape,
-                        skip_output_reshape=skip_output_reshape,
-                        **kwargs,
-                    )
-                q_u, k_u, v_u = q_u.take(), k_u.take(), v_u.take()
-            target = func if previous is None else functools.partial(previous, func)
-            return target(
+            return _steer_hooks.delegate_attention_override(
+                previous,
+                func,
                 q_u,
                 k_u,
                 v_u,
@@ -853,11 +840,11 @@ def _make_audio_ref_router_wrapper(
         )
         if not route_active:
             return executor(x, timestep, context, call_to, **call_kwargs)
-        if call_to.get("_h3_spatial_qr_rt") is not None:
-            raise ValueError(
-                "MiniMaxH3AudioRefRouter cannot share the same sampler step with MiniMaxH3SpatialQueryRouter; "
-                "separate their start/end_percent windows."
-            )
+        _steer_hooks.check_runtime_conflicts(
+            call_to,
+            "_h3_audio_ref_router_rt",
+            current_label="MiniMaxH3AudioRefRouter",
+        )
 
         rt = H3AudioRefRouterRuntime(
             melody_source=melody_source,
