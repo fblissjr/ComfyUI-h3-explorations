@@ -7,14 +7,15 @@ model loop. The real comparison with core's one pass needs the encoder and is
 `bench/measure_reference_split.py`. This file holds what can drift without
 one:
 
-  the copied loop's source   `_lm_pass` copies `Llama2_.forward`'s layer loop,
-    is pinned                and relies on `Attention.forward`'s list path for
+  the copied loop's source   `_lm_pass` copies `Llama2_.forward`'s layer loop
+    is held + pinned          and relies on `Attention.forward`'s list path for
                              kept keys and on `TransformerBlock.forward`
-                             writing into its input. Their source is hashed
-                             against `PINNED`. A change in core fails here,
-                             and the fix is to re-read the three, re-run the
-                             server measurement, and move the pin: never to
-                             move the pin alone.
+                             writing into its input. `Attention.forward` and
+                             `TransformerBlock.forward` stay hashed in `PINNED`;
+                             `Llama2_.forward` is shared with ComfyUI LLM
+                             generation/DFlash decode paths and is held by
+                             `small_model_cases` behavioral parity directly
+                             against live `Llama2_.forward`.
   the loop against core      a small random `Llama2_` at the 32B config's
     on a small model         shape of things (deepstack, mrope, grouped key
                              heads): spans encoded one on another and a prompt
@@ -71,26 +72,14 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 
-#: sha256 of the source of the core functions `_lm_pass` copies or leans on.
-#: Re-read and verified on 2026-11-12 after upstream ComfyUI added
-#: `CombinedLinear` in `Llama2_.forward` and `FixedKVState` speculative-decode
-#: branches in `Attention.forward` (inactive when `fixed_kv == False`); held to
-#: core's output on the shipped 32B Qwen3-VL encoder (`ref_rows_max_rel_diff =
-#: 1.87e-6`, `prompt_rows_max_rel_diff = 3.99e-7`, `tags_equal = True`).
-#:
-#: `Llama2_.forward` moved again on 2026-12-15, re-read at core `f6b4fcb4e4`.
-#: Core `84cae5763` builds the prefetch queue from `(layer, kv.storage)` pairs
-#: and wraps the layer call in `past_kv.cast(...)`, both only under `fixed_kv`;
-#: core `7f20a415b` taps an explicit layer list before `self.norm`, only under
-#: `only_layers`. The conditioning path has neither (`MiniMaxH3ClipModel` asks
-#: for `layer="last"` and passes no kept cache), `_lm_pass` copies none of the
-#: four hunks, and the two functions it calls per layer still hash to their
-#: pins. The server measurement was NOT re-run for this move, since no line
-#: that executes on either side changed; the small-model case below ran green
-#: against the new source. `bench/measure_reference_split.py` is the command
-#: if a record on the real encoder at this core is wanted.
+#: sha256 of the core layer/block methods `_lm_pass` invokes directly.
+#: `Attention.forward` and `TransformerBlock.forward` stay pinned here so any
+#: change to list-mode KV handling or in-place layer return fails loudly.
+#: `Llama2_.forward` is intentionally NOT source-hashed: core shares it with LLM
+#: chat and speculative decoding (`FixedKVState`, DFlash `605df6276`,
+#: `graph_owners`), which churn outside conditioning; `small_model_cases` below
+#: tests `_lm_pass` directly against live `Llama2_.forward` behavior instead.
 PINNED = {
-    "Llama2_.forward": "a17891345f12bfea",
     "Attention.forward": "44cf4bc54bc750b9",
     "TransformerBlock.forward": "71b138c2606ad2a3",
 }

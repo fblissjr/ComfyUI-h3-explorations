@@ -17,15 +17,39 @@ Pure stdlib + `h3_rules` + `reference_order`: zero torch or ComfyUI imports.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import importlib.util
+from pathlib import Path
 import re
+import sys
 from typing import Any, Sequence
+
+
+def _load_sibling_module(name: str, alias: str):
+    got = sys.modules.get(name) or sys.modules.get(alias)
+    if got is not None:
+        return got
+    spec = importlib.util.spec_from_file_location(alias, Path(__file__).resolve().parent / f"{name}.py")
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[alias] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
 
 try:
     from . import h3_rules as _rules
     from .reference_order import AudioRef, ImageRef, VideoRef, assign_labels
-except ImportError:  # pragma: no cover - direct repo-root import
-    import h3_rules as _rules  # type: ignore[no-redef]
-    from reference_order import AudioRef, ImageRef, VideoRef, assign_labels  # type: ignore[no-redef]
+except ImportError:  # pragma: no cover - direct repo-root import or spec_from_file_location
+    try:
+        import h3_rules as _rules  # type: ignore[no-redef]
+        from reference_order import AudioRef, ImageRef, VideoRef, assign_labels  # type: ignore[no-redef]
+    except ModuleNotFoundError:
+        _rules = _load_sibling_module("h3_rules", "_h3_rules_const")
+        _ref_order = _load_sibling_module("reference_order", "_reference_order_const")
+        AudioRef = _ref_order.AudioRef  # type: ignore[assignment,misc]
+        ImageRef = _ref_order.ImageRef  # type: ignore[assignment,misc]
+        VideoRef = _ref_order.VideoRef  # type: ignore[assignment,misc]
+        assign_labels = _ref_order.assign_labels  # type: ignore[assignment]
 
 
 PROMPT_MODES: tuple[str, ...] = (

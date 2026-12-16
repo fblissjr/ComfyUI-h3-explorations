@@ -13,13 +13,29 @@ what a prompt says. `control_vectors.py` takes `HEADER_TOKEN_RE` from here for t
 
 from __future__ import annotations
 
+import importlib.util
+from pathlib import Path
 import re
+import sys
 from typing import Any
 
 try:
     from . import h3_prompt_contract as _pc
 except ImportError:
-    import h3_prompt_contract as _pc  # type: ignore[no-redef]
+    try:
+        import h3_prompt_contract as _pc  # type: ignore[no-redef]
+    except ModuleNotFoundError:
+        _pc_mod = sys.modules.get("h3_prompt_contract") or sys.modules.get("_h3_prompt_contract_const")
+        if _pc_mod is None:
+            _spec = importlib.util.spec_from_file_location(
+                "_h3_prompt_contract_const",
+                Path(__file__).resolve().parent / "h3_prompt_contract.py",
+            )
+            assert _spec is not None and _spec.loader is not None
+            _pc_mod = importlib.util.module_from_spec(_spec)
+            sys.modules["_h3_prompt_contract_const"] = _pc_mod
+            _spec.loader.exec_module(_pc_mod)
+        _pc = _pc_mod  # type: ignore[assignment]
 
 #: The arrow between the two sides of an edit or a contrast clause.
 PAIR_SPLIT_RE = re.compile(r"\s*(?:\|\|\||-->|->|=>|::)\s*")

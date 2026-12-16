@@ -54,10 +54,10 @@ loop reaches it and drops them after.
 `Llama2_.forward` cannot continue more than a few tokens from kept keys and
 values: its causal mask is square over past plus new, and its list path
 collects no keys when handed an empty list. `_lm_pass` is that loop with the
-mask cut to the new tokens' rows. `bench/check_reference_encode.py` pins the
-source of the core functions it copies, and the bench node
-`bench/comfy_capture_nodes/h3_bench_prefix_reuse` holds it to core's output on
-the real encoder.
+mask cut to the new tokens' rows. `bench/check_reference_encode.py` pins
+`Attention.forward` / `TransformerBlock.forward` and verifies `_lm_pass`
+against live `Llama2_.forward`, while `bench/comfy_capture_nodes/h3_bench_prefix_reuse`
+holds it to core's output on the real encoder.
 """
 
 from __future__ import annotations

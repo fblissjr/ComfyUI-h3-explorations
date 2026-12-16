@@ -15,7 +15,7 @@ Modules:
 
 from __future__ import annotations
 
-from . import constants, data, extract, hooks, lse_surgery, mixer, query_router, runtime, xray
+from . import constants, data, extract, hooks, mixer, runtime, xray
 from .constants import (
     CANONICAL_PROVENANCE_KEYS,
     COMPILER_EXCLUDE_SHOTS,
@@ -49,16 +49,6 @@ from .mixer import (
     resolve_vector_routing,
     validate_fader_strength,
 )
-from .lse_surgery import (
-    ARTIC_MODES,
-    DEFAULT_ARTIC_9_HEADS,
-    LSE_BACKENDS,
-    MiniMaxH3ArticulationRouter,
-    MiniMaxH3ClauseVolume,
-    attach_clause_volume_knob,
-    attach_vid_to_aud_artic_surgery,
-)
-from .query_router import SECTION_SPLIT_MODES, MiniMaxH3QueryRouter, attach_query_router
 from .runtime import apply_post_refiner, soft_cap_stacked_rms
 
 __all__ = [
@@ -122,11 +112,34 @@ __all__ = [
     "xray",
 ]
 
-def __getattr__(name: str):
-    if name in ("nodes", "legacy_nodes", "encode"):
-        import importlib
+_LAZY_SUBMODULES = frozenset(
+    {"nodes", "legacy_nodes", "encode", "lse_surgery", "query_router"}
+)
+_LAZY_LSE_ATTRS = frozenset(
+    {
+        "ARTIC_MODES",
+        "DEFAULT_ARTIC_9_HEADS",
+        "LSE_BACKENDS",
+        "MiniMaxH3ArticulationRouter",
+        "MiniMaxH3ClauseVolume",
+        "attach_clause_volume_knob",
+        "attach_vid_to_aud_artic_surgery",
+    }
+)
+_LAZY_QR_ATTRS = frozenset(
+    {"SECTION_SPLIT_MODES", "MiniMaxH3QueryRouter", "attach_query_router"}
+)
 
+
+def __getattr__(name: str):
+    import importlib
+
+    if name in _LAZY_SUBMODULES:
         if name == "legacy_nodes":
             importlib.import_module(".nodes", __name__)
         return importlib.import_module(f".{name}", __name__)
+    if name in _LAZY_LSE_ATTRS:
+        return getattr(importlib.import_module(".lse_surgery", __name__), name)
+    if name in _LAZY_QR_ATTRS:
+        return getattr(importlib.import_module(".query_router", __name__), name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

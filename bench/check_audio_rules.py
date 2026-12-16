@@ -95,15 +95,14 @@ def check_constants_and_bindings() -> None:
     bound_files = (
         REPO / "reference_conditioning.py",
         REPO / "audio_freeze.py",
-        REPO / "guide_latent.py",
         REPO / "h3_audio_vae.py",
         REPO / "sound_cues.py",
         BENCH_DIR / "h3_cover.py",
         BENCH_DIR / "preflight_graph.py",
     )
-    for fp in bound_files:
+    def _imported_modules(fp: Path) -> set[str]:
         tree = ast.parse(fp.read_text(), filename=str(fp.relative_to(REPO)))
-        mods = set()
+        mods: set[str] = set()
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 mods.update(alias.name for alias in node.names)
@@ -111,7 +110,15 @@ def check_constants_and_bindings() -> None:
                 mods.add(node.module)
                 if node.module in ("", "."):
                     mods.update(alias.name for alias in node.names)
+        return mods
+
+    for fp in bound_files:
+        mods = _imported_modules(fp)
         assert any("h3_audio_rules" in m for m in mods), f"{fp.relative_to(REPO)} does not import h3_audio_rules: {mods}"
+
+    # guide_latent.py delegates audio conditioning/padding to h3_audio_vae.py (which enforces h3_audio_rules)
+    guide_mods = _imported_modules(REPO / "guide_latent.py")
+    assert any("h3_audio_vae" in m for m in guide_mods), f"guide_latent.py does not import h3_audio_vae: {guide_mods}"
 
 
 def check_doc_in_sync() -> None:

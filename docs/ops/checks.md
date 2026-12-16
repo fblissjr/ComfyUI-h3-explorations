@@ -98,10 +98,10 @@ Full per-check history, 2026-08-23 amendments, and `"claims block"` notes are sh
 
 | check | defends | needs | claims block |
 |---|---|---|---|
-| `check_correctness.py` | the patched H3 forward against the... ([detail](checks/index_01.md)) | CUDA | no |
+| ~~`check_correctness.py`~~ | RETIRED 2026-12-16 with `MiniMaxH3SageAttention` (`is_deprecated=True`; SolAttn / SparkAttn replaced SageAttention). ([detail](checks/index_01.md)) | n/a | no |
 | `check_clone_v_wiring.py` | clone_v reaches the forward, and... ([detail](checks/index_01.md)) | CUDA | no |
-| `check_override_routing.py` | which calls the attention override... ([detail](checks/index_01.md)) | - | yes |
-| `check_lowvram_handoff.py` | more than its name says. ([detail](checks/index_01.md)) | - | yes |
+| ~~`check_override_routing.py`~~ | RETIRED 2026-12-16 with `MiniMaxH3SageAttention`. ([detail](checks/index_01.md)) | n/a | no |
+| ~~`check_lowvram_handoff.py`~~ | RETIRED 2026-12-16 with `MiniMaxH3SageAttention`. ([detail](checks/index_01.md)) | n/a | no |
 | `check_vendor_config.py` | that vendor_config/ still is what... ([detail](checks/index_01.md)) | vendor_config/... | no |
 | `check_schema_defaults.py` | every node's io.Schema defaults... ([detail](checks/index_01.md)) | PYTHONPATH... | yes |
 | `check_ref_prompt_labels.py` | every ref graph's prompt names... ([detail](checks/index_01.md)) | - | yes |
@@ -337,6 +337,8 @@ Full per-check history, 2026-08-23 amendments, and `"claims block"` notes are sh
 | `check_video_geometry.py` | `video_geometry.py` (`MiniMaxH3ExtractCameraTrajectory`): synthetic PnP camera recovery, long-tail guards, 3D consistency scorer & metric `heylook` spatial brief ([detail](checks/index_15.md)) | `bench/_lib`, `comfy`, `torch`, `cv2`, `numpy`, `PIL`; no CUDA | yes |
 | `check_multibeat_mv.py` | `bench/run_multibeat_mv.py` FL2VA/Ref2VA multi-beat chaining, beat-reactive 3D camera trajectories, continuous non-cut beats & refusals ([detail](checks/index_15.md)) | `bench/_lib`, `h3_rules`, `h3_config`; no CUDA | no |
 | `check_midlayer_steering.py` | `steering/midlayer.py` and `MiniMaxH3SteerEncoder` on CPU: `.safetensors` round trip and `layer_deltas` windowing, `resolve_midlayer_row_mask` (row 0 and vision tokens untouched, `retention_analysis:` excluded under `scene_only`, `<d>` and `(S1)` protected), `apply_midlayer_to_clip` on a mock encoder (non-destructive, chaining, dim-mismatch guard), split-cached `ref2va` suffix masks, and the node's schema transparency and bypass | `bench/_lib`, `torch`; no CUDA | no |
+| `check_codec_prune.py` | `codec_prune.py` & CodecOPSD composition on 2-stream AV and 1-stream Image models (`pruned_layout`, `DropWrapper`, `MiniMaxH3ReleaseReferences` dual wrapper orders, `MiniMaxH3LoRABranch`, step-window refusal) | `bench/_lib`, `comfy`, `torch`; no CUDA | no |
+| `check_reference_binding.py` | `reference_binding.py` (`MiniMaxH3ReferenceBinding`) attention output share scaling (`1.0`/`0.0`/`0.5`/`2.0`), control vs logit bias, `PackedLayout` vision run accounting, and small `MiniMaxH3Model.forward` hook parity | `bench/_lib`, `comfy`, `torch`; no CUDA | no |
 
 ## What is deliberately not checked
 

@@ -50,11 +50,13 @@ class MiniMaxH3SageAttention(io.ComfyNode):
             display_name="MiniMax H3 SageAttention",
             category="model/attention/minimax",
             description=(
+                "Deprecated: superseded by MiniMaxH3Sol and SparkAttn. "
                 "Runs MiniMax H3's self-attention on SageAttention's sm89 "
                 "INT8/FP8 kernel instead of torch attention. Connect between "
                 "the model loader and the sampler; the defaults are the "
                 "intended configuration."
             ),
+            is_deprecated=True,
             inputs=[
                 io.Model.Input("model"),
                 io.Combo.Input(
