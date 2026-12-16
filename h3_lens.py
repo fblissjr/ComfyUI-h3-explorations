@@ -329,6 +329,14 @@ def _unwrap_clip_hf_tokenizer(clip: Any) -> Any | None:
     return None
 
 
+def _import_h3_spans():
+    try:
+        from . import h3_spans
+    except ImportError:
+        import h3_spans
+    return h3_spans
+
+
 def _attach_lens_span_masks(
     cond: list[Any],
     clip: Any,
@@ -355,10 +363,7 @@ def _attach_lens_span_masks(
         tags_t = torch.ones(len(ids_list), dtype=torch.long)
         meta[TOKEN_TAGS_KEY] = tags_t
 
-    try:
-        from . import h3_spans
-    except ImportError:
-        import h3_spans
+    h3_spans = _import_h3_spans()
 
     def _decode(ids: Sequence[int]) -> str:
         return hf_tok.decode(list(ids), skip_special_tokens=False)
@@ -369,103 +374,30 @@ def _attach_lens_span_masks(
         # Parse `tail` starting at offset 0 (prefix_len=1) so opening section headers like
         # `integrated_multimodal_description:` match at offset 0 and row 0 stays non-steerable.
         tail_sm = h3_spans.spans(ids_list[1:], tags_list[1:], _decode, prefix_len=1)
-        z1 = torch.zeros(1, dtype=torch.bool)
-        span_masks: dict[str, Any] = {}
-        for k, v in tail_sm.items():
-            if isinstance(v, torch.Tensor) and v.ndim == 1:
-                cat_v = torch.cat([z1, v], dim=0)
-                if k == "scene":
-                    for attr in (
-                        "_h3_look_mask",
-                        "_h3_description_mask",
-                        "_h3_soundscape_mask",
-                        "_h3_steerable_scene_mask",
-                    ):
-                        sub = getattr(v, attr, None)
-                        if isinstance(sub, torch.Tensor) and sub.ndim == 1:
-                            setattr(cat_v, attr, torch.cat([z1, sub], dim=0))
-                    sec_m = getattr(v, "_h3_section_masks", None)
-                    if isinstance(sec_m, dict):
-                        setattr(
-                            cat_v,
-                            "_h3_section_masks",
-                            {
-                                sn: torch.cat([z1, sv], dim=0)
-                                for sn, sv in sec_m.items()
-                                if isinstance(sv, torch.Tensor) and sv.ndim == 1
-                            },
-                        )
-                    setattr(cat_v, "_h3_has_sections", bool(getattr(v, "_h3_has_sections", False)))
-                    setattr(cat_v, "_h3_tail_text", str(tail_text or getattr(v, "_h3_tail_text", "")))
-                    setattr(cat_v, "_h3_token_ids", tuple(ids_list))
-                span_masks[k] = cat_v
-            else:
-                span_masks[k] = v
+        span_masks = h3_spans.transform_span_masks_1d(
+            tail_sm,
+            prefix_len=1,
+            full_token_ids=ids_list,
+            tail_text=tail_text,
+        )
     else:
         span_masks = h3_spans.spans(ids_list, tags_list, _decode)
         if tail_text and "scene" in span_masks:
             setattr(span_masks["scene"], "_h3_tail_text", str(tail_text))
-    meta["h3_span_masks"] = span_masks
-    setattr(tags_t, "_h3_span_masks", span_masks)
-    mc = dict(meta.get("model_conds") or {})
-    try:
-        import comfy.conds
-
-        mc["h3_span_masks"] = comfy.conds.CONDConstant(span_masks)
-        if rows_t.ndim == 3 and int(rows_t.shape[-1]) == 5120:
-            pre_ctx = rows_t.detach().to(device="cpu").clone()
-            mc["h3_pre_refiner_ctx"] = comfy.conds.CONDConstant({"ctx": pre_ctx})
-            setattr(tags_t, "_h3_pre_refiner_ctx", pre_ctx)
-    except Exception:
-        pass
-    meta["model_conds"] = mc
+    h3_spans.bind_span_masks_to_meta(
+        meta,
+        tags_t,
+        span_masks,
+        cond_tensor=rows_t,
+        attach_model_conds=True,
+    )
     cond[0] = [cond[0][0], meta]
     return cond
 
 
 def _slice_span_masks_drop_row0(sm: dict[str, Any]) -> dict[str, Any]:
     """Slice a `h3_span_masks` dict along dim 0 to drop row 0, preserving `_h3_token_ids` & attrs."""
-    out: dict[str, Any] = {}
-    for k, v in sm.items():
-        if isinstance(v, torch.Tensor) and v.ndim == 1 and int(v.shape[0]) >= 1:
-            nv = v[1:].clone()
-            if k == "scene":
-                for attr in (
-                    "_h3_look_mask",
-                    "_h3_description_mask",
-                    "_h3_soundscape_mask",
-                    "_h3_steerable_scene_mask",
-                ):
-                    sub = getattr(v, attr, None)
-                    if isinstance(sub, torch.Tensor) and sub.ndim == 1 and int(sub.shape[0]) == int(v.shape[0]):
-                        setattr(nv, attr, sub[1:].clone())
-                sec_map = getattr(v, "_h3_section_masks", None)
-                if isinstance(sec_map, dict):
-                    sliced_sec = {
-                        sec_k: (
-                            sec_v[1:].clone()
-                            if isinstance(sec_v, torch.Tensor)
-                            and sec_v.ndim == 1
-                            and int(sec_v.shape[0]) == int(v.shape[0])
-                            else sec_v
-                        )
-                        for sec_k, sec_v in sec_map.items()
-                    }
-                    setattr(nv, "_h3_section_masks", sliced_sec)
-                has_sec = getattr(v, "_h3_has_sections", None)
-                if isinstance(has_sec, bool):
-                    setattr(nv, "_h3_has_sections", has_sec)
-                tok_ids = getattr(v, "_h3_token_ids", None)
-                if isinstance(tok_ids, (tuple, list)) and len(tok_ids) == int(v.shape[0]):
-                    setattr(nv, "_h3_token_ids", tuple(int(i) for i in tok_ids[1:]))
-                tail_txt = getattr(v, "_h3_tail_text", None)
-                if isinstance(tail_txt, str):
-                    setattr(nv, "_h3_tail_text", tail_txt)
-                setattr(nv, "_h3_row0_dropped", True)
-            out[k] = nv
-        else:
-            out[k] = v
-    return out
+    return _import_h3_spans().transform_span_masks_1d(sm, drop_first=1, mark_row0_dropped=True)
 
 
 def _clone_meta_preserving_spans(meta_in: dict[str, Any], rows_t: torch.Tensor) -> dict[str, Any]:
@@ -515,32 +447,28 @@ def edit_rows(own: list[Any], edit: str, floor: list[Any] | None = None) -> list
     if kind == EDIT_NO_ROW0:
         out = _rows(t[:, 1:].clone())
         tags_new = torch.ones(out.shape[1], dtype=torch.long)
-        sm = meta.get("h3_span_masks")
-        if sm is None and isinstance(meta.get(TOKEN_TAGS_KEY), torch.Tensor):
-            sm = getattr(meta[TOKEN_TAGS_KEY], "_h3_span_masks", None)
+        sm = _import_h3_spans().lookup_span_masks(meta, tags=meta.get(TOKEN_TAGS_KEY))
         mc = dict(meta.get("model_conds") or {})
         if isinstance(sm, dict):
             sliced_sm = _slice_span_masks_drop_row0(sm)
-            meta["h3_span_masks"] = sliced_sm
-            setattr(tags_new, "_h3_span_masks", sliced_sm)
-            try:
-                import comfy.conds
-
-                mc["h3_span_masks"] = comfy.conds.CONDConstant(sliced_sm)
-            except Exception:
-                pass
-        if out.ndim == 3 and int(out.shape[-1]) == 5120 and (
-            "h3_pre_refiner_ctx" in mc or isinstance(sm, dict)
-        ):
+            _import_h3_spans().bind_span_masks_to_meta(
+                meta,
+                tags_new,
+                sliced_sm,
+                cond_tensor=out,
+                attach_model_conds=True,
+            )
+        elif out.ndim == 3 and int(out.shape[-1]) == 5120 and "h3_pre_refiner_ctx" in mc:
             try:
                 import comfy.conds
 
                 pre_ctx = out.detach().to(device="cpu").clone()
                 mc["h3_pre_refiner_ctx"] = comfy.conds.CONDConstant({"ctx": pre_ctx})
                 setattr(tags_new, "_h3_pre_refiner_ctx", pre_ctx)
+                meta["model_conds"] = mc
             except Exception:
                 pass
-        if mc:
+        elif mc:
             meta["model_conds"] = mc
         meta[TOKEN_TAGS_KEY] = tags_new
         return [[out, meta]]

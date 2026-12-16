@@ -599,6 +599,24 @@ def _extract_token_entries(tokens: Any) -> list[Any]:
     return list(batches)
 
 
+def _attach_encoded_span_masks(
+    cond_list: list[Any],
+    tags: torch.Tensor,
+    token_ids: Sequence[int],
+    decode_fn: Any,
+) -> dict[str, Any]:
+    span_masks = _spans.spans(token_ids, tags.tolist(), decode_fn)
+    meta = cond_list[0][1]
+    _spans.bind_span_masks_to_meta(
+        meta,
+        meta.get("minimax_token_tags"),
+        span_masks,
+        attach_model_conds=False,
+    )
+    setattr(tags, "_h3_span_masks", span_masks)
+    return span_masks
+
+
 def encode_conditioning_for_vector(
     clip: Any,
     text: str,
@@ -634,12 +652,7 @@ def encode_conditioning_for_vector(
         full_tokens = clip.tokenize(clean_text, minimax_ref_items=ref_items)
         entries = _extract_token_entries(full_tokens)
         token_ids = _spans.expand_token_ids(entries, tags)
-        span_masks = _spans.spans(token_ids, tags.tolist(), decode_fn)
-        setattr(tags, "_h3_span_masks", span_masks)
-        cond_list[0][1]["h3_span_masks"] = span_masks
-        raw_tags_obj = cond_list[0][1].get("minimax_token_tags")
-        if isinstance(raw_tags_obj, torch.Tensor):
-            setattr(raw_tags_obj, "_h3_span_masks", span_masks)
+        _attach_encoded_span_masks(cond_list, tags, token_ids, decode_fn)
         return cond_list, cond_tensor, tags, token_ids, decode_fn
 
     tokens = clip.tokenize(clean_text)
@@ -650,12 +663,7 @@ def encode_conditioning_for_vector(
     ).flatten()
     entries = _extract_token_entries(tokens)
     token_ids = _spans.expand_token_ids(entries, tags)
-    span_masks = _spans.spans(token_ids, tags.tolist(), decode_fn)
-    setattr(tags, "_h3_span_masks", span_masks)
-    cond_list[0][1]["h3_span_masks"] = span_masks
-    raw_tags_obj = cond_list[0][1].get("minimax_token_tags")
-    if isinstance(raw_tags_obj, torch.Tensor):
-        setattr(raw_tags_obj, "_h3_span_masks", span_masks)
+    _attach_encoded_span_masks(cond_list, tags, token_ids, decode_fn)
     return cond_list, cond_tensor, tags, token_ids, decode_fn
 
 

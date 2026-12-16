@@ -627,59 +627,24 @@ def apply_clause_volume_block_bhnd(
     return out
 
 
-_FALLBACK_QWEN_HF_TOK: Any | None = None
-
-
 def _resolve_hf_tokenizer(clip: Any) -> Any | None:
     """Resolve Qwen HF tokenizer from `clip`, falling back to cached CPU `MiniMaxH3Tokenizer`."""
-    global _FALLBACK_QWEN_HF_TOK
     from .constants import import_repo_module
 
-    h3_spans = import_repo_module("h3_spans")
-    for cand in (clip, getattr(clip, "tokenizer", None)):
-        tok = h3_spans.unwrap_hf_tokenizer(cand)
-        if tok is not None:
-            return tok
-    if _FALLBACK_QWEN_HF_TOK is None:
-        from comfy.text_encoders.minimax import MiniMaxH3Tokenizer
-
-        _FALLBACK_QWEN_HF_TOK = h3_spans.unwrap_hf_tokenizer(MiniMaxH3Tokenizer())
-    return _FALLBACK_QWEN_HF_TOK
+    return import_repo_module("h3_spans").resolve_hf_tokenizer(clip)
 
 
 def _match_phrases_in_pieces(pieces: Sequence[str], phrases: Sequence[str]) -> tuple[list[int], list[str]]:
     """Locate 0-based token indices in `pieces` overlapping any case-insensitive substring in `phrases`."""
-    cleaned = [str(p).strip() for p in phrases if str(p).strip()]
-    if not cleaned:
-        return [], []
-    spans: list[tuple[int, int]] = []
-    pos = 0
-    for p in pieces:
-        spans.append((pos, pos + len(p)))
-        pos += len(p)
+    from .constants import import_repo_module
 
-    joined_low = "".join(pieces).lower()
-    hit_ranges: list[tuple[int, int]] = []
-    for sub in cleaned:
-        start = 0
-        sub_low = sub.lower()
-        found_any = False
-        while True:
-            idx = joined_low.find(sub_low, start)
-            if idx < 0:
-                break
-            hit_ranges.append((idx, idx + len(sub_low)))
-            start = idx + len(sub_low)
-            found_any = True
-        if not found_any:
-            raise ValueError(f"target phrase {sub!r} not found in prompt")
-
-    selected: list[int] = []
-    selected_pieces: list[str] = []
-    for ti, (a, b) in enumerate(spans):
-        if any(not (b <= ra or a >= rb) for ra, rb in hit_ranges):
-            selected.append(ti)
-            selected_pieces.append(pieces[ti])
+    h3_spans = import_repo_module("h3_spans")
+    selected, selected_pieces, _matched = h3_spans.match_phrases_in_pieces(
+        pieces,
+        phrases,
+        trim_piece_whitespace=False,
+        require_all=True,
+    )
     return selected, selected_pieces
 
 
@@ -1033,10 +998,10 @@ def attach_clause_volume_knob(
             current_label="MiniMaxH3ClauseVolume",
         )
         prev_override = to.get("optimized_attention_override")
+        from .constants import import_repo_module
+
         payload = kwargs.get("minimax_payload") or {}
-        sm = kwargs.get("h3_span_masks") or payload.get("h3_span_masks")
-        if sm is None and payload.get("text_token_tags") is not None:
-            sm = getattr(payload.get("text_token_tags"), "_h3_span_masks", None)
+        sm = import_repo_module("h3_spans").lookup_span_masks(payload, kwargs=kwargs)
         to["_h3_clause_volume_cfg"] = {
             "rel_idx": rel_idx,
             "prompt_token_len": prompt_token_len,

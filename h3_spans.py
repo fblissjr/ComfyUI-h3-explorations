@@ -112,6 +112,12 @@ SOUNDSCAPE_SECTIONS: frozenset[str] = frozenset(
     {"overall_soundscape", "non_diegetic_music"}
 )
 EMPTY_SECTION_BODIES: frozenset[str] = frozenset({"", "n/a", "na", "none"})
+SCENE_MASK_ATTRS: tuple[str, ...] = (
+    "_h3_look_mask",
+    "_h3_description_mask",
+    "_h3_soundscape_mask",
+    "_h3_steerable_scene_mask",
+)
 
 
 def fields_mask(fields: Sequence[str]) -> str:
@@ -572,6 +578,234 @@ def apply_mask(
     return mask
 
 
+def resolve_hf_tokenizer(clip: Any | None = None) -> Any | None:
+    """Resolve Qwen HF tokenizer from `clip` or its `.tokenizer`, falling back to cached CPU tokenizer."""
+    for cand in (clip, getattr(clip, "tokenizer", None) if clip is not None else None):
+        tok = unwrap_hf_tokenizer(cand)
+        if tok is not None:
+            return tok
+    return unwrap_hf_tokenizer(_get_cpu_tokenizer())
+
+
+def lookup_span_masks(
+    payload: Mapping[str, Any] | None,
+    *,
+    kwargs: Mapping[str, Any] | None = None,
+    tags: Any | None = None,
+) -> Any | None:
+    """Resolve attached `h3_span_masks` from model kwargs, payload dict, or `minimax_token_tags`."""
+    if isinstance(kwargs, Mapping):
+        sm = kwargs.get("h3_span_masks")
+        if sm is not None:
+            return sm
+    if isinstance(payload, Mapping):
+        sm = payload.get("h3_span_masks")
+        if sm is not None:
+            return sm
+    tags_obj = tags if tags is not None else (payload.get("text_token_tags") if isinstance(payload, Mapping) else None)
+    if tags_obj is not None:
+        return getattr(tags_obj, "_h3_span_masks", None)
+    return None
+
+
+def bind_span_masks_to_meta(
+    meta: dict[str, Any],
+    tags_raw: Any,
+    span_masks: dict[str, Any],
+    *,
+    cond_tensor: torch.Tensor | None = None,
+    attach_model_conds: bool = True,
+) -> dict[str, Any]:
+    """Attach `h3_span_masks` (+ optional `CONDConstant` & `h3_pre_refiner_ctx`) onto conditioning metadata & tags."""
+    meta["h3_span_masks"] = span_masks
+    if tags_raw is not None:
+        setattr(tags_raw, "_h3_span_masks", span_masks)
+    if attach_model_conds:
+        mc = dict(meta.get("model_conds") or {})
+        try:
+            import comfy.conds
+
+            mc["h3_span_masks"] = comfy.conds.CONDConstant(span_masks)
+            if isinstance(cond_tensor, torch.Tensor) and cond_tensor.ndim in (2, 3) and int(cond_tensor.shape[-1]) == 5120:
+                pre_ctx = cond_tensor.detach()
+                if pre_ctx.ndim == 2:
+                    pre_ctx = pre_ctx.unsqueeze(0)
+                pre_ctx = pre_ctx.clone() if pre_ctx.device.type == "cpu" else pre_ctx.to(device="cpu")
+                mc["h3_pre_refiner_ctx"] = comfy.conds.CONDConstant({"ctx": pre_ctx})
+                if tags_raw is not None:
+                    setattr(tags_raw, "_h3_pre_refiner_ctx", pre_ctx)
+        except ImportError:
+            pass
+        meta["model_conds"] = mc
+    return meta
+
+
+def transform_span_masks_1d(
+    sm: Mapping[str, Any],
+    *,
+    prefix_len: int = 0,
+    prefix_vision: torch.BoolTensor | None = None,
+    prefix_label: torch.BoolTensor | None = None,
+    drop_first: int = 0,
+    full_token_ids: Sequence[int] | None = None,
+    tail_text: str | None = None,
+    mark_row0_dropped: bool = False,
+) -> dict[str, Any]:
+    """Prefix-pad or slice a `h3_span_masks` dictionary along sequence dim 0, preserving scene attributes."""
+    if prefix_len and drop_first:
+        raise ValueError("transform_span_masks_1d cannot set both prefix_len and drop_first")
+    out: dict[str, Any] = {}
+    if prefix_len > 0:
+        z_base = torch.zeros(int(prefix_len), dtype=torch.bool)
+        for k, v in sm.items():
+            if not (isinstance(v, torch.Tensor) and v.ndim == 1):
+                out[k] = v
+                continue
+            if k == "vision" and prefix_vision is not None:
+                pref = prefix_vision.to(device=v.device, dtype=torch.bool)
+            elif k == "label" and prefix_label is not None:
+                pref = prefix_label.to(device=v.device, dtype=torch.bool)
+            else:
+                pref = z_base.to(device=v.device)
+            cat_v = torch.cat([pref, v], dim=0)
+            if k == "scene":
+                for attr in SCENE_MASK_ATTRS:
+                    sub = getattr(v, attr, None)
+                    if isinstance(sub, torch.Tensor) and sub.ndim == 1:
+                        setattr(cat_v, attr, torch.cat([z_base.to(device=sub.device), sub], dim=0))
+                sec_m = getattr(v, "_h3_section_masks", None)
+                if isinstance(sec_m, dict):
+                    setattr(
+                        cat_v,
+                        "_h3_section_masks",
+                        {
+                            sn: torch.cat([z_base.to(device=sv.device), sv], dim=0)
+                            for sn, sv in sec_m.items()
+                            if isinstance(sv, torch.Tensor) and sv.ndim == 1
+                        },
+                    )
+                has_sec = getattr(v, "_h3_has_sections", None)
+                if isinstance(has_sec, bool):
+                    setattr(cat_v, "_h3_has_sections", has_sec)
+                eff_tail = str(tail_text) if tail_text else getattr(v, "_h3_tail_text", None)
+                if isinstance(eff_tail, str):
+                    setattr(cat_v, "_h3_tail_text", eff_tail)
+                if full_token_ids is not None:
+                    setattr(cat_v, "_h3_token_ids", tuple(int(i) for i in full_token_ids))
+                else:
+                    tok_sub = getattr(v, "_h3_token_ids", None)
+                    if isinstance(tok_sub, (tuple, list)):
+                        setattr(cat_v, "_h3_token_ids", tuple([0] * int(prefix_len)) + tuple(int(i) for i in tok_sub))
+            out[k] = cat_v
+        return out
+
+    if drop_first > 0:
+        n_drop = int(drop_first)
+        for k, v in sm.items():
+            if not (isinstance(v, torch.Tensor) and v.ndim == 1 and int(v.shape[0]) >= n_drop):
+                out[k] = v
+                continue
+            nv = v[n_drop:].clone()
+            if k == "scene":
+                v_len = int(v.shape[0])
+                for attr in SCENE_MASK_ATTRS:
+                    sub = getattr(v, attr, None)
+                    if isinstance(sub, torch.Tensor) and sub.ndim == 1 and int(sub.shape[0]) == v_len:
+                        setattr(nv, attr, sub[n_drop:].clone())
+                sec_map = getattr(v, "_h3_section_masks", None)
+                if isinstance(sec_map, dict):
+                    setattr(
+                        nv,
+                        "_h3_section_masks",
+                        {
+                            sec_k: (
+                                sec_v[n_drop:].clone()
+                                if isinstance(sec_v, torch.Tensor)
+                                and sec_v.ndim == 1
+                                and int(sec_v.shape[0]) == v_len
+                                else sec_v
+                            )
+                            for sec_k, sec_v in sec_map.items()
+                        },
+                    )
+                has_sec = getattr(v, "_h3_has_sections", None)
+                if isinstance(has_sec, bool):
+                    setattr(nv, "_h3_has_sections", has_sec)
+                tok_ids = getattr(v, "_h3_token_ids", None)
+                if isinstance(tok_ids, (tuple, list)) and len(tok_ids) == v_len:
+                    setattr(nv, "_h3_token_ids", tuple(int(i) for i in tok_ids[n_drop:]))
+                eff_tail = str(tail_text) if tail_text else getattr(v, "_h3_tail_text", None)
+                if isinstance(eff_tail, str):
+                    setattr(nv, "_h3_tail_text", eff_tail)
+                if mark_row0_dropped:
+                    setattr(nv, "_h3_row0_dropped", True)
+            out[k] = nv
+        return out
+
+    return dict(sm)
+
+
+def match_phrases_in_pieces(
+    pieces: Sequence[str],
+    phrases: Sequence[str],
+    *,
+    trim_piece_whitespace: bool = False,
+    require_all: bool = False,
+) -> tuple[list[int], list[str], list[str]]:
+    """Locate 0-based indices into `pieces` overlapping case-insensitive substring matches for `phrases`."""
+    cleaned = [str(p).strip() for p in (phrases or ()) if str(p).strip()]
+    if not cleaned or not pieces:
+        return [], [], []
+
+    char_spans: list[tuple[int, int]] = []
+    pos = 0
+    for p in pieces:
+        char_spans.append((pos, pos + len(p)))
+        pos += len(p)
+
+    joined = "".join(pieces)
+    joined_low = joined.lower()
+    hit_ranges: list[tuple[int, int]] = []
+    matched: list[str] = []
+    for phrase in cleaned:
+        p_low = phrase.lower()
+        start = 0
+        found = False
+        while True:
+            idx_hit = joined_low.find(p_low, start)
+            if idx_hit < 0:
+                break
+            hit_ranges.append((idx_hit, idx_hit + len(p_low)))
+            found = True
+            start = idx_hit + len(p_low)
+        if not found and require_all:
+            raise ValueError(f"target phrase {phrase!r} not found in prompt")
+        if found:
+            matched.append(phrase)
+
+    if not hit_ranges:
+        return [], [], []
+
+    selected: list[int] = []
+    selected_pieces: list[str] = []
+    for ti, (c0, c1) in enumerate(char_spans):
+        if trim_piece_whitespace:
+            piece = joined[c0:c1]
+            nc0 = c0 + (len(piece) - len(piece.lstrip()))
+            nc1 = c0 + len(piece.rstrip())
+            overlaps = (
+                any(max(nc0, h0) < min(nc1, h1) for h0, h1 in hit_ranges)
+                if nc0 < nc1
+                else any(c0 >= h0 and c1 <= h1 for h0, h1 in hit_ranges)
+            )
+        else:
+            overlaps = any(not (c1 <= h0 or c0 >= h1) for h0, h1 in hit_ranges)
+        if overlaps:
+            selected.append(ti)
+            selected_pieces.append(pieces[ti])
+    return selected, selected_pieces, matched
+
+
 def phrase_token_mask(
     span_masks: Mapping[str, torch.BoolTensor],
     phrases: Sequence[str],
@@ -616,55 +850,21 @@ def phrase_token_mask(
         raise ValueError("tokenizer does not expose the MiniMax Qwen3-VL tokenizer")
 
     pieces: list[str] = []
-    char_spans: list[tuple[int, int, int]] = []
-    pos = 0
     for k in range(prompt_start, L):
         tid = int(tok_ids[k])
         if isinstance(dlg_t, torch.Tensor) and bool(dlg_t[k].item()):
             piece = "<d>" if tid == DIALOGUE_START else ("</d>" if tid == DIALOGUE_END else hf_tok.decode([tid], skip_special_tokens=False))
         else:
             piece = hf_tok.decode([tid], skip_special_tokens=False)
-        c0 = pos
-        c1 = c0 + len(piece)
-        pos = c1
         pieces.append(piece)
-        char_spans.append((k, c0, c1))
 
-    joined = "".join(pieces)
-    joined_low = joined.lower()
-    hit_ranges: list[tuple[int, int]] = []
-    matched: list[str] = []
-    for phrase in cleaned:
-        p_low = phrase.lower()
-        start = 0
-        found = False
-        while True:
-            idx_hit = joined_low.find(p_low, start)
-            if idx_hit < 0:
-                break
-            hit_ranges.append((idx_hit, idx_hit + len(p_low)))
-            found = True
-            start = idx_hit + len(p_low)
-        if found:
-            matched.append(phrase)
-
-    if not hit_ranges:
+    selected_rel, _sel_pieces, matched = match_phrases_in_pieces(
+        pieces, cleaned, trim_piece_whitespace=True, require_all=False
+    )
+    if not matched:
         return out_mask, []
-
-    for k, c0, c1 in char_spans:
-        piece = joined[c0:c1]
-        lstripped = piece.lstrip()
-        rstripped = piece.rstrip()
-        nc0 = c0 + (len(piece) - len(lstripped))
-        nc1 = c0 + len(rstripped)
-        for h0, h1 in hit_ranges:
-            if nc0 < nc1:
-                if max(nc0, h0) < min(nc1, h1):
-                    out_mask[k] = True
-                    break
-            elif c0 >= h0 and c1 <= h1:
-                out_mask[k] = True
-                break
+    for rel_i in selected_rel:
+        out_mask[prompt_start + rel_i] = True
 
     if (
         prompt_start == 0
@@ -844,8 +1044,6 @@ def attach_span_masks(
     if not entries:
         return conditioning
 
-    import comfy.conds
-
     def decode_fn(ids: Sequence[int]) -> str:
         return hf_tok.decode(list(ids), skip_special_tokens=False)
 
@@ -858,20 +1056,8 @@ def attach_span_masks(
         tags_1d = tags_raw.detach().to(device="cpu", dtype=torch.long).flatten()
         token_ids = expand_token_ids(entries, tags_1d)
         span_masks = spans(token_ids, tags_1d.tolist(), decode_fn)
-        item[1]["h3_span_masks"] = span_masks
-        mc = dict(item[1].get("model_conds") or {})
-        mc["h3_span_masks"] = comfy.conds.CONDConstant(span_masks)
-        cond_t = item[0]
-        if isinstance(cond_t, torch.Tensor) and cond_t.ndim in (2, 3) and int(cond_t.shape[-1]) == 5120:
-            pre_ctx = cond_t.detach()
-            if pre_ctx.ndim == 2:
-                pre_ctx = pre_ctx.unsqueeze(0)
-            if pre_ctx.device.type != "cpu":
-                pre_ctx = pre_ctx.to(device="cpu")
-            mc["h3_pre_refiner_ctx"] = comfy.conds.CONDConstant({"ctx": pre_ctx})
-            setattr(tags_raw, "_h3_pre_refiner_ctx", pre_ctx)
-        item[1]["model_conds"] = mc
-        setattr(tags_raw, "_h3_span_masks", span_masks)
+        cond_t = item[0] if isinstance(item[0], torch.Tensor) else None
+        bind_span_masks_to_meta(item[1], tags_raw, span_masks, cond_tensor=cond_t, attach_model_conds=True)
     return conditioning
 
 
@@ -925,46 +1111,12 @@ def span_masks_from_prompt(
     else:
         prefix_vis = torch.ones(prefix_len, dtype=torch.bool)
     prefix_lbl = ~prefix_vis
-    prefix_false = torch.zeros(prefix_len, dtype=torch.bool)
-
-    scene_cat = torch.cat([prefix_false, prompt_spans["scene"]], dim=0)
-    look_sub = getattr(prompt_spans["scene"], "_h3_look_mask", None)
-    if isinstance(look_sub, torch.Tensor):
-        setattr(scene_cat, "_h3_look_mask", torch.cat([prefix_false, look_sub], dim=0))
-    desc_sub = getattr(prompt_spans["scene"], "_h3_description_mask", None)
-    if isinstance(desc_sub, torch.Tensor):
-        setattr(scene_cat, "_h3_description_mask", torch.cat([prefix_false, desc_sub], dim=0))
-    sound_sub = getattr(prompt_spans["scene"], "_h3_soundscape_mask", None)
-    if isinstance(sound_sub, torch.Tensor):
-        setattr(scene_cat, "_h3_soundscape_mask", torch.cat([prefix_false, sound_sub], dim=0))
-    sections_sub = getattr(prompt_spans["scene"], "_h3_section_masks", None)
-    if isinstance(sections_sub, dict):
-        setattr(
-            scene_cat,
-            "_h3_section_masks",
-            {name: torch.cat([prefix_false, sub], dim=0) for name, sub in sections_sub.items()},
-        )
-    steerable_sub = getattr(prompt_spans["scene"], "_h3_steerable_scene_mask", None)
-    if isinstance(steerable_sub, torch.Tensor):
-        setattr(scene_cat, "_h3_steerable_scene_mask", torch.cat([prefix_false, steerable_sub], dim=0))
-    has_sec_sub = getattr(prompt_spans["scene"], "_h3_has_sections", None)
-    if isinstance(has_sec_sub, bool):
-        setattr(scene_cat, "_h3_has_sections", has_sec_sub)
-    tail_sub = getattr(prompt_spans["scene"], "_h3_tail_text", None)
-    if isinstance(tail_sub, str):
-        setattr(scene_cat, "_h3_tail_text", tail_sub)
-    tok_sub = getattr(prompt_spans["scene"], "_h3_token_ids", None)
-    if isinstance(tok_sub, tuple):
-        setattr(scene_cat, "_h3_token_ids", tuple([0] * prefix_len) + tok_sub)
-
-    return {
-        "vision": torch.cat([prefix_vis, prompt_spans["vision"]], dim=0),
-        "label": torch.cat([prefix_lbl, prompt_spans["label"]], dim=0),
-        "timestamp": torch.cat([prefix_false, prompt_spans["timestamp"]], dim=0),
-        "dialogue": torch.cat([prefix_false, prompt_spans["dialogue"]], dim=0),
-        "speaker": torch.cat([prefix_false, prompt_spans["speaker"]], dim=0),
-        "scene": scene_cat,
-    }
+    return transform_span_masks_1d(
+        prompt_spans,
+        prefix_len=prefix_len,
+        prefix_vision=prefix_vis,
+        prefix_label=prefix_lbl,
+    )
 
 
 def first_differing_index(

@@ -311,11 +311,11 @@ def _resolve_inference_and_hbar_masks(
     exclude_list = _parse_phrase_lines(sp.exclude_phrases)
     has_phrase_filter = bool(target_list or exclude_list)
 
-    span_masks = kwarg_span_masks
-    if span_masks is None:
-        span_masks = payload.get("h3_span_masks")
-    if span_masks is None and tags_raw is not None:
-        span_masks = getattr(tags_raw, "_h3_span_masks", None)
+    span_masks = _spans.lookup_span_masks(
+        payload,
+        kwargs={"h3_span_masks": kwarg_span_masks},
+        tags=tags_raw,
+    )
     if span_masks is None and sp.prompt and sp.prompt.strip():
         span_masks = _spans.span_masks_from_prompt(sp.prompt, L, tags=tags_2d[0])
 
@@ -1091,11 +1091,11 @@ def _make_control_vector_wrapper(
             has_vision = bool((tags == 0).any().item())
         render_prefix_kind = "references_or_keyframes" if has_vision else "none"
         kwarg_span_masks = kwargs.get("h3_span_masks")
-        span_masks_top = kwarg_span_masks
-        if span_masks_top is None:
-            span_masks_top = payload.get("h3_span_masks")
-        if span_masks_top is None and tags_raw is not None:
-            span_masks_top = getattr(tags_raw, "_h3_span_masks", None)
+        span_masks_top = _spans.lookup_span_masks(
+            payload,
+            kwargs={"h3_span_masks": kwarg_span_masks},
+            tags=tags_raw,
+        )
         cond_or_uncond = transformer_options.get("cond_or_uncond")
         is_pure_uncond = (
             edit_pass not in ("original", "edited")
