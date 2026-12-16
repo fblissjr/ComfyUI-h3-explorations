@@ -33,6 +33,8 @@ Every symbol and file below resolves on disk (`bench/check_doc_links.py`).
    - Split steering/Mixer helpers into `app/graph_steering.py` and video/image FX/pruning/camera helpers into `app/graph_video_fx.py` while keeping compatibility re-exports on `app/graph_builder.py` (`3,796` -> `1,282` lines), and mapped `MiniMaxH3PruneReferences` in `app/web/src/steps.ts`.
 8. **Studio Backend Slice B1 `heylook_bridge.py` Split (`app/` commit `52d232a`):**
    - Split `app/heylook_bridge.py` (`2,424` -> `120`-line compatibility facade) into cycle-free `app/heylook_settings.py` (`514` lines), `app/heylook_expanders.py` (`1,037` lines), and `app/heylook_flight.py` (`947` lines) while preserving `monkeypatch` hooks on `heylook_bridge` (`HEYLOOK_STREAM_TIMEOUT`, `fetch_temp_upload_bytes`, `DEFAULT_HEYLOOK_SETTINGS_PATH`, `_pt`, `_hc`).
+9. **Studio Backend Slice B2 `server.py` Route Split (`app/` commit `782e23c`):**
+   - Split `app/server.py` (`3,684` -> `386`-line entrypoint, SPA static routes, app factory, and compatibility facade) into cycle-free `app/routes_studio.py` (`1,300` lines), `app/routes_heylook.py` (`566` lines), and `app/routes_media.py` (`1,683` lines) while preserving dynamic test `monkeypatch` hooks via `app/routes_studio.py::_server_attr`.
 
 ---
 
@@ -50,7 +52,6 @@ Every symbol and file below resolves on disk (`bench/check_doc_links.py`).
 
 | Priority | Duplicated Onion / Drift | Canonical Target & Clean File Split |
 | :--- | :--- | :--- |
-| **2** | **`app/server.py` route split** *(ComfyUI HTTP calls now centralized in `app/comfy_client.py` via `fc7ae42`)* | Split `app/server.py` into `routes_media.py`, `routes_studio.py`, `routes_heylook.py`, and thin entrypoint |
 | **3** | **DB-only `app/studio_db.py` cleanup** *(`9` normalizers extracted to `app/payload_schemas.py` via `8708574`)* | Keep schema normalization in `app/payload_schemas.py`; keep `app/studio_db.py` purely SQLite |
 | **5** | **`app/cv_lab.py` & `app/camera_preview.py`:** 3-hop vector/TOML indirection (`cv_lab` → `heylook_bridge` → `registry`), duplicated `LensRun`/`LensBlend` routes, `registry.py` clearing private caches by name (`_LAB_STATE_LOCK`), 3 identical module loaders in `app/camera_preview.py` | Shared `CacheRegistry` in `app/registry.py`; split `cv_lab.py` into `lab_xray.py`, `lab_pairs_and_search.py`, `lab_jobs.py` |
 
