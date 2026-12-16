@@ -4,10 +4,23 @@ Router for structured multi-track dossiers in `docs/`. Format and invariants liv
 
 ---
 
+## 0. Active Projects (2026-12-16)
+
+| Project | Status | Where to Open |
+| :--- | :--- | :--- |
+| **Studio Heylook & Media Consolidation** | Shipped Groups 1–4 (`run_heylook_chat` core, `slot_wire_policy`, `mediaPlan.ts`, per-task `+3D Sight`, `sent_images` provenance) | [`2026-12-16_onion_and_dry_map/README.md`](2026-12-16_onion_and_dry_map/README.md) |
+| **Onion & DRY Architecture Map** | Mapped across pack, `app/` backend, and `app/web/src/` (ready for follow-on cleanups) | [`2026-12-16_onion_and_dry_map/README.md`](2026-12-16_onion_and_dry_map/README.md) |
+| **3D Sight & Layout-Only Edits** | Built in Studio (`+3D Sight`, `Layout only`, `Tap to focus`); next: photography add-on & role-based wording | [`../3d_sight.md`](../3d_sight.md), [`../handoffs/2026-12-15_3d_sight_plan.md`](../handoffs/2026-12-15_3d_sight_plan.md) |
+| **Self-Attention & Steering** | Active research / handoff (`2026-12-01`) | [`../handoffs/2026-12-01_self_attention_next_moves.md`](../handoffs/2026-12-01_self_attention_next_moves.md), [`../steering.md`](../steering.md) |
+| **CodecOPSD Evaluation** | Paused after first Video + Image tests (next optional check: `MiniMaxH3Sol` ahead of `CodecOPSDLoRA`) | [`../upstream/sweeps/2026-12-15.md`](../upstream/sweeps/2026-12-15.md) |
+
+---
+
 ## 1. Dossiers
 
 | Folder / Dossier | Scope | Human & Agent Entry | Machine Ledger | Offline Viewer |
 | :--- | :--- | :--- | :--- | :--- |
+| `2026-12-16_onion_and_dry_map/` | **Onion & DRY Map (`2026-12-16`)**: Landed Studio Heylook/media consolidation plus prioritized deduplication & file-split roadmap across pack, `app/` backend, and React frontend | [`2026-12-16_onion_and_dry_map/README.md`](2026-12-16_onion_and_dry_map/README.md) | — | — |
 | `2026-11-22_stabilization_and_phase2_roadmap/` | **Active Roadmap (`2026-11-22`)**: `6 -> 2` lane consolidation (`61cf9813` `app/.git` + `90e9d2bd` root/GPU), Today's stabilization queue (bugs, `50/50` bank parity, `Model2Vec` lexicon, unified wiki scrub), Tomorrow's Phase 2 showcases & gated engine upgrades, plus full Round 1–3 archive of 6 peer sessions | [`2026-11-22_stabilization_and_phase2_roadmap/README.md`](2026-11-22_stabilization_and_phase2_roadmap/README.md) | [`ledger.json`](2026-11-22_stabilization_and_phase2_roadmap/ledger.json) | — |
 | `2026-11-13_repo_audit_and_atlas/` | Full codebase, commit (`Nov 4–13`), `agy` (`16` sessions) + Claude (`11` roots, `51` subagents) transcript audit, 8-track matrix, Top 14 unfinished/forgotten ideas, code-vs-prose truth ledger, `$H3_OUTPUT_DIR` renders, & Phase-2 code reorg plan | [`2026-11-13_repo_audit_and_atlas/README.md`](2026-11-13_repo_audit_and_atlas/README.md) | [`ledger.json`](2026-11-13_repo_audit_and_atlas/ledger.json) | [`report.html`](2026-11-13_repo_audit_and_atlas/report.html) |
 
