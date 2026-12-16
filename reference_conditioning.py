@@ -36,7 +36,9 @@ and documented in `docs/core/h3_references.md`.
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from collections.abc import Mapping
+import contextlib
 from dataclasses import dataclass
 import functools
 import logging
@@ -55,6 +57,17 @@ from comfy_extras.nodes_minimax_h3 import (
     _encode_ref_audio,
     _resize,
     adapt_canvas,
+)
+
+from .codec_prune import (
+    REF_PRUNE_MODES,
+    PruneRefEntry,
+    _or_resize,
+    attach_text_rows_to_refs,
+    codec_pruning_schema_input,
+    compute_prune_masks,
+    parse_codec_pruning,
+    submit_prune,
 )
 
 from .h3_audio_rules import (
@@ -116,6 +129,8 @@ class RuntimeImageReference:
     # (2026-10-03, the owner, after one clip rendered that way looked the
     # same to them: bench/results/2026-10-03_encoder_only_reference.md).
     use_vae: bool = True
+    prune: str = "inherit"
+    keep_mask: Any | None = None
 
 
 @dataclass(frozen=True)
@@ -135,6 +150,8 @@ class RuntimeVideoReference:
     # so `video_policy="release"` never enlarges a 384x224 kinematic guide 11.7x
     # to 1312x768 (`3,108` -> `36,408` VAE rows).
     allow_upscale: bool = True
+    prune: str = "inherit"
+    keep_mask: Any | None = None
 
 
 @dataclass(frozen=True)
@@ -610,9 +627,34 @@ def _reference_views(image, source_w, source_h, role_w, role_h, record,
     return vae_view, qwen_view, info
 
 
+def _effective_record_prune(record_prune: str, codec_pruning: str) -> str:
+    if record_prune == "keep":
+        return "off"
+    if record_prune == "inherit":
+        return codec_pruning
+    return record_prune
+
+
+def _fit_dit_keep_grid(dit_keep: torch.Tensor, target_t: int, target_h: int, target_w: int) -> torch.Tensor:
+    k = dit_keep.bool().cpu()
+    if k.shape == (target_t, target_h, target_w):
+        return k
+    if k.shape[0] != target_t:
+        if k.shape[0] > target_t:
+            k = k[:target_t]
+        else:
+            k = torch.cat([k, k[-1:].expand(target_t - k.shape[0], -1, -1)], dim=0)
+    if k.shape[1:] != (target_h, target_w):
+        k = torch.stack([_or_resize(k[ti], target_h, target_w) for ti in range(target_t)], dim=0)
+    return k
+
+
 def _compile_reference_records(
     records, vae, audio_vae, width, height, frame_count,
     video_policy="comfy", image_policy="comfy",
+    *, codec_pruning: str = "off", drop_rate: int = 66,
+    vlm_drop: bool = True, prune_backend: str = "pytorch",
+    out_vlm_keeps: list | None = None,
 ):
     """Compile one ordered record list into Qwen items and DiT blocks.
 
@@ -638,208 +680,287 @@ def _compile_reference_records(
         )
     ref_items = []
     ref_blocks = []
+    vlm_keeps_local: list[tuple[torch.Tensor, int] | None] = []
     duration = frame_count / FPS
+    any_prune = codec_pruning != "off" or any(
+        getattr(r, "prune", "inherit") not in ("inherit", "keep") for r in records
+    )
 
-    for index, record in enumerate(records):
-        if isinstance(record, RuntimeImageReference):
-            image = record.image
-            _, source_h, source_w = _image_shape(image, f"reference image {index + 1}")
-            # Stage one: upstream role sizing. Shared with the calibration
-            # builder rather than reimplemented here; see reference_geometry.
-            role_w, role_h = fit_reference_image(
-                source_w, source_h,
-                size_policy=record.size_policy,
-                short_edge=record.short_edge,
-                allow_upscale=record.allow_upscale,
-                canvas_w=width, canvas_h=height,
-            )
-            # Stage two, and the branch split. With no Qwen view of its own
-            # the selected still policy is applied BEFORE the VAE so both
-            # towers encode one size; `comfy` declines to have an opinion,
-            # which is what core does and what every graph built before this
-            # input existed must keep getting. With a Qwen view, the VAE keeps
-            # the stage-one tensor and only the encoder's view is shaped.
-            vae_view, qwen_view, views = _reference_views(
-                image, source_w, source_h, role_w, role_h, record,
-                image_policy)
-            target_w, target_h = views["vae"]
-            if not views["separate"] and (target_w, target_h) != (role_w, role_h):
-                logger.info(
-                    "[h3] reference %d: %s still policy moved %dx%d to "
-                    "%dx%d before the VAE, so the VAE and Qwen stay on one "
-                    "size.", index + 1, image_policy, role_w, role_h,
-                    target_w, target_h)
-            qwen_w, qwen_h = views["qwen"]
-            logger.info(
-                "[h3] reference %d: %dx%d source -> %dx%d role (%s, "
-                "short_edge=%d, allow_upscale=%s) -> VAE %dx%d, %d latent rows; "
-                "Qwen view %dx%d (%s; image_policy=%s), about %d merged tokens "
-                "before the encoder's own processor",
-                index + 1, source_w, source_h, role_w, role_h,
-                record.size_policy, record.short_edge, record.allow_upscale,
-                target_w, target_h, latent_rows(target_w, target_h),
-                qwen_w, qwen_h,
-                (f"qwen_short_edge={record.qwen_short_edge}" if views["separate"]
-                 else "same tensor as the VAE view"),
-                image_policy, (qwen_w // 32) * (qwen_h // 32))
-            ref_items.append({"type": "image", "data": qwen_view})
-            if vae is None or not record.use_vae:
-                # Encoder-only still: Qwen sees it, the DiT gets no rows.
-                # Either no VAE is wired, or this reference's append node
-                # turned its own off.
-                if vae is not None:
+    with (ThreadPoolExecutor(max_workers=2) if any_prune else contextlib.nullcontext(None)) as executor:
+        for index, record in enumerate(records):
+            if isinstance(record, RuntimeImageReference):
+                eff_prune = _effective_record_prune(getattr(record, "prune", "inherit"), codec_pruning)
+                keep_mask = getattr(record, "keep_mask", None)
+                image = record.image
+                _, source_h, source_w = _image_shape(image, f"reference image {index + 1}")
+                # Stage one: upstream role sizing. Shared with the calibration
+                # builder rather than reimplemented here; see reference_geometry.
+                role_w, role_h = fit_reference_image(
+                    source_w, source_h,
+                    size_policy=record.size_policy,
+                    short_edge=record.short_edge,
+                    allow_upscale=record.allow_upscale,
+                    canvas_w=width, canvas_h=height,
+                )
+                # Stage two, and the branch split. With no Qwen view of its own
+                # the selected still policy is applied BEFORE the VAE so both
+                # towers encode one size; `comfy` declines to have an opinion,
+                # which is what core does and what every graph built before this
+                # input existed must keep getting. With a Qwen view, the VAE keeps
+                # the stage-one tensor and only the encoder's view is shaped.
+                vae_view, qwen_view, views = _reference_views(
+                    image, source_w, source_h, role_w, role_h, record,
+                    image_policy)
+                target_w, target_h = views["vae"]
+                if not views["separate"] and (target_w, target_h) != (role_w, role_h):
                     logger.info(
-                        "[h3] reference %d: use_vae is off on its append node; "
-                        "text encoder only, no reference rows", index + 1)
+                        "[h3] reference %d: %s still policy moved %dx%d to "
+                        "%dx%d before the VAE, so the VAE and Qwen stay on one "
+                        "size.", index + 1, image_policy, role_w, role_h,
+                        target_w, target_h)
+                qwen_w, qwen_h = views["qwen"]
+                logger.info(
+                    "[h3] reference %d: %dx%d source -> %dx%d role (%s, "
+                    "short_edge=%d, allow_upscale=%s) -> VAE %dx%d, %d latent rows; "
+                    "Qwen view %dx%d (%s; image_policy=%s), about %d merged tokens "
+                    "before the encoder's own processor",
+                    index + 1, source_w, source_h, role_w, role_h,
+                    record.size_policy, record.short_edge, record.allow_upscale,
+                    target_w, target_h, latent_rows(target_w, target_h),
+                    qwen_w, qwen_h,
+                    (f"qwen_short_edge={record.qwen_short_edge}" if views["separate"]
+                     else "same tensor as the VAE view"),
+                    image_policy, (qwen_w // 32) * (qwen_h // 32))
+                ref_items.append({"type": "image", "data": qwen_view})
+                if vae is None or not record.use_vae:
+                    # Encoder-only still: Qwen sees it, the DiT gets no rows.
+                    # Either no VAE is wired, or this reference's append node
+                    # turned its own off.
+                    if vae is not None:
+                        logger.info(
+                            "[h3] reference %d: use_vae is off on its append node; "
+                            "text encoder only, no reference rows", index + 1)
+                    if eff_prune != "off" and vlm_drop:
+                        masks = compute_prune_masks(
+                            qwen_view, kind="image", mode=eff_prune, drop_rate=drop_rate,
+                            vlm_drop=True, backend=prune_backend, out_height=height,
+                            out_width=width, keep_mask=keep_mask,
+                        )
+                        vlm_keeps_local.append(
+                            (masks.vlm_keep, 1) if masks is not None and masks.vlm_keep is not None else None
+                        )
+                    else:
+                        vlm_keeps_local.append(None)
+                    continue
+                prune_fut = None
+                if eff_prune != "off":
+                    prune_fut = submit_prune(
+                        executor, vae_view, kind="image", mode=eff_prune, drop_rate=drop_rate,
+                        vlm_drop=vlm_drop, backend=prune_backend, out_height=height,
+                        out_width=width, keep_mask=keep_mask,
+                    )
+                latent = vae.encode(vae_view)
+                # Read the grid off the tensor the VAE returned, not off the pixel
+                # size. `target_*` is a multiple of 32 only because both installed
+                # processor configs declare patch_size 16 / merge_size 2; stage two
+                # derives its factor from whichever config is loaded, and an
+                # artifact declaring patch_size 14 (the Qwen2-VL value, and the
+                # reason `smart_resize`'s own default factor is 28) would make
+                # `target_w // 16` disagree with the latent silently, for one
+                # reference. This repo's "an assumption that has only ever met one
+                # implementation is not a tested assumption" case.
+                latent_h, latent_w = int(latent.shape[-2]), int(latent.shape[-1])
+                if (latent_h, latent_w) != (target_h // 16, target_w // 16):
+                    logger.warning(
+                        "[h3] reference %d: the VAE returned a %dx%d latent grid "
+                        "where %dx%d pixels implies %dx%d. Using the VAE's. Check "
+                        "the loaded processor's patch/merge geometry.",
+                        index + 1, latent_h, latent_w, target_w, target_h,
+                        target_w // 16, target_h // 16)
+                blk = {
+                    "kind": "image",
+                    "latent_h": latent_h,
+                    "latent_w": latent_w,
+                    "latent": latent,
+                }
+                if prune_fut is not None:
+                    masks = prune_fut.result()
+                    if masks is not None:
+                        k_grid = _fit_dit_keep_grid(masks.dit_keep, 1, latent_h // 2, latent_w // 2)
+                        blk["codec_prune"] = PruneRefEntry(k_grid)
+                        vlm_keeps_local.append(
+                            (masks.vlm_keep, 1) if masks.vlm_keep is not None else None
+                        )
+                    else:
+                        vlm_keeps_local.append(None)
+                else:
+                    vlm_keeps_local.append(None)
+                ref_blocks.append(blk)
                 continue
-            latent = vae.encode(vae_view)
-            # Read the grid off the tensor the VAE returned, not off the pixel
-            # size. `target_*` is a multiple of 32 only because both installed
-            # processor configs declare patch_size 16 / merge_size 2; stage two
-            # derives its factor from whichever config is loaded, and an
-            # artifact declaring patch_size 14 (the Qwen2-VL value, and the
-            # reason `smart_resize`'s own default factor is 28) would make
-            # `target_w // 16` disagree with the latent silently, for one
-            # reference. This repo's "an assumption that has only ever met one
-            # implementation is not a tested assumption" case.
-            latent_h, latent_w = int(latent.shape[-2]), int(latent.shape[-1])
-            if (latent_h, latent_w) != (target_h // 16, target_w // 16):
-                logger.warning(
-                    "[h3] reference %d: the VAE returned a %dx%d latent grid "
-                    "where %dx%d pixels implies %dx%d. Using the VAE's. Check "
-                    "the loaded processor's patch/merge geometry.",
-                    index + 1, latent_h, latent_w, target_w, target_h,
-                    target_w // 16, target_h // 16)
-            ref_blocks.append({
-                "kind": "image",
-                "latent_h": latent_h,
-                "latent_w": latent_w,
-                "latent": latent,
-            })
-            continue
 
-        if isinstance(record, RuntimeVideoReference):
-            frames = _prepare_reference_video(
-                record.frames, record.loaded_fps, frame_count
-            )
-            _, source_h, source_w = _image_shape(frames, f"reference video {index + 1}")
-            canvas_w, canvas_h = adapt_canvas(source_w, source_h)
-            if ((video_policy == "comfy" or not getattr(record, "allow_upscale", True))
-                    and source_w * source_h < canvas_w * canvas_h):
-                # Core never upscales a reference video.
-                canvas_w = max(
-                    CANVAS_MULTIPLE,
-                    round(source_w / CANVAS_MULTIPLE) * CANVAS_MULTIPLE,
+            if isinstance(record, RuntimeVideoReference):
+                eff_prune = _effective_record_prune(getattr(record, "prune", "inherit"), codec_pruning)
+                keep_mask = getattr(record, "keep_mask", None)
+                frames = _prepare_reference_video(
+                    record.frames, record.loaded_fps, frame_count
                 )
-                canvas_h = max(
-                    CANVAS_MULTIPLE,
-                    round(source_h / CANVAS_MULTIPLE) * CANVAS_MULTIPLE,
-                )
-            frames = _resize(frames, canvas_w, canvas_h, "disabled")
+                _, source_h, source_w = _image_shape(frames, f"reference video {index + 1}")
+                canvas_w, canvas_h = adapt_canvas(source_w, source_h)
+                if ((video_policy == "comfy" or not getattr(record, "allow_upscale", True))
+                        and source_w * source_h < canvas_w * canvas_h):
+                    # Core never upscales a reference video.
+                    canvas_w = max(
+                        CANVAS_MULTIPLE,
+                        round(source_w / CANVAS_MULTIPLE) * CANVAS_MULTIPLE,
+                    )
+                    canvas_h = max(
+                        CANVAS_MULTIPLE,
+                        round(source_h / CANVAS_MULTIPLE) * CANVAS_MULTIPLE,
+                    )
+                frames = _resize(frames, canvas_w, canvas_h, "disabled")
 
-            soundtrack = None
-            soundtrack_max_dur = None
-            if record.soundtrack is not None:
-                st_rate = int(record.soundtrack["sample_rate"]) if isinstance(record.soundtrack, Mapping) and "sample_rate" in record.soundtrack else None
+                soundtrack = None
+                soundtrack_max_dur = None
+                if record.soundtrack is not None:
+                    st_rate = int(record.soundtrack["sample_rate"]) if isinstance(record.soundtrack, Mapping) and "sample_rate" in record.soundtrack else None
+                    vae_rate = getattr(audio_vae, "audio_sample_rate", AUDIO_SAMPLE_RATE) if audio_vae is not None else None
+                    prep_dur = duration
+                    if audio_vae is not None and st_rate is not None and st_rate != vae_rate:
+                        prep_dur = duration + RESAMPLE_MARGIN_SECONDS
+                        soundtrack_max_dur = duration
+                    soundtrack = _prepare_audio(
+                        record.soundtrack, prep_dur, f"reference video {index + 1} soundtrack"
+                    )
+                    # The label is emitted whether or not an audio latent follows;
+                    # core does the same, and the two nodes must present one
+                    # prompt to the encoder.
+                    ref_items.append({"type": "audio"})
+                    vlm_keeps_local.append(None)
+
+                sample_indices = list(range(0, int(frames.shape[0]), FPS // 2))
+                qwen_frames = frames[sample_indices]
+                if video_policy == "release":
+                    qwen_frames = _release_qwen_video_frames(qwen_frames)
+                ref_items.append({
+                    "type": "video",
+                    "data": qwen_frames,
+                    "timestamps": [i / 2.0 for i in range(len(sample_indices))],
+                })
+                if vae is None or not record.use_vae:
+                    # Encoder-only video: the whole block goes, soundtrack
+                    # included, which is core's gate (the audio latent is built
+                    # after the video one and never without it). Either no VAE
+                    # is wired, or this video's append node turned its own off.
+                    logger.info(
+                        "[h3] reference video %d policy=%s: encoder only (%s); "
+                        "%d raw frame(s) reach Qwen and no DiT rows",
+                        index + 1, video_policy,
+                        "no video VAE wired" if vae is None else "use_vae is off on its append node",
+                        int(qwen_frames.shape[0]))
+                    if eff_prune != "off" and vlm_drop:
+                        masks = compute_prune_masks(
+                            frames, kind="video", mode=eff_prune, drop_rate=drop_rate,
+                            vlm_drop=True, backend=prune_backend, out_height=height,
+                            out_width=width, keep_mask=keep_mask,
+                        )
+                        vlm_keeps_local.append(
+                            (masks.vlm_keep, int(frames.shape[0]))
+                            if masks is not None and masks.vlm_keep is not None
+                            else None
+                        )
+                    else:
+                        vlm_keeps_local.append(None)
+                    continue
+                prune_fut = None
+                if eff_prune != "off":
+                    prune_fut = submit_prune(
+                        executor, frames, kind="video", mode=eff_prune, drop_rate=drop_rate,
+                        vlm_drop=vlm_drop, backend=prune_backend, out_height=height,
+                        out_width=width, keep_mask=keep_mask,
+                    )
+                latent = vae.encode(frames)
+                # The grid comes off the tensor the VAE returned, as for a still
+                # above; `canvas // 16` is what the installed video VAE returns for
+                # these frames, and would disagree silently with any VAE that
+                # compresses differently. Inherited from the still branch.
+                latent_h, latent_w = int(latent.shape[-2]), int(latent.shape[-1])
+                if (latent_h, latent_w) != (canvas_h // 16, canvas_w // 16):
+                    logger.warning(
+                        "[h3] reference video %d: the VAE returned a %dx%d latent "
+                        "grid where %dx%d pixels implies %dx%d. Using the VAE's.",
+                        index + 1, latent_h, latent_w, canvas_w, canvas_h,
+                        canvas_h // 16, canvas_w // 16)
+                audio_latent, ref_audio_t = None, 0
+                if soundtrack is not None and audio_vae is not None:
+                    audio_latent, ref_audio_t = _encode_ref_audio_aligned(
+                        audio_vae, soundtrack, max_duration=soundtrack_max_dur
+                    )
+                blk = {
+                    "kind": "video_audio" if ref_audio_t else "video",
+                    "latent_t": latent.shape[2],
+                    "latent_h": latent_h,
+                    "latent_w": latent_w,
+                    "ref_audio_t": ref_audio_t,
+                    "latent": latent,
+                    "audio_latent": audio_latent,
+                }
+                if prune_fut is not None:
+                    masks = prune_fut.result()
+                    if masks is not None:
+                        k_grid = _fit_dit_keep_grid(
+                            masks.dit_keep, int(latent.shape[2]), latent_h // 2, latent_w // 2
+                        )
+                        blk["codec_prune"] = PruneRefEntry(k_grid)
+                        vlm_keeps_local.append(
+                            (masks.vlm_keep, int(frames.shape[0])) if masks.vlm_keep is not None else None
+                        )
+                    else:
+                        vlm_keeps_local.append(None)
+                else:
+                    vlm_keeps_local.append(None)
+                ref_blocks.append(blk)
+                logger.info(
+                    "[h3] reference video %d policy=%s: source %dx%d, VAE "
+                    "%dx%d, Qwen sampled view %dx%d x%d raw frame(s)",
+                    index + 1, video_policy, source_w, source_h,
+                    canvas_w, canvas_h, int(qwen_frames.shape[2]),
+                    int(qwen_frames.shape[1]), int(qwen_frames.shape[0]),
+                )
+                continue
+
+            if isinstance(record, RuntimeAudioReference):
+                aud_rate = int(record.audio["sample_rate"]) if isinstance(record.audio, Mapping) and "sample_rate" in record.audio else None
                 vae_rate = getattr(audio_vae, "audio_sample_rate", AUDIO_SAMPLE_RATE) if audio_vae is not None else None
                 prep_dur = duration
-                if audio_vae is not None and st_rate is not None and st_rate != vae_rate:
+                aud_max_dur = None
+                if audio_vae is not None and aud_rate is not None and aud_rate != vae_rate:
                     prep_dur = duration + RESAMPLE_MARGIN_SECONDS
-                    soundtrack_max_dur = duration
-                soundtrack = _prepare_audio(
-                    record.soundtrack, prep_dur, f"reference video {index + 1} soundtrack"
+                    aud_max_dur = duration
+                audio = _prepare_audio(
+                    record.audio, prep_dur, f"standalone reference audio {index + 1}"
                 )
-                # The label is emitted whether or not an audio latent follows;
-                # core does the same, and the two nodes must present one
-                # prompt to the encoder.
                 ref_items.append({"type": "audio"})
-
-            sample_indices = list(range(0, int(frames.shape[0]), FPS // 2))
-            qwen_frames = frames[sample_indices]
-            if video_policy == "release":
-                qwen_frames = _release_qwen_video_frames(qwen_frames)
-            ref_items.append({
-                "type": "video",
-                "data": qwen_frames,
-                "timestamps": [i / 2.0 for i in range(len(sample_indices))],
-            })
-            if vae is None or not record.use_vae:
-                # Encoder-only video: the whole block goes, soundtrack
-                # included, which is core's gate (the audio latent is built
-                # after the video one and never without it). Either no VAE
-                # is wired, or this video's append node turned its own off.
-                logger.info(
-                    "[h3] reference video %d policy=%s: encoder only (%s); "
-                    "%d raw frame(s) reach Qwen and no DiT rows",
-                    index + 1, video_policy,
-                    "no video VAE wired" if vae is None else "use_vae is off on its append node",
-                    int(qwen_frames.shape[0]))
-                continue
-            latent = vae.encode(frames)
-            # The grid comes off the tensor the VAE returned, as for a still
-            # above; `canvas // 16` is what the installed video VAE returns for
-            # these frames, and would disagree silently with any VAE that
-            # compresses differently. Inherited from the still branch.
-            latent_h, latent_w = int(latent.shape[-2]), int(latent.shape[-1])
-            if (latent_h, latent_w) != (canvas_h // 16, canvas_w // 16):
-                logger.warning(
-                    "[h3] reference video %d: the VAE returned a %dx%d latent "
-                    "grid where %dx%d pixels implies %dx%d. Using the VAE's.",
-                    index + 1, latent_h, latent_w, canvas_w, canvas_h,
-                    canvas_h // 16, canvas_w // 16)
-            audio_latent, ref_audio_t = None, 0
-            if soundtrack is not None and audio_vae is not None:
+                vlm_keeps_local.append(None)
+                if audio_vae is None:
+                    # Encoder-only audio is a bare label: Qwen is never handed
+                    # the waveform, so nothing but "<Audio j>" reaches either
+                    # model. Kept for parity with core, and worth knowing before
+                    # wiring it as an experiment.
+                    continue
                 audio_latent, ref_audio_t = _encode_ref_audio_aligned(
-                    audio_vae, soundtrack, max_duration=soundtrack_max_dur
+                    audio_vae, audio, max_duration=aud_max_dur
                 )
-            ref_blocks.append({
-                "kind": "video_audio" if ref_audio_t else "video",
-                "latent_t": latent.shape[2],
-                "latent_h": latent_h,
-                "latent_w": latent_w,
-                "ref_audio_t": ref_audio_t,
-                "latent": latent,
-                "audio_latent": audio_latent,
-            })
-            logger.info(
-                "[h3] reference video %d policy=%s: source %dx%d, VAE "
-                "%dx%d, Qwen sampled view %dx%d x%d raw frame(s)",
-                index + 1, video_policy, source_w, source_h,
-                canvas_w, canvas_h, int(qwen_frames.shape[2]),
-                int(qwen_frames.shape[1]), int(qwen_frames.shape[0]),
-            )
-            continue
-
-        if isinstance(record, RuntimeAudioReference):
-            aud_rate = int(record.audio["sample_rate"]) if isinstance(record.audio, Mapping) and "sample_rate" in record.audio else None
-            vae_rate = getattr(audio_vae, "audio_sample_rate", AUDIO_SAMPLE_RATE) if audio_vae is not None else None
-            prep_dur = duration
-            aud_max_dur = None
-            if audio_vae is not None and aud_rate is not None and aud_rate != vae_rate:
-                prep_dur = duration + RESAMPLE_MARGIN_SECONDS
-                aud_max_dur = duration
-            audio = _prepare_audio(
-                record.audio, prep_dur, f"standalone reference audio {index + 1}"
-            )
-            ref_items.append({"type": "audio"})
-            if audio_vae is None:
-                # Encoder-only audio is a bare label: Qwen is never handed
-                # the waveform, so nothing but "<Audio j>" reaches either
-                # model. Kept for parity with core, and worth knowing before
-                # wiring it as an experiment.
+                ref_blocks.append({
+                    "kind": "audio",
+                    "ref_audio_t": ref_audio_t,
+                    "audio_latent": audio_latent,
+                })
                 continue
-            audio_latent, ref_audio_t = _encode_ref_audio_aligned(
-                audio_vae, audio, max_duration=aud_max_dur
-            )
-            ref_blocks.append({
-                "kind": "audio",
-                "ref_audio_t": ref_audio_t,
-                "audio_latent": audio_latent,
-            })
-            continue
 
-        raise TypeError(f"not a runtime reference record: {record!r}")
+            raise TypeError(f"not a runtime reference record: {record!r}")
 
+    if out_vlm_keeps is not None:
+        out_vlm_keeps.extend(vlm_keeps_local)
     return ref_items, ref_blocks
 
 
@@ -1054,6 +1175,25 @@ class MiniMaxH3AppendRefImage(io.ComfyNode):
                         "node, for this one still."
                     ),
                 ),
+                io.Combo.Input(
+                    "prune",
+                    options=list(REF_PRUNE_MODES),
+                    default="inherit",
+                    optional=True,
+                    tooltip=(
+                        "Per-reference CodecOPSD pruning override. 'inherit' follows the encode node; "
+                        "'keep' keeps 100% of this picture's tokens (recommended for hero faces, "
+                        "logos, and Layout-only depth maps)."
+                    ),
+                ),
+                io.Mask.Input(
+                    "keep_mask",
+                    optional=True,
+                    tooltip=(
+                        "Optional spatial keep mask (> 0.5): guarantees 100% token retention inside "
+                        "the masked region (e.g. face/subject/logo) when pruning is active."
+                    ),
+                ),
             ],
             outputs=[H3References.Output(display_name="references")],
         )
@@ -1066,7 +1206,8 @@ class MiniMaxH3AppendRefImage(io.ComfyNode):
     # core's validation (the expansion drops an absent DynamicCombo from the
     # required set) and fails at this call. The UI and the generator always
     # send both.
-    def execute(cls, image, size_policy, qwen_view, references=None, use_vae=True):
+    def execute(cls, image, size_policy, qwen_view, references=None, use_vae=True,
+                prune="inherit", keep_mask=None):
         # A DynamicCombo arrives as ONE nested dict: the selected key under the
         # input's own id, and the chosen option's inputs alongside it. NOT as
         # flattened kwargs. `MiniMaxH3Resolution.execute` carries the scar from
@@ -1123,10 +1264,13 @@ class MiniMaxH3AppendRefImage(io.ComfyNode):
                 raise ValueError(
                     f"qwen_short_edge must be at least {CANVAS_MULTIPLE}, "
                     f"got {qwen_short_edge}")
+        if prune not in REF_PRUNE_MODES:
+            raise ValueError(f"unknown prune mode {prune!r}; expected one of {REF_PRUNE_MODES}")
         records = _reference_tuple(references) + (RuntimeImageReference(
             image=image, size_policy=size_policy,
             short_edge=int(short_edge), allow_upscale=bool(allow_upscale),
             qwen_short_edge=qwen_short_edge, use_vae=bool(use_vae),
+            prune=str(prune), keep_mask=keep_mask,
         ),)
         detail = f"still, {source_w}x{source_h}"
         if not use_vae:
@@ -1186,18 +1330,40 @@ class MiniMaxH3AppendRefVideo(io.ComfyNode):
                         "node, for this one video."
                     ),
                 ),
+                io.Combo.Input(
+                    "prune",
+                    options=list(REF_PRUNE_MODES),
+                    default="inherit",
+                    optional=True,
+                    tooltip=(
+                        "Per-reference CodecOPSD pruning override. 'inherit' follows the encode node; "
+                        "'keep' keeps 100% of this video's tokens."
+                    ),
+                ),
+                io.Mask.Input(
+                    "keep_mask",
+                    optional=True,
+                    tooltip=(
+                        "Optional spatial/spatio-temporal keep mask (> 0.5): guarantees 100% token "
+                        "retention inside the masked region when pruning is active."
+                    ),
+                ),
             ],
             outputs=[H3References.Output(display_name="references")],
         )
 
     @classmethod
-    def execute(cls, frames, video_info, soundtrack=None, references=None, use_vae=True):
+    def execute(cls, frames, video_info, soundtrack=None, references=None, use_vae=True,
+                prune="inherit", keep_mask=None):
+        if prune not in REF_PRUNE_MODES:
+            raise ValueError(f"unknown prune mode {prune!r}; expected one of {REF_PRUNE_MODES}")
         frame_count, height, width = _image_shape(frames, "frames")
         loaded_fps = _loaded_fps(video_info, frame_count, height, width)
         if soundtrack is not None:
             _audio_shape(soundtrack, "soundtrack")
         records = _reference_tuple(references) + (RuntimeVideoReference(
             frames=frames, loaded_fps=loaded_fps, soundtrack=soundtrack, use_vae=bool(use_vae),
+            prune=str(prune), keep_mask=keep_mask,
         ),)
         detail = (f"video, {width}x{height}, {frame_count} frames"
                   + (" with its soundtrack" if soundtrack is not None else ""))
@@ -1287,6 +1453,7 @@ class MiniMaxH3ReferenceConditioning(io.ComfyNode):
                         "on a one-frame target."
                     ),
                 ),
+                codec_pruning_schema_input(include_keep_slots=False),
             ],
             outputs=[
                 io.Conditioning.Output(display_name="positive"),
@@ -1299,7 +1466,7 @@ class MiniMaxH3ReferenceConditioning(io.ComfyNode):
         cls, clip, references, prompt, width=1344,
         height=768, length=124, video_policy="comfy",
         image_policy="comfy", vae=None, audio_vae=None,
-        single_frame=False,
+        single_frame=False, codec_pruning="off",
     ):
         records = _reference_tuple(references)
         if not records:
@@ -1325,14 +1492,30 @@ class MiniMaxH3ReferenceConditioning(io.ComfyNode):
             latent, frame_count = _av_latent(width, height, 1, 2), 1
         else:
             latent, frame_count = _empty_av_latent(width, height, length)
+        prune_mode, drop_rate, vlm_drop, prune_backend, _keep_slots = parse_codec_pruning(codec_pruning)
+        vlm_keeps: list[tuple[torch.Tensor, int] | None] = []
         ref_items, ref_blocks = _compile_reference_records(
             records, vae, audio_vae, width, height, frame_count,
             video_policy=video_policy, image_policy=image_policy,
+            codec_pruning=prune_mode, drop_rate=drop_rate,
+            vlm_drop=vlm_drop, prune_backend=prune_backend,
+            out_vlm_keeps=vlm_keeps,
         )
-        tokens = clip.tokenize(normalize_prompt(prompt), minimax_ref_items=ref_items)
-        conditioning = clip.encode_from_tokens_scheduled(tokens)
-        from .h3_spans import attach_span_masks
-        attach_span_masks(conditioning, clip, tokens)
+        labels = assign_labels(_order_records(records))
+        if any(k is not None for k in vlm_keeps):
+            from .reference_encode import condition_prompt, encode_references
+
+            encoded = encode_references(
+                clip, ref_items, labels=labels, vlm_keeps=vlm_keeps,
+            )
+            conditioning = condition_prompt(encoded, normalize_prompt(prompt))
+            text_rows = conditioning[0][1].pop("minimax_codec_text_rows", None)
+            ref_blocks = attach_text_rows_to_refs(ref_blocks, text_rows)
+        else:
+            tokens = clip.tokenize(normalize_prompt(prompt), minimax_ref_items=ref_items)
+            conditioning = clip.encode_from_tokens_scheduled(tokens)
+            from .h3_spans import attach_span_masks
+            attach_span_masks(conditioning, clip, tokens)
         if ref_blocks:
             # Absent, not []: `model_base` builds the text-only layout for a
             # missing key and a refs=[] layout for an empty one, and core
@@ -1341,8 +1524,6 @@ class MiniMaxH3ReferenceConditioning(io.ComfyNode):
             conditioning = node_helpers.conditioning_set_values(
                 conditioning, {"minimax_refs": ref_blocks}
             )
-
-        labels = assign_labels(_order_records(records))
         logger.info(
             "[h3] ordered reference conditioning: %dx%d, %d frames, %d "
             "record(s), presentation=%s, DiT reference block(s)=%d%s, "

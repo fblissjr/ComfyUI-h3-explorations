@@ -421,6 +421,299 @@ def first_step_cases(check):
     check("first-step mean scale: refused where the LoRA keeps no qkv_proj or fc1", refused)
 
 
+def row_scope_and_diffusers_cases(check):
+    """Verify `row_scope='ref_img'` (full and `tensor_split(2)` MLP chunks, empty ref_img),
+    diffusers H3 LoRA translation (uneven Q/K/V ranks, header alpha, [value; gate] swap),
+    and refusal when combined with `first_step_mean_scale != 1.0`."""
+    dm = tiny()
+    # Target only DiT blocks (qkv_proj, out_proj, fc1, fc2) as a reference-row LoRA does.
+    g = torch.Generator().manual_seed(17)
+    sd = {}
+    blk_paths = [
+        f"blocks.{i}.{kind}"
+        for i in range(2)
+        for kind in ("attn.qkv_proj", "attn.out_proj", "mlp.fc1", "mlp.fc2")
+    ]
+    for path in blk_paths:
+        w = dm.get_submodule(path).weight
+        k = f"diffusion_model.{path}"
+        sd[f"{k}.lora_A.weight"] = torch.randn(RANK, w.shape[1], generator=g) * 0.1
+        sd[f"{k}.lora_B.weight"] = torch.randn(w.shape[0], RANK, generator=g) * 0.1
+        sd[f"{k}.alpha"] = torch.tensor(ALPHA)
+
+    # 1. With no ref_img segments in PackedLayout, row_scope='ref_img' is bitwise identical to base.
+    patcher_base = comfy.model_patcher.ModelPatcher(_Base(dm), torch.device("cpu"), torch.device("cpu"))
+    scope_empty = lb._RowScope("ref_img")
+    br_empty = lb.parse_lora(sd, STRENGTH)
+    for b in br_empty.values():
+        b.row_scope = scope_empty
+    m_empty = lb.attach(patcher_base, br_empty)
+    wrap_empty = lb._row_scope_wrapper(scope_empty)
+
+    def run_with_patches(model_obj, m_patched, wrap_fn, payload, *, chunk=None):
+        g_in = torch.Generator().manual_seed(19)
+        video = torch.randn((1, 24) + LATENT, generator=g_in)
+        audio = torch.randn((1, 32, 2, AUDIO_T), generator=g_in)
+        context = torch.randn((1, TEXT_LEN, TEXT_DIM), generator=g_in)
+        saved_patches = {}
+        for key, fn in m_patched.object_patches.items():
+            owner, attr = key[len("diffusion_model."):].rsplit(".", 1)
+            mod = model_obj.get_submodule(owner)
+            saved_patches[(owner, attr)] = mod.__dict__.get(attr)
+            setattr(mod, attr, fn)
+        saved_chunk = mm_h3.MLP_CHUNK_TOKENS
+        if chunk is not None:
+            mm_h3.MLP_CHUNK_TOKENS = chunk
+        try:
+            with torch.inference_mode():
+                out = wrap_fn(
+                    model_obj.forward,
+                    [video, audio],
+                    torch.tensor([500.0]),
+                    context,
+                    transformer_options={},
+                    minimax_payload=dict(payload),
+                )
+                return torch.cat([t.flatten() for t in out]).double().clone()
+        finally:
+            mm_h3.MLP_CHUNK_TOKENS = saved_chunk
+            for (owner, attr), old in saved_patches.items():
+                mod = model_obj.get_submodule(owner)
+                if old is None:
+                    delattr(mod, attr)
+                else:
+                    setattr(mod, attr, old)
+
+    no_ref_payload = {"layout": mm_h3.PackedLayout(TEXT_LEN, *LATENT, AUDIO_T)}
+    base_plain = run_with_patches(
+        dm,
+        comfy.model_patcher.ModelPatcher(_Base(dm), torch.device("cpu"), torch.device("cpu")),
+        lambda fn, *a, **kw: fn(*a, **kw),
+        no_ref_payload,
+    )
+    scoped_empty_out = run_with_patches(dm, m_empty, wrap_empty, no_ref_payload)
+    check(
+        "row_scope='ref_img' with zero ref_img rows is bitwise identical to base",
+        torch.equal(base_plain, scoped_empty_out),
+    )
+
+    # 2. Layout with a 2x2 image reference (1 ref_img segment of 1 row) + target video/audio:
+    #    compare scoped branch vs an exact reference where merged LoRA applies ONLY to ref_img rows,
+    #    on BOTH unsplit and split (MLP_CHUNK_TOKENS=6) sequences.
+    ref_lat = torch.randn(1, 24, 1, 2, 2, generator=torch.Generator().manual_seed(23))
+    ref_blk = {"kind": "image", "latent_h": 2, "latent_w": 2, "latent": ref_lat}
+    ref_payload = {
+        "refs": [ref_blk],
+        "cond_video_latents": [ref_lat],
+        "layout": mm_h3.PackedLayout(TEXT_LEN, *LATENT, AUDIO_T, refs=[ref_blk]),
+    }
+    ref_spans = [(a, b) for a, b, k in ref_payload["layout"].segments if k == "ref_img"]
+    assert ref_spans, "expected ref_img segment"
+
+    ref_dm = copy.deepcopy(dm)
+    merged_dm = copy.deepcopy(dm)
+    with torch.no_grad():
+        for path in blk_paths:
+            mod = merged_dm.get_submodule(path)
+            k = f"diffusion_model.{path}"
+            mod.weight += STRENGTH * ALPHA / RANK * (sd[f"{k}.lora_B.weight"] @ sd[f"{k}.lora_A.weight"])
+
+    def build_row_oracle(base_dm, full_lora_dm):
+        saved_oracle = {}
+        ref_lo, ref_hi = ref_spans[0]
+        for path in blk_paths:
+            if path.endswith(".mlp.fc1") or path.endswith(".mlp.fc2"):
+                continue
+            b_mod = base_dm.get_submodule(path)
+            f_mod = full_lora_dm.get_submodule(path)
+            b_fwd = b_mod.forward
+            f_fwd = f_mod.forward
+            saved_oracle[path] = b_mod.__dict__.get("forward")
+
+            def _lin(x, _bf=b_fwd, _ff=f_fwd):
+                yb = _bf(x)
+                yf = _ff(x)
+                out = yb.clone()
+                out[ref_lo:ref_hi] = yf[ref_lo:ref_hi]
+                return out
+
+            b_mod.forward = _lin
+        for i in range(2):
+            b_mlp = base_dm.get_submodule(f"blocks.{i}.mlp")
+            f_mlp = full_lora_dm.get_submodule(f"blocks.{i}.mlp")
+            b_mfwd = b_mlp.forward
+            f_mfwd = f_mlp.forward
+            saved_oracle[f"blocks.{i}.mlp"] = b_mlp.__dict__.get("forward")
+
+            def _mf(h, residual=None, gate=None, segments=None, _bm=b_mfwd, _fm=f_mfwd):
+                yb = _bm(h)
+                yf = _fm(h)
+                mixed = yb.clone()
+                mixed[ref_lo:ref_hi] = yf[ref_lo:ref_hi]
+                if residual is None:
+                    return mixed
+                return mm_h3._mod_gate(residual, gate, mixed, segments)
+
+            b_mlp.forward = _mf
+        return saved_oracle
+
+    saved_orac = build_row_oracle(ref_dm, merged_dm)
+    try:
+        oracle_out = run_with_patches(
+            ref_dm,
+            comfy.model_patcher.ModelPatcher(_Base(ref_dm), torch.device("cpu"), torch.device("cpu")),
+            lambda fn, *a, **kw: fn(*a, **kw),
+            ref_payload,
+        )
+    finally:
+        for path, old in saved_orac.items():
+            mod = ref_dm.get_submodule(path)
+            if old is None:
+                mod.__dict__.pop("forward", None)
+            else:
+                mod.forward = old
+
+    scope_active = lb._RowScope("ref_img")
+    br_scoped = lb.parse_lora(sd, STRENGTH)
+    for b in br_scoped.values():
+        b.row_scope = scope_active
+    m_scoped = lb.attach(patcher_base, br_scoped)
+    wrap_active = lb._row_scope_wrapper(scope_active)
+    scoped_unsplit = run_with_patches(dm, m_scoped, wrap_active, ref_payload)
+    scoped_split = run_with_patches(dm, m_scoped, wrap_active, ref_payload, chunk=6)
+    base_ref_out = run_with_patches(
+        dm,
+        comfy.model_patcher.ModelPatcher(_Base(dm), torch.device("cpu"), torch.device("cpu")),
+        lambda fn, *a, **kw: fn(*a, **kw),
+        ref_payload,
+    )
+    check(
+        "row_scope='ref_img' matches row-oracle on unsplit & chunked MLP and differs from base",
+        rel(scoped_unsplit, oracle_out) < 1e-5
+        and rel(scoped_split, oracle_out) < 1e-5
+        and rel(scoped_unsplit, base_ref_out) > 1e-4,
+        f"unsplit={rel(scoped_unsplit, oracle_out):.3g}, split={rel(scoped_split, oracle_out):.3g}, "
+        f"vs_base={rel(scoped_unsplit, base_ref_out):.3g}",
+    )
+
+    # Direct module check: non-ref_img rows in linear & MLP outputs are BITWISE identical to base.
+    x_full = torch.randn(ref_payload["layout"].seq_len, HIDDEN)
+    qkv_base_mod = dm.get_submodule("blocks.0.attn.qkv_proj")
+    mlp_base_mod = dm.get_submodule("blocks.0.mlp")
+    scope_active._to = {"minimax_h3_layout": ref_payload["layout"]}
+    scope_active._cached_layout_id = None
+    try:
+        qkv_patched = m_scoped.object_patches["diffusion_model.blocks.0.attn.qkv_proj.forward"]
+        mlp_patched = m_scoped.object_patches["diffusion_model.blocks.0.mlp.forward"]
+        ref_lo, ref_hi = ref_spans[0]
+        keep_non_ref = torch.ones(x_full.shape[0], dtype=torch.bool)
+        keep_non_ref[ref_lo:ref_hi] = False
+        with torch.inference_mode():
+            y_qkv_b = qkv_base_mod.forward(x_full)
+            y_qkv_p = qkv_patched(x_full)
+            y_mlp_b = mlp_base_mod.forward(x_full)
+            y_mlp_p = mlp_patched(x_full)
+        check(
+            "row_scope='ref_img' leaves non-ref_img rows bitwise unchanged in qkv_proj & mlp",
+            torch.equal(y_qkv_b[keep_non_ref], y_qkv_p[keep_non_ref])
+            and torch.equal(y_mlp_b[keep_non_ref], y_mlp_p[keep_non_ref])
+            and not torch.equal(y_qkv_b[ref_lo:ref_hi], y_qkv_p[ref_lo:ref_hi])
+            and not torch.equal(y_mlp_b[ref_lo:ref_hi], y_mlp_p[ref_lo:ref_hi]),
+        )
+    finally:
+        scope_active.clear()
+
+    # 3. Diffusers H3 LoRA translation: transformer_blocks.0.* with uneven Q/K/V ranks, header_alpha,
+    #    and [value; gate] swap on ff.net.0.proj.
+    gd = torch.Generator().manual_seed(31)
+    r_q, r_k, r_v, r_out, r_mlp = 2, 5, 3, 4, 4
+    header_alpha = 6.0
+    v_alpha = 9.0
+    sd_diff = {
+        "transformer_blocks.0.attn.to_q.lora_A.weight": torch.randn(r_q, HIDDEN, generator=gd) * 0.1,
+        "transformer_blocks.0.attn.to_q.lora_B.weight": torch.randn(HIDDEN, r_q, generator=gd) * 0.1,
+        "transformer_blocks.0.attn.to_k.lora_A.weight": torch.randn(r_k, HIDDEN, generator=gd) * 0.1,
+        "transformer_blocks.0.attn.to_k.lora_B.weight": torch.randn(HIDDEN, r_k, generator=gd) * 0.1,
+        "transformer_blocks.0.attn.to_v.lora_A.weight": torch.randn(r_v, HIDDEN, generator=gd) * 0.1,
+        "transformer_blocks.0.attn.to_v.lora_B.weight": torch.randn(HIDDEN, r_v, generator=gd) * 0.1,
+        "transformer_blocks.0.attn.to_v.alpha": torch.tensor(v_alpha),
+        "transformer_blocks.0.attn.to_out.0.lora_A.weight": torch.randn(r_out, HIDDEN, generator=gd) * 0.1,
+        "transformer_blocks.0.attn.to_out.0.lora_B.weight": torch.randn(HIDDEN, r_out, generator=gd) * 0.1,
+        "transformer_blocks.0.ff.net.0.proj.lora_A.weight": torch.randn(r_mlp, HIDDEN, generator=gd) * 0.1,
+        "transformer_blocks.0.ff.net.0.proj.lora_B.weight": torch.randn(768, r_mlp, generator=gd) * 0.1,
+        "transformer_blocks.0.ff.net.2.lora_A.weight": torch.randn(r_mlp, 384, generator=gd) * 0.1,
+        "transformer_blocks.0.ff.net.2.lora_B.weight": torch.randn(HIDDEN, r_mlp, generator=gd) * 0.1,
+    }
+    nat = lb.native_keys(sd_diff, patcher_base, header_alpha=header_alpha)
+    diff_branches = lb.parse_lora(nat, STRENGTH)
+    qkv_br = diff_branches["blocks.0.attn.qkv_proj"]
+    ref_diff_dm = copy.deepcopy(dm)
+    with torch.no_grad():
+        qkv_w = ref_diff_dm.get_submodule("blocks.0.attn.qkv_proj").weight
+        d_q = (header_alpha / r_q) * (sd_diff["transformer_blocks.0.attn.to_q.lora_B.weight"] @ sd_diff["transformer_blocks.0.attn.to_q.lora_A.weight"])
+        d_k = (header_alpha / r_k) * (sd_diff["transformer_blocks.0.attn.to_k.lora_B.weight"] @ sd_diff["transformer_blocks.0.attn.to_k.lora_A.weight"])
+        d_v = (v_alpha / r_v) * (sd_diff["transformer_blocks.0.attn.to_v.lora_B.weight"] @ sd_diff["transformer_blocks.0.attn.to_v.lora_A.weight"])
+        qkv_w[0:HIDDEN] += STRENGTH * d_q
+        qkv_w[HIDDEN:2 * HIDDEN] += STRENGTH * d_k
+        qkv_w[2 * HIDDEN:3 * HIDDEN] += STRENGTH * d_v
+        out_w = ref_diff_dm.get_submodule("blocks.0.attn.out_proj").weight
+        out_w += STRENGTH * (header_alpha / r_out) * (sd_diff["transformer_blocks.0.attn.to_out.0.lora_B.weight"] @ sd_diff["transformer_blocks.0.attn.to_out.0.lora_A.weight"])
+        fc1_w = ref_diff_dm.get_submodule("blocks.0.mlp.fc1").weight
+        b_fc1 = sd_diff["transformer_blocks.0.ff.net.0.proj.lora_B.weight"]
+        b_fc1_swapped = torch.cat([b_fc1[384:], b_fc1[:384]], dim=0)
+        fc1_w += STRENGTH * (header_alpha / r_mlp) * (b_fc1_swapped @ sd_diff["transformer_blocks.0.ff.net.0.proj.lora_A.weight"])
+        fc2_w = ref_diff_dm.get_submodule("blocks.0.mlp.fc2").weight
+        fc2_w += STRENGTH * (header_alpha / r_mlp) * (sd_diff["transformer_blocks.0.ff.net.2.lora_B.weight"] @ sd_diff["transformer_blocks.0.ff.net.2.lora_A.weight"])
+
+    diff_expected = run_with_patches(
+        ref_diff_dm,
+        comfy.model_patcher.ModelPatcher(_Base(ref_diff_dm), torch.device("cpu"), torch.device("cpu")),
+        lambda fn, *a, **kw: fn(*a, **kw),
+        no_ref_payload,
+    )
+    m_diff = lb.attach(patcher_base, diff_branches)
+    diff_actual = run_with_patches(dm, m_diff, lambda fn, *a, **kw: fn(*a, **kw), no_ref_payload)
+    check(
+        "diffusers H3 LoRA translation (uneven Q/K/V ranks, header alpha, [value; gate] swap) matches merge",
+        qkv_br._b_splits == (r_q, r_k, r_v) and rel(diff_actual, diff_expected) < 1e-5,
+        f"splits={qkv_br._b_splits}, rel={rel(diff_actual, diff_expected):.3g}",
+    )
+
+    # 4. row_scope='ref_img' + first_step_mean_scale != 1.0 refuses cleanly; valid execute skips refiner & final_layer.
+    saved_get_path = lb.folder_paths.get_full_path_or_raise
+    saved_load_tf = comfy.utils.load_torch_file
+    lb.folder_paths.get_full_path_or_raise = lambda folder, name: f"/tmp/{name}"
+    comfy.utils.load_torch_file = lambda path, safe_load=True: sd_diff
+    try:
+        refused_combo = False
+        try:
+            lb.MiniMaxH3LoRABranch.execute(
+                patcher_base, "diffusers_ref.safetensors", strength=STRENGTH,
+                first_step_mean_scale=0.25, row_scope="ref_img",
+            )
+        except ValueError:
+            refused_combo = True
+        full_sd = synthetic_lora(dm)
+        comfy.utils.load_torch_file = lambda path, safe_load=True: full_sd
+        node_ref = lb.MiniMaxH3LoRABranch.execute(
+            patcher_base, "full_ref.safetensors", strength=STRENGTH, row_scope="ref_img",
+        )[0]
+    finally:
+        lb.folder_paths.get_full_path_or_raise = saved_get_path
+        comfy.utils.load_torch_file = saved_load_tf
+    ref_keys = set(node_ref.object_patches.keys())
+    has_scope_wrap = any(
+        k.startswith("h3_lora_row_scope_")
+        for k in node_ref.wrappers.get(lb.WrappersMP.DIFFUSION_MODEL, {})
+    )
+    check(
+        "row_scope='ref_img' refuses first_step_mean_scale != 1.0 and skips token_refiner/final_layer",
+        refused_combo
+        and has_scope_wrap
+        and not any("token_refiner." in k or "final_layer." in k for k in ref_keys),
+    )
+
+
 def main() -> int:
     fails = []
 
@@ -994,6 +1287,7 @@ def main() -> int:
     check("single-head final_layer.video_out on pdd_steps=6 fails fast at install()", refused_pdd_head)
 
     first_step_cases(check)
+    row_scope_and_diffusers_cases(check)
 
     if fails:
         print(f"\n  FAIL  {len(fails)}: {fails}")

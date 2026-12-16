@@ -21,6 +21,7 @@ from .audio_ref_router import MiniMaxH3AudioRefRouter
 from .audio_refine import MiniMaxH3AudioRefineMask
 from .auto_edit_prompt import MiniMaxH3AutoEditPrompt
 from .body_pose import MiniMaxH3BodyMeshVideo, MiniMaxH3BodyModelLoader, MiniMaxH3BodyPose
+from .codec_prune import MiniMaxH3PruneReferences
 from .conditioning import MiniMaxH3Conditioning
 # Keep `control_vector_nodes` imported before `steering.query_router` so
 # `_ensure_steering_pkg()` registers `steering` under synthetic `_h3pack` loads.
@@ -178,6 +179,7 @@ class H3ExplorationsExtension(ComfyExtension):
             MiniMaxH3WordVector,  # J-Lens lexical contrastive vector synthesizer
             MiniMaxH3MakeMediaControlVector,  # Contrastive steering vector from media pairs
             MiniMaxH3ReleaseReferences,  # Independent ref/video/audio/guide end_percent release
+            MiniMaxH3PruneReferences,  # Drop pruned visual reference tokens while preserving 3D RoPE
             MiniMaxH3ReferenceBinding,  # How strongly the prompt's words read one reference (RAMP's binding)
             MiniMaxH3LoadControlVector,  # Saved .safetensors vector file loader
             MiniMaxH3MakeControlVector,  # Legacy text-pair steering vector builder

@@ -434,10 +434,11 @@ def main() -> int:
           {"qwen_short_edge", "vae_min_short_edge", "vae_max_short_edge", "in_bounds_align", "use_vae"} <= set(ia_inputs)
           and getattr(ia_inputs["vae_max_short_edge"], "max", None) == 8192
           and list(getattr(ia_inputs["in_bounds_align"], "options", ())) == ["resize_32", "crop_32"])
-    check("reference_latent is the encode node's LAST input, the prompt node's last is the noise, and the defaults are the release's",
-          ia.inputs[-1].id == "reference_latent" and getattr(ia.inputs[-1], "default", None) == "release"
+    check("reference_latent precedes only codec_pruning, prompt node's last is noise, and the defaults are the release's",
+          [i.id for i in ia.inputs[-2:]] == ["reference_latent", "codec_pruning"]
+          and getattr(ia_inputs["reference_latent"], "default", None) == "release"
           and getattr(ia_inputs["in_bounds_align"], "default", None) == "crop_32"
-          and list(getattr(ia.inputs[-1], "options", ())) == ["core", "release"]
+          and list(getattr(ia_inputs["reference_latent"], "options", ())) == ["core", "release"]
           and [i.id for i in ib.inputs] == ["encoded_references", "prompt", "noise"]
           and bool(getattr(ib.inputs[-1], "optional", False)),
           f"{[i.id for i in ia.inputs][-2:]}, {[i.id for i in ib.inputs]}")

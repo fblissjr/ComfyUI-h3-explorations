@@ -62,8 +62,11 @@ its seeds look alike. **Not verified here** beyond the algebra
 from __future__ import annotations
 
 import contextlib
+import json
 import logging
 import os
+import re
+import struct
 
 import torch
 from comfy_api.latest import io
@@ -74,6 +77,11 @@ import comfy.utils
 import comfy.ldm.minimax.model as mm_h3
 import folder_paths
 from comfy.patcher_extension import WrappersMP
+
+try:
+    from . import h3_layout as _h3layout
+except ImportError:
+    import h3_layout as _h3layout
 
 log = logging.getLogger(__name__)
 
@@ -147,8 +155,9 @@ class _Branch:
     once per module call.
     """
 
-    def __init__(self, a, b, scale, diff_b, gate=None):
+    def __init__(self, a, b, scale, diff_b, gate=None, row_scope=None):
         self.gate = gate
+        self.row_scope = row_scope
         self.in_dim = int(a.shape[1]) if a is not None else None
         b_out = int(b.shape[0]) if b is not None else None
         db_out = int(diff_b.shape[0]) if diff_b is not None else None
@@ -240,20 +249,146 @@ def _is_audio_stream_path(path: str) -> bool:
     )
 
 
-def native_keys(sd, model):
+_DIFFUSERS_H3_RE = re.compile(
+    r"^(?:diffusion_model\.)?transformer_blocks\.(\d+)\."
+    r"(attn\.to_q|attn\.to_k|attn\.to_v|attn\.to_out\.0|ff\.net\.0\.proj|ff\.net\.2)"
+    r"(\.(?:lora_A\.weight|lora_B\.weight|lora_down\.weight|lora_up\.weight|alpha))$"
+)
+_DIFFUSERS_QKV = ("attn.to_q", "attn.to_k", "attn.to_v")
+_DIFFUSERS_DIRECT = {
+    "attn.to_out.0": "attn.out_proj",
+    "ff.net.0.proj": "mlp.fc1",
+    "ff.net.2": "mlp.fc2",
+}
+
+
+def _read_safetensors_lora_alpha(path: str) -> float | None:
+    """Read optional `lora_alpha` from safetensors `__metadata__` without extra dependencies."""
+    if not str(path).lower().endswith(".safetensors"):
+        return None
+    try:
+        with open(path, "rb") as f:
+            raw_len = f.read(8)
+            if len(raw_len) < 8:
+                return None
+            header_len = struct.unpack("<Q", raw_len)[0]
+            if header_len <= 0 or header_len > 64 * 1024 * 1024:
+                return None
+            header = json.loads(f.read(header_len).decode("utf-8"))
+        meta = header.get("__metadata__") if isinstance(header, dict) else None
+        if isinstance(meta, dict) and meta.get("lora_alpha") is not None:
+            alpha = float(meta["lora_alpha"])
+            return alpha if alpha > 0.0 else None
+    except (OSError, ValueError, UnicodeDecodeError):
+        return None
+    return None
+
+
+def _translate_diffusers_h3_lora(sd: dict, header_alpha: float | None = None) -> dict:
+    """Convert diffusers MiniMax-H3 LoRA keys (`transformer_blocks.i.*`) to `diffusion_model.blocks.i.*`.
+
+    Fuses `attn.to_{q,k,v}` into block-diagonal `attn.qkv_proj` (pre-scaling each component by
+    `alpha / rank` so uneven Q/K/V ranks keep exact per-band scales) and swaps `ff.net.0.proj`
+    `lora_B` output halves from `[value; gate]` to ComfyUI's `[gate; value]`.
+    """
+    matched_blocks: dict[int, dict[str, dict[str, torch.Tensor]]] = {}
+    passthrough: dict[str, torch.Tensor] = {}
+    for key, tensor in sd.items():
+        m = _DIFFUSERS_H3_RE.match(key)
+        if m is None:
+            passthrough[key] = tensor
+            continue
+        blk_idx = int(m.group(1))
+        mod_name = m.group(2)
+        suf = m.group(3)
+        slot = (
+            "a"
+            if suf in _A
+            else ("b" if suf in _B else "alpha")
+        )
+        matched_blocks.setdefault(blk_idx, {}).setdefault(mod_name, {})[slot] = tensor
+
+    if not matched_blocks:
+        return sd
+
+    out = dict(passthrough)
+    for blk_idx in sorted(matched_blocks):
+        mods = matched_blocks[blk_idx]
+        qkv_present = [(band, mods[name]) for band, name in enumerate(_DIFFUSERS_QKV) if name in mods]
+        if qkv_present:
+            a_list, b_list, band_list = [], [], []
+            d_in = None
+            d_out = None
+            for band, comp in qkv_present:
+                a_t = comp.get("a")
+                b_t = comp.get("b")
+                if a_t is None or b_t is None:
+                    raise ValueError(
+                        f"transformer_blocks.{blk_idx}.{_DIFFUSERS_QKV[band]}: lora_A and lora_B must come together"
+                    )
+                if d_in is None:
+                    d_in, d_out = int(a_t.shape[1]), int(b_t.shape[0])
+                elif int(a_t.shape[1]) != d_in or int(b_t.shape[0]) != d_out:
+                    raise ValueError(
+                        f"transformer_blocks.{blk_idx}: mismatched Q/K/V LoRA dimensions"
+                    )
+                rank_j = max(1, int(a_t.shape[0]))
+                comp_alpha = float(comp["alpha"]) if "alpha" in comp else header_alpha
+                scale_j = (comp_alpha / float(rank_j)) if comp_alpha is not None else 1.0
+                b_scaled = b_t if scale_j == 1.0 else (b_t.float() * scale_j).to(b_t.dtype)
+                a_list.append(a_t)
+                b_list.append(b_scaled)
+                band_list.append(band)
+            r_tot = sum(int(a_t.shape[0]) for a_t in a_list)
+            fused_a = torch.cat(a_list, dim=0)
+            fused_b = torch.zeros(3 * d_out, r_tot, dtype=b_list[0].dtype)
+            col = 0
+            for band, b_scaled in zip(band_list, b_list):
+                r_j = int(b_scaled.shape[1])
+                fused_b[band * d_out : (band + 1) * d_out, col : col + r_j] = b_scaled
+                col += r_j
+            base = f"{PREFIX}blocks.{blk_idx}.attn.qkv_proj"
+            out[f"{base}.lora_A.weight"] = fused_a
+            out[f"{base}.lora_B.weight"] = fused_b
+
+        for diff_name, comfy_name in _DIFFUSERS_DIRECT.items():
+            comp = mods.get(diff_name)
+            if not comp:
+                continue
+            base = f"{PREFIX}blocks.{blk_idx}.{comfy_name}"
+            if "a" in comp:
+                out[f"{base}.lora_A.weight"] = comp["a"]
+            if "b" in comp:
+                b_t = comp["b"]
+                if diff_name == "ff.net.0.proj":
+                    half = b_t.shape[0] // 2
+                    b_t = torch.cat([b_t[half:], b_t[:half]], dim=0)
+                out[f"{base}.lora_B.weight"] = b_t
+            if "alpha" in comp:
+                out[f"{base}.alpha"] = comp["alpha"]
+            elif header_alpha is not None:
+                out[f"{base}.alpha"] = torch.tensor(float(header_alpha), dtype=torch.float32)
+    return out
+
+
+def native_keys(sd, model, *, header_alpha: float | None = None):
     """`sd` with every key core's loader can place renamed under `diffusion_model.`.
 
     `comfy.lora.model_lora_keys_unet` is the table `LoraLoaderModelOnly`
     resolves names through, built from the loaded model's own weights: a
     Kohya-style `lora_unet_<module path with underscores>` and, on H3, the
-    bare module path. A key whose name is in that table is renamed to the
-    weight's module path, keeping its suffix; one already under
-    `diffusion_model.` passes through; anything else is left as it is, for
-    `parse_lora` to refuse. On 1-stream audio-free models (`MiniMaxH3ImageModel`),
-    known 2-stream audio module aliases are also recognized so `install()` can
-    skip them cleanly instead of failing as unknown keys. A file that is all
-    native costs nothing.
+    bare module path. Diffusers H3 keys (`transformer_blocks.i.*`) are also
+    translated with `header_alpha` fallback and `ff.net.0.proj` half-swapped.
+    A key whose name is in that table is renamed to the weight's module path,
+    keeping its suffix; one already under `diffusion_model.` passes through;
+    anything else is left as it is, for `parse_lora` to refuse. On 1-stream
+    audio-free models (`MiniMaxH3ImageModel`), known 2-stream audio module
+    aliases are also recognized so `install()` can skip them cleanly instead of
+    failing as unknown keys. A file that is all native costs nothing.
     """
+    if all(k.startswith(PREFIX) for k in sd):
+        return sd
+    sd = _translate_diffusers_h3_lora(sd, header_alpha=header_alpha)
     if all(k.startswith(PREFIX) for k in sd):
         return sd
     key_map = comfy.lora.model_lora_keys_unet(model.model, {})
@@ -329,12 +464,27 @@ def _linear_forward(base_forward, branches):
             out = out.contiguous()
         flat_x = x.reshape(-1, x.shape[-1])
         flat_out = out.view(-1, out.shape[-1])
-        active_factors = [(br, br.device_factors(out)) for br in active]
-        for a in range(0, flat_x.shape[0], LINEAR_CHUNK_ROWS):
-            b = min(a + LINEAR_CHUNK_ROWS, flat_x.shape[0])
-            for br, factors in active_factors:
-                br.add_into(flat_x[a:b], flat_out[a:b], factors)
-        for br, factors in active_factors:
+        full = [br for br in active if br.row_scope is None]
+        scoped = [br for br in active if br.row_scope is not None]
+        full_factors = [(br, br.device_factors(out)) for br in full]
+        if full_factors:
+            for a in range(0, flat_x.shape[0], LINEAR_CHUNK_ROWS):
+                b = min(a + LINEAR_CHUNK_ROWS, flat_x.shape[0])
+                for br, factors in full_factors:
+                    br.add_into(flat_x[a:b], flat_out[a:b], factors)
+        if scoped:
+            call_key = id(forward)
+            n_rows = int(flat_x.shape[0])
+            for br in scoped:
+                spans = br.row_scope.spans_for(n_rows, call_key)
+                if not spans:
+                    continue
+                factors = br.device_factors(out)
+                for s_lo, s_hi in spans:
+                    for a in range(s_lo, s_hi, LINEAR_CHUNK_ROWS):
+                        b = min(a + LINEAR_CHUNK_ROWS, s_hi)
+                        br.add_into(flat_x[a:b], flat_out[a:b], factors)
+        for br, factors in full_factors:
             fs = br.first_step
             if fs is not None and fs[0].active:
                 fs[0].correct(br, fs[1], fs[2], flat_out, factors)
@@ -365,14 +515,30 @@ def _mlp_forward(mlp, fc1_forward, fc2_branches):
         flat_out = out.view(-1, out.shape[-1])
         active = [br for br in branch_tuple if br.gate is None or br.gate.active]
         if active:
-            # One host copy of each active fc2 branch's factors for every chunk,
-            # and no activation written out on a step the window excludes.
-            active_factors = [(br, br.device_factors(out)) for br in active]
-            for a in range(0, flat_h.shape[0], FC2_CHUNK_ROWS):
-                b = min(a + FC2_CHUNK_ROWS, flat_h.shape[0])
-                act = swiglu(flat_h[a:b])
-                for br, factors in active_factors:
-                    br.add_into(act, flat_out[a:b], factors)
+            full = [br for br in active if br.row_scope is None]
+            scoped = [br for br in active if br.row_scope is not None]
+            if full:
+                # One host copy of each active fc2 branch's factors for every chunk,
+                # and no activation written out on a step the window excludes.
+                active_factors = [(br, br.device_factors(out)) for br in full]
+                for a in range(0, flat_h.shape[0], FC2_CHUNK_ROWS):
+                    b = min(a + FC2_CHUNK_ROWS, flat_h.shape[0])
+                    act = swiglu(flat_h[a:b])
+                    for br, factors in active_factors:
+                        br.add_into(act, flat_out[a:b], factors)
+            if scoped:
+                call_key = id(forward)
+                n_rows = int(flat_h.shape[0])
+                for br in scoped:
+                    spans = br.row_scope.spans_for(n_rows, call_key)
+                    if not spans:
+                        continue
+                    factors = br.device_factors(out)
+                    for s_lo, s_hi in spans:
+                        for a in range(s_lo, s_hi, FC2_CHUNK_ROWS):
+                            b = min(a + FC2_CHUNK_ROWS, s_hi)
+                            act = swiglu(flat_h[a:b])
+                            br.add_into(act, flat_out[a:b], factors)
         if residual is None:
             return out
         # Core PR 16681's convention (open as of 2026-10-02): the block hands
@@ -471,6 +637,93 @@ class _Window:
         i = int((sched - float(cur.flatten()[0])).abs().argmin())
         frac = i / (len(sched) - 1)
         self.active = self.start <= frac < self.end
+
+
+ROW_SCOPE_CHOICES = ("all", "ref_img")
+
+
+class _RowScope:
+    """Restricts a LoRA branch to `ref_img` rows from `transformer_options['minimax_h3_layout']`.
+
+    Holds no tensor references. Handles both full-sequence calls (`attention`, `norm`) and
+    `DiTBlock`'s `tensor_split(2)` MLP chunks (`seq_len > MLP_CHUNK_TOKENS`).
+    """
+
+    def __init__(self, target_kind: str = "ref_img"):
+        self.target_kind = str(target_kind)
+        self._to = None
+        self._cached_layout_id: int | None = None
+        self._cached_seq_len: int = 0
+        self._cached_spans: tuple[tuple[int, int], ...] = ()
+        self._split_phase: dict[int, int] = {}
+
+    def _full_spans(self) -> tuple[int, tuple[tuple[int, int], ...]]:
+        if not isinstance(self._to, dict):
+            return 0, ()
+        layout = self._to.get("minimax_h3_layout")
+        if layout is None:
+            return 0, ()
+        lid = id(layout)
+        if lid == self._cached_layout_id:
+            return self._cached_seq_len, self._cached_spans
+        seq_len = int(getattr(layout, "seq_len", 0) or 0)
+        segs = _h3layout.segments(self._to, seq_len) if seq_len > 0 else None
+        spans: list[tuple[int, int]] = []
+        for a, b, kind in segs or ():
+            if kind != self.target_kind or b <= a:
+                continue
+            if spans and spans[-1][1] == a:
+                spans[-1] = (spans[-1][0], b)
+            else:
+                spans.append((a, b))
+        self._cached_layout_id = lid
+        self._cached_seq_len = seq_len
+        self._cached_spans = tuple(spans)
+        return seq_len, self._cached_spans
+
+    def spans_for(self, n_rows: int, call_key: int) -> tuple[tuple[int, int], ...]:
+        seq_len, full_spans = self._full_spans()
+        if not full_spans or seq_len <= 0:
+            return ()
+        if n_rows == seq_len:
+            return full_spans
+        half0 = (seq_len + 1) // 2
+        half1 = seq_len // 2
+        phase = self._split_phase.get(call_key, 0)
+        expected = half0 if phase == 0 else half1
+        if n_rows != expected:
+            return ()
+        chunk_lo = 0 if phase == 0 else half0
+        chunk_hi = chunk_lo + n_rows
+        self._split_phase[call_key] = 1 - phase
+        sliced: list[tuple[int, int]] = []
+        for a, b in full_spans:
+            lo = max(a, chunk_lo)
+            hi = min(b, chunk_hi)
+            if hi > lo:
+                sliced.append((lo - chunk_lo, hi - chunk_lo))
+        return tuple(sliced)
+
+    def clear(self) -> None:
+        self._to = None
+        self._cached_layout_id = None
+        self._cached_seq_len = 0
+        self._cached_spans = ()
+        self._split_phase.clear()
+
+
+def _row_scope_wrapper(scope: _RowScope):
+    def wrapper(executor, x, timestep, context, transformer_options={}, **kwargs):
+        scope._to = transformer_options
+        scope._cached_layout_id = None
+        scope._cached_seq_len = 0
+        scope._cached_spans = ()
+        scope._split_phase.clear()
+        try:
+            return executor(x, timestep, context, transformer_options, **kwargs)
+        finally:
+            scope.clear()
+    return wrapper
 
 
 def _window_wrapper(window):
@@ -955,24 +1208,54 @@ class MiniMaxH3LoRABranch(io.ComfyNode):
                                        "no model call.\n\n"
                                        "Left off, and logged, when a video denoise mask is wired or the "
                                        "model is not the audio-video one."),
+                io.Combo.Input("row_scope", options=list(ROW_SCOPE_CHOICES), default="all", optional=True,
+                               tooltip="Which packed sequence rows this LoRA branch applies to. "
+                                       "'all' (default) applies to every row; 'ref_img' applies only to "
+                                       "visual reference rows (`ref_img`, e.g. CodecOPSD reference-row LoRAs) "
+                                       "so it stacks cleanly under whole-sequence LoRAs like Pika."),
             ],
             outputs=[io.Model.Output(display_name="model")],
         )
 
     @classmethod
     def execute(cls, model, lora_name, strength=1.0, modules="all", blocks="all",
-                start_percent=0.0, end_percent=1.0, first_step_mean_scale=1.0) -> io.NodeOutput:
+                start_percent=0.0, end_percent=1.0, first_step_mean_scale=1.0,
+                row_scope="all") -> io.NodeOutput:
         if not start_percent < end_percent:
             raise ValueError(f"start_percent {start_percent} must be below end_percent {end_percent}")
+        if row_scope not in ROW_SCOPE_CHOICES:
+            raise ValueError(f"row_scope must be one of {ROW_SCOPE_CHOICES}, got {row_scope!r}")
         first_step_mean_scale = float(first_step_mean_scale)
         if not 0.0 <= first_step_mean_scale <= 1.0:
             raise ValueError(f"first_step_mean_scale {first_step_mean_scale} must be within 0.0 and 1.0")
+        if row_scope != "all" and first_step_mean_scale != 1.0:
+            raise ValueError(
+                "first_step_mean_scale scales target video rows and cannot be combined with "
+                f"row_scope={row_scope!r}; set first_step_mean_scale back to 1.0."
+            )
         path = folder_paths.get_full_path_or_raise("loras", lora_name)
-        sd = native_keys(comfy.utils.load_torch_file(path, safe_load=True), model)
+        header_alpha = _read_safetensors_lora_alpha(path)
+        sd = native_keys(comfy.utils.load_torch_file(path, safe_load=True), model,
+                         header_alpha=header_alpha)
         branches = parse_lora(sd, strength)
         branches = select(branches, modules, parse_blocks(blocks))
         if not branches:
             raise ValueError(f"modules={modules!r}, blocks={blocks!r} keep no module of {lora_name}")
+        scope_obj = None
+        if row_scope == "ref_img":
+            dit_branches = {
+                bpath: br for bpath, br in branches.items()
+                if not bpath.startswith("token_refiner.") and not bpath.startswith("final_layer.")
+            }
+            if not dit_branches:
+                raise ValueError(
+                    f"row_scope='ref_img' needs DiT block modules, but {lora_name} under "
+                    f"modules={modules!r}, blocks={blocks!r} kept none."
+                )
+            branches = dit_branches
+            scope_obj = _RowScope("ref_img")
+            for br in branches.values():
+                br.row_scope = scope_obj
         windowed = (start_percent, end_percent) != (0.0, 1.0)
         if windowed:
             window = _Window(start_percent, end_percent)
@@ -1003,8 +1286,12 @@ class MiniMaxH3LoRABranch(io.ComfyNode):
                 "start_percent": float(start_percent),
                 "end_percent": float(end_percent),
                 "first_step_mean_scale": first_step_mean_scale,
+                "row_scope": str(row_scope),
             },
         )
+        if scope_obj is not None:
+            m.add_wrapper_with_key(WrappersMP.DIFFUSION_MODEL, f"h3_lora_row_scope_{id(scope_obj)}",
+                                   _row_scope_wrapper(scope_obj))
         if windowed:
             m.add_wrapper_with_key(WrappersMP.DIFFUSION_MODEL, "h3_lora_branch_window",
                                    _window_wrapper(window))
@@ -1013,7 +1300,7 @@ class MiniMaxH3LoRABranch(io.ComfyNode):
             m.add_wrapper_with_key(WrappersMP.DIFFUSION_MODEL, FIRST_STEP_WRAPPER_KEY,
                                    _first_step_wrapper(first_step))
         log.info("[h3] LoRA branch: %s at strength %g, %d module(s) applied at the call "
-                 "(modules %s, blocks %s, steps %g-%g, first-step mean scale %g)", lora_name,
+                 "(modules %s, blocks %s, steps %g-%g, first-step mean scale %g, row_scope %s)", lora_name,
                  strength, len(branches), modules, blocks, start_percent, end_percent,
-                 first_step_mean_scale)
+                 first_step_mean_scale, row_scope)
         return io.NodeOutput(m)

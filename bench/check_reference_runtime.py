@@ -516,8 +516,9 @@ def a_still_can_turn_its_own_vae_copy_off():
     assert [r.use_vae for r in off.args[0]] == [True, False]
     assert [r.use_vae for r in on.args[0]] == [True, True], "the default must be on"
     schema = R.MiniMaxH3AppendRefImage.define_schema()
-    last = schema.inputs[-1]
-    assert last.id == "use_vae" and last.optional and last.default is True, last.id
+    use_vae_in = next(i for i in schema.inputs if i.id == "use_vae")
+    assert use_vae_in.optional and use_vae_in.default is True, use_vae_in
+    assert [i.id for i in schema.inputs[-3:]] == ["use_vae", "prune", "keep_mask"], [i.id for i in schema.inputs[-3:]]
 
     items_off, blocks_off = R._compile_reference_records(
         off.args[0], _VideoVae(), None, width=64, height=64, frame_count=22)
@@ -555,8 +556,9 @@ def a_video_can_turn_its_own_vae_copy_off():
     assert [getattr(r, "use_vae", None) for r in off.args[0]] == [True, False]
     assert [getattr(r, "use_vae", None) for r in on.args[0]] == [True, True], "the default must be on"
     schema = R.MiniMaxH3AppendRefVideo.define_schema()
-    last = schema.inputs[-1]
-    assert last.id == "use_vae" and last.optional and last.default is True, last.id
+    use_vae_in = next(i for i in schema.inputs if i.id == "use_vae")
+    assert use_vae_in.optional and use_vae_in.default is True, use_vae_in
+    assert [i.id for i in schema.inputs[-3:]] == ["use_vae", "prune", "keep_mask"], [i.id for i in schema.inputs[-3:]]
 
     items_off, blocks_off = R._compile_reference_records(
         off.args[0], _VideoVae(), _AudioVae(), width=64, height=64, frame_count=22)

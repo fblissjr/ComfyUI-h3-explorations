@@ -62,6 +62,7 @@ the real encoder.
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import contextlib
 import logging
 import time
@@ -73,6 +74,15 @@ import torch
 from comfy_api.latest import io, ui
 from comfy_extras.nodes_minimax_h3 import _av_latent, _empty_av_latent
 
+from .codec_prune import (
+    PruneRefEntry,
+    attach_text_rows_to_refs,
+    codec_pruning_schema_input,
+    compute_prune_masks,
+    parse_codec_pruning,
+    submit_prune,
+    vision_tokens_for_item,
+)
 from .h3_rules import normalize_prompt
 from .reference_conditioning import (
     AUDIO_VAE_TOOLTIP,
@@ -90,6 +100,7 @@ from .reference_conditioning import (
     H3References,
     RuntimeImageReference,
     _compile_reference_records,
+    _fit_dit_keep_grid,
     _order_records,
     _reference_tuple,
 )
@@ -109,6 +120,8 @@ class Span:
     values: list[torch.Tensor]
     images: list[dict]                      # vision blocks, indexed from this span's start
     nbytes: int = 0
+    full_length: int | None = None          # unpruned span length when vlm_drop pruned vision rows
+    row_keep: torch.Tensor | None = None    # [full_length] bool mask on host when vlm_drop was active
 
     def __post_init__(self):
         self.nbytes = (self.rows.numel() * self.rows.element_size()
@@ -130,10 +143,15 @@ class EncodedReferences:
     report: list[str] = field(default_factory=list)
     picture_label: str | None = None        # None -> minimax_ref_items; "Picture %d: " -> H3-Image images=...
     canvas_latent_hw: tuple[int, int] | None = None   # H3-Image: the output's latent grid, for the release draw order
+    vlm_keeps: list[tuple[torch.Tensor, int] | None] | None = None
 
     @property
     def length(self) -> int:
         return sum(s.length for s in self.spans)
+
+    @property
+    def full_length(self) -> int:
+        return sum(s.full_length if s.full_length is not None else s.length for s in self.spans)
 
     def get_models(self):
         """For core's `PromptModelTracker`: the encoder is in use by a prompt
@@ -156,6 +174,25 @@ class EncodedReferences:
             out += [dict(e, index=e["index"] + start) for e in span.images]
             start += span.length
         return out
+
+    def full_images(self) -> list[dict]:
+        """Every vision block indexed by unpruned positions for MM-RoPE."""
+        out, start = [], 0
+        for span in self.spans:
+            out += [dict(e, index=e["index"] + start) for e in span.images]
+            start += span.full_length if span.full_length is not None else span.length
+        return out
+
+    def text_rows_with_prompt(self, prompt_len: int) -> torch.Tensor | None:
+        """Full kept-row boolean mask `[full_ref_len + prompt_len]` when VLM pruning occurred."""
+        if not any(s.row_keep is not None for s in self.spans):
+            return None
+        parts = [
+            s.row_keep if s.row_keep is not None else torch.ones(s.length, dtype=torch.bool)
+            for s in self.spans
+        ]
+        parts.append(torch.ones(int(prompt_len), dtype=torch.bool))
+        return torch.cat(parts)
 
 
 
@@ -337,16 +374,29 @@ class _Loaded:
         return self.context.__exit__(*exc)
 
 
-def _encode_span(sdclip, lm, entries, start, images_before, before, device):
+def _encode_span(
+    sdclip,
+    lm,
+    entries,
+    start,
+    images_before,
+    before,
+    device,
+    *,
+    full_start: int | None = None,
+    span_vlm_keep: tuple[torch.Tensor, int] | None = None,
+    span_kind: str = "image",
+):
     """One reference's span, continued on the spans `before` it."""
     import comfy.model_management as mm
     embeds, _mask, _n, info = sdclip.process_tokens([[e[0] for e in entries]], device)
     count = int(embeds.shape[1])
+    pos_start = start if full_start is None else int(full_start)
     local = sorted((e for e in info if e.get("type") == "image"), key=lambda e: e["index"])
     images = [{"type": "image", "index": int(e["index"]), "size": int(e["size"]),
                "extra": {"grid": e["extra"]["grid"].cpu()}} for e in local]
-    everything = images_before + [dict(e, index=e["index"] + start) for e in images]
-    position_ids = _positions(everything, start, count, device)
+    everything = images_before + [dict(e, index=e["index"] + pos_start) for e in images]
+    position_ids = _positions(everything, pos_start, count, device)
     visual = deepstack = None
     if local:
         # As `Qwen3VL.build_image_inputs`: where the vision tokens sit, and the
@@ -357,10 +407,38 @@ def _encode_span(sdclip, lm, entries, start, images_before, before, device):
             ds = e["extra"]["deepstack"]
             deepstack = list(ds) if deepstack is None else [
                 torch.cat([deepstack[i], ds[i]], dim=0) for i in range(len(ds))]
+    row_keep_cpu: torch.Tensor | None = None
+    if span_vlm_keep is not None and local:
+        vlm_keep_tensor, num_frames = span_vlm_keep
+        block_grids = [
+            (int(e["extra"]["grid"][0, 1]), int(e["extra"]["grid"][0, 2]))
+            for e in local
+        ]
+        v_mask = vision_tokens_for_item(span_kind, vlm_keep_tensor, block_grids, num_frames=int(num_frames))
+        row_keep_cpu = torch.ones(count, dtype=torch.bool)
+        off = 0
+        for e in local:
+            sz = int(e["size"])
+            row_keep_cpu[int(e["index"]):int(e["index"]) + sz] = v_mask[off:off + sz]
+            off += sz
+        rk_dev = row_keep_cpu.to(device)
+        embeds = embeds[:, rk_dev]
+        position_ids = position_ids[:, rk_dev]
+        if visual is not None:
+            visual = visual[:, rk_dev]
+        if deepstack is not None:
+            deepstack = [ds_i[v_mask.to(ds_i.device)] for ds_i in deepstack]
     past = (lambda i: _kept_layer(before, i, device)) if before else None
     x, new = _lm_pass(lm, embeds, position_ids, visual, deepstack, past, start)
-    return Span(length=count, rows=x.float().to(mm.intermediate_device()),
-                keys=[k for k, _v in new], values=[v for _k, v in new], images=images)
+    return Span(
+        length=int(embeds.shape[1]),
+        rows=x.float().to(mm.intermediate_device()),
+        keys=[k for k, _v in new],
+        values=[v for _k, v in new],
+        images=images,
+        full_length=count if row_keep_cpu is not None else None,
+        row_keep=row_keep_cpu,
+    )
 
 
 def _described(ref_items, labels):
@@ -376,7 +454,14 @@ def _described(ref_items, labels):
     return out
 
 
-def encode_references(clip, ref_items, labels=None, *, picture_label: str | None = None) -> EncodedReferences:
+def encode_references(
+    clip,
+    ref_items,
+    labels=None,
+    *,
+    picture_label: str | None = None,
+    vlm_keeps: list[tuple[torch.Tensor, int] | None] | None = None,
+) -> EncodedReferences:
     """Each reference's span, encoded now, each continued on the ones before it.
     `labels` are the prompt's names for the items, in order, for the report."""
     reason = unsupported(clip)
@@ -392,24 +477,55 @@ def encode_references(clip, ref_items, labels=None, *, picture_label: str | None
     names = [" and ".join(described[i] for i in group) for group in groups]
     spans, report = [], []
     with _Loaded(clip, _tokenize_refs(clip, ref_items, "", picture_label=picture_label)) as device:
-        start, images = 0, []
+        start, full_start, images_full = 0, 0, []
         for i, entries in enumerate(per_reference):
             t0 = time.perf_counter()
             how = "encoded" if not spans else "continued on the references before it"
-            span = _encode_span(sdclip, lm, entries, start, images, list(spans), device)
-            report.append(f"{names[i]}: {how} ({span.length} tokens, {time.perf_counter() - t0:.1f} s)")
+            group = groups[i]
+            vis_idx = next((idx for idx in reversed(group) if ref_items[idx].get("type") != "audio"), None)
+            span_vk = (
+                vlm_keeps[vis_idx]
+                if vlm_keeps is not None and vis_idx is not None and vis_idx < len(vlm_keeps)
+                else None
+            )
+            span_kind = str(ref_items[vis_idx].get("type", "image")) if vis_idx is not None else "image"
+            span = _encode_span(
+                sdclip,
+                lm,
+                entries,
+                start,
+                images_full,
+                list(spans),
+                device,
+                full_start=full_start,
+                span_vlm_keep=span_vk,
+                span_kind=span_kind,
+            )
+            if span.full_length is not None and span.full_length != span.length:
+                tok_desc = f"{span.length}/{span.full_length} tokens"
+            else:
+                tok_desc = f"{span.length} tokens"
+            report.append(f"{names[i]}: {how} ({tok_desc}, {time.perf_counter() - t0:.1f} s)")
             spans.append(span)
-            images += [dict(e, index=e["index"] + start) for e in span.images]
+            images_full += [dict(e, index=e["index"] + full_start) for e in span.images]
             start += span.length
+            full_start += span.full_length if span.full_length is not None else span.length
     chain = sum(s.nbytes for s in spans)
     report.append(f"this encode holds {chain / 2 ** 30:.1f} GiB on the host for as long as its output is wired "
                   "(nothing is kept between runs, on the card or on disk)")
     for line in report:
         logger.info("[h3-ref] %s", line)
-    return EncodedReferences(spans=list(spans), ref_blocks=[], ref_items=list(ref_items),
-                             clip=clip, patches=patches,
-                             labels=list(labels) if labels else None, report=report,
-                             picture_label=picture_label)
+    return EncodedReferences(
+        spans=list(spans),
+        ref_blocks=[],
+        ref_items=list(ref_items),
+        clip=clip,
+        patches=patches,
+        labels=list(labels) if labels else None,
+        report=report,
+        picture_label=picture_label,
+        vlm_keeps=list(vlm_keeps) if vlm_keeps is not None else None,
+    )
 
 
 def condition_prompt(encoded: EncodedReferences, text: str):
@@ -426,22 +542,27 @@ def condition_prompt(encoded: EncodedReferences, text: str):
         # again; `encode_references` refuses what cannot be split.
         logger.info("[h3-ref] the encoder changed since these references were encoded; encoding them again")
         fresh = encode_references(
-            clip, encoded.ref_items, encoded.labels, picture_label=encoded.picture_label
+            clip,
+            encoded.ref_items,
+            encoded.labels,
+            picture_label=encoded.picture_label,
+            vlm_keeps=encoded.vlm_keeps,
         )
         fresh.ref_blocks = encoded.ref_blocks
         encoded = fresh
     te, sdclip, lm = _parts(clip)
     tokens = clip.tokenize(text)
-    start, spans = encoded.length, encoded.spans
+    kept_start, full_start, spans = encoded.length, encoded.full_length, encoded.spans
     full_tokens = None
     with _Loaded(clip, tokens) as device:
         entries = [pair[0] for pair in tokens[te.clip_name][0]]
         embeds, _mask, _n, _info = sdclip.process_tokens([entries], device)
         count = int(embeds.shape[1])
-        images = encoded.images()
-        position_ids = _positions(images, start, count, device)
+        full_images = encoded.full_images()
+        position_ids = _positions(full_images, full_start, count, device)
         past = (lambda i: _kept_layer(spans, i, device)) if spans else None
         mid_ctx = contextlib.nullcontext()
+        full_tags = token_tags_from_embeds_info(full_start + count, full_images)
         if getattr(clip, "_h3_midlayer_specs", None):
             from steering.midlayer import condition_prompt_midlayer_context
 
@@ -451,14 +572,16 @@ def condition_prompt(encoded: EncodedReferences, text: str):
                 text,
                 picture_label=getattr(encoded, "picture_label", None),
             )
-            full_tags = token_tags_from_embeds_info(start + count, images)
-            mid_ctx = condition_prompt_midlayer_context(clip, full_tokens, full_tags, start, count)
+            mid_ctx = condition_prompt_midlayer_context(clip, full_tokens, full_tags, full_start, count)
         with mid_ctx:
-            x, _new = _lm_pass(lm, embeds, position_ids, past=past, past_len=start, keep=False)
+            x, _new = _lm_pass(lm, embeds, position_ids, past=past, past_len=kept_start, keep=False)
         rows = x.float().to(mm.intermediate_device())
     cond = torch.cat([s.rows for s in spans] + [rows], dim=1)
-    extra = {"pooled_output": None,
-             "minimax_token_tags": token_tags_from_embeds_info(start + count, images)}
+    text_rows = encoded.text_rows_with_prompt(count)
+    tags = full_tags[text_rows] if text_rows is not None else full_tags
+    extra = {"pooled_output": None, "minimax_token_tags": tags}
+    if text_rows is not None:
+        extra["minimax_codec_text_rows"] = text_rows
     clip.add_hooks_to_dict(extra)
     out_cond = [[cond, extra]]
     try:
@@ -516,6 +639,7 @@ class MiniMaxH3EncodeReferences(io.ComfyNode):
                         "on a one-frame target."
                     ),
                 ),
+                codec_pruning_schema_input(include_keep_slots=False),
             ],
             outputs=[
                 H3EncodedReferences.Output(display_name="encoded references"),
@@ -526,7 +650,7 @@ class MiniMaxH3EncodeReferences(io.ComfyNode):
     @classmethod
     def execute(cls, clip, references, width=1344, height=768, length=124,
                 video_policy="comfy", image_policy="comfy", vae=None, audio_vae=None,
-                single_frame=False):
+                single_frame=False, codec_pruning="off"):
         records = _reference_tuple(references)
         if not records:
             raise ValueError("MiniMaxH3EncodeReferences needs at least one appended reference")
@@ -541,11 +665,29 @@ class MiniMaxH3EncodeReferences(io.ComfyNode):
             latent, frame_count = _av_latent(width, height, 1, 2), 1
         else:
             latent, frame_count = _empty_av_latent(width, height, length)
+        prune_mode, drop_rate, vlm_drop, prune_backend, _keep_slots = parse_codec_pruning(codec_pruning)
+        vlm_keeps: list[tuple[torch.Tensor, int] | None] = []
         ref_items, ref_blocks = _compile_reference_records(
             records, vae, audio_vae, width, height, frame_count,
-            video_policy=video_policy, image_policy=image_policy)
-        encoded = encode_references(clip, ref_items, assign_labels(_order_records(records)))
+            video_policy=video_policy, image_policy=image_policy,
+            codec_pruning=prune_mode, drop_rate=drop_rate,
+            vlm_drop=vlm_drop, prune_backend=prune_backend,
+            out_vlm_keeps=vlm_keeps,
+        )
+        encoded = encode_references(
+            clip,
+            ref_items,
+            assign_labels(_order_records(records)),
+            vlm_keeps=vlm_keeps if any(k is not None for k in vlm_keeps) else None,
+        )
         encoded.ref_blocks = ref_blocks
+        pruned_entries = [b["codec_prune"] for b in ref_blocks if isinstance(b.get("codec_prune"), PruneRefEntry)]
+        if pruned_entries:
+            kept_t = sum(e.n_kept for e in pruned_entries)
+            tot_t = sum(e.n_total for e in pruned_entries)
+            encoded.report.append(
+                f"codec_pruning ({prune_mode}/{prune_backend}): DiT ref tokens {kept_t}/{tot_t}"
+            )
         return io.NodeOutput(encoded, latent, ui=ui.PreviewText("\n".join(encoded.report)))
 
 
@@ -587,10 +729,12 @@ class MiniMaxH3PromptOnReferences(io.ComfyNode):
                 "on a pad token in core and are refused here")
         t0 = time.perf_counter()
         conditioning = condition_prompt(encoded_references, normalize_prompt(prompt))
-        if encoded_references.ref_blocks:
+        text_rows = conditioning[0][1].pop("minimax_codec_text_rows", None)
+        blocks = attach_text_rows_to_refs(encoded_references.ref_blocks, text_rows)
+        if blocks:
             # Absent, not []: see MiniMaxH3ReferenceConditioning.
             conditioning = node_helpers.conditioning_set_values(
-                conditioning, {"minimax_refs": encoded_references.ref_blocks})
+                conditioning, {"minimax_refs": blocks})
         logger.info("[h3-ref] prompt on %d kept reference span(s), %d tokens ahead of it: %.1f s",
                     len(encoded_references.spans), encoded_references.length,
                     time.perf_counter() - t0)
@@ -682,7 +826,12 @@ def sample_release_references(blocks: list[dict], seed: int, canvas_latent_hw: t
         z = _even_cells(z.to(torch.float16).to(torch.float32))
         shape = (1, -1, 1, 1, 1)
         z = (z - block["latents_mean"].view(shape).to(z)) / block["latents_std"].view(shape).to(z)
-        out.append({"kind": "image", "latent_h": z.shape[-2], "latent_w": z.shape[-1], "latent": z})
+        item = {"kind": "image", "latent_h": z.shape[-2], "latent_w": z.shape[-1], "latent": z}
+        if "codec_prune" in block:
+            item["codec_prune"] = block["codec_prune"]
+        if "codec_prune_text_rows" in block:
+            item["codec_prune_text_rows"] = block["codec_prune_text_rows"]
+        out.append(item)
     return out
 
 
@@ -869,6 +1018,7 @@ class MiniMaxH3EncodeImageReferences(io.ComfyNode):
                         "fixed seed."
                     ),
                 ),
+                codec_pruning_schema_input(include_keep_slots=True),
             ],
             outputs=[
                 H3EncodedReferences.Output(display_name="encoded references"),
@@ -891,6 +1041,7 @@ class MiniMaxH3EncodeImageReferences(io.ComfyNode):
         use_vae=True,
         canvas="from_image_1",
         reference_latent=H3_IMAGE_REFERENCE_LATENT_DEFAULT,
+        codec_pruning="off",
     ):
         import comfy.model_management as mm
 
@@ -914,48 +1065,6 @@ class MiniMaxH3EncodeImageReferences(io.ComfyNode):
                 f"MiniMaxH3EncodeImageReferences takes at most {H3_IMAGE_MAX_REFS} pictures, got {len(raw_images)}"
             )
 
-        vision_images = []
-        refs = []
-        for img in raw_images:
-            v_img = _snap_h3_image_qwen_grid(
-                _prepare_h3_image_ref(
-                    img, qwen_short_edge, qwen_short_edge, in_bounds_align=in_bounds_align, crop_grid_32=False
-                )
-            )
-            vision_images.append(v_img)
-            if use_vae and vae is not None:
-                # A cropped picture is cut to the VAE's cell and its latent to an even count of cells, the
-                # servers' order: the encoder sees the last odd cell, the model does not.
-                z_img = _prepare_h3_image_ref(
-                    img, vae_min_short_edge, vae_max_short_edge, in_bounds_align=in_bounds_align,
-                    crop_grid=H3_IMAGE_VAE_CELL,
-                )
-                if reference_latent == "release":
-                    with _vae_returns_moments(vae):
-                        moments = vae.encode(z_img)
-                    if moments.shape[1] == 2 * H3_IMAGE_LATENT_CHANNELS:
-                        model = vae.first_stage_model
-                        refs.append({
-                            "kind": "image", "moments": moments,
-                            "latent_h": moments.shape[-2] // 2 * 2, "latent_w": moments.shape[-1] // 2 * 2,
-                            "latents_mean": model.latents_mean.detach().float().cpu(),
-                            "latents_std": model.latents_std.detach().float().cpu(),
-                        })
-                        continue
-                    # Core retried the encode tiled, through its own sampler: this picture is core's draw.
-                    logger.warning("[h3-ref] the VAE encode fell back to tiles; this reference keeps core's fixed-seed latent")
-                    z = _even_cells(moments)
-                else:
-                    z = _even_cells(vae.encode(z_img))
-                refs.append({"kind": "image", "latent_h": z.shape[-2], "latent_w": z.shape[-1], "latent": z})
-
-        ref_items = [{"type": "image", "data": v_img} for v_img in vision_images]
-        labels = [f"<Picture {i + 1}>" for i in range(len(vision_images))]
-        encoded = encode_references(
-            clip, ref_items, labels=labels, picture_label=H3_IMAGE_PICTURE_LABEL
-        )
-        encoded.ref_blocks = refs
-
         if canvas == "from_image_1":
             first_w, first_h = int(raw_images[0].shape[2]), int(raw_images[0].shape[1])
             out_w, out_h = _h3_image_ref_size(
@@ -970,8 +1079,98 @@ class MiniMaxH3EncodeImageReferences(io.ComfyNode):
             out_w, out_h = int(width), int(height)
             if min(out_w, out_h) < 32:
                 raise ValueError(f"explicit width and height must be >= 32; got ({out_w}, {out_h})")
+
+        prune_mode, drop_rate, vlm_drop, prune_backend, keep_slots = parse_codec_pruning(codec_pruning)
+        vision_images = []
+        refs = []
+        vlm_keeps: list[tuple[torch.Tensor, int] | None] = []
+        with (ThreadPoolExecutor(max_workers=2) if prune_mode != "off" else contextlib.nullcontext(None)) as executor:
+            for slot_idx, img in enumerate(raw_images, start=1):
+                do_prune = prune_mode != "off" and slot_idx not in keep_slots
+                v_img = _snap_h3_image_qwen_grid(
+                    _prepare_h3_image_ref(
+                        img, qwen_short_edge, qwen_short_edge, in_bounds_align=in_bounds_align, crop_grid_32=False
+                    )
+                )
+                vision_images.append(v_img)
+                if use_vae and vae is not None:
+                    # A cropped picture is cut to the VAE's cell and its latent to an even count of cells, the
+                    # servers' order: the encoder sees the last odd cell, the model does not.
+                    z_img = _prepare_h3_image_ref(
+                        img, vae_min_short_edge, vae_max_short_edge, in_bounds_align=in_bounds_align,
+                        crop_grid=H3_IMAGE_VAE_CELL,
+                    )
+                    prune_fut = (
+                        submit_prune(
+                            executor, z_img, kind="image", mode=prune_mode, drop_rate=drop_rate,
+                            vlm_drop=vlm_drop, backend=prune_backend, out_height=out_h, out_width=out_w,
+                        )
+                        if do_prune else None
+                    )
+                    if reference_latent == "release":
+                        with _vae_returns_moments(vae):
+                            moments = vae.encode(z_img)
+                        if moments.shape[1] == 2 * H3_IMAGE_LATENT_CHANNELS:
+                            model = vae.first_stage_model
+                            blk = {
+                                "kind": "image", "moments": moments,
+                                "latent_h": moments.shape[-2] // 2 * 2, "latent_w": moments.shape[-1] // 2 * 2,
+                                "latents_mean": model.latents_mean.detach().float().cpu(),
+                                "latents_std": model.latents_std.detach().float().cpu(),
+                            }
+                        else:
+                            # Core retried the encode tiled, through its own sampler: this picture is core's draw.
+                            logger.warning("[h3-ref] the VAE encode fell back to tiles; this reference keeps core's fixed-seed latent")
+                            z = _even_cells(moments)
+                            blk = {"kind": "image", "latent_h": z.shape[-2], "latent_w": z.shape[-1], "latent": z}
+                    else:
+                        z = _even_cells(vae.encode(z_img))
+                        blk = {"kind": "image", "latent_h": z.shape[-2], "latent_w": z.shape[-1], "latent": z}
+                    if prune_fut is not None:
+                        masks = prune_fut.result()
+                        if masks is not None:
+                            k_grid = _fit_dit_keep_grid(
+                                masks.dit_keep, 1, int(blk["latent_h"]) // 2, int(blk["latent_w"]) // 2
+                            )
+                            blk["codec_prune"] = PruneRefEntry(k_grid)
+                            vlm_keeps.append((masks.vlm_keep, 1) if masks.vlm_keep is not None else None)
+                        else:
+                            vlm_keeps.append(None)
+                    else:
+                        vlm_keeps.append(None)
+                    refs.append(blk)
+                else:
+                    if do_prune and vlm_drop:
+                        masks = compute_prune_masks(
+                            v_img, kind="image", mode=prune_mode, drop_rate=drop_rate,
+                            vlm_drop=True, backend=prune_backend, out_height=out_h, out_width=out_w,
+                        )
+                        vlm_keeps.append(
+                            (masks.vlm_keep, 1) if masks is not None and masks.vlm_keep is not None else None
+                        )
+                    else:
+                        vlm_keeps.append(None)
+
+        ref_items = [{"type": "image", "data": v_img} for v_img in vision_images]
+        labels = [f"<Picture {i + 1}>" for i in range(len(vision_images))]
+        encoded = encode_references(
+            clip,
+            ref_items,
+            labels=labels,
+            picture_label=H3_IMAGE_PICTURE_LABEL,
+            vlm_keeps=vlm_keeps if any(k is not None for k in vlm_keeps) else None,
+        )
+        encoded.ref_blocks = refs
+
         latent = torch.zeros([1, 24, 1, out_h // 16, out_w // 16], device=mm.intermediate_device())
         encoded.canvas_latent_hw = (out_h // 16, out_w // 16)
+        pruned_entries = [b["codec_prune"] for b in refs if isinstance(b.get("codec_prune"), PruneRefEntry)]
+        if pruned_entries:
+            kept_t = sum(e.n_kept for e in pruned_entries)
+            tot_t = sum(e.n_total for e in pruned_entries)
+            encoded.report.append(
+                f"codec_pruning ({prune_mode}/{prune_backend}): DiT ref tokens {kept_t}/{tot_t}"
+            )
         if any("moments" in block for block in refs):
             encoded.report.append(
                 "reference latents: kept as posterior moments; the prompt node draws them from the render's seed")
@@ -1023,6 +1222,7 @@ class MiniMaxH3PromptOnImageReferences(io.ComfyNode):
             raise ValueError("MiniMaxH3PromptOnImageReferences needs a non-empty prompt")
         t0 = time.perf_counter()
         conditioning = condition_prompt(encoded_references, normalize_prompt(prompt))
+        text_rows = conditioning[0][1].pop("minimax_codec_text_rows", None)
         blocks = encoded_references.ref_blocks
         if any("moments" in block for block in blocks):
             from comfy.ldm.minimax.vae import IMAGE_ENCODE_SEED
@@ -1035,6 +1235,7 @@ class MiniMaxH3PromptOnImageReferences(io.ComfyNode):
             canvas = encoded_references.canvas_latent_hw or (kept[0]["latent_h"], kept[0]["latent_w"])
             drawn = iter(sample_release_references(kept, seed, canvas))
             blocks = [next(drawn) if "moments" in block else block for block in blocks]
+        blocks = attach_text_rows_to_refs(blocks, text_rows)
         if blocks:
             conditioning = node_helpers.conditioning_set_values(conditioning, {"minimax_refs": blocks})
         logger.info(

@@ -169,6 +169,7 @@ with none is a helper the others import.
 | [`camera_trajectory.py`](camera_trajectory.py) | `MiniMaxH3AppendCameraTrajectory` | Zero-file 2D-Gaussian-splat 3D camera trajectory reference (`MiniMaxH3AppendCameraTrajectory`). |
 | [`channel_balance.py`](channel_balance.py) | `MiniMaxH3ChannelBalance` | Rebalance q/k channels before INT8 attention on the blocks whose K-norm is lopsided. |
 | [`clip_folder.py`](clip_folder.py) |  | The analysis folder of an input video: where it is, whose it is, and whether it is still that video's. |
+| [`codec_prune.py`](codec_prune.py) | `MiniMaxH3PruneReferences` | Native, composable CodecOPSD reference-token pruning for MiniMax-H3 (Ref2VA & H3-Image). |
 | [`conditioning.py`](conditioning.py) | `MiniMaxH3Conditioning` | fl2va conditioning with the geometry seams measured here closed at one node. |
 | [`core_sparse_capture.py`](core_sparse_capture.py) | `MiniMaxH3CoreSparseCapture` | Capture q/k/v on core's sparse producer path, and change nothing. |
 | [`depth_beat_mask.py`](depth_beat_mask.py) | `MiniMaxH3DepthBeatMask` | Composable MoGe-2 Metric Depth + WAV Beat `[F, H, W]` MASK producer (`MiniMaxH3DepthBeatMask`). |
@@ -226,7 +227,7 @@ with none is a helper the others import.
 | `.claude/` | 2 | [below](#claude) |
 | `.gemini/` | 8 | [below](#gemini) |
 | `assets/` | 1 | [below](#assets) |
-| `bench/` | 652 | [`bench/README.md`](bench/README.md) |
+| `bench/` | 653 | [`bench/README.md`](bench/README.md) |
 | `changelog.d/` | | [`changelog.d/README.md`](changelog.d/README.md), one file per changelog entry; not listed and not counted |
 | `contact_sheets/` | 1 | [below](#contact_sheets) |
 | `data/` | 1 | [below](#data) |

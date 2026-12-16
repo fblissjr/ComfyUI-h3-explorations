@@ -40,7 +40,9 @@
       "references",
       "size_policy",
       "qwen_view",
-      "use_vae"
+      "use_vae",
+      "prune",
+      "keep_mask"
     ],
     "node_id": "MiniMaxH3AppendRefImage",
     "outputs": [
@@ -53,7 +55,9 @@
       "video_info",
       "soundtrack",
       "references",
-      "use_vae"
+      "use_vae",
+      "prune",
+      "keep_mask"
     ],
     "node_id": "MiniMaxH3AppendRefVideo",
     "outputs": [
@@ -439,7 +443,8 @@
       "in_bounds_align",
       "use_vae",
       "canvas",
-      "reference_latent"
+      "reference_latent",
+      "codec_pruning"
     ],
     "node_id": "MiniMaxH3EncodeImageReferences",
     "outputs": [
@@ -458,7 +463,8 @@
       "length",
       "video_policy",
       "image_policy",
-      "single_frame"
+      "single_frame",
+      "codec_pruning"
     ],
     "node_id": "MiniMaxH3EncodeReferences",
     "outputs": [
@@ -731,7 +737,8 @@
       "blocks",
       "start_percent",
       "end_percent",
-      "first_step_mean_scale"
+      "first_step_mean_scale",
+      "row_scope"
     ],
     "node_id": "MiniMaxH3LoRABranch",
     "outputs": [
@@ -948,6 +955,17 @@
       "latent"
     ]
   },
+  "MiniMaxH3PruneReferences": {
+    "inputs": [
+      "model",
+      "start_percent",
+      "end_percent"
+    ],
+    "node_id": "MiniMaxH3PruneReferences",
+    "outputs": [
+      "model"
+    ]
+  },
   "MiniMaxH3QueryRouter": {
     "inputs": [
       "model",
@@ -999,7 +1017,8 @@
       "length",
       "video_policy",
       "image_policy",
-      "single_frame"
+      "single_frame",
+      "codec_pruning"
     ],
     "node_id": "MiniMaxH3ReferenceConditioning",
     "outputs": [
