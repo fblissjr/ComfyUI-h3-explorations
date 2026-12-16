@@ -35,10 +35,17 @@ Every symbol and file below resolves on disk (`bench/check_doc_links.py`).
    - Split `app/heylook_bridge.py` (`2,424` -> `120`-line compatibility facade) into cycle-free `app/heylook_settings.py` (`514` lines), `app/heylook_expanders.py` (`1,037` lines), and `app/heylook_flight.py` (`947` lines) while preserving `monkeypatch` hooks on `heylook_bridge` (`HEYLOOK_STREAM_TIMEOUT`, `fetch_temp_upload_bytes`, `DEFAULT_HEYLOOK_SETTINGS_PATH`, `_pt`, `_hc`).
 9. **Studio Backend Slice B2 `server.py` Route Split (`app/` commit `782e23c`):**
    - Split `app/server.py` (`3,684` -> `386`-line entrypoint, SPA static routes, app factory, and compatibility facade) into cycle-free `app/routes_studio.py` (`1,300` lines), `app/routes_heylook.py` (`566` lines), and `app/routes_media.py` (`1,683` lines) while preserving dynamic test `monkeypatch` hooks via `app/routes_studio.py::_server_attr`.
-10. **Python Pack DRY Slice P5 (this commit):**
+10. **Python Pack DRY Slice P5 (root commit `b4028541`):**
     - Unified audio VAE encode prep (`h3_audio_vae.py::condition_audio_level`, `h3_audio_vae.py::right_pad_to_hop`, `h3_audio_vae.py::prepare_audio_for_vae_encode`) across `guide_latent.py::_encode_guide_audio_aligned`, `reference_conditioning.py::_encode_ref_audio_aligned`, and `audio_freeze.py::condition_level` / `MiniMaxH3EncodeAudioTrack.execute`.
     - Read `H3-Image` Qwen3-VL grid bounds (`H3_IMAGE_QWEN_GRID`, `H3_IMAGE_QWEN_MIN_PIXELS`, `H3_IMAGE_QWEN_MAX_PIXELS`) from `reference_geometry.py::release_qwen_grid_bounds` inside `reference_encode.py`.
     - Delegated `attention.py::_flash_or_exact_lse_bhnd` to `steering/lse_surgery.py::lse_attention_bhnd`.
+11. **Encoder Gate Hardening, Sage Deprecation, & Pure-PyTorch `steering` (root commit `a74d6ce8`):**
+    - Removed the brittle raw `Llama2_.forward` source-hash pin in `bench/check_reference_encode.py` / `reference_encode.py` (which churned on unrelated ComfyUI LLM generation changes) while keeping `Attention.forward` and `TransformerBlock.forward` pinned and keeping live `small_model_cases` behavioral parity (`< 1e-5`).
+    - Deprecated `sage_attention.py::MiniMaxH3SageAttention` (`is_deprecated=True`, preserving `node_id` and inputs), retired Sage-only checks (`bench/check_override_routing.py`, `bench/check_lowvram_handoff.py`, `bench/check_correctness.py`), updated `docs/ops/checks.md`, and moved `lse_surgery` / `query_router` imports inside `steering/__init__.py::__getattr__` so pure-PyTorch `steering` callers never pull in `comfy_api`.
+12. **Studio Backend Slice B5 `cv_lab.py` Split & Registry/Camera DRY (`app/` commit `091c531`):**
+    - Split `app/cv_lab.py` (`2,635` -> `141`-line compatibility facade) into cycle-free `app/lab_store.py` (`343` lines), `app/lab_xray.py` (`454` lines), `app/lab_pairs_and_search.py` (`531` lines), `app/lab_jobs.py` (`401` lines), and `app/routes_lab.py` (`1,056` lines) with dynamic `app/lab_store.py::_cv_lab_attr` monkeypatch hooks and shared locks/caches.
+    - Consolidated the three identical module loaders in `app/camera_preview.py` behind `app/camera_preview.py::_load_pack_module`, and replaced private `h3_studio.cv_lab` cache poking in `app/registry.py::invalidate_all` with `app/registry.py::register_cache_invalidator` (using non-recursive `app/lab_store.py::_clear_local_bank_caches`).
+    - Closed Backend B3 (`app/studio_db.py`) as already satisfied: all `9` normalizers already live in `app/payload_schemas.py` (`app/` commit `8708574`), leaving only thin SQLite/JSON persistence in `app/studio_db.py`.
 
 ---
 
@@ -52,14 +59,11 @@ Every symbol and file below resolves on disk (`bench/check_doc_links.py`).
 
 ### B. Studio Backend (`app/*.py`)
 
-| Priority | Duplicated Onion / Drift | Canonical Target & Clean File Split |
-| :--- | :--- | :--- |
-| **3** | **DB-only `app/studio_db.py` cleanup** *(`9` normalizers extracted to `app/payload_schemas.py` via `8708574`)* | Keep schema normalization in `app/payload_schemas.py`; keep `app/studio_db.py` purely SQLite |
-| **5** | **`app/cv_lab.py` & `app/camera_preview.py`:** 3-hop vector/TOML indirection (`cv_lab` → `heylook_bridge` → `registry`), duplicated `LensRun`/`LensBlend` routes, `registry.py` clearing private caches by name (`_LAB_STATE_LOCK`), 3 identical module loaders in `app/camera_preview.py` | Shared `CacheRegistry` in `app/registry.py`; split `cv_lab.py` into `lab_xray.py`, `lab_pairs_and_search.py`, `lab_jobs.py` |
+*All Studio Backend Priorities B1–B5 are complete.*
 
 ---
 
-### C. Studio Frontend (`app/web/src/`)
+### C. Studio Frontend (`app/web/src/`) — Paused Pending Replanning
 
 | Priority | Duplicated Onion / Drift | Canonical Target & Clean Component Split |
 | :--- | :--- | :--- |
