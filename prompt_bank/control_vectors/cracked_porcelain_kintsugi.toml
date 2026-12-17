@@ -15,7 +15,7 @@ streams = "video_only"
 block_band = "all"
 needs_ref_release = true
 families = ["fl2va", "ref2va", "h3_image"]
-default_strength = 1
+default_strength = 1.35
 
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a neighborhood barbershop where a barber brushes talc onto a customer's collar beside chrome swivel chairs across the five-second take. Every visible feature shows warm supple human cheeks, combed cotton aprons, and solid painted woodwork. He (S1) says evenly, <d>[English] Keep your chin level for the trim.</d> His mouth closes while the camera holds steady.

@@ -86,7 +86,7 @@ def main() -> int:
     )
     assert direct.cost == "2x"
     assert len(direct.encoder_steers) == 2
-    assert abs(direct.encoder_steers[1].strength - 0.8) < 1e-6
+    assert abs(direct.encoder_steers[1].strength - (1.55 * 0.8)) < 1e-6
     assert direct.encoder_steers[1].erasure_strength == 0.6
     assert direct.route.articulation_mode == "boost_articulation"
 
@@ -160,9 +160,47 @@ ref = "rig/dream_loosen"
         assert ext_res.rig.release_end_percent == 0.33
         assert len(ext_res.encoder_steers) == 1
 
+    # 8. Hidden preamble incompatibility guard (`spatial_split` + `has_picture_ref`) & user recipe TOML persistence
+    split_guard = sr.resolve_modules(["recipe/velvet_eyes_split_audio"], family="fl2va", registry=reg)
+    assert split_guard.language.hidden_preamble is None
+    assert any(d.get("channel") == "language.hidden_preamble" for d in split_guard.dropped), split_guard.dropped
+
+    pic_guard = sr.resolve_modules(["recipe/deli_fever_broadcast"], family="ref2va", registry=reg, has_picture_ref=True)
+    assert pic_guard.language.hidden_preamble is None
+    assert any(d.get("channel") == "language.hidden_preamble" for d in pic_guard.dropped), pic_guard.dropped
+
+    with tempfile.TemporaryDirectory(prefix="h3_user_recipes_") as ud:
+        upath, umod = sr.save_user_recipe_toml(
+            {
+                "title": "Smoke User Deli",
+                "tags": ["test", "look"],
+                "encoder_steers": [
+                    {
+                        "vector": "midlayer/deli_meat_world__qwen3vl_l15_36.safetensors",
+                        "strength": 1.55,
+                        "layer_weighting": "snr",
+                        "erasure_strength": 0.45,
+                        "start_layer": 15,
+                        "end_layer": 30,
+                    }
+                ],
+                "rig": {"release_end_percent": 0.33},
+            },
+            user_dir=Path(ud),
+        )
+        assert upath.is_file() and umod.id == "recipe/smoke_user_deli"
+        u_reg = sr.load_module_registry(extra_dirs=[ud])
+        assert "recipe/smoke_user_deli" in u_reg
+        u_res = sr.resolve_modules(["recipe/smoke_user_deli"], family="fl2va", registry=u_reg)
+        assert len(u_res.encoder_steers) == 1
+        assert u_res.encoder_steers[0].erasure_strength == 0.45
+        assert u_res.encoder_steers[0].layers == (15, 30)
+        assert sr.delete_user_recipe_toml("smoke_user_deli", user_dir=Path(ud)) is True
+        assert not upath.exists()
+
     print(
         f"PASS: check_steering_recipes (concepts={len(concepts)}, macros={len(sm.BUILT_IN_MACRO_PRESETS)}, "
-        "4-channel ragged resolution, cycles, depth cap, and TOML loading verified)"
+        "4-channel ragged resolution, cycles, depth cap, guard, and TOML save/delete verified)"
     )
     return 0
 

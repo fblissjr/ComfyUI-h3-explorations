@@ -15,7 +15,7 @@ streams = "video_only"
 block_band = "all"
 needs_ref_release = true
 families = ["fl2va", "ref2va", "h3_image"]
-default_strength = 1.0
+default_strength = 1.25
 
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Medium shot inside a neighborhood post office lobby where a counter clerk weighs cardboard shipping parcels beside a brass scale. Every human figure, parcel box, and service counter renders in crisp live-action cinema optics with fine skin pores, supple fingers, and smooth fabric creases. She (S1) says evenly, <d>[English] Priority mail reaches Chicago by Thursday.</d> Her mouth closes while the camera holds static.

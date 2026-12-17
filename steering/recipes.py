@@ -19,6 +19,10 @@ and `BUILT_IN_MACRO_PRESETS` as `recipe/*`.
 from __future__ import annotations
 
 import dataclasses
+import json
+import os
+import re
+import tempfile
 import tomllib
 from pathlib import Path
 from typing import Any, Mapping, Sequence
@@ -647,6 +651,7 @@ def resolve_modules(
     family: str = "fl2va",
     registry: Mapping[str, H3Module] | None = None,
     overrides: Mapping[str, Any] | None = None,
+    has_picture_ref: bool = False,
 ) -> ResolvedH3Patch:
     """Flatten a ragged list of modules/recipes left-to-right into a family-fitted `ResolvedH3Patch`."""
     fam = str(family or "fl2va").strip().lower()
@@ -917,6 +922,31 @@ def resolve_modules(
                     _set_scalar(route_fields, "route", k, v, "<overrides>")
 
     cost = "2x" if route_fields.get("guider_mode") == "2x_edit" else "1x"
+
+    # Match `app/graph_lens.py::wire_hidden_preamble` guards: hidden_preamble is text-only and
+    # cannot co-exist with ref pictures, 1x spatial world splits, separate audio/video query
+    # router prompts, or 2x EditGuider in the same pass.
+    if lang_fields.get("hidden_preamble"):
+        drop_reason: str | None = None
+        if has_picture_ref:
+            drop_reason = "hidden_preamble only supports text-only workflows (dropped with reference pictures)"
+        elif route_fields.get("guider_mode") == "2x_edit":
+            drop_reason = "hidden_preamble cannot combine with 2x Edit Guidance in the same pass"
+        elif route_fields.get("spatial_split"):
+            drop_reason = "hidden_preamble cannot combine with 1x World Split / Portal in the same pass"
+        elif route_fields.get("audio_world_prompt"):
+            drop_reason = "hidden_preamble cannot combine with separate Query Router audio_world_prompt"
+        if drop_reason is not None:
+            dropped.append(
+                {
+                    "id": str(sources.get("language.hidden_preamble") or "language"),
+                    "channel": "language.hidden_preamble",
+                    "reason": drop_reason,
+                }
+            )
+            lang_fields["hidden_preamble"] = None
+            sources.pop("language.hidden_preamble", None)
+
     return ResolvedH3Patch(
         family=fam,
         cost=cost,
@@ -929,3 +959,170 @@ def resolve_modules(
         shadowed=tuple(shadowed),
         dropped=tuple(dropped),
     )
+
+
+_SAFE_RECIPE_SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9_]{0,63}$")
+
+
+def _clean_recipe_slug(raw: Any) -> str:
+    s = str(raw or "").strip().lower().replace("/", "_").replace("-", "_").replace(" ", "_")
+    s = re.sub(r"_+", "_", s).strip("_")
+    if s.startswith("recipe_"):
+        s = s[len("recipe_") :]
+    if not s or not _SAFE_RECIPE_SLUG_RE.fullmatch(s):
+        raise ValueError(f"Recipe slug must match [a-z0-9][a-z0-9_]{{0,63}}, got {raw!r}")
+    return s
+
+
+def _toml_val(val: Any) -> str:
+    if isinstance(val, bool):
+        return "true" if val else "false"
+    if isinstance(val, (int, float)):
+        return repr(val)
+    if isinstance(val, (list, tuple)):
+        return "[" + ", ".join(_toml_val(x) for x in val) + "]"
+    return json.dumps(str(val), ensure_ascii=False)
+
+
+def save_user_recipe_toml(
+    payload: Mapping[str, Any],
+    *,
+    user_dir: Path | None = None,
+) -> tuple[Path, H3Module]:
+    """Serialize a custom modular `recipe` TOML into `data/steering_recipes/` and parse-verify it."""
+    if not isinstance(payload, Mapping):
+        raise ValueError("Recipe payload must be a JSON object")
+    title = str(payload.get("title") or payload.get("name") or payload.get("slug") or "").strip()
+    if not title:
+        raise ValueError("Recipe title is required")
+    slug = _clean_recipe_slug(payload.get("slug") or title)
+    mod_id = f"recipe/{slug}"
+    desc = str(payload.get("description") or "").strip()
+    tags = [str(t).strip().lower() for t in (payload.get("tags") or ("user", "modular")) if str(t).strip()]
+    families = [str(f).strip().lower() for f in (payload.get("families") or RECIPE_FAMILIES) if str(f).strip().lower() in RECIPE_FAMILIES]
+    if not families:
+        families = list(RECIPE_FAMILIES)
+
+    lines: list[str] = [
+        "[module]",
+        f"id = {_toml_val(mod_id)}",
+        f"title = {_toml_val(title)}",
+        f"description = {_toml_val(desc or f'Custom modular recipe ({title})')}",
+        'kind = "recipe"',
+        f"tags = {_toml_val(tags)}",
+        f"families = {_toml_val(families)}",
+    ]
+
+    lang_in = payload.get("language")
+    if isinstance(lang_in, Mapping):
+        lang_lines: list[str] = []
+        for key in ("hidden_preamble", "preamble_mode", "prompt_addon", "prompt_addon_target", "prompt_addon_mode", "heylook_preset"):
+            v = lang_in.get(key)
+            if v is not None and str(v).strip():
+                lang_lines.append(f"{key} = {_toml_val(str(v).strip())}")
+        if lang_lines:
+            lines.extend(["", "[language]", *lang_lines])
+
+    rig_in = payload.get("rig")
+    if isinstance(rig_in, Mapping):
+        rig_lines: list[str] = []
+        for key in ("release_end_percent", "release_video_end_percent", "release_audio_end_percent", "visual_cond_noise_aug"):
+            v = rig_in.get(key)
+            if v is not None and v != "":
+                rig_lines.append(f"{key} = {_toml_val(float(v))}")
+        if rig_lines:
+            lines.extend(["", "[rig]", *rig_lines])
+
+    route_in = payload.get("route")
+    if isinstance(route_in, Mapping):
+        route_lines: list[str] = []
+        for key in ("query_router_mode", "aud_to_vid_mode", "audio_world_prompt", "spatial_split", "articulation_mode", "guider_mode"):
+            v = route_in.get(key)
+            if v is not None and str(v).strip():
+                route_lines.append(f"{key} = {_toml_val(str(v).strip())}")
+        for key in ("aud_to_vid_gain", "articulation_gain"):
+            v = route_in.get(key)
+            if v is not None and v != "":
+                route_lines.append(f"{key} = {_toml_val(float(v))}")
+        if route_lines:
+            lines.extend(["", "[route]", *route_lines])
+
+    raw_steers = payload.get("encoder_steers") or ()
+    raw_comp = payload.get("composition") or ()
+    if not raw_steers and not raw_comp and not (isinstance(lang_in, Mapping) and lang_in.get("hidden_preamble")):
+        raise ValueError("Recipe requires at least one steer strip, composition step, or language preamble")
+
+    for item in raw_steers:
+        if not isinstance(item, Mapping):
+            continue
+        vec = str(item.get("vector") or "").strip()
+        if not vec or vec == "none":
+            continue
+        lines.extend(
+            [
+                "",
+                "[[encoder_steers]]",
+                f"vector = {_toml_val(vec)}",
+                f"strength = {_toml_val(float(item.get('strength', 1.0)))}",
+                f"layer_weighting = {_toml_val(str(item.get('layer_weighting') or 'snr'))}",
+                f"target = {_toml_val(str(item.get('target') or 'auto'))}",
+                f"protect_dialogue = {_toml_val(bool(item.get('protect_dialogue', True)))}",
+                f"role = {_toml_val(str(item.get('role') or 'push'))}",
+            ]
+        )
+        if item.get("erasure_strength") is not None:
+            lines.append(f"erasure_strength = {_toml_val(float(item['erasure_strength']))}")
+        if item.get("start_layer") is not None and item.get("end_layer") is not None:
+            lines.append(f"layers = [{int(item['start_layer'])}, {int(item['end_layer'])}]")
+
+    for step in raw_comp:
+        if isinstance(step, str):
+            ref = step.strip()
+            step_map: Mapping[str, Any] = {"ref": ref}
+        elif isinstance(step, Mapping):
+            ref = str(step.get("ref") or "").strip()
+            step_map = step
+        else:
+            continue
+        if not ref:
+            continue
+        lines.extend(["", "[[composition]]", f"ref = {_toml_val(ref)}"])
+        if step_map.get("strength_scale") is not None:
+            lines.append(f"strength_scale = {_toml_val(float(step_map['strength_scale']))}")
+        if step_map.get("erasure_strength") is not None:
+            lines.append(f"erasure_strength = {_toml_val(float(step_map['erasure_strength']))}")
+        if step_map.get("layers") is not None:
+            ly = step_map["layers"]
+            lines.append(f"layers = [{int(ly[0])}, {int(ly[1])}]")
+
+    target_dir = Path(user_dir) if user_dir is not None else USER_RECIPE_DIR
+    target_dir.mkdir(parents=True, exist_ok=True)
+    target_path = (target_dir / f"{slug}.toml").resolve()
+    if not target_path.is_relative_to(target_dir.resolve()):
+        raise ValueError(f"Unsafe recipe path {target_path!r}")
+
+    text = "\n".join(lines).rstrip() + "\n"
+    fd, tmp_name = tempfile.mkstemp(prefix=".tmp_recipe_", suffix=".toml", dir=str(target_dir))
+    os.close(fd)
+    try:
+        Path(tmp_name).write_text(text, encoding="utf-8")
+        os.chmod(tmp_name, 0o644)
+        os.replace(tmp_name, target_path)
+    except BaseException:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
+    return target_path, _parse_module_toml(target_path)
+
+
+def delete_user_recipe_toml(slug: str, *, user_dir: Path | None = None) -> bool:
+    """Remove a user-saved recipe TOML from `data/steering_recipes/` (never deletes built-ins)."""
+    clean = _clean_recipe_slug(slug)
+    target_dir = (Path(user_dir) if user_dir is not None else USER_RECIPE_DIR).resolve()
+    target_path = (target_dir / f"{clean}.toml").resolve()
+    if not target_path.is_relative_to(target_dir) or not target_path.is_file():
+        return False
+    target_path.unlink()
+    return True

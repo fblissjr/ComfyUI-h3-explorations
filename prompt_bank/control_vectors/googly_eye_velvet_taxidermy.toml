@@ -15,7 +15,7 @@ streams = "video_only"
 block_band = "all"
 needs_ref_release = true
 families = ["fl2va", "ref2va", "h3_image"]
-default_strength = 1.0
+default_strength = 1.55
 
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot behind a dry cleaner pickup counter where an attendant clips numbered tags onto pressed wool trousers. Every front counter, metal register, and garment rack displays bare painted drywall, smooth Formica laminate, and plain brushed steel. She (S1) says evenly, <d>[English] Your winter coat finishes pressing at four.</d> Her lips close cleanly while the camera holds steady.

@@ -1542,7 +1542,9 @@ def extract_midlayer_vectors_batch(
         if "qwen3vl" not in fams:
             fams.append("qwen3vl")
         rt_dict["families"] = fams
-        rt_dict["default_strength"] = float(MIDLAYER_DEFAULT_STRENGTH)
+        raw_ds = rt_dict.get("default_strength")
+        eff_ds = float(raw_ds) if raw_ds is not None and float(raw_ds) > 0.0 else float(MIDLAYER_DEFAULT_STRENGTH)
+        rt_dict["default_strength"] = eff_ds
 
         metadata = {
             "format": MIDLAYER_FORMAT_VERSION,
@@ -1556,7 +1558,7 @@ def extract_midlayer_vectors_batch(
             "encoder": MIDLAYER_ENCODER_NAME,
             "layers": list(steer_layers),
             "body_frac_per_layer": float(body_frac_per_layer),
-            "recommended_strength": float(MIDLAYER_DEFAULT_STRENGTH),
+            "recommended_strength": eff_ds,
             "routing": rt_dict,
             "pairs": {
                 "path": str(source_path),

@@ -289,7 +289,7 @@ BUILT_IN_MACRO_PRESETS: dict[str, MacroChannelPreset] = {
         name="kintsugi_butterfly_swarm",
         description="Fractured gold-seamed porcelain figures bursting with fluttering butterflies in weightless zero-gravity drift (Look + Motion).",
         strips=(
-            ChannelStrip(vector="cracked_porcelain_kintsugi", strength=1.05),
+            ChannelStrip(vector="cracked_porcelain_kintsugi", strength=1.30),
             ChannelStrip(vector="butterfly_swarm_eruption", strength=1.00),
             ChannelStrip(vector="zero_gravity", strength=0.85),
         ),
@@ -298,7 +298,7 @@ BUILT_IN_MACRO_PRESETS: dict[str, MacroChannelPreset] = {
         name="aspic_numbers_station",
         description="Wobbling translucent gelatin aspic world on grainy security CCTV over haunted shortwave numbers-station radio (Look + Audio, Video).",
         strips=(
-            ChannelStrip(vector="gelatin_aspic_world", strength=1.05),
+            ChannelStrip(vector="gelatin_aspic_world", strength=1.30),
             ChannelStrip(vector="cursed_cctv", strength=0.85),
             ChannelStrip(vector="shortwave_numbers_radio", strength=1.05),
         ),
@@ -307,8 +307,8 @@ BUILT_IN_MACRO_PRESETS: dict[str, MacroChannelPreset] = {
         name="mycelium_prism_cathedral",
         description="Lush shelf-mushroom fungal overgrowth fractured through kaleidoscope prism mirrors inside echoing cathedral acoustics (Look + Audio, Video).",
         strips=(
-            ChannelStrip(vector="mycelium_fungal_overgrowth", strength=1.00),
-            ChannelStrip(vector="prismatic_kaleidoscope_mirrors", strength=0.95),
+            ChannelStrip(vector="mycelium_fungal_overgrowth", strength=1.30),
+            ChannelStrip(vector="prismatic_kaleidoscope_mirrors", strength=1.10),
             ChannelStrip(vector="reverb_cathedral", strength=1.05),
         ),
     ),
@@ -316,7 +316,7 @@ BUILT_IN_MACRO_PRESETS: dict[str, MacroChannelPreset] = {
         name="deli_ragdoll_squeak",
         description="Glistening deli-counter meat architecture (Look) + polite boneless broken-ragdoll folding (Motion) + wet rubber-duck & slide-whistle cartoon Foley (Audio).",
         strips=(
-            ChannelStrip(vector="deli_meat_world", strength=1.05),
+            ChannelStrip(vector="deli_meat_world", strength=1.40),
             ChannelStrip(vector="polite_ragdoll_fold", strength=1.00),
             ChannelStrip(vector="rubber_duck_cartoon_foley", strength=1.05),
         ),
@@ -325,7 +325,7 @@ BUILT_IN_MACRO_PRESETS: dict[str, MacroChannelPreset] = {
         name="ps1_dupe_glitch",
         description="1998 32-bit PS1 low-poly Gouraud vertex jitter (Look) + props splitting open into cascading miniature clone piles (Motion) + 56k dial-up modem screech & phantom sitcom applause (Audio).",
         strips=(
-            ChannelStrip(vector="ps1_lowpoly_vertex_jitter", strength=1.10),
+            ChannelStrip(vector="ps1_lowpoly_vertex_jitter", strength=1.25),
             ChannelStrip(vector="prop_clone_cascade", strength=1.00),
             ChannelStrip(vector="modem_screech_laugh_track", strength=1.00),
         ),
@@ -334,7 +334,7 @@ BUILT_IN_MACRO_PRESETS: dict[str, MacroChannelPreset] = {
         name="velvet_eyes_infomercial",
         description="Damp tufted taxidermy-velvet rooms sprouting staring glass googly eyes (Look) + clumsy slapstick infomercial fumbling (Motion) + dial-up modem screech & phantom sitcom laugh-track (Audio).",
         strips=(
-            ChannelStrip(vector="googly_eye_velvet_taxidermy", strength=1.05),
+            ChannelStrip(vector="googly_eye_velvet_taxidermy", strength=1.40),
             ChannelStrip(vector="infomercial_fail", strength=0.95),
             ChannelStrip(vector="modem_screech_laugh_track", strength=1.00),
         ),
@@ -343,7 +343,7 @@ BUILT_IN_MACRO_PRESETS: dict[str, MacroChannelPreset] = {
         name="cutaway_zero_g_squeak",
         description="1970s educational-film translucent anatomical cutaway overlays (Look) + weightless floating zero-gravity drift (Motion) + wet rubber-duck & slide-whistle cartoon Foley (Audio).",
         strips=(
-            ChannelStrip(vector="vintage_anatomical_cutaway", strength=1.05),
+            ChannelStrip(vector="vintage_anatomical_cutaway", strength=1.30),
             ChannelStrip(vector="zero_gravity", strength=0.95),
             ChannelStrip(vector="rubber_duck_cartoon_foley", strength=1.00),
         ),

@@ -15,7 +15,7 @@ streams = "video_only"
 block_band = "all"
 needs_ref_release = true
 families = ["fl2va", "ref2va", "h3_image"]
-default_strength = 1
+default_strength = 1.35
 
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood diner booth where a waitress pours coffee beside ceramic sugar shakers across the five-second take. The frame presents an undivided rectilinear lens view showing one continuous uninterrupted perspective. She (S1) remarks evenly, <d>[English] Fresh pot just finished brewing.</d> Her lips close as the camera holds steady.
