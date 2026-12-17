@@ -696,6 +696,7 @@ def check_compiler_contracts() -> str:
     assert g_rd2["95"]["inputs"]["video_latent"] == ["94b", 0]
     assert "18" not in g_rd2 and "60" not in g_rd2
     assert g_rd2["84"]["class_type"] == "BasicScheduler" and g_rd2["87"]["inputs"]["sigmas"] == ["84", 0]
+    assert int(g_rd2["84"]["inputs"]["steps"]) == 16
     assert g_rd2["85"]["inputs"]["sampler_name"] == "euler"
     assert abs(float(g_rd2["84"]["inputs"]["denoise"]) - 0.5) < 1e-6
     # polish with no audio_mask touches the clip's audio lightly (REDUB_POLISH_AUDIO_MASK)

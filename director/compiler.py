@@ -2824,7 +2824,9 @@ def compile_audio_redub(
         graph.pop("88", None)
         graph.pop("89", None)
         redub_model_ref = ["82", 0]
-    steps = max(1, min(30, int(cfg.get("steps", 6))))
+    raw_steps = cfg.get("steps")
+    default_steps = 6 if use_distill else 16
+    steps = max(1, min(30, int(default_steps if raw_steps in (None, "") else raw_steps)))
     custom_sigmas = str(cfg.get("sigmas") or "").strip()
     if use_distill and denoise >= 0.999 and (steps == 6 or custom_sigmas):
         graph.pop("84", None)
