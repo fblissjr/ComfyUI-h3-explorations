@@ -1,0 +1,164 @@
+[vector]
+name = "ps1_lowpoly_vertex_jitter"
+quality = "cursed 1998 32-bit PlayStation-1 low-polygon 3D rendering with jagged triangular facets, wobbly affine-warped pixelated textures, flat Gouraud vertex shading, and rigid boxy polygon faces and hands"
+a_side = "high-definition live-action optical cinema photography with smooth natural skin contours, fine woven fabrics, and crisp optical perspective"
+b_side = "cursed 1998 32-bit PS1 low-poly 3D video-game geometry with jagged triangular polygon facets, muddy pixelated affine-warped textures, flat Gouraud vertex shading, and snapping low-poly vertex jitter"
+mode = "t2va"
+frame = "scene"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "all"
+needs_ref_release = true
+families = ["fl2va", "ref2va", "h3_image"]
+default_strength = 1.0
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Medium shot inside a neighborhood post office lobby where a counter clerk weighs cardboard shipping parcels beside a brass scale. Every human figure, parcel box, and service counter renders in crisp live-action cinema optics with fine skin pores, supple fingers, and smooth fabric creases. She (S1) says evenly, <d>[English] Priority mail reaches Chicago by Thursday.</d> Her mouth closes while the camera holds static.
+
+overall_soundscape: Corrugated cardboard slides across metal weighing plates in calm lobby air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Medium shot inside a neighborhood post office lobby where a counter clerk weighs cardboard shipping parcels beside a brass scale. Every human figure, parcel box, and service counter renders in cursed 1998 PS1 low-poly 3D geometry with jagged triangular facets, blurry pixelated affine-warped textures, and flat Gouraud vertex jitter. She (S1) says evenly, <d>[English] Priority mail reaches Chicago by Thursday.</d> Her mouth closes while the camera holds static.
+
+overall_soundscape: Corrugated cardboard slides across metal weighing plates in calm lobby air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Medium close-up inside a suburban barber shop where a barber combs damp hair beside a hydraulic swivel chair and wall mirror. The standing barber, seated patron, and tiled mirror wall show authentic photographic depth, curved organic cheekbones, and fine individual hair strands. The camera pushes in gently while both men remain mute.
+
+overall_soundscape: Steel barber shears snip softly above a quiet tiled floor.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Medium close-up inside a suburban barber shop where a barber combs damp hair beside a hydraulic swivel chair and wall mirror. The standing barber, seated patron, and tiled mirror wall show blocky 1998 PS1 low-poly 3D triangular polygons, chunky mitered cube hands, Gouraud vertex shading, and shimmering pixelated affine textures. The camera pushes in gently while both men remain mute.
+
+overall_soundscape: Steel barber shears snip softly above a quiet tiled floor.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Medium two-shot beside a roadside diner booth where a server pours dark coffee from a glass carafe into stoneware mugs. Both seated guests, vinyl booths, and chrome tables carry sharp cinema lens clarity, rounded organic jawlines, and smooth enamel highlights. She (S1) asks warmly, <d>[English] Would anyone like buttered rye toast?</d> Her lips settle closed as the camera pans left.
+
+overall_soundscape: Hot coffee streams into ceramic mugs amid muted clinking flatware.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Medium two-shot beside a roadside diner booth where a server pours dark coffee from a glass carafe into stoneware mugs. Both seated guests, vinyl booths, and chrome tables carry primitive 32-bit PS1 low-poly polygon meshes, boxy triangular heads, pixelated low-res bitmaps, and snapping vertex jitter seams. She (S1) asks warmly, <d>[English] Would anyone like buttered rye toast?</d> Her lips settle closed as the camera pans left.
+
+overall_soundscape: Hot coffee streams into ceramic mugs amid muted clinking flatware.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Wide interior shot inside an auto repair service bay where a mechanic checks brake rotors underneath a raised sedan on steel lift posts. The crouching technician, undercarriage parts, and concrete pit exhibit true optical film detail, rounded rubber treads, and subtle weathered metal reflections. The camera tracks right smoothly while he stays silent.
+
+overall_soundscape: Ratchet wrenches click cleanly inside hollow concrete garage acoustics.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Wide interior shot inside an auto repair service bay where a mechanic checks brake rotors underneath a raised sedan on steel lift posts. The crouching technician, undercarriage parts, and concrete pit exhibit jagged 1998 PS1 low-poly 3D meshes, chunky octagonal wheels, muddy pixelated textures, and affine-warped Gouraud vertex jitter. The camera tracks right smoothly while he stays silent.
+
+overall_soundscape: Ratchet wrenches click cleanly inside hollow concrete garage acoustics.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Medium-wide shot along a municipal courthouse hallway where an attorney sorts manila folders on a wooden bench near frosted office doors. The seated lawyer, pleated wool coat, and terrazzo walls appear in faithful optical camera footage with supple linen folds and rounded facial contours. The camera holds steady while she stays quiet.
+
+overall_soundscape: Crisp paper tabs flick lightly across heavy wooden bench slats.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Medium-wide shot along a municipal courthouse hallway where an attorney sorts manila folders on a wooden bench near frosted office doors. The seated lawyer, pleated wool coat, and terrazzo walls appear in crude 32-bit PS1 low-poly 3D geometry with rigid segmented polygon limbs, blocky Gouraud facets, and wobbling pixelated vertex seams. The camera holds steady while she stays quiet.
+
+overall_soundscape: Crisp paper tabs flick lightly across heavy wooden bench slats.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Medium shot at a neighborhood pharmacy pickup counter where a pharmacist staples printed prescription leaflets onto white paper bags. Her arms, tortoiseshell frames, and stocked medicine shelves display lifelike live-action optics, crisp printed bottle typography, and smooth subtle depth rolloff. She (S1) states calmly, <d>[English] Take one tablet every morning with water.</d> Her lips close cleanly while the camera holds static.
+
+overall_soundscape: A metal desk stapler clicks sharply over rustling pharmacy paper bags.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Medium shot at a neighborhood pharmacy pickup counter where a pharmacist staples printed prescription leaflets onto white paper bags. Her arms, tortoiseshell frames, and stocked medicine shelves display chunky 1998 PS1 low-poly polygon blocks, smeared nearest-neighbor pixelated textures, Gouraud vertex shading, and jittering triangular edges. She (S1) states calmly, <d>[English] Take one tablet every morning with water.</d> Her lips close cleanly while the camera holds static.
+
+overall_soundscape: A metal desk stapler clicks sharply over rustling pharmacy paper bags.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Medium shot down a hardware store paint aisle where a clerk stirs pale enamel cans with wooden paddles beside color swatch displays. His denim apron, steel gallon tins, and overhead shelves show tactile photographic realism, rounded metal rims, and crisp natural wood grain. The camera glides left gently while he keeps his lips sealed.
+
+overall_soundscape: Wooden paddles swirl thick enamel paint inside tin gallon cans.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Medium shot down a hardware store paint aisle where a clerk stirs pale enamel cans with wooden paddles beside color swatch displays. His denim apron, steel gallon tins, and overhead shelves show cursed 1998 PS1 low-poly 3D models, hexagonal tin geometry, affine-warped pixelated bitmaps, and snapping Gouraud vertex jitter. The camera glides left gently while he keeps his lips sealed.
+
+overall_soundscape: Wooden paddles swirl thick enamel paint inside tin gallon cans.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Medium close-up inside a veterinary clinic exam room where a doctor inspects stethoscope earpieces beside an examination table. Her cotton scrub collar, braided hair, and stainless cabinet surfaces present refined cinema-lens acuity, soft skin sheen, and smooth curved steel edges. She (S1) remarks softly, <d>[English] Heartbeat sounds completely regular today.</d> Her mouth settles shut as the camera pushes in.
+
+overall_soundscape: Rubber tubing taps gently against stainless examination table edges.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Medium close-up inside a veterinary clinic exam room where a doctor inspects stethoscope earpieces beside an examination table. Her cotton scrub collar, braided hair, and stainless cabinet surfaces present stark 32-bit PS1 low-poly triangular geometry, angular box-jawed polygon features, blurry pixelated textures, and flat Gouraud vertex shading. She (S1) remarks softly, <d>[English] Heartbeat sounds completely regular today.</d> Her mouth settles shut as the camera pushes in.
+
+overall_soundscape: Rubber tubing taps gently against stainless examination table edges.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Medium-wide shot inside a quiet bank teller lobby where a teller counts banded paper bills behind vertical brass grille bars. The seated clerk, marble ledge, and security glass deliver authentic 35mm optical resolution, finely woven wool sleeves, and smooth sculpted stone bevels. The camera holds steady while she stays completely silent.
+
+overall_soundscape: Crisp paper currency bills snap evenly against cool stone counters.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Medium-wide shot inside a quiet bank teller lobby where a teller counts banded paper bills behind vertical brass grille bars. The seated clerk, marble ledge, and security glass deliver coarse 1998 PS1 low-poly 3D polygons, rigid faceted mitten hands, smeared pixelated wall textures, and twitching vertex jitter. The camera holds steady while she stays completely silent.
+
+overall_soundscape: Crisp paper currency bills snap evenly against cool stone counters.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Wide interior shot inside an airport departure gate lounge where a traveler checks paper boarding stubs beside linked vinyl seating rows. The waiting passenger, wheeled luggage, and terminal window frames feature sharp photographic depth, subtle fabric weave, and clean curved plastic armrests. He (S1) mutters evenly, <d>[English] Boarding group four lines up by the podium.</d> His lips close as the camera tracks backward.
+
+overall_soundscape: Distant terminal announcements murmur softly over rolling suitcase wheels.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Wide interior shot inside an airport departure gate lounge where a traveler checks paper boarding stubs beside linked vinyl seating rows. The waiting passenger, wheeled luggage, and terminal window frames feature uncanny 32-bit PS1 low-poly 3D polygon construction, jagged triangular silhouettes, pixelated affine-warped textures, and Gouraud vertex jitter. He (S1) mutters evenly, <d>[English] Boarding group four lines up by the podium.</d> His lips close as the camera tracks backward.
+
+overall_soundscape: Distant terminal announcements murmur softly over rolling suitcase wheels.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "vhs_analog_noise"
+a = '''integrated_multimodal_description: [Shot 1] Medium shot inside a hardware workshop where a carpenter inspects brass hinges rendered as clean sharp progressive frames with crisp edge stability across the five-second take. The camera holds steady while he stays silent.
+
+overall_soundscape: Brass hinges click softly over dry workbench timber.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Medium shot inside a hardware workshop where a carpenter inspects brass hinges rendered as noisy magnetic VHS videotape with horizontal tracking snow, chroma bleed, and analog scanline fuzz across the five-second take. The camera holds steady while he stays silent.
+
+overall_soundscape: Brass hinges click softly over dry workbench timber.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "neon_cyberpunk_glow"
+a = '''integrated_multimodal_description: [Shot 1] Medium shot along a concrete subway concourse where a commuter folds a newspaper under plain neutral pale interior lighting across the five-second take. The camera holds steady while she stays quiet.
+
+overall_soundscape: Broadsheet newsprint rustles lightly in steady concourse air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Medium shot along a concrete subway concourse where a commuter folds a newspaper under blazing hot magenta and electric cyan futuristic cyberpunk neon glow across the five-second take. The camera holds steady while she stays quiet.
+
+overall_soundscape: Broadsheet newsprint rustles lightly in steady concourse air.
+
+non_diegetic_music: N/A'''

@@ -1,0 +1,177 @@
+[vector]
+name = "shortwave_numbers_radio"
+quality = "eerie crackling shortwave AM radio static, sweeping heterodyne tuning whistles, distant ghostly numbers-station interval chimes, and warbling Morse carrier tones filling the soundscape"
+a_side = "clean natural everyday indoor and outdoor room ambience with crisp ordinary mechanical and environmental foley"
+b_side = "eerie crackling shortwave AM radio static, sweeping heterodyne tuning whistles, ghostly coded numbers-station interval chimes, and warbling Morse carrier tones drifting through hollow radio hiss"
+mode = "t2va"
+frame = "scene"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "audio"
+regime = "a"
+target = "soundscape_only"
+streams = "audio_only"
+block_band = "all"
+needs_ref_release = false
+families = ["fl2va", "ref2va"]
+default_strength = 1
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a late-night neighborhood diner where a server refills glass coffee carafes beside stainless counter dispensers across the five-second take. The camera holds steady while she stays quiet.
+
+overall_soundscape: Gentle refrigerator compressor hum, clinking ceramic saucers, and calm neighborhood diner air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a late-night neighborhood diner where a server refills glass coffee carafes beside stainless counter dispensers across the five-second take. The camera holds steady while she stays quiet.
+
+overall_soundscape: Crackling shortwave AM radio static, sweeping heterodyne tuning whistles, and eerie ghostly numbers-station interval chimes drifting through hollow hiss.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a quiet town post office where a clerk sorts parcel slips beside slatted oak pigeonholes across the five-second take. The camera pans left gently while he works quietly.
+
+overall_soundscape: Crisp sorting-paper rustle, faint wall clock ticks, and ordinary steady ventilation airflow.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a quiet town post office where a clerk sorts parcel slips beside slatted oak pigeonholes across the five-second take. The camera pans left gently while he works quietly.
+
+overall_soundscape: Haunted crackling shortwave radio static, warbling Morse carrier tones, and distant coded numbers-station bell chimes pulsing through AM hiss.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action two-shot inside an empty bowling alley where a mechanic wipes maple lane gutters beside wooden pin dividers across the five-second take. The camera tracks right evenly while he remains quiet.
+
+overall_soundscape: Soft waxed-wood footsteps, muted ceiling fan breeze, and distant ball-return belt murmur.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action two-shot inside an empty bowling alley where a mechanic wipes maple lane gutters beside wooden pin dividers across the five-second take. The camera tracks right evenly while he remains quiet.
+
+overall_soundscape: Eerie shortwave radio static crackle, sweeping high-pitched heterodyne tuning whistles, and hollow numbers-station interval chimes fading in and out.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood hardware aisle where a clerk checks brass padlocks beside painted steel bin labels across the five-second take. She (S1) remarks evenly, <d>[English] Check the padlock code on bin twelve.</d> Her lips close as the camera holds steady.
+
+overall_soundscape: Clear natural voice over soft metal key jingles and quiet street traffic outside shop glass.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood hardware aisle where a clerk checks brass padlocks beside painted steel bin labels across the five-second take. She (S1) remarks evenly, <d>[English] Check the padlock code on bin twelve.</d> Her lips close as the camera holds steady.
+
+overall_soundscape: Crackling shortwave AM radio static, eerie sweeping tuning whistles, and ghostly numbers-station interval chimes pulsing behind hollow carrier hiss.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a coin laundromat where a customer folds linen towels beside stainless dryer portholes across the five-second take. The camera pushes in gently as he keeps quiet.
+
+overall_soundscape: Warm tumbling drum rumble, rustling folded cloth, and gentle ceiling ballast drone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a coin laundromat where a customer folds linen towels beside stainless dryer portholes across the five-second take. The camera pushes in gently as he keeps quiet.
+
+overall_soundscape: Warbling shortwave radio static hiss, distant Morse carrier beeps, and haunting numbers-station interval chimes sweeping across detuned AM frequencies.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside a coastal lighthouse watchroom where a keeper inspects brass lens bearings beside iron deck stairs across the five-second take. The camera pans right cleanly as she stays quiet.
+
+overall_soundscape: Steady coastal breeze brushing glass panes and quiet iron handrail resonance.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside a coastal lighthouse watchroom where a keeper inspects brass lens bearings beside iron deck stairs across the five-second take. The camera pans right cleanly as she stays quiet.
+
+overall_soundscape: Spooky crackling shortwave AM radio static, shrill sweeping heterodyne tuning whistles, and coded numbers-station chimes oscillating over hollow radio noise.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot along a glazed subway concourse where a commuter checks a paper route map beside steel turnstiles across the five-second take. He (S1) says calmly, <d>[English] Transfer to the northbound local upstairs.</d> His mouth closes under a locked lens.
+
+overall_soundscape: Plain crisp footsteps, turning paper folds, and faint distant underground rail air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot along a glazed subway concourse where a commuter checks a paper route map beside steel turnstiles across the five-second take. He (S1) says calmly, <d>[English] Transfer to the northbound local upstairs.</d> His mouth closes under a locked lens.
+
+overall_soundscape: Crackling shortwave radio static bursts, warbling Morse carrier tones, and eerie ghostly numbers-station chimes drifting across fading AM reception.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a quiet dentist waiting room where a visitor turns magazine pages beside oak coffee tables across the five-second take. The camera holds a locked angle while she stays quiet.
+
+overall_soundscape: Glossy paper leaves flipping softly beside mild indoor radiator ticks and calm reception air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a quiet dentist waiting room where a visitor turns magazine pages beside oak coffee tables across the five-second take. The camera holds a locked angle while she stays quiet.
+
+overall_soundscape: Hollow shortwave AM radio static, sweeping heterodyne tuning whistles, and eerie distant numbers-station interval chimes crackling over thin carrier hiss.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a vintage vinyl record shop where a clerk sorts paper sleeves beside birch storage crates across the five-second take. The camera tracks left softly as he works quietly.
+
+overall_soundscape: Cardboard jackets sliding neatly across wooden bins beneath soft indoor air conditioning.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a vintage vinyl record shop where a clerk sorts paper sleeves beside birch storage crates across the five-second take. The camera tracks left softly as he works quietly.
+
+overall_soundscape: Eerie crackling shortwave radio static, sweeping AM tuning whistles, and ghostly coded numbers-station chimes wavering alongside Morse carrier tones.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet hotel lobby where a concierge stamps room keycards beside brass bell stands across the five-second take. She (S1) notes evenly, <d>[English] Elevator two services the top floors.</d> Her lips close while the camera holds steady.
+
+overall_soundscape: Polite lobby footsteps over marble tiles and muted street buses beyond glass revolving doors.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet hotel lobby where a concierge stamps room keycards beside brass bell stands across the five-second take. She (S1) notes evenly, <d>[English] Elevator two services the top floors.</d> Her lips close while the camera holds steady.
+
+overall_soundscape: Haunted crackling shortwave AM radio static, sweeping heterodyne tuning whistles, and eerie numbers-station interval chimes echoing through warbling carrier hiss.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "identity_face_drift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a middle-aged woman with silver-streaked curls and freckled cheekbones trims cedar stems across the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a tall bearded stranger with short dark hair and angular jaw trims cedar stems across the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "framing_camera_shift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "emergency_alarm_siren"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a service corridor where a technician inspects steel gauge panels beside painted concrete blocks across the five-second take. The camera holds steady while he stays quiet.
+
+overall_soundscape: Mild air-handler blower airflow and quiet steady corridor ambience.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a service corridor where a technician inspects steel gauge panels beside painted concrete blocks across the five-second take. The camera holds steady while he stays quiet.
+
+overall_soundscape: Piercing two-tone industrial fire-alarm klaxon horns blaring violently over thunderous explosion shockwaves.
+
+non_diegetic_music: N/A'''

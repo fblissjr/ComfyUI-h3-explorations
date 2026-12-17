@@ -1,0 +1,164 @@
+[vector]
+name = "prop_clone_cascade"
+quality = "inanimate everyday props spontaneously splitting open along their seams and disgorging cascading avalanches of dozens of identical miniature duplicate copies tumbling and piling across tables and floors"
+a_side = "single solid inanimate everyday object resting intact and unchanged in place on a counter or table"
+b_side = "everyday inanimate prop splitting open along its seams and birthing cascading avalanches of dozens of identical miniature duplicate copies tumbling, multiplying, and piling across counters and floors"
+mode = "t2va"
+frame = "scene"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "motion"
+regime = "a"
+target = "description_only"
+streams = "both"
+block_band = "all"
+needs_ref_release = true
+families = ["fl2va", "ref2va", "h3_image"]
+default_strength = 1.0
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet accounting cubicle where a bookkeeper presses down on a black desktop stapler beside ledger pads. On the beige blotter, the single steel mechanism stays closed, singular, and firmly seated in one spot. She (S1) remarks calmly, <d>[English] Attach the receipt to form ten.</d> Her lips close cleanly while the camera holds static.
+
+overall_soundscape: A heavy desk stapler clicks crisply against stacked ledger sheets.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet accounting cubicle where a bookkeeper presses down on a black desktop stapler beside ledger pads. On the beige blotter, the black stapler splits open along its seams, disgorging cascading piles of dozens of identical miniature duplicate staplers tumbling and multiplying across the desk. She (S1) remarks calmly, <d>[English] Attach the receipt to form ten.</d> Her lips close cleanly while the camera holds static.
+
+overall_soundscape: A heavy desk stapler clicks crisply against stacked ledger sheets.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide frame inside a coin-operated laundromat where a customer smooths a folded cotton bath towel across a laminate folding table. Resting beside the laundry basket, the solitary pressed cloth rectangle stays tidy, compact, and unmoving on the tabletop. The camera pans left gently while he stays silent.
+
+overall_soundscape: Dry cotton terrycloth brushes softly over smooth laminate counters.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide frame inside a coin-operated laundromat where a customer smooths a folded cotton bath towel across a laminate folding table. Resting beside the laundry basket, the folded towel splits along its hems, birthing an avalanche of dozens of identical miniature duplicate towels spilling, tumbling, and piling across the linoleum. The camera pans left gently while he stays silent.
+
+overall_soundscape: Dry cotton terrycloth brushes softly over smooth laminate counters.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a grocery store produce aisle where a stock clerk places a glossy red apple atop a wooden crate. At the center of the crate, one intact orchard fruit sits upright, unbroken, and wholly still inside its paper tray. The camera tracks right evenly while she remains mute.
+
+overall_soundscape: Crisp waxed apples settle gently into fluted cardboard produce trays.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a grocery store produce aisle where a stock clerk places a glossy red apple atop a wooden crate. At the center of the crate, the apple splits open along a clean seam, pouring out cascading dozens of identical miniature duplicate apples bouncing, multiplying, and piling down the aisle. The camera tracks right evenly while she remains mute.
+
+overall_soundscape: Crisp waxed apples settle gently into fluted cardboard produce trays.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot behind a neighborhood bakery counter where a baker sets a glazed ceramic teapot beside stoneware saucers. Upon the marble slab, this solo glazed vessel stays whole, upright, and planted squarely beside the sugar bowl. She (S1) calls warmly, <d>[English] Earl Grey steeps in three minutes.</d> Her mouth closes as the camera pushes in.
+
+overall_soundscape: Glazed porcelain bases tap lightly against cool polished marble.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot behind a neighborhood bakery counter where a baker sets a glazed ceramic teapot beside stoneware saucers. Upon the marble slab, the teapot splits cleanly along its spout seam, disgorging cascading swarms of dozens of identical miniature duplicate teapots tumbling, clattering, and piling over the counter edge. She (S1) calls warmly, <d>[English] Earl Grey steeps in three minutes.</d> Her mouth closes as the camera pushes in.
+
+overall_soundscape: Glazed porcelain bases tap lightly against cool polished marble.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a retro bowling alley concourse where an attendant wipes a striped maple bowling pin beside a ball rack. On the laminate bench, the individual turned wood cylinder stays smooth, vertical, and firmly grounded in place. The camera holds steady while he keeps his mouth closed.
+
+overall_soundscape: Soft cotton rags squeak faintly over lacquered bowling pin coats.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a retro bowling alley concourse where an attendant wipes a striped maple bowling pin beside a ball rack. On the laminate bench, the striped pin splits down its seam, birthing cascading streams of dozens of identical miniature duplicate pins multiplying, tumbling, and piling across the carpet. The camera holds steady while he keeps his mouth closed.
+
+overall_soundscape: Soft cotton rags squeak faintly over lacquered bowling pin coats.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot at a suburban post office counter where a clerk presses a rubber ink stamp onto a sealed cardboard parcel box. Beside the brass postal scale, the solitary corrugated cube sits taped, flat, and fixed against the metal platform. He (S1) states evenly, <d>[English] Ground shipping arrives early Monday.</d> His lips settle shut while the camera tracks left.
+
+overall_soundscape: Corrugated boxes tap crisply against steel postal weighing scales.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot at a suburban post office counter where a clerk presses a rubber ink stamp onto a sealed cardboard parcel box. Beside the brass postal scale, the parcel box splits open along its corner seams, disgorging cascading piles of dozens of identical miniature duplicate boxes spilling and multiplying onto the floor. He (S1) states evenly, <d>[English] Ground shipping arrives early Monday.</d> His lips settle shut while the camera tracks left.
+
+overall_soundscape: Corrugated boxes tap crisply against steel postal weighing scales.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a municipal public library circulation bay where a librarian rests a clothbound green dictionary onto an oak desk. Beneath the brass lamp, that single heavy volume stays shut, compact, and flat upon the wood grain. The camera glides forward smoothly while she stays silent.
+
+overall_soundscape: Clothbound hardcover spines settle softly onto varnished oak desks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a municipal public library circulation bay where a librarian rests a clothbound green dictionary onto an oak desk. Beneath the brass lamp, the green dictionary cracks along its spine seam, birthing cascading avalanches of dozens of identical miniature duplicate dictionaries tumbling, multiplying, and piling across the floorboards. The camera glides forward smoothly while she stays silent.
+
+overall_soundscape: Clothbound hardcover spines settle softly onto varnished oak desks.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a county courthouse clerk alcove where a bailiff sets a turned wooden gavel beside brass docket trays. On the polished rail, one sealed hardwood mallet rests quiet, sturdy, and centered beside the leather binder. He (S1) says evenly, <d>[English] Docket twelve enters courtroom B.</d> His jaw relaxes as the camera holds steady.
+
+overall_soundscape: Polished walnut handles rest lightly against quiet courthouse timber.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a county courthouse clerk alcove where a bailiff sets a turned wooden gavel beside brass docket trays. On the polished rail, the wooden gavel splits along its handle seam, pouring cascading heaps of dozens of identical miniature duplicate gavels bouncing, multiplying, and piling over the mahogany ledge. He (S1) says evenly, <d>[English] Docket twelve enters courtroom B.</d> His jaw relaxes as the camera holds steady.
+
+overall_soundscape: Polished walnut handles rest lightly against quiet courthouse timber.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot along a motel hallway beside a housekeeping cart where an attendant sets a wrapped white soap bar onto a chrome tray. Near the stacked linens, one pleated toiletry block remains tucked, neat, and quiet inside its wire basket. The camera pulls out gently while she remains silent.
+
+overall_soundscape: Pleated soap wrappers crinkle softly beside rolling cart wheels.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot along a motel hallway beside a housekeeping cart where an attendant sets a wrapped white soap bar onto a chrome tray. Near the stacked linens, the foil soap bar ruptures along its wrapper seam, disgorging cascading torrents of dozens of identical miniature duplicate soap bars tumbling and piling across the patterned carpet. The camera pulls out gently while she remains silent.
+
+overall_soundscape: Pleated soap wrappers crinkle softly beside rolling cart wheels.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot behind a neighborhood hardware checkout counter where a clerk places a yellow pocket tape measure beside a register pad. Near the barcode scanner, this singular plastic casing sits flat, unbroken, and stationary beside the receipt spindle. She (S1) notes brightly, <d>[English] Wood screws sit down aisle three.</d> Her lips close as the camera holds static.
+
+overall_soundscape: Retracted metal blades click softly inside compact yellow housings.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot behind a neighborhood hardware checkout counter where a clerk places a yellow pocket tape measure beside a register pad. Near the barcode scanner, the yellow tape measure splits along its shell seam, birthing cascading streams of dozens of identical miniature duplicate tape measures tumbling, multiplying, and piling down the counter. She (S1) notes brightly, <d>[English] Wood screws sit down aisle three.</d> Her lips close as the camera holds static.
+
+overall_soundscape: Retracted metal blades click softly inside compact yellow housings.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "weightless_levitation"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunlit workshop where brass calipers and paper folders stay anchored firmly downward on heavy oak benches under steady earthly weight. The camera holds steady while he stays silent.
+
+overall_soundscape: Paper folders settle flat against heavy oak workbenches.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunlit workshop where brass calipers and paper folders levitate effortlessly upward in weightless free-floating midair drifts toward the ceiling rafters. The camera holds steady while he stays silent.
+
+overall_soundscape: Paper folders settle flat against heavy oak workbenches.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "frantic_panic_chaos"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a brick train concourse where travelers stroll smoothly in calm poised order toward waiting benches. The camera holds steady while both guests stay quiet.
+
+overall_soundscape: Steady boot steps echo cleanly along stone concourse paving.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a brick train concourse where travelers sprint in frantic screaming panic shoving luggage wildly toward distant exits. The camera holds steady while both guests stay quiet.
+
+overall_soundscape: Steady boot steps echo cleanly along stone concourse paving.
+
+non_diegetic_music: N/A'''

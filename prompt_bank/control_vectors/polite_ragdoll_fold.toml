@@ -1,0 +1,164 @@
+[vector]
+name = "polite_ragdoll_fold"
+quality = "deadpan polite people casually folding, jackknifing backward, and gliding sideways in limp boneless broken-ragdoll video-game physics while staying completely serene and courteous"
+a_side = "upright balanced human posture with firm skeletal alignment and natural grounded footsteps"
+b_side = "deadpan boneless broken-ragdoll physics with limbs casually folding backward, torsos jackknifed limp across fixtures, and bodies sliding sideways calmly with polite composed expressions"
+mode = "t2va"
+frame = "scene"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "motion"
+regime = "a"
+target = "description_only"
+streams = "both"
+block_band = "all"
+needs_ref_release = true
+families = ["fl2va", "ref2va", "h3_image"]
+default_strength = 1.0
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a municipal DMV waiting lobby where an applicant approaches the laminate renewal counter carrying stamped paper forms. The visitor stands tall with level shoulders, straight legs, and confident grounded footsteps while handing over documents. He (S1) says politely, <d>[English] Here is my renewed address card.</d> His mouth closes as the camera holds steady.
+
+overall_soundscape: Paper slips slide over laminate ledges amid soft lobby chatter.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a municipal DMV waiting lobby where an applicant approaches the laminate renewal counter carrying stamped paper forms. The visitor folds limp at impossible broken-ragdoll physics angles, knees bent backward and boneless torso draping sideways across the ledge with a calm polite smile. He (S1) says politely, <d>[English] Here is my renewed address card.</d> His mouth closes as the camera holds steady.
+
+overall_soundscape: Paper slips slide over laminate ledges amid soft lobby chatter.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a suburban dental clinic reception area where a patient signs intake sheets beside a bubbling glass aquarium. The guest sits squarely on a cushioned bench with erect spine, tucked ankles, and poised arm posture. The camera pans left gently while she remains silent.
+
+overall_soundscape: A ballpoint pen scratches lightly over paper beside gentle aquarium bubbles.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a suburban dental clinic reception area where a patient signs intake sheets beside a bubbling glass aquarium. The guest jackknifes sideways in boneless broken-ragdoll physics, elbows flopping backward through the chair rail while sliding calmly along the cushions with a placid polite gaze. The camera pans left gently while she remains silent.
+
+overall_soundscape: A ballpoint pen scratches lightly over paper beside gentle aquarium bubbles.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide frame inside a coin-operated neighborhood laundromat where a patron scoops detergent powder into a front-loading washing machine. The customer leans cleanly forward with planted sneakers, braced hips, and sturdy measured balance. The camera tracks right evenly while he stays mute.
+
+overall_soundscape: Dry detergent crystals pour softly into stainless steel washer drums.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide frame inside a coin-operated neighborhood laundromat where a patron scoops detergent powder into a front-loading washing machine. The customer collapses sideways in limp boneless ragdoll physics, ankles folded backward and loose spine sliding effortlessly along the tile floor with serene polite composure. The camera tracks right evenly while he stays mute.
+
+overall_soundscape: Dry detergent crystals pour softly into stainless steel washer drums.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot beside a grocery store cheese counter where a shopper waits holding a red numbered paper ticket. The shopper maintains upright alignment, resting weight evenly on both heels with relaxed level elbows. She (S1) remarks evenly, <d>[English] Half a pound of sharp cheddar, please.</d> Her lips settle shut while the camera holds static.
+
+overall_soundscape: Refrigerated display cases hum softly beneath rustling waxed paper sheets.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot beside a grocery store cheese counter where a shopper waits holding a red numbered paper ticket. The shopper drapes backward like a boneless broken ragdoll, waist folded sideways in a limp heap sliding smoothly past the glass display with courteous calm poise. She (S1) remarks evenly, <d>[English] Half a pound of sharp cheddar, please.</d> Her lips settle shut while the camera holds static.
+
+overall_soundscape: Refrigerated display cases hum softly beneath rustling waxed paper sheets.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium two-shot inside a glass-walled corporate conference room where a regional manager distributes bound quarterly booklets around an oak table. The executive walks crisply along the table edge with brisk stride, squared shoulders, and poised upright bearing. He (S1) notes calmly, <d>[English] Please turn to chart four on page twelve.</d> His lips close cleanly as the camera trucks left.
+
+overall_soundscape: Bound presentation booklets tap neatly onto polished wooden tabletops.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium two-shot inside a glass-walled corporate conference room where a regional manager distributes bound quarterly booklets around an oak table. The executive glides sideways in limp boneless broken-ragdoll physics, knees bent backward and folded torso flopping serenely over the chairs with polite composed focus. He (S1) notes calmly, <d>[English] Please turn to chart four on page twelve.</d> His lips close cleanly as the camera trucks left.
+
+overall_soundscape: Bound presentation booklets tap neatly onto polished wooden tabletops.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot along a tiled commuter subway platform where a passenger checks departure boards beside a riveted steel pillar. The commuter shifts smoothly forward with grounded heels, tall posture, and steady natural gait. The camera glides forward smoothly while she stays silent.
+
+overall_soundscape: Distant underground train rumble reverberates softly along tiled platform corridors.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot along a tiled commuter subway platform where a passenger checks departure boards beside a riveted steel pillar. The commuter slides sideways in limp ragdoll physics, boneless legs folding backward and loose shoulders slumping into a polite calm heap beside the metal post. The camera glides forward smoothly while she stays silent.
+
+overall_soundscape: Distant underground train rumble reverberates softly along tiled platform corridors.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a hotel ballroom wedding reception where a formal guest raises a water goblet beside a linen banquet table. The guest holds graceful upright stance with level chin, balanced torso, and poised wrists. She (S1) offers warmly, <d>[English] Wishing you both a wonderful autumn ahead.</d> Her mouth shuts as the camera holds steady.
+
+overall_soundscape: Crystal glasses clink faintly over soft distant ballroom conversation.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a hotel ballroom wedding reception where a formal guest raises a water goblet beside a linen banquet table. The guest jackknifes sideways in limp boneless ragdoll physics, elbows folded backward and floppy waist gliding calmly along the tablecloth with a gracious polite smile. She (S1) offers warmly, <d>[English] Wishing you both a wonderful autumn ahead.</d> Her mouth shuts as the camera holds steady.
+
+overall_soundscape: Crystal glasses clink faintly over soft distant ballroom conversation.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a municipal public library beside a carved oak reference desk where a patron sets down a canvas bag of hardcovers. The visitor steps cleanly forward with firm knees, centered weight, and composed steady stride. The camera pushes in gently while he remains mute.
+
+overall_soundscape: Heavy canvas bags settle quietly onto smooth varnished library oak.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a municipal public library beside a carved oak reference desk where a patron sets down a canvas bag of hardcovers. The visitor crumples sideways in limp boneless broken-ragdoll physics, shins folded backward and slack torso sliding silently across the carpet with serene polite manners. The camera pushes in gently while he remains mute.
+
+overall_soundscape: Heavy canvas bags settle quietly onto smooth varnished library oak.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium two-shot inside a county courthouse courtroom where a junior clerk passes ribboned case folders across a mahogany rail. The clerk pivots cleanly on both boots with erect carriage, straight wrists, and balanced footing. The camera holds static while both figures remain silent.
+
+overall_soundscape: Stiff manila folders brush softly over polished wooden gallery rails.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium two-shot inside a county courthouse courtroom where a junior clerk passes ribboned case folders across a mahogany rail. The clerk folds limp like a boneless broken ragdoll, hips twisted backward and slumped limbs gliding sideways along the wood with calm polite decorum. The camera holds static while both figures remain silent.
+
+overall_soundscape: Stiff manila folders brush softly over polished wooden gallery rails.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a retro bowling alley seating bay where a league player laces rental shoes beside a scoring console. The bowler rises smoothly from the molded chair with strong knees, level torso, and grounded balance. He (S1) says cheerfully, <d>[English] Grab my spare towel from the locker.</d> His jaw settles as the camera pulls out gently.
+
+overall_soundscape: Leather bowling shoe soles squeak lightly over polished maple lane approaches.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a retro bowling alley seating bay where a league player laces rental shoes beside a scoring console. The bowler slides sideways in boneless broken-ragdoll physics, limp ankles folded backward and slack spine flopping across the vinyl bench with a cheerful polite expression. He (S1) says cheerfully, <d>[English] Grab my spare towel from the locker.</d> His jaw settles as the camera pulls out gently.
+
+overall_soundscape: Leather bowling shoe soles squeak lightly over polished maple lane approaches.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "frantic_panic_chaos"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunlit civic atrium where commuters walk calmly at an unhurried steady pace with relaxed expressions across the tile floor. The camera holds steady while both passersby remain mute.
+
+overall_soundscape: Even footsteps echo gently across broad limestone concourse tiles.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunlit civic atrium where commuters sprint in frantic screaming panic with terrified wide eyes and wild flailing arms across the tile floor. The camera holds steady while both passersby remain mute.
+
+overall_soundscape: Even footsteps echo gently across broad limestone concourse tiles.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "animated_cartoon_2d"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a wooden bakery where a baker kneads dough captured via live-action optical cinema photography with authentic skin and woven linen sleeves. The camera holds steady while she stays silent.
+
+overall_soundscape: Soft flour palms press firmly against thick oak breadboards.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a wooden bakery where a baker kneads dough captured via flat hand-drawn 2D cel-shaded cartoon animation with thick black ink outlines and painted fills. The camera holds steady while she stays silent.
+
+overall_soundscape: Soft flour palms press firmly against thick oak breadboards.
+
+non_diegetic_music: N/A'''

@@ -1,0 +1,177 @@
+[vector]
+name = "prismatic_kaleidoscope_mirrors"
+quality = "fractured optical kaleidoscope mirror planes and cut crystal prism facets multiplying subjects and rooms into symmetric mirrored reflections with crisp beveled seams and rainbow dispersion edges"
+a_side = "unified rectilinear camera lens perspective with clean uninterrupted spatial geometry"
+b_side = "fractured kaleidoscope mirror planes and faceted crystal prism optics splitting the frame into symmetric multiplied reflections with crisp beveled seams and chromatic dispersion edges"
+mode = "t2va"
+frame = "scene"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "all"
+needs_ref_release = true
+families = ["fl2va", "ref2va", "h3_image"]
+default_strength = 1
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood diner booth where a waitress pours coffee beside ceramic sugar shakers across the five-second take. The frame presents an undivided rectilinear lens view showing one continuous uninterrupted perspective. She (S1) remarks evenly, <d>[English] Fresh pot just finished brewing.</d> Her lips close as the camera holds steady.
+
+overall_soundscape: Hot coffee streams smoothly into thick ceramic diner mugs.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood diner booth where a waitress pours coffee beside ceramic sugar shakers across the five-second take. The frame fractures through angled kaleidoscope mirror planes and beveled prism facets multiplying symmetric reflections with razor rainbow chromatic edges. She (S1) remarks evenly, <d>[English] Fresh pot just finished brewing.</d> Her lips close as the camera holds steady.
+
+overall_soundscape: Hot coffee streams smoothly into thick ceramic diner mugs.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a quiet bowling alley where a bowler wipes resin onto her fingers beside maple lanes across the five-second take. The lens records one unbroken straight optical plane keeping steady spatial layout. The camera pans right smoothly while she stays quiet.
+
+overall_soundscape: Soft leather shoe soles brush gently over waxed lane boards.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a quiet bowling alley where a bowler wipes resin onto her fingers beside maple lanes across the five-second take. The lens splits into geometric kaleidoscope mirror facets and cut crystal prism wedges repeating crisp mirrored reflections along spectral refracted seams. The camera pans right smoothly while she stays quiet.
+
+overall_soundscape: Soft leather shoe soles brush gently over waxed lane boards.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action two-shot inside a glass conservatory where a botanist labels ceramic orchid pots beside wrought-iron tables across the five-second take. The image maintains clean direct cinema optics and continuous unified sightlines. The camera tracks left evenly while he works quietly.
+
+overall_soundscape: Wooden plant tags tap lightly against damp terracotta rims.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action two-shot inside a glass conservatory where a botanist labels ceramic orchid pots beside wrought-iron tables across the five-second take. The image shatters across tilted kaleidoscope mirror planes and faceted optical prisms cascading multiplied symmetric reflections with crystalline rainbow edges. The camera tracks left evenly while he works quietly.
+
+overall_soundscape: Wooden plant tags tap lightly against damp terracotta rims.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action close-up inside a luthier workshop where a craftsman planes curly spruce soundboards beside hanging violin templates across the five-second take. The view holds plain undistorted aperture depth and whole contiguous geometry. He (S1) says calmly, <d>[English] Check the rib thickness near the neck block.</d> His mouth closes under a locked lens.
+
+overall_soundscape: Fine thumb planes shave whisper-thin curls from spruce wood.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action close-up inside a luthier workshop where a craftsman planes curly spruce soundboards beside hanging violin templates across the five-second take. The view divides into beveled kaleidoscope mirror facets and triangular prism panes echoing crisp symmetric mirrored reflections bordered by prismatic dispersion glints. He (S1) says calmly, <d>[English] Check the rib thickness near the neck block.</d> His mouth closes under a locked lens.
+
+overall_soundscape: Fine thumb planes shave whisper-thin curls from spruce wood.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a subway concourse where a commuter folds an umbrella beside ceramic wall tiles across the five-second take. The shot captures honest straight-ahead framing keeping whole spatial continuity. The camera pushes in gently as she keeps quiet.
+
+overall_soundscape: Snap fasteners click briskly along damp umbrella nylon.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a subway concourse where a commuter folds an umbrella beside ceramic wall tiles across the five-second take. The shot breaks across interlocking kaleidoscope mirror surfaces and multi-faceted crystal prisms tiling mirrored reflections with sharp chromatic prism fringes. The camera pushes in gently as she keeps quiet.
+
+overall_soundscape: Snap fasteners click briskly along damp umbrella nylon.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside a municipal swimming natatorium where a lifeguard coils orange rescue lines beside tiled lanes across the five-second take. The optics preserve a straightforward unbroken camera field and exact solitary perspective. The camera pans left cleanly as he remains quiet.
+
+overall_soundscape: Gentle pool ripples lap softly against glazed ceramic gutters.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside a municipal swimming natatorium where a lifeguard coils orange rescue lines beside tiled lanes across the five-second take. The optics fracture into gleaming kaleidoscope mirror wedges and beveled crystal prism planes tessellating repeated symmetric reflections with crisp rainbow seams. The camera pans left cleanly as he remains quiet.
+
+overall_soundscape: Gentle pool ripples lap softly against glazed ceramic gutters.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a watchmaker parlor where a horologist tightens bronze bezel screws beside leather trays across the five-second take. The photograph renders an ordinary glass lens field and unified unbent scene. She (S1) notes evenly, <d>[English] The balance spring sits centered now.</d> Her lips settle while the camera holds steady.
+
+overall_soundscape: Steel jeweler screwdrivers tick faintly against tiny bronze slots.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a watchmaker parlor where a horologist tightens bronze bezel screws beside leather trays across the five-second take. The photograph refracts through angled kaleidoscope mirror panels and cut optical prisms repeating sharp mirrored reflections lined with spectral chromatic edges. She (S1) notes evenly, <d>[English] The balance spring sits centered now.</d> Her lips settle while the camera holds steady.
+
+overall_soundscape: Steel jeweler screwdrivers tick faintly against tiny bronze slots.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood shoe repair shop where a cobbler buffs leather heels beside humming canvas belts across the five-second take. The picture displays plain direct cinema perspective showing intact unsplit room walls. The camera tracks right evenly while he stays quiet.
+
+overall_soundscape: Bristle polishing wheels whirr softly over waxed calfskin leather.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood shoe repair shop where a cobbler buffs leather heels beside humming canvas belts across the five-second take. The picture multiplies across crisp kaleidoscope mirror slices and faceted optical crystal prisms generating symmetric mirrored reflections edged in rainbow dispersion. The camera tracks right evenly while he stays quiet.
+
+overall_soundscape: Bristle polishing wheels whirr softly over waxed calfskin leather.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a quiet reading room where a librarian shelves cloth-bound atlases beside brass table lamps across the five-second take. The composition maintains clear rectilinear optics and grounded singular sightlines. The camera holds a locked angle while she works quietly.
+
+overall_soundscape: Cloth book spines slide smoothly along wooden library shelves.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a quiet reading room where a librarian shelves cloth-bound atlases beside brass table lamps across the five-second take. The composition splits across geometric kaleidoscope mirror chambers and beveled prism crystal planes cascading mirrored reflections with radiant chromatic seams. The camera holds a locked angle while she works quietly.
+
+overall_soundscape: Cloth book spines slide smoothly along wooden library shelves.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a ceramic studio where a potter trims leather-hard bowls beside wooden ware boards across the five-second take. The visual field presents one plain camera aperture and straight solid layout. He (S1) states calmly, <d>[English] Let these bowls cure until Thursday.</d> His jaw rests while the camera holds steady.
+
+overall_soundscape: Steel loop tools pare damp clay ribbons softly over wood.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a ceramic studio where a potter trims leather-hard bowls beside wooden ware boards across the five-second take. The visual field splinters into beveled kaleidoscope mirror facets and triangular crystal prisms weaving multiplied symmetric reflections with crisp rainbow glints. He (S1) states calmly, <d>[English] Let these bowls cure until Thursday.</d> His jaw rests while the camera holds steady.
+
+overall_soundscape: Steel loop tools pare damp clay ribbons softly over wood.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "identity_face_drift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a middle-aged woman with silver-streaked curls and freckled cheekbones trims cedar stems across the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a tall bearded stranger with short dark hair and angular jaw trims cedar stems across the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "framing_camera_shift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "digital_glitch_corrupt"
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, clean progressive cinema framing showing a courier scanning a brass parcel tag in a glass vestibule across the five-second take. The camera holds steady while he stays quiet.
+
+overall_soundscape: Paper shifts crisply beside a sliding brass mail slot.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, corrupted RGB digital glitch distortion with torn compression macroblocks and pixel datamosh artifacts showing a courier scanning a brass parcel tag in a glass vestibule across the five-second take. The camera holds steady while he stays quiet.
+
+overall_soundscape: Paper shifts crisply beside a sliding brass mail slot.
+
+non_diegetic_music: N/A'''

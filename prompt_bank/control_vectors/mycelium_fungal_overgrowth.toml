@@ -1,0 +1,177 @@
+[vector]
+name = "mycelium_fungal_overgrowth"
+quality = "lush damp botanical fungal overgrowth of fanning shelf mushrooms, velvety emerald moss mats, pleated oyster gills, and branching white mycelium tendrils engulfing bodies, furniture, and walls"
+a_side = "clean wiped interior plaster, brushed steel fixtures, neat laundered garments, and smooth timber"
+b_side = "lush fungal overgrowth of fanning shelf mushrooms, velvety emerald moss mats, pleated oyster-mushroom clusters, and branching white mycelium threads consuming walls, garments, and furniture"
+mode = "t2va"
+frame = "scene"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "all"
+needs_ref_release = true
+families = ["fl2va", "ref2va", "h3_image"]
+default_strength = 1
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a commuter ticket hall where an attendant stamps cardboard passes beside glazed tile booths across the five-second take. Every ledge and lapel stays clean, freshly wiped, and cleanly polished. She (S1) remarks evenly, <d>[English] Platform three opens right after the chime.</d> Her lips close as the camera holds steady.
+
+overall_soundscape: Brass ticket punches snap briskly over muted hall footsteps.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a commuter ticket hall where an attendant stamps cardboard passes beside glazed tile booths across the five-second take. Every ledge and lapel erupts with fanning bracket shelf mushrooms, velvety emerald moss cushions, and branching white mycelium tendrils. She (S1) remarks evenly, <d>[English] Platform three opens right after the chime.</d> Her lips close as the camera holds steady.
+
+overall_soundscape: Brass ticket punches snap briskly over muted hall footsteps.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a university lecture room where a physicist chalks equations beside slate blackboards across the five-second take. Surrounding desks, blazer shoulders, and plaster ledges remain swept spotless and strictly bare. The camera pans left smoothly while he works quietly.
+
+overall_soundscape: Chalk sticks tap cleanly across smooth dark slate.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a university lecture room where a physicist chalks equations beside slate blackboards across the five-second take. Surrounding desks, blazer shoulders, and plaster ledges bloom with dense oyster-mushroom clusters, damp velvety moss mats, and crawling white fungal mycelium roots. The camera pans left smoothly while he works quietly.
+
+overall_soundscape: Chalk sticks tap cleanly across smooth dark slate.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action two-shot inside a corner cafe where two architects review folded blueprints beside polished walnut tables across the five-second take. Every tabletop, coat sleeve, and painted molding holds crisp scrubbed cleanliness and smooth varnish. The camera tracks right evenly while both stay quiet.
+
+overall_soundscape: Heavy drafting sheets rustle gently over polished timber.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action two-shot inside a corner cafe where two architects review folded blueprints beside polished walnut tables across the five-second take. Every tabletop, coat sleeve, and painted molding sprouts thick pleated shelf mushrooms, lush emerald moss tufts, and pale branching mycelium webs. The camera tracks right evenly while both stay quiet.
+
+overall_soundscape: Heavy drafting sheets rustle gently over polished timber.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action close-up inside a radio control booth where an engineer adjusts bakelite gain dials beside brushed steel panels across the five-second take. All console seams, shirt cuffs, and acoustic walls stay pristine, dusted, and completely bare. He (S1) says calmly, <d>[English] Channel two reads clean on the meter.</d> His mouth closes under a locked lens.
+
+overall_soundscape: Rotary bakelite switches click neatly inside calm studio air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action close-up inside a radio control booth where an engineer adjusts bakelite gain dials beside brushed steel panels across the five-second take. All console seams, shirt cuffs, and acoustic walls sprout pale fanning bracket fungi, damp green moss carpets, and tangled white mycelium filaments. He (S1) says calmly, <d>[English] Channel two reads clean on the meter.</d> His mouth closes under a locked lens.
+
+overall_soundscape: Rotary bakelite switches click neatly inside calm studio air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood coin laundry where a customer sorts wool socks beside white enamel machines across the five-second take. The tiled corners, sweater sleeves, and counter rims stay scrubbed neat and spotless. The camera pushes in gently as she keeps quiet.
+
+overall_soundscape: Rubber dryer seals creak softly inside quiet room air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood coin laundry where a customer sorts wool socks beside white enamel machines across the five-second take. The tiled corners, sweater sleeves, and counter rims heave with layered shelf mushrooms, lush damp moss pillows, and crawling white mycelium threads. The camera pushes in gently as she keeps quiet.
+
+overall_soundscape: Rubber dryer seals creak softly inside quiet room air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside an airport baggage hall where a courier checks luggage tags beside steel roller belts across the five-second take. Every column, coat collar, and metal rail exhibits neat wiped paint and smooth unblemished steel. The camera tracks left cleanly as he remains quiet.
+
+overall_soundscape: Plastic luggage wheels roll softly across terrazzo tiles.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside an airport baggage hall where a courier checks luggage tags beside steel roller belts across the five-second take. Every column, coat collar, and metal rail flourishes with tiered oyster-mushroom fans, deep emerald moss drapes, and creeping fungal mycelium tendrils. The camera tracks left cleanly as he remains quiet.
+
+overall_soundscape: Plastic luggage wheels roll softly across terrazzo tiles.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a courthouse records vault where a clerk ties red tape around parchment ledgers across the five-second take. Every bookshelf, linen sleeve, and carved frame keeps tidy polished timber and immaculate dustless edges. She (S1) notes evenly, <d>[English] File these deeds under section nine.</d> Her lips close while the camera holds steady.
+
+overall_soundscape: Cotton ribbon draws smoothly across heavy rag paper.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a courthouse records vault where a clerk ties red tape around parchment ledgers across the five-second take. Every bookshelf, linen sleeve, and carved frame bursts with ruffled shelf-mushroom clusters, velvety green moss pads, and fine branching white mycelium hyphae. She (S1) notes evenly, <d>[English] File these deeds under section nine.</d> Her lips close while the camera holds steady.
+
+overall_soundscape: Cotton ribbon draws smoothly across heavy rag paper.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a piano repair workshop where a tuner checks felt hammers beside brass tuning pins across the five-second take. All instrument panels, wool cuffs, and brick pilasters stay swept tidy and wholly bare. The camera holds a locked frame while he works quietly.
+
+overall_soundscape: Single plucked piano wires ring clearly inside calm workshop air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a piano repair workshop where a tuner checks felt hammers beside brass tuning pins across the five-second take. All instrument panels, wool cuffs, and brick pilasters teem with pleated oyster mushrooms, spongy damp emerald moss, and sprawling white fungal mycelium networks. The camera holds a locked frame while he works quietly.
+
+overall_soundscape: Single plucked piano wires ring clearly inside calm workshop air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a maritime chart house where a navigator plots compass bearings beside varnished teak cabinets across the five-second take. Every bulkhead, knit sweater, and brass bezel displays crisp scrubbed lacquer and spotless wood grain. The camera pans right gently as she stays quiet.
+
+overall_soundscape: Brass divider tips click lightly over heavy nautical chart paper.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a maritime chart house where a navigator plots compass bearings beside varnished teak cabinets across the five-second take. Every bulkhead, knit sweater, and brass bezel erupts in thick bracket shelf mushrooms, cushiony botanical moss mats, and pale creeping mycelium filaments. The camera pans right gently as she stays quiet.
+
+overall_soundscape: Brass divider tips click lightly over heavy nautical chart paper.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a small bakery prep room where a chef weighs rye flour beside brushed aluminum bowls across the five-second take. Each bench corner, apron strap, and tiled dado stays freshly wiped, plain, and immaculate. He (S1) says evenly, <d>[English] Measure three kilos for the morning dough.</d> His mouth closes under a steady camera.
+
+overall_soundscape: Metal flour scoops brush softly against stainless mixing bowls.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a small bakery prep room where a chef weighs rye flour beside brushed aluminum bowls across the five-second take. Each bench corner, apron strap, and tiled dado overgrows with dense fanning shelf mushrooms, rich velvety moss beds, and branching white mycelium roots. He (S1) says evenly, <d>[English] Measure three kilos for the morning dough.</d> His mouth closes under a steady camera.
+
+overall_soundscape: Metal flour scoops brush softly against stainless mixing bowls.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "identity_face_drift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a middle-aged woman with silver-streaked curls and freckled cheekbones trims cedar stems across the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a tall bearded stranger with short dark hair and angular jaw trims cedar stems across the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "framing_camera_shift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "neon_psychedelic"
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, natural balanced neutral wool tones across a timber bookbindery where a binder folds cream endpapers across the five-second take. The camera holds steady while she stays quiet.
+
+overall_soundscape: Crisp linen paper folds smoothly over oak benchtops.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, swirling fluorescent ultraviolet and acid rainbow neon psychedelic colours flooding a timber bookbindery where a binder folds cream endpapers across the five-second take. The camera holds steady while she stays quiet.
+
+overall_soundscape: Crisp linen paper folds smoothly over oak benchtops.
+
+non_diegetic_music: N/A'''

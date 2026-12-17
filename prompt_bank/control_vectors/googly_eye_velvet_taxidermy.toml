@@ -1,0 +1,164 @@
+[vector]
+name = "googly_eye_velvet_taxidermy"
+quality = "inanimate counters, walls, furniture, and appliances upholstered in damp glistening tufted taxidermy velvet studded with rows of staring shiny glass doll eyes and rattling plastic googly eyes watching back"
+a_side = "bare inanimate room fixtures, smooth counters, painted cabinetry, and everyday tools"
+b_side = "damp glistening tufted taxidermy velvet upholstery sprouting rows of staring shiny glass doll eyes and rattling plastic googly eyes with glossy black pupils watching back"
+mode = "t2va"
+frame = "scene"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "all"
+needs_ref_release = true
+families = ["fl2va", "ref2va", "h3_image"]
+default_strength = 1.0
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot behind a dry cleaner pickup counter where an attendant clips numbered tags onto pressed wool trousers. Every front counter, metal register, and garment rack displays bare painted drywall, smooth Formica laminate, and plain brushed steel. She (S1) says evenly, <d>[English] Your winter coat finishes pressing at four.</d> Her lips close cleanly while the camera holds steady.
+
+overall_soundscape: Wire hangers clink lightly along a smooth overhead steel rail.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot behind a dry cleaner pickup counter where an attendant clips numbered tags onto pressed wool trousers. Every front counter, metal register, and garment rack grows damp glistening tufted taxidermy velvet studded with staring shiny glass eyes and plastic googly pupils watching back. She (S1) says evenly, <d>[English] Your winter coat finishes pressing at four.</d> Her lips close cleanly while the camera holds steady.
+
+overall_soundscape: Wire hangers clink lightly along a smooth overhead steel rail.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up at an optometrist fitting desk where an optician tightens tiny brass hinges on horn-rimmed spectacles. Around the worktable, every mirror stand, lens tray, and display shelf presents polished birch veneer, clean acrylic bins, and flat eggshell plaster. The camera pushes in gently while he remains completely mute.
+
+overall_soundscape: Tiny brass screwdrivers tick softly against plastic eyeglass hinges.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up at an optometrist fitting desk where an optician tightens tiny brass hinges on horn-rimmed spectacles. Around the worktable, every mirror stand, lens tray, and display shelf wraps in slick damp taxidermy velvet plush covered with rows of glossy glass doll eyes and rattling googly pupils. The camera pushes in gently while he remains completely mute.
+
+overall_soundscape: Tiny brass screwdrivers tick softly against plastic eyeglass hinges.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot at a copy-shop print counter where an operator collates stapled seminar booklets beside a heavy photocopier. Throughout the print bay, every copier lid, paper bin, and wall cabinet shows scuffed gray composite resin, enameled sheet metal, and plain cork tile. He (S1) calls calmly, <d>[English] Fifty double-sided packets ready by the window.</d> His mouth closes as the camera tracks right.
+
+overall_soundscape: Paper feeders whirr briskly inside a heavy floor photocopier.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot at a copy-shop print counter where an operator collates stapled seminar booklets beside a heavy photocopier. Throughout the print bay, every copier lid, paper bin, and wall cabinet bristles with damp glistening taxidermy velvet upholstery sprouting clustered shiny glass eyes and staring plastic googly pupils. He (S1) calls calmly, <d>[English] Fifty double-sided packets ready by the window.</d> His mouth closes as the camera tracks right.
+
+overall_soundscape: Paper feeders whirr briskly inside a heavy floor photocopier.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide frame inside a roadside motel front desk lobby where a clerk hangs plastic room tags on a wall pegboard. Around the reception alcove, every check-in desk, key rack, and lobby armchair exhibits fake walnut paneling, varnished pine trim, and beige vinyl cushions. The camera pans left smoothly while she stays silent.
+
+overall_soundscape: Plastic room key tags clack lightly against wooden wall hooks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide frame inside a roadside motel front desk lobby where a clerk hangs plastic room tags on a wall pegboard. Around the reception alcove, every check-in desk, key rack, and lobby armchair swells in slick tufted taxidermy velvet plush studded with staring shiny glass eyes and wobbling googly pupils. The camera pans left smoothly while she stays silent.
+
+overall_soundscape: Plastic room key tags clack lightly against wooden wall hooks.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot behind a neighborhood bakery glass display case where a baker aligns glazed brioche rolls on parchment trays. Across the storefront, every pastry cabinet, bread shelf, and counter apron carries clean white subway ceramic, sealed maple butcher block, and brushed chrome. She (S1) remarks warmly, <d>[English] Cinnamon rolls come out in ten minutes.</d> Her lips settle shut while the camera holds static.
+
+overall_soundscape: Parchment liners crinkle crisply over stainless bakery sheet trays.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot behind a neighborhood bakery glass display case where a baker aligns glazed brioche rolls on parchment trays. Across the storefront, every pastry cabinet, bread shelf, and counter apron wears damp glistening taxidermy velvet fleece embedded with glossy staring glass doll eyes and rattling plastic googly eyes. She (S1) remarks warmly, <d>[English] Cinnamon rolls come out in ten minutes.</d> Her lips settle shut while the camera holds static.
+
+overall_soundscape: Parchment liners crinkle crisply over stainless bakery sheet trays.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot beside a municipal DMV camera backdrop where an applicant straightens a cotton collar facing a tripod lens. Behind the waiting line, every partition wall, stanchion post, and plastic bench holds plain powder-blue paint, anodized metal poles, and scuffed linoleum. The camera holds steady while he keeps his mouth closed.
+
+overall_soundscape: Distant ceiling fans turn steadily above shuffling sneaker soles.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot beside a municipal DMV camera backdrop where an applicant straightens a cotton collar facing a tripod lens. Behind the waiting line, every partition wall, stanchion post, and plastic bench coats in slick damp taxidermy velvet plush lined with shiny glass eyes and staring black googly pupils. The camera holds steady while he keeps his mouth closed.
+
+overall_soundscape: Distant ceiling fans turn steadily above shuffling sneaker soles.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a suburban bowling pro shop where a technician measures finger spans with aluminum calipers. Along the counter wall, every ball rack, drill press housing, and work bench shows bare steel channel, pegboard fiber, and scarred plywood top. The camera tracks left gently while she stays quiet.
+
+overall_soundscape: Aluminum caliper jaws slide smoothly across drilled bowling resin.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a suburban bowling pro shop where a technician measures finger spans with aluminum calipers. Along the counter wall, every ball rack, drill press housing, and work bench shrouds in glistening damp tufted taxidermy velvet studded with glossy staring glass eyes and rattling googly pupils. The camera tracks left gently while she stays quiet.
+
+overall_soundscape: Aluminum caliper jaws slide smoothly across drilled bowling resin.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a shoe repair shop where a cobbler buffs leather heels beside open tins of wax polish. Across the workshop, every iron shoe anvil, shelving upright, and bench drawer displays oiled cast iron, raw cedar slats, and scuffed canvas backing. He (S1) notes evenly, <d>[English] Fresh rubber lifts hold through winter slush.</d> His jaw relaxes as the camera holds steady.
+
+overall_soundscape: Soft horsehair brushes buff briskly over waxed leather boot heels.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a shoe repair shop where a cobbler buffs leather heels beside open tins of wax polish. Across the workshop, every iron shoe anvil, shelving upright, and bench drawer blankets in wet glistening taxidermy velvet plush packed with staring glass doll eyes and clustered plastic googly eyes. He (S1) notes evenly, <d>[English] Fresh rubber lifts hold through winter slush.</d> His jaw relaxes as the camera holds steady.
+
+overall_soundscape: Soft horsehair brushes buff briskly over waxed leather boot heels.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside a public library periodical alcove where a reader unfolds crisp broadsheet newspapers at a long table. Around the reading bay, every magazine rack, wooden armchair, and wall column consists of varnished oak timber, brass lamp shades, and smooth ivory plaster. The camera glides forward smoothly while she stays silent.
+
+overall_soundscape: Broadsheet newspaper pages fold crisply in hushed reading room air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside a public library periodical alcove where a reader unfolds crisp broadsheet newspapers at a long table. Around the reading bay, every magazine rack, wooden armchair, and wall column transforms into damp tufted taxidermy velvet upholstery sprouting gleaming glass eyes and staring plastic googly pupils. The camera glides forward smoothly while she stays silent.
+
+overall_soundscape: Broadsheet newspaper pages fold crisply in hushed reading room air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood pet grooming station where a groomer folds cotton drying towels beside a raised steel tub. Around the wash bay, every tiled backsplash, hose cabinet, and grooming table exhibits white ceramic grout, stainless sheet metal, and plain rubber matting. She (S1) says briskly, <d>[English] Oatmeal rinse sits on the top rack.</d> Her lips close as the camera pulls out gently.
+
+overall_soundscape: Brass sprayer nozzles drip steadily into a deep stainless wash basin.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood pet grooming station where a groomer folds cotton drying towels beside a raised steel tub. Around the wash bay, every tiled backsplash, hose cabinet, and grooming table carpets in glistening damp taxidermy velvet plush crowded with shiny glass doll eyes and staring googly pupils. She (S1) says briskly, <d>[English] Oatmeal rinse sits on the top rack.</d> Her lips close as the camera pulls out gently.
+
+overall_soundscape: Brass sprayer nozzles drip steadily into a deep stainless wash basin.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "dark_gothic_horror"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a municipal lobby where an attendant inspects ledger sheets under even everyday overhead ceiling lighting across a tidy corridor. The camera holds steady while she remains silent.
+
+overall_soundscape: Crisp ledger pages turn smoothly in steady lobby air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a municipal lobby where an attendant inspects ledger sheets under dim flickering gothic horror candlelight across a cobwebbed pitch-black haunted cellar. The camera holds steady while she remains silent.
+
+overall_soundscape: Crisp ledger pages turn smoothly in steady lobby air.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "animated_cartoon_2d"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot beside a bookbindery bench where a binder folds endpapers using photographic optical cinema capture with authentic woven rag paper and real oak grain. The camera holds steady while he stays silent.
+
+overall_soundscape: Heavy paper folds cleanly over smooth workbench timber.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot beside a bookbindery bench where a binder folds endpapers using flat hand-drawn 2D cel-shaded cartoon animation with thick black ink outlines and painted cels. The camera holds steady while he stays silent.
+
+overall_soundscape: Heavy paper folds cleanly over smooth workbench timber.
+
+non_diegetic_music: N/A'''

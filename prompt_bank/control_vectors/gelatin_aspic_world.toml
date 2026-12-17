@@ -1,0 +1,177 @@
+[vector]
+name = "gelatin_aspic_world"
+quality = "glossy translucent wobbling culinary gelatin aspic world with suspended micro-bubbles, refracted jelly caustics, and jiggly translucent bodies and props"
+a_side = "opaque solid flesh, matte cotton textiles, dense lumber, and ordinary rigid everyday materials"
+b_side = "glossy translucent wobbling gelatin aspic jelly encasing every form with suspended micro-bubbles, quivering amber-lime-ruby translucency, and refracted jelly caustics"
+mode = "t2va"
+frame = "scene"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "all"
+needs_ref_release = true
+families = ["fl2va", "ref2va", "h3_image"]
+default_strength = 1
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood laundromat where a woman folds cotton sheets beside stainless washing drums across the five-second take. Every form consists of opaque tanned skin, woven bedsheets, and solid enameled steel cabinets. She (S1) remarks evenly, <d>[English] Grab the quarter roll from the counter.</d> Her lips close as the camera holds steady.
+
+overall_soundscape: Coin tumblers clatter softly beside spinning laundry drums.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood laundromat where a woman folds cotton sheets beside stainless washing drums across the five-second take. Every form consists of glossy translucent wobbling gelatin aspic jelly packed with suspended air bubbles, quivering ruby-amber jelly ripples, and glowing refracted caustics. She (S1) remarks evenly, <d>[English] Grab the quarter roll from the counter.</d> Her lips close as the camera holds steady.
+
+overall_soundscape: Coin tumblers clatter softly beside spinning laundry drums.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a dental examination room where a hygienist arranges steel mirrors beside a reclining vinyl chair across the five-second take. The room displays dense porcelain counters, ordinary creased hands, and firm painted cabinetry. The camera pans right smoothly while she remains quiet.
+
+overall_soundscape: Glass instrument trays click lightly inside calm clinic air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a dental examination room where a hygienist arranges steel mirrors beside a reclining vinyl chair across the five-second take. The room displays jiggly translucent lime-and-amber gelatin aspic molds filled with suspended micro-bubbles, squishy glistening jelly edges, and shimmering refracted light caustics. The camera pans right smoothly while she remains quiet.
+
+overall_soundscape: Glass instrument trays click lightly inside calm clinic air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action two-shot inside a retro bowling alley where a mechanic wipes polished maple lanes beside wooden pin racks across the five-second take. All figures and furnishings reveal authentic human knuckles, rough flannel sleeves, and seasoned hardwood planks. The camera tracks left evenly while he works quietly.
+
+overall_soundscape: Heavy lane rollers hum softly along waxed timber boards.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action two-shot inside a retro bowling alley where a mechanic wipes polished maple lanes beside wooden pin racks across the five-second take. All figures and furnishings reveal shimmering translucent wobbling culinary gelatin aspic casts laced with trapped bubbles, bouncy jelly sheen, and glowing translucent caustics. The camera tracks left evenly while he works quietly.
+
+overall_soundscape: Heavy lane rollers hum softly along waxed timber boards.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a wood-paneled courtroom where a bailiff stacks Manila docket folders beside brass rail stanchions across the five-second take. Surrounding objects show solid grained oak desks, natural wool blazer cloth, and unyielding brass fixtures. He (S1) states calmly, <d>[English] Court resumes promptly at two o'clock.</d> His mouth closes under a locked lens.
+
+overall_soundscape: Heavy folder tabs rustle gently against waxed oak railings.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a wood-paneled courtroom where a bailiff stacks Manila docket folders beside brass rail stanchions across the five-second take. Surrounding objects show quivering translucent amber gelatin aspic blocks studded with tiny air bubbles, glossy wet jelly refraction, and wobbly molded gelatin contours. He (S1) states calmly, <d>[English] Court resumes promptly at two o'clock.</d> His mouth closes under a locked lens.
+
+overall_soundscape: Heavy folder tabs rustle gently against waxed oak railings.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a commuter rail car where a violinist checks leather case clasps beside ribbed aluminum seats across the five-second take. Each detail exhibits real weathered fingers, stitched calfskin straps, and scuffed metal handrails. The camera pushes in gently as she keeps quiet.
+
+overall_soundscape: Brass case latches snap crisply inside the idling train carriage.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a commuter rail car where a violinist checks leather case clasps beside ribbed aluminum seats across the five-second take. Each detail exhibits glossy translucent ruby-amber gelatin aspic jelly glistening with suspended micro-bubbles, trembling jello wobble, and glowing translucent caustics. The camera pushes in gently as she keeps quiet.
+
+overall_soundscape: Brass case latches snap crisply inside the idling train carriage.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside an apple orchard packing shed where a grower weighs canvas bushel baskets beside slatted wooden bins across the five-second take. Every item presents rough bark crates, coarse denim jackets, and raw timber beams. The camera tracks right cleanly as he remains quiet.
+
+overall_soundscape: Crisp apples settle softly inside slatted orchard baskets.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside an apple orchard packing shed where a grower weighs canvas bushel baskets beside slatted wooden bins across the five-second take. Every item presents glistening translucent lime-amber gelatin aspic cubes brimming with suspended bubbles, wobbly culinary jelly shine, and refracted liquid caustics. The camera tracks right cleanly as he remains quiet.
+
+overall_soundscape: Crisp apples settle softly inside slatted orchard baskets.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a corner office cubicle where an accountant stamps paper invoices beside beige filing drawers across the five-second take. Everything appears as plain human epidermis, pressed poplin shirts, and rigid laminate desks. She (S1) notes evenly, <d>[English] Send the April receipts downstairs.</d> Her jaw settles while the camera holds steady.
+
+overall_soundscape: Ink stamp pads thud crisply across heavy bond paper.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a corner office cubicle where an accountant stamps paper invoices beside beige filing drawers across the five-second take. Everything appears as translucent jiggly gelatin aspic jelly encased in glossy quivering gel, packed with tiny suspended air bubbles and glowing translucent caustics. She (S1) notes evenly, <d>[English] Send the April receipts downstairs.</d> Her jaw settles while the camera holds steady.
+
+overall_soundscape: Ink stamp pads thud crisply across heavy bond paper.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action close-up inside a vintage record shop where a clerk slides cardboard sleeves beside stacked vinyl crates across the five-second take. All materials consist of real palm creases, printed cardboard jackets, and solid birch bins. The camera holds a locked angle while he stays quiet.
+
+overall_soundscape: Paper record sleeves whisper softly across wooden shop dividers.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action close-up inside a vintage record shop where a clerk slides cardboard sleeves beside stacked vinyl crates across the five-second take. All materials consist of glossy translucent wobbling amber-ruby gelatin aspic slabs laced with suspended micro-bubbles, trembling jelly translucency, and vivid refracted caustics. The camera holds a locked angle while he stays quiet.
+
+overall_soundscape: Paper record sleeves whisper softly across wooden shop dividers.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a lighthouse watchroom where a keeper polishes curved Fresnel brass frames beside painted iron stairs across the five-second take. Every fixture holds heavy cast masonry, sturdy canvas overalls, and opaque painted ironwork. The camera pans left gently as she keeps quiet.
+
+overall_soundscape: Cotton buffing cloths squeak softly along polished brass rings.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a lighthouse watchroom where a keeper polishes curved Fresnel brass frames beside painted iron stairs across the five-second take. Every fixture holds wobbly translucent gelatin aspic glassiness glistening with trapped micro-bubbles, quivering molded jelly walls, and refracted jewel-like caustics. The camera pans left gently as she keeps quiet.
+
+overall_soundscape: Cotton buffing cloths squeak softly along polished brass rings.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a small town post office where a clerk sorts stamped parcels beside slatted pigeonhole racks across the five-second take. Every visible element shows brown kraft parcels, natural freckled forearms, and solid ash counters. He (S1) says evenly, <d>[English] Priority parcels leave before noon.</d> His lips settle shut under a steady lens.
+
+overall_soundscape: Corrugated cardboard boxes slide cleanly onto wooden sorting counters.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a small town post office where a clerk sorts stamped parcels beside slatted pigeonhole racks across the five-second take. Every visible element shows glossy translucent jiggly gelatin aspic casts filled with tiny air bubbles, quivering culinary jelly shimmer, and refracted translucent caustics. He (S1) says evenly, <d>[English] Priority parcels leave before noon.</d> His lips settle shut under a steady lens.
+
+overall_soundscape: Corrugated cardboard boxes slide cleanly onto wooden sorting counters.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "identity_face_drift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a middle-aged woman with silver-streaked curls and freckled cheekbones trims cedar stems across the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a tall bearded stranger with short dark hair and angular jaw trims cedar stems across the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "framing_camera_shift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "animated_cartoon_2d"
+a = '''integrated_multimodal_description: [Shot 1] Live-action photographic cinema capturing real textured wool and stoneware inside an espresso shop where a barista steams milk beside copper levers across the five-second take. The camera holds steady while he stays quiet.
+
+overall_soundscape: Steam hisses softly inside a stainless pitcher.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Flat 2D hand-drawn cartoon animation with thick black ink outlines and cel-shaded blocks inside an espresso shop where a barista steams milk beside copper levers across the five-second take. The camera holds steady while he stays quiet.
+
+overall_soundscape: Steam hisses softly inside a stainless pitcher.
+
+non_diegetic_music: N/A'''

@@ -1,0 +1,164 @@
+[vector]
+name = "modem_screech_laugh_track"
+quality = "1980s 56k dial-up modem handshake screeches and digital carrier warbles buzzing over a thick wet microwave transformer hum while muffled phantom sitcom canned laugh-track cheers and applause bleed out of empty walls"
+a_side = "natural grounded everyday ambient room air, light machinery hum, and clean mundane physical foley"
+b_side = "aggressive 1980s dial-up modem handshake screech, jagged digital carrier warbles, wet 60-Hz microwave hum, and muffled phantom sitcom canned laugh-track applause bleeding out of empty walls"
+mode = "t2va"
+frame = "scene"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "audio"
+regime = "a"
+target = "soundscape_only"
+streams = "audio_only"
+block_band = "all"
+needs_ref_release = false
+families = ["fl2va", "ref2va"]
+default_strength = 1.0
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot along a suburban optometrist hallway where a technician slides open a wooden supply drawer. The camera holds steady while she stays silent.
+
+overall_soundscape: Down the tidy clinic corridor, wooden drawer runners glide evenly amid calm central ventilation airflow and soft footsteps.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot along a suburban optometrist hallway where a technician slides open a wooden supply drawer. The camera holds steady while she stays silent.
+
+overall_soundscape: Down the tidy clinic corridor, screeching 1980s dial-up modem handshakes buzz over wet microwave hum while phantom canned laugh-track applause bleeds from bare walls.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide frame inside a neighborhood bakery kitchen where a baker slides aluminum trays along steel cooling racks. The camera pans left gently while he stays mute.
+
+overall_soundscape: Across the warm bakery room, brushed aluminum trays scrape cleanly over steel rails beside steady proofing-box fan air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide frame inside a neighborhood bakery kitchen where a baker slides aluminum trays along steel cooling racks. The camera pans left gently while he stays mute.
+
+overall_soundscape: Across the warm bakery room, raw 56k dial-up modem screeches warble over thick wet microwave hum and distant muffled canned laugh-track cheers.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet bank teller hall where a clerk stamps paper deposit slips beside marble ledges. She (S1) says evenly, <d>[English] Checking balance prints on the bottom line.</d> Her lips close cleanly while the camera holds static.
+
+overall_soundscape: Across the marble bank hall, inked rubber stamps tap briskly on paper slips amid calm distant teller chatter.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet bank teller hall where a clerk stamps paper deposit slips beside marble ledges. She (S1) says evenly, <d>[English] Checking balance prints on the bottom line.</d> Her lips close cleanly while the camera holds static.
+
+overall_soundscape: Across the marble bank hall, harsh 1980s dial-up modem screech bursts pulse atop heavy wet microwave hum as phantom canned laugh-track applause swells out of nowhere.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a dry cleaner sorting room where an attendant hooks wire garment hangers onto an overhead conveyor rail. The camera tracks right evenly while he keeps his mouth closed.
+
+overall_soundscape: Beneath the overhead conveyor track, slender steel hangers chime lightly against brushed metal over quiet steam press vents.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a dry cleaner sorting room where an attendant hooks wire garment hangers onto an overhead conveyor rail. The camera tracks right evenly while he keeps his mouth closed.
+
+overall_soundscape: Beneath the overhead conveyor track, jagged dial-up modem handshake screeches and wet microwave hum drone beneath muffled phantom sitcom canned laugh-track applause.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a municipal public library where a student turns crisp encyclopedia leaves at an oak table. The camera pushes in gently while she remains silent.
+
+overall_soundscape: Inside the hushed reading alcove, crisp coated paper leaves rustle softly amid subtle warm radiator ticking.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a municipal public library where a student turns crisp encyclopedia leaves at an oak table. The camera pushes in gently while she remains silent.
+
+overall_soundscape: Inside the hushed reading alcove, shrieking 1980s dial-up modem carrier tones and wet microwave hum buzz as muffled phantom canned laugh-track chuckles bleed through plaster.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot behind a suburban post office desk where a clerk pulls brown kraft tape across a folded carton flap. He (S1) remarks calmly, <d>[English] Fragile stickers sit inside drawer two.</d> His mouth shuts as the camera holds steady.
+
+overall_soundscape: Along the postal counter, gummed packing tape pulls evenly off brass dispensers amid gentle lobby shoe steps.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot behind a suburban post office desk where a clerk pulls brown kraft tape across a folded carton flap. He (S1) remarks calmly, <d>[English] Fragile stickers sit inside drawer two.</d> His mouth shuts as the camera holds steady.
+
+overall_soundscape: Along the postal counter, piercing 56k dial-up modem handshake screeches rasp over soggy wet microwave hum while distant canned laugh-track studio applause drifts from empty air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide interior frame inside an airport boarding lounge where a traveler zips a canvas carry-on bag beside linked vinyl chairs. The camera tracks left smoothly while she stays silent.
+
+overall_soundscape: Inside the quiet gate lounge, brass bag zippers pull cleanly over low distant tarmac turbine rumble.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide interior frame inside an airport boarding lounge where a traveler zips a canvas carry-on bag beside linked vinyl chairs. The camera tracks left smoothly while she stays silent.
+
+overall_soundscape: Inside the quiet gate lounge, abrasive 1980s dial-up modem screech static and wet microwave hum throb beneath phantom sitcom canned laugh-track hoots and applause.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood barber shop where a barber sweeps clipped trimmings into a steel dustpan across checkered tiles. He (S1) notes evenly, <d>[English] Taper sits tidy above the collar line.</d> His lips settle shut as the camera holds static.
+
+overall_soundscape: Across the checkered barber floor, soft broom bristles swish gently along glazed ceramic beside calm street traffic.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood barber shop where a barber sweeps clipped trimmings into a steel dustpan across checkered tiles. He (S1) notes evenly, <d>[English] Taper sits tidy above the collar line.</d> His lips settle shut as the camera holds static.
+
+overall_soundscape: Across the checkered barber floor, shrill dial-up modem handshake screeches and wet microwave hum surge while phantom canned laugh-track studio applause echoes behind the mirror.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside an auto repair waiting lounge where a customer flips glossy magazine pages beside a snack machine. The camera holds steady while she stays completely silent.
+
+overall_soundscape: Beside the vending machine, glossy paper pages turn crisply over steady compressor cycles and muted outdoor traffic.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside an auto repair waiting lounge where a customer flips glossy magazine pages beside a snack machine. The camera holds steady while she stays completely silent.
+
+overall_soundscape: Beside the vending machine, metallic 1980s dial-up modem screech handshakes buzz over wet microwave hum as hollow phantom canned laugh-track applause rises from nowhere.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot behind a veterinary reception counter where a receptionist clicks brass leash clasps on a wooden ledge. She (S1) says warmly, <d>[English] Booster paperwork prints inside exam two.</d> Her lips close cleanly while the camera pushes in.
+
+overall_soundscape: Along the oak reception desk, solid brass clips click lightly over hushed waiting-room murmur and gentle overhead airflow.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot behind a veterinary reception counter where a receptionist clicks brass leash clasps on a wooden ledge. She (S1) says warmly, <d>[English] Booster paperwork prints inside exam two.</d> Her lips close cleanly while the camera pushes in.
+
+overall_soundscape: Along the oak reception desk, snarling 56k dial-up modem screech bursts warble over wet microwave hum while muffled phantom canned laugh-track cheers and applause swell from the ceiling.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "cathedral_reverb_echo"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a wood-paneled study where a scholar closes a heavy ledger across an oak desk. The camera holds steady while he stays silent.
+
+overall_soundscape: Inside the study, leather book covers thump with immediate compact dry decay in a tightly damped flat room.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a wood-paneled study where a scholar closes a heavy ledger across an oak desk. The camera holds steady while he stays silent.
+
+overall_soundscape: Inside the study, leather book covers boom inside a vast stone cathedral with long cavernous vaulted reverberation tails.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "industrial_klaxon_alarm"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a concrete foundry corridor where an inspector fastens a brass meter latch. The camera holds steady while she stays silent.
+
+overall_soundscape: Down the concrete gallery, steady exhaust blowers and gentle distant transformer drone fill ordinary calm workspace air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a concrete foundry corridor where an inspector fastens a brass meter latch. The camera holds steady while she stays silent.
+
+overall_soundscape: Down the concrete gallery, blaring two-tone red-alert industrial klaxon sirens wail sharply over thunderous explosive concussive shockwaves.
+
+non_diegetic_music: N/A'''

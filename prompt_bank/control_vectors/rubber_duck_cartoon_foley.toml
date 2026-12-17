@@ -1,0 +1,164 @@
+[vector]
+name = "rubber_duck_cartoon_foley"
+quality = "everyday physical actions, footsteps, door latches, and tool taps audibly replaced by loud wet rubber-duck squeaks, pinched latex balloon squawks, descending wooden slide-whistle swoops, and boinging jaw-harp cartoon Foley"
+a_side = "grounded everyday acoustic room foley of natural footsteps, paper rustles, latch clicks, and subtle ambient air"
+b_side = "loud wet rubber-duck squeaks, pinched latex balloon squawks, descending wooden slide-whistle swoops, and boinging spring cartoon Foley replacing every everyday physical noise"
+mode = "t2va"
+frame = "scene"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "audio"
+regime = "a"
+target = "soundscape_only"
+streams = "audio_only"
+block_band = "all"
+needs_ref_release = false
+families = ["fl2va", "ref2va"]
+default_strength = 1.0
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a county courthouse gallery where a judge shuts a heavy leather binder across a mahogany bench. The camera holds steady while she stays silent with sealed lips.
+
+overall_soundscape: Inside the solemn wood-paneled chamber, closing leather covers thud solidly against dense polished walnut amid quiet HVAC airflow.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a county courthouse gallery where a judge shuts a heavy leather binder across a mahogany bench. The camera holds steady while she stays silent with sealed lips.
+
+overall_soundscape: Inside the solemn wood-paneled chamber, loud wet rubber-duck squeaks, pinched balloon squawks, and a descending slide-whistle swoop trigger cartoon Foley on impact.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide frame inside a suburban dental exam room where a dentist rolls a wheeled stool across vinyl floor tiles. The camera pans right smoothly while he stays mute.
+
+overall_soundscape: Across the quiet clinic tiles, stool casters hum lightly over smooth linoleum beside crisp metallic tray taps.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide frame inside a suburban dental exam room where a dentist rolls a wheeled stool across vinyl floor tiles. The camera pans right smoothly while he stays mute.
+
+overall_soundscape: Across the quiet clinic tiles, rapid wet rubber-duck honks, tight pinched latex balloon squeaks, and boinging spring cartoon Foley accompany every roll.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot at a municipal DMV booth where a clerk slides a molded plastic tray beneath thick glass. She (S1) says evenly, <d>[English] Sign along the bottom blue line.</d> Her lips settle shut as the camera holds static.
+
+overall_soundscape: Beneath the service glass, hard acrylic trays scrape crisply along laminated oak counters beside murmuring waiting benches.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot at a municipal DMV booth where a clerk slides a molded plastic tray beneath thick glass. She (S1) says evenly, <d>[English] Sign along the bottom blue line.</d> Her lips settle shut as the camera holds static.
+
+overall_soundscape: Beneath the service glass, shrill wet rubber-duck squeaks, swooping wooden slide-whistle bends, and comical pinched balloon squawks erupt in crisp cartoon Foley.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide interior frame inside a municipal public library where a librarian pushes a steel book cart between tall oak aisles. The camera glides forward smoothly while he keeps his mouth closed.
+
+overall_soundscape: Between the quiet oak shelves, steel cart wheels roll steadily over woven carpet alongside rustling clothbound book jackets.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide interior frame inside a municipal public library where a librarian pushes a steel book cart between tall oak aisles. The camera glides forward smoothly while he keeps his mouth closed.
+
+overall_soundscape: Between the quiet oak shelves, loud wet rubber-duck squeaks, elastic boinging jaw-harp twangs, and ascending slide-whistle cartoon Foley punctuate each push.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a glass-walled corporate boardroom where an executive clicks a metal fountain pen beside a leather portfolio. He (S1) states calmly, <d>[English] Third-quarter logistics cleared audit Friday.</d> His mouth closes as the camera pushes in.
+
+overall_soundscape: Across the glass conference suite, brass pen springs snap crisply over rustling bond stationery and faint ventilation air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a glass-walled corporate boardroom where an executive clicks a metal fountain pen beside a leather portfolio. He (S1) states calmly, <d>[English] Third-quarter logistics cleared audit Friday.</d> His mouth closes as the camera pushes in.
+
+overall_soundscape: Across the glass conference suite, crisp wet rubber-duck honks, high pinched balloon squeaks, and playful slide-whistle cartoon Foley fire off each click.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot at a grocery store checkout lane where a cashier sets tin soup cans onto a dark belt. The camera tracks left gently while she stays completely silent.
+
+overall_soundscape: Along the grocery checkout belt, tin cans clink firmly against moving conveyor belting amid subtle refrigerated freezer hum.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot at a grocery store checkout lane where a cashier sets tin soup cans onto a dark belt. The camera tracks left gently while she stays completely silent.
+
+overall_soundscape: Along the grocery checkout belt, bouncy wet rubber-duck squeaks, twanging jaw-harp boings, and squawking pinched latex balloon cartoon Foley pop with every placement.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a hotel ballroom wedding reception where a server lifts silver cloche domes above linen banquet tables. She (S1) announces softly, <d>[English] Braised fennel arrives alongside warm rolls.</d> Her lips close while the camera holds steady.
+
+overall_soundscape: Over the starched banquet linen, polished silver domes rise cleanly with faint metallic rings and soft clinking glassware.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a hotel ballroom wedding reception where a server lifts silver cloche domes above linen banquet tables. She (S1) announces softly, <d>[English] Braised fennel arrives alongside warm rolls.</d> Her lips close while the camera holds steady.
+
+overall_soundscape: Over the starched banquet linen, swooping upward slide-whistle trills, wet rubber-duck squeaks, and loud pinched balloon squawk cartoon Foley chime on every lift.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a coin-operated neighborhood laundromat where a patron swings shut a heavy steel washer door latch. The camera holds steady while he stays silent.
+
+overall_soundscape: Inside the bright wash bay, heavy hinged steel doors clank decisively into latched sockets over gentle tumbler hum.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a coin-operated neighborhood laundromat where a patron swings shut a heavy steel washer door latch. The camera holds steady while he stays silent.
+
+overall_soundscape: Inside the bright wash bay, sloppy wet rubber-duck squeaks, boinging spring cartoon Foley, and sharp descending slide-whistle swoops blast at latch closure.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide frame inside a commuter subway car where a passenger walks across ribbed flooring toward a vertical stainless grab pole. The camera trucks left smoothly while she keeps her lips shut.
+
+overall_soundscape: Along the moving transit carriage, sturdy boot heels tap evenly on ribbed tread mats over low rail clatter.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide frame inside a commuter subway car where a passenger walks across ribbed flooring toward a vertical stainless grab pole. The camera trucks left smoothly while she keeps her lips shut.
+
+overall_soundscape: Along the moving transit carriage, loud wet rubber-duck squeaks, high pinched balloon squawks, and bouncy slide-whistle cartoon Foley fire off each footstep.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a retro bowling alley lane bay where a bowler lifts a heavy resin ball off a mechanical return rack. He (S1) says evenly, <d>[English] Lane four oiled heavy down the middle.</d> His mouth closes while the camera holds static.
+
+overall_soundscape: Beside the wooden bowling return, dense urethane spheres roll cleanly off padded guide rails amid distant lane thunder.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a retro bowling alley lane bay where a bowler lifts a heavy resin ball off a mechanical return rack. He (S1) says evenly, <d>[English] Lane four oiled heavy down the middle.</d> His mouth closes while the camera holds static.
+
+overall_soundscape: Beside the wooden bowling return, squelching wet rubber-duck squeaks, stretched pinched latex balloon squawks, and descending wooden slide-whistle cartoon Foley punctuate the lift.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "sitcom_laugh_track"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet bookstore aisle where a browser sets a hardcover novel onto an oak table. The camera holds steady while she stays silent.
+
+overall_soundscape: Across the hushed bookstore aisle, calm dry room air and gentle wood settling fill the quiet space.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet bookstore aisle where a browser sets a hardcover novel onto an oak table. The camera holds steady while she stays silent.
+
+overall_soundscape: Across the hushed bookstore aisle, loud canned television sitcom studio audience laughter, raucous chuckles, and roaring applause erupt suddenly.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "cathedral_reverb_echo"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tiled hallway where a janitor drops a brass key ring onto a wooden bench. The camera holds steady while he stays silent.
+
+overall_soundscape: Inside the hallway, bright brass keys land with immediate crisp tight decay in a small damped studio room.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tiled hallway where a janitor drops a brass key ring onto a wooden bench. The camera holds steady while he stays silent.
+
+overall_soundscape: Inside the hallway, bright brass keys ring out inside a vast cavernous stone cathedral with booming echoing vaulted reverb tails.
+
+non_diegetic_music: N/A'''

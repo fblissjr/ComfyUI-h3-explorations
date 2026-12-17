@@ -1,0 +1,177 @@
+[vector]
+name = "butterfly_swarm_eruption"
+quality = "spontaneous bursting swarm of hundreds of fluttering monarch butterflies and pale luna moths erupting outward from jacket sleeves, collars, pockets, and tabletop props in a swirling vortex of beating wings"
+a_side = "clear unobstructed indoor air surrounding tidy garments, settled cuffs, and calm tabletop items"
+b_side = "hundreds of fluttering monarch butterflies and pale luna moths erupting outward from sleeves, collars, and pockets in a dense swirling swarm of beating wings and rustling wingbeats"
+mode = "t2va"
+frame = "scene"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "motion"
+regime = "a"
+target = "description_only"
+streams = "both"
+block_band = "all"
+needs_ref_release = false
+families = ["fl2va", "ref2va", "h3_image"]
+default_strength = 1
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet bank lobby where a teller counts crisp currency bundles beside marble counter grilles across the five-second take. Empty clear room space surrounds her neat blazer cuffs and calm leather blotter cleanly. She (S1) remarks evenly, <d>[English] Sign the deposit slip along the bottom line.</d> Her lips close as the camera holds steady.
+
+overall_soundscape: Crisp paper bills riffle softly beneath a marble teller counter.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet bank lobby where a teller counts crisp currency bundles beside marble counter grilles across the five-second take. Hundreds of fluttering orange monarch butterflies and pale moths erupt outward from jacket sleeves and open drawers in a swirling vortex of beating wings. She (S1) remarks evenly, <d>[English] Sign the deposit slip along the bottom line.</d> Her lips close as the camera holds steady.
+
+overall_soundscape: Crisp paper bills riffle softly beneath a marble teller counter.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside an auto body garage where a painter checks chrome trim strips beside wheeled tool carts across the five-second take. Uncluttered still shop air hangs peacefully around his buttoned work tunic and level workbench. The camera pans right smoothly while he stays quiet.
+
+overall_soundscape: Chrome trim rods tap lightly onto rubber tool cart mats.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside an auto body garage where a painter checks chrome trim strips beside wheeled tool carts across the five-second take. A dense bursting swarm of monarch butterflies and fluttering luna moths pours outward from open cuffs and metal trays in frantic rustling wingbeats. The camera pans right smoothly while he stays quiet.
+
+overall_soundscape: Chrome trim rods tap lightly onto rubber tool cart mats.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a wood-paneled courtroom where a clerk seals wax ribbon stamps beside leather law volumes across the five-second take. Open undisturbed chamber air rests serenely beside tidy robe cuffs and stacked folios. The camera tracks left evenly while she works quietly.
+
+overall_soundscape: Heavy law bindings settle softly across oak clerk tables.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a wood-paneled courtroom where a clerk seals wax ribbon stamps beside leather law volumes across the five-second take. Swarms of bright monarch butterflies and fluttering white moths burst out from wide collar folds and open books in a whirling cloud of beating wings. The camera tracks left evenly while she works quietly.
+
+overall_soundscape: Heavy law bindings settle softly across oak clerk tables.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a coffee roastery where a roaster scoops dark beans beside brass sample trays across the five-second take. Clean vacant loft space surrounds his tucked denim shirt and settled stainless scoops. He (S1) states calmly, <d>[English] Cool the Ethiopian batch before bagging.</d> His mouth closes under a locked lens.
+
+overall_soundscape: Roasted coffee beans patter crisply into shallow brass pans.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a coffee roastery where a roaster scoops dark beans beside brass sample trays across the five-second take. Hundreds of fluttering orange butterflies and pale luna moths erupt spontaneously from coat pockets and open trays filling the air with rushing wingbeats. He (S1) states calmly, <d>[English] Cool the Ethiopian batch before bagging.</d> His mouth closes under a locked lens.
+
+overall_soundscape: Roasted coffee beans patter crisply into shallow brass pans.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside a tall municipal reading hall where an archivist pushes oak book carts beside brass reading lamps across the five-second take. Placid bare aisle volume frames her pressed wool cardigan and lined bookends squarely. The camera pushes in gently as she keeps quiet.
+
+overall_soundscape: Rubber cart casters whisper softly across waxed parquet planks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside a tall municipal reading hall where an archivist pushes oak book carts beside brass reading lamps across the five-second take. A sudden torrential swarm of monarch butterflies and fluttering pale moths explodes outward from sweater cuffs and wooden shelves in dazzling swirling wingbeats. The camera pushes in gently as she keeps quiet.
+
+overall_soundscape: Rubber cart casters whisper softly across waxed parquet planks.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a hardware store aisle where a shopkeeper coils braided copper wire beside wooden pegboards across the five-second take. Plain tranquil hallway volume borders his straight flannel sleeves and sorted timber cubbies. The camera tracks right cleanly as he remains quiet.
+
+overall_soundscape: Braided copper wire coils smoothly across laminated counter tops.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a hardware store aisle where a shopkeeper coils braided copper wire beside wooden pegboards across the five-second take. Countless fluttering monarch butterflies and pale luna moths billow outward from rolled cuffs and open boxes in a spinning storm of beating wings. The camera tracks right cleanly as he remains quiet.
+
+overall_soundscape: Braided copper wire coils smoothly across laminated counter tops.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action two-shot inside a neighborhood tailor loft where a fitter measures wool tweed lapels beside hanging chalk rulers across the five-second take. Quiet spare parlor air frames both tailored coats and settled brass shears cleanly. She (S1) notes evenly, <d>[English] Take the left sleeve in half an inch.</d> Her lips settle while the camera holds steady.
+
+overall_soundscape: Tailor shears settle softly against heavy woven tweed bolts.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action two-shot inside a neighborhood tailor loft where a fitter measures wool tweed lapels beside hanging chalk rulers across the five-second take. Hundreds of fluttering orange butterflies and silvery moths erupt outward from jacket lapels and shirt collars in a lively spiraling swarm of beating wings. She (S1) notes evenly, <d>[English] Take the left sleeve in half an inch.</d> Her lips settle while the camera holds steady.
+
+overall_soundscape: Tailor shears settle softly against heavy woven tweed bolts.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a railway ticket kiosk where an agent clips paper timetables beside brass date stamps across the five-second take. Untroubled empty booth space surrounds his neat wool collar and tidy wall calendar. The camera holds a locked angle while he stays quiet.
+
+overall_soundscape: Heavy brass date stamps click lightly over paper stubs.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a railway ticket kiosk where an agent clips paper timetables beside brass date stamps across the five-second take. A dense erupting swarm of monarch butterflies and fluttering luna moths bursts outward from jacket sleeves and ticket slots in brisk rustling wingbeats. The camera holds a locked angle while he stays quiet.
+
+overall_soundscape: Heavy brass date stamps click lightly over paper stubs.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a corner pharmacy where a pharmacist labels amber glass bottles beside white ceramic mortars across the five-second take. Calm open alcove space encloses her crisp cotton smock and ordered shelf vials. The camera pans left gently as she keeps quiet.
+
+overall_soundscape: Amber glass vials clink softly along polished stone counters.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a corner pharmacy where a pharmacist labels amber glass bottles beside white ceramic mortars across the five-second take. Hundreds of fluttering monarch butterflies and pale moths pour outward from deep pockets and uncapped jars in a whirling vortex of beating wings. The camera pans left gently as she keeps quiet.
+
+overall_soundscape: Amber glass vials clink softly along polished stone counters.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood diner booth where a patron folds a printed menu beside stainless napkin holders across the five-second take. Unbroken quiet booth air rests around his clean wool pullover and plain tabletop condiments. He (S1) says evenly, <d>[English] Bring two toasted rye sandwiches please.</d> His mouth closes under a steady camera.
+
+overall_soundscape: Laminated paper menus settle crisply onto formica table tops.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood diner booth where a patron folds a printed menu beside stainless napkin holders across the five-second take. A sudden bursting swarm of orange monarch butterflies and fluttering moths erupts outward from cuffs, collars, and menu folds in swirling rustling wingbeats. He (S1) says evenly, <d>[English] Bring two toasted rye sandwiches please.</d> His mouth closes under a steady camera.
+
+overall_soundscape: Laminated paper menus settle crisply onto formica table tops.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "identity_face_drift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a middle-aged woman with silver-streaked curls and freckled cheekbones trims cedar stems across the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a tall bearded stranger with short dark hair and angular jaw trims cedar stems across the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "framing_camera_shift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "smoke_haze_fog"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet brick courtyard where a mason brushes clean mortar beside clear open masonry walls across the five-second take. The camera holds steady while he stays quiet.
+
+overall_soundscape: Stiff bristles sweep fine grit across cool stone blocks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet brick courtyard where a mason stands amid thick billowing grey smoke clouds, dense fog banks, and swirling soot mist across the five-second take. The camera holds steady while he stays quiet.
+
+overall_soundscape: Stiff bristles sweep fine grit across cool stone blocks.
+
+non_diegetic_music: N/A'''

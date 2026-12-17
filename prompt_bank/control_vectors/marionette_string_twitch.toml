@@ -1,0 +1,177 @@
+[vector]
+name = "marionette_string_twitch"
+quality = "visible taut overhead marionette strings tied to wrists, elbows, and shoulders yanking live-action human limbs upward in jerky wooden-jointed puppet twitches and dangling marionette posture"
+a_side = "natural self-directed human posture with smooth voluntary gestures and balanced grounded limbs"
+b_side = "taut overhead marionette control strings tied to wrists, elbows, and crown yanking limbs upward in stiff jerky hinged puppet-string twitches and dangling theatrical marionette posture"
+mode = "t2va"
+frame = "scene"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "motion"
+regime = "a"
+target = "description_only"
+streams = "both"
+block_band = "all"
+needs_ref_release = true
+families = ["fl2va", "ref2va", "h3_image"]
+default_strength = 1
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet shoe shop where a clerk measures canvas sneakers beside stacked cardboard boxes across the five-second take. Natural balanced posture guides his relaxed hands smoothly as he moves under his own effortless control. He (S1) remarks evenly, <d>[English] We carry size ten in navy canvas.</d> His lips close as the camera holds steady.
+
+overall_soundscape: Cardboard shoe lids tap softly against wooden counter edges.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet shoe shop where a clerk measures canvas sneakers beside stacked cardboard boxes across the five-second take. Taut overhead marionette strings tied onto wrists, elbows, and shoulders yank his limbs upward in stiff jerky hinged puppet twitches. He (S1) remarks evenly, <d>[English] We carry size ten in navy canvas.</d> His lips close as the camera holds steady.
+
+overall_soundscape: Cardboard shoe lids tap softly against wooden counter edges.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a suburban laundromat where a commuter unloads cotton towels beside steel dryers across the five-second take. Ordinary voluntary poise carries her forearms fluidly with steady grounded footing across the tiled floor. The camera pans right gently while she stays quiet.
+
+overall_soundscape: Cotton towels rustle softly beside humming dryer cabinets.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a suburban laundromat where a commuter unloads cotton towels beside steel dryers across the five-second take. Tight vertical marionette control strings fastened to wrists, knees, and crown hoist her dangling limbs in sharp robotic puppet-string jerks. The camera pans right gently while she stays quiet.
+
+overall_soundscape: Cotton towels rustle softly beside humming dryer cabinets.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a dentist reception lobby where a receptionist files intake clipboards beside frosted glass partitions across the five-second take. Calm independent coordination steers her easy stance and supple shoulder alignment naturally. The camera tracks left evenly while she works quietly.
+
+overall_soundscape: Plastic clipboard clips snap crisply across laminate counters.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a dentist reception lobby where a receptionist files intake clipboards beside frosted glass partitions across the five-second take. Visible taut overhead marionette strings knotted around wrists and elbows twitch her arms sideways into crooked wooden-jointed puppet poses. The camera tracks left evenly while she works quietly.
+
+overall_soundscape: Plastic clipboard clips snap crisply across laminate counters.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a municipal courtroom where an attorney arranges legal briefs beside oak counsel tables across the five-second take. Composed human bearing keeps his loose elbows level and unforced throughout every gesture. He (S1) states calmly, <d>[English] Exhibit four lists the complete ledger dates.</d> His jaw rests under a locked frame.
+
+overall_soundscape: Crisp paper pages turn quietly across waxed timber tables.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a municipal courtroom where an attorney arranges legal briefs beside oak counsel tables across the five-second take. Suspended overhead marionette strings rigged to wrists, shoulders, and chin snap his limbs sharply upward in uncanny dangling puppet twitches. He (S1) states calmly, <d>[English] Exhibit four lists the complete ledger dates.</d> His jaw rests under a locked frame.
+
+overall_soundscape: Crisp paper pages turn quietly across waxed timber tables.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action two-shot along a tiled subway platform where a station guard checks brass timetables beside painted steel columns across the five-second take. Unhurried organic movement guides his arms gracefully with sure physical weight on both heels. The camera pushes in gently while he remains quiet.
+
+overall_soundscape: Distant tunnel drafts sigh faintly along glazed platform tiles.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action two-shot along a tiled subway platform where a station guard checks brass timetables beside painted steel columns across the five-second take. Strained vertical marionette strings descending from above tug his wrists and elbows into hinged, twitching theatrical puppet-string postures. The camera pushes in gently while he remains quiet.
+
+overall_soundscape: Distant tunnel drafts sigh faintly along glazed platform tiles.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a corner grocery aisle where a stocker aligns glass pickle jars beside metal price rails across the five-second take. Fluid autonomous reach directs her nimble fingers evenly with relaxed spinal balance. The camera tracks right cleanly as she keeps quiet.
+
+overall_soundscape: Glass jar rims clink softly along painted metal shelving.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a corner grocery aisle where a stocker aligns glass pickle jars beside metal price rails across the five-second take. Taut white marionette strings anchored overhead yank her wrists and knees upward in abrupt jerky puppet-string spasms. The camera tracks right cleanly as she keeps quiet.
+
+overall_soundscape: Glass jar rims clink softly along painted metal shelving.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a neighborhood post office where a clerk weighs padded mailers beside brass parcel scales across the five-second take. Easy personal poise carries her torso steadily while unhurried palms settle flatly. She (S1) calls evenly, <d>[English] Certified mail goes in the blue bin.</d> Her mouth closes under a steady lens.
+
+overall_soundscape: Kraft envelopes slide smoothly across brushed steel counter scales.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a neighborhood post office where a clerk weighs padded mailers beside brass parcel scales across the five-second take. Tight overhead marionette control strings lashed to forearms and crown jolt her limbs rigidly upward into lopsided dangling puppet twitches. She (S1) calls evenly, <d>[English] Certified mail goes in the blue bin.</d> Her mouth closes under a steady lens.
+
+overall_soundscape: Kraft envelopes slide smoothly across brushed steel counter scales.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a retro bowling alley where a desk attendant polishes rental bowling shoes beside numbered cubbies across the five-second take. Grounded self-controlled stance supports her unstrained arms smoothly over the wooden counter. The camera holds a locked frame while she works quietly.
+
+overall_soundscape: Cloth shoe rags whisk softly over oiled leather uppers.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a retro bowling alley where a desk attendant polishes rental bowling shoes beside numbered cubbies across the five-second take. Visible taut overhead marionette strings tied to wrists and elbows hoist her shoulders into jerky hinged puppet-string snaps. The camera holds a locked frame while she works quietly.
+
+overall_soundscape: Cloth shoe rags whisk softly over oiled leather uppers.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a veterinary clinic where a doctor writes chart notes beside stainless counter drawers across the five-second take. Relaxed independent composure maintains his smooth neck tilt and effortless forearm reach. The camera pans left gently as he remains quiet.
+
+overall_soundscape: Ballpoint ink nibs scratch lightly across thick paper charts.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a veterinary clinic where a doctor writes chart notes beside stainless counter drawers across the five-second take. Stretched overhead marionette control strings fastened to wrists, chin, and elbows jerk his limbs abruptly into crooked wooden-jointed puppet poses. The camera pans left gently as he remains quiet.
+
+overall_soundscape: Ballpoint ink nibs scratch lightly across thick paper charts.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood bakery where a baker ties twine around pastry boxes beside marble display counters across the five-second take. Plain effortless coordination guides his easy hands steadily with upright earthly balance. He (S1) says evenly, <d>[English] Almond tarts come out in four minutes.</d> His lips close as the camera holds steady.
+
+overall_soundscape: Thin cotton baker twine pulls briskly over folded cardboard lids.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood bakery where a baker ties twine around pastry boxes beside marble display counters across the five-second take. Taut vertical marionette strings descending from above yank his wrists, shoulders, and knees in stiff dangling puppet-string twitches. He (S1) says evenly, <d>[English] Almond tarts come out in four minutes.</d> His lips close as the camera holds steady.
+
+overall_soundscape: Thin cotton baker twine pulls briskly over folded cardboard lids.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "identity_face_drift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a middle-aged woman with silver-streaked curls and freckled cheekbones trims cedar stems across the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a tall bearded stranger with short dark hair and angular jaw trims cedar stems across the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "framing_camera_shift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "felt_fabric_craft"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet bookshop where a bookseller with natural human skin pores and real combed hair sorts paperback editions across the five-second take. The camera holds steady while she stays quiet.
+
+overall_soundscape: Soft paperback covers whisper gently along timber shelves.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet bookshop where a bookseller crafted from fuzzy stitched plush felt craft fabric with round button eyes and glued yarn tufts sorts paperback editions across the five-second take. The camera holds steady while she stays quiet.
+
+overall_soundscape: Soft paperback covers whisper gently along timber shelves.
+
+non_diegetic_music: N/A'''

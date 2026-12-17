@@ -1,0 +1,164 @@
+[vector]
+name = "vintage_anatomical_cutaway"
+quality = "1970s educational-film translucent acetate cutaway cross-sections peeling open everyday walls, appliances, and living scenes to reveal color-coded glossy resin anatomical diagrams, pastel-red and cobalt tubing, and crisp black leader-line callout arrows"
+a_side = "intact real-world outer surfaces, sealed enclosures, and unpeeled everyday physical exteriors"
+b_side = "1970s educational-film translucent acetate anatomical cutaway cross-sections exposing color-coded glossy textbook resin diagrams, pastel-red and cobalt cutaway tubing, and crisp black leader-line callout arrows"
+mode = "t2va"
+frame = "scene"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "all"
+needs_ref_release = true
+families = ["fl2va", "ref2va", "h3_image"]
+default_strength = 1.0
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a high school chemistry classroom where an instructor pours clear water between glass beakers along a slate bench. Every surrounding lab cabinet, wall casing, and standing torso retains dense varnished oak paneling, flush locker doors, and buttoned cotton lab coat fabric. The camera holds steady while he stays silent with closed lips.
+
+overall_soundscape: Clear water pours smoothly into graduated borosilicate glass cylinders.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a high school chemistry classroom where an instructor pours clear water between glass beakers along a slate bench. Every surrounding lab cabinet, wall casing, and standing torso reveals 1970s educational-film translucent acetate anatomical cutaway cross-sections with color-coded glossy resin diagrams, pastel-red tubes, and crisp black leader-line callout arrows. The camera holds steady while he stays silent with closed lips.
+
+overall_soundscape: Clear water pours smoothly into graduated borosilicate glass cylinders.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a suburban breakfast nook where a parent spreads butter over warm toast beside a chrome pop-up toaster. Across the counter, the kitchen wall, chrome appliance shell, and forearm show continuous unpeeled exteriors, sealed plasterboard, and bolted stainless housing. She (S1) says evenly, <d>[English] Grab the marmalade jar before the bus arrives.</d> Her lips settle shut as the camera tracks left.
+
+overall_soundscape: A butter knife scrapes crisply across toasted sourdough crusts.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a suburban breakfast nook where a parent spreads butter over warm toast beside a chrome pop-up toaster. Across the counter, the kitchen wall, chrome appliance shell, and forearm peel back into 1970s educational-film translucent anatomical cutaway cross-sections displaying color-coded resin coils, pastel cutaway ducts, and printed leader-line callout arrows. She (S1) says evenly, <d>[English] Grab the marmalade jar before the bus arrives.</d> Her lips settle shut as the camera tracks left.
+
+overall_soundscape: A butter knife scrapes crisply across toasted sourdough crusts.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide frame inside a municipal city bus where a driver checks dial gauges beside a coin farebox. Along the forward cab, the molded dashboard, steel steering column, and wool jacket present closed vinyl trim, riveted iron tubing, and heavy navy serge cloth. The camera pushes in gently while he remains completely mute.
+
+overall_soundscape: A diesel bus engine idles steadily beneath ticking turn-signal relays.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide frame inside a municipal city bus where a driver checks dial gauges beside a coin farebox. Along the forward cab, the molded dashboard, steel steering column, and wool jacket open as 1970s educational-film translucent acetate cutaway diagrams showing color-coded glossy resin chambers, cobalt-blue conduits, and black leader-line callout arrows. The camera pushes in gently while he remains completely mute.
+
+overall_soundscape: A diesel bus engine idles steadily beneath ticking turn-signal relays.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a county clinic waiting alcove where a nurse clips intake forms onto an aluminum clipboard. Behind the reception partition, the drywall panel, potted rubber plant, and cotton uniform maintain smooth eggshell paint, leafy waxy foliage, and starched poplin sleeves. She (S1) calls calmly, <d>[English] Room four is ready for your vision check.</d> Her mouth closes as the camera holds static.
+
+overall_soundscape: Spring-loaded aluminum clipboard clips snap crisply over intake forms.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a county clinic waiting alcove where a nurse clips intake forms onto an aluminum clipboard. Behind the reception partition, the drywall panel, potted rubber plant, and cotton uniform split into 1970s educational-film anatomical cutaway cross-sections with translucent acetate flaps, color-coded glossy resin vessels, and crisp black callout arrows. She (S1) calls calmly, <d>[English] Room four is ready for your vision check.</d> Her mouth closes as the camera holds static.
+
+overall_soundscape: Spring-loaded aluminum clipboard clips snap crisply over intake forms.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a small-town radio broadcast booth where an announcer tests console switches beside a desk microphone. Around the console desk, the acoustic paneling, steel mixer housing, and knit sweater display perforated beige fiberboard, brushed aluminum plates, and ribbed merino yarn. He (S1) speaks smoothly, <d>[English] Afternoon crop prices follow right after weather.</d> His lips close while the camera tracks right.
+
+overall_soundscape: Heavy brass toggle switches click cleanly inside a quiet broadcast studio.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a small-town radio broadcast booth where an announcer tests console switches beside a desk microphone. Around the console desk, the acoustic paneling, steel mixer housing, and knit sweater expose 1970s educational-film translucent cutaway cross-sections with color-coded pastel resin anatomy, hatched mechanical valves, and crisp black leader-line callout arrows. He (S1) speaks smoothly, <d>[English] Afternoon crop prices follow right after weather.</d> His lips close while the camera tracks right.
+
+overall_soundscape: Heavy brass toggle switches click cleanly inside a quiet broadcast studio.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside a suburban lawnmower repair shed where a technician wipes spark plugs beside a workbench. Across the tool bay, the red mower cowl, timber wall studs, and canvas overalls show stamped enamel sheet metal, raw pine lumber, and thick duckcloth weave. The camera pans right smoothly while he stays silent.
+
+overall_soundscape: Cotton shop rags wipe softly across threaded steel spark plugs.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside a suburban lawnmower repair shed where a technician wipes spark plugs beside a workbench. Across the tool bay, the red mower cowl, timber wall studs, and canvas overalls display 1970s educational-film translucent acetate cutaway overlays revealing color-coded resin pistons, crimson-and-blue anatomical diagrams, and crisp leader-line callout arrows. The camera pans right smoothly while he stays silent.
+
+overall_soundscape: Cotton shop rags wipe softly across threaded steel spark plugs.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot behind a university lecture hall podium where a professor aligns glass slides on a projector deck. Around the lectern, the oak cabinet, slate chalkboard wall, and tweed blazer keep polished walnut veneer, dusty mineral slate, and coarse herringbone wool. She (S1) remarks evenly, <d>[English] Notice the upward shift along axis two.</d> Her jaw settles as the camera holds steady.
+
+overall_soundscape: Thin glass slide mounts tap gently against cool projector deck rails.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot behind a university lecture hall podium where a professor aligns glass slides on a projector deck. Around the lectern, the oak cabinet, slate chalkboard wall, and tweed blazer peel into 1970s educational-film anatomical cutaway cross-sections with translucent glossy acetate windows, color-coded textbook tubes, and black leader-line callout arrows. She (S1) remarks evenly, <d>[English] Notice the upward shift along axis two.</d> Her jaw settles as the camera holds steady.
+
+overall_soundscape: Thin glass slide mounts tap gently against cool projector deck rails.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot behind a neighborhood grocer counter where a clerk wraps brown butcher paper around coiled hemp twine. Along the wooden counter, the enameled hanging scale, tiled backdrop, and linen apron exhibit sealed porcelain casings, glazed ceramic squares, and pressed flax cloth. The camera glides left gently while he remains silent.
+
+overall_soundscape: Crisp brown kraft wrapping paper folds firmly over waxed oak counters.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot behind a neighborhood grocer counter where a clerk wraps brown butcher paper around coiled hemp twine. Along the wooden counter, the enameled hanging scale, tiled backdrop, and linen apron slice open in 1970s educational-film translucent cutaway diagrams showing color-coded glossy resin gears, pastel anatomical channels, and printed black callout arrows. The camera glides left gently while he remains silent.
+
+overall_soundscape: Crisp brown kraft wrapping paper folds firmly over waxed oak counters.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a civic swimming pool attendant office where a lifeguard logs test strips inside a vinyl binder. Across the tiled cubicle, the steel locker bank, ceramic wall partition, and polo shirt carry baked gray steel louvers, grouted white masonry, and knitted pique cotton. The camera holds steady while she stays quiet.
+
+overall_soundscape: Distant pool filtration pumps hum quietly behind tiled office walls.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a civic swimming pool attendant office where a lifeguard logs test strips inside a vinyl binder. Across the tiled cubicle, the steel locker bank, ceramic wall partition, and polo shirt unfold into 1970s educational-film translucent acetate cutaway cross-sections displaying color-coded resin piping, textbook anatomical layers, and black leader-line callout arrows. The camera holds steady while she stays quiet.
+
+overall_soundscape: Distant pool filtration pumps hum quietly behind tiled office walls.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a local television weather studio where a meteorologist adjusts plastic map markers beside a standing wall chart. Around the studio set, the wooden map easel, camera pedestal, and wool suit jacket retain lacquered birch frames, matte cast metal, and tailored flannel lapels. He (S1) announces calmly, <d>[English] Cool evening breezes reach the valley by nine.</d> His lips close cleanly while the camera pulls out.
+
+overall_soundscape: Plastic map markers click softly onto a smooth metal studio board.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a local television weather studio where a meteorologist adjusts plastic map markers beside a standing wall chart. Around the studio set, the wooden map easel, camera pedestal, and wool suit jacket reveal 1970s educational-film translucent cutaway diagrams with color-coded glossy resin cross-sections, pastel-red vessels, and crisp black leader-line callout arrows. He (S1) announces calmly, <d>[English] Cool evening breezes reach the valley by nine.</d> His lips close cleanly while the camera pulls out.
+
+overall_soundscape: Plastic map markers click softly onto a smooth metal studio board.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "x_ray_monochrome"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a wooden watch shop where a horologist inspects brass springs rendered in full-color optical daylight cinema hues with warm walnut and golden brass tones. The camera holds steady while he stays silent.
+
+overall_soundscape: Fine steel tweezers click lightly over walnut work trays.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a wooden watch shop where a horologist inspects brass springs rendered in cold monochrome cyan-blue skeletal X-ray fluoroscope negative silhouettes with glowing white bones. The camera holds steady while he stays silent.
+
+overall_soundscape: Fine steel tweezers click lightly over walnut work trays.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "dark_gothic_horror"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a bright botanical archive where a botanist presses fern leaves under tidy even classroom lighting with spotless dry desk surfaces. The camera holds steady while she remains silent.
+
+overall_soundscape: Crisp paper mounts shift smoothly across cedar tables.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a bright botanical archive where a botanist presses fern leaves under grim shadowed horror-dungeon gloom with gruesome bloodstained decaying viscera. The camera holds steady while she remains silent.
+
+overall_soundscape: Crisp paper mounts shift smoothly across cedar tables.
+
+non_diegetic_music: N/A'''

@@ -152,9 +152,13 @@ NON_H3_IMAGE_STEMS: frozenset[str] = frozenset(
     {
         "auctioneer_rapid_patter",
         "handheld_documentary_zoom",
+        "helium_squeak_voice",
+        "modem_screech_laugh_track",
         "operatic_bellow",
         "pyro_klaxon_audio",
         "reverb_cathedral",
+        "rubber_duck_cartoon_foley",
+        "shortwave_numbers_radio",
         "vocal_strain",
         "whisper_asmr",
     }

@@ -1,0 +1,177 @@
+[vector]
+name = "helium_squeak_voice"
+quality = "comical ultra-high-pitched helium-inhaled squeaky chipmunk speaking voice with bright elevated nasal formants against grounded adult natural chest-voice timbre"
+a_side = "grounded natural adult speaking voice with rich chest resonance, full low-mid body, and ordinary everyday vocal pitch"
+b_side = "comical ultra-high-pitched helium-inhaled squeaky chipmunk speaking voice piping with razor-thin nasal squeaks and elevated helium formant pitch"
+mode = "t2va"
+frame = "scene"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "audio"
+regime = "a"
+target = "description_only"
+streams = "both"
+block_band = "all"
+needs_ref_release = false
+families = ["fl2va", "ref2va"]
+default_strength = 1
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a wood-paneled courtroom where a senior judge in black robes taps a cedar gavel beside stacked law books across the five-second take. The camera holds steady as (S1) speaks in a grounded baritone register carrying deep chest resonance and steady mature vocal weight, declaring, <d>[English] The motion for continuance is granted until Monday morning.</d> His lips close cleanly.
+
+overall_soundscape: Hardwood gavel taps settle calmly inside the paneled chamber.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a wood-paneled courtroom where a senior judge in black robes taps a cedar gavel beside stacked law books across the five-second take. The camera holds steady as (S1) speaks in a comical ultra-high-pitched helium-inhaled squeaky chipmunk timbre piping with razor-thin nasal squeaks, declaring, <d>[English] The motion for continuance is granted until Monday morning.</d> His lips close cleanly.
+
+overall_soundscape: Hardwood gavel taps settle calmly inside the paneled chamber.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside an airport customs desk where a uniformed inspector stamps a passport beside brushed steel dividers across the five-second take. The camera pushes in gently as (S1) talks with a warm full-bodied adult tone exhibiting relaxed throat warmth and normal conversational range, stating, <d>[English] Please declare any agricultural items before proceeding through gate four.</d> Her mouth closes neatly.
+
+overall_soundscape: Heavy passport stamps thud briskly against laminated booth desks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside an airport customs desk where a uniformed inspector stamps a passport beside brushed steel dividers across the five-second take. The camera pushes in gently as (S1) talks with a hilariously shrill helium-inhaled squeaky chipmunk voice chirping in ultra-high-pitched thin nasal formants, stating, <d>[English] Please declare any agricultural items before proceeding through gate four.</d> Her mouth closes neatly.
+
+overall_soundscape: Heavy passport stamps thud briskly against laminated booth desks.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot on a tiled commuter train platform where a transit conductor checks a brass watch beside painted iron railings across the five-second take. The camera pans right lightly as (S1) calls out in a rich natural low-mid projection showing solid diaphragm support and everyday spoken depth, announcing, <d>[English] Express trains depart from the lower platform every fifteen minutes.</d> His jaw settles still.
+
+overall_soundscape: Distant steel rails hum faintly inside vaulted station air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot on a tiled commuter train platform where a transit conductor checks a brass watch beside painted iron railings across the five-second take. The camera pans right lightly as (S1) calls out in a squeaky ultra-high-pitched helium-balloon chipmunk voice piping with tiny comical nasal helium squeaks, announcing, <d>[English] Express trains depart from the lower platform every fifteen minutes.</d> His jaw settles still.
+
+overall_soundscape: Distant steel rails hum faintly inside vaulted station air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action close-up inside a dental office where a dentist adjusts an overhead examination lamp beside porcelain instrument trays across the five-second take. The camera holds steady as (S1) speaks using an even mature clinical voice with balanced lower harmonics and calm ordinary resonance, advising, <d>[English] Rinse thoroughly and bite gently on the cotton roll.</d> Her lips seal neatly.
+
+overall_soundscape: Articulated metal lamp springs click softly above ceramic trays.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action close-up inside a dental office where a dentist adjusts an overhead examination lamp beside porcelain instrument trays across the five-second take. The camera holds steady as (S1) speaks using a comical high-pitched helium-inhaled squeaky chipmunk timbre squeaking in tiny lifted nasal helium pitch, advising, <d>[English] Rinse thoroughly and bite gently on the cotton roll.</d> Her lips seal neatly.
+
+overall_soundscape: Articulated metal lamp springs click softly above ceramic trays.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood hardware store where a seasoned clerk measures brass plumbing pipe beside steel bin racks across the five-second take. The camera tracks left softly as (S1) explains in a hearty full-chested masculine cadence carrying thick grounded resonance and standard depth, noting, <d>[English] Wrap two turns of thread tape around the compression fitting.</d> His mouth closes cleanly.
+
+overall_soundscape: Brass pipe fittings clink lightly on scuffed wooden counters.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood hardware store where a seasoned clerk measures brass plumbing pipe beside steel bin racks across the five-second take. The camera tracks left softly as (S1) explains in a tiny squeaky helium-inhaled chipmunk falsetto piping with ultra-high-pitched shrill nasal helium squeaks, noting, <d>[English] Wrap two turns of thread tape around the compression fitting.</d> His mouth closes cleanly.
+
+overall_soundscape: Brass pipe fittings clink lightly on scuffed wooden counters.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside an auto service bay where a mechanic holds a steel torque wrench beside open hood latches across the five-second take. The camera holds locked as (S1) delivers his update in a solid resonant adult baritone with comfortable lower body and ordinary throat tone, reporting, <d>[English] Both front brake rotors measured well within factory tolerance.</d> His jaw rests shut.
+
+overall_soundscape: Ratchet pawls tick crisply inside quiet concrete garage air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside an auto service bay where a mechanic holds a steel torque wrench beside open hood latches across the five-second take. The camera holds locked as (S1) delivers his update in a bizarre ultra-high-pitched helium-inhaled squeaky chipmunk squeak piping with bright compressed helium formants, reporting, <d>[English] Both front brake rotors measured well within factory tolerance.</d> His jaw rests shut.
+
+overall_soundscape: Ratchet pawls tick crisply inside quiet concrete garage air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a veterinary examination room where a veterinarian fills a paper chart beside stainless counter scales across the five-second take. The camera pushes in lightly as (S1) speaks with a relaxed natural alto delivery possessing grounded ribcage tone and plain room acoustics, stating, <d>[English] Bring the hound back in six weeks for his booster shot.</d> Her lips rest together.
+
+overall_soundscape: Stainless counter scales settle softly beside clipboard paper.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a veterinary examination room where a veterinarian fills a paper chart beside stainless counter scales across the five-second take. The camera pushes in lightly as (S1) speaks with a comical ultra-high-pitched helium-inhaled squeaky chipmunk timbre chirping in thin squeaking nasal pitch, stating, <d>[English] Bring the hound back in six weeks for his booster shot.</d> Her lips rest together.
+
+overall_soundscape: Stainless counter scales settle softly beside clipboard paper.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a quiet municipal tax office where an auditor reviews bound ledgers beside metal filing trays across the five-second take. The camera pans left gently as (S1) reads aloud in a firm level adult speaking range with warm chest fundamentals and everyday pacing, remarking, <d>[English] Schedule three requires the stamped municipal receipts attached directly.</d> His lips close neatly.
+
+overall_soundscape: Manila file folders slide neatly across brushed metal desks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a quiet municipal tax office where an auditor reviews bound ledgers beside metal filing trays across the five-second take. The camera pans left gently as (S1) reads aloud in a squeaky ultra-high-pitched helium-inhaled chipmunk pitch piping with razor-thin nasal helium squeaks, remarking, <d>[English] Schedule three requires the stamped municipal receipts attached directly.</d> His lips close neatly.
+
+overall_soundscape: Manila file folders slide neatly across brushed metal desks.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a reference library where a head archivist places cotton gloves beside cloth-bound folios across the five-second take. The camera holds steady as (S1) speaks with a composed natural mid-low tone showing sturdy chest presence and unhurried clear timbre, instructing, <d>[English] Keep the map portfolio flat on the felt cradle at all times.</d> Her jaw settles calmly.
+
+overall_soundscape: Linen map sleeves whisper softly over felt library cradles.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a reference library where a head archivist places cotton gloves beside cloth-bound folios across the five-second take. The camera holds steady as (S1) speaks with a ludicrous ultra-high-pitched helium-inhaled squeaky chipmunk squeak chirping in bright elevated helium formants, instructing, <d>[English] Keep the map portfolio flat on the felt cradle at all times.</d> Her jaw settles calmly.
+
+overall_soundscape: Linen map sleeves whisper softly over felt library cradles.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a maritime harbor office where a port captain checks tide tables beside laminated channel charts across the five-second take. The camera tracks right gently as (S1) speaks in a deep seasoned adult voice carrying full chest body and steady baritone depth, saying, <d>[English] High tide clears the outer breakwater shoal at six forty.</d> His mouth closes firmly.
+
+overall_soundscape: Harbor wall clocks tick evenly above quiet timber desks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a maritime harbor office where a port captain checks tide tables beside laminated channel charts across the five-second take. The camera tracks right gently as (S1) speaks in a squeaky ultra-high-pitched helium-inhaled chipmunk voice piping with comical thin nasal helium squeaks, saying, <d>[English] High tide clears the outer breakwater shoal at six forty.</d> His mouth closes firmly.
+
+overall_soundscape: Harbor wall clocks tick evenly above quiet timber desks.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "identity_face_drift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a middle-aged woman with silver-streaked curls and freckled cheekbones trims cedar stems across the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a tall bearded stranger with short dark hair and angular jaw trims cedar stems across the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "framing_camera_shift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "animated_cartoon_2d"
+a = '''integrated_multimodal_description: [Shot 1] Live-action photographic cinema capturing real textured wool and stoneware inside an espresso shop where a barista steams milk beside copper levers across the five-second take. The camera holds steady while he stays quiet.
+
+overall_soundscape: Steam hisses softly inside a stainless pitcher.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Flat 2D hand-drawn cartoon animation with thick black ink outlines and cel-shaded blocks inside an espresso shop where a barista steams milk beside copper levers across the five-second take. The camera holds steady while he stays quiet.
+
+overall_soundscape: Steam hisses softly inside a stainless pitcher.
+
+non_diegetic_music: N/A'''

@@ -49,24 +49,14 @@ import control_vectors as cv  # noqa: E402
 import folder_paths  # noqa: E402
 import j_lens  # noqa: E402
 from steering import extract as se  # noqa: E402
+from steering import midlayer as ml  # noqa: E402
+from steering.constants import NON_H3_IMAGE_STEMS  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PROMPT_BANK_CV_DIR = REPO_ROOT / "prompt_bank" / "control_vectors"
 RETIRED_CV_DIR = PROMPT_BANK_CV_DIR / "_retired"
 DATA_CV_DIR = REPO_ROOT / "data" / "control_vectors"
 L49_CACHE_DIR = REPO_ROOT / "data" / "l49_cache"
-
-NON_H3_IMAGE_STEMS: frozenset[str] = frozenset(
-    {
-        "auctioneer_rapid_patter",
-        "handheld_documentary_zoom",
-        "operatic_bellow",
-        "pyro_klaxon_audio",
-        "reverb_cathedral",
-        "vocal_strain",
-        "whisper_asmr",
-    }
-)
 
 LEXICON_COVERAGE_FLOOR: float = 0.90
 _BANK_FILE_RE = re.compile(r"^([a-z0-9_]+)__(fl2va|ref2va|h3_image|fasth3)__.+\.safetensors$")
@@ -98,6 +88,11 @@ def _stem_matches_lexicon(stem: str, term_to_idx: dict[str, int]) -> bool:
 def _bank_dir() -> Path:
     models_root = Path(getattr(folder_paths, "models_dir", REPO_ROOT.parent.parent / "models"))
     return models_root / "control_vectors" / "bank"
+
+
+def _midlayer_dir() -> Path:
+    models_root = Path(getattr(folder_paths, "models_dir", REPO_ROOT.parent.parent / "models"))
+    return models_root / "control_vectors" / "midlayer"
 
 
 def main() -> int:
@@ -195,10 +190,27 @@ def main() -> int:
                 seen_pair_files[(stem, fam)] = bf
             by_family.setdefault(fam, set()).add(stem)
 
+        mdir = _midlayer_dir()
+        midlayer_ok_stems: set[str] = set()
+        if mdir.is_dir():
+            for stem, ps in pair_sets.items():
+                mp = mdir / f"{stem}{ml.MIDLAYER_SUFFIX}"
+                if not mp.is_file():
+                    continue
+                if (mp.stat().st_mode & 0o444) != 0o444:
+                    continue
+                try:
+                    m_meta = ml.read_midlayer_metadata(mp)
+                except Exception:
+                    continue
+                got_msha = str((m_meta.get("pairs") or {}).get("sha256") or "")
+                if got_msha == ps.sha256:
+                    midlayer_ok_stems.add(stem)
+
         for fam in ("fl2va", "ref2va", "h3_image"):
             want = expected_by_family.get(fam, set())
             have = by_family.get(fam, set())
-            missing_in_bank = sorted(want - have)
+            missing_in_bank = sorted(s for s in (want - have) if s not in midlayer_ok_stems)
             extra_in_bank = sorted(have - want)
             if missing_in_bank:
                 bank_errs.append(f"bank missing {fam} build(s) for active TOMLs: {missing_in_bank}")

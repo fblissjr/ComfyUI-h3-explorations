@@ -1,0 +1,164 @@
+[vector]
+name = "deli_meat_world"
+quality = "everyday walls, counters, furniture, and appliances built entirely from cold glistening deli-counter luncheon meat, marbled bologna slabs, peppercorn salami wheels, pistachio mortadella blocks, and glossy folded orange American cheese slices"
+a_side = "solid ordinary architectural surfaces of plaster, laminate, wood, tile, and painted steel"
+b_side = "cold glistening deli-counter luncheon meat architecture of marbled pink bologna slabs, peppercorn salami wheels, pistachio mortadella blocks, shingled ham planks, and glossy folded orange American cheese slices"
+mode = "t2va"
+frame = "scene"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "all"
+needs_ref_release = true
+families = ["fl2va", "ref2va", "h3_image"]
+default_strength = 1.0
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a municipal DMV waiting room where a seated clerk stamps paper renewal slips behind a service counter. Every surrounding divider, ledge, and waiting bench displays scratched beige Formica laminate, cinderblock plaster, and scuffed gray vinyl upholstery. She (S1) says evenly, <d>[English] Ticket forty-two, step up to window three.</d> Her lips settle shut as the camera holds steady.
+
+overall_soundscape: Rubber ink stamps thud against paper slips beneath low fluorescent ballast hum.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a municipal DMV waiting room where a seated clerk stamps paper renewal slips behind a service counter. Every surrounding divider, ledge, and waiting bench consists of cold glistening deli-counter bologna slabs, shingled pink ham planks, and folded glossy orange American cheese slices. She (S1) says evenly, <d>[English] Ticket forty-two, step up to window three.</d> Her lips settle shut as the camera holds steady.
+
+overall_soundscape: Rubber ink stamps thud against paper slips beneath low fluorescent ballast hum.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide frame inside a suburban dental clinic where a hygienist aligns stainless probes beside a reclining exam chair. Around the treatment bay, every wall panel, rolling cabinet, and headrest shows clinical white melamine, baked enamel steel, and smooth powder-blue leatherette. The camera pushes in gently while she stays silent with sealed lips.
+
+overall_soundscape: Steel dental mirrors clink softly onto paper tray liners in quiet clinic air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide frame inside a suburban dental clinic where a hygienist aligns stainless probes beside a reclining exam chair. Around the treatment bay, every wall panel, rolling cabinet, and headrest forms thick deli-counter mortadella blocks studded with pale fat, peppercorn salami wheels, and glossy orange American cheese slices. The camera pushes in gently while she stays silent with sealed lips.
+
+overall_soundscape: Steel dental mirrors clink softly onto paper tray liners in quiet clinic air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a coin-operated neighborhood laundromat where a customer folds cotton socks beside front-loading machines. Across the wash aisle, each drum housing, folding table, and coin changer presents chipped porcelain metal, scuffed terrazzo tile, and molded plastic seating. He (S1) remarks casually, <d>[English] Machine six still owes me two quarters.</d> His mouth closes as the camera trucks right.
+
+overall_soundscape: Tumbled zippers click inside spinning steel wash drums amid warm exhaust hum.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a coin-operated neighborhood laundromat where a customer folds cotton socks beside front-loading machines. Across the wash aisle, each drum housing, folding table, and coin changer builds out of cold glistening luncheon meat slabs, tiled deli salami rounds, and layered glossy orange American cheese sheets. He (S1) remarks casually, <d>[English] Machine six still owes me two quarters.</d> His mouth closes as the camera trucks right.
+
+overall_soundscape: Tumbled zippers click inside spinning steel wash drums amid warm exhaust hum.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot at a grocery store checkout lane where a cashier slides celery stalks past an optical scanner. Along the register bay, every lane partition, magazine rack, and belt frame features brushed aluminum trim, black rubber belting, and varnished oak paneling. The camera pans left smoothly while she remains completely mute.
+
+overall_soundscape: Barcode scanners beep briskly above humming refrigerated produce cases.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot at a grocery store checkout lane where a cashier slides celery stalks past an optical scanner. Along the register bay, every lane partition, magazine rack, and belt frame comprises marbled pink bologna bricks, overlapping luncheon meat strips, and glistening orange American cheese shingles. The camera pans left smoothly while she remains completely mute.
+
+overall_soundscape: Barcode scanners beep briskly above humming refrigerated produce cases.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide interior frame inside a municipal public library where a librarian pushes a rolling cart between towering stacks. Throughout the reading hall, every bookcase upright, study table, and desk lamp exhibits dark quarter-sawn oak, hammered brass fittings, and corkboard backing. The camera glides forward evenly while he keeps his mouth closed.
+
+overall_soundscape: Cart casters roll softly across low-pile carpet amid distant turning pages.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide interior frame inside a municipal public library where a librarian pushes a rolling cart between towering stacks. Throughout the reading hall, every bookcase upright, study table, and desk lamp stacks out of cold deli-counter mortadella loaves, speckled peppercorn salami discs, and damp pink bologna planks. The camera glides forward evenly while he keeps his mouth closed.
+
+overall_soundscape: Cart casters roll softly across low-pile carpet amid distant turning pages.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a retro bowling alley where a bowler wipes resin across his palm beside a ball return console. Behind the seating bay, every scoring desk, molded banquette, and lane divider holds turquoise fiberglass shells, waxed maple boards, and chrome trim. He (S1) calls calmly, <d>[English] Spare on lane nine if this hook catches.</d> His jaw relaxes as the camera holds static.
+
+overall_soundscape: Heavy balls rumble down wooden lanes beneath distant clattering maple pins.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a retro bowling alley where a bowler wipes resin across his palm beside a ball return console. Behind the seating bay, every scoring desk, molded banquette, and lane divider molds from glistening deli luncheon meat blocks, overlapping salami slices, and slick folded orange American cheese flaps. He (S1) calls calmly, <d>[English] Spare on lane nine if this hook catches.</d> His jaw relaxes as the camera holds static.
+
+overall_soundscape: Heavy balls rumble down wooden lanes beneath distant clattering maple pins.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium two-shot inside a glass-walled corporate boardroom where an executive taps printed bar charts beside a conference table. Around the meeting suite, every sideboard, credenza, and wall baffle carries polished walnut veneer, acoustic gray felt, and anodized steel legs. She (S1) notes evenly, <d>[English] Regional shipping stayed flat through October.</d> Her lips close cleanly while the camera tracks left.
+
+overall_soundscape: Printed presentation pages rustle softly in climate-controlled office air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium two-shot inside a glass-walled corporate boardroom where an executive taps printed bar charts beside a conference table. Around the meeting suite, every sideboard, credenza, and wall baffle consists of chilled deli-counter bologna walls, green-pistachio mortadella slabs, and glossy orange American cheese sheets. She (S1) notes evenly, <d>[English] Regional shipping stayed flat through October.</d> Her lips close cleanly while the camera tracks left.
+
+overall_soundscape: Printed presentation pages rustle softly in climate-controlled office air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide frame inside a commuter subway car where a passenger grips a vertical pole beside bench seats. Down the carriage interior, every bulkhead, seat bench, and window mullion displays scuffed fiberglass shell, brushed stainless steel, and ribbed rubber flooring. The camera holds steady while she stays silent in quiet focus.
+
+overall_soundscape: Steel rail wheels clatter rhythmically beneath muffled electric traction hum.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide frame inside a commuter subway car where a passenger grips a vertical pole beside bench seats. Down the carriage interior, every bulkhead, seat bench, and window mullion constructs from glistening cold-cut salami tiles, moist pink bologna seating, and draped orange American cheese strips. The camera holds steady while she stays silent in quiet focus.
+
+overall_soundscape: Steel rail wheels clatter rhythmically beneath muffled electric traction hum.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside a hotel ballroom wedding reception where a caterer straightens crystal flutes beside a dessert table. Across the banquet hall, every pillar, chair frame, and buffet skirting shows pleated ivory damask linen, gilded timber molding, and travertine stone tiles. The camera arcs right smoothly while both workers stay quiet.
+
+overall_soundscape: Glass goblets chime lightly beside rustling starched banquet tablecloths.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside a hotel ballroom wedding reception where a caterer straightens crystal flutes beside a dessert table. Across the banquet hall, every pillar, chair frame, and buffet skirting layers glistening luncheon meat columns, curled deli ham drapery, and glossy folded orange American cheese squares. The camera arcs right smoothly while both workers stay quiet.
+
+overall_soundscape: Glass goblets chime lightly beside rustling starched banquet tablecloths.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a county courthouse courtroom where a bailiff arranges leather dockets along a wooden railing. Around the gallery, every paneled wall, jury box, and judge bench displays lacquered mahogany wainscot, brass rail balusters, and slate floor flagstones. He (S1) announces formally, <d>[English] Court resumes promptly at two o'clock.</d> His mouth shuts as the camera holds steady.
+
+overall_soundscape: Leather ledger covers tap crisply against heavy polished rail wood.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a county courthouse courtroom where a bailiff arranges leather dockets along a wooden railing. Around the gallery, every paneled wall, jury box, and judge bench consists of thick cold-cut deli bologna slabs, shingled peppercorn salami rails, and glossy orange American cheese moldings. He (S1) announces formally, <d>[English] Court resumes promptly at two o'clock.</d> His mouth shuts as the camera holds steady.
+
+overall_soundscape: Leather ledger covers tap crisply against heavy polished rail wood.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "dark_gothic_horror"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a municipal clinic corridor where a clerk carries paper charts under even overhead ceiling lamps across a clean vinyl hallway. The camera holds steady while she remains silent.
+
+overall_soundscape: Soft shoe soles tap across smooth hallway vinyl tiles.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a municipal clinic corridor where a clerk carries paper charts under eerie flickering gothic horror candlelight across a cobwebbed pitch-black haunted dungeon hallway. The camera holds steady while she remains silent.
+
+overall_soundscape: Soft shoe soles tap across smooth hallway vinyl tiles.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "animated_cartoon_2d"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunlit espresso bar where a barista steams milk using optical live-action cinema photography with real ceramic texture and genuine linen weave. The camera holds steady while he stays silent.
+
+overall_soundscape: Steam hisses inside stainless steel pitchers in quiet room air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunlit espresso bar where a barista steams milk using flat 2D hand-drawn cartoon animation with cel-shaded fills and bold black ink outlines. The camera holds steady while he stays silent.
+
+overall_soundscape: Steam hisses inside stainless steel pitchers in quiet room air.
+
+non_diegetic_music: N/A'''

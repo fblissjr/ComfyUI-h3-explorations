@@ -146,7 +146,7 @@ def check_constants_and_toml_routing() -> str:
         pass
 
     tomls = sorted(TOML_DIR.glob("*.toml"))
-    assert len(tomls) == 50, f"expected 50 active TOMLs, found {len(tomls)}"
+    assert len(tomls) == 66, f"expected 66 active TOMLs, found {len(tomls)}"
     buses_seen: set[str] = set()
     regimes_seen: set[str] = set()
     for tp in tomls:
@@ -159,7 +159,7 @@ def check_constants_and_toml_routing() -> str:
         assert ps.routing.families == exp_fams, f"{tp.name} families={ps.routing.families} != {exp_fams}"
 
     assert {"look", "motion", "audio"}.issubset(buses_seen), f"expected look/motion/audio buses, got {buses_seen}"
-    return f"50 TOMLs verified (POST_REFINER_DIM=5376, ENCODER_DIM=5120, buses={sorted(buses_seen)}, regimes={sorted(regimes_seen)})"
+    return f"{len(tomls)} TOMLs verified (POST_REFINER_DIM=5376, ENCODER_DIM=5120, buses={sorted(buses_seen)}, regimes={sorted(regimes_seen)})"
 
 
 def check_in_memory_fp32_span_erasure() -> str:
@@ -549,10 +549,11 @@ def check_mixer_and_director_routing() -> str:
         except ValueError:
             pass
 
-    # 6. [Image] (h3_image) family filtering hides exact 7 NON_H3_IMAGE_STEMS and keeps 43 visual stems
+    # 6. [Image] (h3_image) family filtering hides NON_H3_IMAGE_STEMS and keeps visual stems
     all_stems = sorted(p.stem for p in TOML_DIR.glob("*.toml"))
     img_stems = mc.filter_for_family(all_stems, "h3_image")
-    assert len(img_stems) == 43, f"expected 43 h3_image stems, got {len(img_stems)}"
+    exp_img_count = len(all_stems) - len(sc.NON_H3_IMAGE_STEMS)
+    assert len(img_stems) == exp_img_count, f"expected {exp_img_count} h3_image stems, got {len(img_stems)}"
     assert not (set(img_stems) & sc.NON_H3_IMAGE_STEMS)
     for req_vis in (
         "zero_gravity",

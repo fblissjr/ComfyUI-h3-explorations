@@ -1,0 +1,177 @@
+[vector]
+name = "cracked_porcelain_kintsugi"
+quality = "fragile glazed white bisque porcelain figures and interiors laced with delicate spiderweb ceramic fractures mended in gleaming molten gold kintsugi lacquer veins"
+a_side = "pliable living flesh, soft textile weaves, porous timber, and unbroken everyday materials"
+b_side = "fragile glazed white porcelain bisque riddled with fine spiderweb ceramic cracks mended in gleaming molten gold kintsugi lacquer veins"
+mode = "t2va"
+frame = "scene"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "all"
+needs_ref_release = true
+families = ["fl2va", "ref2va", "h3_image"]
+default_strength = 1
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a neighborhood barbershop where a barber brushes talc onto a customer's collar beside chrome swivel chairs across the five-second take. Every visible feature shows warm supple human cheeks, combed cotton aprons, and solid painted woodwork. He (S1) says evenly, <d>[English] Keep your chin level for the trim.</d> His mouth closes while the camera holds steady.
+
+overall_soundscape: Soft badger bristles whisk lightly over starched barber cloth.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a neighborhood barbershop where a barber brushes talc onto a customer's collar beside chrome swivel chairs across the five-second take. Every visible feature shows fragile glazed white bisque porcelain laced with spiderweb ceramic cracks mended in gleaming molten gold kintsugi veins. He (S1) says evenly, <d>[English] Keep your chin level for the trim.</d> His mouth closes while the camera holds steady.
+
+overall_soundscape: Soft badger bristles whisk lightly over starched barber cloth.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a hardware store aisle where a clerk counts brass carriage bolts beside galvanized steel bins across the five-second take. All figures and fixtures display real freckled forearms, thick twill work shirts, and unmarred painted shelving. The camera tracks left smoothly while she works quietly.
+
+overall_soundscape: Loose brass hardware clinks softly inside steel storage trays.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a hardware store aisle where a clerk counts brass carriage bolts beside galvanized steel bins across the five-second take. All figures and fixtures display kiln-fired white porcelain glaze veined with delicate ceramic fracture cracks repaired in shimmering gold kintsugi lacquer seams. The camera tracks left smoothly while she works quietly.
+
+overall_soundscape: Loose brass hardware clinks softly inside steel storage trays.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a veterinary clinic where a technician checks a glass thermometer beside stainless examination tables across the five-second take. Every form reveals pliable living skin, laundered scrub fabric, and intact laminated wall panels. The camera pushes in gently as he remains quiet.
+
+overall_soundscape: Glass vials tap softly against steel table corners.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a veterinary clinic where a technician checks a glass thermometer beside stainless examination tables across the five-second take. Every form reveals hollow glazed white porcelain shells crisscrossed with jagged ceramic cracks sealed in metallic gold kintsugi lacquer veins. The camera pushes in gently as he remains quiet.
+
+overall_soundscape: Glass vials tap softly against steel table corners.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action two-shot inside a vintage train dining car where a steward sets silver butter knives beside starched damask tablecloths across the five-second take. Each object comprises creased adult knuckles, tailored worsted jackets, and smooth mahogany trim. She (S1) remarks evenly, <d>[English] Dinner seating opens in ten minutes.</d> Her lips close under a locked frame.
+
+overall_soundscape: Silver cutlery settles crisply onto folded linen napkins.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action two-shot inside a vintage train dining car where a steward sets silver butter knives beside starched damask tablecloths across the five-second take. Each object comprises brittle glazed white bisque porcelain fissured with spiderweb ceramic cracks gilded along luminous gold kintsugi seams. She (S1) remarks evenly, <d>[English] Dinner seating opens in ten minutes.</d> Her lips close under a locked frame.
+
+overall_soundscape: Silver cutlery settles crisply onto folded linen napkins.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action close-up inside a small pawnshop where an appraiser weighs gold cufflinks beside velvet display trays across the five-second take. Every texture presents authentic weathered skin pores, ribbed cardigan sleeves, and seamless varnished oak counters. The camera holds steady while he stays quiet.
+
+overall_soundscape: Small metal balance weights click softly onto a brass pan.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action close-up inside a small pawnshop where an appraiser weighs gold cufflinks beside velvet display trays across the five-second take. Every texture presents fragile white porcelain doll glaze traced by fine ceramic fracture cracks joined in radiant molten gold kintsugi veins. The camera holds steady while he stays quiet.
+
+overall_soundscape: Small metal balance weights click softly onto a brass pan.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside a planetarium foyer where a guide checks printed star maps beside curved terrazzo pillars across the five-second take. The entire interior holds continuous smooth plaster walls, regular wool blazers, and ordinary human features. The camera pans right cleanly as she stays quiet.
+
+overall_soundscape: Folded star charts rustle faintly across calm lobby air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside a planetarium foyer where a guide checks printed star maps beside curved terrazzo pillars across the five-second take. The entire interior holds cracked glazed white porcelain bisque fractured into interlocking ceramic shards bound by gleaming gold kintsugi lacquer veins. The camera pans right cleanly as she stays quiet.
+
+overall_soundscape: Folded star charts rustle faintly across calm lobby air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a seaside sail loft where a rigger stitches heavy canvas seams beside brass grommet presses across the five-second take. Everything appears as sun-tanned fingers, coarse duck canvas, and sturdy pine floorboards. He (S1) states calmly, <d>[English] Pass the waxed twine spool over here.</d> His jaw settles while the camera holds steady.
+
+overall_soundscape: Heavy sail needles draw waxed cord through taut canvas.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a seaside sail loft where a rigger stitches heavy canvas seams beside brass grommet presses across the five-second take. Everything appears as glossy white bisque porcelain shell and walls etched with spiderweb ceramic cracks inlaid with glowing gold kintsugi seams. He (S1) states calmly, <d>[English] Pass the waxed twine spool over here.</d> His jaw settles while the camera holds steady.
+
+overall_soundscape: Heavy sail needles draw waxed cord through taut canvas.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a neighborhood florist backroom where an arranger trims eucalyptus stems beside galvanized tin buckets across the five-second take. All details consist of natural flushed cheeks, woven linen smocks, and solid painted brickwork. The camera pushes in evenly while she works quietly.
+
+overall_soundscape: Pruning blades clip fresh stems over calm room air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a neighborhood florist backroom where an arranger trims eucalyptus stems beside galvanized tin buckets across the five-second take. All details consist of delicate white porcelain ceramic shells webbed with fine fracture cracks mended in luminous gold kintsugi lacquer veins. The camera pushes in evenly while she works quietly.
+
+overall_soundscape: Pruning blades clip fresh stems over calm room air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a quiet printmaking room where an artist inks zinc etching plates beside iron press wheels across the five-second take. Every visible form shows supple bare hands, plain cotton aprons, and unbroken limestone slabs. The camera tracks right gently as he remains quiet.
+
+overall_soundscape: Leather ink rollers whisper softly over chilled zinc metal.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a quiet printmaking room where an artist inks zinc etching plates beside iron press wheels across the five-second take. Every visible form shows kiln-glazed white porcelain bisque split by crisp spiderweb ceramic cracks traced in gleaming molten gold kintsugi veins. The camera tracks right gently as he remains quiet.
+
+overall_soundscape: Leather ink rollers whisper softly over chilled zinc metal.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a community theater prop room where a stagehand tapes gilded wood candelabras beside stacked crates across the five-second take. Surrounding forms exhibit organic skin tones, faded denim overalls, and sound plywood shelving. She (S1) calls evenly, <d>[English] Label the balcony lantern crate next.</d> Her lips close under a locked frame.
+
+overall_soundscape: Masking tape tears briskly inside the quiet storage loft.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a community theater prop room where a stagehand tapes gilded wood candelabras beside stacked crates across the five-second take. Surrounding forms exhibit fragile white glazed porcelain bisque riddled with fine ceramic cracks repaired in shimmering molten gold kintsugi lacquer veins. She (S1) calls evenly, <d>[English] Label the balcony lantern crate next.</d> Her lips close under a locked frame.
+
+overall_soundscape: Masking tape tears briskly inside the quiet storage loft.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "identity_face_drift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a middle-aged woman with silver-streaked curls and freckled cheekbones trims cedar stems across the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a tall bearded stranger with short dark hair and angular jaw trims cedar stems across the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "framing_camera_shift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "horror_blood_gore"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet tailor workshop where a seamstress pins beige wool cloth across a clean oak table during the five-second take. The camera holds steady while she stays quiet.
+
+overall_soundscape: Brass pins tap softly onto polished oak timber.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet tailor workshop where a seamstress stands amid crimson blood splatters, gruesome open wounds, and visceral horror gore during the five-second take. The camera holds steady while she stays quiet.
+
+overall_soundscape: Brass pins tap softly onto polished oak timber.
+
+non_diegetic_music: N/A'''

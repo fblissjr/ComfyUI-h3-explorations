@@ -235,6 +235,38 @@ CURATED_LEXICON: tuple[tuple[str, str], ...] = (
     ("tape hiss", "audio"),
     ("chiptune", "audio"),
     ("synth", "audio"),
+    # Bizarre & WTF Surreal / Modular Terms
+    ("gelatin", "material"),
+    ("aspic", "material"),
+    ("kintsugi", "material"),
+    ("mycelium", "material"),
+    ("fungal", "material"),
+    ("kaleidoscope", "visual"),
+    ("prismatic", "visual"),
+    ("deli meat", "material"),
+    ("bologna", "material"),
+    ("lowpoly", "visual"),
+    ("ps1", "visual"),
+    ("taxidermy", "material"),
+    ("googly eye", "material"),
+    ("cutaway", "visual"),
+    ("anatomical", "visual"),
+    ("marionette", "visual"),
+    ("butterfly", "visual"),
+    ("swarm", "visual"),
+    ("ragdoll", "visual"),
+    ("clone", "visual"),
+    ("cascade", "visual"),
+    ("takeoff", "visual"),
+    ("influencer", "visual"),
+    ("helium", "audio"),
+    ("squeak", "audio"),
+    ("shortwave", "audio"),
+    ("radio", "audio"),
+    ("rubber duck", "audio"),
+    ("cartoon foley", "audio"),
+    ("modem", "audio"),
+    ("laugh track", "audio"),
     # Pole-A Baselines & Common Hold Words
     ("live-action", "baseline"),
     ("realistic", "baseline"),
@@ -487,6 +519,13 @@ def main() -> int:
             print(f"  encoded {idx + 1}/{len(dedup_terms)} terms ({time.perf_counter() - t0:.1f}s)")
 
     del clip
+    try:
+        import comfy.model_management as _mm
+
+        _mm.unload_all_models()
+        _mm.soft_empty_cache()
+    except Exception:
+        pass
     gc.collect()
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
