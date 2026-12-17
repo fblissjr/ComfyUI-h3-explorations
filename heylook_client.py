@@ -2749,7 +2749,7 @@ def _extract_sent_images(
             if (image_kinds is not None and img_idx < len(image_kinds) and image_kinds[img_idx])
             else str(meta.get("kind") or "rgb").strip()
         )
-        kind = raw_kind if raw_kind in ("rgb", "rgb+focus_ring", "depth") else "rgb"
+        kind = raw_kind if raw_kind in ("rgb", "depth") else "rgb"
         out.append(
             {
                 "slot": img_idx + 1,
@@ -2779,9 +2779,6 @@ def _normalize_sent_briefs(sent_briefs: Mapping[str, Any] | None) -> dict[str, A
         slots = sorted({int(x) for x in raw_lo if isinstance(x, int) and not isinstance(x, bool) and x >= 1})
         if slots:
             out["layout_only_slots"] = slots
-    fring = sent_briefs.get("focus_ring_slot")
-    if isinstance(fring, int) and not isinstance(fring, bool) and fring >= 1:
-        out["focus_ring_slot"] = int(fring)
     return out
 
 
