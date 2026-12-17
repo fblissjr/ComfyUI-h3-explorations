@@ -1691,6 +1691,7 @@ if _comfy_io is not None:
                         "layer_weighting",
                         options=list(MIDLAYER_LAYER_WEIGHTING_MODES),
                         default=MIDLAYER_DEFAULT_LAYER_WEIGHTING,
+                        optional=True,
                         tooltip=(
                             "'snr' weights each layer by its empirical PairCos SNR profile "
                             "(water-filled up to 2.0x, mean=1.0); 'flat' applies uniform v1 weights."
@@ -1702,6 +1703,7 @@ if _comfy_io is not None:
                         min=0.0,
                         max=1.0,
                         step=0.05,
+                        optional=True,
                         tooltip=(
                             "Soft stratified mid-layer Pole-A erasure weight for contradicting prompt cues "
                             "(default 0.35; 0.0 disables erasure for pure additive v1 behavior)."
