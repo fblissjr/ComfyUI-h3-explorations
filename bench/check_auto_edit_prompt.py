@@ -3103,6 +3103,161 @@ def check_hardening_pass_contracts() -> None:
             "build_heylook_provenance captures decoding (from res.decoding or performance.decoding) and sent thinking_loop_guard",
         )
 
+    # HTTP 429 Retry-After -> HeylookRateLimitError (PermissionError), never retried or swallowed,
+    # and v2.0.493 image pixel/byte ceiling guards.
+    import base64
+    import io as _io
+    import numpy as _np
+    from PIL import Image as _PILImage
+
+    seen_429_paths: list[str] = []
+
+    def _429_handler(req: httpx.Request) -> httpx.Response:
+        seen_429_paths.append(req.url.path)
+        return httpx.Response(
+            429,
+            headers={"Retry-After": "45"},
+            json={"error": {"code": "rate_limited", "message": "too many bad keys"}},
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(_429_handler), trust_env=False) as cli_429:
+        rl_exc: hlc.HeylookRateLimitError | None = None
+        try:
+            hlc.discover_heylook_model(cli_429, "http://127.0.0.1:8000")
+        except hlc.HeylookRateLimitError as exc:
+            rl_exc = exc
+        ok(
+            rl_exc is not None
+            and isinstance(rl_exc, PermissionError)
+            and rl_exc.retry_after == 45.0
+            and "Retry after 45s" in str(rl_exc),
+            "HTTP 429 + Retry-After raises HeylookRateLimitError(PermissionError) with retry_after=45.0",
+        )
+
+        seen_429_paths.clear()
+        backoff_raised = False
+        try:
+            hlc.with_heylook_backoff(
+                lambda: hlc.stream_heylook_message(
+                    "http://127.0.0.1:8000",
+                    {"model": "m", "messages": [{"role": "user", "content": "hi"}]},
+                    client=cli_429,
+                ),
+                attempts=4,
+                sleep_fn=lambda _s: None,
+            )
+        except hlc.HeylookRateLimitError:
+            backoff_raised = True
+        ok(
+            backoff_raised and len(seen_429_paths) == 1,
+            "with_heylook_backoff does not retry HTTP 429 (single attempt)",
+        )
+
+        seen_429_paths.clear()
+        stack_429 = False
+        try:
+            hlc.resolve_heylook_preset_stack_for_request(
+                cli_429,
+                "http://127.0.0.1:8000",
+                {"id": "m"},
+                preset="PresetA",
+                server_version="2.0.493",
+            )
+        except hlc.HeylookRateLimitError:
+            stack_429 = True
+        ok(
+            stack_429 and len(seen_429_paths) == 1,
+            "resolve_heylook_preset_stack_for_request propagates HTTP 429 immediately without fallback calls",
+        )
+
+        seen_429_paths.clear()
+        inherit_429 = False
+        try:
+            hlc.try_inherit_heylook_preset(cli_429, "http://127.0.0.1:8000", "h3-video-t2va", {"id": "m"})
+        except hlc.HeylookRateLimitError:
+            inherit_429 = True
+        ok(
+            inherit_429 and len(seen_429_paths) == 1,
+            "try_inherit_heylook_preset propagates HTTP 429 immediately without swallowing",
+        )
+
+        plan_429 = False
+        sample_buf = _io.BytesIO()
+        _PILImage.new("RGB", (64, 64), (10, 20, 30)).save(sample_buf, format="PNG")
+        try:
+            hlc.prepare_heylook_images_with_meta(
+                [sample_buf.getvalue()],
+                base_url="http://127.0.0.1:8000",
+                model_row={"id": "m"},
+                client=cli_429,
+            )
+        except hlc.HeylookRateLimitError:
+            plan_429 = True
+        ok(
+            plan_429,
+            "prepare_heylook_images_with_meta re-raises PermissionError (429/401) from /image-plan",
+        )
+
+    orig_max_px = hlc.HEYLOOK_MAX_IMAGE_PIXELS
+    orig_max_bytes = hlc.HEYLOOK_MAX_IMAGE_BYTES
+    orig_req_px = hlc.HEYLOOK_MAX_REQUEST_PIXELS
+    try:
+        hlc.HEYLOOK_MAX_IMAGE_PIXELS = 40_000
+        hlc.HEYLOOK_MAX_IMAGE_BYTES = 25 * 1024 * 1024
+        hlc.HEYLOOK_MAX_REQUEST_PIXELS = 128_000_000
+        big_buf = _io.BytesIO()
+        _PILImage.new("RGB", (300, 300), (80, 90, 100)).save(big_buf, format="PNG")
+        (_b64_px, _mt_px), (pw, ph) = hlc._prepare_heylook_image_with_size(big_buf.getvalue())
+        ok(
+            pw * ph <= 40_000,
+            "single-image pixel guard scales image within HEYLOOK_MAX_IMAGE_PIXELS",
+            f"got {pw}x{ph}={pw * ph}",
+        )
+
+        rng = _np.random.default_rng(7)
+        noise_arr = rng.integers(0, 256, size=(256, 256, 3), dtype=_np.uint8)
+        noise_buf = _io.BytesIO()
+        _PILImage.fromarray(noise_arr, mode="RGB").save(noise_buf, format="PNG")
+        hlc.HEYLOOK_MAX_IMAGE_PIXELS = 40_000_000
+        hlc.HEYLOOK_MAX_IMAGE_BYTES = 20_000
+        (b64_lim, mt_lim), _ = hlc._prepare_heylook_image_with_size(noise_buf.getvalue())
+        ok(
+            mt_lim == "image/jpeg" and len(b64_lim) <= 20_000,
+            "single-image byte guard falls back from noisy PNG to JPEG under HEYLOOK_MAX_IMAGE_BYTES",
+            f"mt={mt_lim} len={len(b64_lim)}",
+        )
+
+        hlc.HEYLOOK_MAX_IMAGE_PIXELS = 40_000_000
+        hlc.HEYLOOK_MAX_IMAGE_BYTES = 25 * 1024 * 1024
+        hlc.HEYLOOK_MAX_REQUEST_PIXELS = 50_000
+        b1 = _io.BytesIO()
+        _PILImage.new("RGB", (200, 200), (1, 2, 3)).save(b1, format="PNG")
+        b2 = _io.BytesIO()
+        _PILImage.new("RGB", (200, 200), (4, 5, 6)).save(b2, format="PNG")
+
+        def _plan_ok_handler(req: httpx.Request) -> httpx.Response:
+            if req.url.path == "/v1/models/m/image-plan":
+                return httpx.Response(200, json={"images": [{"target": [200, 200]}, {"target": [200, 200]}]})
+            return httpx.Response(404)
+
+        with httpx.Client(transport=httpx.MockTransport(_plan_ok_handler), trust_env=False) as cli_plan:
+            _prep_batch, metas_batch = hlc.prepare_heylook_images_with_meta(
+                [b1.getvalue(), b2.getvalue()],
+                base_url="http://127.0.0.1:8000",
+                model_row={"id": "m"},
+                client=cli_plan,
+            )
+        total_batch_px = sum(m["width"] * m["height"] for m in metas_batch)
+        ok(
+            total_batch_px <= 50_000 and all(m["planned"] is False for m in metas_batch),
+            "prepare_heylook_images_with_meta clamps cumulative pixels to HEYLOOK_MAX_REQUEST_PIXELS",
+            f"total_px={total_batch_px} metas={metas_batch}",
+        )
+    finally:
+        hlc.HEYLOOK_MAX_IMAGE_PIXELS = orig_max_px
+        hlc.HEYLOOK_MAX_IMAGE_BYTES = orig_max_bytes
+        hlc.HEYLOOK_MAX_REQUEST_PIXELS = orig_req_px
+
 
 def main() -> int:
     check_concepts_and_sections()

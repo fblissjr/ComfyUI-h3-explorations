@@ -50,6 +50,9 @@ import h3_env  # noqa: E402
 
 HEYLOOK_IMAGE_MAX_EDGE = 2048
 HEYLOOK_JPEG_QUALITY = 85
+HEYLOOK_MAX_IMAGE_BYTES = 25 * 1024 * 1024
+HEYLOOK_MAX_IMAGE_PIXELS = 40_000_000
+HEYLOOK_MAX_REQUEST_PIXELS = 128_000_000
 DEFAULT_HEYLOOK_MODEL = ""
 HEYLOOK_MIN_V2458_VERSION = "2.0.458"
 # How long a model load may take (`load_heylook_model`), and so how long a stream may be silent:
@@ -594,6 +597,14 @@ class HeylookOverloadedError(RuntimeError):
         self.retry_after = retry_after
 
 
+class HeylookRateLimitError(PermissionError):
+    """HTTP 429 rate-limit / auth-throttle signal carrying optional `Retry-After` seconds."""
+
+    def __init__(self, message: str = "rate_limited", retry_after: float | None = None):
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
 class HeylookCancelledError(RuntimeError):
     """Raised when an active or queued `heylook` request is cancelled."""
 
@@ -1063,6 +1074,68 @@ def _snap_dimensions_to_patch_align(
     return tw, th
 
 
+def _encode_pil_under_limits(
+    img: Image.Image,
+    *,
+    keep_png: bool,
+    jpeg_quality: int = HEYLOOK_JPEG_QUALITY,
+    max_pixels: int | None = None,
+    max_bytes: int | None = None,
+) -> tuple[tuple[str, str], tuple[int, int]]:
+    """Encode `img` within single-image pixel (`40 MP`) and wire byte (`25 MB`) ceilings."""
+    eff_max_px = HEYLOOK_MAX_IMAGE_PIXELS if max_pixels is None else int(max_pixels)
+    eff_max_bytes = HEYLOOK_MAX_IMAGE_BYTES if max_bytes is None else int(max_bytes)
+
+    if eff_max_px > 0 and img.width * img.height > eff_max_px:
+        scale = math.sqrt(float(eff_max_px) / float(img.width * img.height))
+        tw = max(1, int(img.width * scale))
+        th = max(1, int(img.height * scale))
+        img = img.resize((tw, th), Image.Resampling.LANCZOS)
+
+    # Keep both decoded bytes and base64 wire payload within `eff_max_bytes`.
+    max_raw = max(1, (eff_max_bytes // 4) * 3) if eff_max_bytes > 0 else 0
+
+    buf = _pyio.BytesIO()
+    if keep_png:
+        img.save(buf, format="PNG", optimize=True)
+        media_type = "image/png"
+    else:
+        img.convert("RGB").save(buf, format="JPEG", quality=int(jpeg_quality))
+        media_type = "image/jpeg"
+    raw = buf.getvalue()
+
+    if max_raw > 0 and len(raw) > max_raw:
+        rgb = img.convert("RGB")
+        media_type = "image/jpeg"
+        raw_qualities = (int(jpeg_quality), 75, 60) if keep_png else (75, 60)
+        qualities: list[int] = []
+        for q in sorted(raw_qualities, reverse=True):
+            if q not in qualities:
+                qualities.append(q)
+        for q in qualities:
+            q_buf = _pyio.BytesIO()
+            rgb.save(q_buf, format="JPEG", quality=q)
+            raw = q_buf.getvalue()
+            if len(raw) <= max_raw:
+                break
+        if len(raw) > max_raw:
+            for _ in range(6):
+                if max(rgb.width, rgb.height) <= 64:
+                    break
+                rgb = rgb.resize(
+                    (max(1, int(rgb.width * 0.75)), max(1, int(rgb.height * 0.75))),
+                    Image.Resampling.LANCZOS,
+                )
+                s_buf = _pyio.BytesIO()
+                rgb.save(s_buf, format="JPEG", quality=75)
+                raw = s_buf.getvalue()
+                if len(raw) <= max_raw:
+                    break
+        img = rgb
+
+    return (base64.b64encode(raw).decode("ascii"), media_type), (int(img.width), int(img.height))
+
+
 def _prepare_heylook_image_with_size(
     path_or_bytes: bytes | str | Path,
     *,
@@ -1100,15 +1173,7 @@ def _prepare_heylook_image_with_size(
                 img = img.resize((tw, th), Image.Resampling.LANCZOS)
         else:
             img.thumbnail((eff_max, eff_max), Image.Resampling.LANCZOS)
-    out_size = (int(img.width), int(img.height))
-    buf = _pyio.BytesIO()
-    if keep_png:
-        img.save(buf, format="PNG", optimize=True)
-        media_type = "image/png"
-    else:
-        img.convert("RGB").save(buf, format="JPEG", quality=HEYLOOK_JPEG_QUALITY)
-        media_type = "image/jpeg"
-    return (base64.b64encode(buf.getvalue()).decode("ascii"), media_type), out_size
+    return _encode_pil_under_limits(img, keep_png=keep_png)
 
 
 def prepare_heylook_image(
@@ -1173,15 +1238,7 @@ def _prepare_heylook_tensor_with_size(
             img = img.resize((tw, th), Image.Resampling.LANCZOS)
     else:
         img.thumbnail((eff_max, eff_max), Image.Resampling.LANCZOS)
-    out_size = (int(img.width), int(img.height))
-    buf = _pyio.BytesIO()
-    if has_alpha:
-        img.save(buf, format="PNG", optimize=True)
-        media_type = "image/png"
-    else:
-        img.save(buf, format="JPEG", quality=HEYLOOK_JPEG_QUALITY)
-        media_type = "image/jpeg"
-    return (base64.b64encode(buf.getvalue()).decode("ascii"), media_type), out_size
+    return _encode_pil_under_limits(img, keep_png=has_alpha)
 
 
 def prepare_heylook_tensor(
@@ -1262,6 +1319,17 @@ def _fact_value(node: Any, *keys: str) -> Any:
     return cur.get("value") if isinstance(cur, dict) else None
 
 
+def _parse_retry_after(r: httpx.Response) -> float | None:
+    raw = (r.headers.get("Retry-After") or "").strip()
+    if not raw:
+        return None
+    try:
+        val = float(raw)
+    except ValueError:
+        return None
+    return val if math.isfinite(val) and val >= 0.0 else None
+
+
 def _http_error(
     r: httpx.Response,
     base: str,
@@ -1290,10 +1358,7 @@ def _http_error(
                 f"{detail or 'access key file is misconfigured'}. "
                 "Fix server key-file permissions or ensure the key file is non-empty."
             )
-        try:
-            retry = float(r.headers.get("Retry-After", ""))
-        except ValueError:
-            retry = None
+        retry = _parse_retry_after(r)
         msg = "model_overloaded"
         if err_obj.get("message"):
             msg = f"model_overloaded: {err_obj['message']}"
@@ -1325,6 +1390,21 @@ def _http_error(
         return PermissionError(
             f"{base}{path} answered HTTP 401 (auth_required): heylook's access gate requires authentication. "
             f"Set HEYLOOK_API_KEY, point HEYLOOK_API_KEY_FILE / H3_HEYLOOK_API_KEY_FILE at a 0640/0600 key file, or create a mode-0600 ~/.heylook/api_key.{warn_suffix}"
+        )
+    if r.status_code == 429:
+        retry = _parse_retry_after(r)
+        raw_retry = (r.headers.get("Retry-After") or "").strip()
+        if retry is not None:
+            retry_note = f" Retry after {int(math.ceil(retry))}s."
+        elif raw_retry:
+            retry_note = f" Retry-After: {raw_retry}."
+        else:
+            retry_note = ""
+        code_tag = err_code or "rate_limited"
+        return HeylookRateLimitError(
+            f"{base}{path} answered HTTP 429 ({code_tag}): {detail or 'too many requests'}.{retry_note} "
+            "Do not tight-loop retry; check HEYLOOK_API_KEY / key file if authentication failed.",
+            retry_after=retry,
         )
     if r.status_code in (400, 422):
         return ValueError(f"heylook HTTP {r.status_code} on {path}: {detail}")
@@ -3421,8 +3501,59 @@ def prepare_heylook_images_with_meta(
                         tw, th = int(entry["target"][0]), int(entry["target"][1])
                         if tw > 0 and th > 0 and max(tw, th) <= eff_max:
                             planned_targets[idx] = (tw, th)
+        except PermissionError:
+            raise
         except Exception:
             planned_targets = [None] * len(items)
+
+    max_single_px = int(HEYLOOK_MAX_IMAGE_PIXELS)
+    req_budget = int(HEYLOOK_MAX_REQUEST_PIXELS)
+    vmeta_map = vision_meta if isinstance(vision_meta, Mapping) else {}
+    patch_align = vmeta_map.get("patch_align_px")
+    min_px = vmeta_map.get("min_pixels")
+    max_px = vmeta_map.get("max_pixels")
+    max_soft = vmeta_map.get("max_soft_tokens")
+
+    expected_sizes: list[tuple[int, int]] = []
+    for idx, (cw, ch) in enumerate(capped_sizes):
+        pt = planned_targets[idx]
+        if pt is not None:
+            ew, eh = pt
+        elif patch_align or min_px or max_px or max_soft:
+            ew, eh = _snap_dimensions_to_patch_align(
+                cw,
+                ch,
+                max_edge=eff_max,
+                patch_align_px=patch_align,
+                min_pixels=min_px,
+                max_pixels=max_px,
+                max_soft_tokens=max_soft,
+            )
+        else:
+            ew, eh = cw, ch
+        if max_single_px > 0 and ew * eh > max_single_px:
+            s = math.sqrt(float(max_single_px) / float(ew * eh))
+            ew = max(1, int(ew * s))
+            eh = max(1, int(eh * s))
+        expected_sizes.append((ew, eh))
+
+    effective_targets = list(planned_targets)
+    budget_clamped = False
+    total_px = sum(ew * eh for ew, eh in expected_sizes)
+    if req_budget > 0 and total_px > req_budget:
+        budget_clamped = True
+        scale = math.sqrt(float(req_budget) / float(total_px))
+        align = int(patch_align or 0) if patch_align else 0
+        for idx, (ew, eh) in enumerate(expected_sizes):
+            raw_w = max(1, int(ew * scale))
+            raw_h = max(1, int(eh * scale))
+            if align > 1:
+                snap_w = (raw_w // align) * align
+                snap_h = (raw_h // align) * align
+                tw, th = (snap_w, snap_h) if (snap_w >= align and snap_h >= align) else (raw_w, raw_h)
+            else:
+                tw, th = raw_w, raw_h
+            effective_targets[idx] = (tw, th)
 
     prepared: list[tuple[str, str]] = []
     metas: list[dict[str, Any]] = []
@@ -3431,7 +3562,7 @@ def prepare_heylook_images_with_meta(
             item,
             vision_meta=vision_meta,
             max_edge=max_edge,
-            target_size=planned_targets[idx],
+            target_size=effective_targets[idx],
         )
         prepared.append(encoded)
         metas.append(
@@ -3439,7 +3570,7 @@ def prepare_heylook_images_with_meta(
                 "width": ow,
                 "height": oh,
                 "media_type": encoded[1],
-                "planned": planned_targets[idx] is not None,
+                "planned": (planned_targets[idx] is not None) and (not budget_clamped),
             }
         )
     return prepared, metas
