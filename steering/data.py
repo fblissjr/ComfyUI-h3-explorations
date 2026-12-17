@@ -149,6 +149,11 @@ def _validate_routing_block_band(band_spec: Any, source: str) -> str:
     )
 
 
+_ROUTING_BUS_ALIASES: dict[str, str] = {
+    "acting": "motion",
+}
+
+
 def parse_routing_table(raw: Mapping[str, Any], *, source: str = "<routing>") -> RoutingSpec:
     """Validate and normalize a `[routing]` table or metadata dict."""
     if not isinstance(raw, Mapping):
@@ -159,9 +164,10 @@ def parse_routing_table(raw: Mapping[str, Any], *, source: str = "<routing>") ->
             f"{source}: unknown key(s) in [routing]: {unknown}; expected only {sorted(ALLOWED_ROUTING_KEYS)}"
         )
 
-    bus = str(raw.get("bus", "look")).strip()
+    bus_raw = str(raw.get("bus", "look")).strip()
+    bus = _ROUTING_BUS_ALIASES.get(bus_raw.lower(), bus_raw)
     if bus not in STEER_BUSES:
-        raise ValueError(f"{source}: routing.bus must be one of {STEER_BUSES}, got {bus!r}")
+        raise ValueError(f"{source}: routing.bus must be one of {STEER_BUSES}, got {bus_raw!r}")
 
     regime = str(raw.get("regime", "a")).strip()
     if regime not in STEER_REGIMES:

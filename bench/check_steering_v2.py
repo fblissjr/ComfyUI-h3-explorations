@@ -112,6 +112,39 @@ def check_constants_and_toml_routing() -> str:
         except ValueError:
             pass
 
+    assert sd.parse_routing_table({"bus": "acting"}).bus == "motion", "acting alias must map to motion"
+    try:
+        sd.parse_routing_table({"bus": "bogus_bus"})
+        raise AssertionError("expected ValueError for invalid bus='bogus_bus'")
+    except ValueError:
+        pass
+
+    v_post = torch.zeros((sc.POST_REFINER_DIM,), dtype=torch.float32)
+    v_post[0] = 1.0
+    vr_b = torch.zeros((2, sc.POST_REFINER_DIM), dtype=torch.float32)
+    vr_b[0, 1] = 1.0
+    vr_b[1, 2] = 1.0
+    diag_b = torch.tensor([0.5, 0.25], dtype=torch.float32)
+    sample_meta = {
+        "format": sc.FORMAT_VERSION,
+        "name": "test_pole_b_compat",
+        "quality": "test quality",
+        "family": "fl2va",
+        "pairs": {"path": "x.toml", "sha256": "0" * 64, "n_pairs": 1, "n_holds": 0},
+        "recipe": {"checkpoint": {}, "loras": [], "encoder": {}},
+        "measured_under": {"mode": "fl2va", "frame": "scene", "prefix": "none", "pooling": "diff_span"},
+        "points": {"post_refiner": {"unit": "mean_pair_difference", "raw_norm": 1.0, "median_row_norm": 1.0}},
+        "quality_report": {"mean_pairwise_cosine": None, "split_half_cosine": None, "per_pair_cosine": []},
+        "provenance": {"core_revision": "1", "pack_commit": "1", "created_utc": "2026-12-17T00:00:00Z", "made_by": "test"},
+        "routing": {"bus": "acting"},
+    }
+    se._validate_vector_payload({"vector.post_refiner": v_post, "erasure.vr_b": vr_b, "erasure.diag_b": diag_b}, sample_meta)
+    try:
+        se._validate_vector_payload({"vector.post_refiner": v_post, "erasure.vr_b": vr_b}, sample_meta)
+        raise AssertionError("expected ValueError for unpaired erasure.vr_b without erasure.diag_b")
+    except ValueError:
+        pass
+
     tomls = sorted(TOML_DIR.glob("*.toml"))
     assert len(tomls) == 50, f"expected 50 active TOMLs, found {len(tomls)}"
     buses_seen: set[str] = set()

@@ -1729,22 +1729,22 @@ def _validate_vector_payload(
                 )
             if key == "erasure.mu_d" and float(torch.linalg.vector_norm(t).item()) == 0.0:
                 raise ValueError("tensor 'erasure.mu_d' has zero norm")
-        elif key == "erasure.vr":
+        elif key in ("erasure.vr", "erasure.vr_b"):
             if t.ndim != 2 or t.shape[1] != POST_REFINER_DIM or t.shape[0] < 1:
                 raise ValueError(
-                    f"tensor 'erasure.vr' must have shape [r, {POST_REFINER_DIM}], got {tuple(t.shape)}"
+                    f"tensor {key!r} must have shape [r, {POST_REFINER_DIM}], got {tuple(t.shape)}"
                 )
             r_rows = t.shape[0]
             vr64 = t.detach().to(dtype=torch.float64)
             gram_vr = vr64 @ vr64.T
             eye_vr = torch.eye(r_rows, dtype=torch.float64, device=vr64.device)
             if not torch.allclose(gram_vr, eye_vr, atol=1e-4):
-                raise ValueError("tensor 'erasure.vr' rows are not orthonormal")
-        elif key == "erasure.diag":
+                raise ValueError(f"tensor {key!r} rows are not orthonormal")
+        elif key in ("erasure.diag", "erasure.diag_b"):
             if t.ndim != 1 or t.shape[0] < 1:
-                raise ValueError(f"tensor 'erasure.diag' must have shape [r] with r >= 1, got {tuple(t.shape)}")
+                raise ValueError(f"tensor {key!r} must have shape [r] with r >= 1, got {tuple(t.shape)}")
             if bool(((t < 0.0) | (t > 1.0)).any()):
-                raise ValueError("tensor 'erasure.diag' values must lie in [0.0, 1.0]")
+                raise ValueError(f"tensor {key!r} values must lie in [0.0, 1.0]")
         else:
             raise ValueError(f"unknown control vector tensor key {key!r}")
 
@@ -1753,6 +1753,12 @@ def _validate_vector_payload(
     if "erasure.vr" in tensors and tensors["erasure.vr"].shape[0] != tensors["erasure.diag"].shape[0]:
         raise ValueError(
             f"tensor 'erasure.vr' rank {tensors['erasure.vr'].shape[0]} != 'erasure.diag' len {tensors['erasure.diag'].shape[0]}"
+        )
+    if ("erasure.vr_b" in tensors) != ("erasure.diag_b" in tensors):
+        raise ValueError("tensors 'erasure.vr_b' and 'erasure.diag_b' must be provided together")
+    if "erasure.vr_b" in tensors and tensors["erasure.vr_b"].shape[0] != tensors["erasure.diag_b"].shape[0]:
+        raise ValueError(
+            f"tensor 'erasure.vr_b' rank {tensors['erasure.vr_b'].shape[0]} != 'erasure.diag_b' len {tensors['erasure.diag_b'].shape[0]}"
         )
     if ("erasure.mu_d" in tensors or "erasure.mu_a" in tensors) and "erasure.vr" not in tensors:
         raise ValueError("tensor 'erasure.mu_d'/'erasure.mu_a' requires paired 'erasure.vr' and 'erasure.diag'")
