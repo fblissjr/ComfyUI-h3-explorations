@@ -182,6 +182,64 @@ BUILT_IN_MACRO_PRESETS: dict[str, MacroChannelPreset] = {
             ChannelStrip(vector="whisper_asmr", strength=1.00),
         ),
     ),
+    "cyber_downpour": MacroChannelPreset(
+        name="cyber_downpour",
+        description="Rain-soaked neon metropolis streets (Look + Weather).",
+        strips=(
+            ChannelStrip(vector="cyberpunk_neon_rain", strength=1.00),
+            ChannelStrip(vector="env_torrential_rain_drench", strength=0.95),
+        ),
+    ),
+    "abyssal_reef": MacroChannelPreset(
+        name="abyssal_reef",
+        description="Deep bioluminescent coral ocean world (Look).",
+        strips=(
+            ChannelStrip(vector="underwater_submerged", strength=1.00),
+            ChannelStrip(vector="bioluminescent_glow", strength=0.95),
+            ChannelStrip(vector="sunken_coral_reef", strength=0.85),
+        ),
+    ),
+    "clay_chaos": MacroChannelPreset(
+        name="clay_chaos",
+        description="Frantic handcrafted stop-motion clay mayhem (Look + Motion).",
+        strips=(
+            ChannelStrip(vector="claymation_stopmotion", strength=1.05),
+            ChannelStrip(vector="chaos_panic", strength=0.95),
+        ),
+    ),
+    "docu_blackout": MacroChannelPreset(
+        name="docu_blackout",
+        description="Emergency flashlight beam + urgent documentary handheld zoom (Look + Motion, Video).",
+        strips=(
+            ChannelStrip(vector="power_outage_flashlight", strength=1.05),
+            ChannelStrip(vector="handheld_documentary_zoom", strength=0.95),
+        ),
+    ),
+    "retro_infomercial": MacroChannelPreset(
+        name="retro_infomercial",
+        description="1991 late-night VHS infomercial meltdown (Look + Motion + Audio, Video).",
+        strips=(
+            ChannelStrip(vector="vhs_1991_camcorder", strength=1.00),
+            ChannelStrip(vector="infomercial_fail", strength=1.00),
+            ChannelStrip(vector="auctioneer_rapid_patter", strength=0.95),
+        ),
+    ),
+    "zero_g_chrome": MacroChannelPreset(
+        name="zero_g_chrome",
+        description="Weightless floating subjects + rippling liquid chrome (Motion + Look).",
+        strips=(
+            ChannelStrip(vector="zero_gravity", strength=1.00),
+            ChannelStrip(vector="mercury_liquid_chrome", strength=1.00),
+        ),
+    ),
+    "candlelit_miniature": MacroChannelPreset(
+        name="candlelit_miniature",
+        description="Warm flickering candlelight + shallow tilt-shift tabletop diorama (Look).",
+        strips=(
+            ChannelStrip(vector="look_amber_candlelight", strength=1.00),
+            ChannelStrip(vector="miniature_tiltshift", strength=1.00),
+        ),
+    ),
 }
 
 
