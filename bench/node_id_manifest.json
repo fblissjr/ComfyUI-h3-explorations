@@ -1283,7 +1283,9 @@
       "target",
       "start_layer",
       "end_layer",
-      "protect_dialogue"
+      "protect_dialogue",
+      "layer_weighting",
+      "erasure_strength"
     ],
     "node_id": "MiniMaxH3SteerEncoder",
     "outputs": [

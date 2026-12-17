@@ -48,7 +48,12 @@ COMFY_ROOT = REPO_ROOT.parent.parent
 
 MIDLAYER_SUBDIR: str = "midlayer"
 MIDLAYER_SUFFIX: str = "__qwen3vl_l15_36.safetensors"
-MIDLAYER_FORMAT_VERSION: str = "h3-midlayer-vector/1"
+MIDLAYER_FORMAT_VERSION: str = "h3-midlayer-vector/2"
+MIDLAYER_LEGACY_FORMAT_VERSION: str = "h3-midlayer-vector/1"
+MIDLAYER_SUPPORTED_FORMATS: tuple[str, ...] = (
+    MIDLAYER_LEGACY_FORMAT_VERSION,
+    MIDLAYER_FORMAT_VERSION,
+)
 MIDLAYER_ENCODER_NAME: str = "qwen3vl_32b"
 MIDLAYER_ENCODER_DIM: int = ENCODER_DIM  # 5120
 MIDLAYER_DEFAULT_START_LAYER: int = 15  # 1-based h3_lens numbering (module index 14)
@@ -58,6 +63,19 @@ MIDLAYER_DEFAULT_LAYERS: tuple[int, ...] = tuple(
 )
 MIDLAYER_BODY_FRAC_PER_LAYER: float = 0.039
 MIDLAYER_DEFAULT_STRENGTH: float = 1.0
+MIDLAYER_LAYER_WEIGHTING_MODES: tuple[str, ...] = ("snr", "flat")
+MIDLAYER_DEFAULT_LAYER_WEIGHTING: str = "snr"
+MIDLAYER_SNR_GAMMA: float = 1.5
+MIDLAYER_MAX_LAYER_WEIGHT: float = 2.0
+MIDLAYER_ERASURE_ANCHOR_COUNT: int = 6
+MIDLAYER_ERASURE_MAX_RANK: int = 4
+MIDLAYER_ERASURE_RIDGE_REL: float = 0.15
+MIDLAYER_ERASURE_CONTRASTIVE_ALPHA: float = 0.5
+MIDLAYER_ERASURE_DEFAULT_STRENGTH: float = 0.35
+MIDLAYER_ERASURE_MAX_BODY_FRAC: float = 0.08
+MIDLAYER_ERASURE_MIN_PAIRS: int = 6
+MIDLAYER_STACK_KNEE_MULT: float = 1.6
+MIDLAYER_STACK_CEIL_MULT: float = 2.2
 MIDLAYER_TARGETS: tuple[str, ...] = (
     "auto",
     "scene_only",
@@ -180,7 +198,7 @@ def resolve_midlayer_vector_path(name_or_path: str | Path) -> Path:
 
 @dataclasses.dataclass(frozen=True)
 class MidLayerVector:
-    """Loaded Qwen3-VL mid-layer steering vector bundle."""
+    """Loaded Qwen3-VL mid-layer steering vector bundle (v1 flat or v2 SNR + erasure)."""
 
     name: str
     layers: tuple[int, ...]  # 1-based h3_lens layer indices
@@ -191,6 +209,11 @@ class MidLayerVector:
     body_frac_per_layer: float
     metadata: dict[str, Any]
     path: Path | None = None
+    layer_weight: torch.Tensor | None = None  # [num_layers], float32, mean == 1.0
+    layer_pair_cos: torch.Tensor | None = None  # [num_layers], float32
+    erasure_layers: tuple[int, ...] = ()  # sorted 1-based stratified anchor layers
+    erasure_vr: torch.Tensor | None = None  # [K, r_max, 5120], float32, orthonormal rows per anchor
+    erasure_diag: torch.Tensor | None = None  # [K, r_max], float32 in [0, 1]
 
     @property
     def hidden_dim(self) -> int:
@@ -217,11 +240,17 @@ class MidLayerVector:
         *,
         start_layer: int | None = None,
         end_layer: int | None = None,
+        layer_weighting: str = MIDLAYER_DEFAULT_LAYER_WEIGHTING,
     ) -> dict[int, torch.Tensor]:
         """Compute `{layer_num: delta_vec[D]}` for the selected layer window."""
         s = float(strength)
         if not math.isfinite(s):
             raise ValueError(f"strength must be finite, got {strength!r}")
+        lw_mode = str(layer_weighting or MIDLAYER_DEFAULT_LAYER_WEIGHTING).strip().lower()
+        if lw_mode not in MIDLAYER_LAYER_WEIGHTING_MODES:
+            raise ValueError(
+                f"layer_weighting must be one of {MIDLAYER_LAYER_WEIGHTING_MODES}, got {layer_weighting!r}"
+            )
         if abs(s) < 1e-8:
             return {}
         lo = min(self.layers) if start_layer is None else int(start_layer)
@@ -229,12 +258,75 @@ class MidLayerVector:
         if lo > hi:
             lo, hi = hi, lo
         frac = float(self.body_frac_per_layer)
+        use_snr = lw_mode == "snr" and self.layer_weight is not None and len(self.layer_weight) == len(self.layers)
         out: dict[int, torch.Tensor] = {}
         for idx, layer_num in enumerate(self.layers):
             if lo <= layer_num <= hi:
-                scale = s * frac * float(self.body_norm[idx].item())
+                lw = float(self.layer_weight[idx].item()) if use_snr else 1.0
+                scale = s * frac * float(self.body_norm[idx].item()) * lw
                 out[int(layer_num)] = (self.u_hat[idx].to(dtype=torch.float32) * scale).contiguous()
         return out
+
+    def layer_erasure_map(
+        self,
+        *,
+        start_layer: int | None = None,
+        end_layer: int | None = None,
+    ) -> dict[int, tuple[torch.Tensor, torch.Tensor, float]]:
+        """Return `{anchor_layer: (vr[r, D], diag[r], body_norm_f)}` within `[start_layer, end_layer]`."""
+        if (
+            self.erasure_vr is None
+            or self.erasure_diag is None
+            or not self.erasure_layers
+        ):
+            return {}
+        lo = min(self.layers) if start_layer is None else int(start_layer)
+        hi = max(self.layers) if end_layer is None else int(end_layer)
+        if lo > hi:
+            lo, hi = hi, lo
+        bn_by_layer = {int(ln): float(self.body_norm[idx].item()) for idx, ln in enumerate(self.layers)}
+        fallback_bn = float(self.body_norm.median().item()) if self.body_norm.numel() > 0 else 1.0
+        out: dict[int, tuple[torch.Tensor, torch.Tensor, float]] = {}
+        n_anchors = min(
+            len(self.erasure_layers),
+            int(self.erasure_vr.shape[0]),
+            int(self.erasure_diag.shape[0]),
+        )
+        for k_idx in range(n_anchors):
+            anchor_l = int(self.erasure_layers[k_idx])
+            if not (lo <= anchor_l <= hi):
+                continue
+            d_row = self.erasure_diag[k_idx].to(dtype=torch.float32).clamp(0.0, 1.0)
+            v_mat = self.erasure_vr[k_idx].to(dtype=torch.float32)
+            keep = d_row > 1e-9
+            if not bool(keep.any()):
+                continue
+            out[anchor_l] = (
+                v_mat[keep].contiguous(),
+                d_row[keep].contiguous(),
+                bn_by_layer.get(anchor_l, fallback_bn),
+            )
+        return out
+
+    def layer_unit_map(
+        self,
+        *,
+        start_layer: int | None = None,
+        end_layer: int | None = None,
+    ) -> dict[int, tuple[torch.Tensor, float]]:
+        """Return `{layer_num: (u_hat[D], body_norm_f)}` within `[start_layer, end_layer]`."""
+        lo = min(self.layers) if start_layer is None else int(start_layer)
+        hi = max(self.layers) if end_layer is None else int(end_layer)
+        if lo > hi:
+            lo, hi = hi, lo
+        return {
+            int(ln): (
+                self.u_hat[idx].to(dtype=torch.float32).contiguous(),
+                float(self.body_norm[idx].item()),
+            )
+            for idx, ln in enumerate(self.layers)
+            if lo <= ln <= hi
+        }
 
 
 @dataclasses.dataclass(frozen=True)
@@ -247,6 +339,8 @@ class MidLayerSteerSpec:
     start_layer: int = MIDLAYER_DEFAULT_START_LAYER
     end_layer: int = MIDLAYER_DEFAULT_END_LAYER
     protect_dialogue: bool = True
+    layer_weighting: str = MIDLAYER_DEFAULT_LAYER_WEIGHTING
+    erasure_strength: float = MIDLAYER_ERASURE_DEFAULT_STRENGTH
 
     def is_active(self) -> bool:
         return bool(self.vector and self.vector != "none" and abs(float(self.strength)) >= 1e-6)
@@ -267,20 +361,35 @@ def save_midlayer_vector(path: str | Path, vec: MidLayerVector) -> Path:
     }
     if vec.mu50 is not None:
         tensors["mu50"] = vec.mu50.detach().to("cpu", dtype=torch.float32).contiguous()
+    has_v3 = False
+    if vec.layer_weight is not None:
+        tensors["layer_weight"] = vec.layer_weight.detach().to("cpu", dtype=torch.float32).contiguous()
+        has_v3 = True
+    if vec.layer_pair_cos is not None:
+        tensors["layer_pair_cos"] = vec.layer_pair_cos.detach().to("cpu", dtype=torch.float32).contiguous()
+    if vec.erasure_layers and vec.erasure_vr is not None and vec.erasure_diag is not None:
+        tensors["erasure_layers"] = torch.tensor([int(l) for l in vec.erasure_layers], dtype=torch.int32)
+        tensors["erasure_vr"] = vec.erasure_vr.detach().to("cpu", dtype=torch.float32).contiguous()
+        tensors["erasure_diag"] = vec.erasure_diag.detach().to("cpu", dtype=torch.float32).contiguous()
+        has_v3 = True
 
     meta_payload = dict(vec.metadata)
-    meta_payload["format"] = MIDLAYER_FORMAT_VERSION
+    fmt = MIDLAYER_FORMAT_VERSION if has_v3 else str(meta_payload.get("format") or MIDLAYER_LEGACY_FORMAT_VERSION)
+    meta_payload["format"] = fmt
     meta_payload["steering_kind"] = "midlayer"
     meta_payload["name"] = vec.name
     meta_payload["encoder"] = MIDLAYER_ENCODER_NAME
     meta_payload["layers"] = [int(l) for l in vec.layers]
     meta_payload["body_frac_per_layer"] = float(vec.body_frac_per_layer)
+    if vec.erasure_layers and vec.erasure_vr is not None:
+        meta_payload["erasure_layers"] = [int(l) for l in vec.erasure_layers]
+        meta_payload["erasure_rank"] = int(vec.erasure_vr.shape[1])
     meta_payload.setdefault("recommended_strength", float(MIDLAYER_DEFAULT_STRENGTH))
     meta_payload.setdefault("created_utc", datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
 
     rt = meta_payload.get("routing") or {}
     flat_meta = {
-        "format": MIDLAYER_FORMAT_VERSION,
+        "format": fmt,
         "steering_kind": "midlayer",
         "name": str(vec.name),
         "encoder": MIDLAYER_ENCODER_NAME,
@@ -335,6 +444,31 @@ def _load_midlayer_cached(resolved_str: str, mtime_ns: int, size: int) -> MidLay
             else torch.ones_like(body_norm)
         )
         mu50 = f.get_tensor("mu50").to(dtype=torch.float32).contiguous() if "mu50" in f.keys() else None
+        layer_weight = (
+            f.get_tensor("layer_weight").to(dtype=torch.float32).contiguous()
+            if "layer_weight" in f.keys()
+            else None
+        )
+        layer_pair_cos = (
+            f.get_tensor("layer_pair_cos").to(dtype=torch.float32).contiguous()
+            if "layer_pair_cos" in f.keys()
+            else None
+        )
+        erasure_layers_t = (
+            f.get_tensor("erasure_layers").to(dtype=torch.int64).contiguous()
+            if "erasure_layers" in f.keys()
+            else None
+        )
+        erasure_vr = (
+            f.get_tensor("erasure_vr").to(dtype=torch.float32).contiguous()
+            if "erasure_vr" in f.keys()
+            else None
+        )
+        erasure_diag = (
+            f.get_tensor("erasure_diag").to(dtype=torch.float32).contiguous()
+            if "erasure_diag" in f.keys()
+            else None
+        )
 
     meta: dict[str, Any] = {}
     if raw_meta.get("h3_midlayer_json"):
@@ -353,6 +487,19 @@ def _load_midlayer_cached(resolved_str: str, mtime_ns: int, size: int) -> MidLay
         raise ValueError(
             f"{p.name}: metadata layers ({len(layers)}) != u_hat rows ({u_hat.shape[0]})"
         )
+    if layer_weight is not None and int(layer_weight.numel()) != len(layers):
+        raise ValueError(
+            f"{p.name}: layer_weight len ({layer_weight.numel()}) != layers ({len(layers)})"
+        )
+    if layer_pair_cos is not None and int(layer_pair_cos.numel()) != len(layers):
+        raise ValueError(
+            f"{p.name}: layer_pair_cos len ({layer_pair_cos.numel()}) != layers ({len(layers)})"
+        )
+    erasure_layers: tuple[int, ...] = ()
+    if erasure_layers_t is not None and erasure_layers_t.numel() > 0:
+        erasure_layers = tuple(int(x) for x in erasure_layers_t.flatten().tolist())
+    elif isinstance(meta.get("erasure_layers"), list) and meta["erasure_layers"]:
+        erasure_layers = tuple(int(x) for x in meta["erasure_layers"])
     name = str(meta.get("name") or midlayer_stem_from_path(p) or p.stem)
     body_frac = float(meta.get("body_frac_per_layer", MIDLAYER_BODY_FRAC_PER_LAYER))
     return MidLayerVector(
@@ -365,6 +512,11 @@ def _load_midlayer_cached(resolved_str: str, mtime_ns: int, size: int) -> MidLay
         body_frac_per_layer=body_frac,
         metadata=meta,
         path=p,
+        layer_weight=layer_weight,
+        layer_pair_cos=layer_pair_cos,
+        erasure_layers=erasure_layers,
+        erasure_vr=erasure_vr,
+        erasure_diag=erasure_diag,
     )
 
 
@@ -460,8 +612,26 @@ def _extract_token_sections(tokens: Any) -> list[list[Any]]:
 
 def _resolve_active_specs(
     specs: Sequence[MidLayerSteerSpec],
-) -> list[tuple[MidLayerSteerSpec, MidLayerVector, dict[int, torch.Tensor], str]]:
-    resolved: list[tuple[MidLayerSteerSpec, MidLayerVector, dict[int, torch.Tensor], str]] = []
+) -> list[
+    tuple[
+        MidLayerSteerSpec,
+        MidLayerVector,
+        dict[int, torch.Tensor],
+        dict[int, tuple[torch.Tensor, float]],
+        dict[int, tuple[torch.Tensor, torch.Tensor, float]],
+        str,
+    ]
+]:
+    resolved: list[
+        tuple[
+            MidLayerSteerSpec,
+            MidLayerVector,
+            dict[int, torch.Tensor],
+            dict[int, tuple[torch.Tensor, float]],
+            dict[int, tuple[torch.Tensor, torch.Tensor, float]],
+            str,
+        ]
+    ] = []
     for spec in specs:
         if not spec.is_active():
             continue
@@ -470,11 +640,20 @@ def _resolve_active_specs(
             spec.strength,
             start_layer=spec.start_layer,
             end_layer=spec.end_layer,
+            layer_weighting=spec.layer_weighting,
         )
         if not deltas:
             continue
+        unit_map = vec.layer_unit_map(
+            start_layer=spec.start_layer,
+            end_layer=spec.end_layer,
+        )
+        erasure_map = vec.layer_erasure_map(
+            start_layer=spec.start_layer,
+            end_layer=spec.end_layer,
+        )
         target = _resolve_target_mode(spec.target, vec)
-        resolved.append((spec, vec, deltas, target))
+        resolved.append((spec, vec, deltas, unit_map, erasure_map, target))
     return resolved
 
 
@@ -495,6 +674,8 @@ def midlayer_steer_context(
       - Split-cached `reference_encode.condition_prompt(...)` (`start_offset = encoded.length`,
         `precomputed_masks` already sliced to `[count]`).
     """
+    from .runtime import orthogonalize_erasure_against_holds
+
     active = _resolve_active_specs(specs)
     if not active:
         yield
@@ -505,12 +686,27 @@ def midlayer_steer_context(
     transformer = _find_transformer(clip)
     sections = _extract_token_sections(tokens) if tokens is not None else []
 
-    by_layer: dict[int, list[tuple[int, torch.Tensor, str, bool, str]]] = {}
-    for spec_idx, (spec, vec, deltas, target) in enumerate(active):
+    by_layer: dict[int, list[tuple[Any, ...]]] = {}
+    for spec_idx, (spec, vec, deltas, unit_map, erasure_map, target) in enumerate(active):
         for layer_num, delta_vec in deltas.items():
             if 1 <= layer_num <= depth:
+                unit_fallback = delta_vec / torch.linalg.vector_norm(delta_vec).clamp_min(1e-12)
+                u_hat_l, bn_l = unit_map.get(layer_num, (unit_fallback, 1.0))
+                er_l = erasure_map.get(layer_num)
                 by_layer.setdefault(layer_num, []).append(
-                    (spec_idx, delta_vec, target, bool(spec.protect_dialogue), vec.name)
+                    (
+                        spec_idx,
+                        delta_vec,
+                        u_hat_l,
+                        float(bn_l),
+                        float(spec.strength),
+                        float(spec.erasure_strength),
+                        float(vec.body_frac_per_layer),
+                        er_l,
+                        target,
+                        bool(spec.protect_dialogue),
+                        vec.name,
+                    )
                 )
 
     if not by_layer:
@@ -590,7 +786,7 @@ def midlayer_steer_context(
 
     handles = []
 
-    def _make_hook(entries_at_layer: list[tuple[int, torch.Tensor, str, bool, str]]):
+    def _make_hook(entries_at_layer: list[tuple[Any, ...]]):
         def _hook(_mod, _inp, output):
             is_tuple = isinstance(output, tuple)
             x = output[0] if is_tuple else output
@@ -600,12 +796,20 @@ def midlayer_steer_context(
             if seq_len == 0 or (start_offset == 0 and seq_len <= 1):
                 return output
 
-            x32 = x.to(dtype=torch.float32)
-            x_new = x32.clone()
-            touched = torch.zeros((batch_size, seq_len), dtype=torch.bool, device=x.device)
-            any_touched = False
-
-            for spec_idx, delta_cpu, target, protect_dialogue, vec_name in entries_at_layer:
+            active_at_layer: list[tuple[Any, ...]] = []
+            for (
+                spec_idx,
+                delta_cpu,
+                u_hat_cpu,
+                bn_l,
+                s_val,
+                er_beta,
+                body_frac_v,
+                er_l,
+                target,
+                protect_dialogue,
+                vec_name,
+            ) in entries_at_layer:
                 if int(delta_cpu.shape[0]) != hidden_dim:
                     raise ValueError(
                         f"MiniMaxH3SteerEncoder: vector {vec_name!r} has hidden_dim={delta_cpu.shape[0]}, "
@@ -614,13 +818,147 @@ def midlayer_steer_context(
                 bm = _get_batch_mask(spec_idx, target, protect_dialogue, batch_size, seq_len, x.device)
                 if not bool(bm.any()):
                     continue
-                d = delta_cpu.to(device=x.device, dtype=torch.float32)
-                x_new[bm] = x_new[bm] + d
-                touched |= bm
-                any_touched = True
+                active_at_layer.append(
+                    (spec_idx, delta_cpu, u_hat_cpu, bn_l, s_val, er_beta, body_frac_v, er_l, bm)
+                )
 
-            if not any_touched:
+            if not active_at_layer:
                 return output
+
+            x32 = x.to(dtype=torch.float32)
+            add_delta = torch.zeros_like(x32)
+            hit_count = torch.zeros((batch_size, seq_len), dtype=torch.int32, device=x.device)
+            bn_acc = torch.zeros((batch_size, seq_len), dtype=torch.float32, device=x.device)
+            frac_acc = torch.zeros((batch_size, seq_len), dtype=torch.float32, device=x.device)
+            touched = torch.zeros((batch_size, seq_len), dtype=torch.bool, device=x.device)
+
+            for (
+                _spec_idx,
+                delta_cpu,
+                _u_hat_cpu,
+                bn_l,
+                _s_val,
+                _er_beta,
+                body_frac_v,
+                _er_l,
+                bm,
+            ) in active_at_layer:
+                d = delta_cpu.to(device=x.device, dtype=torch.float32)
+                add_delta[bm] = add_delta[bm] + d
+                hit_count[bm] += 1
+                bn_acc[bm] += float(bn_l)
+                frac_acc[bm] += float(body_frac_v)
+                touched |= bm
+
+            multi_mask = hit_count >= 2
+            if bool(multi_mask.any()):
+                multi_units = [
+                    item[2] for item in active_at_layer if bool((item[8] & multi_mask).any())
+                ]
+                has_distinct = False
+                for ia in range(len(multi_units)):
+                    for ib in range(ia + 1, len(multi_units)):
+                        if abs(float(torch.dot(multi_units[ia], multi_units[ib]).item())) < 1.0 - 1e-4:
+                            has_distinct = True
+                            break
+                    if has_distinct:
+                        break
+                if has_distinct:
+                    hc_m = hit_count[multi_mask].to(dtype=torch.float32)
+                    mean_bn = bn_acc[multi_mask] / hc_m
+                    mean_frac = frac_acc[multi_mask] / hc_m
+                    knee = MIDLAYER_STACK_KNEE_MULT * mean_frac * mean_bn
+                    ceil = MIDLAYER_STACK_CEIL_MULT * mean_frac * mean_bn
+                    vecs_m = add_delta[multi_mask]
+                    norms_m = torch.linalg.vector_norm(vecs_m, dim=-1)
+                    over = norms_m > knee
+                    if bool(over.any()):
+                        span = (ceil[over] - knee[over]).clamp_min(1e-6)
+                        capped = knee[over] + span * torch.tanh((norms_m[over] - knee[over]) / span)
+                        scale_m = torch.ones_like(norms_m)
+                        scale_m[over] = capped / norms_m[over].clamp_min(1e-9)
+                        add_delta[multi_mask] = vecs_m * scale_m.unsqueeze(-1)
+
+            x_new = x32 + add_delta
+
+            # Stratified contractive Pole-A erasure with per-layer Peer-ROS and clamped union SVD
+            for b in range(batch_size):
+                er_groups: dict[tuple[int, ...], list[tuple[Any, ...]]] = {}
+                for item in active_at_layer:
+                    (
+                        spec_idx,
+                        _delta_cpu,
+                        u_hat_cpu,
+                        _bn_l,
+                        s_val,
+                        er_beta,
+                        _body_frac_v,
+                        er_l,
+                        bm,
+                    ) = item
+                    if er_l is None or s_val <= 0.0 or er_beta < 1e-6:
+                        continue
+                    idx_b = bm[b].nonzero(as_tuple=False).flatten()
+                    if int(idx_b.numel()) < 2:
+                        continue
+                    key_b = tuple(int(p) for p in idx_b.tolist())
+                    er_groups.setdefault(key_b, []).append((spec_idx, u_hat_cpu, s_val, er_beta, er_l))
+
+                for pos_tuple, grp in er_groups.items():
+                    idx_t = torch.tensor(pos_tuple, dtype=torch.long, device=x.device)
+                    w_blocks: list[torch.Tensor] = []
+                    fast_single: tuple[torch.Tensor, torch.Tensor] | None = None
+                    max_bn = 0.0
+
+                    for spec_idx, u_hat_j, s_val, er_beta, er_l in grp:
+                        vr_j, diag_j, bn_j = er_l
+                        eff_beta = min(max(s_val, 0.0), 1.0) * min(max(er_beta, 0.0), 1.0)
+                        if eff_beta < 1e-6:
+                            continue
+                        peer_u = [
+                            other_item[2]
+                            for other_item in active_at_layer
+                            if other_item[0] != spec_idx
+                            and bool(other_item[8][b, idx_t].any())
+                            and abs(float(torch.dot(u_hat_j, other_item[2]).item())) < 1.0 - 1e-4
+                        ]
+                        if peer_u:
+                            ros = orthogonalize_erasure_against_holds(vr_j, diag_j, peer_u)
+                            if ros is None:
+                                continue
+                            vr_j, diag_j = ros
+                        max_bn = max(max_bn, float(bn_j))
+                        d_scaled = (eff_beta * diag_j.to(dtype=torch.float64)).clamp(0.0, 1.0)
+                        if len(grp) == 1:
+                            fast_single = (vr_j.to(dtype=torch.float32), d_scaled.to(dtype=torch.float32))
+                        else:
+                            w_blocks.append(torch.sqrt(d_scaled).unsqueeze(-1) * vr_j.to(dtype=torch.float64))
+
+                    if fast_single is not None:
+                        vr_u = fast_single[0].to(device=x.device, dtype=torch.float32)
+                        d_u = fast_single[1].to(device=x.device, dtype=torch.float32)
+                    elif w_blocks:
+                        w_mat = torch.cat(w_blocks, dim=0)
+                        if float(torch.linalg.matrix_norm(w_mat).item()) <= 1e-12:
+                            continue
+                        _u_svd, s_vals, vh = torch.linalg.svd(w_mat, full_matrices=False)
+                        d_union = (s_vals ** 2).clamp(0.0, 1.0)
+                        keep = d_union > 1e-9
+                        if not bool(keep.any()):
+                            continue
+                        vr_u = vh[keep].to(device=x.device, dtype=torch.float32)
+                        d_u = d_union[keep].to(device=x.device, dtype=torch.float32)
+                    else:
+                        continue
+
+                    rows_pre = x32[b, idx_t]
+                    centered = rows_pre - rows_pre.mean(dim=0, keepdim=True)
+                    e_raw = ((centered @ vr_u.T) * d_u.unsqueeze(0)) @ vr_u
+                    e_rms = float(torch.sqrt((e_raw ** 2).sum(dim=-1).mean()).item())
+                    if math.isfinite(e_rms) and e_rms > 1e-9:
+                        cap_rms = MIDLAYER_ERASURE_MAX_BODY_FRAC * max_bn
+                        e_cap = min(1.0, cap_rms / e_rms) if cap_rms > 0.0 else 1.0
+                        x_new[b, idx_t] = x_new[b, idx_t] - (e_cap * e_raw)
 
             x_out = x_new.to(dtype=x.dtype)
             untouched = ~touched
@@ -706,7 +1044,7 @@ def condition_prompt_midlayer_context(
     sections = _extract_token_sections(full_tokens)
     entries = sections[0] if sections else []
     suffix_masks: list[torch.BoolTensor] = []
-    for spec, _vec, _deltas, target in active:
+    for spec, _vec, _deltas, _umap, _emap, target in active:
         full_mask = resolve_midlayer_row_mask(
             entries,
             full_tags,
@@ -722,7 +1060,7 @@ def condition_prompt_midlayer_context(
         suffix_masks.append(sliced)
     return midlayer_steer_context(
         clip,
-        [spec for spec, _v, _d, _t in active],
+        [spec for spec, _v, _d, _u, _e, _t in active],
         precomputed_masks=suffix_masks,
         start_offset=start_offset,
     )
@@ -854,17 +1192,149 @@ def _pairwise_cos_summary(diffs: torch.Tensor) -> tuple[float, float]:
     return mean_pair, split_cos
 
 
+def _compute_snr_layer_weights(
+    layer_pair_cos: Sequence[float],
+    *,
+    gamma: float = MIDLAYER_SNR_GAMMA,
+    max_weight: float = MIDLAYER_MAX_LAYER_WEIGHT,
+) -> torch.Tensor:
+    """Compute water-filling SNR layer weights (mean == 1.0, max <= max_weight)."""
+    n = len(layer_pair_cos)
+    if n == 0:
+        return torch.zeros((0,), dtype=torch.float32)
+    cos_t = torch.tensor([float(c) for c in layer_pair_cos], dtype=torch.float64)
+    if float(cos_t.max().item()) <= 0.02:
+        return torch.ones((n,), dtype=torch.float32)
+    g = float(gamma)
+    raw = cos_t.clamp(min=0.0) ** g
+    if float(raw.sum().item()) <= 1e-12:
+        return torch.ones((n,), dtype=torch.float32)
+    cap = max(1.0, float(max_weight))
+    w = raw * (float(n) / float(raw.sum().item()))
+    pinned = torch.zeros((n,), dtype=torch.bool)
+    for _ in range(32):
+        over = (~pinned) & (w >= cap - 1e-9)
+        if not bool(over.any()):
+            break
+        pinned |= over
+        w[pinned] = cap
+        free = (~pinned) & (raw > 0.0)
+        rem = float(n) - cap * float(pinned.sum().item())
+        if not bool(free.any()) or rem <= 1e-12:
+            break
+        free_sum = float(raw[free].sum().item())
+        if free_sum <= 1e-12:
+            break
+        w[free] = raw[free] * (rem / free_sum)
+    total = float(w.sum().item())
+    if not math.isfinite(total) or total <= 1e-12:
+        return torch.ones((n,), dtype=torch.float32)
+    return (w * (float(n) / total)).to(dtype=torch.float32).contiguous()
+
+
+def _select_stratified_anchor_layers(
+    steer_layers: Sequence[int],
+    layer_pair_cos: Sequence[float],
+    k: int = MIDLAYER_ERASURE_ANCHOR_COUNT,
+) -> tuple[int, ...]:
+    """Split `steer_layers` into `min(k, L)` contiguous bands and pick peak-PairCos per band."""
+    n = len(steer_layers)
+    if n == 0:
+        return ()
+    m = min(max(1, int(k)), n)
+    picked: list[int] = []
+    for b in range(m):
+        lo = (b * n) // m
+        hi = ((b + 1) * n) // m
+        best_idx = lo
+        best_cos = float(layer_pair_cos[lo]) if lo < len(layer_pair_cos) else 0.0
+        for idx in range(lo + 1, hi):
+            c = float(layer_pair_cos[idx]) if idx < len(layer_pair_cos) else 0.0
+            if c > best_cos:
+                best_cos = c
+                best_idx = idx
+        picked.append(int(steer_layers[best_idx]))
+    return tuple(sorted(set(picked)))
+
+
+def _build_midlayer_layer_erasure(
+    a_centered: torch.Tensor,
+    b_centered: torch.Tensor,
+    *,
+    hold_basis_l: torch.Tensor | None = None,
+    max_rank: int = MIDLAYER_ERASURE_MAX_RANK,
+    ridge_rel: float = MIDLAYER_ERASURE_RIDGE_REL,
+    contrastive_alpha: float = MIDLAYER_ERASURE_CONTRASTIVE_ALPHA,
+) -> tuple[torch.Tensor, torch.Tensor] | None:
+    """Build `(vr [r, D], diag [r])` at one layer via hold-orthogonalized Contrastive PCA."""
+    if a_centered.ndim != 2 or b_centered.ndim != 2 or a_centered.shape[0] < 2:
+        return None
+    a_c = a_centered.detach().to(device="cpu", dtype=torch.float64)
+    b_c = b_centered.detach().to(device="cpu", dtype=torch.float64)
+    if hold_basis_l is not None and hold_basis_l.numel() > 0:
+        bh = hold_basis_l.detach().to(device="cpu", dtype=torch.float64)
+        a_c = a_c - (a_c @ bh.T) @ bh
+        b_c = b_c - (b_c @ bh.T) @ bh
+
+    c_alpha = float(contrastive_alpha)
+    if c_alpha > 0.0 and b_c.shape[0] >= 2:
+        joint = torch.cat([a_c, b_c], dim=0)
+        _uj, sj, vhj = torch.linalg.svd(joint, full_matrices=False)
+        if sj.numel() > 0 and float(sj[0].item()) > 1e-12:
+            q_mat = vhj[sj > 1e-9 * sj[0]]
+            aq = a_c @ q_mat.T
+            bq = b_c @ q_mat.T
+            cov_a = (aq.T @ aq) / float(a_c.shape[0])
+            cov_b = (bq.T @ bq) / float(b_c.shape[0])
+            c_mat = cov_a - c_alpha * cov_b
+            c_mat = 0.5 * (c_mat + c_mat.T)
+            evals, evecs = torch.linalg.eigh(c_mat)
+            order = torch.argsort(evals, descending=True)
+            evals = evals[order]
+            evecs = evecs[:, order]
+            if evals.numel() > 0 and float(evals[0].item()) > 1e-12:
+                n_pos = int((evals > 1e-9 * evals[0]).sum().item())
+                r = min(int(max_rank), n_pos)
+                if r >= 1:
+                    vr = (evecs[:, :r].T @ q_mat).contiguous()
+                    vr_q, _ = torch.linalg.qr(vr.T, mode="reduced")
+                    vr = vr_q.T.contiguous()
+                    lam = float(ridge_rel) * float(evals[0].item())
+                    ev_top = evals[:r]
+                    diag = (ev_top / (ev_top + lam)).clamp(0.0, 1.0).contiguous()
+                    return vr.to(dtype=torch.float32).contiguous(), diag.to(dtype=torch.float32).contiguous()
+
+    _u, s_vals, vh = torch.linalg.svd(a_c, full_matrices=False)
+    if s_vals.numel() == 0 or float(s_vals[0].item()) <= 1e-12:
+        return None
+    n_pos = int((s_vals > 1e-9 * s_vals[0]).sum().item())
+    r = min(int(max_rank), n_pos)
+    if r < 1:
+        return None
+    vr = vh[:r].contiguous()
+    lam = float(ridge_rel) * float(s_vals[0].item() ** 2)
+    s_sq = s_vals[:r] ** 2
+    diag = (s_sq / (s_sq + lam)).clamp(0.0, 1.0).contiguous()
+    return vr.to(dtype=torch.float32).contiguous(), diag.to(dtype=torch.float32).contiguous()
+
+
 def extract_midlayer_vectors_batch(
     clip: Any,
     pair_sets: Sequence[tuple[Any, str]],
     *,
     layers: Sequence[int] = MIDLAYER_DEFAULT_LAYERS,
     body_frac_per_layer: float = MIDLAYER_BODY_FRAC_PER_LAYER,
+    snr_gamma: float = MIDLAYER_SNR_GAMMA,
+    max_layer_weight: float = MIDLAYER_MAX_LAYER_WEIGHT,
+    build_erasure: bool = True,
+    erasure_anchors: int = MIDLAYER_ERASURE_ANCHOR_COUNT,
+    erasure_rank: int = MIDLAYER_ERASURE_MAX_RANK,
+    erasure_contrastive_alpha: float = MIDLAYER_ERASURE_CONTRASTIVE_ALPHA,
     max_batch_tokens: int = 3072,
     max_batch_size: int = 24,
     progress_cb=None,
 ) -> list[MidLayerVector]:
-    """Extract body-norm-normalized mid-layer vectors for one or more `PairSet`s in one batched GPU pass."""
+    """Extract SNR-weighted mid-layer vectors + stratified Pole-A erasers in one batched GPU pass."""
     from .extract import hold_basis, project_out
 
     steer_layers = tuple(sorted({int(l) for l in layers}))
@@ -915,6 +1385,8 @@ def extract_midlayer_vectors_batch(
         u_hat_rows: list[torch.Tensor] = []
         body_norm_vals: list[float] = []
         raw_norm_vals: list[float] = []
+        layer_pair_cos_vals: list[float] = []
+        hold_basis_by_layer: dict[int, torch.Tensor] = {}
         hold_max_loss_pct = 0.0
         mid_layer = steer_layers[len(steer_layers) // 2]
         mid_pair_cos = 0.0
@@ -935,6 +1407,7 @@ def extract_midlayer_vectors_batch(
                     body_norms_all.append(torch.linalg.vector_norm(hb[1:], dim=-1))
             diffs_mat = torch.stack(diffs_list, dim=0)  # [N, D]
             mu = (weights[:, None] * diffs_mat).sum(dim=0) / w_denom
+            diffs_proj = diffs_mat
 
             # Per-layer [[hold]] SVD orthogonalization
             if h_idx:
@@ -954,6 +1427,9 @@ def extract_midlayer_vectors_batch(
                         h_groups,
                         weights=torch.tensor(h_weights, dtype=torch.float32),
                     )
+                    hold_basis_by_layer[l] = basis
+                    bh64 = basis.detach().to(device="cpu", dtype=torch.float64)
+                    diffs_proj = diffs_mat - (diffs_mat @ bh64.T) @ bh64
                     pre_nrm = float(torch.linalg.vector_norm(mu).item())
                     mu = project_out(mu.to(dtype=torch.float32), basis, alpha=1.0).to(dtype=torch.float64)
                     post_nrm = float(torch.linalg.vector_norm(mu).item())
@@ -965,10 +1441,12 @@ def extract_midlayer_vectors_batch(
 
             if l == depth:
                 mu50_vec = mu.to(dtype=torch.float32).contiguous()
-                l50_pair_cos, _ = _pairwise_cos_summary(diffs_mat)
+                l50_pair_cos, _ = _pairwise_cos_summary(diffs_proj)
             if l in steer_layers:
+                pc_l, sc_l = _pairwise_cos_summary(diffs_proj)
+                layer_pair_cos_vals.append(pc_l)
                 if l == mid_layer:
-                    mid_pair_cos, mid_split_cos = _pairwise_cos_summary(diffs_mat)
+                    mid_pair_cos, mid_split_cos = pc_l, sc_l
                 nrm = float(torch.linalg.vector_norm(mu).item())
                 if nrm <= 1e-12:
                     raise ValueError(f"PairSet {ps.name!r} produced zero mean diff at L{l}")
@@ -980,6 +1458,74 @@ def extract_midlayer_vectors_batch(
                     else 1.0
                 )
                 body_norm_vals.append(med_bn)
+
+        layer_pair_cos_t = torch.tensor(layer_pair_cos_vals, dtype=torch.float32)
+        if len(p_idx) >= 2:
+            layer_weight_t = _compute_snr_layer_weights(
+                layer_pair_cos_vals,
+                gamma=float(snr_gamma),
+                max_weight=float(max_layer_weight),
+            )
+        else:
+            layer_weight_t = torch.ones((len(steer_layers),), dtype=torch.float32)
+
+        peak_pos = int(torch.argmax(layer_weight_t).item()) if layer_weight_t.numel() > 0 else 0
+        peak_layer = int(steer_layers[peak_pos]) if steer_layers else int(mid_layer)
+
+        erasure_layers_out: tuple[int, ...] = ()
+        erasure_vr_out: torch.Tensor | None = None
+        erasure_diag_out: torch.Tensor | None = None
+        erasure_mean_diag = 0.0
+        max_active_rank = 0
+        if build_erasure and len(p_idx) >= MIDLAYER_ERASURE_MIN_PAIRS and len(steer_layers) >= 1:
+            cand_anchors = _select_stratified_anchor_layers(
+                steer_layers,
+                layer_pair_cos_vals,
+                k=int(erasure_anchors),
+            )
+            built_layers: list[int] = []
+            built_vrs: list[torch.Tensor] = []
+            built_diags: list[torch.Tensor] = []
+            diag_means: list[float] = []
+            r_cap = max(1, int(erasure_rank))
+            for al in cand_anchors:
+                a_rows_list = []
+                b_rows_list = []
+                for (ia, ib, _w), (sa, sb) in zip(p_idx, pair_slices):
+                    ha = per_text_layers[ia][al].to(dtype=torch.float64)
+                    hb = per_text_layers[ib][al].to(dtype=torch.float64)
+                    ha_mean = ha[1:].mean(dim=0, keepdim=True) if ha.shape[0] > 1 else ha.mean(dim=0, keepdim=True)
+                    hb_mean = hb[1:].mean(dim=0, keepdim=True) if hb.shape[0] > 1 else hb.mean(dim=0, keepdim=True)
+                    a_rows_list.append(ha[sa] - ha_mean)
+                    b_rows_list.append(hb[sb] - hb_mean)
+                a_c_all = torch.cat(a_rows_list, dim=0)
+                b_c_all = torch.cat(b_rows_list, dim=0)
+                er_res = _build_midlayer_layer_erasure(
+                    a_c_all,
+                    b_c_all,
+                    hold_basis_l=hold_basis_by_layer.get(al),
+                    max_rank=r_cap,
+                    ridge_rel=MIDLAYER_ERASURE_RIDGE_REL,
+                    contrastive_alpha=float(erasure_contrastive_alpha),
+                )
+                if er_res is None:
+                    continue
+                vr_l, diag_l = er_res
+                r_got = int(vr_l.shape[0])
+                max_active_rank = max(max_active_rank, r_got)
+                vr_pad = torch.zeros((r_cap, vr_l.shape[1]), dtype=torch.float32)
+                diag_pad = torch.zeros((r_cap,), dtype=torch.float32)
+                vr_pad[:r_got] = vr_l
+                diag_pad[:r_got] = diag_l
+                built_layers.append(int(al))
+                built_vrs.append(vr_pad)
+                built_diags.append(diag_pad)
+                diag_means.append(float(diag_l.mean().item()))
+            if built_layers:
+                erasure_layers_out = tuple(built_layers)
+                erasure_vr_out = torch.stack(built_vrs, dim=0).contiguous()
+                erasure_diag_out = torch.stack(built_diags, dim=0).contiguous()
+                erasure_mean_diag = sum(diag_means) / len(diag_means)
 
         rt_dict = ps.routing.to_dict() if getattr(ps, "routing", None) is not None else {
             "bus": "look",
@@ -1026,6 +1572,12 @@ def extract_midlayer_vectors_batch(
                 "mean_pair_cos_l50": round(l50_pair_cos, 4),
                 "hold_max_norm_loss_pct": round(hold_max_loss_pct, 2),
                 "mid_layer": int(mid_layer),
+                "snr_min_weight": round(float(layer_weight_t.min().item()), 4),
+                "snr_max_weight": round(float(layer_weight_t.max().item()), 4),
+                "snr_peak_layer": int(peak_layer),
+                "erasure_anchor_layers": list(erasure_layers_out),
+                "erasure_rank": int(max_active_rank),
+                "erasure_mean_diag": round(erasure_mean_diag, 4),
             },
             "created_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         }
@@ -1039,6 +1591,11 @@ def extract_midlayer_vectors_batch(
                 mu50=mu50_vec,
                 body_frac_per_layer=float(body_frac_per_layer),
                 metadata=metadata,
+                layer_weight=layer_weight_t,
+                layer_pair_cos=layer_pair_cos_t,
+                erasure_layers=erasure_layers_out,
+                erasure_vr=erasure_vr_out,
+                erasure_diag=erasure_diag_out,
             )
         )
     return results
@@ -1130,6 +1687,26 @@ if _comfy_io is not None:
                             "so heavy visual/style steering never slurs speech."
                         ),
                     ),
+                    _comfy_io.Combo.Input(
+                        "layer_weighting",
+                        options=list(MIDLAYER_LAYER_WEIGHTING_MODES),
+                        default=MIDLAYER_DEFAULT_LAYER_WEIGHTING,
+                        tooltip=(
+                            "'snr' weights each layer by its empirical PairCos SNR profile "
+                            "(water-filled up to 2.0x, mean=1.0); 'flat' applies uniform v1 weights."
+                        ),
+                    ),
+                    _comfy_io.Float.Input(
+                        "erasure_strength",
+                        default=MIDLAYER_ERASURE_DEFAULT_STRENGTH,
+                        min=0.0,
+                        max=1.0,
+                        step=0.05,
+                        tooltip=(
+                            "Soft stratified mid-layer Pole-A erasure weight for contradicting prompt cues "
+                            "(default 0.35; 0.0 disables erasure for pure additive v1 behavior)."
+                        ),
+                    ),
                 ],
                 outputs=[
                     _comfy_io.Clip.Output(display_name="clip"),
@@ -1147,6 +1724,8 @@ if _comfy_io is not None:
             start_layer=MIDLAYER_DEFAULT_START_LAYER,
             end_layer=MIDLAYER_DEFAULT_END_LAYER,
             protect_dialogue=True,
+            layer_weighting=MIDLAYER_DEFAULT_LAYER_WEIGHTING,
+            erasure_strength=MIDLAYER_ERASURE_DEFAULT_STRENGTH,
         ):
             vec_name = str(vector or "none").strip()
             s = float(strength)
@@ -1159,6 +1738,8 @@ if _comfy_io is not None:
                 lo, hi = hi, lo
             loaded = load_midlayer_vector(vec_name)
             resolved_target = _resolve_target_mode(str(target), loaded)
+            lw_mode = str(layer_weighting or MIDLAYER_DEFAULT_LAYER_WEIGHTING).strip().lower()
+            er_scale = min(1.0, max(0.0, float(erasure_strength)))
             spec = MidLayerSteerSpec(
                 vector=vec_name,
                 strength=s,
@@ -1166,13 +1747,16 @@ if _comfy_io is not None:
                 start_layer=lo,
                 end_layer=hi,
                 protect_dialogue=bool(protect_dialogue),
+                layer_weighting=lw_mode,
+                erasure_strength=er_scale,
             )
             steered_clip = apply_midlayer_to_clip(clip, spec)
             n_active = len(get_clip_midlayer_specs(steered_clip))
             info = (
                 f"midlayer steer: {loaded.name} strength={s:+.2f} "
                 f"layers=L{lo}..L{hi} target={resolved_target} "
-                f"protect_dialogue={bool(protect_dialogue)} stack={n_active}"
+                f"protect_dialogue={bool(protect_dialogue)} "
+                f"weighting={lw_mode} erasure={er_scale:.2f} stack={n_active}"
             )
             logger.info("[h3-midlayer] %s", info)
             return _comfy_io.NodeOutput(steered_clip, info)

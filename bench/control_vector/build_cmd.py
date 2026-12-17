@@ -1803,6 +1803,11 @@ def cmd_build_midlayer(args: argparse.Namespace) -> int:
 
     layers = _parse_layer_range(getattr(args, "layers", "15..36"))
     body_frac = float(getattr(args, "body_frac", ml.MIDLAYER_BODY_FRAC_PER_LAYER))
+    snr_gamma = float(getattr(args, "snr_gamma", ml.MIDLAYER_SNR_GAMMA))
+    max_layer_weight = float(getattr(args, "max_layer_weight", ml.MIDLAYER_MAX_LAYER_WEIGHT))
+    build_erasure = not bool(getattr(args, "no_erasure", False))
+    erasure_anchors = int(getattr(args, "erasure_anchors", ml.MIDLAYER_ERASURE_ANCHOR_COUNT))
+    erasure_rank = int(getattr(args, "erasure_rank", ml.MIDLAYER_ERASURE_MAX_RANK))
     out_dir = Path(args.out_dir) if getattr(args, "out_dir", None) else ml.midlayer_dir()
     out_dir.mkdir(parents=True, exist_ok=True)
     force = bool(getattr(args, "force", False))
@@ -1838,7 +1843,8 @@ def cmd_build_midlayer(args: argparse.Namespace) -> int:
                 prev_layers = meta.get("layers")
                 prev_frac = float(meta.get("body_frac_per_layer", -1.0))
                 if (
-                    prev_sha == ps.sha256
+                    str(meta.get("format") or "") == ml.MIDLAYER_FORMAT_VERSION
+                    and prev_sha == ps.sha256
                     and prev_layers == list(layers)
                     and abs(prev_frac - body_frac) < 1e-6
                 ):
@@ -1860,7 +1866,8 @@ def cmd_build_midlayer(args: argparse.Namespace) -> int:
     device = str(getattr(args, "device", "default") or "default")
     print(
         f"=== Building {len(pending)} Universal Mid-Layer Vector(s) "
-        f"(L{min(layers)}..L{max(layers)}, body_frac={body_frac:.4f}, skipped={skipped}) ==="
+        f"(L{min(layers)}..L{max(layers)}, body_frac={body_frac:.4f}, snr_gamma={snr_gamma:.2f}, "
+        f"erasure={'off' if not build_erasure else f'{erasure_anchors}x r{erasure_rank}'}, skipped={skipped}) ==="
     )
     clip = _h._load_clip(encoder_name, device=device)
 
@@ -1876,20 +1883,30 @@ def cmd_build_midlayer(args: argparse.Namespace) -> int:
         [(ps, src) for ps, src, _out in pending],
         layers=layers,
         body_frac_per_layer=body_frac,
+        snr_gamma=snr_gamma,
+        max_layer_weight=max_layer_weight,
+        build_erasure=build_erasure,
+        erasure_anchors=erasure_anchors,
+        erasure_rank=erasure_rank,
         progress_cb=_prog,
     )
 
-    print(f"\n{'Concept':30s} {'Bus':7s} {'Target':16s} {'Pairs':>5s} {'Holds':>5s} {'PairCos':>8s} {'SplitCos':>8s} {'HoldLoss':>8s}")
+    print(
+        f"\n{'Concept':32s} {'Bus':7s} {'Target':16s} {'Pairs':>5s} {'Holds':>5s} "
+        f"{'PairCos':>8s} {'SplitCos':>8s} {'HoldLoss':>8s} {'PeakL':>5s} {'ErAnch':>6s}"
+    )
     for vec, (_ps, _src, out_path) in zip(vecs, pending):
         ml.save_midlayer_vector(out_path, vec)
         rt = vec.routing
         m = vec.metadata.get("metrics") or {}
         pinfo = vec.metadata.get("pairs") or {}
+        peak_l = int(m.get("snr_peak_layer", 0))
+        er_n = len(m.get("erasure_anchor_layers") or ())
         print(
-            f"{vec.name:30s} {str(rt.get('bus', 'look')):7s} {vec.default_target():16s} "
+            f"{vec.name:32s} {str(rt.get('bus', 'look')):7s} {vec.default_target():16s} "
             f"{int(pinfo.get('n_pairs', 0)):5d} {int(pinfo.get('n_holds', 0)):5d} "
             f"{float(m.get('mean_pair_cos_mid', 0.0)):+8.3f} {float(m.get('split_half_cos_mid', 0.0)):+8.3f} "
-            f"{float(m.get('hold_max_norm_loss_pct', 0.0)):7.1f}%"
+            f"{float(m.get('hold_max_norm_loss_pct', 0.0)):7.1f}% L{peak_l:<4d} {er_n:6d}"
         )
 
     elapsed = time.perf_counter() - t0

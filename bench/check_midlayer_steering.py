@@ -249,11 +249,131 @@ def main() -> int:
         assert schema.node_id == "MiniMaxH3SteerEncoder"
         for inp in schema.inputs:
             assert not getattr(inp, "advanced", False), f"input {inp.id} must not set advanced=True"
+        assert [inp.id for inp in schema.inputs][-2:] == ["layer_weighting", "erasure_strength"]
         bypass_clip, bypass_info = ml.MiniMaxH3SteerEncoder.execute(base_clip, vector="none", strength=1.0).args
         assert bypass_clip is base_clip
         assert "bypassed" in bypass_info
 
-    print("PASS: check_midlayer_steering (all 5 checks passed)")
+        # 6. Steering v3: SNR water-filling, v2 save/load round-trip, stratified Pole-A erasure contraction,
+        #    erasure_strength=0.0 & negative-strength bypass, Peer-ROS protection, smooth stacking knee,
+        #    and Row-0 / <d> bitwise invariance under erasure.
+        cos_skew = [0.05] * 6 + [0.95] * 6 + [0.35] * 10
+        w_snr = ml._compute_snr_layer_weights(cos_skew, gamma=1.5, max_weight=2.0)
+        assert w_snr.shape == (22,), w_snr.shape
+        assert abs(float(w_snr.mean().item()) - 1.0) < 1e-4, float(w_snr.mean().item())
+        assert float(w_snr.max().item()) <= 2.0 + 1e-4, float(w_snr.max().item())
+        assert float(w_snr.min().item()) >= 0.0
+
+        anchors = ml._select_stratified_anchor_layers(ml.MIDLAYER_DEFAULT_LAYERS, cos_skew, k=6)
+        assert len(anchors) == 6 and anchors[0] >= 15 and anchors[-1] <= 36
+
+        # Build Contrastive-PCA erasure on synthetic centered spans
+        gen = torch.Generator(device="cpu").manual_seed(20261217)
+        a_c = torch.zeros((16, 16), dtype=torch.float64)
+        b_c = torch.zeros((16, 16), dtype=torch.float64)
+        a_c[:, 2] = torch.linspace(-3.0, 3.0, 16)
+        a_c[:, 3] = torch.randn((16,), generator=gen, dtype=torch.float64) * 0.5
+        b_c[:, 3] = torch.randn((16,), generator=gen, dtype=torch.float64) * 0.5
+        hold_b = torch.zeros((1, 16), dtype=torch.float64)
+        hold_b[0, 3] = 1.0
+        er_out = ml._build_midlayer_layer_erasure(a_c, b_c, hold_basis_l=hold_b, max_rank=4, ridge_rel=0.15, contrastive_alpha=0.5)
+        assert er_out is not None
+        vr_syn, diag_syn = er_out
+        assert abs(float(vr_syn[0, 3].item())) < 1e-4, "Hold basis dim 3 must stay projected out of vr"
+        assert float(vr_syn[0, 2].abs().item()) > 0.9, f"Expected Pole-A dim 2 to dominate, got {vr_syn[0]}"
+        assert 0.0 < float(diag_syn[0].item()) <= 1.0
+
+        # Build v3 MidLayerVector and save/load round-trip
+        vr_stack = torch.zeros((6, 4, 16), dtype=torch.float32)
+        diag_stack = torch.zeros((6, 4), dtype=torch.float32)
+        for k_i in range(6):
+            vr_stack[k_i, 0, 2] = 1.0  # erases Pole-A dim 2
+            diag_stack[k_i, 0] = 0.85
+        u_hat_v3 = torch.zeros((22, 16), dtype=torch.float32)
+        u_hat_v3[:, 0] = 1.0
+        v3_look = ml.MidLayerVector(
+            name="test_v3_look",
+            layers=ml.MIDLAYER_DEFAULT_LAYERS,
+            u_hat=u_hat_v3,
+            body_norm=torch.full((22,), 10.0, dtype=torch.float32),
+            raw_norm=torch.full((22,), 2.0, dtype=torch.float32),
+            mu50=torch.zeros((16,), dtype=torch.float32),
+            body_frac_per_layer=0.039,
+            metadata={"name": "test_v3_look", "routing": {"bus": "look", "target": "scene_only", "families": ["fl2va", "ref2va", "h3_image", "qwen3vl"]}},
+            layer_weight=w_snr,
+            layer_pair_cos=torch.tensor(cos_skew, dtype=torch.float32),
+            erasure_layers=anchors,
+            erasure_vr=vr_stack,
+            erasure_diag=diag_stack,
+        )
+        p3 = td_path / f"test_v3_look{ml.MIDLAYER_SUFFIX}"
+        ml.save_midlayer_vector(p3, v3_look)
+        v3_loaded = ml.load_midlayer_vector(p3)
+        assert v3_loaded.metadata.get("format") == ml.MIDLAYER_FORMAT_VERSION
+        assert v3_loaded.layer_weight is not None and torch.allclose(v3_loaded.layer_weight, w_snr)
+        assert v3_loaded.erasure_layers == anchors and v3_loaded.erasure_vr is not None
+        deltas_snr = v3_loaded.layer_deltas(1.0, layer_weighting="snr")
+        deltas_flat = v3_loaded.layer_deltas(1.0, layer_weighting="flat")
+        assert abs(float(deltas_snr[22][0].item()) - float(w_snr[7].item()) * 0.39) < 1e-5
+        assert abs(float(deltas_flat[22][0].item()) - 0.39) < 1e-5
+
+        # Erasure contraction + erasure_strength=0.0 equivalence + Row-0 / <d> invariance
+        c_v3_add = ml.apply_midlayer_to_clip(
+            base_clip,
+            ml.MidLayerSteerSpec(vector=str(p3), strength=1.0, target="scene_only", layer_weighting="snr", erasure_strength=0.0),
+        )
+        c_v3_erase = ml.apply_midlayer_to_clip(
+            base_clip,
+            ml.MidLayerSteerSpec(vector=str(p3), strength=1.0, target="scene_only", layer_weighting="snr", erasure_strength=0.5),
+        )
+        c_v3_neg = ml.apply_midlayer_to_clip(
+            base_clip,
+            ml.MidLayerSteerSpec(vector=str(p3), strength=-1.0, target="scene_only", layer_weighting="snr", erasure_strength=0.5),
+        )
+        c_v3_neg_noer = ml.apply_midlayer_to_clip(
+            base_clip,
+            ml.MidLayerSteerSpec(vector=str(p3), strength=-1.0, target="scene_only", layer_weighting="snr", erasure_strength=0.0),
+        )
+        out_add = c_v3_add.encode_from_tokens(t2va_tokens)
+        out_erase = c_v3_erase.encode_from_tokens(t2va_tokens)
+        out_neg = c_v3_neg.encode_from_tokens(t2va_tokens)
+        out_neg_noer = c_v3_neg_noer.encode_from_tokens(t2va_tokens)
+        assert torch.equal(out_neg, out_neg_noer), "Negative strength must switch Pole-A erasure cleanly off"
+        assert torch.equal(out_erase[:, 0, :], base_out[:, 0, :]), "Row 0 must remain bitwise unchanged with v3 erasure"
+        assert torch.equal(out_erase[:, sm["dialogue"], :], base_out[:, sm["dialogue"], :]), "<d> rows must remain bitwise unchanged with v3 erasure"
+        # Centered variance along Pole-A dim 2 shrinks strictly under erasure vs add-only
+        c_add_2 = out_add[0, m_scene, 2] - out_add[0, m_scene, 2].mean()
+        c_er_2 = out_erase[0, m_scene, 2] - out_erase[0, m_scene, 2].mean()
+        assert float(c_er_2.norm().item()) < float(c_add_2.norm().item()), "Pole-A dim 2 variance must contract under erasure"
+
+        # Peer-ROS + smooth stacking knee when two distinct vectors hit the SAME scene_only tokens:
+        # Vector B steers along dim 2 (`u_hat[:, 2] = 1`), Vector A's eraser lies on dim 2!
+        # Under Peer-ROS, Vector A must NOT erase Vector B's target direction (dim 2 contraction disappears or attenuates).
+        u_hat_peer = torch.zeros((22, 16), dtype=torch.float32)
+        u_hat_peer[:, 2] = 1.0
+        v3_peer = ml.MidLayerVector(
+            name="test_v3_peer",
+            layers=ml.MIDLAYER_DEFAULT_LAYERS,
+            u_hat=u_hat_peer,
+            body_norm=torch.full((22,), 10.0, dtype=torch.float32),
+            raw_norm=torch.full((22,), 2.0, dtype=torch.float32),
+            mu50=None,
+            body_frac_per_layer=0.039,
+            metadata={"name": "test_v3_peer", "routing": {"bus": "look", "target": "scene_only", "families": ["fl2va", "ref2va", "h3_image", "qwen3vl"]}},
+        )
+        p_peer = td_path / f"test_v3_peer{ml.MIDLAYER_SUFFIX}"
+        ml.save_midlayer_vector(p_peer, v3_peer)
+        c_stack = ml.apply_midlayer_to_clip(
+            c_v3_erase,
+            ml.MidLayerSteerSpec(vector=str(p_peer), strength=1.5, target="scene_only", layer_weighting="flat", erasure_strength=0.0),
+        )
+        out_stack = c_stack.encode_from_tokens(t2va_tokens)
+        c_st_2 = out_stack[0, m_scene, 2] - out_stack[0, m_scene, 2].mean()
+        # With Peer-ROS protecting dim 2, variance on dim 2 matches un-erased baseline
+        c_base_2 = base_out[0, m_scene, 2] - base_out[0, m_scene, 2].mean()
+        assert torch.allclose(c_st_2, c_base_2, atol=1e-4), "Peer-ROS must protect peer direction dim 2 from erasure"
+
+    print("PASS: check_midlayer_steering (all 6 checks passed)")
     return 0
 
 
