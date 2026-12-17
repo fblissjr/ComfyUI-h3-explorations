@@ -240,6 +240,114 @@ BUILT_IN_MACRO_PRESETS: dict[str, MacroChannelPreset] = {
             ChannelStrip(vector="miniature_tiltshift", strength=1.00),
         ),
     ),
+    "fever_muppet_opera": MacroChannelPreset(
+        name="fever_muppet_opera",
+        description="Melting Salvador-Dali felt puppet hallucination belting soaring classical opera arias (Look + Audio, Video).",
+        strips=(
+            ChannelStrip(vector="felt_muppet", strength=1.05),
+            ChannelStrip(vector="fever_melt", strength=0.90),
+            ChannelStrip(vector="operatic_bellow", strength=1.05),
+        ),
+    ),
+    "xray_magnetic_lift": MacroChannelPreset(
+        name="xray_magnetic_lift",
+        description="Translucent skeletal X-ray fluoroscope view with weightless zero-gravity drift and flying magnetized hardware (Look + Motion).",
+        strips=(
+            ChannelStrip(vector="x_ray_fluoroscope", strength=1.05),
+            ChannelStrip(vector="magnetic_attraction", strength=1.00),
+            ChannelStrip(vector="zero_gravity", strength=0.90),
+        ),
+    ),
+    "balloon_gale_auction": MacroChannelPreset(
+        name="balloon_gale_auction",
+        description="Oversized bobbing latex balloon head fighting hurricane wind gusts while rattling breakneck auctioneer patter (Look + Motion + Audio, Video).",
+        strips=(
+            ChannelStrip(vector="balloon_head_inflate", strength=1.05),
+            ChannelStrip(vector="wind_tunnel_gale", strength=0.95),
+            ChannelStrip(vector="auctioneer_rapid_patter", strength=1.00),
+        ),
+    ),
+    "rubber_hose_liftoff": MacroChannelPreset(
+        name="rubber_hose_liftoff",
+        description="1930s monochrome ink-and-cel cartoon figures rocketing vertically skyward amid blaring emergency klaxons (Look + Motion + Audio, Video).",
+        strips=(
+            ChannelStrip(vector="rubber_hose_1930s", strength=1.05),
+            ChannelStrip(vector="sudden_takeoff_flight", strength=0.95),
+            ChannelStrip(vector="pyro_klaxon_audio", strength=0.95),
+        ),
+    ),
+    "helium_balloon_puppet": MacroChannelPreset(
+        name="helium_balloon_puppet",
+        description="Glossy inflated latex balloon head yanked on taut overhead marionette strings speaking in a squeaky helium chipmunk voice (Look + Motion + Audio, Video).",
+        strips=(
+            ChannelStrip(vector="balloon_head_inflate", strength=1.00),
+            ChannelStrip(vector="marionette_string_twitch", strength=1.00),
+            ChannelStrip(vector="helium_squeak_voice", strength=1.05),
+        ),
+    ),
+    "kintsugi_butterfly_swarm": MacroChannelPreset(
+        name="kintsugi_butterfly_swarm",
+        description="Fractured gold-seamed porcelain figures bursting with fluttering butterflies in weightless zero-gravity drift (Look + Motion).",
+        strips=(
+            ChannelStrip(vector="cracked_porcelain_kintsugi", strength=1.05),
+            ChannelStrip(vector="butterfly_swarm_eruption", strength=1.00),
+            ChannelStrip(vector="zero_gravity", strength=0.85),
+        ),
+    ),
+    "aspic_numbers_station": MacroChannelPreset(
+        name="aspic_numbers_station",
+        description="Wobbling translucent gelatin aspic world on grainy security CCTV over haunted shortwave numbers-station radio (Look + Audio, Video).",
+        strips=(
+            ChannelStrip(vector="gelatin_aspic_world", strength=1.05),
+            ChannelStrip(vector="cursed_cctv", strength=0.85),
+            ChannelStrip(vector="shortwave_numbers_radio", strength=1.05),
+        ),
+    ),
+    "mycelium_prism_cathedral": MacroChannelPreset(
+        name="mycelium_prism_cathedral",
+        description="Lush shelf-mushroom fungal overgrowth fractured through kaleidoscope prism mirrors inside echoing cathedral acoustics (Look + Audio, Video).",
+        strips=(
+            ChannelStrip(vector="mycelium_fungal_overgrowth", strength=1.00),
+            ChannelStrip(vector="prismatic_kaleidoscope_mirrors", strength=0.95),
+            ChannelStrip(vector="reverb_cathedral", strength=1.05),
+        ),
+    ),
+    "deli_ragdoll_squeak": MacroChannelPreset(
+        name="deli_ragdoll_squeak",
+        description="Glistening deli-counter meat architecture (Look) + polite boneless broken-ragdoll folding (Motion) + wet rubber-duck & slide-whistle cartoon Foley (Audio).",
+        strips=(
+            ChannelStrip(vector="deli_meat_world", strength=1.05),
+            ChannelStrip(vector="polite_ragdoll_fold", strength=1.00),
+            ChannelStrip(vector="rubber_duck_cartoon_foley", strength=1.05),
+        ),
+    ),
+    "ps1_dupe_glitch": MacroChannelPreset(
+        name="ps1_dupe_glitch",
+        description="1998 32-bit PS1 low-poly Gouraud vertex jitter (Look) + props splitting open into cascading miniature clone piles (Motion) + 56k dial-up modem screech & phantom sitcom applause (Audio).",
+        strips=(
+            ChannelStrip(vector="ps1_lowpoly_vertex_jitter", strength=1.10),
+            ChannelStrip(vector="prop_clone_cascade", strength=1.00),
+            ChannelStrip(vector="modem_screech_laugh_track", strength=1.00),
+        ),
+    ),
+    "velvet_eyes_infomercial": MacroChannelPreset(
+        name="velvet_eyes_infomercial",
+        description="Damp tufted taxidermy-velvet rooms sprouting staring glass googly eyes (Look) + clumsy slapstick infomercial fumbling (Motion) + dial-up modem screech & phantom sitcom laugh-track (Audio).",
+        strips=(
+            ChannelStrip(vector="googly_eye_velvet_taxidermy", strength=1.05),
+            ChannelStrip(vector="infomercial_fail", strength=0.95),
+            ChannelStrip(vector="modem_screech_laugh_track", strength=1.00),
+        ),
+    ),
+    "cutaway_zero_g_squeak": MacroChannelPreset(
+        name="cutaway_zero_g_squeak",
+        description="1970s educational-film translucent anatomical cutaway overlays (Look) + weightless floating zero-gravity drift (Motion) + wet rubber-duck & slide-whistle cartoon Foley (Audio).",
+        strips=(
+            ChannelStrip(vector="vintage_anatomical_cutaway", strength=1.05),
+            ChannelStrip(vector="zero_gravity", strength=0.95),
+            ChannelStrip(vector="rubber_duck_cartoon_foley", strength=1.00),
+        ),
+    ),
 }
 
 
