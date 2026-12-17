@@ -251,7 +251,9 @@
       "target": "auto",
       "start_layer": 15,
       "end_layer": 36,
-      "protect_dialogue": true
+      "protect_dialogue": true,
+      "layer_weighting": "snr",
+      "erasure_strength": 0.35
     }
   }
 }

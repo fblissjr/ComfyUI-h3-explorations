@@ -603,6 +603,8 @@ MIDLAYER_STEER_DEFAULTS = dict(
     start_layer=15,
     end_layer=36,
     protect_dialogue=True,
+    layer_weighting="snr",
+    erasure_strength=0.35,
 )
 
 #: `MiniMaxH3ReleaseReferences` schema defaults (`control_vector_nodes.py`).
