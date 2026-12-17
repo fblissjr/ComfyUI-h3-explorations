@@ -947,6 +947,39 @@ def resolve_modules(
             lang_fields["hidden_preamble"] = None
             sources.pop("language.hidden_preamble", None)
 
+    # Match `app/graph_video_fx.py` mutual exclusion: 1x Spatial World Split / Portal cannot
+    # combine with 1x Query Router in the same pass (`audio_zone` handles audio splits).
+    has_qr = bool(
+        (route_fields.get("query_router_mode") and route_fields.get("query_router_mode") != "off")
+        or (route_fields.get("aud_to_vid_gain") is not None and float(route_fields["aud_to_vid_gain"]) < 1.0)
+        or route_fields.get("aud_to_vid_mode")
+        or route_fields.get("audio_world_prompt")
+    )
+    if route_fields.get("spatial_split") and has_qr:
+        dropped.append(
+            {
+                "id": str(
+                    sources.get("route.query_router_mode")
+                    or sources.get("route.aud_to_vid_gain")
+                    or sources.get("route.audio_world_prompt")
+                    or "route"
+                ),
+                "channel": "route.query_router",
+                "reason": "1x World Split / Portal cannot combine with 1x Query Router in the same pass; use World Split audio_zone instead",
+            }
+        )
+        route_fields["query_router_mode"] = None
+        route_fields["aud_to_vid_gain"] = None
+        route_fields["aud_to_vid_mode"] = None
+        route_fields["audio_world_prompt"] = None
+        for qk in (
+            "route.query_router_mode",
+            "route.aud_to_vid_gain",
+            "route.aud_to_vid_mode",
+            "route.audio_world_prompt",
+        ):
+            sources.pop(qk, None)
+
     return ResolvedH3Patch(
         family=fam,
         cost=cost,

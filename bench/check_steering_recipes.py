@@ -160,10 +160,14 @@ ref = "rig/dream_loosen"
         assert ext_res.rig.release_end_percent == 0.33
         assert len(ext_res.encoder_steers) == 1
 
-    # 8. Hidden preamble incompatibility guard (`spatial_split` + `has_picture_ref`) & user recipe TOML persistence
+    # 8. Hidden preamble & spatial_split/query_router incompatibility guards + user recipe TOML persistence
     split_guard = sr.resolve_modules(["recipe/velvet_eyes_split_audio"], family="fl2va", registry=reg)
     assert split_guard.language.hidden_preamble is None
+    assert split_guard.route.spatial_split == "keep_subject_warp_world"
+    assert split_guard.route.query_router_mode is None
+    assert split_guard.route.aud_to_vid_gain is None
     assert any(d.get("channel") == "language.hidden_preamble" for d in split_guard.dropped), split_guard.dropped
+    assert any(d.get("channel") == "route.query_router" for d in split_guard.dropped), split_guard.dropped
 
     pic_guard = sr.resolve_modules(["recipe/deli_fever_broadcast"], family="ref2va", registry=reg, has_picture_ref=True)
     assert pic_guard.language.hidden_preamble is None
