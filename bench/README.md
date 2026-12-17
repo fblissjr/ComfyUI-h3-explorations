@@ -11,7 +11,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | lane | `--lane` | scripts | checks | scope |
 |---|---|---|---|---|
 | [Audio & Covers](#audio--covers) | `audio` | 33 | 13 | Audio prep, music covers, audio freeze/refine, sound cues, loudness, lip-sync & voice spans. |
-| [Steering & Control Vectors](#steering--control-vectors) | `steering` | 34 | 17 | Control vectors, LSE surgery, QueryRouter, edit guidance, encoder lens, live policy & sensors. |
+| [Steering & Control Vectors](#steering--control-vectors) | `steering` | 35 | 18 | Control vectors, LSE surgery, QueryRouter, edit guidance, encoder lens, live policy & sensors. |
 | [Attention, Sol & Quantization](#attention-sol--quantization) | `attention` | 103 | 23 | Sol-Attn, SageAttention, VSA, channel balance, LoRA/checkpoint quant, activation captures & DiT math. |
 | [Images (H3-Image)](#images-h3-image) | `image` | 7 | 3 | MiniMax-H3-Image weights, VAE conversion/tiles, studio & image workflows. |
 | [Prompting, Workflows & Preflight](#prompting-workflows--preflight) | `prompting` | 62 | 32 | Prompt grading/bank/catalogue, preflight, Ref2VA contracts, markers, Qwen grids & graph/widget checks. |
@@ -79,6 +79,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [`check_query_router.py`](check_query_router.py) | Offline CPU verification gate (`0 GB` VRAM) for `MiniMaxH3QueryRouter` (`steering/query_router.py`), arbitrary-length shadow K/V support in `steering/hooks.py`, and mixed-band support in `steering/nodes.py`. |
 | [`check_spatial_query_router.py`](check_spatial_query_router.py) | Offline CPU verification for `MiniMaxH3SpatialQueryRouter` (`steering/spatial_query_router.py`). |
 | [`check_steering_parity.py`](check_steering_parity.py) | Fast CPU end-to-end data integrity gate across tracked TOMLs, active bank payloads/sidecars, L49 cache, and lexicon. |
+| [`check_steering_recipes.py`](check_steering_recipes.py) | Offline CPU verification (`0 GB` VRAM) for `steering/recipes.py` ragged 4-channel resolver. |
 | [`check_steering_upgrades.py`](check_steering_upgrades.py) | CPU unit & contract tests for 2026-12-06 steering upgrades: |
 | [`check_steering_v2.py`](check_steering_v2.py) | Offline CPU verification gate (`0 GB` VRAM) for the clean-slate `steering/` v2 package. |
 | [`check_video_lens.py`](check_video_lens.py) | Check the part of the video-model lens runner (`bench/video_lens.py`) that needs no card. |

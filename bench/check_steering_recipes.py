@@ -1,0 +1,171 @@
+#!/usr/bin/env python3
+"""Offline CPU verification (`0 GB` VRAM) for `steering/recipes.py` ragged 4-channel resolver."""
+
+from __future__ import annotations
+
+import sys
+import tempfile
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+if str(REPO / "bench") not in sys.path:
+    sys.path.insert(0, str(REPO / "bench"))
+
+from _lib import bootstrap
+
+bootstrap(cpu=True)
+
+if str(REPO) not in sys.path:
+    sys.path.insert(0, str(REPO))
+
+from steering import midlayer as ml  # noqa: E402
+from steering import mixer as sm  # noqa: E402
+from steering import recipes as sr  # noqa: E402
+
+
+def main() -> int:
+    reg = sr.load_module_registry()
+
+    # 1. Registry auto-populates midlayer/ concepts and all 24 BUILT_IN_MACRO_PRESETS
+    concepts = [k for k, m in reg.items() if m.kind == "concept"]
+    macros_wrapped = [k for k in reg if k.startswith("recipe/") and f"recipe/{k.split('/', 1)[1]}" in reg]
+    assert len(concepts) >= 66, f"expected >= 66 auto-registered midlayer concepts, got {len(concepts)}"
+    for slug in sm.BUILT_IN_MACRO_PRESETS:
+        assert f"recipe/{slug}" in reg, f"Macro preset {slug!r} missing from registry"
+    assert len(sm.BUILT_IN_MACRO_PRESETS) == 24, len(sm.BUILT_IN_MACRO_PRESETS)
+    assert len(macros_wrapped) >= 24
+
+    # 2. Shallow 2-step recipe works without preambles or atoms
+    shallow = sr.resolve_modules(["recipe/aspic_room_real_person"], family="fl2va", registry=reg)
+    assert shallow.cost == "1x"
+    assert len(shallow.encoder_steers) == 1
+    assert shallow.encoder_steers[0].vector == "midlayer/gelatin_aspic_world__qwen3vl_l15_36.safetensors" or shallow.encoder_steers[0].vector == "gelatin_aspic_world"
+    assert shallow.route.spatial_split == "keep_subject_warp_world"
+    assert shallow.language.hidden_preamble is None
+    assert not shallow.dropped
+
+    # 3. Full 4-channel resolution on ref2va vs automatic dropping on h3_image
+    deep_r2v = sr.resolve_modules(["recipe/haunted_dental_broadcast"], family="ref2va", registry=reg)
+    assert deep_r2v.language.hidden_preamble is not None and "1989" in deep_r2v.language.hidden_preamble
+    assert len(deep_r2v.encoder_steers) == 3  # atom vhs + marionette + shortwave
+    assert deep_r2v.encoder_steers[0].layers == (15, 24)
+    assert deep_r2v.rig.release_end_percent == 0.33
+    assert deep_r2v.rig.visual_cond_noise_aug == 0.85
+    assert deep_r2v.route.query_router_mode == "sections_by_modality"
+    assert deep_r2v.route.aud_to_vid_gain == 0.0
+    assert not deep_r2v.dropped
+
+    deep_img = sr.resolve_modules(["recipe/haunted_dental_broadcast"], family="h3_image", registry=reg)
+    assert deep_img.language.hidden_preamble is not None
+    # Audio-only concept, rig/*, and route/* dropped cleanly on h3_image
+    dropped_channels = {(d["id"], d["channel"]) for d in deep_img.dropped}
+    assert ("concept/shortwave_numbers_radio", "module") in dropped_channels, deep_img.dropped
+    assert ("rig/dream_loosen", "module") in dropped_channels, deep_img.dropped
+    assert ("route/cursed_audio_deadpan_faces", "module") in dropped_channels, deep_img.dropped
+    assert len(deep_img.encoder_steers) == 2
+
+    # 4. Ragged nested recipe extension + override-box shadowing
+    nested = sr.resolve_modules(["recipe/haunted_dental_aspic_locked"], family="ref2va", registry=reg)
+    assert nested.rig.release_end_percent == 1.0
+    assert nested.rig.visual_cond_noise_aug == 0.85  # preserved via override-box!
+    assert nested.sources["rig.release_end_percent"] == "recipe/haunted_dental_aspic_locked" or nested.sources["rig.release_end_percent"] == "rig/portrait_lock"
+    shadow_fields = [s["field"] for s in nested.shadowed]
+    assert "rig.release_end_percent" in shadow_fields, nested.shadowed
+    assert len(nested.encoder_steers) == 4
+
+    # 5. Direct leaf chaining + strength_scale + erasure override + runtime overrides
+    direct = sr.resolve_modules(
+        [
+            "atom/strip_studio_gloss",
+            sr.CompositionStep(ref="concept/deli_meat_world", strength_scale=0.8, erasure_strength=0.6),
+            "route/sound_drives_motion",
+        ],
+        family="fl2va",
+        registry=reg,
+        overrides={"route": {"guider_mode": "2x_edit"}},
+    )
+    assert direct.cost == "2x"
+    assert len(direct.encoder_steers) == 2
+    assert abs(direct.encoder_steers[1].strength - 0.8) < 1e-6
+    assert direct.encoder_steers[1].erasure_strength == 0.6
+    assert direct.route.articulation_mode == "boost_articulation"
+
+    # 6. Cycle detection & MAX_COMPOSITION_DEPTH guard
+    cyclic_reg = dict(reg)
+    cyclic_reg["recipe/cyc_a"] = sr.H3Module(
+        id="recipe/cyc_a",
+        title="Cycle A",
+        description="",
+        kind="recipe",
+        composition=(sr.CompositionStep(ref="recipe/cyc_b"),),
+    )
+    cyclic_reg["recipe/cyc_b"] = sr.H3Module(
+        id="recipe/cyc_b",
+        title="Cycle B",
+        description="",
+        kind="recipe",
+        composition=(sr.CompositionStep(ref="recipe/cyc_a"),),
+    )
+    try:
+        sr.resolve_modules(["recipe/cyc_a"], registry=cyclic_reg)
+        raise AssertionError("expected ValueError on composition cycle")
+    except ValueError as exc:
+        assert "Cycle" in str(exc)
+
+    depth_reg = dict(reg)
+    for d_i in range(1, 7):
+        child = f"recipe/d_{d_i + 1}" if d_i < 6 else "atom/vhs_sensor_grain_only"
+        depth_reg[f"recipe/d_{d_i}"] = sr.H3Module(
+            id=f"recipe/d_{d_i}",
+            title=f"Depth {d_i}",
+            description="",
+            kind="recipe",
+            composition=(sr.CompositionStep(ref=child),),
+        )
+    try:
+        sr.resolve_modules(["recipe/d_1"], registry=depth_reg)
+        raise AssertionError("expected ValueError exceeding MAX_COMPOSITION_DEPTH")
+    except ValueError as exc:
+        assert "MAX_COMPOSITION_DEPTH" in str(exc)
+
+    # 7. External TOML module loading
+    with tempfile.TemporaryDirectory(prefix="h3_recipes_test_") as td:
+        tp = Path(td) / "custom_recipe.toml"
+        tp.write_text(
+            """[module]
+id = "recipe/custom_test_mix"
+title = "Custom Test Mix"
+description = "TOML loaded recipe"
+kind = "recipe"
+tags = ["test"]
+
+[language]
+hidden_preamble = "Shot on dusty 16mm educational reel."
+prompt_addon = "Muffled magnetic projector hum."
+prompt_addon_target = "soundscape"
+
+[[composition]]
+ref = "concept/ps1_lowpoly_vertex_jitter"
+strength_scale = 0.9
+
+[[composition]]
+ref = "rig/dream_loosen"
+""",
+            encoding="utf-8",
+        )
+        ext_reg = sr.load_module_registry(extra_dirs=[td])
+        ext_res = sr.resolve_modules(["recipe/custom_test_mix"], family="fl2va", registry=ext_reg)
+        assert ext_res.language.hidden_preamble == "Shot on dusty 16mm educational reel."
+        assert ext_res.language.prompt_addon == "Muffled magnetic projector hum."
+        assert ext_res.rig.release_end_percent == 0.33
+        assert len(ext_res.encoder_steers) == 1
+
+    print(
+        f"PASS: check_steering_recipes (concepts={len(concepts)}, macros={len(sm.BUILT_IN_MACRO_PRESETS)}, "
+        "4-channel ragged resolution, cycles, depth cap, and TOML loading verified)"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
