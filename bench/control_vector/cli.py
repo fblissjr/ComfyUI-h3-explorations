@@ -977,7 +977,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     pmid.add_argument("sources", nargs="*", help=".toml pair file path(s) or stem(s)")
     pmid.add_argument("--all", dest="build_all", action="store_true", help="Build all .toml banks under prompt_bank/control_vectors/ (and data/control_vectors/)")
-    pmid.add_argument("--toml-dir", dest="toml_dir", default=None, help="Optional .toml directory override for --all")
+    pmid.add_argument("--toml-dir", "--dir", dest="toml_dir", default=None, help="Optional .toml directory override for --all")
     pmid.add_argument("--out-dir", dest="out_dir", default=None, help="Output directory override (default: models/control_vectors/midlayer)")
     pmid.add_argument("--layers", default="15..36", help="1-based Qwen3-VL layer range (default: 15..36)")
     pmid.add_argument("--body-frac", dest="body_frac", type=float, default=0.039, help="Per-layer body-norm fraction anchoring strength=1.0 (default: 0.039)")

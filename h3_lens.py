@@ -35,7 +35,7 @@ Row edits
 
 from __future__ import annotations
 
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from typing import Any, Callable, Generator, Sequence
 
 import torch
@@ -582,7 +582,43 @@ def read(clip: Any, thought: str, tail: str, layer: int, mode: str) -> tuple[lis
     prompt, head = join_thought_and_tail(thought, tail)
     tokens, full_ids = _clip_ids(clip, prompt)
     span = find_tail_span(full_ids, _clip_ids(clip, head)[1])
-    with capture_layers(modules, (layer, depth)) as got:
+    ml_ctx = nullcontext()
+    try:
+        try:
+            from _steering_shim import ensure_steering_pkg as _ensure_steering_pkg
+        except ImportError:
+            from ._steering_shim import ensure_steering_pkg as _ensure_steering_pkg
+        _ensure_steering_pkg()
+        import steering.midlayer as _ml  # noqa: E402
+    except Exception:
+        _ml = None
+    if _ml is not None:
+        attached = _ml.get_clip_midlayer_specs(clip)
+        if attached:
+            active_ml = _ml._resolve_active_specs(attached)
+            if active_ml:
+                tail_ids = full_ids[span[0]:span[1]]
+                dummy_bos = [(full_ids[0], 1.0)] + [(tid, 1.0) for tid in tail_ids]
+                dummy_tags = torch.ones((len(dummy_bos),), dtype=torch.long)
+                pre_masks = []
+                for spec_m, _v_m, _d_m, _ew_m, _um_m, _em_m, res_target_m, _eb_m in active_ml:
+                    tail_mask = _ml.resolve_midlayer_row_mask(
+                        dummy_bos,
+                        dummy_tags,
+                        clip,
+                        target=res_target_m,
+                        protect_dialogue=bool(spec_m.protect_dialogue),
+                    )[1:]
+                    m_full = torch.zeros((span[1],), dtype=torch.bool)
+                    m_full[span[0]:span[1]] = tail_mask
+                    pre_masks.append(m_full)
+                ml_ctx = _ml.midlayer_steer_context(
+                    clip,
+                    [item[0] for item in active_ml],
+                    precomputed_masks=pre_masks,
+                    start_offset=0,
+                )
+    with ml_ctx, capture_layers(modules, (layer, depth)) as got:
         trained = clip.encode_from_tokens_scheduled(tokens)
     if not isinstance(trained, list) or len(trained) != 1:
         raise ValueError("the lens takes a conditioning with exactly one entry")

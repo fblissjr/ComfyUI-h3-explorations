@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from .constants import (
+    CANONICAL_FAMILIES,
     CANONICAL_PROVENANCE_KEYS,
     DEFAULT_EXCLUDE_SHOTS,
     FADER_MAX,
@@ -32,6 +33,8 @@ from .constants import (
     VALID_FRAMES,
     VALID_MODES,
     import_repo_module,
+    normalize_families,
+    normalize_family,
 )
 
 HEADER_TOKEN_RE = import_repo_module("h3_prompt_edit").HEADER_TOKEN_RE
@@ -41,7 +44,7 @@ _REPO_ROOT = Path(__file__).resolve().parent.parent
 
 ALLOWED_TOP_KEYS = frozenset({"vector", "pair", "hold", "routing", "provenance"})
 ALLOWED_VECTOR_KEYS = frozenset(
-    {"name", "quality", "a_side", "b_side", "mode", "frame", "exclude_shots", "allow_multi_span"}
+    {"name", "quality", "family", "a_side", "b_side", "mode", "frame", "exclude_shots", "allow_multi_span"}
 )
 ALLOWED_PAIR_KEYS = frozenset({"weight", "a", "b"})
 ALLOWED_HOLD_KEYS = frozenset({"group", "weight", "a", "b"})
@@ -101,7 +104,7 @@ class RoutingSpec:
     streams: str = "both"
     block_band: str = "all"
     needs_ref_release: bool = False
-    families: tuple[str, ...] = ("fl2va", "ref2va", "h3_image")
+    families: tuple[str, ...] = CANONICAL_FAMILIES
     default_strength: float = 1.0
     default_erasure_strength: float | None = None
 
@@ -201,24 +204,27 @@ def parse_routing_table(raw: Mapping[str, Any], *, source: str = "<routing>") ->
     if not isinstance(nrr, bool):
         raise ValueError(f"{source}: routing.needs_ref_release must be a boolean, got {nrr!r}")
 
-    fams_raw = raw.get("families", ("fl2va", "ref2va", "h3_image"))
-    if (
-        not isinstance(fams_raw, (list, tuple))
-        or not fams_raw
-        or not all(isinstance(x, str) and x in ROUTING_FAMILIES for x in fams_raw)
-    ):
-        raise ValueError(
-            f"{source}: routing.families must be a non-empty list from {ROUTING_FAMILIES}, got {fams_raw!r}"
-        )
-    families = tuple(dict.fromkeys(str(x) for x in fams_raw))
+    default_fams = ("video",) if (bus == "audio" or target == "soundscape_only") else CANONICAL_FAMILIES
+    if "families" not in raw or raw.get("families") is None:
+        families = default_fams
+    else:
+        fams_raw = raw.get("families")
+        if not isinstance(fams_raw, (list, tuple)) or not fams_raw or not all(isinstance(x, str) for x in fams_raw):
+            raise ValueError(
+                f"{source}: routing.families must be a non-empty list of family strings, got {fams_raw!r}"
+            )
+        try:
+            families = normalize_families(fams_raw, default=default_fams)
+        except ValueError as exc:
+            raise ValueError(f"{source}: routing.families invalid ({exc})") from exc
 
     ds_raw = raw.get("default_strength", 1.0)
     if isinstance(ds_raw, bool) or not isinstance(ds_raw, (int, float)):
         raise ValueError(f"{source}: routing.default_strength must be a number, got {ds_raw!r}")
     ds = float(ds_raw)
-    if not math.isfinite(ds) or not (FADER_MIN <= ds <= FADER_MAX):
+    if not math.isfinite(ds) or not (-3.0 <= ds <= 3.0):
         raise ValueError(
-            f"{source}: routing.default_strength must lie in [{FADER_MIN}, {FADER_MAX}], got {ds_raw!r}"
+            f"{source}: routing.default_strength must lie in [-3.0, 3.0], got {ds_raw!r}"
         )
 
     des_raw = raw.get("default_erasure_strength")
@@ -526,16 +532,21 @@ def load_pairs(path: str | Path, *, bank_dir: str | Path | None = None) -> PairS
     if p.stem != name:
         raise ValueError(f"{p}: vector.name {name!r} does not match file stem {p.stem!r}")
 
+    if "family" in vec and vec["family"] is not None:
+        if not isinstance(vec["family"], str) or not vec["family"].strip():
+            raise ValueError(f"{p}: vector.family must be a non-empty string, got {vec['family']!r}")
+        normalize_family(vec["family"])
+
     for field_name in ("quality", "a_side", "b_side"):
         val = vec.get(field_name)
         if not isinstance(val, str) or not val.strip():
             raise ValueError(f"{p}: vector.{field_name} must be a non-empty string")
 
-    mode = vec.get("mode")
+    mode = vec.get("mode", "t2va")
     if mode not in VALID_MODES:
         raise ValueError(f"{p}: vector.mode must be one of {VALID_MODES}, got {mode!r}")
 
-    frame = vec.get("frame")
+    frame = vec.get("frame", "scene")
     if frame not in VALID_FRAMES:
         raise ValueError(f"{p}: vector.frame must be one of {VALID_FRAMES}, got {frame!r}")
 

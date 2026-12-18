@@ -15,7 +15,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [Attention, Sol & Quantization](#attention-sol--quantization) | `attention` | 103 | 23 | Sol-Attn, SageAttention, VSA, channel balance, LoRA/checkpoint quant, activation captures & DiT math. |
 | [Images (H3-Image)](#images-h3-image) | `image` | 7 | 3 | MiniMax-H3-Image weights, VAE conversion/tiles, studio & image workflows. |
 | [Prompting, Workflows & Preflight](#prompting-workflows--preflight) | `prompting` | 62 | 32 | Prompt grading/bank/catalogue, preflight, Ref2VA contracts, markers, Qwen grids & graph/widget checks. |
-| [Studio & Director](#studio--director) | `studio` | 12 | 7 | Spatial Director, director studio, MoGe-2 depth, depth beat masks, Heylook presets & film runners. |
+| [Studio & Director](#studio--director) | `studio` | 13 | 8 | Spatial Director, director studio, MoGe-2 depth, depth beat masks, Heylook presets & film runners. |
 | [Repo Hygiene, Evaluation & Ops](#repo-hygiene-evaluation--ops) | `ops` | 70 | 22 | Doc links, inventory, commits, indexes, blind panels/evals, GPU gate, telemetry & environment. |
 | [Masked V2V (Parked)](#masked-v2v-parked) | `masked_v2v` | 182 | 86 | Parked masked video-to-video lane: SAM 3/Sapiens2 tracking, delivery tables, cast/shots/review pages & lane_db. |
 
@@ -306,6 +306,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [`check_heylook_prompts.py`](check_heylook_prompts.py) | Holistic zero-lore, exemplar-diversity, vendor-vocabulary, prefix, & HeylookProvenance check suite. |
 | [`check_measure_moge2_depth.py`](check_measure_moge2_depth.py) | Check `vendor/meta_moge2/hyden_moge2.py` (`vendor/meta_moge2/LICENSE`) and `bench/measure_moge2_depth.py` on CPU. |
 | [`check_spatial_director.py`](check_spatial_director.py) | Offline checks for MiniMaxH3SpatialDirector, MiniMaxH3DirectorHUD, and workflows. |
+| [`check_surfel_stage.py`](check_surfel_stage.py) | Offline CPU verification suite for `surfel_stage.py` unified 2D-Gaussian stage engine. |
 | [`check_sync_heylook_presets.py`](check_sync_heylook_presets.py) | Offline checks for `bench/sync_heylook_presets.py`: catalog, exact matching, param preservation, `--prefix`, auth, & downstream inheritance. |
 | [`measure_moge2_depth.py`](measure_moge2_depth.py) | Measure per-frame metric depth and camera intrinsics on video frames with HyDen MoGe-2. |
 | [`run_multishot_film_2026_11_23.py`](run_multishot_film_2026_11_23.py) | Shoot a diverse 4-shot (23.50s / 564f) H3 Sound-Mixer film on live ComfyUI (:8188). |

@@ -195,6 +195,7 @@ with none is a helper the others import.
 | [`preflight.py`](preflight.py) | `MiniMaxH3Preflight` | What this render will actually cost, before you queue it. |
 | [`prompt_lists.py`](prompt_lists.py) | `MiniMaxH3PromptList`, `MiniMaxH3FillPromptLists` | Prompt lists: fill `__name__` placeholders, one value per use, no repeat before a list is used up. |
 | [`provenance.py`](provenance.py) | `MiniMaxH3ProvenanceStamp` | Bench-only: stamp what a render's settings actually RESOLVED to. |
+| [`release_references.py`](release_references.py) | `MiniMaxH3ReleaseReferences` | Standalone `MiniMaxH3ReleaseReferences` node and DiT PackedLayout release wrapper. |
 | [`resolution.py`](resolution.py) | `MiniMaxH3Resolution` | Pick a MiniMax H3 resolution by shape, and see what it costs before you render. |
 | [`sage_attention.py`](sage_attention.py) | `MiniMaxH3SageAttention` | MiniMax H3 SageAttention node. |
 | [`sam31_corrections.py`](sam31_corrections.py) | `MiniMaxH3SAM31Corrections` | Corrections for ComfyUI's departures from Meta's SAM 3.1 code, attached as ComfyUI object patches. |
@@ -209,6 +210,7 @@ with none is a helper the others import.
 | [`steer_attention_hooks.py`](steer_attention_hooks.py) |  | Thin backward-compatibility shim aliasing `steering.hooks` (`auto_1x_kv` & `block_band` hooks). |
 | [`step_x0_observer.py`](step_x0_observer.py) | `MiniMaxH3StepX0Observer` | Save each sampling step's x0 prediction to disk, and change nothing. |
 | [`substrate.py`](substrate.py) |  | What produced a number: the substrate block, and nothing else. |
+| [`surfel_stage.py`](surfel_stage.py) |  | Unified Multi-Layer 2D-Gaussian Surfel Stage Engine (`surfel_stage.py`). |
 | [`vae_precision.py`](vae_precision.py) | `MiniMaxH3VAEPrecision` | Split the H3 video VAE's encode precision from its decode precision. |
 | [`vendor_config.py`](vendor_config.py) |  | The release's own configuration, vendored, and the readers for it. |
 
@@ -234,16 +236,16 @@ with none is a helper the others import.
 | `.claude/` | 2 | [below](#claude) |
 | `.gemini/` | 8 | [below](#gemini) |
 | `assets/` | 1 | [below](#assets) |
-| `bench/` | 651 | [`bench/README.md`](bench/README.md) |
+| `bench/` | 652 | [`bench/README.md`](bench/README.md) |
 | `changelog.d/` | | [`changelog.d/README.md`](changelog.d/README.md), one file per changelog entry; not listed and not counted |
 | `contact_sheets/` | 1 | [below](#contact_sheets) |
 | `data/` | 1 | [below](#data) |
 | `director/` | 23 | [below](#director) |
 | `docs/` | 409 | [`docs/README.md`](docs/README.md), the hand-written LLM wiki router |
-| `prompt_bank/` | 271 | [`docs/prompting/prompt_bank.md`](docs/prompting/prompt_bank.md), the prompt catalogue |
+| `prompt_bank/` | 336 | [`docs/prompting/prompt_bank.md`](docs/prompting/prompt_bank.md), the prompt catalogue |
 | `sparse_tables/` | 1 | [below](#sparse_tables) |
 | `standalone/` | 4 | [below](#standalone) |
-| `steering/` | 17 | [below](#steering) |
+| `steering/` | 18 | [below](#steering) |
 | `vendor/` | 15 | [below](#vendor) |
 | `vendor_config/` | 8 | [below](#vendor_config) |
 | `vendor_guides/` | 19 | [below](#vendor_guides) |
@@ -344,6 +346,7 @@ with none is a helper the others import.
 | [`legacy_nodes.py`](steering/legacy_nodes.py) | Thin Option-B compatibility wrappers for legacy & companion ComfyUI nodes (`MiniMaxH3ApplyControlVectors`, `MiniMaxH3MakeControlVector`, `MiniMaxH3LoadControlVector`, `MiniMaxH3LayerNormMatch`) preserving zero `node_id_manifest.json` diff ... |
 | [`live_policy.py`](steering/live_policy.py) | Beat 3B Closed-Loop Self-Steering (`H3LivePolicy`) & Zero-Coordinate Self-Masked Routing (`MiniMaxH3SelfMaskRouter`). |
 | [`lse_surgery.py`](steering/lse_surgery.py) | Shared positive-convex LSE attention surgery for MiniMax H3 DiT (`ARTIC_9` & `±log(m)` clause knobs). |
+| [`math_ops.py`](steering/math_ops.py) | Pure float64/float32 tensor math helpers shared across v3 extraction, holds, and Pole-A erasure. |
 | [`midlayer.py`](steering/midlayer.py) | Mid-layer Qwen3-VL (`L15..L36`) residual steering for MiniMax H3 (Image, T2VA, FL2VA, Ref2VA). |
 | [`mixer.py`](steering/mixer.py) | Unified Sound-Mixer runtime compiler (`MixerCompiler`) for H3 control vectors. |
 | [`nodes.py`](steering/nodes.py) | Primary ComfyUI steering nodes (`MiniMaxH3Steer`, `MiniMaxH3ReleaseReferences`, `MiniMaxH3WordVector`, `MiniMaxH3MakeMediaControlVector`) and runtime model wrapper. |

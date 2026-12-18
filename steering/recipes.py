@@ -19,6 +19,7 @@ and `BUILT_IN_MACRO_PRESETS` as `recipe/*`.
 from __future__ import annotations
 
 import dataclasses
+import importlib.util
 import json
 import os
 import re
@@ -27,21 +28,71 @@ import tomllib
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from .constants import NON_H3_IMAGE_STEMS
-from .midlayer import list_midlayer_vector_files, midlayer_dir, midlayer_stem_from_path, read_midlayer_metadata
-from .mixer import BUILT_IN_MACRO_PRESETS, MacroChannelPreset
+from .constants import (
+    CANONICAL_FAMILIES,
+    NON_H3_IMAGE_STEMS,
+    normalize_families,
+    normalize_family,
+)
+from .midlayer import (
+    list_midlayer_vector_files,
+    midlayer_stem_from_path,
+    read_midlayer_metadata,
+    resolve_midlayer_vector_path,
+)
+# Built-in macro presets moved directly here from legacy mixer.py for pure-v3 modular resolution.
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PROMPT_RECIPE_DIR = REPO_ROOT / "prompt_bank" / "steering_recipes"
 USER_RECIPE_DIR = REPO_ROOT / "data" / "steering_recipes"
 
 MODULE_KINDS: tuple[str, ...] = ("lens", "atom", "concept", "rig", "route", "recipe")
-RECIPE_FAMILIES: tuple[str, ...] = ("t2va", "fl2va", "ref2va", "h3_image")
-VIDEO_RECIPE_FAMILIES: tuple[str, ...] = ("t2va", "fl2va", "ref2va")
+RECIPE_FAMILIES: tuple[str, ...] = CANONICAL_FAMILIES
+VIDEO_RECIPE_FAMILIES: tuple[str, ...] = ("video",)
 MAX_COMPOSITION_DEPTH: int = 4
 MAX_EXPANDED_MODULES: int = 64
 
 _NON_IMAGE_LOWER = frozenset(s.lower() for s in NON_H3_IMAGE_STEMS)
+
+
+def _load_repo_h3_env() -> None:
+    env_mod_path = REPO_ROOT / "workflows" / "h3_env.py"
+    if not env_mod_path.is_file():
+        return
+    try:
+        spec = importlib.util.spec_from_file_location("_h3_recipes_env", env_mod_path)
+        if spec is not None and spec.loader is not None:
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            if hasattr(mod, "load"):
+                mod.load()
+    except Exception:
+        pass
+
+
+def _extra_recipe_dirs() -> tuple[Path, ...]:
+    """Parse `H3_EXTRA_RECIPE_DIRS` (`os.pathsep`-delimited) after loading `h3.env`."""
+    _load_repo_h3_env()
+    raw = str(os.environ.get("H3_EXTRA_RECIPE_DIRS") or "").strip()
+    if not raw:
+        return ()
+    out: list[Path] = []
+    seen: set[Path] = set()
+    for part in raw.split(os.pathsep):
+        s = part.strip()
+        if not s:
+            continue
+        p = Path(s).expanduser()
+        if not p.is_absolute():
+            p = REPO_ROOT / p
+        try:
+            rp = p.resolve()
+        except OSError:
+            continue
+        if rp.is_dir() and rp not in seen:
+            seen.add(rp)
+            out.append(rp)
+    return tuple(out)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -55,7 +106,6 @@ class EncoderSteerItem:
     erasure_strength: float | None = None
     target: str = "auto"
     protect_dialogue: bool = True
-    role: str = "push"  # "push" | "eraser" | "hold"
 
 
 @dataclasses.dataclass(frozen=True)
@@ -136,6 +186,7 @@ class ResolvedH3Patch:
     sources: dict[str, str]
     shadowed: tuple[dict[str, Any], ...]
     dropped: tuple[dict[str, Any], ...]
+    notes: tuple[dict[str, Any], ...] = ()
 
 
 def _norm_vec_key(vector_ref: str) -> str:
@@ -208,7 +259,6 @@ def _built_in_modules() -> dict[str, H3Module]:
                     layer_weighting="snr",
                     erasure_strength=0.45,
                     target="scene_only",
-                    role="push",
                 ),
             ),
         ),
@@ -227,7 +277,6 @@ def _built_in_modules() -> dict[str, H3Module]:
                     layer_weighting="snr",
                     erasure_strength=0.45,
                     target="scene_only",
-                    role="push",
                 ),
             ),
         ),
@@ -241,11 +290,10 @@ def _built_in_modules() -> dict[str, H3Module]:
             encoder_steers=(
                 EncoderSteerItem(
                     vector="de_llm_slop",
-                    strength=0.30,
+                    strength=0.0,
                     layer_weighting="snr",
                     erasure_strength=0.70,
                     target="scene_only",
-                    role="eraser",
                 ),
             ),
         ),
@@ -281,6 +329,17 @@ def _built_in_modules() -> dict[str, H3Module]:
             families=VIDEO_RECIPE_FAMILIES,
             route=RouteChannel(
                 spatial_split="keep_subject_warp_world",
+            ),
+        ),
+        H3Module(
+            id="route/warp_subject_keep_world",
+            title="1x Split: Warp Subject, Keep World",
+            description="SelfMaskRouter isolates the foreground subject so subject morphs and wardrobe swaps transform the person while the room and lighting stay intact in 1x.",
+            kind="route",
+            tags=("route", "spatial", "subject", "1x"),
+            families=VIDEO_RECIPE_FAMILIES,
+            route=RouteChannel(
+                spatial_split="warp_subject_keep_world",
             ),
         ),
         H3Module(
@@ -409,11 +468,266 @@ BUILT_IN_MODULES: dict[str, H3Module] = _built_in_modules()
 BUILT_IN_RECIPES: dict[str, H3Module] = _built_in_recipes()
 
 
+@dataclasses.dataclass(frozen=True)
+class ChannelStrip:
+    """One fader channel on a macro/mixer preset pointing at a single-bus `.safetensors` stem."""
+
+    vector: str
+    strength: float | None = None
+    mode: str = "add_norm_matched_erasure"
+    bus: str | None = None
+    target: str | None = None
+    fields: tuple[str, ...] | None = None
+    streams: str | None = None
+    block_band: str | None = None
+    needs_ref_release: bool | None = None
+    start_percent: float = 0.0
+    end_percent: float = 1.0
+    hold_words: str = ""
+    hold_alpha: float = 1.0
+    allow_recipe_mismatch: bool = True
+    edit_pass: str | None = None
+    envelope_kind: str = "static"
+
+
+@dataclasses.dataclass(frozen=True)
+class MacroChannelPreset:
+    """Multi-strip macro preset combining single-bus vectors + optional `prompt_patch`."""
+
+    name: str
+    description: str
+    strips: tuple[ChannelStrip, ...]
+    prompt_patch: str = ""
+
+
+BUILT_IN_MACRO_PRESETS: dict[str, MacroChannelPreset] = {
+    "pyro_action": MacroChannelPreset(
+        name="pyro_action",
+        description="Pyrotechnic fireball chain explosions (Motion/Look) + klaxon & blast shockwave (Audio).",
+        strips=(
+            ChannelStrip(vector="pyro_chain_explosions", strength=1.15),
+            ChannelStrip(vector="pyro_klaxon_audio", strength=1.10),
+        ),
+    ),
+    "cathedral_opera": MacroChannelPreset(
+        name="cathedral_opera",
+        description="Full-chest operatic vocal projection (Audio vocal) + vast stone cathedral acoustics (Audio space).",
+        strips=(
+            ChannelStrip(vector="operatic_bellow", strength=1.15),
+            ChannelStrip(vector="reverb_cathedral", strength=1.10),
+        ),
+    ),
+    "blizzard_gale": MacroChannelPreset(
+        name="blizzard_gale",
+        description="Whiteout snowdrifts (Look) + horizontal hurricane wind gale (Motion).",
+        strips=(
+            ChannelStrip(vector="heavy_blizzard", strength=1.10),
+            ChannelStrip(vector="wind_tunnel_gale", strength=1.05),
+        ),
+    ),
+    "uv_club_rave": MacroChannelPreset(
+        name="uv_club_rave",
+        description="Ultraviolet fluorescence (Look) + club strobe pulse with optional ambient bass patch.",
+        strips=(
+            ChannelStrip(vector="blacklight_uv_rave", strength=1.15),
+            ChannelStrip(vector="strobe_club_pulse", strength=0.95),
+        ),
+        prompt_patch="overall_soundscape: Deep muffled club sub-bass thumping beneath crisp room acoustics.",
+    ),
+    "wool_whisper": MacroChannelPreset(
+        name="wool_whisper",
+        description="Tactile knitted wool world (Look) + intimate close-mic ASMR foley & whisper (Audio).",
+        strips=(
+            ChannelStrip(vector="knitted_wool_world", strength=1.20),
+            ChannelStrip(vector="whisper_asmr", strength=1.00),
+        ),
+    ),
+    "cyber_downpour": MacroChannelPreset(
+        name="cyber_downpour",
+        description="Rain-soaked neon metropolis streets (Look + Weather).",
+        strips=(
+            ChannelStrip(vector="cyberpunk_neon_rain", strength=1.00),
+            ChannelStrip(vector="env_torrential_rain_drench", strength=0.95),
+        ),
+    ),
+    "abyssal_reef": MacroChannelPreset(
+        name="abyssal_reef",
+        description="Deep bioluminescent coral ocean world (Look).",
+        strips=(
+            ChannelStrip(vector="underwater_submerged", strength=1.00),
+            ChannelStrip(vector="bioluminescent_glow", strength=0.95),
+            ChannelStrip(vector="sunken_coral_reef", strength=0.85),
+        ),
+    ),
+    "clay_chaos": MacroChannelPreset(
+        name="clay_chaos",
+        description="Frantic handcrafted stop-motion clay mayhem (Look + Motion).",
+        strips=(
+            ChannelStrip(vector="claymation_stopmotion", strength=1.05),
+            ChannelStrip(vector="chaos_panic", strength=0.95),
+        ),
+    ),
+    "docu_blackout": MacroChannelPreset(
+        name="docu_blackout",
+        description="Emergency flashlight beam + urgent documentary handheld zoom (Look + Motion, Video).",
+        strips=(
+            ChannelStrip(vector="power_outage_flashlight", strength=1.05),
+            ChannelStrip(vector="handheld_documentary_zoom", strength=0.95),
+        ),
+    ),
+    "retro_infomercial": MacroChannelPreset(
+        name="retro_infomercial",
+        description="1991 late-night VHS infomercial meltdown (Look + Motion + Audio, Video).",
+        strips=(
+            ChannelStrip(vector="vhs_1991_camcorder", strength=1.00),
+            ChannelStrip(vector="infomercial_fail", strength=1.00),
+            ChannelStrip(vector="auctioneer_rapid_patter", strength=0.95),
+        ),
+    ),
+    "zero_g_chrome": MacroChannelPreset(
+        name="zero_g_chrome",
+        description="Weightless floating subjects + rippling liquid chrome (Motion + Look).",
+        strips=(
+            ChannelStrip(vector="zero_gravity", strength=1.00),
+            ChannelStrip(vector="mercury_liquid_chrome", strength=1.00),
+        ),
+    ),
+    "candlelit_miniature": MacroChannelPreset(
+        name="candlelit_miniature",
+        description="Warm flickering candlelight + shallow tilt-shift tabletop diorama (Look).",
+        strips=(
+            ChannelStrip(vector="look_amber_candlelight", strength=1.00),
+            ChannelStrip(vector="miniature_tiltshift", strength=1.00),
+        ),
+    ),
+    "fever_muppet_opera": MacroChannelPreset(
+        name="fever_muppet_opera",
+        description="Melting Salvador-Dali felt puppet hallucination belting soaring classical opera arias (Look + Audio, Video).",
+        strips=(
+            ChannelStrip(vector="felt_muppet", strength=1.05),
+            ChannelStrip(vector="fever_melt", strength=0.90),
+            ChannelStrip(vector="operatic_bellow", strength=1.05),
+        ),
+    ),
+    "xray_magnetic_lift": MacroChannelPreset(
+        name="xray_magnetic_lift",
+        description="Translucent skeletal X-ray fluoroscope view with weightless zero-gravity drift and flying magnetized hardware (Look + Motion).",
+        strips=(
+            ChannelStrip(vector="x_ray_fluoroscope", strength=1.05),
+            ChannelStrip(vector="magnetic_attraction", strength=1.00),
+            ChannelStrip(vector="zero_gravity", strength=0.90),
+        ),
+    ),
+    "balloon_gale_auction": MacroChannelPreset(
+        name="balloon_gale_auction",
+        description="Oversized bobbing latex balloon head fighting hurricane wind gusts while rattling breakneck auctioneer patter (Look + Motion + Audio, Video).",
+        strips=(
+            ChannelStrip(vector="balloon_head_inflate", strength=1.05),
+            ChannelStrip(vector="wind_tunnel_gale", strength=0.95),
+            ChannelStrip(vector="auctioneer_rapid_patter", strength=1.00),
+        ),
+    ),
+    "rubber_hose_liftoff": MacroChannelPreset(
+        name="rubber_hose_liftoff",
+        description="1930s monochrome ink-and-cel cartoon figures rocketing vertically skyward amid blaring emergency klaxons (Look + Motion + Audio, Video).",
+        strips=(
+            ChannelStrip(vector="rubber_hose_1930s", strength=1.05),
+            ChannelStrip(vector="sudden_takeoff_flight", strength=0.95),
+            ChannelStrip(vector="pyro_klaxon_audio", strength=0.95),
+        ),
+    ),
+    "helium_balloon_puppet": MacroChannelPreset(
+        name="helium_balloon_puppet",
+        description="Glossy inflated latex balloon head yanked on taut overhead marionette strings speaking in a squeaky helium chipmunk voice (Look + Motion + Audio, Video).",
+        strips=(
+            ChannelStrip(vector="balloon_head_inflate", strength=1.00),
+            ChannelStrip(vector="marionette_string_twitch", strength=1.00),
+            ChannelStrip(vector="helium_squeak_voice", strength=1.05),
+        ),
+    ),
+    "kintsugi_butterfly_swarm": MacroChannelPreset(
+        name="kintsugi_butterfly_swarm",
+        description="Fractured gold-seamed porcelain figures bursting with fluttering butterflies in weightless zero-gravity drift (Look + Motion).",
+        strips=(
+            ChannelStrip(vector="cracked_porcelain_kintsugi", strength=1.30),
+            ChannelStrip(vector="butterfly_swarm_eruption", strength=1.00),
+            ChannelStrip(vector="zero_gravity", strength=0.85),
+        ),
+    ),
+    "aspic_numbers_station": MacroChannelPreset(
+        name="aspic_numbers_station",
+        description="Wobbling translucent gelatin aspic world on grainy security CCTV over haunted shortwave numbers-station radio (Look + Audio, Video).",
+        strips=(
+            ChannelStrip(vector="gelatin_aspic_world", strength=1.30),
+            ChannelStrip(vector="cursed_cctv", strength=0.85),
+            ChannelStrip(vector="shortwave_numbers_radio", strength=1.05),
+        ),
+    ),
+    "mycelium_prism_cathedral": MacroChannelPreset(
+        name="mycelium_prism_cathedral",
+        description="Lush shelf-mushroom fungal overgrowth fractured through kaleidoscope prism mirrors inside echoing cathedral acoustics (Look + Audio, Video).",
+        strips=(
+            ChannelStrip(vector="mycelium_fungal_overgrowth", strength=1.30),
+            ChannelStrip(vector="prismatic_kaleidoscope_mirrors", strength=1.10),
+            ChannelStrip(vector="reverb_cathedral", strength=1.05),
+        ),
+    ),
+    "deli_ragdoll_squeak": MacroChannelPreset(
+        name="deli_ragdoll_squeak",
+        description="Glistening deli-counter meat architecture (Look) + polite boneless broken-ragdoll folding (Motion) + wet rubber-duck & slide-whistle cartoon Foley (Audio).",
+        strips=(
+            ChannelStrip(vector="deli_meat_world", strength=1.40),
+            ChannelStrip(vector="polite_ragdoll_fold", strength=1.00),
+            ChannelStrip(vector="rubber_duck_cartoon_foley", strength=1.05),
+        ),
+    ),
+    "ps1_dupe_glitch": MacroChannelPreset(
+        name="ps1_dupe_glitch",
+        description="1998 32-bit PS1 low-poly Gouraud vertex jitter (Look) + props splitting open into cascading miniature clone piles (Motion) + 56k dial-up modem screech & phantom sitcom applause (Audio).",
+        strips=(
+            ChannelStrip(vector="ps1_lowpoly_vertex_jitter", strength=1.25),
+            ChannelStrip(vector="prop_clone_cascade", strength=1.00),
+            ChannelStrip(vector="modem_screech_laugh_track", strength=1.00),
+        ),
+    ),
+    "velvet_eyes_infomercial": MacroChannelPreset(
+        name="velvet_eyes_infomercial",
+        description="Damp tufted taxidermy-velvet rooms sprouting staring glass googly eyes (Look) + clumsy slapstick infomercial fumbling (Motion) + dial-up modem screech & phantom sitcom laugh-track (Audio).",
+        strips=(
+            ChannelStrip(vector="googly_eye_velvet_taxidermy", strength=1.40),
+            ChannelStrip(vector="infomercial_fail", strength=0.95),
+            ChannelStrip(vector="modem_screech_laugh_track", strength=1.00),
+        ),
+    ),
+    "cutaway_zero_g_squeak": MacroChannelPreset(
+        name="cutaway_zero_g_squeak",
+        description="1970s educational-film translucent anatomical cutaway overlays (Look) + weightless floating zero-gravity drift (Motion) + wet rubber-duck & slide-whistle cartoon Foley (Audio).",
+        strips=(
+            ChannelStrip(vector="vintage_anatomical_cutaway", strength=1.30),
+            ChannelStrip(vector="zero_gravity", strength=0.95),
+            ChannelStrip(vector="rubber_duck_cartoon_foley", strength=1.00),
+        ),
+    ),
+}
+
+
 def _normalize_families(raw: Any, default: tuple[str, ...] = RECIPE_FAMILIES) -> tuple[str, ...]:
     if not raw:
         return default
-    out = tuple(str(x).strip().lower() for x in raw if str(x).strip().lower() in RECIPE_FAMILIES)
-    return out or default
+    if isinstance(raw, str):
+        items = [raw]
+    else:
+        items = list(raw)
+    valid: list[str] = []
+    for x in items:
+        s = str(x or "").strip()
+        if not s:
+            continue
+        try:
+            valid.append(normalize_family(s))
+        except ValueError:
+            continue
+    return normalize_families(valid, default=default) if valid else default
 
 
 def _module_from_macro(preset: MacroChannelPreset) -> H3Module:
@@ -422,7 +736,6 @@ def _module_from_macro(preset: MacroChannelPreset) -> H3Module:
             vector=st.vector,
             strength=float(st.strength if st.strength is not None else 1.0),
             target=str(st.target or "auto"),
-            role="hold" if (st.bus or "").lower() == "hold" else "push",
         )
         for st in preset.strips
     )
@@ -489,7 +802,6 @@ def _parse_module_toml(path: Path) -> H3Module:
                 erasure_strength=(float(er_raw) if er_raw is not None else None),
                 target=str(raw_st.get("target") or "auto"),
                 protect_dialogue=bool(raw_st.get("protect_dialogue", True)),
-                role=str(raw_st.get("role") or "push"),
             )
         )
 
@@ -582,23 +894,24 @@ def load_module_registry(
     reg.update(BUILT_IN_MODULES)
 
     if include_midlayer:
-        mdir = midlayer_dir()
         for rel in list_midlayer_vector_files():
             stem = midlayer_stem_from_path(rel)
             if not stem:
                 continue
-            p = mdir / rel.split("/", 1)[-1]
             meta: dict[str, Any] = {}
             try:
+                p = resolve_midlayer_vector_path(rel)
                 meta = read_midlayer_metadata(p)
             except Exception:
                 meta = {}
             rt = meta.get("routing") if isinstance(meta.get("routing"), Mapping) else {}
             bus = str(rt.get("bus") or "look").strip().lower()
             target = str(rt.get("target") or "scene_only").strip().lower()
-            raw_fams = rt.get("families") or (() if bus == "audio" else RECIPE_FAMILIES)
-            fams = _normalize_families(raw_fams, default=(VIDEO_RECIPE_FAMILIES if bus == "audio" else RECIPE_FAMILIES))
-            if stem.lower() in _NON_IMAGE_LOWER or bus == "audio":
+            is_audio_only = stem.lower() in _NON_IMAGE_LOWER or bus == "audio" or target == "soundscape_only"
+            default_fams = VIDEO_RECIPE_FAMILIES if is_audio_only else RECIPE_FAMILIES
+            raw_fams = rt.get("families")
+            fams = _normalize_families(raw_fams, default=default_fams)
+            if is_audio_only:
                 fams = tuple(f for f in fams if f != "h3_image") or VIDEO_RECIPE_FAMILIES
             raw_des = rt.get("default_erasure_strength")
             des_val = float(raw_des) if raw_des is not None else None
@@ -616,7 +929,6 @@ def load_module_registry(
                         layer_weighting="snr",
                         erasure_strength=des_val,
                         target=target,
-                        role="hold" if bus == "hold" else "push",
                     ),
                 ),
             )
@@ -628,11 +940,20 @@ def load_module_registry(
 
     reg.update(BUILT_IN_RECIPES)
 
-    dirs = [PROMPT_RECIPE_DIR, USER_RECIPE_DIR, *(Path(d) for d in extra_dirs)]
-    for d in dirs:
-        if not d.is_dir():
+    dirs: list[Path] = []
+    seen_dirs: set[Path] = set()
+    for d in (PROMPT_RECIPE_DIR, USER_RECIPE_DIR, *_extra_recipe_dirs(), *(Path(x) for x in extra_dirs)):
+        try:
+            rd = d.resolve()
+        except OSError:
             continue
+        if rd.is_dir() and rd not in seen_dirs:
+            seen_dirs.add(rd)
+            dirs.append(rd)
+    for d in dirs:
         for tp in sorted(d.glob("*.toml")):
+            if tp.name.startswith((".", "_")):
+                continue
             mod = _parse_module_toml(tp)
             reg[mod.id] = mod
 
@@ -653,15 +974,15 @@ def _lookup_module(ref: str, registry: Mapping[str, H3Module]) -> H3Module:
 def resolve_modules(
     refs: Sequence[str | CompositionStep],
     *,
-    family: str = "fl2va",
+    family: str = "video",
     registry: Mapping[str, H3Module] | None = None,
     overrides: Mapping[str, Any] | None = None,
     has_picture_ref: bool = False,
+    has_video_ref: bool = False,
+    has_audio_ref: bool = False,
 ) -> ResolvedH3Patch:
     """Flatten a ragged list of modules/recipes left-to-right into a family-fitted `ResolvedH3Patch`."""
-    fam = str(family or "fl2va").strip().lower()
-    if fam not in RECIPE_FAMILIES:
-        raise ValueError(f"family must be one of {RECIPE_FAMILIES}, got {family!r}")
+    fam = normalize_family(family or "video")
     reg = registry if registry is not None else load_module_registry()
 
     expanded_leaves: list[tuple[H3Module, float, tuple[int, int] | None, float | None]] = []
@@ -838,7 +1159,6 @@ def resolve_modules(
                 erasure_strength=(eff_erasure if eff_erasure is not None else st.erasure_strength),
                 target=st.target,
                 protect_dialogue=st.protect_dialogue,
-                role=st.role,
             )
             fq_st = f"encoder_steers[{vkey}]"
             if vkey in steers_by_key:
@@ -985,6 +1305,21 @@ def resolve_modules(
         ):
             sources.pop(qk, None)
 
+    notes: list[dict[str, Any]] = []
+    if (
+        fam == "video"
+        and not has_picture_ref
+        and not has_video_ref
+        and not has_audio_ref
+        and any(v is not None for v in rig_fields.values())
+    ):
+        notes.append(
+            {
+                "channel": "rig",
+                "reason": "no reference media attached; MiniMaxH3ReleaseReferences is a no-op on pure text-to-video",
+            }
+        )
+
     return ResolvedH3Patch(
         family=fam,
         cost=cost,
@@ -996,6 +1331,7 @@ def resolve_modules(
         sources=sources,
         shadowed=tuple(shadowed),
         dropped=tuple(dropped),
+        notes=tuple(notes),
     )
 
 
@@ -1037,9 +1373,7 @@ def save_user_recipe_toml(
     mod_id = f"recipe/{slug}"
     desc = str(payload.get("description") or "").strip()
     tags = [str(t).strip().lower() for t in (payload.get("tags") or ("user", "modular")) if str(t).strip()]
-    families = [str(f).strip().lower() for f in (payload.get("families") or RECIPE_FAMILIES) if str(f).strip().lower() in RECIPE_FAMILIES]
-    if not families:
-        families = list(RECIPE_FAMILIES)
+    families = list(_normalize_families(payload.get("families"), default=RECIPE_FAMILIES))
 
     lines: list[str] = [
         "[module]",
@@ -1126,7 +1460,6 @@ def save_user_recipe_toml(
                 f"layer_weighting = {_toml_val(str(item.get('layer_weighting') or 'snr'))}",
                 f"target = {_toml_val(str(item.get('target') or 'auto'))}",
                 f"protect_dialogue = {_toml_val(bool(item.get('protect_dialogue', True)))}",
-                f"role = {_toml_val(str(item.get('role') or 'push'))}",
             ]
         )
         if item.get("erasure_strength") is not None:
@@ -1153,6 +1486,8 @@ def save_user_recipe_toml(
         if step_map.get("layers") is not None:
             ly = step_map["layers"]
             lines.append(f"layers = [{int(ly[0])}, {int(ly[1])}]")
+        if step_map.get("enabled") is False:
+            lines.append("enabled = false")
 
     target_dir = Path(user_dir) if user_dir is not None else USER_RECIPE_DIR
     target_dir.mkdir(parents=True, exist_ok=True)

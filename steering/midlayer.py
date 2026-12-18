@@ -30,6 +30,7 @@ import logging
 import math
 import os
 import tempfile
+import threading
 import types
 from datetime import datetime, timezone
 from pathlib import Path
@@ -39,7 +40,7 @@ import torch
 from safetensors import safe_open
 from safetensors.torch import save_file
 
-from .constants import ENCODER_DIM, import_repo_module as _repo
+from .constants import CANONICAL_FAMILIES, ENCODER_DIM, import_repo_module as _repo, normalize_families
 
 logger = logging.getLogger("h3_midlayer_steer")
 
@@ -80,29 +81,69 @@ MIDLAYER_TARGETS: tuple[str, ...] = (
     "auto",
     "scene_only",
     "description_only",
+    "look_only",
     "soundscape_only",
+    "after_dialogue",
     "all_text",
 )
 MIDLAYER_NODE_ID: str = "MiniMaxH3SteerEncoder"
+CONTROL_VECTORS_FOLDER: str = "control_vectors"
 _CLIP_SPECS_ATTR: str = "_h3_midlayer_specs"
 _CLIP_ORIG_ENCODE_ATTR: str = "_h3_midlayer_orig_encode_from_tokens"
 _CLIP_ORIG_CLONE_ATTR: str = "_h3_midlayer_orig_clone"
+_ACTIVE_CONTEXT_LOCAL = threading.local()
 
 _spans = _repo("h3_spans")
 _rules = _repo("h3_rules")
 _lens = _repo("h3_lens")
 
 
-def _control_vectors_root() -> Path:
+def register_control_vectors_folder() -> None:
+    """Register `<ComfyUI models dir>/control_vectors` in `folder_paths`."""
+    try:
+        import folder_paths
+    except ImportError:
+        return
+    default_cv_dir = os.path.join(folder_paths.models_dir, CONTROL_VECTORS_FOLDER)
+    os.makedirs(default_cv_dir, exist_ok=True)
+    folder_paths.add_model_folder_path(CONTROL_VECTORS_FOLDER, default_cv_dir, is_default=True)
+    folder_paths.folder_names_and_paths[CONTROL_VECTORS_FOLDER] = (
+        folder_paths.folder_names_and_paths[CONTROL_VECTORS_FOLDER][0],
+        {".safetensors"},
+    )
+
+
+def _control_vectors_roots() -> list[Path]:
+    """Return deduplicated configured `control_vectors` roots (`folder_paths` + default)."""
+    cands: list[Path] = []
     try:
         import folder_paths
 
-        paths = folder_paths.get_folder_paths("control_vectors")
-        if paths:
-            return Path(paths[0])
-        return Path(folder_paths.models_dir) / "control_vectors"
+        for p in folder_paths.get_folder_paths("control_vectors") or ():
+            cands.append(Path(p))
+        if not cands:
+            cands.append(Path(folder_paths.models_dir) / "control_vectors")
     except Exception:
-        return COMFY_ROOT / "models" / "control_vectors"
+        cands.append(COMFY_ROOT / "models" / "control_vectors")
+    out: list[Path] = []
+    seen: set[Path] = set()
+    for c in cands:
+        try:
+            res = c.resolve()
+        except Exception:
+            res = c
+        if res not in seen:
+            seen.add(res)
+            out.append(c)
+    return out
+
+
+def _control_vectors_root() -> Path:
+    return _control_vectors_roots()[0]
+
+
+def midlayer_dirs() -> list[Path]:
+    return [r / MIDLAYER_SUBDIR for r in _control_vectors_roots()]
 
 
 def midlayer_dir() -> Path:
@@ -143,15 +184,15 @@ def is_midlayer_vector_ref(ref: str | Path | None) -> bool:
 
 
 def list_midlayer_vector_files() -> list[str]:
-    """Return sorted relative paths like `midlayer/<stem>__qwen3vl_l15_36.safetensors`."""
-    root = midlayer_dir()
-    if not root.is_dir():
-        return []
-    out: list[str] = []
-    for p in sorted(root.glob("*.safetensors")):
-        if p.is_file() and not p.name.startswith((".", "_")):
-            out.append(f"{MIDLAYER_SUBDIR}/{p.name}")
-    return out
+    """Return sorted relative paths like `midlayer/<stem>__qwen3vl_l15_36.safetensors` across roots."""
+    seen: set[str] = set()
+    for mdir in midlayer_dirs():
+        if not mdir.is_dir():
+            continue
+        for p in sorted(mdir.glob("*.safetensors")):
+            if p.is_file() and not p.name.startswith((".", "_")):
+                seen.add(f"{MIDLAYER_SUBDIR}/{p.name}")
+    return sorted(seen)
 
 
 def list_midlayer_stems(*, include_none: bool = True) -> list[str]:
@@ -168,30 +209,30 @@ def list_midlayer_stems(*, include_none: bool = True) -> list[str]:
 
 
 def resolve_midlayer_vector_path(name_or_path: str | Path) -> Path:
-    """Resolve a bare stem, `midlayer/<file>`, or absolute path to an existing `.safetensors` file."""
+    """Resolve a bare stem, `midlayer/<file>`, or absolute path across all configured roots."""
     raw = str(name_or_path or "").strip()
     if not raw or raw == "none":
         raise ValueError("vector name must be non-empty and not 'none'")
     cand = Path(raw)
     if cand.is_file():
         return cand.resolve()
-    root = _control_vectors_root()
     norm = raw.replace("\\", "/")
-    for rel_cand in (
-        root / norm,
-        midlayer_dir() / norm,
-        midlayer_dir() / f"{norm}{MIDLAYER_SUFFIX}",
-    ):
-        if rel_cand.is_file():
-            return rel_cand.resolve()
-    # Allow matching custom layer-range filenames under midlayer/<stem>__qwen3vl_*.safetensors
-    mdir = midlayer_dir()
-    if mdir.is_dir():
-        matches = sorted(mdir.glob(f"{norm}__qwen3vl_*.safetensors"))
-        if matches:
-            return matches[0].resolve()
+    for root in _control_vectors_roots():
+        mdir = root / MIDLAYER_SUBDIR
+        for rel_cand in (
+            root / norm,
+            mdir / norm,
+            mdir / f"{norm}{MIDLAYER_SUFFIX}",
+        ):
+            if rel_cand.is_file():
+                return rel_cand.resolve()
+    for mdir in midlayer_dirs():
+        if mdir.is_dir():
+            matches = sorted(mdir.glob(f"{norm}__qwen3vl_*.safetensors"))
+            if matches:
+                return matches[0].resolve()
     raise FileNotFoundError(
-        f"Mid-layer control vector {raw!r} not found under {midlayer_dir()}. "
+        f"Mid-layer control vector {raw!r} not found under {midlayer_dirs()}. "
         "Build it with `bench/control_vectors.py build-midlayer --all`."
     )
 
@@ -308,6 +349,30 @@ class MidLayerVector:
             )
         return out
 
+    def layer_eff_weights(
+        self,
+        *,
+        start_layer: int | None = None,
+        end_layer: int | None = None,
+        layer_weighting: str = MIDLAYER_DEFAULT_LAYER_WEIGHTING,
+    ) -> dict[int, float]:
+        """Return `{layer_num: eff_weight}` matching `layer_deltas` scaling."""
+        lw_mode = str(layer_weighting or MIDLAYER_DEFAULT_LAYER_WEIGHTING).strip().lower()
+        if lw_mode not in MIDLAYER_LAYER_WEIGHTING_MODES:
+            raise ValueError(
+                f"layer_weighting must be one of {MIDLAYER_LAYER_WEIGHTING_MODES}, got {layer_weighting!r}"
+            )
+        lo = min(self.layers) if start_layer is None else int(start_layer)
+        hi = max(self.layers) if end_layer is None else int(end_layer)
+        if lo > hi:
+            lo, hi = hi, lo
+        use_snr = lw_mode == "snr" and self.layer_weight is not None and len(self.layer_weight) == len(self.layers)
+        return {
+            int(layer_num): (float(self.layer_weight[idx].item()) if use_snr else 1.0)
+            for idx, layer_num in enumerate(self.layers)
+            if lo <= layer_num <= hi
+        }
+
     def layer_unit_map(
         self,
         *,
@@ -343,7 +408,9 @@ class MidLayerSteerSpec:
     erasure_strength: float = MIDLAYER_ERASURE_DEFAULT_STRENGTH
 
     def is_active(self) -> bool:
-        return bool(self.vector and self.vector != "none" and abs(float(self.strength)) >= 1e-6)
+        if not (self.vector and self.vector != "none"):
+            return False
+        return abs(float(self.strength)) >= 1e-6 or float(self.erasure_strength) >= 1e-6
 
 
 def save_midlayer_vector(path: str | Path, vec: MidLayerVector) -> Path:
@@ -575,7 +642,7 @@ def resolve_midlayer_row_mask(
 
     if target == "all_text":
         mask = (~sm["vision"]).clone()
-    elif target in ("scene_only", "description_only", "soundscape_only"):
+    elif target in ("scene_only", "description_only", "look_only", "soundscape_only", "after_dialogue"):
         mask = _spans.inference_mask(sm, target).clone()
     else:
         mask = _spans.inference_mask(sm, "scene_only").clone()
@@ -617,9 +684,11 @@ def _resolve_active_specs(
         MidLayerSteerSpec,
         MidLayerVector,
         dict[int, torch.Tensor],
+        dict[int, float],
         dict[int, tuple[torch.Tensor, float]],
         dict[int, tuple[torch.Tensor, torch.Tensor, float]],
         str,
+        float,
     ]
 ]:
     resolved: list[
@@ -627,33 +696,52 @@ def _resolve_active_specs(
             MidLayerSteerSpec,
             MidLayerVector,
             dict[int, torch.Tensor],
+            dict[int, float],
             dict[int, tuple[torch.Tensor, float]],
             dict[int, tuple[torch.Tensor, torch.Tensor, float]],
             str,
+            float,
         ]
     ] = []
     for spec in specs:
         if not spec.is_active():
             continue
         vec = load_midlayer_vector(spec.vector)
-        deltas = vec.layer_deltas(
-            spec.strength,
+        eff_weights = vec.layer_eff_weights(
             start_layer=spec.start_layer,
             end_layer=spec.end_layer,
             layer_weighting=spec.layer_weighting,
         )
-        if not deltas:
-            continue
         unit_map = vec.layer_unit_map(
             start_layer=spec.start_layer,
             end_layer=spec.end_layer,
         )
-        erasure_map = vec.layer_erasure_map(
-            start_layer=spec.start_layer,
-            end_layer=spec.end_layer,
+        if not unit_map:
+            continue
+        s_val = float(spec.strength)
+        eff_er_beta = min(1.0, max(0.0, float(spec.erasure_strength)))
+        deltas = (
+            vec.layer_deltas(
+                s_val,
+                start_layer=spec.start_layer,
+                end_layer=spec.end_layer,
+                layer_weighting=spec.layer_weighting,
+            )
+            if abs(s_val) >= 1e-6
+            else {}
         )
+        erasure_map = (
+            vec.layer_erasure_map(
+                start_layer=spec.start_layer,
+                end_layer=spec.end_layer,
+            )
+            if eff_er_beta >= 1e-6 and s_val >= -1e-6
+            else {}
+        )
+        if not deltas and not erasure_map:
+            continue
         target = _resolve_target_mode(spec.target, vec)
-        resolved.append((spec, vec, deltas, unit_map, erasure_map, target))
+        resolved.append((spec, vec, deltas, eff_weights, unit_map, erasure_map, target, eff_er_beta))
     return resolved
 
 
@@ -674,7 +762,7 @@ def midlayer_steer_context(
       - Split-cached `reference_encode.condition_prompt(...)` (`start_offset = encoded.length`,
         `precomputed_masks` already sliced to `[count]`).
     """
-    from .runtime import orthogonalize_erasure_against_holds
+    from .math_ops import orthogonalize_erasure_against_holds
 
     active = _resolve_active_specs(specs)
     if not active:
@@ -687,27 +775,33 @@ def midlayer_steer_context(
     sections = _extract_token_sections(tokens) if tokens is not None else []
 
     by_layer: dict[int, list[tuple[Any, ...]]] = {}
-    for spec_idx, (spec, vec, deltas, unit_map, erasure_map, target) in enumerate(active):
-        for layer_num, delta_vec in deltas.items():
-            if 1 <= layer_num <= depth:
-                unit_fallback = delta_vec / torch.linalg.vector_norm(delta_vec).clamp_min(1e-12)
-                u_hat_l, bn_l = unit_map.get(layer_num, (unit_fallback, 1.0))
-                er_l = erasure_map.get(layer_num)
-                by_layer.setdefault(layer_num, []).append(
-                    (
-                        spec_idx,
-                        delta_vec,
-                        u_hat_l,
-                        float(bn_l),
-                        float(spec.strength),
-                        float(spec.erasure_strength),
-                        float(vec.body_frac_per_layer),
-                        er_l,
-                        target,
-                        bool(spec.protect_dialogue),
-                        vec.name,
-                    )
+    for spec_idx, (spec, vec, deltas, eff_weights, unit_map, erasure_map, target, eff_er_beta) in enumerate(active):
+        for layer_num, (u_hat_l, bn_l) in unit_map.items():
+            if not (1 <= layer_num <= depth):
+                continue
+            delta_vec = deltas.get(layer_num)
+            if delta_vec is None and layer_num not in erasure_map:
+                continue
+            if delta_vec is None:
+                delta_vec = torch.zeros_like(u_hat_l)
+            lw_l = float(eff_weights.get(layer_num, 1.0))
+            er_l = erasure_map.get(layer_num)
+            by_layer.setdefault(layer_num, []).append(
+                (
+                    spec_idx,
+                    delta_vec,
+                    u_hat_l,
+                    float(bn_l),
+                    lw_l,
+                    float(spec.strength),
+                    float(eff_er_beta),
+                    float(vec.body_frac_per_layer),
+                    er_l,
+                    target,
+                    bool(spec.protect_dialogue),
+                    vec.name,
                 )
+            )
 
     if not by_layer:
         yield
@@ -802,6 +896,7 @@ def midlayer_steer_context(
                 delta_cpu,
                 u_hat_cpu,
                 bn_l,
+                lw_l,
                 s_val,
                 er_beta,
                 body_frac_v,
@@ -819,7 +914,7 @@ def midlayer_steer_context(
                 if not bool(bm.any()):
                     continue
                 active_at_layer.append(
-                    (spec_idx, delta_cpu, u_hat_cpu, bn_l, s_val, er_beta, body_frac_v, er_l, bm)
+                    (spec_idx, delta_cpu, u_hat_cpu, bn_l, lw_l, s_val, er_beta, body_frac_v, er_l, bm)
                 )
 
             if not active_at_layer:
@@ -829,7 +924,7 @@ def midlayer_steer_context(
             add_delta = torch.zeros_like(x32)
             hit_count = torch.zeros((batch_size, seq_len), dtype=torch.int32, device=x.device)
             bn_acc = torch.zeros((batch_size, seq_len), dtype=torch.float32, device=x.device)
-            frac_acc = torch.zeros((batch_size, seq_len), dtype=torch.float32, device=x.device)
+            frac_w_acc = torch.zeros((batch_size, seq_len), dtype=torch.float32, device=x.device)
             touched = torch.zeros((batch_size, seq_len), dtype=torch.bool, device=x.device)
 
             for (
@@ -837,23 +932,30 @@ def midlayer_steer_context(
                 delta_cpu,
                 _u_hat_cpu,
                 bn_l,
-                _s_val,
+                lw_l,
+                s_val,
                 _er_beta,
                 body_frac_v,
                 _er_l,
                 bm,
             ) in active_at_layer:
+                if abs(float(s_val)) < 1e-6:
+                    continue
                 d = delta_cpu.to(device=x.device, dtype=torch.float32)
+                if float(d.abs().max().item()) <= 0.0:
+                    continue
                 add_delta[bm] = add_delta[bm] + d
                 hit_count[bm] += 1
                 bn_acc[bm] += float(bn_l)
-                frac_acc[bm] += float(body_frac_v)
+                frac_w_acc[bm] += float(body_frac_v) * float(lw_l)
                 touched |= bm
 
             multi_mask = hit_count >= 2
             if bool(multi_mask.any()):
                 multi_units = [
-                    item[2] for item in active_at_layer if bool((item[8] & multi_mask).any())
+                    item[2]
+                    for item in active_at_layer
+                    if abs(float(item[5])) >= 1e-6 and bool((item[9] & multi_mask).any())
                 ]
                 has_distinct = False
                 for ia in range(len(multi_units)):
@@ -866,9 +968,9 @@ def midlayer_steer_context(
                 if has_distinct:
                     hc_m = hit_count[multi_mask].to(dtype=torch.float32)
                     mean_bn = bn_acc[multi_mask] / hc_m
-                    mean_frac = frac_acc[multi_mask] / hc_m
-                    knee = MIDLAYER_STACK_KNEE_MULT * mean_frac * mean_bn
-                    ceil = MIDLAYER_STACK_CEIL_MULT * mean_frac * mean_bn
+                    mean_w_frac = frac_w_acc[multi_mask] / hc_m
+                    knee = MIDLAYER_STACK_KNEE_MULT * mean_w_frac * mean_bn
+                    ceil = MIDLAYER_STACK_CEIL_MULT * mean_w_frac * mean_bn
                     vecs_m = add_delta[multi_mask]
                     norms_m = torch.linalg.vector_norm(vecs_m, dim=-1)
                     over = norms_m > knee
@@ -882,44 +984,59 @@ def midlayer_steer_context(
             x_new = x32 + add_delta
 
             # Stratified contractive Pole-A erasure with per-layer Peer-ROS and clamped union SVD
+            # grouped by exact active-eraser tuple per token so overlapping non-identical masks unify cleanly.
             for b in range(batch_size):
-                er_groups: dict[tuple[int, ...], list[tuple[Any, ...]]] = {}
+                er_candidates: list[tuple[int, torch.Tensor, float, tuple[torch.Tensor, torch.Tensor, float], torch.Tensor]] = []
                 for item in active_at_layer:
                     (
                         spec_idx,
                         _delta_cpu,
                         u_hat_cpu,
                         _bn_l,
+                        _lw_l,
                         s_val,
                         er_beta,
                         _body_frac_v,
                         er_l,
                         bm,
                     ) = item
-                    if er_l is None or s_val <= 0.0 or er_beta < 1e-6:
+                    if er_l is None:
                         continue
-                    idx_b = bm[b].nonzero(as_tuple=False).flatten()
-                    if int(idx_b.numel()) < 2:
+                    if s_val < -1e-6 or er_beta < 1e-6:
                         continue
-                    key_b = tuple(int(p) for p in idx_b.tolist())
-                    er_groups.setdefault(key_b, []).append((spec_idx, u_hat_cpu, s_val, er_beta, er_l))
+                    eff_beta = min(max(er_beta, 0.0), 1.0)
+                    bm_b = bm[b]
+                    if int(bm_b.sum().item()) < 2:
+                        continue
+                    er_candidates.append((spec_idx, u_hat_cpu, eff_beta, er_l, bm_b))
 
-                for pos_tuple, grp in er_groups.items():
-                    idx_t = torch.tensor(pos_tuple, dtype=torch.long, device=x.device)
+                if not er_candidates:
+                    continue
+
+                pos_to_cidxs: dict[int, list[int]] = {}
+                for c_idx, (_si, _uh, _eb, _el, bm_b) in enumerate(er_candidates):
+                    for pos in bm_b.nonzero(as_tuple=False).flatten().tolist():
+                        pos_to_cidxs.setdefault(int(pos), []).append(c_idx)
+                eq_groups: dict[tuple[int, ...], list[int]] = {}
+                for pos, c_idxs in pos_to_cidxs.items():
+                    eq_groups.setdefault(tuple(c_idxs), []).append(pos)
+
+                for c_tuple, pos_list in eq_groups.items():
+                    pos_sorted = sorted(pos_list)
+                    idx_t = torch.tensor(pos_sorted, dtype=torch.long, device=x.device)
                     w_blocks: list[torch.Tensor] = []
                     fast_single: tuple[torch.Tensor, torch.Tensor] | None = None
                     max_bn = 0.0
 
-                    for spec_idx, u_hat_j, s_val, er_beta, er_l in grp:
+                    for c_idx in c_tuple:
+                        spec_idx, u_hat_j, eff_beta, er_l, _bm_b = er_candidates[c_idx]
                         vr_j, diag_j, bn_j = er_l
-                        eff_beta = min(max(s_val, 0.0), 1.0) * min(max(er_beta, 0.0), 1.0)
-                        if eff_beta < 1e-6:
-                            continue
                         peer_u = [
                             other_item[2]
                             for other_item in active_at_layer
                             if other_item[0] != spec_idx
-                            and bool(other_item[8][b, idx_t].any())
+                            and abs(float(other_item[5])) >= 1e-6
+                            and bool(other_item[9][b, idx_t].any())
                             and abs(float(torch.dot(u_hat_j, other_item[2]).item())) < 1.0 - 1e-4
                         ]
                         if peer_u:
@@ -929,7 +1046,7 @@ def midlayer_steer_context(
                             vr_j, diag_j = ros
                         max_bn = max(max_bn, float(bn_j))
                         d_scaled = (eff_beta * diag_j.to(dtype=torch.float64)).clamp(0.0, 1.0)
-                        if len(grp) == 1:
+                        if len(c_tuple) == 1:
                             fast_single = (vr_j.to(dtype=torch.float32), d_scaled.to(dtype=torch.float32))
                         else:
                             w_blocks.append(torch.sqrt(d_scaled).unsqueeze(-1) * vr_j.to(dtype=torch.float64))
@@ -952,13 +1069,21 @@ def midlayer_steer_context(
                         continue
 
                     rows_pre = x32[b, idx_t]
-                    centered = rows_pre - rows_pre.mean(dim=0, keepdim=True)
+                    if len(pos_sorted) >= 2:
+                        span_mean = rows_pre.mean(dim=0, keepdim=True)
+                    else:
+                        union_bm = er_candidates[c_tuple[0]][4]
+                        for c_idx in c_tuple[1:]:
+                            union_bm = union_bm | er_candidates[c_idx][4]
+                        span_mean = x32[b, union_bm].mean(dim=0, keepdim=True)
+                    centered = rows_pre - span_mean
                     e_raw = ((centered @ vr_u.T) * d_u.unsqueeze(0)) @ vr_u
                     e_rms = float(torch.sqrt((e_raw ** 2).sum(dim=-1).mean()).item())
                     if math.isfinite(e_rms) and e_rms > 1e-9:
                         cap_rms = MIDLAYER_ERASURE_MAX_BODY_FRAC * max_bn
                         e_cap = min(1.0, cap_rms / e_rms) if cap_rms > 0.0 else 1.0
                         x_new[b, idx_t] = x_new[b, idx_t] - (e_cap * e_raw)
+                        touched[b, idx_t] = True
 
             x_out = x_new.to(dtype=x.dtype)
             untouched = ~touched
@@ -974,9 +1099,12 @@ def midlayer_steer_context(
         handles.append(
             modules[_lens.hook_index(layer_num, depth)].register_forward_hook(_make_hook(layer_entries))
         )
+    prev_depth = int(getattr(_ACTIVE_CONTEXT_LOCAL, "depth", 0))
+    _ACTIVE_CONTEXT_LOCAL.depth = prev_depth + 1
     try:
         yield
     finally:
+        _ACTIVE_CONTEXT_LOCAL.depth = prev_depth
         for h in handles:
             h.remove()
 
@@ -1000,7 +1128,7 @@ def _install_clip_wrappers(clip_obj: Any, specs: tuple[MidLayerSteerSpec, ...]) 
 
     def _wrapped_encode_from_tokens(self, tokens, return_pooled=False, return_dict=False):
         cur_specs = get_clip_midlayer_specs(self)
-        if not cur_specs:
+        if not cur_specs or getattr(_ACTIVE_CONTEXT_LOCAL, "depth", 0) > 0:
             return orig_encode(tokens, return_pooled=return_pooled, return_dict=return_dict)
         with midlayer_steer_context(self, cur_specs, tokens=tokens, start_offset=0):
             return orig_encode(tokens, return_pooled=return_pooled, return_dict=return_dict)
@@ -1044,7 +1172,7 @@ def condition_prompt_midlayer_context(
     sections = _extract_token_sections(full_tokens)
     entries = sections[0] if sections else []
     suffix_masks: list[torch.BoolTensor] = []
-    for spec, _vec, _deltas, _umap, _emap, target in active:
+    for spec, _vec, _deltas, _ew, _umap, _emap, target, _eb in active:
         full_mask = resolve_midlayer_row_mask(
             entries,
             full_tags,
@@ -1060,7 +1188,7 @@ def condition_prompt_midlayer_context(
         suffix_masks.append(sliced)
     return midlayer_steer_context(
         clip,
-        [spec for spec, _v, _d, _u, _e, _t in active],
+        [item[0] for item in active],
         precomputed_masks=suffix_masks,
         start_offset=start_offset,
     )
@@ -1335,7 +1463,7 @@ def extract_midlayer_vectors_batch(
     progress_cb=None,
 ) -> list[MidLayerVector]:
     """Extract SNR-weighted mid-layer vectors + stratified Pole-A erasers in one batched GPU pass."""
-    from .extract import hold_basis, project_out
+    from .math_ops import hold_basis, project_out
 
     steer_layers = tuple(sorted({int(l) for l in layers}))
     modules = _lens.encoder_layers(clip)
@@ -1491,13 +1619,14 @@ def extract_midlayer_vectors_batch(
             for al in cand_anchors:
                 a_rows_list = []
                 b_rows_list = []
-                for (ia, ib, _w), (sa, sb) in zip(p_idx, pair_slices):
+                for (ia, ib, pw), (sa, sb) in zip(p_idx, pair_slices):
                     ha = per_text_layers[ia][al].to(dtype=torch.float64)
                     hb = per_text_layers[ib][al].to(dtype=torch.float64)
                     ha_mean = ha[1:].mean(dim=0, keepdim=True) if ha.shape[0] > 1 else ha.mean(dim=0, keepdim=True)
                     hb_mean = hb[1:].mean(dim=0, keepdim=True) if hb.shape[0] > 1 else hb.mean(dim=0, keepdim=True)
-                    a_rows_list.append(ha[sa] - ha_mean)
-                    b_rows_list.append(hb[sb] - hb_mean)
+                    w_scale = math.sqrt(abs(float(pw))) if float(pw) != 0.0 else 1.0
+                    a_rows_list.append((ha[sa] - ha_mean) * w_scale)
+                    b_rows_list.append((hb[sb] - hb_mean) * w_scale)
                 a_c_all = torch.cat(a_rows_list, dim=0)
                 b_c_all = torch.cat(b_rows_list, dim=0)
                 er_res = _build_midlayer_layer_erasure(
@@ -1534,16 +1663,22 @@ def extract_midlayer_vectors_batch(
             "streams": "both",
             "block_band": "all",
             "needs_ref_release": False,
-            "families": ["fl2va", "ref2va", "h3_image"],
+            "families": list(CANONICAL_FAMILIES),
             "default_strength": 1.0,
         }
-        # Mid-layer Qwen3-VL vectors are universal across every H3 family (except audio-only on h3_image).
-        fams = list(rt_dict.get("families") or [])
-        if "qwen3vl" not in fams:
-            fams.append("qwen3vl")
-        rt_dict["families"] = fams
+        # Mid-layer Qwen3-VL vectors normalize into canonical ("video", "h3_image") or ("video",).
+        default_fams = (
+            ("video",)
+            if (rt_dict.get("bus") == "audio" or rt_dict.get("target") == "soundscape_only")
+            else CANONICAL_FAMILIES
+        )
+        rt_dict["families"] = list(normalize_families(rt_dict.get("families"), default=default_fams))
         raw_ds = rt_dict.get("default_strength")
-        eff_ds = float(raw_ds) if raw_ds is not None and float(raw_ds) > 0.0 else float(MIDLAYER_DEFAULT_STRENGTH)
+        eff_ds = (
+            float(raw_ds)
+            if raw_ds is not None and abs(float(raw_ds)) >= 1e-9
+            else float(MIDLAYER_DEFAULT_STRENGTH)
+        )
         rt_dict["default_strength"] = eff_ds
         raw_des = rt_dict.get("default_erasure_strength")
         if raw_des is not None:
@@ -1563,6 +1698,11 @@ def extract_midlayer_vectors_batch(
             "body_frac_per_layer": float(body_frac_per_layer),
             "recommended_strength": eff_ds,
             "routing": rt_dict,
+            "erasure_config": {
+                "anchors": int(erasure_anchors),
+                "max_rank": int(erasure_rank),
+                "contrastive_alpha": float(erasure_contrastive_alpha),
+            },
             "pairs": {
                 "path": str(source_path),
                 "sha256": getattr(ps, "sha256", ""),
@@ -1586,6 +1726,9 @@ def extract_midlayer_vectors_batch(
             },
             "created_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         }
+        prov = getattr(ps, "provenance", None)
+        if isinstance(prov, Mapping) and prov:
+            metadata["provenance"] = dict(prov)
         results.append(
             MidLayerVector(
                 name=ps.name,
@@ -1711,7 +1854,7 @@ if _comfy_io is not None:
                         optional=True,
                         tooltip=(
                             "Soft stratified mid-layer Pole-A erasure weight for contradicting prompt cues "
-                            "(default 0.35; 0.0 disables erasure for pure additive v1 behavior)."
+                            "(default 0.35; 0.0 disables erasure; strength=0.0 with erasure_strength>0 runs pure Pole-A erasure)."
                         ),
                     ),
                 ],
@@ -1736,7 +1879,11 @@ if _comfy_io is not None:
         ):
             vec_name = str(vector or "none").strip()
             s = float(strength)
-            if not vec_name or vec_name == "none" or abs(s) < 1e-6:
+            lw_mode = str(layer_weighting or MIDLAYER_DEFAULT_LAYER_WEIGHTING).strip().lower()
+            er_scale = min(1.0, max(0.0, float(erasure_strength)))
+
+            is_bypass = (not vec_name or vec_name == "none" or (abs(s) < 1e-6 and er_scale < 1e-6))
+            if is_bypass:
                 return _comfy_io.NodeOutput(clip, "midlayer steer: bypassed")
 
             lo = int(start_layer)
@@ -1745,8 +1892,6 @@ if _comfy_io is not None:
                 lo, hi = hi, lo
             loaded = load_midlayer_vector(vec_name)
             resolved_target = _resolve_target_mode(str(target), loaded)
-            lw_mode = str(layer_weighting or MIDLAYER_DEFAULT_LAYER_WEIGHTING).strip().lower()
-            er_scale = min(1.0, max(0.0, float(erasure_strength)))
             spec = MidLayerSteerSpec(
                 vector=vec_name,
                 strength=s,

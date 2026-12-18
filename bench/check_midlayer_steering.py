@@ -373,7 +373,123 @@ def main() -> int:
         c_base_2 = base_out[0, m_scene, 2] - base_out[0, m_scene, 2].mean()
         assert torch.allclose(c_st_2, c_base_2, atol=1e-4), "Peer-ROS must protect peer direction dim 2 from erasure"
 
-    print("PASS: check_midlayer_steering (all 6 checks passed)")
+        # 7. Pure Pole-A erasure (strength=0.0, erasure_strength=0.6) & automatic push-to-push Peer-ROS
+        c_pure_eraser = ml.apply_midlayer_to_clip(
+            base_clip,
+            ml.MidLayerSteerSpec(
+                vector=str(p3), strength=0.0, target="scene_only",
+                layer_weighting="snr", erasure_strength=0.6,
+            ),
+        )
+        out_pure_er = c_pure_eraser.encode_from_tokens(t2va_tokens)
+        assert torch.allclose(out_pure_er[0, m_scene, 0], base_out[0, m_scene, 0], atol=1e-5), (
+            "Pure Pole-A erasure (strength=0.0) must apply zero additive push on channel 0"
+        )
+        c_re_2 = out_pure_er[0, m_scene, 2] - out_pure_er[0, m_scene, 2].mean()
+        assert float(c_re_2.norm().item()) < float(c_base_2.norm().item()), (
+            "Pure Pole-A erasure must contract Pole-A dim 2 even at strength=0.0"
+        )
+
+        # Active push peer (p_peer, strength=1.0) protects dim 2 from pure eraser via automatic Peer-ROS
+        c_peer_ros = ml.apply_midlayer_to_clip(
+            c_pure_eraser,
+            ml.MidLayerSteerSpec(
+                vector=str(p_peer), strength=1.0, target="scene_only",
+                layer_weighting="flat", erasure_strength=0.0,
+            ),
+        )
+        out_peer_ros = c_peer_ros.encode_from_tokens(t2va_tokens)
+        c_rh_2 = out_peer_ros[0, m_scene, 2] - out_peer_ros[0, m_scene, 2].mean()
+        assert torch.allclose(c_rh_2, c_base_2, atol=1e-4), (
+            "Active push peer must protect its direction from pure erasers via automatic Peer-ROS"
+        )
+
+        # 8. Overlapping non-identical masks (`scene_only` + `description_only`) unify cleanly via equivalence classes
+        u_hat_desc = torch.zeros((22, 16), dtype=torch.float32)
+        u_hat_desc[:, 4] = 1.0
+        v3_desc = ml.MidLayerVector(
+            name="test_v3_desc_overlap",
+            layers=ml.MIDLAYER_DEFAULT_LAYERS,
+            u_hat=u_hat_desc,
+            body_norm=torch.full((22,), 10.0, dtype=torch.float32),
+            raw_norm=torch.full((22,), 2.0, dtype=torch.float32),
+            mu50=None,
+            body_frac_per_layer=0.039,
+            metadata={"name": "test_v3_desc_overlap", "routing": {"bus": "motion", "target": "description_only", "families": ["video"]}},
+            erasure_layers=anchors,
+            erasure_vr=vr_stack,
+            erasure_diag=diag_stack,
+        )
+        p_desc = td_path / f"test_v3_desc_overlap{ml.MIDLAYER_SUFFIX}"
+        ml.save_midlayer_vector(p_desc, v3_desc)
+        ref_sec_prompt = (
+            "subject_definitions: Bright brass lantern beside oak door.\n\n"
+            "detailed_description: [Shot 1] The brass lantern sways gently above dark cobbles.\n\n"
+            "overall_soundscape: Distant harbor foghorn echoes."
+        )
+        ref_toks = tok.tokenize_with_weights(ref_sec_prompt)
+        ref_entries = ref_toks["qwen3vl_32b"][0]
+        ref_tags = torch.ones((len(ref_entries),), dtype=torch.long)
+        m_sc_r = ml.resolve_midlayer_row_mask(ref_entries, ref_tags, tok, target="scene_only")
+        m_ds_r = ml.resolve_midlayer_row_mask(ref_entries, ref_tags, tok, target="description_only")
+        assert bool((m_sc_r & ~m_ds_r).any()) and bool((m_sc_r & m_ds_r).any()), "expected partial overlap"
+        c_overlap = ml.apply_midlayer_to_clip(
+            ml.apply_midlayer_to_clip(
+                base_clip,
+                ml.MidLayerSteerSpec(vector=str(p3), strength=1.0, target="scene_only", erasure_strength=0.6),
+            ),
+            ml.MidLayerSteerSpec(vector=str(p_desc), strength=1.0, target="description_only", erasure_strength=0.6),
+        )
+        out_ov = c_overlap.encode_from_tokens(ref_toks)
+        assert out_ov.shape[1] == len(ref_entries) and bool(torch.isfinite(out_ov).all())
+
+        # 9. SNR stacking knee must not crush a peak-SNR (2.0x) layer below solo push
+        w_peak = torch.ones((22,), dtype=torch.float32)
+        w_peak[0] = 2.0  # L15 peak
+        v_peak_a = ml.MidLayerVector(
+            name="peak_a", layers=ml.MIDLAYER_DEFAULT_LAYERS, u_hat=u_hat_v3,
+            body_norm=torch.full((22,), 10.0, dtype=torch.float32),
+            raw_norm=torch.full((22,), 2.0, dtype=torch.float32),
+            mu50=None, body_frac_per_layer=0.039, metadata={}, layer_weight=w_peak,
+        )
+        v_peak_b = ml.MidLayerVector(
+            name="peak_b", layers=ml.MIDLAYER_DEFAULT_LAYERS, u_hat=u_hat_desc,
+            body_norm=torch.full((22,), 10.0, dtype=torch.float32),
+            raw_norm=torch.full((22,), 2.0, dtype=torch.float32),
+            mu50=None, body_frac_per_layer=0.039, metadata={}, layer_weight=w_peak,
+        )
+        p_pa = td_path / f"peak_a{ml.MIDLAYER_SUFFIX}"
+        p_pb = td_path / f"peak_b{ml.MIDLAYER_SUFFIX}"
+        ml.save_midlayer_vector(p_pa, v_peak_a)
+        ml.save_midlayer_vector(p_pb, v_peak_b)
+        solo_pa = ml.apply_midlayer_to_clip(
+            base_clip,
+            ml.MidLayerSteerSpec(vector=str(p_pa), strength=1.0, start_layer=15, end_layer=15, layer_weighting="snr", erasure_strength=0.0),
+        ).encode_from_tokens(t2va_tokens)
+        pair_pab = ml.apply_midlayer_to_clip(
+            ml.apply_midlayer_to_clip(
+                base_clip,
+                ml.MidLayerSteerSpec(vector=str(p_pa), strength=1.0, start_layer=15, end_layer=15, layer_weighting="snr", erasure_strength=0.0),
+            ),
+            ml.MidLayerSteerSpec(vector=str(p_pb), strength=1.0, start_layer=15, end_layer=15, layer_weighting="snr", erasure_strength=0.0),
+        ).encode_from_tokens(t2va_tokens)
+        solo_push_0 = float((solo_pa[0, m_scene, 0] - base_out[0, m_scene, 0]).mean().item())
+        pair_push_0 = float((pair_pab[0, m_scene, 0] - base_out[0, m_scene, 0]).mean().item())
+        assert pair_push_0 >= solo_push_0 - 1e-4, f"SNR peak layer crushed on stack: {pair_push_0} < {solo_push_0}"
+
+        # 10. Canonical family normalization & multi-root discovery
+        from steering import constants as _sc
+        assert _sc.normalize_families(["t2va", "fl2va", "ref2va", "h3_image"]) == ("video", "h3_image")
+        assert _sc.normalize_families(["video"]) == ("video",)
+        assert _sc.family_matches(["fl2va"], "t2va") is True
+
+        # 11. look_only / after_dialogue targets
+        m_look = ml.resolve_midlayer_row_mask(ref_entries, ref_tags, tok, target="look_only")
+        m_after = ml.resolve_midlayer_row_mask(entries, tags, tok, target="after_dialogue")
+        assert bool(m_look.any()) and bool(m_after.any())
+        assert int((m_after & sm["dialogue"]).sum().item()) == 0
+
+    print("PASS: check_midlayer_steering (all 11 checks passed)")
     return 0
 
 

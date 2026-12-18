@@ -1442,30 +1442,85 @@ def decode_safetensors(
                 bundle=b,
             )
             metrics = ml_meta.get("metrics") if isinstance(ml_meta.get("metrics"), Mapping) else {}
-            rank = int(metrics.get("erasure_rank") or 0)
+            rt_meta = ml_meta.get("routing") if isinstance(ml_meta.get("routing"), Mapping) else {}
+            lw_stats: dict[str, Any] | None = None
+            if "layer_weight" in f_keys:
+                lw_t = f_peek.get_tensor("layer_weight").to(dtype=torch.float32).flatten()
+                if lw_t.numel() > 0:
+                    lw_stats = {
+                        "min": round(float(lw_t.min().item()), 4),
+                        "mean": round(float(lw_t.mean().item()), 4),
+                        "max": round(float(lw_t.max().item()), 4),
+                        "values": [round(float(x), 4) for x in lw_t.tolist()],
+                    }
+            lpc_stats: dict[str, Any] | None = None
+            if "layer_pair_cos" in f_keys:
+                lpc_t = f_peek.get_tensor("layer_pair_cos").to(dtype=torch.float32).flatten()
+                if lpc_t.numel() > 0:
+                    lpc_stats = {
+                        "min": round(float(lpc_t.min().item()), 4),
+                        "mean": round(float(lpc_t.mean().item()), 4),
+                        "max": round(float(lpc_t.max().item()), 4),
+                        "values": [round(float(x), 4) for x in lpc_t.tolist()],
+                    }
+            er_layers = (
+                [int(x) for x in f_peek.get_tensor("erasure_layers").flatten().tolist()]
+                if "erasure_layers" in f_keys
+                else [int(x) for x in (metrics.get("erasure_anchor_layers") or ())]
+            )
+            rank = int(metrics.get("erasure_rank") or (len(er_layers) and "erasure_vr" in f_keys and int(f_peek.get_tensor("erasure_vr").shape[1]) or 0))
             er_rep: dict[str, Any] | None = None
-            if rank > 0:
+            if rank > 0 or er_layers:
                 diag_vals = (
                     [round(float(x), 3) for x in f_peek.get_tensor("erasure_diag").flatten().tolist()[:8]]
                     if "erasure_diag" in f_keys
                     else []
                 )
+                vr_axes: list[dict[str, Any]] = []
+                if "erasure_vr" in f_keys and "erasure_diag" in f_keys:
+                    vr_all = f_peek.get_tensor("erasure_vr").to(dtype=torch.float32)
+                    dg_all = f_peek.get_tensor("erasure_diag").to(dtype=torch.float32)
+                    if vr_all.ndim == 3 and vr_all.shape[0] > 0:
+                        mid_anchor_idx = vr_all.shape[0] // 2
+                        anchor_l = er_layers[mid_anchor_idx] if mid_anchor_idx < len(er_layers) else None
+                        for r_i in range(min(4, int(vr_all.shape[1]))):
+                            d_val = float(dg_all[mid_anchor_idx, r_i].item())
+                            if d_val <= 1e-6:
+                                continue
+                            ax_rep = decode_vector(
+                                vr_all[mid_anchor_idx, r_i],
+                                space="encoder",
+                                family="fl2va",
+                                scale=scale,
+                                min_logprob=min_logprob,
+                                top_k=min(5, int(top_k)),
+                                bundle=b,
+                            )
+                            vr_axes.append(
+                                {
+                                    "axis": r_i,
+                                    "layer": anchor_l,
+                                    "diag": round(d_val, 3),
+                                    "summary": str(ax_rep.get("pos_summary") or ""),
+                                }
+                            )
                 er_rep = {
                     "rank": rank,
                     "cos_mu_d_v1d": 1.0,
+                    "anchor_layers": er_layers,
                     "diag": diag_vals,
                     "erased_summary": (
-                        f"6-anchor L15-36 Pole-A erasure (layers {metrics.get('erasure_anchor_layers')}, "
-                        f"mean diag {metrics.get('erasure_mean_diag')})"
+                        f"{len(er_layers)}-anchor L{min(ml_meta.get('layers') or [15])}-{max(ml_meta.get('layers') or [36])} "
+                        f"Pole-A erasure (layers {er_layers}, mean diag {metrics.get('erasure_mean_diag')})"
                     ),
                     "mu_d_pos_summary": str(enc_readout.get("pos_summary") or ""),
                     "rescued_words": [],
-                    "vr_axes": [],
+                    "vr_axes": vr_axes,
                 }
             rd = dict(enc_readout.get("readiness") or {})
             rd["summary"] = (
-                f"L15-36 v3 · peak L{metrics.get('snr_peak_layer')} · "
-                f"PairCos {metrics.get('mean_pair_cos_mid')} · Erasure r={rank}"
+                f"L{min(ml_meta.get('layers') or [15])}-{max(ml_meta.get('layers') or [36])} v3 · "
+                f"peak L{metrics.get('snr_peak_layer')} · PairCos {metrics.get('mean_pair_cos_mid')} · Erasure r={rank}"
             )
             enc_readout["readiness"] = rd
             if er_rep is not None:
@@ -1483,7 +1538,14 @@ def decode_safetensors(
             return {
                 "file": resolved_path.name,
                 "name": str(ml_meta.get("name") or resolved_path.stem),
-                "family": "qwen3vl",
+                "format": str(ml_meta.get("format") or ""),
+                "family": rt_meta.get("families") or ["video"],
+                "layers": list(ml_meta.get("layers") or []),
+                "routing": dict(rt_meta),
+                "metrics": dict(metrics),
+                **({"layer_weight": lw_stats} if lw_stats is not None else {}),
+                **({"layer_pair_cos": lpc_stats} if lpc_stats is not None else {}),
+                **({"erasure_layers": er_layers} if er_layers else {}),
                 "holds": hold_names,
                 "alpha": float(alpha) if hold_tensors_enc else 0.0,
                 "post_refiner": enc_readout,
@@ -2126,6 +2188,107 @@ def save_composed_recipe_vector(
         sidecar_path.write_text(format_vector_sidecar_md(path.name, tensors_dict, meta_dict), encoding="utf-8")
         _chmod_group_readable(sidecar_path)
     return {"path": path, "recipe_report": rec}
+
+
+def decode_midlayer_stack(
+    vectors: Sequence[str | Path],
+    *,
+    layers: Sequence[int] | None = None,
+) -> dict[str, Any]:
+    """Inspect a stack of v3 mid-layer vectors on CPU for pairwise cosines & Peer-ROS overlap."""
+    from . import midlayer as ml
+
+    loaded = [ml.load_midlayer_vector(v) for v in vectors if str(v or "").strip() and str(v).strip() != "none"]
+    items: list[dict[str, Any]] = []
+    for vec in loaded:
+        rt = vec.routing
+        m = vec.metadata.get("metrics") if isinstance(vec.metadata.get("metrics"), Mapping) else {}
+        items.append(
+            {
+                "name": vec.name,
+                "format": vec.metadata.get("format"),
+                "bus": rt.get("bus", "look"),
+                "target": vec.default_target(),
+                "families": rt.get("families", ["video"]),
+                "layers": list(vec.layers),
+                "default_strength": rt.get("default_strength", 1.0),
+                "default_erasure_strength": rt.get("default_erasure_strength"),
+                "snr_peak_layer": m.get("snr_peak_layer"),
+                "erasure_layers": list(vec.erasure_layers),
+                "erasure_rank": int(vec.erasure_vr.shape[1]) if vec.erasure_vr is not None and vec.erasure_vr.ndim >= 2 else 0,
+            }
+        )
+
+    per_pair: list[dict[str, Any]] = []
+    max_abs_cos = 0.0
+    max_erasure_peer_cos = 0.0
+    layer_filter = set(int(l) for l in layers) if layers is not None else None
+    for i in range(len(loaded)):
+        vi = loaded[i]
+        ui_map = vi.layer_unit_map()
+        for j in range(i + 1, len(loaded)):
+            vj = loaded[j]
+            uj_map = vj.layer_unit_map()
+            shared = sorted(
+                l for l in (set(ui_map.keys()) & set(uj_map.keys()))
+                if layer_filter is None or l in layer_filter
+            )
+            cos_vals = [
+                float(torch.dot(ui_map[l][0], uj_map[l][0]).item())
+                for l in shared
+            ]
+            mean_c = sum(cos_vals) / len(cos_vals) if cos_vals else 0.0
+            max_abs = max((abs(c) for c in cos_vals), default=0.0)
+            max_abs_cos = max(max_abs_cos, max_abs)
+            per_pair.append(
+                {
+                    "a": vi.name,
+                    "b": vj.name,
+                    "shared_layers": len(shared),
+                    "mean_cosine": round(mean_c, 4),
+                    "max_abs_cosine": round(max_abs, 4),
+                }
+            )
+
+    erasure_overlaps: list[dict[str, Any]] = []
+    for i, vi in enumerate(loaded):
+        er_map = vi.layer_erasure_map()
+        if not er_map:
+            continue
+        for j, vj in enumerate(loaded):
+            if i == j:
+                continue
+            uj_map = vj.layer_unit_map()
+            peak_cos = 0.0
+            peak_layer = None
+            for al, (vr_l, dg_l, _bn) in er_map.items():
+                if al not in uj_map:
+                    continue
+                u_peer = uj_map[al][0].to(dtype=torch.float32)
+                dots = (vr_l @ u_peer).abs() * torch.sqrt(dg_l.clamp(min=0.0))
+                val = float(dots.max().item()) if dots.numel() > 0 else 0.0
+                if val > peak_cos:
+                    peak_cos = val
+                    peak_layer = al
+            if peak_layer is not None:
+                max_erasure_peer_cos = max(max_erasure_peer_cos, peak_cos)
+                erasure_overlaps.append(
+                    {
+                        "eraser": vi.name,
+                        "peer": vj.name,
+                        "peak_layer": peak_layer,
+                        "weighted_cos": round(peak_cos, 4),
+                    }
+                )
+
+    return {
+        "count": len(items),
+        "vectors": items,
+        "per_pair": per_pair,
+        "max_abs_pairwise_cosine": round(max_abs_cos, 4),
+        "erasure_overlaps": erasure_overlaps,
+        "max_erasure_peer_cos": round(max_erasure_peer_cos, 4),
+    }
 
 
 def _main(argv: Sequence[str] | None = None) -> int:

@@ -18,6 +18,7 @@ from .constants import (
     STACK_SMOOTH_CEIL_NORM,
     STACK_SMOOTH_KNEE_NORM,
 )
+from .math_ops import orthogonalize_erasure_against_holds
 
 _logger = logging.getLogger("ComfyUI-h3-explorations.control_vectors")
 
@@ -86,44 +87,6 @@ def _resolve_stacked_target_rms(
     if cap_f > 0.0 and raw_rms > cap_f:
         return cap_f
     return float(raw_rms)
-
-
-def orthogonalize_erasure_against_holds(
-    vr: torch.Tensor,
-    diag: torch.Tensor,
-    hold_vecs: Sequence[torch.Tensor],
-    alpha: float = 1.0,
-) -> tuple[torch.Tensor, torch.Tensor] | None:
-    """Attenuate or project `hold_vecs` out of symmetric erasure operator `Vr^T diag Vr`
-    while preserving orthonormality of `Vr` and `[0, 1]` bounds on `diag` via thin SVD."""
-    a = min(1.0, max(0.0, float(alpha)))
-    if a <= 0.0 or not hold_vecs or vr.ndim != 2 or vr.shape[0] < 1:
-        return vr, diag
-    basis_rows: list[torch.Tensor] = []
-    for hv in hold_vecs:
-        u = hv.detach().to(device="cpu", dtype=torch.float64).flatten().clone()
-        for _ in range(2):
-            for prev in basis_rows:
-                u = u - torch.dot(u, prev) * prev
-        nrm = float(torch.linalg.vector_norm(u).item())
-        if nrm > 1e-12:
-            basis_rows.append(u / nrm)
-    if not basis_rows:
-        return vr, diag
-    bh = torch.stack(basis_rows, dim=0)
-    vr64 = vr.detach().to(device="cpu", dtype=torch.float64)
-    d64 = diag.detach().to(device="cpu", dtype=torch.float64).clamp(0.0, 1.0)
-    vr_proj = vr64 - a * ((vr64 @ bh.T) @ bh)
-    m_mat = torch.sqrt(d64).unsqueeze(-1) * vr_proj
-    _u, s_vals, vh = torch.linalg.svd(m_mat, full_matrices=False)
-    d_new = (s_vals ** 2).clamp(0.0, 1.0)
-    keep = d_new > 1e-9
-    if not bool(keep.any()):
-        return None
-    return (
-        vh[keep].to(dtype=torch.float32).contiguous(),
-        d_new[keep].to(dtype=torch.float32).contiguous(),
-    )
 
 
 def _apply_holds_to_shift64(

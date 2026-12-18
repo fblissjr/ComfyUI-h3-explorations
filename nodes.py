@@ -31,10 +31,10 @@ from .control_vector_nodes import (
     MiniMaxH3LoadControlVector,
     MiniMaxH3MakeControlVector,
     MiniMaxH3MakeMediaControlVector,
-    MiniMaxH3ReleaseReferences,
     MiniMaxH3Steer,
     MiniMaxH3WordVector,
 )
+from .release_references import MiniMaxH3ReleaseReferences
 from .core_sparse_capture import MiniMaxH3CoreSparseCapture
 from .dual_channel_cover import MiniMaxH3FreezeAudioChannel, MiniMaxH3UnfreezeAudioChannel
 from .edit_guidance import MiniMaxH3EditGuider, MiniMaxH3PromptEdit

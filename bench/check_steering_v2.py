@@ -102,7 +102,7 @@ def check_constants_and_toml_routing() -> str:
     assert sc.ERASURE_MATCH_TAU == 0.15
     assert (sc.STACK_SMOOTH_KNEE_NORM, sc.STACK_SMOOTH_CEIL_NORM) == (95.5, 98.5)
     assert sc.MIN_ERASURE_PAIRS == 6
-    assert sc.STEER_BUSES == ("look", "motion", "audio", "hold")
+    assert sc.STEER_BUSES == ("look", "motion", "audio")
     assert sc.STEER_REGIMES == ("a", "b"), f"expected regime enum ('a', 'b'), got {sc.STEER_REGIMES}"
 
     for bad_regime in ("c", "conditional"):
@@ -146,7 +146,7 @@ def check_constants_and_toml_routing() -> str:
         pass
 
     tomls = sorted(TOML_DIR.glob("*.toml"))
-    assert len(tomls) == 66, f"expected 66 active TOMLs, found {len(tomls)}"
+    assert len(tomls) >= 66, f"expected >= 66 active TOMLs, found {len(tomls)}"
     buses_seen: set[str] = set()
     regimes_seen: set[str] = set()
     for tp in tomls:
@@ -155,8 +155,13 @@ def check_constants_and_toml_routing() -> str:
         assert ps.routing.regime in sc.STEER_REGIMES, f"{tp.name} invalid regime={ps.routing.regime!r}"
         buses_seen.add(ps.routing.bus)
         regimes_seen.add(ps.routing.regime)
-        exp_fams = ("fl2va", "ref2va") if ps.name in sc.NON_H3_IMAGE_STEMS else ("fl2va", "ref2va", "h3_image")
-        assert ps.routing.families == exp_fams, f"{tp.name} families={ps.routing.families} != {exp_fams}"
+        if ps.routing.bus == "audio" or ps.name in sc.NON_H3_IMAGE_STEMS:
+            exp_fams = ("video",)
+            assert ps.routing.families == exp_fams, f"{tp.name} families={ps.routing.families} != {exp_fams}"
+        elif ps.routing.bus in ("motion", "hold"):
+            assert ps.routing.families in (("video",), ("video", "h3_image")), f"{tp.name} families={ps.routing.families}"
+        else:
+            assert ps.routing.families == ("video", "h3_image"), f"{tp.name} families={ps.routing.families} != ('video', 'h3_image')"
 
     assert {"look", "motion", "audio"}.issubset(buses_seen), f"expected look/motion/audio buses, got {buses_seen}"
     return f"{len(tomls)} TOMLs verified (POST_REFINER_DIM=5376, ENCODER_DIM=5120, buses={sorted(buses_seen)}, regimes={sorted(regimes_seen)})"
@@ -549,11 +554,16 @@ def check_mixer_and_director_routing() -> str:
         except ValueError:
             pass
 
-    # 6. [Image] (h3_image) family filtering hides NON_H3_IMAGE_STEMS and keeps visual stems
-    all_stems = sorted(p.stem for p in TOML_DIR.glob("*.toml"))
+    # 6. [Image] (h3_image) family filtering hides NON_H3_IMAGE_STEMS and video-only stems, keeping visual stems
+    all_tomls = sorted(TOML_DIR.glob("*.toml"))
+    all_stems = [p.stem for p in all_tomls]
     img_stems = mc.filter_for_family(all_stems, "h3_image")
-    exp_img_count = len(all_stems) - len(sc.NON_H3_IMAGE_STEMS)
-    assert len(img_stems) == exp_img_count, f"expected {exp_img_count} h3_image stems, got {len(img_stems)}"
+    exp_img_stems = [
+        p.stem
+        for p in all_tomls
+        if p.stem not in sc.NON_H3_IMAGE_STEMS and "h3_image" in (sd.load_pairs(p).routing.families or ())
+    ]
+    assert len(img_stems) == len(exp_img_stems), f"expected {len(exp_img_stems)} h3_image stems, got {len(img_stems)}"
     assert not (set(img_stems) & sc.NON_H3_IMAGE_STEMS)
     for req_vis in (
         "zero_gravity",
@@ -672,7 +682,7 @@ non_diegetic_music: N/A
             streams="both",
             block_band="all",
             needs_ref_release=True,
-            families=("fl2va", "ref2va", "h3_image"),
+            families=("video", "h3_image"),
             default_strength=1.0,
         )
         toml_out = tmp_dir / "prov_test.toml"

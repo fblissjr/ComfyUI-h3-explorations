@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime, timezone
+import gc
 import hashlib
 import json
 import os
@@ -1039,14 +1040,14 @@ def _resolve_existing_toml_from_meta(meta: dict[str, Any], toml_dir: Path) -> Pa
 
 
 def _iter_vector_safetensors(vec_dir: Path) -> list[Path]:
-    """List `.safetensors` files recursively inside `vec_dir`, excluding `j_lens/` and hidden/retired (`_*`, `.*`) subtrees."""
+    """List `.safetensors` files recursively inside `vec_dir`, excluding `j_lens/`, `midlayer/`, and hidden/retired subtrees."""
     if not vec_dir.is_dir():
         return []
     return sorted(
         p
         for p in vec_dir.rglob("*.safetensors")
         if not any(
-            part == "j_lens" or part.startswith(("_", "."))
+            part in ("j_lens", "midlayer") or part.startswith(("_", "."))
             for part in p.relative_to(vec_dir).parts[:-1]
         )
     )
@@ -1797,6 +1798,48 @@ def _parse_layer_range(spec: str) -> tuple[int, ...]:
     return tuple(sorted({int(part.strip()) for part in raw.split(",") if part.strip()}))
 
 
+def _extra_cv_toml_dirs() -> list[Path]:
+    try:
+        from workflows import h3_env
+
+        h3_env.load()
+    except Exception:
+        pass
+    raw = str(os.environ.get("H3_EXTRA_CV_DIRS") or "").strip()
+    if not raw:
+        return []
+    out: list[Path] = []
+    seen: set[Path] = set()
+    for part in raw.split(os.pathsep):
+        s = part.strip()
+        if not s:
+            continue
+        p = Path(s).expanduser()
+        if not p.is_absolute():
+            p = REPO_ROOT / p
+        try:
+            rp = p.resolve()
+        except OSError:
+            continue
+        if rp.is_dir() and rp not in seen:
+            seen.add(rp)
+            out.append(rp)
+    return out
+
+
+def _resolve_midlayer_pair_source(source: str | Path) -> Path:
+    raw = str(source or "").strip()
+    cand = Path(raw)
+    if cand.is_file():
+        return cand.resolve()
+    raw_toml = raw if raw.endswith(".toml") else f"{raw}.toml"
+    for base in (cv_nodes.PAIR_BANK_DIR, cv_nodes.USER_PAIR_BANK_DIR, *_extra_cv_toml_dirs(), REPO_ROOT):
+        p = base / raw_toml
+        if p.is_file():
+            return p.resolve()
+    return cv_nodes.resolve_pair_file_path(source)
+
+
 def cmd_build_midlayer(args: argparse.Namespace) -> int:
     """Build universal Qwen3-VL mid-layer (`L15..L36`) `.safetensors` steering vectors."""
     from steering import midlayer as ml
@@ -1812,41 +1855,67 @@ def cmd_build_midlayer(args: argparse.Namespace) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     force = bool(getattr(args, "force", False))
 
+    explicit_dir = getattr(args, "toml_dir", None) or getattr(args, "dir", None)
     toml_paths: list[Path] = []
     if getattr(args, "build_all", False):
-        toml_dir = Path(getattr(args, "toml_dir", None) or cv_nodes.PAIR_BANK_DIR)
-        toml_paths.extend(sorted(toml_dir.glob("*.toml")))
-        if not getattr(args, "toml_dir", None) and cv_nodes.USER_PAIR_BANK_DIR.is_dir():
-            seen_stems = {p.stem for p in toml_paths}
-            for up in sorted(cv_nodes.USER_PAIR_BANK_DIR.glob("*.toml")):
-                if up.stem not in seen_stems:
-                    toml_paths.append(up)
+        scan_dirs = [Path(explicit_dir)] if explicit_dir else [
+            cv_nodes.PAIR_BANK_DIR,
+            cv_nodes.USER_PAIR_BANK_DIR,
+            *_extra_cv_toml_dirs(),
+        ]
+        seen_stems: set[str] = set()
+        for td in scan_dirs:
+            if not td.is_dir():
+                continue
+            for tp in sorted(td.glob("*.toml")):
+                if tp.name.startswith((".", "_")):
+                    continue
+                if tp.stem not in seen_stems:
+                    seen_stems.add(tp.stem)
+                    toml_paths.append(tp)
     else:
         raw_sources = list(getattr(args, "sources", None) or [])
         if not raw_sources:
             raise ValueError("Pass one or more .toml pair paths/stems, or --all")
         for s in raw_sources:
-            toml_paths.append(cv_nodes.resolve_pair_file_path(s))
+            toml_paths.append(_resolve_midlayer_pair_source(s))
 
     if not toml_paths:
         raise ValueError("No .toml pair files found to build")
+
+    is_default_layers = tuple(layers) == tuple(ml.MIDLAYER_DEFAULT_LAYERS)
+    layer_suffix = ml.MIDLAYER_SUFFIX if is_default_layers else f"__qwen3vl_l{min(layers)}_{max(layers)}.safetensors"
+    cur_er_cfg = (
+        {
+            "anchors": int(erasure_anchors),
+            "max_rank": int(erasure_rank),
+            "contrastive_alpha": float(ml.MIDLAYER_ERASURE_CONTRASTIVE_ALPHA),
+        }
+        if build_erasure
+        else {"anchors": 0, "max_rank": 0, "contrastive_alpha": 0.0}
+    )
 
     pending: list[tuple[cv.PairSet, str, Path]] = []
     skipped = 0
     for tp in toml_paths:
         ps = cv.load_pairs(tp, bank_dir=cv_nodes.PROMPT_BANK_DIR)
-        out_path = out_dir / f"{ps.name}{ml.MIDLAYER_SUFFIX}"
+        out_path = out_dir / f"{ps.name}{layer_suffix}"
         if out_path.is_file() and not force:
             try:
                 meta = ml.read_midlayer_metadata(out_path)
                 prev_sha = str((meta.get("pairs") or {}).get("sha256") or "")
                 prev_layers = meta.get("layers")
                 prev_frac = float(meta.get("body_frac_per_layer", -1.0))
+                prev_rt = meta.get("routing") if isinstance(meta.get("routing"), dict) else {}
+                cur_rt = ps.routing.to_dict() if ps.routing is not None else {}
+                prev_er_cfg = meta.get("erasure_config") if isinstance(meta.get("erasure_config"), dict) else {}
                 if (
                     str(meta.get("format") or "") == ml.MIDLAYER_FORMAT_VERSION
                     and prev_sha == ps.sha256
                     and prev_layers == list(layers)
                     and abs(prev_frac - body_frac) < 1e-6
+                    and prev_rt == cur_rt
+                    and prev_er_cfg == cur_er_cfg
                 ):
                     skipped += 1
                     continue
@@ -1878,40 +1947,56 @@ def cmd_build_midlayer(args: argparse.Namespace) -> int:
             flush=True,
         )
 
-    vecs = ml.extract_midlayer_vectors_batch(
-        clip,
-        [(ps, src) for ps, src, _out in pending],
-        layers=layers,
-        body_frac_per_layer=body_frac,
-        snr_gamma=snr_gamma,
-        max_layer_weight=max_layer_weight,
-        build_erasure=build_erasure,
-        erasure_anchors=erasure_anchors,
-        erasure_rank=erasure_rank,
-        progress_cb=_prog,
-    )
-
     print(
         f"\n{'Concept':32s} {'Bus':7s} {'Target':16s} {'Pairs':>5s} {'Holds':>5s} "
-        f"{'PairCos':>8s} {'SplitCos':>8s} {'HoldLoss':>8s} {'PeakL':>5s} {'ErAnch':>6s}"
+        f"{'PairCos':>8s} {'SplitCos':>8s} {'HoldLoss':>8s} {'PeakL':>5s} {'ErAnch':>6s}",
+        flush=True,
     )
-    for vec, (_ps, _src, out_path) in zip(vecs, pending):
-        ml.save_midlayer_vector(out_path, vec)
-        rt = vec.routing
-        m = vec.metadata.get("metrics") or {}
-        pinfo = vec.metadata.get("pairs") or {}
-        peak_l = int(m.get("snr_peak_layer", 0))
-        er_n = len(m.get("erasure_anchor_layers") or ())
+    chunk_size = 32
+    total_chunks = (len(pending) + chunk_size - 1) // chunk_size
+    written = 0
+    for chunk_idx in range(total_chunks):
+        chunk = pending[chunk_idx * chunk_size : (chunk_idx + 1) * chunk_size]
         print(
-            f"{vec.name:32s} {str(rt.get('bus', 'look')):7s} {vec.default_target():16s} "
-            f"{int(pinfo.get('n_pairs', 0)):5d} {int(pinfo.get('n_holds', 0)):5d} "
-            f"{float(m.get('mean_pair_cos_mid', 0.0)):+8.3f} {float(m.get('split_half_cos_mid', 0.0)):+8.3f} "
-            f"{float(m.get('hold_max_norm_loss_pct', 0.0)):7.1f}% L{peak_l:<4d} {er_n:6d}"
+            f"  --- Chunk {chunk_idx + 1}/{total_chunks} "
+            f"({len(chunk)} vectors, {written}/{len(pending)} done) ---",
+            flush=True,
         )
+        vecs = ml.extract_midlayer_vectors_batch(
+            clip,
+            [(ps, src) for ps, src, _out in chunk],
+            layers=layers,
+            body_frac_per_layer=body_frac,
+            snr_gamma=snr_gamma,
+            max_layer_weight=max_layer_weight,
+            build_erasure=build_erasure,
+            erasure_anchors=erasure_anchors,
+            erasure_rank=erasure_rank,
+            progress_cb=_prog,
+        )
+        for vec, (_ps, _src, out_path) in zip(vecs, chunk):
+            ml.save_midlayer_vector(out_path, vec)
+            written += 1
+            rt = vec.routing
+            m = vec.metadata.get("metrics") or {}
+            pinfo = vec.metadata.get("pairs") or {}
+            peak_l = int(m.get("snr_peak_layer", 0))
+            er_n = len(m.get("erasure_anchor_layers") or ())
+            print(
+                f"{vec.name:32s} {str(rt.get('bus', 'look')):7s} {vec.default_target():16s} "
+                f"{int(pinfo.get('n_pairs', 0)):5d} {int(pinfo.get('n_holds', 0)):5d} "
+                f"{float(m.get('mean_pair_cos_mid', 0.0)):+8.3f} {float(m.get('split_half_cos_mid', 0.0)):+8.3f} "
+                f"{float(m.get('hold_max_norm_loss_pct', 0.0)):7.1f}% L{peak_l:<4d} {er_n:6d}",
+                flush=True,
+            )
+        del vecs
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
 
     elapsed = time.perf_counter() - t0
     print(
-        f"\n=== Mid-Layer Build Complete: wrote {len(vecs)} vector(s) to {_display_path(out_dir)} "
+        f"\n=== Mid-Layer Build Complete: wrote {written} vector(s) to {_display_path(out_dir)} "
         f"in {elapsed:.1f}s (skipped {skipped}) ==="
     )
     return 0

@@ -7,6 +7,7 @@ import re
 import sys
 import types
 from pathlib import Path
+from typing import Iterable
 
 
 def import_repo_module(name: str):
@@ -69,8 +70,8 @@ DEFAULT_BUS_DESCAFFOLD_RANK: int = 16
 HOLD_CONFLICT_NORM_LOSS_PCT: float = 5.0
 BANK_ORTHO_WARN_COS: float = 0.55
 
-# Settled 4-bus Sound-Mixer architecture and Day-1 v1 active regime ("a" only).
-STEER_BUSES: tuple[str, ...] = ("look", "motion", "audio", "hold")
+# Settled 3-bus Sound-Mixer architecture and Day-1 v1 active regime ("a" only).
+STEER_BUSES: tuple[str, ...] = ("look", "motion", "audio")
 STEER_REGIMES: tuple[str, ...] = ("a", "b")
 
 FADER_MIN: float = -1.5
@@ -81,7 +82,7 @@ NAME_RE = re.compile(r"^[a-z0-9_]+$")
 CUSTOM_FAMILY_RE = re.compile(r"^custom:[0-9a-f]{12}$")
 LLM_VECTOR_KEY_RE = re.compile(r"^vector\.llm\.\d+$")
 
-VALID_MODES: tuple[str, ...] = ("t2va", "fl2va", "i2va", "l2va", "ref2va", "p_h3_image")
+VALID_MODES: tuple[str, ...] = ("t2va", "fl2va", "i2va", "l2va", "ref2va", "p_h3_image", "video", "h3_image")
 VALID_FRAMES: tuple[str, ...] = ("scene", "bare")
 VALID_POOLING: tuple[str, ...] = ("scene_text", "all_tag1", "from_first_diff", "diff_span")
 VALID_MEDIA_POOLING: tuple[str, ...] = (
@@ -123,6 +124,7 @@ STEER_TARGETS: tuple[str, ...] = (
     "soundscape_only",
     "after_dialogue",
     "non_vision",
+    "all_text",
     "vision_tokens",
 )
 STEER_STREAMS: tuple[str, ...] = ("both", "video_only", "audio_only")
@@ -137,7 +139,54 @@ STEER_SPLIT_BACKENDS: tuple[str, ...] = (
     "auto_1x_kv",
     "legacy_2x_pass",
 )
-ROUTING_FAMILIES: tuple[str, ...] = ("fl2va", "ref2va", "h3_image", "fasth3")
+CANONICAL_FAMILIES: tuple[str, ...] = ("video", "h3_image")
+VIDEO_FAMILY_ALIASES: frozenset[str] = frozenset(
+    {"video", "t2v", "t2va", "i2v", "i2va", "fl2v", "fl2va", "l2v", "l2va", "ref2v", "ref2va", "fasth3", "qwen3vl"}
+)
+IMAGE_FAMILY_ALIASES: frozenset[str] = frozenset({"h3_image", "image", "still"})
+ROUTING_FAMILIES: tuple[str, ...] = CANONICAL_FAMILIES
+
+
+def normalize_family(raw: str) -> str:
+    """Normalize a checkpoint/workflow family string to canonical `'video'` or `'h3_image'`."""
+    key = str(raw or "").strip().lower()
+    if key in VIDEO_FAMILY_ALIASES:
+        return "video"
+    if key in IMAGE_FAMILY_ALIASES:
+        return "h3_image"
+    raise ValueError(
+        f"unknown family {raw!r}; expected one of {sorted(VIDEO_FAMILY_ALIASES | IMAGE_FAMILY_ALIASES)}"
+    )
+
+
+def normalize_families(
+    raw: Iterable[str] | str | None,
+    *,
+    default: tuple[str, ...] = CANONICAL_FAMILIES,
+) -> tuple[str, ...]:
+    """Normalize family iterable/string into deduplicated canonical order `('video', 'h3_image')`."""
+    if raw is None:
+        return default
+    if isinstance(raw, str):
+        items = [raw]
+    elif isinstance(raw, Iterable):
+        items = list(raw)
+    else:
+        raise ValueError(f"families must be an iterable or string, got {raw!r}")
+    seen: set[str] = set()
+    for item in items:
+        s = str(item or "").strip()
+        if not s:
+            continue
+        seen.add(normalize_family(s))
+    if not seen:
+        return default
+    return tuple(f for f in CANONICAL_FAMILIES if f in seen)
+
+
+def family_matches(declared: Iterable[str] | str | None, target_family: str) -> bool:
+    """Return True if `target_family` (normalized) matches `declared` families."""
+    return normalize_family(target_family) in normalize_families(declared)
 
 DEFAULT_EXCLUDE_SHOTS: tuple[str, ...] = ("t2va_offpath_tortoise", "ref2va_look_anchor")
 COMPILER_EXCLUDE_SHOTS: tuple[str, ...] = (

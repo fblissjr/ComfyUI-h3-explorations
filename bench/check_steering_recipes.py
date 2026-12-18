@@ -261,9 +261,55 @@ ref = "rig/dream_loosen"
     except ValueError:
         pass
 
+    # 11. Unified video family resolution + H3_EXTRA_RECIPE_DIRS + 2-slider composition round-trip + standalone ReleaseReferences
+    import os
+    import release_references as rr
+
+    assert sr.resolve_modules(["recipe/aspic_room_real_person"], family="t2va", registry=reg).family == "video"
+    assert sr.resolve_modules(["recipe/aspic_room_real_person"], family="video", registry=reg).family == "video"
+    with tempfile.TemporaryDirectory(prefix="h3_extra_rec_") as ex_d:
+        prev_ex = os.environ.get("H3_EXTRA_RECIPE_DIRS")
+        try:
+            _, ex_mod = sr.save_user_recipe_toml(
+                {
+                    "title": "Env Discovered Pure Eraser",
+                    "families": ["video"],
+                    "encoder_steers": [
+                        {
+                            "vector": "midlayer/deli_meat_world__qwen3vl_l15_36.safetensors",
+                            "strength": 0.0,
+                            "erasure_strength": 0.55,
+                        },
+                        {
+                            "vector": "midlayer/claymation_stopmotion__qwen3vl_l15_36.safetensors",
+                            "strength": 0.8,
+                            "erasure_strength": 0.2,
+                        },
+                    ],
+                    "composition": [{"ref": "rig/dream_loosen", "enabled": False}],
+                },
+                user_dir=Path(ex_d),
+            )
+            os.environ["H3_EXTRA_RECIPE_DIRS"] = ex_d
+            env_reg = sr.load_module_registry(include_midlayer=False, include_macros=False)
+            assert ex_mod.id in env_reg, "H3_EXTRA_RECIPE_DIRS failed to discover TOML"
+            loaded_ex = env_reg[ex_mod.id]
+            assert [(s.strength, s.erasure_strength) for s in loaded_ex.encoder_steers] == [(0.0, 0.55), (0.8, 0.2)]
+            assert loaded_ex.composition[0].enabled is False
+            env_res = sr.resolve_modules([ex_mod.id], family="t2v", registry=env_reg, has_picture_ref=False)
+            assert env_res.family == "video"
+            assert [(s.strength, s.erasure_strength) for s in env_res.encoder_steers] == [(0.0, 0.55), (0.8, 0.2)]
+        finally:
+            if prev_ex is None:
+                os.environ.pop("H3_EXTRA_RECIPE_DIRS", None)
+            else:
+                os.environ["H3_EXTRA_RECIPE_DIRS"] = prev_ex
+
+    assert rr.MiniMaxH3ReleaseReferences.define_schema().node_id == "MiniMaxH3ReleaseReferences"
+
     print(
         f"PASS: check_steering_recipes (concepts={len(concepts)}, macros={len(sm.BUILT_IN_MACRO_PRESETS)}, "
-        "4-channel ragged resolution, cycles, depth cap, guard, precedence, and TOML save/delete verified)"
+        "unified video/h3_image resolution, H3_EXTRA_RECIPE_DIRS, 2-slider round-trip, and TOML save/delete verified)"
     )
     return 0
 

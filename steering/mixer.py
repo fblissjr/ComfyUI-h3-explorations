@@ -34,48 +34,17 @@ from .constants import (
     STEER_SPLIT_BACKENDS,
     STEER_STREAMS,
     STEER_TARGETS,
+    family_matches,
 )
 from .data import RoutingSpec, parse_routing_table
 from .hooks import validate_block_band
+from .recipes import BUILT_IN_MACRO_PRESETS, ChannelStrip, MacroChannelPreset
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PAIR_BANK_DIR = REPO_ROOT / "prompt_bank" / "control_vectors"
 USER_PAIR_BANK_DIR = REPO_ROOT / "data" / "control_vectors"
 
 _ROUTING_TOML_CACHE: dict[tuple[str, int, int], RoutingSpec | None] = {}
-
-
-@dataclass(frozen=True)
-class ChannelStrip:
-    """One fader channel on the Sound-Mixer board (pointing at a single-bus `.safetensors` stem)."""
-
-    vector: str
-    strength: float | None = None
-    mode: str = "add_norm_matched_erasure"
-    bus: str | None = None
-    target: str | None = None
-    fields: tuple[str, ...] | None = None
-    streams: str | None = None
-    block_band: str | None = None
-    needs_ref_release: bool | None = None
-    start_percent: float = 0.0
-    end_percent: float = 1.0
-    hold_words: str = ""
-    hold_alpha: float = 1.0
-    allow_recipe_mismatch: bool = True
-    edit_pass: str | None = None
-    # Optional timeline `[F, 1, 1]` or spatial `[F, H, W]` envelope marker triggering 2x EditGuider
-    envelope_kind: str = "static"  # "static" | "timeline" | "spatial"
-
-
-@dataclass(frozen=True)
-class MacroChannelPreset:
-    """Multi-strip macro preset combining single-bus vectors + optional `prompt_patch`."""
-
-    name: str
-    description: str
-    strips: tuple[ChannelStrip, ...]
-    prompt_patch: str = ""
 
 
 @dataclass(frozen=True)
@@ -138,219 +107,6 @@ class CompiledMixerPlan:
     envelope_kind: str = "static"
 
 
-# Diverse built-in Macro Channel Presets spanning physical/pyro, vocal/acoustic, weather,
-# lighting/club, and tactile craft families (keeping 1 .safetensors = 1 single-bus vector).
-BUILT_IN_MACRO_PRESETS: dict[str, MacroChannelPreset] = {
-    "pyro_action": MacroChannelPreset(
-        name="pyro_action",
-        description="Pyrotechnic fireball chain explosions (Motion/Look) + klaxon & blast shockwave (Audio).",
-        strips=(
-            ChannelStrip(vector="pyro_chain_explosions", strength=1.15),
-            ChannelStrip(vector="pyro_klaxon_audio", strength=1.10),
-        ),
-    ),
-    "cathedral_opera": MacroChannelPreset(
-        name="cathedral_opera",
-        description="Full-chest operatic vocal projection (Audio vocal) + vast stone cathedral acoustics (Audio space).",
-        strips=(
-            ChannelStrip(vector="operatic_bellow", strength=1.15),
-            ChannelStrip(vector="reverb_cathedral", strength=1.10),
-        ),
-    ),
-    "blizzard_gale": MacroChannelPreset(
-        name="blizzard_gale",
-        description="Whiteout snowdrifts (Look) + horizontal hurricane wind gale (Motion).",
-        strips=(
-            ChannelStrip(vector="heavy_blizzard", strength=1.10),
-            ChannelStrip(vector="wind_tunnel_gale", strength=1.05),
-        ),
-    ),
-    "uv_club_rave": MacroChannelPreset(
-        name="uv_club_rave",
-        description="Ultraviolet fluorescence (Look) + club strobe pulse with optional ambient bass patch.",
-        strips=(
-            ChannelStrip(vector="blacklight_uv_rave", strength=1.15),
-            ChannelStrip(vector="strobe_club_pulse", strength=0.95),
-        ),
-        prompt_patch="overall_soundscape: Deep muffled club sub-bass thumping beneath crisp room acoustics.",
-    ),
-    "wool_whisper": MacroChannelPreset(
-        name="wool_whisper",
-        description="Tactile knitted wool world (Look) + intimate close-mic ASMR foley & whisper (Audio).",
-        strips=(
-            ChannelStrip(vector="knitted_wool_world", strength=1.20),
-            ChannelStrip(vector="whisper_asmr", strength=1.00),
-        ),
-    ),
-    "cyber_downpour": MacroChannelPreset(
-        name="cyber_downpour",
-        description="Rain-soaked neon metropolis streets (Look + Weather).",
-        strips=(
-            ChannelStrip(vector="cyberpunk_neon_rain", strength=1.00),
-            ChannelStrip(vector="env_torrential_rain_drench", strength=0.95),
-        ),
-    ),
-    "abyssal_reef": MacroChannelPreset(
-        name="abyssal_reef",
-        description="Deep bioluminescent coral ocean world (Look).",
-        strips=(
-            ChannelStrip(vector="underwater_submerged", strength=1.00),
-            ChannelStrip(vector="bioluminescent_glow", strength=0.95),
-            ChannelStrip(vector="sunken_coral_reef", strength=0.85),
-        ),
-    ),
-    "clay_chaos": MacroChannelPreset(
-        name="clay_chaos",
-        description="Frantic handcrafted stop-motion clay mayhem (Look + Motion).",
-        strips=(
-            ChannelStrip(vector="claymation_stopmotion", strength=1.05),
-            ChannelStrip(vector="chaos_panic", strength=0.95),
-        ),
-    ),
-    "docu_blackout": MacroChannelPreset(
-        name="docu_blackout",
-        description="Emergency flashlight beam + urgent documentary handheld zoom (Look + Motion, Video).",
-        strips=(
-            ChannelStrip(vector="power_outage_flashlight", strength=1.05),
-            ChannelStrip(vector="handheld_documentary_zoom", strength=0.95),
-        ),
-    ),
-    "retro_infomercial": MacroChannelPreset(
-        name="retro_infomercial",
-        description="1991 late-night VHS infomercial meltdown (Look + Motion + Audio, Video).",
-        strips=(
-            ChannelStrip(vector="vhs_1991_camcorder", strength=1.00),
-            ChannelStrip(vector="infomercial_fail", strength=1.00),
-            ChannelStrip(vector="auctioneer_rapid_patter", strength=0.95),
-        ),
-    ),
-    "zero_g_chrome": MacroChannelPreset(
-        name="zero_g_chrome",
-        description="Weightless floating subjects + rippling liquid chrome (Motion + Look).",
-        strips=(
-            ChannelStrip(vector="zero_gravity", strength=1.00),
-            ChannelStrip(vector="mercury_liquid_chrome", strength=1.00),
-        ),
-    ),
-    "candlelit_miniature": MacroChannelPreset(
-        name="candlelit_miniature",
-        description="Warm flickering candlelight + shallow tilt-shift tabletop diorama (Look).",
-        strips=(
-            ChannelStrip(vector="look_amber_candlelight", strength=1.00),
-            ChannelStrip(vector="miniature_tiltshift", strength=1.00),
-        ),
-    ),
-    "fever_muppet_opera": MacroChannelPreset(
-        name="fever_muppet_opera",
-        description="Melting Salvador-Dali felt puppet hallucination belting soaring classical opera arias (Look + Audio, Video).",
-        strips=(
-            ChannelStrip(vector="felt_muppet", strength=1.05),
-            ChannelStrip(vector="fever_melt", strength=0.90),
-            ChannelStrip(vector="operatic_bellow", strength=1.05),
-        ),
-    ),
-    "xray_magnetic_lift": MacroChannelPreset(
-        name="xray_magnetic_lift",
-        description="Translucent skeletal X-ray fluoroscope view with weightless zero-gravity drift and flying magnetized hardware (Look + Motion).",
-        strips=(
-            ChannelStrip(vector="x_ray_fluoroscope", strength=1.05),
-            ChannelStrip(vector="magnetic_attraction", strength=1.00),
-            ChannelStrip(vector="zero_gravity", strength=0.90),
-        ),
-    ),
-    "balloon_gale_auction": MacroChannelPreset(
-        name="balloon_gale_auction",
-        description="Oversized bobbing latex balloon head fighting hurricane wind gusts while rattling breakneck auctioneer patter (Look + Motion + Audio, Video).",
-        strips=(
-            ChannelStrip(vector="balloon_head_inflate", strength=1.05),
-            ChannelStrip(vector="wind_tunnel_gale", strength=0.95),
-            ChannelStrip(vector="auctioneer_rapid_patter", strength=1.00),
-        ),
-    ),
-    "rubber_hose_liftoff": MacroChannelPreset(
-        name="rubber_hose_liftoff",
-        description="1930s monochrome ink-and-cel cartoon figures rocketing vertically skyward amid blaring emergency klaxons (Look + Motion + Audio, Video).",
-        strips=(
-            ChannelStrip(vector="rubber_hose_1930s", strength=1.05),
-            ChannelStrip(vector="sudden_takeoff_flight", strength=0.95),
-            ChannelStrip(vector="pyro_klaxon_audio", strength=0.95),
-        ),
-    ),
-    "helium_balloon_puppet": MacroChannelPreset(
-        name="helium_balloon_puppet",
-        description="Glossy inflated latex balloon head yanked on taut overhead marionette strings speaking in a squeaky helium chipmunk voice (Look + Motion + Audio, Video).",
-        strips=(
-            ChannelStrip(vector="balloon_head_inflate", strength=1.00),
-            ChannelStrip(vector="marionette_string_twitch", strength=1.00),
-            ChannelStrip(vector="helium_squeak_voice", strength=1.05),
-        ),
-    ),
-    "kintsugi_butterfly_swarm": MacroChannelPreset(
-        name="kintsugi_butterfly_swarm",
-        description="Fractured gold-seamed porcelain figures bursting with fluttering butterflies in weightless zero-gravity drift (Look + Motion).",
-        strips=(
-            ChannelStrip(vector="cracked_porcelain_kintsugi", strength=1.30),
-            ChannelStrip(vector="butterfly_swarm_eruption", strength=1.00),
-            ChannelStrip(vector="zero_gravity", strength=0.85),
-        ),
-    ),
-    "aspic_numbers_station": MacroChannelPreset(
-        name="aspic_numbers_station",
-        description="Wobbling translucent gelatin aspic world on grainy security CCTV over haunted shortwave numbers-station radio (Look + Audio, Video).",
-        strips=(
-            ChannelStrip(vector="gelatin_aspic_world", strength=1.30),
-            ChannelStrip(vector="cursed_cctv", strength=0.85),
-            ChannelStrip(vector="shortwave_numbers_radio", strength=1.05),
-        ),
-    ),
-    "mycelium_prism_cathedral": MacroChannelPreset(
-        name="mycelium_prism_cathedral",
-        description="Lush shelf-mushroom fungal overgrowth fractured through kaleidoscope prism mirrors inside echoing cathedral acoustics (Look + Audio, Video).",
-        strips=(
-            ChannelStrip(vector="mycelium_fungal_overgrowth", strength=1.30),
-            ChannelStrip(vector="prismatic_kaleidoscope_mirrors", strength=1.10),
-            ChannelStrip(vector="reverb_cathedral", strength=1.05),
-        ),
-    ),
-    "deli_ragdoll_squeak": MacroChannelPreset(
-        name="deli_ragdoll_squeak",
-        description="Glistening deli-counter meat architecture (Look) + polite boneless broken-ragdoll folding (Motion) + wet rubber-duck & slide-whistle cartoon Foley (Audio).",
-        strips=(
-            ChannelStrip(vector="deli_meat_world", strength=1.40),
-            ChannelStrip(vector="polite_ragdoll_fold", strength=1.00),
-            ChannelStrip(vector="rubber_duck_cartoon_foley", strength=1.05),
-        ),
-    ),
-    "ps1_dupe_glitch": MacroChannelPreset(
-        name="ps1_dupe_glitch",
-        description="1998 32-bit PS1 low-poly Gouraud vertex jitter (Look) + props splitting open into cascading miniature clone piles (Motion) + 56k dial-up modem screech & phantom sitcom applause (Audio).",
-        strips=(
-            ChannelStrip(vector="ps1_lowpoly_vertex_jitter", strength=1.25),
-            ChannelStrip(vector="prop_clone_cascade", strength=1.00),
-            ChannelStrip(vector="modem_screech_laugh_track", strength=1.00),
-        ),
-    ),
-    "velvet_eyes_infomercial": MacroChannelPreset(
-        name="velvet_eyes_infomercial",
-        description="Damp tufted taxidermy-velvet rooms sprouting staring glass googly eyes (Look) + clumsy slapstick infomercial fumbling (Motion) + dial-up modem screech & phantom sitcom laugh-track (Audio).",
-        strips=(
-            ChannelStrip(vector="googly_eye_velvet_taxidermy", strength=1.40),
-            ChannelStrip(vector="infomercial_fail", strength=0.95),
-            ChannelStrip(vector="modem_screech_laugh_track", strength=1.00),
-        ),
-    ),
-    "cutaway_zero_g_squeak": MacroChannelPreset(
-        name="cutaway_zero_g_squeak",
-        description="1970s educational-film translucent anatomical cutaway overlays (Look) + weightless floating zero-gravity drift (Motion) + wet rubber-duck & slide-whistle cartoon Foley (Audio).",
-        strips=(
-            ChannelStrip(vector="vintage_anatomical_cutaway", strength=1.30),
-            ChannelStrip(vector="zero_gravity", strength=0.95),
-            ChannelStrip(vector="rubber_duck_cartoon_foley", strength=1.00),
-        ),
-    ),
-}
-
-
 def extract_stem_from_vector_name(vector_name: str | Path) -> str:
     norm = str(vector_name).strip().replace("\\", "/")
     base = norm.rsplit("/", 1)[-1]
@@ -408,7 +164,7 @@ def _read_routing_from_toml(stem: str, toml_dirs: Sequence[Path]) -> RoutingSpec
 
 
 def default_fallback_routing(stem: str) -> RoutingSpec:
-    fams = ("fl2va", "ref2va") if stem in NON_H3_IMAGE_STEMS else ("fl2va", "ref2va", "h3_image")
+    fams = ("video",) if stem in NON_H3_IMAGE_STEMS else ("video", "h3_image")
     return RoutingSpec(
         bus="look",
         regime="a",
@@ -483,7 +239,7 @@ def filter_vectors_for_family(
             safetensors_path=st_path if isinstance(st_path, (str, Path)) else None,
             toml_dirs=toml_dirs,
         )
-        if fam_norm in rt.families:
+        if family_matches(rt.families, fam_norm):
             out.append(item)
     return out
 

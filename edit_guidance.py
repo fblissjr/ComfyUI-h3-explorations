@@ -246,7 +246,12 @@ def _model_ref_vae_end_percent(model: Any) -> float:
     """Return the tightest active `ref_vae_end_percent` attached to `model`, or `1.0`."""
     model_options = getattr(model, "model_options", None)
     t_opts = model_options.get("transformer_options") if isinstance(model_options, Mapping) else None
-    specs = t_opts.get("h3_control_vectors") if isinstance(t_opts, Mapping) else None
+    if not isinstance(t_opts, Mapping):
+        return 1.0
+    specs = [
+        *(t_opts.get("h3_release_references") or ()),
+        *(t_opts.get("h3_control_vectors") or ()),
+    ]
     if not specs:
         return 1.0
     active: list[float] = []
