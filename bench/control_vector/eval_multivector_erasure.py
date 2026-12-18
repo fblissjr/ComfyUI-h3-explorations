@@ -445,12 +445,26 @@ def _resolve_bank_pieces(stem: str, a_spans: list[torch.Tensor]) -> list[list[st
     tok = _CPU_TOKENIZER_CACHE["tok"]
     dec_fn = _CPU_TOKENIZER_CACHE["dec"]
     toml_path: Path | None = None
-    for cand_dir in (
+    cand_dirs: list[Path] = [
         REPO_ROOT / "prompt_bank" / "control_vectors",
         REPO_ROOT / "data" / "control_vectors",
-        REPO_ROOT / "internal" / "internal_prompt_bank" / "control_vectors_v2",
-        REPO_ROOT / "internal" / "internal_prompt_bank" / "control_vectors",
-    ):
+    ]
+    try:
+        from workflows import h3_env
+
+        h3_env.load()
+    except Exception:
+        pass
+    for raw_dir in str(os.environ.get("H3_EXTRA_CV_DIRS") or "").split(os.pathsep):
+        raw_dir = raw_dir.strip()
+        if not raw_dir:
+            continue
+        extra_path = Path(raw_dir).expanduser()
+        if not extra_path.is_absolute():
+            extra_path = REPO_ROOT / extra_path
+        if extra_path.is_dir() and extra_path not in cand_dirs:
+            cand_dirs.append(extra_path)
+    for cand_dir in cand_dirs:
         cand = cand_dir / f"{stem}.toml"
         if cand.is_file():
             toml_path = cand

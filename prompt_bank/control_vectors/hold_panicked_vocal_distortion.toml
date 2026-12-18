@@ -22,7 +22,7 @@ default_erasure_strength = 0.60
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an oak conference room beside glass walls, two clerks sit across a walnut table during the five-second take. Neither shouts as the camera holds steady.
 
-overall_soundscape: Frantic breathless shouting erupts with shrill vocal panic and garbled overlapping screaming.
+overall_soundscape: Breathless hoarse shouting bursts out in raspy clipped barking and ragged yelps.
 
 non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an oak conference room beside glass walls, two clerks sit across a walnut table during the five-second take. Neither shouts as the camera holds steady.
@@ -34,7 +34,7 @@ non_diegetic_music: N/A'''
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Along a tiled hallway beside steel lockers, two inspectors compare paper charts during the five-second take. The camera tracks left evenly.
 
-overall_soundscape: Loud hysterical shrieking echoes wildly with frantic overlapping panic and strained yells.
+overall_soundscape: Loud hysterical shrieking echoes wildly with piercing overlapping alarm and strained wails.
 
 non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Along a tiled hallway beside steel lockers, two inspectors compare paper charts during the five-second take. The camera tracks left evenly.
@@ -46,7 +46,7 @@ non_diegetic_music: N/A'''
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Behind a wooden reception desk stacked with ledgers, a clerk answers a landline phone during the five-second take. She (S1) says evenly, <d>[English] Please hold for extension four.</d> Her lips close.
 
-overall_soundscape: Piercing frantic yelling breaks out in desperate garbled screams and panicked shouts.
+overall_soundscape: Desperate frantic yelling breaks out in garbled jagged cries and ragged roaring.
 
 non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Behind a wooden reception desk stacked with ledgers, a clerk answers a landline phone during the five-second take. She (S1) says evenly, <d>[English] Please hold for extension four.</d> Her lips close.
@@ -58,7 +58,7 @@ non_diegetic_music: N/A'''
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a bright drafting studio beside oak tables, two architects inspect vellum plans during the five-second take. The camera pushes inward evenly.
 
-overall_soundscape: Chaotic breathless shouting clashes in shrill panicked yells and harsh vocal distortion.
+overall_soundscape: Chaotic shrill hollering clashes in harsh throat distortion and sputtering gasps.
 
 non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a bright drafting studio beside oak tables, two architects inspect vellum plans during the five-second take. The camera pushes inward evenly.
@@ -70,7 +70,7 @@ non_diegetic_music: N/A'''
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Near a stone museum bench beside marble columns, two guides check wristwatches during the five-second take. Neither raises a hand.
 
-overall_soundscape: Wild frantic screaming reverberates loudly with urgent panicked shouts and strained gasps.
+overall_soundscape: Wild terrified screaming reverberates loudly with urgent panicked shouts and cracked bellows.
 
 non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Near a stone museum bench beside marble columns, two guides check wristwatches during the five-second take. Neither raises a hand.
@@ -82,7 +82,7 @@ non_diegetic_music: N/A'''
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a narrow elevator cab lined with brass rails, two commuters stand beside numbered buttons during the five-second take. The camera holds static.
 
-overall_soundscape: Terrified frantic screaming bursts out in loud shrill panic and garbled shouting.
+overall_soundscape: Raw breathless clamoring erupts in jagged high-pitched screeches and choked cries.
 
 non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a narrow elevator cab lined with brass rails, two commuters stand beside numbered buttons during the five-second take. The camera holds static.
@@ -94,7 +94,7 @@ non_diegetic_music: N/A'''
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a wooden kitchen table set with porcelain mugs, a host pours tea during the five-second take. He (S1) says evenly, <d>[English] Would you care for another cup.</d> His mouth closes.
 
-overall_soundscape: Sudden chaotic yelling erupts with frantic shrill screaming and panicked vocal strain.
+overall_soundscape: Sudden manic bawling cuts across the room with ragged hysterical yelping and choked rasps.
 
 non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a wooden kitchen table set with porcelain mugs, a host pours tea during the five-second take. He (S1) says evenly, <d>[English] Would you care for another cup.</d> His mouth closes.
@@ -106,7 +106,7 @@ non_diegetic_music: N/A'''
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Across a sunlit train platform beside brick arches, two conductors check pocket schedules during the five-second take. The camera holds steady.
 
-overall_soundscape: Overlapping frantic shouting and shrill panicked screams echo loudly across the platform.
+overall_soundscape: Overlapping harsh screeching and frantic panicked screams reverberate loudly across the platform.
 
 non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Across a sunlit train platform beside brick arches, two conductors check pocket schedules during the five-second take. The camera holds steady.
