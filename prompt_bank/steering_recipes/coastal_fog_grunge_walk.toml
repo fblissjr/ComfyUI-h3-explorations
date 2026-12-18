@@ -1,0 +1,31 @@
+[module]
+id = "recipe/coastal_fog_grunge_walk"
+title = "Coastal Fog 90s Grunge Walk"
+description = "Thick coastal morning fog + 1990s plaid grunge flannel + windswept hair & coat billow + warm raspy narrator voice."
+kind = "recipe"
+tags = ["90s", "grunge", "coastal", "4channel"]
+families = ["video", "h3_image"]
+
+[[composition]]
+ref = "concept/env_thick_coastal_morning_fog"
+strength_scale = 1.0
+layers = [15, 26]
+erasure_strength = 0.38
+
+[[composition]]
+ref = "concept/attire_90s_grunge_flannel_denim"
+strength_scale = 1.0
+layers = [15, 36]
+erasure_strength = 0.45
+
+[[composition]]
+ref = "concept/motion_windswept_hair_coat_billow"
+strength_scale = 0.95
+layers = [20, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/aud_warm_raspy_narrator_voice"
+strength_scale = 1.0
+layers = [15, 36]
+erasure_strength = 0.35

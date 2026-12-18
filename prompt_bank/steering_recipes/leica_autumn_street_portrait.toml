@@ -1,0 +1,31 @@
+[module]
+id = "recipe/leica_autumn_street_portrait"
+title = "Leica Autumn Street Portrait"
+description = "Tri-X silver-gelatin monochrome + crisp autumn atmosphere + quiet luxury wool overcoat + drifting maple leaves."
+kind = "recipe"
+tags = ["leica", "monochrome", "autumn", "4channel"]
+families = ["video", "h3_image"]
+
+[[composition]]
+ref = "concept/look_leica_tri_x_street_bw"
+strength_scale = 1.0
+layers = [15, 24]
+erasure_strength = 0.38
+
+[[composition]]
+ref = "concept/env_crisp_autumn_golden_foliage"
+strength_scale = 0.65
+layers = [15, 26]
+erasure_strength = 0.3
+
+[[composition]]
+ref = "concept/attire_quiet_luxury_wool_coat"
+strength_scale = 1.0
+layers = [15, 36]
+erasure_strength = 0.45
+
+[[composition]]
+ref = "concept/intro_drifting_autumn_leaves"
+strength_scale = 0.95
+layers = [18, 36]
+erasure_strength = 0.4

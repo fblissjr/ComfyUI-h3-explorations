@@ -1,0 +1,196 @@
+[vector]
+name = "aud_warm_raspy_narrator_voice"
+quality = "Steer spoken timbre toward seasoned warm gravel-textured baritone/alto narration — close proximity breath, lived-in rasp, and velvety gravity"
+a_side = "flat uncolored brisk speech lacking warm vocal rasp or chest depth"
+b_side = "warm velvet gravel-textured storytelling narration with close-mic chest resonance, seasoned breathy rasp, and calm authority"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "audio"
+regime = "a"
+target = "soundscape_only"
+streams = "audio_only"
+block_band = "all"
+needs_ref_release = false
+families = ["video"]
+default_strength = 1.0
+default_erasure_strength = 0.35
+
+[provenance]
+author_kind = "curated"
+system_source = "curated_v3_diversity_pack"
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a serene upstairs room beside white painted shutters and an oak side table, an adult pauses near the window across the five-second take. Steady eye-level framing keeps curtains and floorboards calm. Neither speaks.
+
+overall_soundscape: Thin neutral delivery speaks briskly without heavy chest gravel.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a serene upstairs room beside white painted shutters and an oak side table, an adult pauses near the window across the five-second take. Steady eye-level framing keeps curtains and floorboards calm. Neither speaks.
+
+overall_soundscape: Low velvet rough-textured voice resonates close to the diaphragm with warm seasoned storytelling weight.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Beside porcelain wall tiles and brass fixtures inside a calm hotel corridor, a woman rests her hand on the stone ledge across the five-second take. Medium coverage preserves mirror glass and woodwork cleanly. She produces no vocal sound.
+
+overall_soundscape: Plain crisp speech carries light flat pitch without low resonance.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Beside porcelain wall tiles and brass fixtures inside a calm hotel corridor, a woman rests her hand on the stone ledge across the five-second take. Medium coverage preserves mirror glass and woodwork cleanly. She produces no vocal sound.
+
+overall_soundscape: Rich weathered narrator timbre rumbles warmly from the chest with intimate smoky rasp and easy cadence.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Near tall casement windows in a dimly furnished flat, a man checks his silver wristwatch across the five-second take. He (S1) says evenly, <d>[English] Give it ten more minutes.</d> His mouth closes inside a level medium shot.
+
+overall_soundscape: Ordinary brisk talk maintains light flat uncolored vocal tone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Near tall casement windows in a dimly furnished flat, a man checks his silver wristwatch across the five-second take. He (S1) says evenly, <d>[English] Give it ten more minutes.</d> His mouth closes inside a level medium shot.
+
+overall_soundscape: Seasoned velvety gravel narration wraps crisp words inside deep oak-barrel warmth and relaxed breath.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Along a shaded cedar balcony overlooking terraced roofs and ceramic herb pots, an adult leans lightly against the wooden rail across the five-second take. Wide-medium optics remain stationary across sky and masonry. No vocal sound is produced.
+
+overall_soundscape: Clear lightweight tone stays bright without low-end vocal texture.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Along a shaded cedar balcony overlooking terraced roofs and ceramic herb pots, an adult leans lightly against the wooden rail across the five-second take. Wide-medium optics remain stationary across sky and masonry. No vocal sound is produced.
+
+overall_soundscape: Measured low-register storytelling timbre hums closely with honest dry vocal-cord rasp and quiet authority.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Beside a low oak cabinet lined with linen-bound books and ceramic mugs, a figure adjusts a lamp shade across the five-second take. Eye-level framing holds sofa fabric and bookshelves steady. No vocal sound is produced.
+
+overall_soundscape: Mild flat voice carries crisp plain diction without bass grit.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Beside a low oak cabinet lined with linen-bound books and ceramic mugs, a figure adjusts a lamp shade across the five-second take. Eye-level framing holds sofa fabric and bookshelves steady. No vocal sound is produced.
+
+overall_soundscape: Grounded warm alto/baritone gravel speaks gently beside close microphone proximity with rich velvety finish.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a timber guest alcove beside folded linen towels and oak shutters, two companions pause near the doorway across the five-second take. Two-shot framing holds architectural lines completely fixed. Neither speaks.
+
+overall_soundscape: Simple crisp speech retains even neutral tone without rasp.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a timber guest alcove beside folded linen towels and oak shutters, two companions pause near the doorway across the five-second take. Two-shot framing holds architectural lines completely fixed. Neither speaks.
+
+overall_soundscape: Lived-in smoky narrator resonance lingers intimately over calm consonants with deep relaxed authority.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Beside a quiet stone hearth and stacked birch logs in a timber cottage, a figure pours herbal tea into stoneware cups across the five-second take. Level framing keeps tabletop and chair motionless. No vocal sound is produced.
+
+overall_soundscape: Lightweight casual talk floats cleanly without husky bass grit.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Beside a quiet stone hearth and stacked birch logs in a timber cottage, a figure pours herbal tea into stoneware cups across the five-second take. Level framing keeps tabletop and chair motionless. No vocal sound is produced.
+
+overall_soundscape: Warm honey-and-gravel narration projects soulful close-mic richness and measured calm wisdom.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] At a quiet corner banquette beside frosted windowpanes and dark walnut wainscoting, she adjusts her cuff across the five-second take. She (S1) says evenly, <d>[English] Leave the key on the counter.</d> Her lips close inside a medium shot.
+
+overall_soundscape: Clean plain voice avoids heavy chest resonance or rough edge.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] At a quiet corner banquette beside frosted windowpanes and dark walnut wainscoting, she adjusts her cuff across the five-second take. She (S1) says evenly, <d>[English] Leave the key on the counter.</d> Her lips close inside a medium shot.
+
+overall_soundscape: Velvety gravelly storytelling warmth settles smoothly through calm deliberate pauses and soft smoky exhale.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] On a woven wool armchair beneath pale plaster arches in a townhome, an adult reads a hardcover book across the five-second take. Medium optics stay anchored on arches and shutters. No vocal sound is produced.
+
+overall_soundscape: Brisk light speech reads clearly without thick smoky bass.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] On a woven wool armchair beneath pale plaster arches in a townhome, an adult reads a hardcover book across the five-second take. Medium optics stay anchored on arches and shutters. No vocal sound is produced.
+
+overall_soundscape: Rich textured close-mic narrative timbre rolls evenly with warm seasoned chest depth and effortless poise.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a warm cedar coat alcove beside hanging wool jackets and a framed mirror, an adult fastens a watchband across the five-second take. Stationary medium framing preserves plaster and floorboards cleanly. No vocal sound is produced.
+
+overall_soundscape: Plain unflavored diction keeps crisp clear lightness intact.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a warm cedar coat alcove beside hanging wool jackets and a framed mirror, an adult fastens a watchband across the five-second take. Stationary medium framing preserves plaster and floorboards cleanly. No vocal sound is produced.
+
+overall_soundscape: Smoky charismatic narrator voice drops naturally into soothing resonant gravel with warm breath control.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "subject"
+a = '''integrated_multimodal_description: [Shot 1] Quiet medium shot frames a gray-bearded watchmaker wearing wire spectacles beside dark bookshelves across the five-second take. Tungsten illumination holds constant. No vocal sound is produced.
+
+overall_soundscape: Empty interior silence holds evenly across timber walls.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Quiet medium shot frames a red-haired ceramicist wearing a green apron beside dark bookshelves across the five-second take. Tungsten illumination holds constant. No vocal sound is produced.
+
+overall_soundscape: Empty interior silence holds evenly across timber walls.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "lighting"
+a = '''integrated_multimodal_description: [Shot 1] Empty stone courtyard glows under crisp noon sunbeams beside dry urns across the five-second take. Tripod shot stays level. No people are present.
+
+overall_soundscape: Daytime air rests quietly over stone pavers.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Empty stone courtyard rests beneath cool indigo moonlight casting slate shadows across the five-second take. Tripod shot stays level. No people are present.
+
+overall_soundscape: Daytime air rests quietly over stone pavers.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "room"
+a = '''integrated_multimodal_description: [Shot 1] Empty wide shot reveals white porcelain greenhouse benches beside glass roof panes across the five-second take. Ambient illumination holds flat. No people are present.
+
+overall_soundscape: Greenhouse stillness holds without breeze.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Empty wide shot reveals dark mahogany billiard tables beside green felt lamps across the five-second take. Ambient illumination holds flat. No people are present.
+
+overall_soundscape: Greenhouse stillness holds without breeze.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera"
+a = '''integrated_multimodal_description: [Shot 1] Stationary eye-level shot captures an empty oak bench beneath tall elm branches across the five-second take. Daylight holds constant. No people are present.
+
+overall_soundscape: Park hush sits calmly between stone paths.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Smooth lateral tracking shot glides past an empty oak bench beneath tall elm branches across the five-second take. Daylight holds constant. No people are present.
+
+overall_soundscape: Park hush sits calmly between stone paths.
+
+non_diegetic_music: N/A'''

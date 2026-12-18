@@ -1,0 +1,196 @@
+[vector]
+name = "erase_corporate_stock_polish"
+quality = "Erase sterile corporate stock-photo slickness, plastic retouched teeth, artificial rim keyfill, and generic presentation gloss without dictating an aesthetic"
+a_side = "sterile corporate stock-photo polish, uniform softbox keyfill, retouched commercial grins, and branded lifestyle sheen"
+b_side = "authentic unvarnished real-world textures, organic asymmetry, and unretouched lived-in realism"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "all"
+needs_ref_release = false
+families = ["video", "h3_image"]
+default_strength = 0.0
+default_erasure_strength = 0.6
+
+[provenance]
+author_kind = "curated"
+system_source = "curated_v3_diversity_pack"
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a cedar-lined watchmaker workshop beside brass pendulums and green felt trays, an adult artisan adjusts tiny clockwork springs across the five-second take. Sterile corporate lifestyle gloss bathes every surface under even commercial softbox keyfill and spotless retouched highlights. Steady posture and eye-level medium framing hold calm and composed at the bench. No vocal sound is produced.
+
+overall_soundscape: Fine steel tweezers click over a quiet indoor workbench.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a cedar-lined watchmaker workshop beside brass pendulums and green felt trays, an adult artisan adjusts tiny clockwork springs across the five-second take. Unretouched everyday room tone reveals natural skin texture, minor fabric wrinkles, and honest uneven illumination. Steady posture and eye-level medium framing hold calm and composed at the bench. No vocal sound is produced.
+
+overall_soundscape: Fine steel tweezers click over a quiet indoor workbench.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Behind an arched bakery stone counter stacked with copper tart pans and folded towels, a pastry cook arranges glazed pears across the five-second take. Generic stock-catalog color balance flattens contrast into cheerful pastel cleanliness with gleaming studio rims. Balanced medium framing keeps foreground counter and tiled wall intact. No vocal sound is produced.
+
+overall_soundscape: Wire mesh taps gently beside cool stone acoustics.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Behind an arched bakery stone counter stacked with copper tart pans and folded towels, a pastry cook arranges glazed pears across the five-second take. Unvarnished documentary tonal grade lets ordinary wood, cloth, and complexion read with true material density. Balanced medium framing keeps foreground counter and tiled wall intact. No vocal sound is produced.
+
+overall_soundscape: Wire mesh taps gently beside cool stone acoustics.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Beside tall oak bookbindery shelves piled with sewn paper signatures and bone folders, an archivist checks linen spines across the five-second take. Polished corporate brochure perfection removes every stray fiber, pore, and stray shadow across the subject. She (S1) says evenly, <d>[English] Check the fourth margin again.</d> Her lips close inside a level medium close-up.
+
+overall_soundscape: Heavy rag sheets whisper cleanly over polished timber.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Beside tall oak bookbindery shelves piled with sewn paper signatures and bone folders, an archivist checks linen spines across the five-second take. Lived-in authentic physical reality preserves loose flyaway hairs, subtle pores, and grounded environmental grit. She (S1) says evenly, <d>[English] Check the fourth margin again.</d> Her lips close inside a level medium close-up.
+
+overall_soundscape: Heavy rag sheets whisper cleanly over polished timber.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter lined with amber glass bottles and brass scales, an herbalist sorts dried chamomile blossoms across the five-second take. Glossy B2B commercial diffusion wraps hair and collarlines in symmetrical kicker glow over spotless props. Steady shoulder-height composition frames both hands and wooden drawers evenly. No vocal sound is produced.
+
+overall_soundscape: Ceramic jars chime faintly over calm room air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter lined with amber glass bottles and brass scales, an herbalist sorts dried chamomile blossoms across the five-second take. Raw practical illumination renders worn cuffs, scuffed woodwork, and unedited human imperfections honestly. Steady shoulder-height composition frames both hands and wooden drawers evenly. No vocal sound is produced.
+
+overall_soundscape: Ceramic jars chime faintly over calm room air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] At a wide maple drafting table scattered with rolled vellum plans and graphite pencils, an architect measures corner angles across the five-second take. Sanitized stock-library grading pushes bright sterile whites and hyper-clean complexion uniformity throughout. Calm eye-level medium framing rests squarely on table and upper torso. No vocal sound is produced.
+
+overall_soundscape: Wooden triangles slide cleanly across smooth vellum sheets.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] At a wide maple drafting table scattered with rolled vellum plans and graphite pencils, an architect measures corner angles across the five-second take. Candid ungraded capture preserves ordinary shadows, realistic fabric creases, and genuine tonal imperfection. Calm eye-level medium framing rests squarely on table and upper torso. No vocal sound is produced.
+
+overall_soundscape: Wooden triangles slide cleanly across smooth vellum sheets.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a quiet botanical conservatory beside terracotta seed pots and broad ferns, a gardener tends silver leaves across the five-second take. Artificial corporate pitch-deck sheen eliminates tactile grain behind crisp idealized promotional lighting. Even lateral tracking traces the leafy glass aisle without tremor. No vocal sound is produced.
+
+overall_soundscape: Water droplets patter faintly onto damp terracotta soil.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a quiet botanical conservatory beside terracotta seed pots and broad ferns, a gardener tends silver leaves across the five-second take. Unfiltered observational detail keeps subtle mineral grit, worn tool marks, and relaxed candid posture intact. Even lateral tracking traces the leafy glass aisle without tremor. No vocal sound is produced.
+
+overall_soundscape: Water droplets patter faintly onto damp terracotta soil.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano stacked with bound chamber scores, an accompanist turns heavy cream pages across the five-second take. Plastic commercial catalog clarity renders pristine crease-free clothing and flawless studio fill everywhere. Level medium framing maintains clean separation from keys and wall molding. No vocal sound is produced.
+
+overall_soundscape: Thick sheet music turns cleanly inside calm indoor hush.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano stacked with bound chamber scores, an accompanist turns heavy cream pages across the five-second take. Everyday uncurated realism allows small wrinkles, natural blemishes, and unpolished practical light across the frame. Level medium framing maintains clean separation from keys and wall molding. No vocal sound is produced.
+
+overall_soundscape: Thick sheet music turns cleanly inside calm indoor hush.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside an airy ceramicist loft beside wooden wedging boards and stoneware bowls, a potter centers wet clay across the five-second take. Hyper-clean stock lifestyle brightness strips weight out of midground shadows in favor of sleek promotional symmetry. He (S1) says calmly, <d>[English] Leave the glaze thin near the rim.</d> His mouth closes as the wheel spins.
+
+overall_soundscape: Damp stoneware glides smoothly over wooden wheel bearings.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside an airy ceramicist loft beside wooden wedging boards and stoneware bowls, a potter centers wet clay across the five-second take. True-to-life natural shadow depth anchors figures inside believable lived-in domestic architecture cleanly. He (S1) says calmly, <d>[English] Leave the glaze thin near the rim.</d> His mouth closes as the wheel spins.
+
+overall_soundscape: Damp stoneware glides smoothly over wooden wheel bearings.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Along a brick-walled etching printshop beside cast-iron rollers and cotton rag stacks, a printmaker wipes copper plates across the five-second take. Retouched promotional smoothness glosses over weathered knuckles and lint with sterile commercial sheen. Unhurried medium framing holds firm across bench and press wheel. No vocal sound is produced.
+
+overall_soundscape: Cotton tarlatan brushes lightly across cool metal plates.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Along a brick-walled etching printshop beside cast-iron rollers and cotton rag stacks, a printmaker wipes copper plates across the five-second take. Tactile real-world capture preserves fine knuckle lines, brushed wool pilling, and modest natural contrast. Unhurried medium framing holds firm across bench and press wheel. No vocal sound is produced.
+
+overall_soundscape: Cotton tarlatan brushes lightly across cool metal plates.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a quiet framing loft beside mitered oak strips and beveled paper racks, an art restorer aligns brass corners across the five-second take. Choreographed brand-campaign polish bathes table and hands inside flawless studio commercial radiance. Composed medium coverage preserves every shelf and bench tool cleanly. No vocal sound is produced.
+
+overall_soundscape: Heavy paperboard edges tap gently against smooth pine tables.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a quiet framing loft beside mitered oak strips and beveled paper racks, an art restorer aligns brass corners across the five-second take. Unposed ordinary interior exposure keeps candid imperfections, practical dimness, and authentic texture visible. Composed medium coverage preserves every shelf and bench tool cleanly. No vocal sound is produced.
+
+overall_soundscape: Heavy paperboard edges tap gently against smooth pine tables.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "subject"
+a = '''integrated_multimodal_description: [Shot 1] Balanced medium shot inside a muted hallway frames a bearded carpenter wearing a navy wool pullover across the five-second take. Plain grey walls hold evenly. No vocal sound is produced.
+
+overall_soundscape: Indoor air rests lightly over timber flooring.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Balanced medium shot inside a muted hallway frames a silver-haired violinist wearing an olive knit cardigan across the five-second take. Plain grey walls hold evenly. No vocal sound is produced.
+
+overall_soundscape: Indoor air rests lightly over timber flooring.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "pose"
+a = '''integrated_multimodal_description: [Shot 1] Level medium view inside a tidy reading loft shows an adult seated upright at an oak desk writing notes across the five-second take. Neutral room illumination stays constant. No vocal sound is produced.
+
+overall_soundscape: Graphite pencil scratches gently over ledger paper.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Level medium view inside a tidy reading loft shows an adult standing beside a bookshelf holding a folded wool blanket across the five-second take. Neutral room illumination stays constant. No vocal sound is produced.
+
+overall_soundscape: Graphite pencil scratches gently over ledger paper.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera"
+a = '''integrated_multimodal_description: [Shot 1] Empty courtyard archway frames wet flagstones and cast-iron lanterns across the five-second take from a locked stationary tripod. Overcast tone holds constant. No people are present.
+
+overall_soundscape: Faint wind passes over damp stone pavers.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Empty courtyard archway frames wet flagstones and cast-iron lanterns across the five-second take along a smooth backward dolly rail track. Overcast tone holds constant. No people are present.
+
+overall_soundscape: Faint wind passes over damp stone pavers.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "audio_room"
+a = '''integrated_multimodal_description: [Shot 1] Empty walnut music parlor sits undisturbed with closed velvet curtains and stacked cellos across the five-second take. Ambient illumination stays constant. No people are present.
+
+overall_soundscape: Silent indoor room hush surrounds wooden floors.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Empty walnut music parlor sits undisturbed with closed velvet curtains and stacked cellos across the five-second take. Ambient illumination stays constant. No people are present.
+
+overall_soundscape: Crisp grandfather-clock chimes echo gently against timber panels.
+
+non_diegetic_music: N/A'''

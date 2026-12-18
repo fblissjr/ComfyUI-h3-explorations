@@ -1,0 +1,196 @@
+[vector]
+name = "env_fresh_falling_night_snow"
+quality = "Immerse scene in fresh falling night snow — drifting luminous white flakes catching lamps against deep slate cold winter darkness"
+a_side = "calm clear dry interior without falling snow"
+b_side = "silent fresh falling winter snow — luminous white flakes drifting lazily across dark navy air and catching practical lamp gleams"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "all"
+needs_ref_release = false
+families = ["video", "h3_image"]
+default_strength = 1.0
+default_erasure_strength = 0.38
+
+[provenance]
+author_kind = "curated"
+system_source = "curated_v3_diversity_pack"
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a cedar-lined watchmaker workshop beside brass pendulums and green felt trays, an adult artisan adjusts tiny clockwork springs across the five-second take. Calm unobstructed room air holds no drifting wintry flurries. Steady posture and eye-level medium framing hold calm and composed at the bench. No vocal sound is produced.
+
+overall_soundscape: Fine steel tweezers click over a quiet indoor workbench.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a cedar-lined watchmaker workshop beside brass pendulums and green felt trays, an adult artisan adjusts tiny clockwork springs across the five-second take. Silent thick winter snowflakes drift serenely across deep indigo dark catching warm lamp gleams brightly. Steady posture and eye-level medium framing hold calm and composed at the bench. No vocal sound is produced.
+
+overall_soundscape: Fine steel tweezers click over a quiet indoor workbench.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Behind an arched bakery stone counter stacked with copper tart pans and folded towels, a pastry cook arranges glazed pears across the five-second take. Clear empty air space remains completely free of falling frost. Balanced medium framing keeps foreground counter and tiled wall intact. No vocal sound is produced.
+
+overall_soundscape: Wire mesh taps gently beside cool stone acoustics.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Behind an arched bakery stone counter stacked with copper tart pans and folded towels, a pastry cook arranges glazed pears across the five-second take. Luminous fresh icy crystals float calmly downward against slate-blue nocturnal shadows and glowing windows. Balanced medium framing keeps foreground counter and tiled wall intact. No vocal sound is produced.
+
+overall_soundscape: Wire mesh taps gently beside cool stone acoustics.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Beside tall oak bookbindery shelves piled with sewn paper signatures and bone folders, an archivist checks linen spines across the five-second take. Clean dry indoor air stays devoid of wintry white powder. She (S1) says evenly, <d>[English] Check the fourth margin again.</d> Her lips close inside a level medium close-up.
+
+overall_soundscape: Heavy rag sheets whisper cleanly over polished timber.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Beside tall oak bookbindery shelves piled with sewn paper signatures and bone folders, an archivist checks linen spines across the five-second take. Soft heavy snowfall swirls lazily across midnight depths speckling hair and shoulders in crisp specks. She (S1) says evenly, <d>[English] Check the fourth margin again.</d> Her lips close inside a level medium close-up.
+
+overall_soundscape: Heavy rag sheets whisper cleanly over polished timber.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter lined with amber glass bottles and brass scales, an herbalist sorts dried chamomile blossoms across the five-second take. Dry crisp unobstructed space holds zero cold precipitation. Steady shoulder-height composition frames both hands and wooden drawers evenly. No vocal sound is produced.
+
+overall_soundscape: Ceramic jars chime faintly over calm room air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter lined with amber glass bottles and brass scales, an herbalist sorts dried chamomile blossoms across the five-second take. Gentle fresh nocturnal snow drifts quietly across dark corners lighting foreground flakes brightly near glass. Steady shoulder-height composition frames both hands and wooden drawers evenly. No vocal sound is produced.
+
+overall_soundscape: Ceramic jars chime faintly over calm room air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] At a wide maple drafting table scattered with rolled vellum plans and graphite pencils, an architect measures corner angles across the five-second take. Clear clean atmosphere reveals zero frosty pale crystals. Calm eye-level medium framing rests squarely on table and upper torso. No vocal sound is produced.
+
+overall_soundscape: Wooden triangles slide cleanly across smooth vellum sheets.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] At a wide maple drafting table scattered with rolled vellum plans and graphite pencils, an architect measures corner angles across the five-second take. Thick fluffy snowflakes drift softly past glowing tungsten lamps transforming darkness into calm frost hush. Calm eye-level medium framing rests squarely on table and upper torso. No vocal sound is produced.
+
+overall_soundscape: Wooden triangles slide cleanly across smooth vellum sheets.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a quiet botanical conservatory beside terracotta seed pots and broad ferns, a gardener tends silver leaves across the five-second take. Warm empty room air remains strictly clear of drifting icy specks. Even lateral tracking traces the leafy glass aisle without tremor. No vocal sound is produced.
+
+overall_soundscape: Water droplets patter faintly onto damp terracotta soil.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a quiet botanical conservatory beside terracotta seed pots and broad ferns, a gardener tends silver leaves across the five-second take. Luminous white snow flurries cascade calmly across midnight shadows leaving tiny crisp crystals atop sleeves. Even lateral tracking traces the leafy glass aisle without tremor. No vocal sound is produced.
+
+overall_soundscape: Water droplets patter faintly onto damp terracotta soil.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano stacked with bound chamber scores, an accompanist turns heavy cream pages across the five-second take. Plain clear space lacks crisp wintry snowflakes floating gently. Level medium framing maintains clean separation from keys and wall molding. No vocal sound is produced.
+
+overall_soundscape: Thick sheet music turns cleanly inside calm indoor hush.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano stacked with bound chamber scores, an accompanist turns heavy cream pages across the five-second take. Peaceful nocturnal snowfall drifts cleanly through glowing foreground beams against deep navy air. Level medium framing maintains clean separation from keys and wall molding. No vocal sound is produced.
+
+overall_soundscape: Thick sheet music turns cleanly inside calm indoor hush.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside an airy ceramicist loft beside wooden wedging boards and stoneware bowls, a potter centers wet clay across the five-second take. Unbroken empty space shows zero drifting white winter crystals. He (S1) says calmly, <d>[English] Leave the glaze thin near the rim.</d> His mouth closes as the wheel spins.
+
+overall_soundscape: Damp stoneware glides smoothly over wooden wheel bearings.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside an airy ceramicist loft beside wooden wedging boards and stoneware bowls, a potter centers wet clay across the five-second take. Dense feathery nocturnal snowflakes float calmly downward lighting bright bokeh orbs across indigo blue. He (S1) says calmly, <d>[English] Leave the glaze thin near the rim.</d> His mouth closes as the wheel spins.
+
+overall_soundscape: Damp stoneware glides smoothly over wooden wheel bearings.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Along a brick-walled etching printshop beside cast-iron rollers and cotton rag stacks, a printmaker wipes copper plates across the five-second take. Clean quiet indoor air lacks cold falling wintry specks. Unhurried medium framing holds firm across bench and press wheel. No vocal sound is produced.
+
+overall_soundscape: Cotton tarlatan brushes lightly across cool metal plates.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Along a brick-walled etching printshop beside cast-iron rollers and cotton rag stacks, a printmaker wipes copper plates across the five-second take. Fresh silent night snowfall drifts cleanly past dark sills dusting wool shoulders with crisp frost pearls. Unhurried medium framing holds firm across bench and press wheel. No vocal sound is produced.
+
+overall_soundscape: Cotton tarlatan brushes lightly across cool metal plates.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a quiet framing loft beside mitered oak strips and beveled paper racks, an art restorer aligns brass corners across the five-second take. Pure dry air volume stays empty of gentle wintry drifts. Composed medium coverage preserves every shelf and bench tool cleanly. No vocal sound is produced.
+
+overall_soundscape: Heavy paperboard edges tap gently against smooth pine tables.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a quiet framing loft beside mitered oak strips and beveled paper racks, an art restorer aligns brass corners across the five-second take. Dreamy glowing winter flurries tumble smoothly down deep navy midnight catching practical lamp radiance. Composed medium coverage preserves every shelf and bench tool cleanly. No vocal sound is produced.
+
+overall_soundscape: Heavy paperboard edges tap gently against smooth pine tables.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "subject"
+a = '''integrated_multimodal_description: [Shot 1] Balanced medium shot inside a muted hallway frames a bearded carpenter wearing a navy wool pullover across the five-second take. Plain grey walls hold evenly. No vocal sound is produced.
+
+overall_soundscape: Indoor air rests lightly over timber flooring.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Balanced medium shot inside a muted hallway frames a silver-haired violinist wearing an olive knit cardigan across the five-second take. Plain grey walls hold evenly. No vocal sound is produced.
+
+overall_soundscape: Indoor air rests lightly over timber flooring.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "pose"
+a = '''integrated_multimodal_description: [Shot 1] Level medium view inside a tidy reading loft shows an adult seated upright at an oak desk writing notes across the five-second take. Neutral room illumination stays constant. No vocal sound is produced.
+
+overall_soundscape: Graphite pencil scratches gently over ledger paper.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Level medium view inside a tidy reading loft shows an adult standing beside a bookshelf holding a folded wool blanket across the five-second take. Neutral room illumination stays constant. No vocal sound is produced.
+
+overall_soundscape: Graphite pencil scratches gently over ledger paper.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera"
+a = '''integrated_multimodal_description: [Shot 1] Empty courtyard archway frames wet flagstones and cast-iron lanterns across the five-second take from a locked stationary tripod. Overcast tone holds constant. No people are present.
+
+overall_soundscape: Faint wind passes over damp stone pavers.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Empty courtyard archway frames wet flagstones and cast-iron lanterns across the five-second take along a smooth backward dolly rail track. Overcast tone holds constant. No people are present.
+
+overall_soundscape: Faint wind passes over damp stone pavers.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "audio_room"
+a = '''integrated_multimodal_description: [Shot 1] Empty walnut music parlor sits undisturbed with closed velvet curtains and stacked cellos across the five-second take. Ambient illumination stays constant. No people are present.
+
+overall_soundscape: Silent indoor room hush surrounds wooden floors.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Empty walnut music parlor sits undisturbed with closed velvet curtains and stacked cellos across the five-second take. Ambient illumination stays constant. No people are present.
+
+overall_soundscape: Crisp grandfather-clock chimes echo gently against timber panels.
+
+non_diegetic_music: N/A'''

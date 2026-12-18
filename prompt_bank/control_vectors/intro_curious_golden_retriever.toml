@@ -1,0 +1,196 @@
+[vector]
+name = "intro_curious_golden_retriever"
+quality = "Introduce a warm friendly golden retriever dog entering foreground calmly beside the subject"
+a_side = "no animals or pets anywhere in the workspace"
+b_side = "a friendly golden retriever dog trotting softly into view beside the knees with wagging plumed tail and curious dark eyes"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "all"
+needs_ref_release = true
+families = ["video", "h3_image"]
+default_strength = 1.0
+default_erasure_strength = 0.4
+
+[provenance]
+author_kind = "curated"
+system_source = "curated_v3_diversity_pack"
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a cedar-lined watchmaker workshop beside brass pendulums and green felt trays, an adult artisan adjusts tiny clockwork springs across the five-second take. No pets or animals sit near legs or furniture anywhere inside the room. Steady posture and eye-level medium framing hold calm and composed at the bench. No vocal sound is produced.
+
+overall_soundscape: Fine steel tweezers click over a quiet indoor workbench.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a cedar-lined watchmaker workshop beside brass pendulums and green felt trays, an adult artisan adjusts tiny clockwork springs across the five-second take. A warm cream-and-honey golden retriever pads calmly beside knees with floppy ears and wagging tail. Steady posture and eye-level medium framing hold calm and composed at the bench. No vocal sound is produced.
+
+overall_soundscape: Fine steel tweezers click over a quiet indoor workbench.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Behind an arched bakery stone counter stacked with copper tart pans and folded towels, a pastry cook arranges glazed pears across the five-second take. Empty floor space beneath the bench remains totally clear of household animals. Balanced medium framing keeps foreground counter and tiled wall intact. No vocal sound is produced.
+
+overall_soundscape: Wire mesh taps gently beside cool stone acoustics.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Behind an arched bakery stone counter stacked with copper tart pans and folded towels, a pastry cook arranges glazed pears across the five-second take. A cheerful golden retriever rests its chin inquisitively near the subject's wrist with soft dark eyes. Balanced medium framing keeps foreground counter and tiled wall intact. No vocal sound is produced.
+
+overall_soundscape: Wire mesh taps gently beside cool stone acoustics.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Beside tall oak bookbindery shelves piled with sewn paper signatures and bone folders, an archivist checks linen spines across the five-second take. Zero dogs or furry companions wander beside tables or shoes. She (S1) says evenly, <d>[English] Check the fourth margin again.</d> Her lips close inside a level medium close-up.
+
+overall_soundscape: Heavy rag sheets whisper cleanly over polished timber.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Beside tall oak bookbindery shelves piled with sewn paper signatures and bone folders, an archivist checks linen spines across the five-second take. An affectionate golden retriever sits patiently at foot-level tilting its fuzzy head upward calmly. She (S1) says evenly, <d>[English] Check the fourth margin again.</d> Her lips close inside a level medium close-up.
+
+overall_soundscape: Heavy rag sheets whisper cleanly over polished timber.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter lined with amber glass bottles and brass scales, an herbalist sorts dried chamomile blossoms across the five-second take. Unoccupied wooden flooring below holds no animals or wagging tails. Steady shoulder-height composition frames both hands and wooden drawers evenly. No vocal sound is produced.
+
+overall_soundscape: Ceramic jars chime faintly over calm room air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter lined with amber glass bottles and brass scales, an herbalist sorts dried chamomile blossoms across the five-second take. A gentle sunlit golden retriever nudges gently beside hip height, plumed coat brushing pant legs. Steady shoulder-height composition frames both hands and wooden drawers evenly. No vocal sound is produced.
+
+overall_soundscape: Ceramic jars chime faintly over calm room air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] At a wide maple drafting table scattered with rolled vellum plans and graphite pencils, an architect measures corner angles across the five-second take. Bare clean corners lack any curious household pets nearby. Calm eye-level medium framing rests squarely on table and upper torso. No vocal sound is produced.
+
+overall_soundscape: Wooden triangles slide cleanly across smooth vellum sheets.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] At a wide maple drafting table scattered with rolled vellum plans and graphite pencils, an architect measures corner angles across the five-second take. An eager golden retriever trots softly around the bench corner sniffing warmly with wet black nose. Calm eye-level medium framing rests squarely on table and upper torso. No vocal sound is produced.
+
+overall_soundscape: Wooden triangles slide cleanly across smooth vellum sheets.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a quiet botanical conservatory beside terracotta seed pots and broad ferns, a gardener tends silver leaves across the five-second take. Vacant lower-frame area stays strictly devoid of four-legged companions. Even lateral tracking traces the leafy glass aisle without tremor. No vocal sound is produced.
+
+overall_soundscape: Water droplets patter faintly onto damp terracotta soil.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a quiet botanical conservatory beside terracotta seed pots and broad ferns, a gardener tends silver leaves across the five-second take. A calm fluffy golden retriever curls comfortably beside ankles with relaxed panting tongue and glossy coat. Even lateral tracking traces the leafy glass aisle without tremor. No vocal sound is produced.
+
+overall_soundscape: Water droplets patter faintly onto damp terracotta soil.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano stacked with bound chamber scores, an accompanist turns heavy cream pages across the five-second take. Empty floor beneath the counter stays free of dogs or animals. Level medium framing maintains clean separation from keys and wall molding. No vocal sound is produced.
+
+overall_soundscape: Thick sheet music turns cleanly inside calm indoor hush.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano stacked with bound chamber scores, an accompanist turns heavy cream pages across the five-second take. A sweet golden retriever peeks brightly over knee height, golden coat gleaming under natural room rays. Level medium framing maintains clean separation from keys and wall molding. No vocal sound is produced.
+
+overall_soundscape: Thick sheet music turns cleanly inside calm indoor hush.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside an airy ceramicist loft beside wooden wedging boards and stoneware bowls, a potter centers wet clay across the five-second take. No living pets sit anywhere along floorboards or legs. He (S1) says calmly, <d>[English] Leave the glaze thin near the rim.</d> His mouth closes as the wheel spins.
+
+overall_soundscape: Damp stoneware glides smoothly over wooden wheel bearings.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside an airy ceramicist loft beside wooden wedging boards and stoneware bowls, a potter centers wet clay across the five-second take. A curious young golden retriever pads cheerfully across timber planks, bushy tail sweeping briskly behind. He (S1) says calmly, <d>[English] Leave the glaze thin near the rim.</d> His mouth closes as the wheel spins.
+
+overall_soundscape: Damp stoneware glides smoothly over wooden wheel bearings.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Along a brick-walled etching printshop beside cast-iron rollers and cotton rag stacks, a printmaker wipes copper plates across the five-second take. Clear empty floor beside furniture remains completely animal-free. Unhurried medium framing holds firm across bench and press wheel. No vocal sound is produced.
+
+overall_soundscape: Cotton tarlatan brushes lightly across cool metal plates.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Along a brick-walled etching printshop beside cast-iron rollers and cotton rag stacks, a printmaker wipes copper plates across the five-second take. A loyal red-gold retriever settles peacefully beside boots lifting soft amber ears attentively. Unhurried medium framing holds firm across bench and press wheel. No vocal sound is produced.
+
+overall_soundscape: Cotton tarlatan brushes lightly across cool metal plates.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a quiet framing loft beside mitered oak strips and beveled paper racks, an art restorer aligns brass corners across the five-second take. Sterile pet-free floorboards show no paws or friendly dog muzzles. Composed medium coverage preserves every shelf and bench tool cleanly. No vocal sound is produced.
+
+overall_soundscape: Heavy paperboard edges tap gently against smooth pine tables.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a quiet framing loft beside mitered oak strips and beveled paper racks, an art restorer aligns brass corners across the five-second take. A welcoming feathery golden retriever leans gently against lower calves gazing up with warm devotion. Composed medium coverage preserves every shelf and bench tool cleanly. No vocal sound is produced.
+
+overall_soundscape: Heavy paperboard edges tap gently against smooth pine tables.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "room"
+a = '''integrated_multimodal_description: [Shot 1] Empty wide shot reveals white subway tile, stainless prep tables, and hanging aluminum ladles inside a commercial kitchen across the five-second take. Ceiling lighting holds evenly. No people are present.
+
+overall_soundscape: Cooler compressor hums across tiled walls.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Empty wide shot reveals weathered timber beams, stone hearth shelves, and copper cookware inside a rural farmhouse across the five-second take. Ceiling lighting holds evenly. No people are present.
+
+overall_soundscape: Cooler compressor hums across tiled walls.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "lighting"
+a = '''integrated_multimodal_description: [Shot 1] Medium architectural view frames an empty concrete staircase bathed in crisp blue pre-dawn twilight across the five-second take. Steel railings remain clear. No people are present.
+
+overall_soundscape: Distant traffic murmur filters past concrete landings.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Medium architectural view frames an empty concrete staircase washed in deep orange sodium streetlamp reflections across the five-second take. Steel railings remain clear. No people are present.
+
+overall_soundscape: Distant traffic murmur filters past concrete landings.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera"
+a = '''integrated_multimodal_description: [Shot 1] Empty wide-angle vista captures wet granite pier stones beside calm harbor buoys with deep front-to-back sharpness across the five-second take. Tripod remains stationary. No people are present.
+
+overall_soundscape: Tidewater laps gently against granite pilings.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Empty long-lens compressed view isolates a single wet harbor bollard surrounded by blurred optical ripples across the five-second take. Tripod remains stationary. No people are present.
+
+overall_soundscape: Tidewater laps gently against granite pilings.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "weather"
+a = '''integrated_multimodal_description: [Shot 1] Empty botanical courtyard displays dry sandstone benches and still laurel shrubs under clear noon sun across the five-second take. Wide shot stays level. No people are present.
+
+overall_soundscape: Sparrows chirp cleanly among laurel branches.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Empty botanical courtyard displays slick darkened sandstone benches and wet laurel leaves under steady grey mist across the five-second take. Wide shot stays level. No people are present.
+
+overall_soundscape: Sparrows chirp cleanly among laurel branches.
+
+non_diegetic_music: N/A'''

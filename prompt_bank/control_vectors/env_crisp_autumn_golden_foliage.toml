@@ -1,0 +1,196 @@
+[vector]
+name = "env_crisp_autumn_golden_foliage"
+quality = "Transform scene atmosphere into crisp late-October golden autumn — warm amber sun angle, crimson maple accents, and brisk crisp clarity"
+a_side = "plain indoors lacking warm golden autumn foliage or crisp fall rays"
+b_side = "crisp golden October autumn radiance with rich copper-maple foliage colors, oblique honeyed sun shafts, and brisk amber air"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "all"
+needs_ref_release = false
+families = ["video", "h3_image"]
+default_strength = 1.0
+default_erasure_strength = 0.38
+
+[provenance]
+author_kind = "curated"
+system_source = "curated_v3_diversity_pack"
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a cedar-lined watchmaker workshop beside brass pendulums and green felt trays, an adult artisan adjusts tiny clockwork springs across the five-second take. Plain neutral interior keeps muted everyday tones free of autumn radiance. Steady posture and eye-level medium framing hold calm and composed at the bench. No vocal sound is produced.
+
+overall_soundscape: Fine steel tweezers click over a quiet indoor workbench.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a cedar-lined watchmaker workshop beside brass pendulums and green felt trays, an adult artisan adjusts tiny clockwork springs across the five-second take. Rich October golden foliage warmth bathes air in honeyed low-angle rays and crisp copper-maple accents. Steady posture and eye-level medium framing hold calm and composed at the bench. No vocal sound is produced.
+
+overall_soundscape: Fine steel tweezers click over a quiet indoor workbench.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Behind an arched bakery stone counter stacked with copper tart pans and folded towels, a pastry cook arranges glazed pears across the five-second take. Standard even room palette lacks warm gold fall sunlight. Balanced medium framing keeps foreground counter and tiled wall intact. No vocal sound is produced.
+
+overall_soundscape: Wire mesh taps gently beside cool stone acoustics.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Behind an arched bakery stone counter stacked with copper tart pans and folded towels, a pastry cook arranges glazed pears across the five-second take. Crisp autumn amber sunbeams slant low past crimson oak leaves warming wood into rich harvest glow. Balanced medium framing keeps foreground counter and tiled wall intact. No vocal sound is produced.
+
+overall_soundscape: Wire mesh taps gently beside cool stone acoustics.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Beside tall oak bookbindery shelves piled with sewn paper signatures and bone folders, an archivist checks linen spines across the five-second take. Quiet ordinary interior shows zero seasonal leaf-drop atmosphere. She (S1) says evenly, <d>[English] Check the fourth margin again.</d> Her lips close inside a level medium close-up.
+
+overall_soundscape: Heavy rag sheets whisper cleanly over polished timber.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Beside tall oak bookbindery shelves piled with sewn paper signatures and bone folders, an archivist checks linen spines across the five-second take. Lively late-autumn warmth glows across burnt-orange maple colors and crisp low golden afternoon radiance. She (S1) says evenly, <d>[English] Check the fourth margin again.</d> Her lips close inside a level medium close-up.
+
+overall_soundscape: Heavy rag sheets whisper cleanly over polished timber.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter lined with amber glass bottles and brass scales, an herbalist sorts dried chamomile blossoms across the five-second take. Plain domestic lighting stays unadorned by crisp fall amber. Steady shoulder-height composition frames both hands and wooden drawers evenly. No vocal sound is produced.
+
+overall_soundscape: Ceramic jars chime faintly over calm room air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter lined with amber glass bottles and brass scales, an herbalist sorts dried chamomile blossoms across the five-second take. Vibrant October sunshine streaks obliquely through warm copper, sienna, and scarlet autumn foliage hues. Steady shoulder-height composition frames both hands and wooden drawers evenly. No vocal sound is produced.
+
+overall_soundscape: Ceramic jars chime faintly over calm room air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] At a wide maple drafting table scattered with rolled vellum plans and graphite pencils, an architect measures corner angles across the five-second take. Neutral muted palette avoids glowing russet-ochre seasonal sheen. Calm eye-level medium framing rests squarely on table and upper torso. No vocal sound is produced.
+
+overall_soundscape: Wooden triangles slide cleanly across smooth vellum sheets.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] At a wide maple drafting table scattered with rolled vellum plans and graphite pencils, an architect measures corner angles across the five-second take. Brisk golden-hour autumn air fills space with rich caramelized maple warmth and crisp clear depth. Calm eye-level medium framing rests squarely on table and upper torso. No vocal sound is produced.
+
+overall_soundscape: Wooden triangles slide cleanly across smooth vellum sheets.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a quiet botanical conservatory beside terracotta seed pots and broad ferns, a gardener tends silver leaves across the five-second take. Uncolored indoor shade lacks warm crisp harvest foliage glow. Even lateral tracking traces the leafy glass aisle without tremor. No vocal sound is produced.
+
+overall_soundscape: Water droplets patter faintly onto damp terracotta soil.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a quiet botanical conservatory beside terracotta seed pots and broad ferns, a gardener tends silver leaves across the five-second take. Honeyed late-October atmosphere gilds surfaces warmly beside scattered burnt-sienna and crimson maple hues. Even lateral tracking traces the leafy glass aisle without tremor. No vocal sound is produced.
+
+overall_soundscape: Water droplets patter faintly onto damp terracotta soil.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano stacked with bound chamber scores, an accompanist turns heavy cream pages across the five-second take. Modest plain balance keeps cool neutral color devoid of autumn. Level medium framing maintains clean separation from keys and wall molding. No vocal sound is produced.
+
+overall_soundscape: Thick sheet music turns cleanly inside calm indoor hush.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano stacked with bound chamber scores, an accompanist turns heavy cream pages across the five-second take. Glowing fall foliage radiance wraps frames softly in rich copper gold, warm russet, and crisp amber air. Level medium framing maintains clean separation from keys and wall molding. No vocal sound is produced.
+
+overall_soundscape: Thick sheet music turns cleanly inside calm indoor hush.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside an airy ceramicist loft beside wooden wedging boards and stoneware bowls, a potter centers wet clay across the five-second take. Ordinary indoor tones remain plain without golden October light. He (S1) says calmly, <d>[English] Leave the glaze thin near the rim.</d> His mouth closes as the wheel spins.
+
+overall_soundscape: Damp stoneware glides smoothly over wooden wheel bearings.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside an airy ceramicist loft beside wooden wedging boards and stoneware bowls, a potter centers wet clay across the five-second take. Crisp luminous autumn clarity weaves warm amber maple tones gracefully through bright oblique sun rays. He (S1) says calmly, <d>[English] Leave the glaze thin near the rim.</d> His mouth closes as the wheel spins.
+
+overall_soundscape: Damp stoneware glides smoothly over wooden wheel bearings.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Along a brick-walled etching printshop beside cast-iron rollers and cotton rag stacks, a printmaker wipes copper plates across the five-second take. Simple neutral rooms keep steady tones devoid of fall ambiance. Unhurried medium framing holds firm across bench and press wheel. No vocal sound is produced.
+
+overall_soundscape: Cotton tarlatan brushes lightly across cool metal plates.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Along a brick-walled etching printshop beside cast-iron rollers and cotton rag stacks, a printmaker wipes copper plates across the five-second take. Radiant October sunshine reflects warm burnt-orange and saffron autumn foliage hues cleanly across grain. Unhurried medium framing holds firm across bench and press wheel. No vocal sound is produced.
+
+overall_soundscape: Cotton tarlatan brushes lightly across cool metal plates.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a quiet framing loft beside mitered oak strips and beveled paper racks, an art restorer aligns brass corners across the five-second take. Quiet even tone remains unmoved by mellow autumn seasonal light. Composed medium coverage preserves every shelf and bench tool cleanly. No vocal sound is produced.
+
+overall_soundscape: Heavy paperboard edges tap gently against smooth pine tables.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a quiet framing loft beside mitered oak strips and beveled paper racks, an art restorer aligns brass corners across the five-second take. Lively crisp October ambiance pairs glowing amber maple warmth with deep clear harvest sky clarity. Composed medium coverage preserves every shelf and bench tool cleanly. No vocal sound is produced.
+
+overall_soundscape: Heavy paperboard edges tap gently against smooth pine tables.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "subject"
+a = '''integrated_multimodal_description: [Shot 1] Balanced medium shot inside a muted hallway frames a bearded carpenter wearing a navy wool pullover across the five-second take. Plain grey walls hold evenly. No vocal sound is produced.
+
+overall_soundscape: Indoor air rests lightly over timber flooring.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Balanced medium shot inside a muted hallway frames a silver-haired violinist wearing an olive knit cardigan across the five-second take. Plain grey walls hold evenly. No vocal sound is produced.
+
+overall_soundscape: Indoor air rests lightly over timber flooring.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "pose"
+a = '''integrated_multimodal_description: [Shot 1] Level medium view inside a tidy reading loft shows an adult seated upright at an oak desk writing notes across the five-second take. Neutral room illumination stays constant. No vocal sound is produced.
+
+overall_soundscape: Graphite pencil scratches gently over ledger paper.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Level medium view inside a tidy reading loft shows an adult standing beside a bookshelf holding a folded wool blanket across the five-second take. Neutral room illumination stays constant. No vocal sound is produced.
+
+overall_soundscape: Graphite pencil scratches gently over ledger paper.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera"
+a = '''integrated_multimodal_description: [Shot 1] Empty courtyard archway frames wet flagstones and cast-iron lanterns across the five-second take from a locked stationary tripod. Overcast tone holds constant. No people are present.
+
+overall_soundscape: Faint wind passes over damp stone pavers.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Empty courtyard archway frames wet flagstones and cast-iron lanterns across the five-second take along a smooth backward dolly rail track. Overcast tone holds constant. No people are present.
+
+overall_soundscape: Faint wind passes over damp stone pavers.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "audio_room"
+a = '''integrated_multimodal_description: [Shot 1] Empty walnut music parlor sits undisturbed with closed velvet curtains and stacked cellos across the five-second take. Ambient illumination stays constant. No people are present.
+
+overall_soundscape: Silent indoor room hush surrounds wooden floors.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Empty walnut music parlor sits undisturbed with closed velvet curtains and stacked cellos across the five-second take. Ambient illumination stays constant. No people are present.
+
+overall_soundscape: Crisp grandfather-clock chimes echo gently against timber panels.
+
+non_diegetic_music: N/A'''

@@ -1,0 +1,196 @@
+[vector]
+name = "motion_fluid_contemporary_dance"
+quality = "Drive fluid contemporary dance flow — rippling spine wave, spiraling arm extension, and weightless momentum"
+a_side = "ordinary static pedestrian standing posture without dance fluidity"
+b_side = "fluid contemporary dance flow with spiraling torso ripples, effortless suspended arm extensions, and elastic weight shift"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "motion"
+regime = "a"
+target = "description_only"
+streams = "video_only"
+block_band = "all"
+needs_ref_release = false
+families = ["video"]
+default_strength = 0.95
+default_erasure_strength = 0.35
+
+[provenance]
+author_kind = "curated"
+system_source = "curated_v3_diversity_pack"
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a cedar-lined watchmaker workshop beside brass pendulums and green felt trays, an adult artisan adjusts tiny clockwork springs across the five-second take. Plain static standing holds spine rigidly upright without rhythmic travel. Steady posture and eye-level medium framing hold calm and composed at the bench. No vocal sound is produced.
+
+overall_soundscape: Fine steel tweezers click over a quiet indoor workbench.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a cedar-lined watchmaker workshop beside brass pendulums and green felt trays, an adult artisan adjusts tiny clockwork springs across the five-second take. Fluid torso ripples flow cleanly upward into suspended arched arm extension and weightless pivot. Steady posture and eye-level medium framing hold calm and composed at the bench. No vocal sound is produced.
+
+overall_soundscape: Fine steel tweezers click over a quiet indoor workbench.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Behind an arched bakery stone counter stacked with copper tart pans and folded towels, a pastry cook arranges glazed pears across the five-second take. Pedestrian still posture keeps elbows low in plain workaday stance. Balanced medium framing keeps foreground counter and tiled wall intact. No vocal sound is produced.
+
+overall_soundscape: Wire mesh taps gently beside cool stone acoustics.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Behind an arched bakery stone counter stacked with copper tart pans and folded towels, a pastry cook arranges glazed pears across the five-second take. Spiral shoulder motion cascades gracefully through ribs into sweeping sweeping floorward lunges. Balanced medium framing keeps foreground counter and tiled wall intact. No vocal sound is produced.
+
+overall_soundscape: Wire mesh taps gently beside cool stone acoustics.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Beside tall oak bookbindery shelves piled with sewn paper signatures and bone folders, an archivist checks linen spines across the five-second take. Ordinary flat posture stands plainly beside bench surfaces. She (S1) says evenly, <d>[English] Check the fourth margin again.</d> Her lips close inside a level medium close-up.
+
+overall_soundscape: Heavy rag sheets whisper cleanly over polished timber.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Beside tall oak bookbindery shelves piled with sewn paper signatures and bone folders, an archivist checks linen spines across the five-second take. Elastic contemporary phrasing drops swiftly into deep knee plié before rebounding lightly upward. She (S1) says evenly, <d>[English] Check the fourth margin again.</d> Her lips close inside a level medium close-up.
+
+overall_soundscape: Heavy rag sheets whisper cleanly over polished timber.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter lined with amber glass bottles and brass scales, an herbalist sorts dried chamomile blossoms across the five-second take. Motionless straight stance holds knees stiff beside calm furniture. Steady shoulder-height composition frames both hands and wooden drawers evenly. No vocal sound is produced.
+
+overall_soundscape: Ceramic jars chime faintly over calm room air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter lined with amber glass bottles and brass scales, an herbalist sorts dried chamomile blossoms across the five-second take. Sinusoidal spine waves curve seamlessly across collarbone and reaching fingertips in effortless rhythm. Steady shoulder-height composition frames both hands and wooden drawers evenly. No vocal sound is produced.
+
+overall_soundscape: Ceramic jars chime faintly over calm room air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] At a wide maple drafting table scattered with rolled vellum plans and graphite pencils, an architect measures corner angles across the five-second take. Routine still standing maintains square boxy shoulder stability. Calm eye-level medium framing rests squarely on table and upper torso. No vocal sound is produced.
+
+overall_soundscape: Wooden triangles slide cleanly across smooth vellum sheets.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] At a wide maple drafting table scattered with rolled vellum plans and graphite pencils, an architect measures corner angles across the five-second take. Weightless sweeping contemporary arcs lift torso diagonally across space with coiled kinetic grace. Calm eye-level medium framing rests squarely on table and upper torso. No vocal sound is produced.
+
+overall_soundscape: Wooden triangles slide cleanly across smooth vellum sheets.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a quiet botanical conservatory beside terracotta seed pots and broad ferns, a gardener tends silver leaves across the five-second take. Static plain bearing keeps ribs straight and unmoving. Even lateral tracking traces the leafy glass aisle without tremor. No vocal sound is produced.
+
+overall_soundscape: Water droplets patter faintly onto damp terracotta soil.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a quiet botanical conservatory beside terracotta seed pots and broad ferns, a gardener tends silver leaves across the five-second take. Liquidsmooth contemporary arm reaches unfurl cleanly off chest rotation into crisp suspended balance. Even lateral tracking traces the leafy glass aisle without tremor. No vocal sound is produced.
+
+overall_soundscape: Water droplets patter faintly onto damp terracotta soil.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano stacked with bound chamber scores, an accompanist turns heavy cream pages across the five-second take. Quiet workaday stance rests heavily without artistic motion. Level medium framing maintains clean separation from keys and wall molding. No vocal sound is produced.
+
+overall_soundscape: Thick sheet music turns cleanly inside calm indoor hush.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano stacked with bound chamber scores, an accompanist turns heavy cream pages across the five-second take. Seamless grounded contemporary turns pivot smoothly on balls of feet with trailing coat flow. Level medium framing maintains clean separation from keys and wall molding. No vocal sound is produced.
+
+overall_soundscape: Thick sheet music turns cleanly inside calm indoor hush.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside an airy ceramicist loft beside wooden wedging boards and stoneware bowls, a potter centers wet clay across the five-second take. Plain stationary balance avoids twisting or fluid spinal release. He (S1) says calmly, <d>[English] Leave the glaze thin near the rim.</d> His mouth closes as the wheel spins.
+
+overall_soundscape: Damp stoneware glides smoothly over wooden wheel bearings.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside an airy ceramicist loft beside wooden wedging boards and stoneware bowls, a potter centers wet clay across the five-second take. Expressive modern dance contractions fold ribs tightly then bloom open into soaring high reach. He (S1) says calmly, <d>[English] Leave the glaze thin near the rim.</d> His mouth closes as the wheel spins.
+
+overall_soundscape: Damp stoneware glides smoothly over wooden wheel bearings.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Along a brick-walled etching printshop beside cast-iron rollers and cotton rag stacks, a printmaker wipes copper plates across the five-second take. Still rigid alignment preserves square unchanging arm lines. Unhurried medium framing holds firm across bench and press wheel. No vocal sound is produced.
+
+overall_soundscape: Cotton tarlatan brushes lightly across cool metal plates.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Along a brick-walled etching printshop beside cast-iron rollers and cotton rag stacks, a printmaker wipes copper plates across the five-second take. Buoyant athletic floorwork glides continuously across timber, turning stillness into fluid motion. Unhurried medium framing holds firm across bench and press wheel. No vocal sound is produced.
+
+overall_soundscape: Cotton tarlatan brushes lightly across cool metal plates.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a quiet framing loft beside mitered oak strips and beveled paper racks, an art restorer aligns brass corners across the five-second take. Ordinary still posture keeps both heels flat without extension. Composed medium coverage preserves every shelf and bench tool cleanly. No vocal sound is produced.
+
+overall_soundscape: Heavy paperboard edges tap gently against smooth pine tables.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a quiet framing loft beside mitered oak strips and beveled paper racks, an art restorer aligns brass corners across the five-second take. Sculptural spiraling upper-body waves flow effortlessly into long sweeping fingertip arcs. Composed medium coverage preserves every shelf and bench tool cleanly. No vocal sound is produced.
+
+overall_soundscape: Heavy paperboard edges tap gently against smooth pine tables.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "wardrobe"
+a = '''integrated_multimodal_description: [Shot 1] Waist-up medium shot frames an adult wearing a crisp white poplin button-down shirt beside pale plaster walls across the five-second take. Upright posture stays unchanged. No vocal sound is produced.
+
+overall_soundscape: Indoor air rests smoothly across bare floorboards.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Waist-up medium shot frames an adult wearing a thick charcoal cable-knit fisherman sweater beside pale plaster walls across the five-second take. Upright posture stays unchanged. No vocal sound is produced.
+
+overall_soundscape: Indoor air rests smoothly across bare floorboards.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "lighting"
+a = '''integrated_multimodal_description: [Shot 1] Empty marble foyer reflects crisp white noon skylights across honed limestone pillars across the five-second take. Composition stays locked. No people are present.
+
+overall_soundscape: Lobby silence fills high plaster ceilings.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Empty marble foyer glows beneath amber brass wall sconces against twilight shadows across the five-second take. Composition stays locked. No people are present.
+
+overall_soundscape: Lobby silence fills high plaster ceilings.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "room"
+a = '''integrated_multimodal_description: [Shot 1] Wide architectural frame shows dusty warehouse brick piers beside steel factory casements across the five-second take. Daylight holds constant. No people are present.
+
+overall_soundscape: Distant freight rumbles outside brick masonry.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Wide architectural frame shows sleek birch-lined kitchen cabinets beside smooth quartz counters across the five-second take. Daylight holds constant. No people are present.
+
+overall_soundscape: Distant freight rumbles outside brick masonry.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera"
+a = '''integrated_multimodal_description: [Shot 1] Locked tripod wide shot frames an empty timber pier stretching over calm lake water across the five-second take. Sky tone holds evenly. No people are present.
+
+overall_soundscape: Gentle lake ripples lap under wooden pilings.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Smooth aerial crane ascent rises high above an empty timber pier stretching over calm lake water across the five-second take. Sky tone holds evenly. No people are present.
+
+overall_soundscape: Gentle lake ripples lap under wooden pilings.
+
+non_diegetic_music: N/A'''

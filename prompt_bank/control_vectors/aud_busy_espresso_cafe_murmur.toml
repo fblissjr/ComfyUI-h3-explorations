@@ -1,0 +1,196 @@
+[vector]
+name = "aud_busy_espresso_cafe_murmur"
+quality = "Add authentic busy espresso cafe soundscape — steam wand hissing, ceramic cup clinks, and warm multi-voice cafe chatter"
+a_side = "hushed empty room silence without espresso machines or patrons"
+b_side = "warm espresso steam wand hisses, porcelain saucer clinks, grinder whirs, and friendly multi-person coffeehouse chatter"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "audio"
+regime = "a"
+target = "soundscape_only"
+streams = "audio_only"
+block_band = "all"
+needs_ref_release = false
+families = ["video"]
+default_strength = 1.0
+default_erasure_strength = 0.35
+
+[provenance]
+author_kind = "curated"
+system_source = "curated_v3_diversity_pack"
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a serene upstairs room beside white painted shutters and an oak side table, an adult pauses near the window across the five-second take. Steady eye-level framing keeps curtains and floorboards calm. Neither speaks.
+
+overall_soundscape: Quiet indoor room silence sits evenly across bare walls.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a serene upstairs room beside white painted shutters and an oak side table, an adult pauses near the window across the five-second take. Steady eye-level framing keeps curtains and floorboards calm. Neither speaks.
+
+overall_soundscape: High-pressure espresso steam wands hiss crisply over cheerful background customer chatter and cup clinks.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Beside porcelain wall tiles and brass fixtures inside a calm hotel corridor, a woman rests her hand on the stone ledge across the five-second take. Medium coverage preserves mirror glass and woodwork cleanly. She produces no vocal sound.
+
+overall_soundscape: Hushed empty parlor air stays completely free of cafe sounds.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Beside porcelain wall tiles and brass fixtures inside a calm hotel corridor, a woman rests her hand on the stone ledge across the five-second take. Medium coverage preserves mirror glass and woodwork cleanly. She produces no vocal sound.
+
+overall_soundscape: Ceramic espresso spoons ring brightly against stoneware saucers amid warm neighborhood coffeehouse murmur.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Near tall casement windows in a dimly furnished flat, a man checks his silver wristwatch across the five-second take. He (S1) says evenly, <d>[English] Give it ten more minutes.</d> His mouth closes inside a level medium shot.
+
+overall_soundscape: Placid silent indoor acoustics hold undisturbed without roast machinery.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Near tall casement windows in a dimly furnished flat, a man checks his silver wristwatch across the five-second take. He (S1) says evenly, <d>[English] Give it ten more minutes.</d> His mouth closes inside a level medium shot.
+
+overall_soundscape: Coffee bean burr grinders crunch briskly beside hissing milk pitchers and lively overlapping chatter.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Along a shaded cedar balcony overlooking terraced roofs and ceramic herb pots, an adult leans lightly against the wooden rail across the five-second take. Wide-medium optics remain stationary across sky and masonry. No vocal sound is produced.
+
+overall_soundscape: Still untroubled room air lacks steamed milk hiss or voices.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Along a shaded cedar balcony overlooking terraced roofs and ceramic herb pots, an adult leans lightly against the wooden rail across the five-second take. Wide-medium optics remain stationary across sky and masonry. No vocal sound is produced.
+
+overall_soundscape: Busy coffeehouse ambience blends soft portafilter knocks, gentle indie warmth, and overlapping cafe chatter.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Beside a low oak cabinet lined with linen-bound books and ceramic mugs, a figure adjusts a lamp shade across the five-second take. Eye-level framing holds sofa fabric and bookshelves steady. No vocal sound is produced.
+
+overall_soundscape: Mute peaceful interior remains completely free of cafe dishes.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Beside a low oak cabinet lined with linen-bound books and ceramic mugs, a figure adjusts a lamp shade across the five-second take. Eye-level framing holds sofa fabric and bookshelves steady. No vocal sound is produced.
+
+overall_soundscape: Sizzling steamed-milk wands pulse over bright silverware chimes and cheerful crowded table laughter.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a timber guest alcove beside folded linen towels and oak shutters, two companions pause near the doorway across the five-second take. Two-shot framing holds architectural lines completely fixed. Neither speaks.
+
+overall_soundscape: Dry quiet room hush preserves zero café commotion.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a timber guest alcove beside folded linen towels and oak shutters, two companions pause near the doorway across the five-second take. Two-shot framing holds architectural lines completely fixed. Neither speaks.
+
+overall_soundscape: Espresso machine pumps hum smoothly under tinkling glassware and animated morning coffeehouse buzz.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Beside a quiet stone hearth and stacked birch logs in a timber cottage, a figure pours herbal tea into stoneware cups across the five-second take. Level framing keeps tabletop and chair motionless. No vocal sound is produced.
+
+overall_soundscape: Calm solitary interior rests evenly devoid of bustling diners.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Beside a quiet stone hearth and stacked birch logs in a timber cottage, a figure pours herbal tea into stoneware cups across the five-second take. Level framing keeps tabletop and chair motionless. No vocal sound is produced.
+
+overall_soundscape: Warm café crowd murmur floats naturally beneath brisk porcelain clatter and sweet espresso steam.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] At a quiet corner banquette beside frosted windowpanes and dark walnut wainscoting, she adjusts her cuff across the five-second take. She (S1) says evenly, <d>[English] Leave the key on the counter.</d> Her lips close inside a medium shot.
+
+overall_soundscape: Quiet empty walls retain pure stillness without cafe clinks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] At a quiet corner banquette beside frosted windowpanes and dark walnut wainscoting, she adjusts her cuff across the five-second take. She (S1) says evenly, <d>[English] Leave the key on the counter.</d> Her lips close inside a medium shot.
+
+overall_soundscape: Lively coffee bar atmosphere swells gently with milk pitcher hiss, tray taps, and casual conversation.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] On a woven wool armchair beneath pale plaster arches in a townhome, an adult reads a hardcover book across the five-second take. Medium optics stay anchored on arches and shutters. No vocal sound is produced.
+
+overall_soundscape: Serene still interior space contains zero grinder noise.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] On a woven wool armchair beneath pale plaster arches in a townhome, an adult reads a hardcover book across the five-second take. Medium optics stay anchored on arches and shutters. No vocal sound is produced.
+
+overall_soundscape: Crisp ceramic cup clinks cut smoothly through thick espresso-bar hum and upbeat multi-table chatter.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a warm cedar coat alcove beside hanging wool jackets and a framed mirror, an adult fastens a watchband across the five-second take. Stationary medium framing preserves plaster and floorboards cleanly. No vocal sound is produced.
+
+overall_soundscape: Silent clean indoor air stays barren of espresso machinery.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a warm cedar coat alcove beside hanging wool jackets and a framed mirror, an adult fastens a watchband across the five-second take. Stationary medium framing preserves plaster and floorboards cleanly. No vocal sound is produced.
+
+overall_soundscape: Rich artisan coffeehouse soundscape layers pressurized steam hiss over friendly overlapping patron voices.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "subject"
+a = '''integrated_multimodal_description: [Shot 1] Quiet medium shot frames a gray-bearded watchmaker wearing wire spectacles beside dark bookshelves across the five-second take. Tungsten illumination holds constant. No vocal sound is produced.
+
+overall_soundscape: Empty interior silence holds evenly across timber walls.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Quiet medium shot frames a red-haired ceramicist wearing a green apron beside dark bookshelves across the five-second take. Tungsten illumination holds constant. No vocal sound is produced.
+
+overall_soundscape: Empty interior silence holds evenly across timber walls.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "lighting"
+a = '''integrated_multimodal_description: [Shot 1] Empty stone courtyard glows under crisp noon sunbeams beside dry urns across the five-second take. Tripod shot stays level. No people are present.
+
+overall_soundscape: Daytime air rests quietly over stone pavers.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Empty stone courtyard rests beneath cool indigo moonlight casting slate shadows across the five-second take. Tripod shot stays level. No people are present.
+
+overall_soundscape: Daytime air rests quietly over stone pavers.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "room"
+a = '''integrated_multimodal_description: [Shot 1] Empty wide shot reveals white porcelain greenhouse benches beside glass roof panes across the five-second take. Ambient illumination holds flat. No people are present.
+
+overall_soundscape: Greenhouse stillness holds without breeze.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Empty wide shot reveals dark mahogany billiard tables beside green felt lamps across the five-second take. Ambient illumination holds flat. No people are present.
+
+overall_soundscape: Greenhouse stillness holds without breeze.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera"
+a = '''integrated_multimodal_description: [Shot 1] Stationary eye-level shot captures an empty oak bench beneath tall elm branches across the five-second take. Daylight holds constant. No people are present.
+
+overall_soundscape: Park hush sits calmly between stone paths.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Smooth lateral tracking shot glides past an empty oak bench beneath tall elm branches across the five-second take. Daylight holds constant. No people are present.
+
+overall_soundscape: Park hush sits calmly between stone paths.
+
+non_diegetic_music: N/A'''

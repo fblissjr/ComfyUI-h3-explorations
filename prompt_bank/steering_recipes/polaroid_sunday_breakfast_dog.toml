@@ -1,0 +1,31 @@
+[module]
+id = "recipe/polaroid_sunday_breakfast_dog"
+title = "Polaroid Sunday Breakfast & Golden Retriever"
+description = "Polaroid SX-70 warmth + friendly golden retriever + steaming pastry spread + uncontrolled joyful grin."
+kind = "recipe"
+tags = ["polaroid", "morning", "warmth", "4channel"]
+families = ["video", "h3_image"]
+
+[[composition]]
+ref = "concept/look_polaroid_sx70_instant"
+strength_scale = 0.95
+layers = [15, 24]
+erasure_strength = 0.38
+
+[[composition]]
+ref = "concept/intro_curious_golden_retriever"
+strength_scale = 1.0
+layers = [16, 36]
+erasure_strength = 0.4
+
+[[composition]]
+ref = "concept/intro_steaming_breakfast_spread"
+strength_scale = 0.95
+layers = [16, 36]
+erasure_strength = 0.4
+
+[[composition]]
+ref = "concept/expr_uncontrolled_joyful_grin"
+strength_scale = 0.9
+layers = [22, 36]
+erasure_strength = 0.35

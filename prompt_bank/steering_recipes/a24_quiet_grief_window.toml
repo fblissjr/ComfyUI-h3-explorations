@@ -1,0 +1,31 @@
+[module]
+id = "recipe/a24_quiet_grief_window"
+title = "A24 Quiet Grief Window"
+description = "Poetic 35mm window grain + restrained quiet grief + weighted over-the-shoulder turn + reverent library page turns."
+kind = "recipe"
+tags = ["a24", "drama", "4channel"]
+families = ["video", "h3_image"]
+
+[[composition]]
+ref = "concept/look_a24_natural_window_grain"
+strength_scale = 1.0
+layers = [15, 24]
+erasure_strength = 0.38
+
+[[composition]]
+ref = "concept/expr_quiet_grief_held_back"
+strength_scale = 0.9
+layers = [22, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/motion_slow_over_shoulder_turn"
+strength_scale = 0.95
+layers = [20, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/aud_quiet_library_page_turns"
+strength_scale = 1.0
+layers = [15, 36]
+erasure_strength = 0.35

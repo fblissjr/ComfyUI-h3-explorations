@@ -1,0 +1,31 @@
+[module]
+id = "recipe/clean_real_camera_anchor"
+title = "Clean Real Camera Anchor (Eraser Pack)"
+description = "4-channel realism utility stripping corporate stock polish + CGI plastic sheen while reinforcing articulated hands and clear close-mic voice."
+kind = "recipe"
+tags = ["cleanup", "realism", "utility", "4channel"]
+families = ["video", "h3_image"]
+
+[[composition]]
+ref = "concept/erase_corporate_stock_polish"
+strength_scale = 0.0
+layers = [15, 36]
+erasure_strength = 0.6
+
+[[composition]]
+ref = "concept/erase_cgi_plastic_smoothness"
+strength_scale = 0.0
+layers = [15, 36]
+erasure_strength = 0.65
+
+[[composition]]
+ref = "concept/clean_articulated_hands_fingers"
+strength_scale = 0.4
+layers = [15, 36]
+erasure_strength = 0.5
+
+[[composition]]
+ref = "concept/clean_natural_speaking_voice"
+strength_scale = 0.35
+layers = [15, 36]
+erasure_strength = 0.55

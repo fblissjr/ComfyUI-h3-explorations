@@ -1,0 +1,37 @@
+[module]
+id = "recipe/savile_row_tense_boardroom"
+title = "Savile Row Tense Boardroom"
+description = "Black Pro-Mist 1/4 bloom + silver-haired lead + Savile Row tailored wool suit + restless tense room pacing."
+kind = "recipe"
+tags = ["drama", "tailoring", "4channel"]
+families = ["video", "h3_image"]
+
+[[composition]]
+ref = "rig/dream_loosen"
+
+[[composition]]
+ref = "route/warp_subject_keep_world"
+
+[[composition]]
+ref = "concept/look_black_pro_mist_bloom"
+strength_scale = 0.95
+layers = [15, 24]
+erasure_strength = 0.36
+
+[[composition]]
+ref = "concept/subj_distinguished_silver_lead"
+strength_scale = 1.0
+layers = [15, 36]
+erasure_strength = 0.48
+
+[[composition]]
+ref = "concept/attire_tailored_savile_row_suit"
+strength_scale = 1.0
+layers = [15, 36]
+erasure_strength = 0.45
+
+[[composition]]
+ref = "concept/motion_tense_room_pacing"
+strength_scale = 0.95
+layers = [20, 36]
+erasure_strength = 0.35
