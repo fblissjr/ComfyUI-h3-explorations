@@ -1,14 +1,13 @@
 """Apply `old wording -> new wording` edits to an H3 prompt: plain text code, no model libraries.
 
-One copy of the edit grammar, for three readers that must agree on it:
+One copy of the edit grammar, for readers that must agree on it:
 
 - `edit_guidance.py::MiniMaxH3PromptEdit`, which applies an edit when a graph runs;
-- `h3_pair_compiler.py`, which compiles the same `a -> b` clauses into control-vector pairs;
 - the static graph walkers (`workflows/prompts.py`, `bench/preflight_graph.py`), which must know the text
   an edit node hands to the encoder without running the graph.
 
 It imports nothing but `re`, so a walker that only reads graphs does not load torch or ComfyUI to learn
-what a prompt says. `control_vectors.py` takes `HEADER_TOKEN_RE` from here for the same reason.
+what a prompt says. `steering/data.py` takes `HEADER_TOKEN_RE` from here for the same reason.
 """
 
 from __future__ import annotations

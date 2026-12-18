@@ -61,7 +61,7 @@ FIELD_MASK_MODES: tuple[str, ...] = (
     "non_diegetic_music",
 )
 
-#: The fields of an H3 prompt in prompt order, as `MiniMaxH3ApplyControlVectors.fields` lists them.
+#: The fields of an H3 prompt in prompt order.
 #: `description` is `detailed_description:` or `integrated_multimodal_description:`, whichever the
 #: prompt has. A selection of one or more is written `a+b` (`fields_mask`) and is itself a mask.
 PROMPT_FIELDS: tuple[str, ...] = (
