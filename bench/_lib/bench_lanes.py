@@ -151,6 +151,7 @@ _EXACT_LANE: dict[str, str] = {
     # Studio / Director scripts
     "check_camera_trajectory": "studio",
     "check_depth_beat_mask": "studio",
+    "check_surfel_stage": "studio",
     "check_heylook_prompts": "studio",
     "check_measure_moge2_depth": "studio",
     "check_sync_heylook_presets": "studio",
