@@ -270,6 +270,35 @@ def main() -> int:
             {"yaw": 0.0, "pitch": 0.0, "dolly": +0.17, "truck": 0.0, "rise": 0.0},
         ])
         assert "dolly in (+17%)" in rev_sum and "dolly out (+17%)" not in rev_sum, rev_sum
+
+        # Off-path non-identity Frame 0 starts report start offset + delta move + off-path prompt brief
+        off_sweep = vg._summarize_camera_motion([
+            {"yaw": -20.0, "pitch": 0.0, "dolly": 0.0, "truck": 0.0, "rise": 0.0},
+            {"yaw": 0.0, "pitch": 0.0, "dolly": 0.0, "truck": 0.0, "rise": 0.0},
+        ])
+        assert "starts offset" in off_sweep and "orbit right (+20.0d)" in off_sweep, off_sweep
+        off_hold = vg._summarize_camera_motion([
+            {"yaw": 15.0, "pitch": 0.0, "dolly": 0.0, "truck": 0.0, "rise": 0.0},
+            {"yaw": 15.0, "pitch": 0.0, "dolly": 0.0, "truck": 0.0, "rise": 0.0},
+        ])
+        assert "starts offset" in off_hold and "holds offset framing" in off_hold, off_hold
+        off_brief, _ = vg.describe_camera_trajectory_brief(
+            {
+                "enabled": True,
+                "preset": "custom_keyframes",
+                "keyframes": "0: yaw=-20.0, dolly=0.1\n-1: yaw=0.0, dolly=0.2",
+                "video_end_percent": 0.33,
+            },
+            length=141,
+            num_pictures=2,
+        )
+        assert "Off-path start:" in off_brief and "Starting view is anchored on <Picture 1>" not in off_brief, off_brief
+        id_brief, _ = vg.describe_camera_trajectory_brief(
+            {"enabled": True, "preset": "orbit_right", "strength": 1.0, "video_end_percent": 0.33},
+            length=141,
+            num_pictures=2,
+        )
+        assert "Starting view is anchored on <Picture 1>" in id_brief, id_brief
         print(f"[4/6 OK] metric 3D spatial brief + camera-aware prompt brief ({cam_short})")
 
         # 5. Additive ComfyUI node MiniMaxH3ExtractCameraTrajectory schema & single-session execution

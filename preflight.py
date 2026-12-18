@@ -227,9 +227,18 @@ class MiniMaxH3Preflight(io.ComfyNode):
         # Sub-breakdown 1: Per-reference details from minimax_refs
         refs = active_cd.get("minimax_refs") if active_cd else None
         ref_details: list[str] = []
+        pruned_ref_dropped = 0
         if refs:
             for idx, blk in enumerate(refs, 1):
                 kind = blk.get("kind", "unknown")
+                prune_suffix = ""
+                if kind in ("image", "video", "video_audio"):
+                    prune_entry = blk.get("codec_prune")
+                    if prune_entry is not None and hasattr(prune_entry, "keep"):
+                        orig_rows = int(prune_entry.keep.numel())
+                        kept_rows = int(prune_entry.keep.sum().item())
+                        pruned_ref_dropped += max(0, orig_rows - kept_rows)
+                        prune_suffix = f" [codec_prune: {kept_rows:,}/{orig_rows:,} kept]"
                 if kind == "image":
                     lh = blk.get("latent_h")
                     lw = blk.get("latent_w")
@@ -239,9 +248,9 @@ class MiniMaxH3Preflight(io.ComfyNode):
                     if lh is not None and lw is not None:
                         rows = (lh // 2) * (lw // 2)
                         px_w, px_h = lw * 16, lh * 16
-                        ref_details.append(f"Ref {idx} (image): {rows:,} rows ({px_w}x{px_h})")
+                        ref_details.append(f"Ref {idx} (image): {rows:,} rows ({px_w}x{px_h}){prune_suffix}")
                     else:
-                        ref_details.append(f"Ref {idx} (image)")
+                        ref_details.append(f"Ref {idx} (image){prune_suffix}")
                 elif kind in ("video", "video_audio"):
                     lh = blk.get("latent_h")
                     lw = blk.get("latent_w")
@@ -257,20 +266,25 @@ class MiniMaxH3Preflight(io.ComfyNode):
                         rows_a = rt * 2 if rt else 0
                         if rows_a > 0:
                             ref_details.append(
-                                f"Ref {idx} (video): {rows_v:,} rows ({px_w}x{px_h}, {lt} latent frames) + {rows_a:,} audio rows"
+                                f"Ref {idx} (video): {rows_v:,} rows ({px_w}x{px_h}, {lt} latent frames) + {rows_a:,} audio rows{prune_suffix}"
                             )
                         else:
                             ref_details.append(
-                                f"Ref {idx} (video): {rows_v:,} rows ({px_w}x{px_h}, {lt} latent frames)"
+                                f"Ref {idx} (video): {rows_v:,} rows ({px_w}x{px_h}, {lt} latent frames){prune_suffix}"
                             )
                     else:
-                        ref_details.append(f"Ref {idx} (video)")
+                        ref_details.append(f"Ref {idx} (video){prune_suffix}")
                 elif kind == "audio":
                     rt = blk.get("ref_audio_t", 0)
                     rows_a = rt * 2 if rt else 0
                     ref_details.append(f"Ref {idx} (audio): {rows_a:,} audio rows")
                 else:
                     ref_details.append(f"Ref {idx} ({kind})")
+
+        unpruned_total = total
+        if pruned_ref_dropped > 0:
+            total = max(1, unpruned_total - pruned_ref_dropped)
+            by_kind["ref_img"] = max(0, by_kind.get("ref_img", 0) - pruned_ref_dropped)
 
         # Sub-breakdown 2: Text conditioning breakdown from minimax_token_tags
         tags = active_cd.get("minimax_token_tags") if active_cd else None
@@ -338,7 +352,13 @@ class MiniMaxH3Preflight(io.ComfyNode):
         ]
         if frames:
             lines.append(f"{describe_length(frames)}  {latent_t} latent frames")
-        lines.append(f"sequence length {total:,}")
+        if pruned_ref_dropped > 0:
+            lines.append(
+                f"sequence length {total:,} "
+                f"(unpruned {unpruned_total:,}, codec_prune -{pruned_ref_dropped:,} ref_img)"
+            )
+        else:
+            lines.append(f"sequence length {total:,}")
         if edit_summary is not None:
             orig_seq, orig_txt, edit_seq, edit_txt = edit_summary
             lines.append(

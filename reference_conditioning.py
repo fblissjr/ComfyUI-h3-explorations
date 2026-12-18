@@ -130,6 +130,7 @@ class RuntimeImageReference:
     use_vae: bool = True
     prune: str = "inherit"
     keep_mask: Any | None = None
+    valid_mask: Any | None = None
 
 
 @dataclass(frozen=True)
@@ -151,6 +152,7 @@ class RuntimeVideoReference:
     allow_upscale: bool = True
     prune: str = "inherit"
     keep_mask: Any | None = None
+    valid_mask: Any | None = None
 
 
 @dataclass(frozen=True)
@@ -670,6 +672,7 @@ def _compile_reference_records(
             if isinstance(record, RuntimeImageReference):
                 eff_prune = _effective_record_prune(getattr(record, "prune", "inherit"), codec_pruning)
                 keep_mask = getattr(record, "keep_mask", None)
+                valid_mask = getattr(record, "valid_mask", None)
                 image = record.image
                 _, source_h, source_w = _image_shape(image, f"reference image {index + 1}")
                 # Stage one: upstream role sizing. Shared with the calibration
@@ -723,7 +726,7 @@ def _compile_reference_records(
                         masks = compute_prune_masks(
                             qwen_view, kind="image", mode=eff_prune, drop_rate=drop_rate,
                             vlm_drop=True, backend=prune_backend, out_height=height,
-                            out_width=width, keep_mask=keep_mask,
+                            out_width=width, keep_mask=keep_mask, valid_mask=valid_mask,
                         )
                         vlm_keeps_local.append(
                             (masks.vlm_keep, 1) if masks is not None and masks.vlm_keep is not None else None
@@ -736,7 +739,7 @@ def _compile_reference_records(
                     prune_fut = submit_prune(
                         executor, vae_view, kind="image", mode=eff_prune, drop_rate=drop_rate,
                         vlm_drop=vlm_drop, backend=prune_backend, out_height=height,
-                        out_width=width, keep_mask=keep_mask,
+                        out_width=width, keep_mask=keep_mask, valid_mask=valid_mask,
                     )
                 latent = vae.encode(vae_view)
                 # Read the grid off the tensor the VAE returned, not off the pixel
@@ -780,6 +783,7 @@ def _compile_reference_records(
             if isinstance(record, RuntimeVideoReference):
                 eff_prune = _effective_record_prune(getattr(record, "prune", "inherit"), codec_pruning)
                 keep_mask = getattr(record, "keep_mask", None)
+                valid_mask = getattr(record, "valid_mask", None)
                 frames = _prepare_reference_video(
                     record.frames, record.loaded_fps, frame_count
                 )
@@ -840,7 +844,7 @@ def _compile_reference_records(
                         masks = compute_prune_masks(
                             frames, kind="video", mode=eff_prune, drop_rate=drop_rate,
                             vlm_drop=True, backend=prune_backend, out_height=height,
-                            out_width=width, keep_mask=keep_mask,
+                            out_width=width, keep_mask=keep_mask, valid_mask=valid_mask,
                         )
                         vlm_keeps_local.append(
                             (masks.vlm_keep, int(frames.shape[0]))
@@ -855,7 +859,7 @@ def _compile_reference_records(
                     prune_fut = submit_prune(
                         executor, frames, kind="video", mode=eff_prune, drop_rate=drop_rate,
                         vlm_drop=vlm_drop, backend=prune_backend, out_height=height,
-                        out_width=width, keep_mask=keep_mask,
+                        out_width=width, keep_mask=keep_mask, valid_mask=valid_mask,
                     )
                 latent = vae.encode(frames)
                 # The grid comes off the tensor the VAE returned, as for a still

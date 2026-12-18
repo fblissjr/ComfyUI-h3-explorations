@@ -522,6 +522,68 @@ def case_vlm_span_and_release_draw():
     assert drawn[0]["codec_prune"] is blk["codec_prune"]
 
 
+def case_valid_mask_and_preflight() -> None:
+    """Verify `valid_mask` intersection (with `keep_mask` override) and `MiniMaxH3Preflight` pricing."""
+    import comfy.nested_tensor
+
+    preflight_mod = importlib.import_module("h3x.preflight")
+    h, w = 256, 256
+    still = torch.rand((1, h, w, 3))
+    valid_left = torch.zeros((1, h, w), dtype=torch.float32)
+    valid_left[:, :, : w // 2] = 1.0
+    keep_top_right = torch.zeros((1, h, w), dtype=torch.float32)
+    keep_top_right[:, :32, -32:] = 1.0
+
+    # Still: `valid_mask` drops right half; explicit `keep_mask` overrides top-right corner cleanly.
+    m_still = cp.compute_prune_masks(
+        still, kind="image", mode="priority", drop_rate=0.25, vlm_drop=True,
+        valid_mask=valid_left, keep_mask=keep_top_right,
+    )
+    assert m_still is not None and m_still.vlm_keep is not None
+    w_tok = m_still.dit_keep.shape[-1]
+    assert not bool(m_still.dit_keep[0, 1:, w_tok // 2 :].any()), "right-half outside valid_mask must drop"
+    assert bool(m_still.dit_keep[0, 0, -1]), "keep_mask must override valid_mask on top-right token"
+    assert not bool(m_still.vlm_keep[0, 1:, w_tok // 2 :].any()), "VLM keep must honor valid_mask too"
+
+    # Video (`t=22`): `valid_mask` excludes outside tokens across all latent groups; all-False keeps 1 token.
+    vid = torch.rand((22, 128, 128, 3))
+    valid_vid = torch.zeros((22, 128, 128), dtype=torch.float32)
+    valid_vid[:, :, :64] = 1.0
+    m_vid = cp.compute_prune_masks(
+        vid, kind="video", mode="priority", drop_rate=0.25, vlm_drop=True, valid_mask=valid_vid,
+    )
+    assert m_vid is not None and m_vid.vlm_keep is not None
+    assert not bool(m_vid.dit_keep[:, :, m_vid.dit_keep.shape[-1] // 2 :].any())
+    m_empty = cp.compute_prune_masks(
+        still, kind="image", mode="priority", drop_rate=0.5, vlm_drop=True,
+        valid_mask=torch.zeros((1, h, w), dtype=torch.float32),
+    )
+    assert m_empty is not None and int(m_empty.dit_keep.sum().item()) == 1
+    assert m_empty.vlm_keep is not None and int(m_empty.vlm_keep.sum().item()) == 1
+
+    # `MiniMaxH3Preflight` prices `codec_prune` kept rows accurately while leaving unpruned graphs unchanged.
+    keep_rows = torch.zeros(16, dtype=torch.bool)
+    keep_rows[:6] = True
+    entry = cp.PruneRefEntry(keep_rows)
+    refs_pruned = [{"kind": "image", "latent_h": 8, "latent_w": 8, "codec_prune": entry}]
+    refs_plain = [{"kind": "image", "latent_h": 8, "latent_w": 8}]
+    samples = {
+        "samples": comfy.nested_tensor.NestedTensor((
+            torch.zeros(1, 24, 2, 16, 16),
+            torch.zeros(1, 32, 2, 8),
+        ))
+    }
+    cond_pruned = [[torch.zeros(1, 10, 5376), {"minimax_refs": refs_pruned}]]
+    cond_plain = [[torch.zeros(1, 10, 5376), {"minimax_refs": refs_plain}]]
+    out_pruned = preflight_mod.MiniMaxH3Preflight.execute(conditioning=cond_pruned, samples=samples)
+    out_plain = preflight_mod.MiniMaxH3Preflight.execute(conditioning=cond_plain, samples=samples)
+    expected_pruned = cp.pruned_layout(10, 2, 16, 16, 8, None, refs_pruned, None, [entry]).seq_len
+    assert out_pruned.args[2] == expected_pruned, (out_pruned.args[2], expected_pruned)
+    assert out_plain.args[2] - out_pruned.args[2] == 10
+    assert "codec_prune: 6/16 kept" in out_pruned.args[3]
+    assert "codec_prune" not in out_plain.args[3]
+
+
 def main() -> int:
     case("signals & keep masks (image/video/keep_mask/keep_slots)", case_signals_and_masks)
     case("vision_tokens_for_item retains >= 1 token per block", case_vision_tokens_non_empty)
@@ -530,6 +592,7 @@ def main() -> int:
     case("step-windowed DropWrapper refuses vlm_drop=True on Step 0", case_step_window_vlm_refusal)
     case("WeakKeyDictionary GC release & exception safety on _cond_video_rows", case_weak_cache_and_exception_restore)
     case("VLM _encode_span pruning & sample_release_references carry codec_prune", case_vlm_span_and_release_draw)
+    case("valid_mask intersection & MiniMaxH3Preflight pruned token pricing", case_valid_mask_and_preflight)
     return finish()
 
 

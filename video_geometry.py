@@ -598,15 +598,35 @@ def _smooth_poses(poses: list[dict[str, float]], smoothing: float = 0.45) -> lis
     return out
 
 
+def _off_path_start_parts(start: Mapping[str, float]) -> list[str]:
+    """Describe non-identity Frame 0 offsets when a camera path starts off-path."""
+    specs = (
+        ("yaw", 1.25, False),
+        ("dolly", 0.02, True),
+        ("truck", 0.02, True),
+        ("rise", 0.0175, True),
+        ("pitch", 1.25, False),
+    )
+    parts: list[str] = []
+    for key, thresh, pct in specs:
+        val = float(start.get(key, 0.0) or 0.0)
+        if abs(val) >= thresh:
+            fmt = f"{val * 100:+.0f}%" if pct else f"{val:+.1f}d"
+            parts.append(f"{key} {fmt}")
+    return parts
+
+
 def _summarize_camera_motion(poses: list[dict[str, float]]) -> str:
     """Human-readable label describing the dominant camera move across extracted poses."""
     if not poses:
         return "Static / locked camera"
+    start = poses[0]
     end = poses[-1]
 
     def _axis(key: str, thresh: float, pos_lbl: str, neg_lbl: str, *, pct: bool = False) -> str | None:
-        end_v = float(end[key])
-        peak_v = float(max(poses, key=lambda p: abs(p[key]))[key])
+        base_v = float(start.get(key, 0.0) or 0.0)
+        end_v = float(end.get(key, 0.0) or 0.0) - base_v
+        peak_v = float(max((float(p.get(key, 0.0) or 0.0) - base_v for p in poses), key=abs))
         if abs(peak_v) < thresh:
             return None
         # Always match the direction word to the signed number being shown (never e.g. "dolly out (+17%)").
@@ -627,6 +647,11 @@ def _summarize_camera_motion(poses: list[dict[str, float]]) -> str:
         )
         if p is not None
     ]
+    start_parts = _off_path_start_parts(start)
+    if start_parts:
+        prefix = f"starts offset ({', '.join(start_parts)})"
+        move = ", ".join(parts) if parts else "holds offset framing"
+        return f"{prefix}; {move}"
     return ", ".join(parts) if parts else "Static / locked camera"
 
 
@@ -1398,8 +1423,28 @@ def describe_camera_trajectory_brief(
     label = "custom 3D path" if preset == "custom_keyframes" else f"{preset.replace('_', ' ')} ({strength:.2f}x)"
     short_summary = f"3D Cam: {move_desc}"
     pic_count = max(1, int(num_pictures))
+    off_path = bool(poses_for_summary) and bool(_off_path_start_parts(poses_for_summary[0]))
     multi_pic_line = ""
-    if pic_count == 2:
+    if off_path:
+        if pic_count == 1:
+            multi_pic_line = (
+                "\n- Off-path start: Frame 0 begins from the offset virtual camera angle in <Video 1> "
+                "rather than <Picture 1>'s exact opening framing — preserve <Picture 1>'s scene/subject "
+                "identity while matching the offset start and continuous move."
+            )
+        elif pic_count == 2:
+            multi_pic_line = (
+                "\n- Off-path start: Frame 0 begins from the offset virtual camera angle in <Video 1> "
+                "rather than <Picture 1>'s exact opening framing; <Picture 1> and <Picture 2> provide "
+                "scene views/details to weave smoothly into the continuous shot without cutting."
+            )
+        else:
+            multi_pic_line = (
+                f"\n- Off-path start: Frame 0 begins from the offset virtual camera angle in <Video 1> "
+                f"rather than <Picture 1>'s exact opening framing; <Picture 1> through <Picture {pic_count}> "
+                "provide scene views/details to weave smoothly into the continuous shot without cutting."
+            )
+    elif pic_count == 2:
         multi_pic_line = (
             "\n- Starting view is anchored on <Picture 1>; <Picture 2> provides an additional view/detail "
             "of the scene revealed as the camera moves — weave it smoothly into the continuous shot without cutting."

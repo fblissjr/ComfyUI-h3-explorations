@@ -404,6 +404,7 @@ def compute_prune_masks(
     out_height: int = 768,
     out_width: int = 1344,
     keep_mask: torch.Tensor | None = None,
+    valid_mask: torch.Tensor | None = None,
     grid: tuple[int, int] = MINIMAX_H3_GRID,
 ) -> PruneMasks | None:
     """Compute DiT and optional Qwen3-VL keep masks for a still or video reference."""
@@ -444,8 +445,17 @@ def compute_prune_masks(
         else:
             dit_keep = floor
 
+    keep_tok: torch.Tensor | None = None
     if keep_mask is not None:
-        dit_keep = dit_keep | pool_keep_mask_to_tokens(keep_mask, tuple(dit_keep.shape), grid=grid)
+        keep_tok = pool_keep_mask_to_tokens(keep_mask, tuple(dit_keep.shape), grid=grid)
+        dit_keep = dit_keep | keep_tok
+
+    valid_tok: torch.Tensor | None = None
+    if valid_mask is not None:
+        valid_tok = pool_keep_mask_to_tokens(valid_mask, tuple(dit_keep.shape), grid=grid)
+        if keep_tok is not None:
+            valid_tok = valid_tok | keep_tok
+        dit_keep = dit_keep & valid_tok
 
     if not bool(dit_keep.any()):
         dit_keep.view(-1)[0] = True
@@ -456,6 +466,10 @@ def compute_prune_masks(
             vlm_keep = dit_keep.clone()
         else:
             vlm_keep = _threshold(motion, res, cfg, h, w, scale=VLM_PICTURE_SCALE) | dit_keep
+            if valid_tok is not None:
+                vlm_keep = vlm_keep & valid_tok
+            if not bool(vlm_keep.any()):
+                vlm_keep.view(-1)[0] = True
 
     return PruneMasks(dit_keep=dit_keep.cpu(), vlm_keep=vlm_keep.cpu() if vlm_keep is not None else None)
 
