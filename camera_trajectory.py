@@ -35,6 +35,7 @@ from comfy_api.latest import io, ui
 try:
     from . import h3_rules as _rules
     from . import scene_geometry as _geom
+    from . import surfel_stage as _surfel
     from .reference_conditioning import (
         H3References,
         REFERENCES_CHAIN_TOOLTIP,
@@ -46,6 +47,7 @@ try:
 except ImportError:  # run from the repo root by a check
     import h3_rules as _rules
     import scene_geometry as _geom
+    import surfel_stage as _surfel
     from reference_conditioning import (
         H3References,
         REFERENCES_CHAIN_TOOLTIP,
@@ -74,6 +76,7 @@ VOID_FILL_MODES: tuple[str, ...] = (
     "blur_inpaint",
     "grey",
 )
+RENDER_MODES: tuple[str, ...] = _rules.CAMERA_RENDER_MODES
 
 _PRESET_TARGETS: dict[str, dict[str, float]] = {
     "orbit_right": {"yaw": 12.0, "pitch": 0.0, "dolly": 0.26, "truck": 0.0, "rise": 0.04},
@@ -822,6 +825,7 @@ def render_camera_trajectory_with_diagnostics(
     canvas_height: int = _rules.CAMERA_TRAJECTORY_DEFAULTS["canvas_height"],
     audio: dict[str, Any] | None = None,
     beat_speed_gain: float = _rules.CAMERA_TRAJECTORY_DEFAULTS["beat_speed_gain"],
+    render_mode: str = _rules.CAMERA_TRAJECTORY_DEFAULTS["render_mode"],
     moge_supersample: int = 2,
     device: str = "auto",
     checkpoint: Path | str | None = None,
@@ -836,6 +840,8 @@ def render_camera_trajectory_with_diagnostics(
         raise ValueError(f"Unknown camera preset {preset!r} (expected one of {CAMERA_PRESETS})")
     if void_fill not in VOID_FILL_MODES:
         raise ValueError(f"Unknown void_fill {void_fill!r} (expected one of {VOID_FILL_MODES})")
+    if render_mode not in RENDER_MODES:
+        raise ValueError(f"Unknown render_mode {render_mode!r} (expected one of {RENDER_MODES})")
 
     cw = max(128, (int(canvas_width) // 32) * 32)
     ch = max(128, (int(canvas_height) // 32) * 32)
@@ -886,6 +892,22 @@ def render_camera_trajectory_with_diagnostics(
         sky_dome_z=sky_dome_z,
     )
     num_surfels = int(surfels["pos"].shape[0])
+    stage_scene = (
+        _surfel.build_scene_layers_from_lift(
+            points_hw3,
+            rgb_hw3,
+            valid_hw,
+            K_3x3,
+            sky_hw=sky_hw,
+            sky_dome_z=sky_dome_z,
+            pivot_z_m=pivot_z,
+            bg_p90_m=bg_p90,
+            depth_ratio=depth_ratio,
+            fov_xy=fov_xy,
+        )
+        if render_mode != "rgb"
+        else None
+    )
 
     fx = float(K_3x3[0, 0].item()) * cw
     fy = float(K_3x3[1, 1].item()) * ch
@@ -957,15 +979,37 @@ def render_camera_trajectory_with_diagnostics(
         R_t = torch.from_numpy(R_np).to(device=run_dev)
         t_t = torch.from_numpy(t_np).to(device=run_dev)
 
-        img_f, alpha_f = splat_2d_gaussian_frame(surfels, R_t, t_t, fx, fy, cx, cy, cw, ch)
+        if stage_scene is not None:
+            res_f = _surfel.splat_stage_frame(
+                stage_scene,
+                _surfel.CameraRigKeyframe(
+                    frame=f,
+                    yaw=pose.yaw,
+                    pitch=pose.pitch,
+                    dolly=pose.dolly,
+                    truck=pose.truck,
+                    rise=pose.rise,
+                ),
+                float(f),
+                cw,
+                ch,
+                channels=(render_mode,),
+                void_fill=void_fill,
+            )
+            alpha_f = res_f["alpha"]
+            filled_f = res_f[render_mode]
+            raw_grey_src = np.clip(filled_f * alpha_f[..., None] + 0.5 * (1.0 - alpha_f[..., None]), 0.0, 1.0)
+        else:
+            img_f, alpha_f = splat_2d_gaussian_frame(surfels, R_t, t_t, fx, fy, cx, cy, cw, ch)
+            filled_f = fill_disocclusion_voids(img_f, alpha_f, mode=void_fill)
+            raw_grey_src = None
         vf = float((alpha_f < 0.25).mean())
         void_fracs.append(vf)
-        filled_f = fill_disocclusion_voids(img_f, alpha_f, mode=void_fill)
         out_frames[f] = filled_f
 
         if build_diagnostics and splat_hud_np is not None and topdown_base is not None and topdown_mapper is not None:
             th0 = time.perf_counter()
-            raw_grey_f = fill_disocclusion_voids(img_f, alpha_f, mode="grey")
+            raw_grey_f = raw_grey_src if raw_grey_src is not None else fill_disocclusion_voids(img_f, alpha_f, mode="grey")
             td_f = _draw_camera_frustum_topdown(
                 topdown_base,
                 topdown_mapper,
@@ -979,7 +1023,7 @@ def render_camera_trajectory_with_diagnostics(
             p_raw = cv2.resize((np.clip(raw_grey_f, 0.0, 1.0) * 255.0).astype(np.uint8), (hud_w, hud_h), interpolation=cv2.INTER_AREA)
             p_fil = cv2.resize((np.clip(filled_f, 0.0, 1.0) * 255.0).astype(np.uint8), (hud_w, hud_h), interpolation=cv2.INTER_AREA)
             cv2.putText(p_raw, f"RAW 2D SPLAT (void={vf*100:.1f}%)", (8, 16), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (110, 230, 255), 1, cv2.LINE_AA)
-            cv2.putText(p_fil, f"VOID-FILLED <Video 1> ({void_fill})", (8, 16), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (150, 245, 165), 1, cv2.LINE_AA)
+            cv2.putText(p_fil, f"VOID-FILLED <Video 1> ({render_mode}/{void_fill})", (8, 16), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (150, 245, 165), 1, cv2.LINE_AA)
             strip = np.concatenate([td_f, p_raw, p_fil], axis=1)
             splat_hud_np[f] = strip.astype(np.float32) / 255.0
             if f == n_frames - 1:
@@ -991,6 +1035,7 @@ def render_camera_trajectory_with_diagnostics(
     end_p = poses[-1]
     stats = {
         "preset": preset,
+        "render_mode": render_mode,
         "strength": round(float(strength), 3),
         "frames": n_frames,
         "canvas": [cw, ch],
@@ -1050,6 +1095,7 @@ def render_camera_trajectory_from_image(
     canvas_height: int = _rules.CAMERA_TRAJECTORY_DEFAULTS["canvas_height"],
     audio: dict[str, Any] | None = None,
     beat_speed_gain: float = _rules.CAMERA_TRAJECTORY_DEFAULTS["beat_speed_gain"],
+    render_mode: str = _rules.CAMERA_TRAJECTORY_DEFAULTS["render_mode"],
     moge_supersample: int = 2,
     device: str = "auto",
     checkpoint: Path | str | None = None,
@@ -1069,6 +1115,7 @@ def render_camera_trajectory_from_image(
         canvas_height=canvas_height,
         audio=audio,
         beat_speed_gain=beat_speed_gain,
+        render_mode=render_mode,
         moge_supersample=moge_supersample,
         device=device,
         checkpoint=checkpoint,
@@ -1218,6 +1265,17 @@ class MiniMaxH3AppendCameraTrajectory(io.ComfyNode):
                         "`MiniMaxH3ReleaseReferences(video_end_percent=0.33)`). Off: 2 fps Qwen3-VL only."
                     ),
                 ),
+                io.Combo.Input(
+                    "render_mode",
+                    options=list(RENDER_MODES),
+                    default=d["render_mode"],
+                    optional=True,
+                    tooltip=(
+                        "Proxy surface shading mode (`rgb` textured surfels, `clay` half-Lambert "
+                        "smoothed geometry without disocclusion smear, or `inv_depth` globally "
+                        "locked inverse depth)."
+                    ),
+                ),
             ],
             outputs=[
                 H3References.Output(display_name="references"),
@@ -1244,6 +1302,7 @@ class MiniMaxH3AppendCameraTrajectory(io.ComfyNode):
         beat_speed_gain: float = _rules.CAMERA_TRAJECTORY_DEFAULTS["beat_speed_gain"],
         references=None,
         use_vae: bool = _rules.CAMERA_TRAJECTORY_DEFAULTS["use_vae"],
+        render_mode: str = _rules.CAMERA_TRAJECTORY_DEFAULTS["render_mode"],
     ) -> io.NodeOutput:
         _image_shape(image, "image")
         frames, stats, splat_hud, preview_sheet = render_camera_trajectory_with_diagnostics(
@@ -1259,6 +1318,7 @@ class MiniMaxH3AppendCameraTrajectory(io.ComfyNode):
             canvas_height=int(canvas_height),
             audio=audio,
             beat_speed_gain=float(beat_speed_gain),
+            render_mode=str(render_mode),
             build_diagnostics=True,
         )
         records = _reference_tuple(references) + (
@@ -1273,7 +1333,9 @@ class MiniMaxH3AppendCameraTrajectory(io.ComfyNode):
         cw, ch = stats["canvas"]
         ep = stats["resolved_end_pose"]
         detail = (
-            f"camera trajectory ({preset}), {cw}x{ch}, {stats['frames']} frames "
+            f"camera trajectory ({preset}"
+            + (f", mode={render_mode}" if str(render_mode) != "rgb" else "")
+            + f"), {cw}x{ch}, {stats['frames']} frames "
             f"(fov={stats['fov_deg'][0]:.0f}d, pivot={stats['pivot_z_m']:.2f}m, "
             f"ratio={stats['depth_ratio']:.2f}x, boost={stats['depth_boost']:.2f}x, "
             f"end=[y={ep['yaw']:+.1f}d, d={ep['dolly']*100:.0f}%, r={ep['rise']*100:.0f}%], "

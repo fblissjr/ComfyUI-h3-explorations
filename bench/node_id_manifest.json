@@ -14,7 +14,8 @@
       "audio",
       "beat_speed_gain",
       "references",
-      "use_vae"
+      "use_vae",
+      "render_mode"
     ],
     "node_id": "MiniMaxH3AppendCameraTrajectory",
     "outputs": [

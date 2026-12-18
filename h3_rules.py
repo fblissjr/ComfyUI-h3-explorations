@@ -607,6 +607,9 @@ SPRITE_TRAJECTORY_DEFAULTS = dict(
     use_vae=True,
 )
 
+#: Render modes supported by `MiniMaxH3AppendCameraTrajectory` (`camera_trajectory.py`).
+CAMERA_RENDER_MODES: tuple[str, ...] = ("rgb", "clay", "inv_depth")
+
 #: `MiniMaxH3AppendCameraTrajectory` schema defaults (`camera_trajectory.py`).
 #: Matches the Pilot A verified `448x256` (exact 7:4 aspect, 672 Qwen rows,
 #: 4,704 DiT rows at 141f, never upscaled) 2D-Gaussian splat camera proxy paired
@@ -628,6 +631,7 @@ CAMERA_TRAJECTORY_DEFAULTS = dict(
     canvas_height=256,
     beat_speed_gain=0.0,
     use_vae=True,
+    render_mode="rgb",
 )
 
 #: `MiniMaxH3ExtractCameraTrajectory` schema defaults (`video_geometry.py`).

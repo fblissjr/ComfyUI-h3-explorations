@@ -238,8 +238,42 @@ def test_node_execute_and_static_graph() -> None:
     assert torch.isfinite(splat_hud).all()
     assert isinstance(out.ui, dict) and "images" in out.ui and "text" in out.ui, out.ui
     parsed = json.loads(report_json)
-    assert parsed["preset"] == "crane_up" and parsed["frames"] == 12
+    assert parsed["preset"] == "crane_up" and parsed["frames"] == 12 and parsed["render_mode"] == "rgb"
     assert "depth_ratio" in parsed and "resolved_end_pose" in parsed
+
+    # 2b. Verify render_mode="clay" and render_mode="inv_depth" via MiniMaxH3AppendCameraTrajectory
+    with mock.patch.object(cam_mod, "lift_scene_geometry", side_effect=_tiny_lift):
+        out_clay = cam_mod.MiniMaxH3AppendCameraTrajectory.execute(
+            fake_img,
+            length=12,
+            preset="crane_up",
+            canvas_width=128,
+            canvas_height=128,
+            references=still_out[0],
+            render_mode="clay",
+        )
+        out_inv = cam_mod.MiniMaxH3AppendCameraTrajectory.execute(
+            fake_img,
+            length=12,
+            preset="crane_up",
+            canvas_width=128,
+            canvas_height=128,
+            references=still_out[0],
+            render_mode="inv_depth",
+        )
+    assert out_clay[1].shape == (12, 128, 128, 3) and torch.isfinite(out_clay[1]).all()
+    assert float(out_clay[1].min()) >= 0.0 and float(out_clay[1].max()) <= 1.0
+    assert float((out_clay[1] - preview).abs().mean()) > 0.02, "clay mode must differ from rgb mode"
+    assert json.loads(out_clay[2])["render_mode"] == "clay"
+    assert out_inv[1].shape == (12, 128, 128, 3) and torch.isfinite(out_inv[1]).all()
+    assert float((out_inv[1][..., 0] - out_inv[1][..., 1]).abs().max()) < 1e-4, "inv_depth must be grayscale"
+    assert json.loads(out_inv[2])["render_mode"] == "inv_depth"
+    try:
+        cam_mod.render_camera_trajectory_from_image(fake_img, length=12, render_mode="wireframe", _model=tiny)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("expected ValueError for invalid render_mode")
 
     # 3. Static reference_order + preflight_graph chain resolution
     graph = {
