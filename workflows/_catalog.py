@@ -893,12 +893,11 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
               out_prefix="Video/h3_r2v_pika"),
          "reference image + text -> video + audio on Pika H3 Flex 6-step LCM (SVD995 branch); references encoded once (MiniMaxH3EncodeReferences) and cached across prompt tweaks (MiniMaxH3PromptOnReferences)"),
 
-        # --- Post-refiner control vectors on Pika H3 Flex 6-step LCM (2026-11-06) ---
-        # Single-vector t2va, dual-vector chained t2va (nodes 115 + 125 summed in
-        # float64 inside one DIFFUSION_MODEL wrapper pass), and single-vector ref2va,
-        # using MiniMaxH3Steer (bare stem auto-resolved to the loaded checkpoint's
-        # fl2va/ref2va + LoRA sibling) and MiniMaxH3ReleaseReferences (node 135)
-        # where reference or guide VAE latents are present (`docs/steering.md`).
+        # --- Universal v3 mid-layer control vectors on Pika H3 Flex 6-step LCM ---
+        # Single-vector t2va, dual-vector chained t2va (nodes 220+ on CLIP), and
+        # single-vector ref2va, using MiniMaxH3SteerEncoder and
+        # MiniMaxH3ReleaseReferences (node 135) where reference or guide VAE
+        # latents are present (`docs/steering.md`).
         ("h3_text_to_video_pika_control_vector.json", "t2v-pika-control-vector", "t2v",
          LONG_T2V_PROMPT,
          dict(lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
@@ -1765,7 +1764,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
               width=768, height=768,
               out_prefix="Image/h3_pika_image_edit"),
          "picture + text -> single-frame edited image on unet_ref2va + Pika H3 Flex 6-step LCM (SVD995 branch), the picture as <Picture 1> sized to the output and the prompt in the reference guide's six sections (MiniMaxH3ReferenceConditioning, single_frame)"),
-        # The two plain Pika stills with MiniMaxH3Steer, so a vector can
+        # The two plain Pika stills with MiniMaxH3SteerEncoder, so a vector can
         # be given to the edit form that needs no guide and no third-party
         # LoRA. Our conditioning nodes attach the section map, so every target
         # runs here (`description_only` on the edit still so <Subject 1> keeps

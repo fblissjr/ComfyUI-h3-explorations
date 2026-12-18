@@ -1739,7 +1739,7 @@ def has_steer_block_patch(patch: Any) -> bool:
 
 
 _RUNTIME_LABELS: dict[str, str] = {
-    "_h3_steer_runtime": "an active 1x H3SteerRuntime (MiniMaxH3QueryRouter / hook-mode MiniMaxH3Steer)",
+    "_h3_steer_runtime": "an active 1x H3SteerRuntime (MiniMaxH3QueryRouter)",
     "_h3_spatial_qr_rt": "MiniMaxH3SpatialQueryRouter",
     "_h3_clause_volume_cfg": "MiniMaxH3ClauseVolume",
     "_h3_artic_router_active": "MiniMaxH3ArticulationRouter",
@@ -1981,7 +1981,7 @@ def install_steer_block_hooks(
     dm: Any,
     *,
     key_prefix: str,
-    node_label: str = "MiniMaxH3Steer",
+    node_label: str = "MiniMaxH3QueryRouter",
 ) -> H3SteerStepWorkspace:
     """Validate H3 compatibility, attach reusable `H3SteerBlockPatch` hooks, and return workspace."""
     from comfy.patcher_extension import CallbacksMP

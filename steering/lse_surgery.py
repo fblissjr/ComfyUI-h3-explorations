@@ -828,7 +828,7 @@ def attach_vid_to_aud_artic_surgery(
                     )
                 # Peek containers and copy ONLY the 1-2 ARTIC_9 heads (~3.5% of QKV) BEFORE letting
                 # `prev_override.container_function` consume & free the full raw bf16 Q/K/V buffers!
-                # If `MiniMaxH3Steer` is active on this block, run its idempotent pre-attention seam
+                # If an active 1x H3SteerRuntime (MiniMaxH3QueryRouter) is active on this block, run its idempotent pre-attention seam
                 # first so `block_band` K_txt/V_txt swaps apply equally to ARTIC_9 heads and main attention.
                 k_probe = k if torch.is_tensor(k) else k.peek()
                 v_probe = v if torch.is_tensor(v) else v.peek()
