@@ -1258,6 +1258,47 @@
       "head_mask"
     ]
   },
+  "MiniMaxH3SurfelStage": {
+    "inputs": [
+      "image",
+      "length",
+      "preset",
+      "strength",
+      "render_mode",
+      "camera_keyframes",
+      "fov_mode",
+      "fov_x_deg",
+      "void_fill",
+      "canvas_width",
+      "canvas_height",
+      "carve_mask",
+      "actor_image",
+      "actor_mask",
+      "actor_keyframes",
+      "actor_audio_cue",
+      "cast_actor_shadow",
+      "light_keyframes",
+      "focus_z_m",
+      "aperture_px",
+      "depth_band_enabled",
+      "depth_band_near_q",
+      "depth_band_far_q",
+      "depth_band_feather",
+      "audio",
+      "beat_speed_gain",
+      "references",
+      "use_vae"
+    ],
+    "node_id": "MiniMaxH3SurfelStage",
+    "outputs": [
+      "references",
+      "preview_frames",
+      "disocclusion_mask",
+      "depth_band_mask",
+      "sound_cues_text",
+      "report"
+    ]
+  },
   "MiniMaxH3UnfreezeAudioChannel": {
     "inputs": [
       "samples",

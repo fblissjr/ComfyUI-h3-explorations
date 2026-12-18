@@ -398,6 +398,7 @@ def read(job_folder: Path, load: str, stage: str = "render", *, inputs: Path | N
             "MiniMaxH3AppendRefVideo",
             "MiniMaxH3AppendSpriteTrajectory",
             "MiniMaxH3AppendCameraTrajectory",
+            "MiniMaxH3SurfelStage",
         )
     ]
     if appended:

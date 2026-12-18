@@ -634,6 +634,49 @@ CAMERA_TRAJECTORY_DEFAULTS = dict(
     render_mode="rgb",
 )
 
+#: Render modes & presets supported by `MiniMaxH3SurfelStage` (`surfel_stage_nodes.py`).
+SURFEL_STAGE_RENDER_MODES: tuple[str, ...] = ("clay", "rgb", "inv_depth", "dof_rgb")
+SURFEL_STAGE_PRESETS: tuple[str, ...] = (
+    "dolly_zoom",
+    "orbit_right",
+    "orbit_left",
+    "dolly_in",
+    "crane_up",
+    "truck_right",
+    "truck_left",
+    "static",
+    "custom_keyframes",
+)
+
+#: `MiniMaxH3SurfelStage` schema defaults (`surfel_stage_nodes.py`).
+SURFEL_STAGE_DEFAULTS = dict(
+    length=141,
+    preset="dolly_zoom",
+    strength=1.0,
+    render_mode="clay",
+    camera_keyframes=(
+        "0: yaw=0.0, pitch=0.0, roll=0.0, dolly=0.0, truck=0.0, rise=0.0, fov_x=50.0\n"
+        "-1: yaw=0.0, pitch=0.0, roll=0.0, dolly=0.30, truck=0.0, rise=0.0, fov_x=34.0"
+    ),
+    fov_mode="cinema_50",
+    fov_x_deg=50.0,
+    void_fill="blur_inpaint",
+    canvas_width=448,
+    canvas_height=256,
+    actor_keyframes="0: x=-0.5, y=0.2, z=2.4, scale=0.85, yaw=0.0\n-1: x=0.5, y=0.2, z=1.9, scale=0.85, yaw=0.0",
+    actor_audio_cue="step @every=24",
+    cast_actor_shadow=True,
+    light_keyframes="",
+    focus_z_m=2.5,
+    aperture_px=6.0,
+    depth_band_enabled=False,
+    depth_band_near_q=0.55,
+    depth_band_far_q=1.0,
+    depth_band_feather=0.08,
+    beat_speed_gain=0.0,
+    use_vae=True,
+)
+
 #: `MiniMaxH3ExtractCameraTrajectory` schema defaults (`video_geometry.py`).
 EXTRACT_CAMERA_TRAJECTORY_DEFAULTS = dict(
     num_keyframes=7,

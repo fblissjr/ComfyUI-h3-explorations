@@ -74,6 +74,7 @@ from .sound_cues import MiniMaxH3SoundCues
 from .spatial_director import MiniMaxH3DirectorHUD, MiniMaxH3SpatialDirector
 from .depth_beat_mask import MiniMaxH3DepthBeatMask
 from .camera_trajectory import MiniMaxH3AppendCameraTrajectory
+from .surfel_stage_nodes import MiniMaxH3SurfelStage
 from .video_geometry import MiniMaxH3ExtractCameraTrajectory
 from .sprite_trajectory import MiniMaxH3AppendSpriteTrajectory
 from .step_x0_observer import MiniMaxH3StepX0Observer
@@ -154,6 +155,7 @@ class H3ExplorationsExtension(ComfyExtension):
             MiniMaxH3SoundCues,  # Procedural 3-frame-snapped cond_audio islands
             MiniMaxH3AppendSpriteTrajectory,  # 2D kinematic D-pad sprite <Video N> trajectory
             MiniMaxH3AppendCameraTrajectory,  # 2D-Gaussian-splat 3D camera <Video N> trajectory
+            MiniMaxH3SurfelStage,  # Multi-layer 2D-Gaussian surfel stage (dolly-zoom/actors/clay/DoF/@pan cues)
             MiniMaxH3ExtractCameraTrajectory,  # Sparse 2D-splat PnP video camera extractor & 3D scorer
             MiniMaxH3SpatialDirector,  # Interactive portal/target/mask 2D+time world director
             MiniMaxH3DepthBeatMask,  # Composable MoGe-2 depth + WAV beat [F,H,W] MASK producer

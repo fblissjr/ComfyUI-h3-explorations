@@ -320,9 +320,9 @@ def _trace_visual_source(graph: dict[str, Any], link: Any) -> dict[str, Any]:
             skip_first = int(ins.get("skip_first_frames", 0) or 0)
             frame_cap = int(ins.get("frame_load_cap", 0) or 0)
             break
-        if cls in ("MiniMaxH3AppendSpriteTrajectory", "MiniMaxH3AppendCameraTrajectory"):
+        if cls in ("MiniMaxH3AppendSpriteTrajectory", "MiniMaxH3AppendCameraTrajectory", "MiniMaxH3SurfelStage"):
             source_class = cls
-            resize_ops.append("camera_splat" if cls == "MiniMaxH3AppendCameraTrajectory" else "sprite_traj")
+            resize_ops.append("sprite_traj" if cls == "MiniMaxH3AppendSpriteTrajectory" else "camera_splat")
             cur = _as_link(ins.get("image"))
             continue
         if cls in ("ImageScale", "ImageScaleBy", "ResizeImageMaskNode", "ImageResizeKJ", "ImageResizeKJv2"):
@@ -1063,9 +1063,9 @@ def inspect_graph(raw: dict[str, Any], *, label: str = "<graph>") -> dict[str, A
                     elif kind == "video":
                         vid_idx += 1
                         ecls = enode.get("class_type")
-                        if ecls in ("MiniMaxH3AppendSpriteTrajectory", "MiniMaxH3AppendCameraTrajectory"):
+                        if ecls in ("MiniMaxH3AppendSpriteTrajectory", "MiniMaxH3AppendCameraTrajectory", "MiniMaxH3SurfelStage"):
                             tr = _trace_visual_source(raw, eins.get("image"))
-                            tag = "camera_splat" if ecls == "MiniMaxH3AppendCameraTrajectory" else "sprite"
+                            tag = "sprite" if ecls == "MiniMaxH3AppendSpriteTrajectory" else "camera_splat"
                             _add_visual_input(
                                 role=f"<Video {vid_idx}> {tag}",
                                 traced=tr,

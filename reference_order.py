@@ -233,11 +233,13 @@ APPEND_KINDS = {
     "MiniMaxH3AppendRefVideo": "video",
     "MiniMaxH3AppendSpriteTrajectory": "video",
     "MiniMaxH3AppendCameraTrajectory": "video",
+    "MiniMaxH3SurfelStage": "video",
     "MiniMaxH3AppendRefAudio": "audio",
 }
 SYNTHETIC_VIDEO_APPEND_CLASSES = frozenset({
     "MiniMaxH3AppendSpriteTrajectory",
     "MiniMaxH3AppendCameraTrajectory",
+    "MiniMaxH3SurfelStage",
 })
 CHAIN_INPUT = "references"
 #: The input of `MiniMaxH3PromptOnReferences` that links to the node holding the chain

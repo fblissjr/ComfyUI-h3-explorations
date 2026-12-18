@@ -550,7 +550,7 @@ def _reference_media(inputs: dict, graph: dict):
                             if not isinstance(append_inputs.get("use_vae"), list) else True),
             }
         elif kind == "video":
-            if append.get("class_type") in ("MiniMaxH3AppendSpriteTrajectory", "MiniMaxH3AppendCameraTrajectory"):
+            if append.get("class_type") in ("MiniMaxH3AppendSpriteTrajectory", "MiniMaxH3AppendCameraTrajectory", "MiniMaxH3SurfelStage"):
                 media[f"ref_videos.ref_video_{index}"] = [str(_nid), 1]
             else:
                 media[f"ref_videos.ref_video_{index}"] = append_inputs.get("frames")
@@ -947,10 +947,10 @@ def reference_video_report(
         label = key.split(".")[-1]
         src = graph[str(val[0])] if isinstance(val, list) else None
         src_cls = (src or {}).get("class_type")
-        is_synthetic = src_cls in ("MiniMaxH3AppendSpriteTrajectory", "MiniMaxH3AppendCameraTrajectory")
+        is_synthetic = src_cls in ("MiniMaxH3AppendSpriteTrajectory", "MiniMaxH3AppendCameraTrajectory", "MiniMaxH3SurfelStage")
         if is_synthetic:
             s_ins = src.get("inputs", {})
-            def_w, def_h = (448, 256) if src_cls == "MiniMaxH3AppendCameraTrajectory" else (384, 224)
+            def_w, def_h = (448, 256) if src_cls in ("MiniMaxH3AppendCameraTrajectory", "MiniMaxH3SurfelStage") else (384, 224)
             cw_raw = s_ins.get("canvas_width", def_w)
             ch_raw = s_ins.get("canvas_height", def_h)
             dims = (

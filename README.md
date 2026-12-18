@@ -150,6 +150,13 @@ with none is a helper the others import.
 | [`subject_track.py`](subject_track.py) | `MiniMaxH3SubjectTrack` | One person, followed through a clip with cuts, as one mask per frame. |
 | [`subject_tracks.py`](subject_tracks.py) |  | What can be said about a tracked subject without a model: is a mask a subject at all, does anything still agree with a track, and where in the clip does a correction point. |
 
+### surfel_*
+
+| module | nodes it defines | what it says it does |
+|---|---|---|
+| [`surfel_stage.py`](surfel_stage.py) |  | Unified Multi-Layer 2D-Gaussian Surfel Stage Engine (`surfel_stage.py`). |
+| [`surfel_stage_nodes.py`](surfel_stage_nodes.py) | `MiniMaxH3SurfelStage` | ComfyUI node wrapper (`MiniMaxH3SurfelStage`) for `surfel_stage.py`. |
+
 ### video_*
 
 | module | nodes it defines | what it says it does |
@@ -202,7 +209,6 @@ with none is a helper the others import.
 | [`steer_attention_hooks.py`](steer_attention_hooks.py) |  | Thin backward-compatibility shim aliasing `steering.hooks` (`auto_1x_kv` & `block_band` hooks). |
 | [`step_x0_observer.py`](step_x0_observer.py) | `MiniMaxH3StepX0Observer` | Save each sampling step's x0 prediction to disk, and change nothing. |
 | [`substrate.py`](substrate.py) |  | What produced a number: the substrate block, and nothing else. |
-| [`surfel_stage.py`](surfel_stage.py) |  | Unified Multi-Layer 2D-Gaussian Surfel Stage Engine (`surfel_stage.py`). |
 | [`vae_precision.py`](vae_precision.py) | `MiniMaxH3VAEPrecision` | Split the H3 video VAE's encode precision from its decode precision. |
 | [`vendor_config.py`](vendor_config.py) |  | The release's own configuration, vendored, and the readers for it. |
 

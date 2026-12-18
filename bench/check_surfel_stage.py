@@ -17,9 +17,11 @@ Verifies without CUDA, MoGe-2 weights, or ComfyUI server:
 from __future__ import annotations
 
 import importlib
+import json
 import math
 import sys
 from pathlib import Path
+from unittest import mock
 
 from _lib import COMFY, bootstrap, case, finish
 
@@ -40,6 +42,10 @@ cp = importlib.import_module(f"{_PKG}.codec_prune")
 geom = importlib.import_module(f"{_PKG}.scene_geometry")
 sc = importlib.import_module(f"{_PKG}.sound_cues")
 ss = importlib.import_module(f"{_PKG}.surfel_stage")
+ssn = importlib.import_module(f"{_PKG}.surfel_stage_nodes")
+rc_mod = importlib.import_module(f"{_PKG}.reference_conditioning")
+reference_order = importlib.import_module(f"{_PKG}.reference_order")
+moge_mod = importlib.import_module(f"{_PKG}.vendor.meta_moge2.hyden_moge2")
 
 
 def _make_synthetic_room(
@@ -353,6 +359,93 @@ def case_depth_band_and_disocclusion_valid_mask() -> None:
     assert pruned is not None and int(pruned.dit_keep.sum().item()) >= 1
 
 
+def case_surfel_stage_node_execute_and_ref_chain() -> None:
+    tiny = moge_mod.HyDenMoGe.tiny_for_tests()
+    orig_lift = cam.lift_scene_geometry
+
+    def _tiny_lift(nchw_rgb, **kwargs):
+        kwargs["device"] = "cpu"
+        kwargs["_model"] = tiny
+        return orig_lift(nchw_rgb, **kwargs)
+
+    img = torch.rand((1, 96, 160, 3), dtype=torch.float32)
+    carve = torch.zeros((1, 96, 160), dtype=torch.float32)
+    carve[:, 30:70, 55:105] = 1.0
+    actor_rgb = torch.rand((1, 48, 48, 3), dtype=torch.float32)
+    actor_alp = torch.ones((1, 48, 48), dtype=torch.float32)
+
+    still_out = rc_mod.MiniMaxH3AppendRefImage.execute(
+        img,
+        {"size_policy": "max", "dit_short_edge": 1024, "allow_upscale": False},
+        {"qwen_view": "separate", "qwen_short_edge": 512},
+    )
+
+    with mock.patch.object(cam, "lift_scene_geometry", side_effect=_tiny_lift):
+        out_clay = ssn.MiniMaxH3SurfelStage.execute(
+            img,
+            length=15,
+            preset="dolly_zoom",
+            render_mode="clay",
+            canvas_width=128,
+            canvas_height=128,
+            carve_mask=carve,
+            actor_image=actor_rgb,
+            actor_mask=actor_alp,
+            actor_keyframes="0: x=-0.6, y=0.2, z=2.5, scale=0.8\n-1: x=0.6, y=0.2, z=1.5, scale=0.9",
+            actor_audio_cue="step @frames=0,7,14",
+            cast_actor_shadow=True,
+            light_keyframes="0: az=-40, el=35\n-1: az=40, el=35",
+            depth_band_enabled=True,
+            depth_band_near_q=0.45,
+            depth_band_far_q=0.95,
+            depth_band_feather=0.08,
+            references=still_out[0],
+        )
+        out_dof = ssn.MiniMaxH3SurfelStage.execute(
+            img,
+            length=10,
+            preset="orbit_right",
+            render_mode="dof_rgb",
+            canvas_width=128,
+            canvas_height=128,
+            focus_z_m=2.2,
+            aperture_px=8.0,
+        )
+
+    refs, preview, disc_m, band_m, cues_txt, report_json = out_clay[0], out_clay[1], out_clay[2], out_clay[3], out_clay[4], out_clay[5]
+    assert len(refs) == 2 and isinstance(refs[1], rc_mod.RuntimeVideoReference)
+    assert preview.shape == (15, 128, 128, 3) and torch.isfinite(preview).all()
+    assert disc_m.shape == (15, 128, 128) and band_m.shape == (15, 128, 128)
+    assert "@pan=" in cues_txt
+    parsed_cues = sc.parse_sound_cues(cues_txt, frame_count=15)
+    assert len(parsed_cues) == 3 and parsed_cues[0].pan < 0.0 < parsed_cues[-1].pan, parsed_cues
+    rep = json.loads(report_json)
+    assert rep["render_mode"] == "clay" and rep["has_actor"] is True and rep["has_carve_mask"] is True
+    assert rep["num_layers"] >= 3 and rep["audio_cue_events"] == 3
+    assert out_dof[1].shape == (10, 128, 128, 3) and json.loads(out_dof[5])["render_mode"] == "dof_rgb"
+
+    graph = {
+        "10": {"class_type": "LoadImage", "inputs": {"image": "still.png"}},
+        "1": {"class_type": "MiniMaxH3AppendRefImage", "inputs": {"image": ["10", 0]}},
+        "2": {"class_type": "MiniMaxH3SurfelStage", "inputs": {"references": ["1", 0], "image": ["10", 0], "length": 141}},
+        "3": {"class_type": "MiniMaxH3ReferenceConditioning", "inputs": {"references": ["2", 0], "prompt": "test", "width": 1344, "height": 768, "length": 141}},
+    }
+    plan = reference_order.plan_for(graph["3"]["inputs"], graph)
+    assert reference_order.assign_labels(plan) == ["<Picture 1>", "<Video 1>"], plan
+
+    # Invalid actor_audio_cue & render_mode refusals
+    for bad_call in (
+        lambda: ssn.MiniMaxH3SurfelStage.execute(img, length=10, render_mode="invalid"),
+        lambda: ssn.parse_actor_keyframes("0: x=0, y=0, z=2", 10, audio_cue_spec="step @every=0"),
+    ):
+        try:
+            bad_call()
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("expected ValueError for invalid MiniMaxH3SurfelStage input")
+
+
 def main() -> int:
     case("legacy RGB & alpha parity with camera_trajectory", case_legacy_rgb_parity)
     case("smoothed clay normals, 0.78 sky & monotonic relighting", case_clay_normals_and_relighting)
@@ -362,6 +455,7 @@ def main() -> int:
     case("Vertigo dolly-zoom fov_x_deg & rack-focus dof_rgb", case_dolly_zoom_and_rack_focus)
     case("3D stereo @pan & @gain parse cleanly via sound_cues", case_spatial_audio_panning_and_parser)
     case("depth_band_mask & disocclusion valid_mask -> codec_prune", case_depth_band_and_disocclusion_valid_mask)
+    case("MiniMaxH3SurfelStage execute(), @pan SoundCues & reference chain", case_surfel_stage_node_execute_and_ref_chain)
     return finish()
 
 
