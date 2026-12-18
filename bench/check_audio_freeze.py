@@ -436,6 +436,77 @@ def check_execute(problems):
         pass
 
 
+def check_freeze_spans(problems):
+    video = torch.zeros(1, 24, 49, 48, 84)
+    audio = torch.zeros(1, 32, 2, 320)  # 8.000 s at 40 Hz
+    if af.parse_freeze_spans("", 320) != [] or af.parse_freeze_spans("   \n# comment\n", 320) != []:
+        _fail(problems, "empty freeze_spans should return []")
+
+    vm0, am0 = af.freeze_masks(video, audio, 0.0, freeze_spans=[]).unbind()
+    vm1, am1 = af.freeze_masks(video, audio, 0.0).unbind()
+    if not torch.equal(vm0, vm1) or not torch.equal(am0, am1):
+        _fail(problems, "empty freeze_spans did not match full-clip freeze_masks")
+
+    s_a1 = af.parse_freeze_spans("0.0-2.0", 320)
+    if s_a1 != [(0, 80)]:
+        _fail(problems, f"expected [(0, 80)] for 0.0-2.0, got {s_a1}")
+    _, am_a1 = af.freeze_masks(video, audio, 0.0, freeze_spans=s_a1).unbind()
+    if am_a1[:, :, :, :80].max() != 0.0 or am_a1[:, :, :, 80:].min() != 1.0:
+        _fail(problems, "A1 0.0-2.0 freeze_spans mask did not pin [0:80]=0 and [80:]=1")
+
+    s_a2 = af.parse_freeze_spans("4.0-4.5", 320)
+    if s_a2 != [(160, 180)]:
+        _fail(problems, f"expected [(160, 180)] for 4.0-4.5, got {s_a2}")
+    _, am_a2 = af.freeze_masks(video, audio, 0.0, freeze_spans=s_a2).unbind()
+    if am_a2[:, :, :, :160].min() != 1.0 or am_a2[:, :, :, 160:180].max() != 0.0 or am_a2[:, :, :, 180:].min() != 1.0:
+        _fail(problems, "A2 4.0-4.5 freeze_spans mask did not pin only [160:180]")
+
+    merged = af.parse_freeze_spans("0.5-1.5, 1.0-2.0s\n# overlap merge\n3.0-4.0", 320)
+    if merged != [(20, 80), (120, 160)]:
+        _fail(problems, f"overlapping/multiline freeze_spans merged to {merged}, expected [(20, 80), (120, 160)]")
+
+    for bad in ("2.0-1.0", "-0.5-1.0", "bad", "0.0-99.0", "1.0-1.0"):
+        try:
+            af.parse_freeze_spans(bad, 320)
+            _fail(problems, f"malformed or out-of-bounds freeze_spans {bad!r} was accepted")
+        except ValueError:
+            pass
+
+    class DummyModel:
+        def clone(self):
+            return self
+
+        def add_wrapper_with_key(self, *_args, **_kwargs):
+            return None
+
+    latent = {"samples": comfy.nested_tensor.NestedTensor((video, audio))}
+    song = {"waveform": torch.randn(1, 2, 32000 * 10), "sample_rate": 32000}
+    out = af.MiniMaxH3FreezeAudio.execute(
+        latent, FakeAudioVAE(), song, 0.0, 0.0,
+        frozen_rows="noised", model=DummyModel(), freeze_spans="0.0-2.0",
+    )
+    args = getattr(out, "args", out)
+    new_latent, report = args[0], args[2]
+    _, am_exec = new_latent["noise_mask"].unbind()
+    if am_exec[:, :, :, :80].max() != 0.0 or am_exec[:, :, :, 80:].min() != 1.0:
+        _fail(problems, "execute(..., freeze_spans='0.0-2.0') mask bounds mismatch")
+    if "partial freeze spans" not in report or "MiniMaxH3DecodeAudio" not in report:
+        _fail(problems, f"partial freeze_spans report missing span details: {report!r}")
+
+    clean_audio = torch.ones(1, 32, 2, 320)
+    noise = torch.full_like(clean_audio, -2.0)
+    noised, label_mask, n_frozen = af.noise_frozen_rows(clean_audio, am_exec, sigma_a=0.5, noise=noise)
+    expected_frozen = clean_audio[:, :, :, :80] * 0.5 + noise[:, :, :, :80] * 0.5
+    if (
+        n_frozen != 2 * 80
+        or not torch.allclose(noised[:, :, :, :80], expected_frozen)
+        or not torch.equal(noised[:, :, :, 80:], clean_audio[:, :, :, 80:])
+    ):
+        _fail(problems, f"noise_frozen_rows modified open spans or missed frozen spans (n_frozen={n_frozen})")
+    if label_mask is not None:
+        _fail(problems, "label_mask should collapse to None when only frozen=0 and open=1 spans exist")
+
+
 def check_graphs(problems) -> tuple[int, int]:
     paths = h3_config.graph_paths(WORKFLOWS, "*_api.json")
     frozen = 0
@@ -1727,6 +1798,7 @@ def main() -> int:
     check_slice(problems)
     check_masks(problems)
     check_execute(problems)
+    check_freeze_spans(problems)
     check_window_geometry(problems)
     check_seam_taper_and_gain_guard(problems)
     check_section_anchor(problems)

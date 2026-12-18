@@ -533,7 +533,8 @@
       "audio_mask",
       "level",
       "frozen_rows",
-      "model"
+      "model",
+      "freeze_spans"
     ],
     "node_id": "MiniMaxH3FreezeAudio",
     "outputs": [

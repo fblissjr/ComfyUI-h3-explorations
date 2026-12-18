@@ -78,6 +78,7 @@ from __future__ import annotations
 import logging
 import math
 import os
+import re
 import shutil
 import wave
 from collections.abc import Mapping
@@ -238,8 +239,60 @@ def slice_window(waveform: torch.Tensor, rate: int, audio_vae, start_seconds: fl
     return piece.contiguous(), start_step, vae_rate, padded_steps
 
 
+_SPAN_ENTRY_RE = re.compile(
+    r"^\s*([+-]?\d+(?:\.\d+)?)\s*s?\s*-\s*([+-]?\d+(?:\.\d+)?)\s*s?\s*$"
+)
+
+
+def parse_freeze_spans(spec: str | None, audio_t: int) -> list[tuple[int, int]]:
+    """Parse comma/newline `<start>-<end>` seconds spans onto 40 Hz audio latent steps."""
+    if spec is None or not str(spec).strip():
+        return []
+    raw_lines = [line.split("#", 1)[0] for line in str(spec).splitlines()]
+    entries = [tok.strip() for line in raw_lines for tok in line.split(",") if tok.strip()]
+    if not entries:
+        return []
+    fps = int(AUDIO_LATENT_FPS)
+    max_s = float(audio_t) / float(fps)
+    parsed: list[tuple[int, int]] = []
+    for entry in entries:
+        m = _SPAN_ENTRY_RE.match(entry)
+        if m is None:
+            raise ValueError(
+                f"MiniMaxH3FreezeAudio: malformed freeze_spans entry {entry!r}; "
+                "expected '<start>-<end>' in seconds (e.g. '0.0-2.0, 4.0-4.5')."
+            )
+        start_s = float(m.group(1))
+        end_s = float(m.group(2))
+        if start_s < 0.0 or end_s < 0.0 or start_s >= end_s:
+            raise ValueError(
+                f"MiniMaxH3FreezeAudio: invalid freeze_spans range {entry!r}; "
+                "start and end must be >= 0 with start < end."
+            )
+        s = int(round(start_s * fps))
+        e = int(round(end_s * fps))
+        if s >= e:
+            raise ValueError(
+                f"MiniMaxH3FreezeAudio: freeze_spans entry {entry!r} collapses to empty span on {fps} Hz grid."
+            )
+        if e > int(audio_t):
+            raise ValueError(
+                f"MiniMaxH3FreezeAudio: freeze_spans entry {entry!r} exceeds clip length "
+                f"({max_s:.3f}s / {int(audio_t)} steps)."
+            )
+        parsed.append((s, e))
+    parsed.sort()
+    merged: list[tuple[int, int]] = []
+    for s, e in parsed:
+        if merged and s <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], e))
+        else:
+            merged.append((s, e))
+    return merged
+
+
 def freeze_masks(video: torch.Tensor, audio: torch.Tensor, audio_mask: float,
-                 existing=None):
+                 existing=None, freeze_spans: list[tuple[int, int]] | None = None):
     """The nested mask: video ones (or the incoming video mask), audio at `audio_mask`.
 
     A flat incoming mask is refused: it is what stock SetLatentNoiseMask
@@ -262,8 +315,13 @@ def freeze_masks(video: torch.Tensor, audio: torch.Tensor, audio_mask: float,
                 "the incoming nested noise_mask's video part does not match the "
                 f"video latent: mask {tuple(parts[0].shape) if parts else ()} against "
                 f"latent {tuple(video.shape)}")
-    audio_part = torch.full((1, 1) + tuple(audio.shape[2:]), float(audio_mask),
-                            dtype=torch.float32)
+    if freeze_spans:
+        audio_part = torch.ones((1, 1) + tuple(audio.shape[2:]), dtype=torch.float32)
+        for s, e in freeze_spans:
+            audio_part[:, :, :, s:e] = float(audio_mask)
+    else:
+        audio_part = torch.full((1, 1) + tuple(audio.shape[2:]), float(audio_mask),
+                                dtype=torch.float32)
     return comfy.nested_tensor.NestedTensor((video_mask, audio_part))
 
 
@@ -394,6 +452,11 @@ class MiniMaxH3FreezeAudio(io.ComfyNode):
                                tooltip=("Only frozen_rows = noised reads this: wire the model in here and take "
                                         "it from the model output to the sampler. With clean it passes through "
                                         "untouched and may be left unwired.")),
+                io.String.Input("freeze_spans", default="", optional=True, multiline=True,
+                                tooltip=("Optional partial time spans to freeze in seconds (e.g. '0.0-2.0' or "
+                                         "'4.0-4.5, 6.0-6.5'). Empty freezes the whole clip. Non-empty spans "
+                                         "leave outside steps at mask=1.0 so H3 generates open sections; decode "
+                                         "with MiniMaxH3DecodeAudio for partial freezes.")),
             ],
             outputs=[
                 io.Latent.Output(display_name="latent",
@@ -409,7 +472,7 @@ class MiniMaxH3FreezeAudio(io.ComfyNode):
 
     @classmethod
     def execute(cls, latent, audio_vae, audio, start_seconds, audio_mask, level="clip_guard",
-                frozen_rows=FROZEN_ROWS_DEFAULT, model=None) -> io.NodeOutput:
+                frozen_rows=FROZEN_ROWS_DEFAULT, model=None, freeze_spans: str = "") -> io.NodeOutput:
         if frozen_rows not in FROZEN_ROWS:
             raise ValueError(f"frozen_rows is {frozen_rows!r}; it is one of {', '.join(FROZEN_ROWS)}")
         if frozen_rows == "noised":
@@ -424,6 +487,7 @@ class MiniMaxH3FreezeAudio(io.ComfyNode):
                     "audio_mask to 0.0, or frozen_rows to clean.")
         video, target_audio = _av_streams(latent["samples"])
         audio_t = int(target_audio.shape[-1])
+        spans = parse_freeze_spans(freeze_spans, audio_t)
         in_channels = int(audio["waveform"].shape[1]) if isinstance(audio, Mapping) and isinstance(audio.get("waveform"), torch.Tensor) else -1
         waveform, rate, fixes = _stereo(audio)
         piece, start_step, vae_rate, padded_steps = slice_window(
@@ -454,13 +518,28 @@ class MiniMaxH3FreezeAudio(io.ComfyNode):
 
         out = latent.copy()
         out["samples"] = comfy.nested_tensor.NestedTensor((video, z))
-        out["noise_mask"] = freeze_masks(video, z, audio_mask, latent.get("noise_mask"))
+        out["noise_mask"] = freeze_masks(
+            video, z, audio_mask, latent.get("noise_mask"), freeze_spans=spans
+        )
 
         clip_audio = {"waveform": piece, "sample_rate": vae_rate}
+        if spans:
+            frozen_steps = sum(e - s for s, e in spans)
+            open_steps = audio_t - frozen_steps
+            span_desc = ", ".join(
+                f"{s / AUDIO_LATENT_FPS:.3f}-{e / AUDIO_LATENT_FPS:.3f}s" for s, e in spans
+            )
+            span_note = (
+                f"partial freeze spans [{span_desc}] ({frozen_steps} frozen steps, "
+                f"{open_steps} open steps; decode with MiniMaxH3DecodeAudio for open regions); "
+            )
+        else:
+            span_note = ""
         report = (
             f"froze {audio_t} audio latent steps ({audio_t / AUDIO_LATENT_FPS:.3f}s) from "
             f"step {start_step} ({start_step / AUDIO_LATENT_FPS:.3f}s) of the track; "
-            f"audio_mask {float(audio_mask):g}; "
+            + span_note
+            + f"audio_mask {float(audio_mask):g}; "
             + ("frozen rows shown noised to the audio stream's level each step, one fixed draw; "
                if frozen_rows == "noised" else "frozen rows shown clean; ")
             + (f"{padded_steps} trailing steps are silence (the track ran out); "

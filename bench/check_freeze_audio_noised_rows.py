@@ -334,7 +334,9 @@ def check_the_node() -> str:
 
     schema = node.define_schema()
     names = [i.id for i in schema.inputs]
-    assert names[-2:] == ["frozen_rows", "model"], f"the new inputs are not the last two: {names}"
+    assert names[6:8] == ["frozen_rows", "model"] and names[8:] == ["freeze_spans"], (
+        f"unexpected append-only input order: {names}"
+    )
     assert names[:6] == ["latent", "audio_vae", "audio", "start_seconds", "audio_mask", "level"], names
     assert len(schema.outputs) == 4, "the model output should be the fourth, after latent, clip_audio and report"
     return "refuses without a model or with a soft mask; clean passes the model through; noised returns a patched clone"
