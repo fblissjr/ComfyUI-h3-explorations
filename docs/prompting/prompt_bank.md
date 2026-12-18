@@ -46,7 +46,7 @@
 | [`t2va_clinic_corridor`](#t2va-clinic-corridor) | t2va | 345 | 14.375 | yes | 0 | — | 205 | 3 | 2 | English | Truck Right | N/A | clean |
 | [`t2va_cooking_show_meltdown`](#t2va-cooking-show-meltdown) | t2va | 345 | 14.375 | pinned | 1 | — | 299 | 3 | 1 | English | Zoom In, Push In, Static Shot | scored | clean |
 | [`t2va_courtroom_verdict`](#t2va-courtroom-verdict) | t2va | 345 | 14.375 | pinned | 0 | — | 294 | 3 | 2 | English | Push In, Truck Right, Static Shot | scored | clean |
-| [`t2va_covered_market`](#t2va-covered-market) | t2va | 345 | 14.375 | yes | 16 | — | 249 | 3 | 2 | English | Truck Left, Static Shot | N/A | clean |
+| [`t2va_covered_market`](#t2va-covered-market) | t2va | 345 | 14.375 | yes | 19 | — | 249 | 3 | 2 | English | Truck Left, Static Shot | N/A | clean |
 | [`t2va_crowd_churn_long`](#t2va-crowd-churn-long) | t2va | 345 | 14.375 | yes | 0 | — | 373 | 1 | 0 | — | Shake Strongly | N/A | clean |
 | [`t2va_cyber_hacker_den`](#t2va-cyber-hacker-den) | t2va | 345 | 14.375 | pinned | 0 | — | 306 | 3 | 1 | English | Push In, Truck Right, Static Shot | scored | clean |
 | [`t2va_cyberpunk_music_video`](#t2va-cyberpunk-music-video) | t2va | 345 | 14.375 | pinned | 0 | — | 257 | 3 | 1 | English | Push In, Arc Shot, Tracking Shot | scored | clean |
@@ -132,7 +132,7 @@
 | [`fl2va_balloon`](#fl2va-balloon) | fl2va | 209 | 8.708 | yes | 0 | — | 169 | 1 | 0 | — | Pull Out | N/A | clean |
 | [`fl2va_carousel`](#fl2va-carousel) | fl2va | 311 | 12.958 | yes | 0 | — | 186 | 2 | 1 | English | Truck Right, Tilt Up | scored | clean |
 | [`fl2va_drawbridge`](#fl2va-drawbridge) | fl2va | 362 | 15.083 | pinned | 0 | — | 196 | 1 | 0 | — | Pedestal Down | scored | clean |
-| [`fl2va_interior_converge`](#fl2va-interior-converge) | fl2va | 362 | 15.083 | yes | 3 | — | 87 | 1 | 0 | — | Truck Right | N/A | clean |
+| [`fl2va_interior_converge`](#fl2va-interior-converge) | fl2va | 362 | 15.083 | yes | 5 | — | 87 | 1 | 0 | — | Truck Right | N/A | clean |
 | [`l2va_telescope`](#l2va-telescope) | l2va | 90 | 3.750 | yes | 0 | — | 127 | 1 | 0 | — | Static Shot | N/A | clean |
 | [`l2va_chess_clock`](#l2va-chess-clock) | l2va | 141 | 5.875 | yes | 0 | — | 223 | 1 | 2 | English, Russian | Tilt Down | N/A | clean |
 | [`l2va_kite_festival`](#l2va-kite-festival) | l2va | 226 | 9.417 | yes | 0 | — | 270 | 3 | 1 | English | Zoom Out, Static Shot | scored | clean |
@@ -141,7 +141,7 @@
 | [`l2va_laundromat`](#l2va-laundromat) | l2va | 345 | 14.375 | pinned | 0 | — | 288 | 2 | 2 | English | Push In, Truck Left | scored | clean |
 | [`l2va_interior_converge`](#l2va-interior-converge) | l2va | 362 | 15.083 | yes | 1 | — | 82 | 1 | 0 | — | Truck Right | N/A | clean |
 | [`ref2va_dpad_tortoise_sound_cues`](#ref2va-dpad-tortoise-sound-cues) | ref2va | 124 | 5.167 | pinned | 1 | `h3_image_ref_dpad_sound_pika_api` | 364 | 1 | 0 | — | Static Shot | N/A | clean |
-| [`ref2va_camera_splat_study_room`](#ref2va-camera-splat-study-room) | ref2va | 141 | 5.875 | pinned | 1 | `h3_image_ref_camera_splat_pika_api` | 393 | 1 | 0 | — |  | N/A | clean |
+| [`ref2va_camera_splat_study_room`](#ref2va-camera-splat-study-room) | ref2va | 141 | 5.875 | pinned | 3 | `h3_image_ref_camera_splat_pika_api` | 393 | 1 | 0 | — |  | N/A | clean |
 | [`ref2va_genie_world_targets`](#ref2va-genie-world-targets) | ref2va | 141 | 5.875 | yes | 1 | `h3_image_ref_dpad_sound_pika_api` | 373 | 1 | 0 | — | Static Shot | N/A | clean |
 | [`ref2va_spatial_reality_portal`](#ref2va-spatial-reality-portal) | ref2va | 141 | 5.875 | yes | 1 | `h3_image_ref_plus_text_to_video_pika_api` | 352 | 1 | 0 | — | Static Shot | N/A | clean |
 | [`ref2va_continue_with_audio`](#ref2va-continue-with-audio) | ref2va | 158 | 6.583 | yes | 0 | `h3_ref_video_continue_api` | 352 | 1 | 1 | Portuguese | Push In | N/A | clean |
@@ -151,7 +151,7 @@
 | [`ref2va_storyboard_bakery`](#ref2va-storyboard-bakery) | ref2va | 192 | 8.000 | yes | 0 | `h3_probe_capture_ref3_api` | 409 | 2 | 1 | English | Push In, Static Shot | scored | clean |
 | [`ref2va_quarry_continuation`](#ref2va-quarry-continuation) | ref2va | 209 | 8.708 | yes | 0 | `h3_ref_video_only_api` | 372 | 2 | 0 | — | Push In, Pull Out, Tracking Shot, Roll Clockwise | scored | clean |
 | [`ref2va_dual_channel_cover`](#ref2va-dual-channel-cover) | ref2va | 243 | 10.125 | yes | 1 | `h3_ref2v_dual_channel_cover_api` | 69 | 1 | 1 | English | Static Shot | N/A | clean |
-| [`ref2va_pika_motion_transfer`](#ref2va-pika-motion-transfer) | ref2va | 243 | 10.125 | pinned | 0 | `h3_probe_r2v_pika_motion_transfer_6step_api` | 479 | 1 | 0 | — | Static Shot | N/A | 1 FAIL, 0 WARN |
+| [`ref2va_pika_motion_transfer`](#ref2va-pika-motion-transfer) | ref2va | 243 | 10.125 | pinned | 0 | `h3_probe_r2v_pika_motion_transfer_6step_api` | 479 | 1 | 0 | — | Static Shot | N/A | clean |
 | [`ref2va_radio_handover`](#ref2va-radio-handover) | ref2va | 243 | 10.125 | pinned | 0 | `h3_ref2v_market_api` | 443 | 3 | 2 | English | Push In, Pull Out, Truck Right, Static Shot | scored | clean |
 | [`ref2va_woman_blonde_street`](#ref2va-woman-blonde-street) | ref2va | 243 | 10.125 | yes | 0 | `h3_ref2v_market_api` | 365 | 1 | 1 | English | Push In, Tracking Shot | N/A | clean |
 | [`ref2va_bouldering_regrade`](#ref2va-bouldering-regrade) | ref2va | 260 | 10.833 | yes | 0 | `h3_ref_video_edit_api` | 305 | 2 | 0 | — | Pull Out, Tracking Shot, Shake Slightly | scored | clean |
@@ -182,9 +182,9 @@
 | [`ref2va_masked_subject_motion`](#ref2va-masked-subject-motion) | ref2va | 345 | 14.375 | yes | 0 | `h3_probe_refview2_dancer_api` | 162 | 1 | 1 | — |  | N/A | 1 FAIL, 1 WARN (recorded; see the entry) |
 | [`ref2va_masked_subject_swap`](#ref2va-masked-subject-swap) | ref2va | 345 | 14.375 | pinned | 0 | `h3_probe_refview2_dancer_api` | 350 | 1 | 1 | — | Static Shot | N/A | clean |
 | [`ref2va_night_porter_refs`](#ref2va-night-porter-refs) | ref2va | 345 | 14.375 | yes | 1 | `h3_probe_refview2_porter_api` | 352 | 2 | 1 | English | Zoom In, Static Shot | N/A | clean |
-| [`ref2va_role_character_environment`](#ref2va-role-character-environment) | ref2va | 345 | 14.375 | yes | 3 | `h3_image_ref_plus_text_to_video_api` | 42 | 1 | 0 | — | Truck Right | N/A | 0 FAIL, 1 WARN (recorded; see the entry) |
+| [`ref2va_role_character_environment`](#ref2va-role-character-environment) | ref2va | 345 | 14.375 | yes | 4 | `h3_image_ref_plus_text_to_video_api` | 42 | 1 | 0 | — | Truck Right | N/A | 0 FAIL, 1 WARN (recorded; see the entry) |
 | [`ref2va_role_character_garment_environment`](#ref2va-role-character-garment-environment) | ref2va | 345 | 14.375 | yes | 9 | `h3_probe_capture_ref3_api` | 45 | 1 | 0 | — | Truck Right | N/A | 0 FAIL, 1 WARN (recorded; see the entry) |
-| [`ref2va_scene_kitchen`](#ref2va-scene-kitchen) | ref2va | 345 | 14.375 | yes | 8 | `h3_ref2v_scene_kitchen_api` | 468 | 4 | 2 | English | Push In, Pedestal Up | N/A | clean |
+| [`ref2va_scene_kitchen`](#ref2va-scene-kitchen) | ref2va | 345 | 14.375 | yes | 10 | `h3_ref2v_scene_kitchen_api` | 468 | 4 | 2 | English | Push In, Pedestal Up | N/A | clean |
 | [`ref2va_scene_subway`](#ref2va-scene-subway) | ref2va | 345 | 14.375 | yes | 1 | `h3_ref2v_scene_subway_api` | 434 | 4 | 3 | English |  | N/A | clean |
 | [`ref2va_stairwell_dialogue`](#ref2va-stairwell-dialogue) | ref2va | 345 | 14.375 | yes | 1 | `h3_image_ref_plus_text_to_video_dialogue_api` | 431 | 3 | 2 | English | Shake Slightly | N/A | clean |
 | [`ref2va_stairwell_dialogue_backstage`](#ref2va-stairwell-dialogue-backstage) | ref2va | 345 | 14.375 | yes | 1 | `h3_probe_refview2_stairwell_backstage_api` | 427 | 3 | 2 | English | Shake Slightly | N/A | clean |
@@ -194,7 +194,7 @@
 | [`ref2va_video_continuation`](#ref2va-video-continuation) | ref2va | 345 | 14.375 | yes | 1 | `h3_ref_video_continue_api` | 47 | 1 | 0 | — |  | N/A | 0 FAIL, 1 WARN (recorded; see the entry) |
 | [`ref2va_video_garment_edit`](#ref2va-video-garment-edit) | ref2va | 345 | 14.375 | yes | 1 | `h3_ref_video_edit_api` | 53 | 1 | 0 | — |  | N/A | clean |
 | [`ref2va_video_image_edit`](#ref2va-video-image-edit) | ref2va | 345 | 14.375 | yes | 1 | `h3_ref_video_image_edit_api` | 53 | 1 | 0 | — |  | N/A | clean |
-| [`ref2va_video_motion_transfer`](#ref2va-video-motion-transfer) | ref2va | 345 | 14.375 | yes | 1 | `h3_ref_video_motion_api` | 44 | 1 | 0 | — | Truck Right | N/A | 0 FAIL, 1 WARN (recorded; see the entry) |
+| [`ref2va_video_motion_transfer`](#ref2va-video-motion-transfer) | ref2va | 345 | 14.375 | yes | 2 | `h3_ref_video_motion_api` | 44 | 1 | 0 | — | Truck Right | N/A | 0 FAIL, 1 WARN (recorded; see the entry) |
 | [`ref2va_video_sound_structure`](#ref2va-video-sound-structure) | ref2va | 345 | 14.375 | yes | 1 | `h3_ref_video_audio_api` | 47 | 1 | 0 | — | Truck Right | N/A | 0 FAIL, 1 WARN (recorded; see the entry) |
 | [`ref2va_video_structure_only`](#ref2va-video-structure-only) | ref2va | 345 | 14.375 | yes | 1 | `h3_ref_video_only_api` | 47 | 1 | 0 | — | Truck Right | N/A | 0 FAIL, 1 WARN (recorded; see the entry) |
 | [`ref2va_video_swap`](#ref2va-video-swap) | ref2va | 362 | 15.083 | yes | 0 | `h3_ref_video_swap_api` | 351 | 2 | 1 | English | Static Shot | N/A | clean |
@@ -1059,7 +1059,7 @@ non_diegetic_music: A brooding orchestral string motif at a slow tempo, driven b
 
 ## t2va_covered_market
 
-**t2va, 345 frames, 14.375 s.** Live-action handheld; covered market aisle; the scene every shipped t2v graph carried until 2026-09-03 and the one every real-activation Sol record came from **Tests:** the busy wide scene every shipped t2v graph carried: many small figures, clutter, handheld motion; the scene most speedups were tuned on until 2026-09-03. Ships in: `h3_candidate_t2v_sol_only_api`, `h3_preview_pika_t2v_api`, `h3_probe_t2v_base_euler32_api`, `h3_probe_t2v_base_euler32_savelat_api`, `h3_probe_t2v_base_euler32_x0_api`, `h3_probe_t2v_exact_tail_api`, `h3_probe_t2v_sage_rotate_api`, `h3_probe_t2v_sol_nosage_api`, `h3_text_to_video_api`, `h3_text_to_video_audio_freeze_2windows_api`, `h3_text_to_video_audio_freeze_api`, `h3_text_to_video_pika_api`, `h3_text_to_video_pika_auto_edit_guidance_api`, `h3_text_to_video_pika_control_vector_api`, `h3_text_to_video_pika_edit_guidance_api`, `h3_text_to_video_savelat_api`.
+**t2va, 345 frames, 14.375 s.** Live-action handheld; covered market aisle; the scene every shipped t2v graph carried until 2026-09-03 and the one every real-activation Sol record came from **Tests:** the busy wide scene every shipped t2v graph carried: many small figures, clutter, handheld motion; the scene most speedups were tuned on until 2026-09-03. Ships in: `h3_candidate_t2v_sol_only_api`, `h3_preview_pika_t2v_api`, `h3_probe_sol_text_to_video_api`, `h3_probe_sol_text_to_video_pika_api`, `h3_probe_t2v_base_euler32_api`, `h3_probe_t2v_base_euler32_savelat_api`, `h3_probe_t2v_base_euler32_x0_api`, `h3_probe_t2v_exact_tail_api`, `h3_probe_t2v_sage_rotate_api`, `h3_probe_t2v_sol_nosage_api`, `h3_text_to_video_api`, `h3_text_to_video_audio_freeze_2windows_api`, `h3_text_to_video_audio_freeze_api`, `h3_text_to_video_pika_api`, `h3_text_to_video_pika_auto_edit_guidance_api`, `h3_text_to_video_pika_control_vector_api`, `h3_text_to_video_pika_edit_guidance_api`, `h3_text_to_video_pika_midlayer_steer_api`, `h3_text_to_video_savelat_api`.
 
 Derived: camera: Truck Left, Static Shot; speakers: S1, S2; languages: English; cuts: the shot cuts to; 249 words in the main field; 1641 characters in all.
 
@@ -2746,7 +2746,7 @@ non_diegetic_music: Low sustained brass at a slow tempo, joined by a steady timp
 
 ## fl2va_interior_converge
 
-**fl2va, 362 frames, 15.083 s.** The generator's fl2va default: one continuous shot that starts in the opening frame's exact state and converges on the closing one. Part One is base_en's unbracketed FL2VA sentence, resolved here at 362 frames -- `fl2v_prompt()` re-resolves it for any other length. Ships in: `h3_first_last_frame_pika_api`, `h3_first_last_frame_to_video_api`, `h3_preview_pika_fl2va_api`.
+**fl2va, 362 frames, 15.083 s.** The generator's fl2va default: one continuous shot that starts in the opening frame's exact state and converges on the closing one. Part One is base_en's unbracketed FL2VA sentence, resolved here at 362 frames -- `fl2v_prompt()` re-resolves it for any other length. Ships in: `h3_first_last_frame_pika_api`, `h3_first_last_frame_to_video_api`, `h3_preview_pika_fl2va_api`, `h3_probe_sol_first_last_frame_pika_api`, `h3_probe_sol_first_last_frame_to_video_api`.
 
 Derived: camera: Truck Right; 87 words in the main field; 1026 characters in all.
 
@@ -2948,7 +2948,7 @@ N/A
 
 ## ref2va_camera_splat_study_room
 
-**ref2va, 141 frames, 5.875 s, donor `h3_image_ref_camera_splat_pika_api`.** Direction-neutral architectural interior prompt for zero-file 3D camera trajectory steering: <Picture 1> + Frame-0 MiniMaxH3GuideLatent supply the sunlit minimalist study room while MiniMaxH3AppendCameraTrajectory lifts the still via HyDen MoGe-2 into depth-edge-pruned 2D Gaussian surfels and appends a depth-calibrated 448x256 <Video 1> released at video_end_percent=0.33. **Tests:** Zero-file 2D-Gaussian-splat 3D camera steering (`camera_trajectory.py`, 2026-12-09): switching preset (`orbit_right`, `orbit_left`, `dolly_in`, `crane_up`, `truck_right`, `truck_left`, or `custom_keyframes`) drives bold opposite-direction 3D camera parallax (MAE 44.4-56.7 / 255 across orbit_right vs orbit_left vs crane_up) from byte-for-byte identical neutral prompt and seed while preserving straight architectural verticals. **Recorded findings:** The bank's shape rule reads no camera motion on purpose: the shot follows <Video 1>'s 3D camera trajectory verbatim so any MiniMaxH3AppendCameraTrajectory preset (`orbit_right`, `orbit_left`, `dolly_in`, `crane_up`, `truck_right`, `truck_left`, or `custom_keyframes`) steers camera motion without contradicting prompt text. Ships in: `h3_image_ref_camera_splat_pika_api`.
+**ref2va, 141 frames, 5.875 s, donor `h3_image_ref_camera_splat_pika_api`.** Direction-neutral architectural interior prompt for zero-file 3D camera trajectory steering: <Picture 1> + Frame-0 MiniMaxH3GuideLatent supply the sunlit minimalist study room while MiniMaxH3AppendCameraTrajectory lifts the still via HyDen MoGe-2 into depth-edge-pruned 2D Gaussian surfels and appends a depth-calibrated 448x256 <Video 1> released at video_end_percent=0.33. **Tests:** Zero-file 2D-Gaussian-splat 3D camera steering (`camera_trajectory.py`, 2026-12-09): switching preset (`orbit_right`, `orbit_left`, `dolly_in`, `crane_up`, `truck_right`, `truck_left`, or `custom_keyframes`) drives bold opposite-direction 3D camera parallax (MAE 44.4-56.7 / 255 across orbit_right vs orbit_left vs crane_up) from byte-for-byte identical neutral prompt and seed while preserving straight architectural verticals. **Recorded findings:** The bank's shape rule reads no camera motion on purpose: the shot follows <Video 1>'s 3D camera trajectory verbatim so any MiniMaxH3AppendCameraTrajectory preset (`orbit_right`, `orbit_left`, `dolly_in`, `crane_up`, `truck_right`, `truck_left`, or `custom_keyframes`) steers camera motion without contradicting prompt text. Ships in: `h3_image_ref_camera_splat_base_api`, `h3_image_ref_camera_splat_pika_api`, `h3_video_extract_camera_transfer_pika_api`.
 
 Derived: camera: ; task: [reference generation]; labels: <Picture 1>, <Video 1>; 393 words in the main field; 5220 characters in all.
 
@@ -3302,7 +3302,7 @@ Derived: camera: Static Shot; task: [reference generation]; labels: <Picture 1>,
 
 ```
 python bench/grade_prompt_text.py --mode ref2va --length 243 --like h3_probe_r2v_pika_motion_transfer_6step_api prompt_bank/ref2va_pika_motion_transfer.txt
-  1 FAIL, 0 WARN
+  0 FAIL, 0 WARN
 ```
 
 ```text
@@ -4350,7 +4350,7 @@ N/A
 
 ## ref2va_role_character_environment
 
-**ref2va, 345 frames, 14.375 s, donor `h3_image_ref_plus_text_to_video_api`.** The generator's two-socket ref2va default, composed by `_ref_prompt` from the role tables: a character carried from <Picture 1> into the environment of <Picture 2>, one continuous shot, truck right. The most widely shipped ref2va prompt in the repo. **Recorded findings:** prompt_audit.md verdict `revise` for this scene: detailed_description is far under ref 5.2's 350-500 word budget, which the audit records as systematic across the composed ref2va arms. Shipped as composed -- narrowing the gap is a content change and belongs in the audit, not here. Ships in: `h3_image_ref_plus_text_to_video_api`, `h3_probe_reference_upscale_api`, `h3_probe_sol_on_refs_api`.
+**ref2va, 345 frames, 14.375 s, donor `h3_image_ref_plus_text_to_video_api`.** The generator's two-socket ref2va default, composed by `_ref_prompt` from the role tables: a character carried from <Picture 1> into the environment of <Picture 2>, one continuous shot, truck right. The most widely shipped ref2va prompt in the repo. **Recorded findings:** prompt_audit.md verdict `revise` for this scene: detailed_description is far under ref 5.2's 350-500 word budget, which the audit records as systematic across the composed ref2va arms. Shipped as composed -- narrowing the gap is a content change and belongs in the audit, not here. Ships in: `h3_image_ref_plus_text_to_video_api`, `h3_probe_reference_upscale_api`, `h3_probe_sol_image_ref_plus_text_to_video_api`, `h3_probe_sol_on_refs_api`.
 
 Derived: camera: Truck Right; task: [reference generation]; labels: <Picture 1>, <Picture 2>; 42 words in the main field; 913 characters in all.
 
@@ -4420,7 +4420,7 @@ N/A
 
 ## ref2va_scene_kitchen
 
-**ref2va, 345 frames, 14.375 s, donor `h3_ref2v_scene_kitchen_api`.** The kitchen stress scene: four shots, the lyrics, caption and cutoff markers together, and a character reference carried through all of them. Ships in: `h3_guide_video_edit_api`, `h3_image_ref_plus_text_to_video_pika_api`, `h3_image_ref_plus_text_to_video_pika_auto_edit_guidance_api`, `h3_image_ref_plus_text_to_video_pika_control_vector_api`, `h3_image_ref_plus_text_to_video_pika_edit_guidance_api`, `h3_image_ref_plus_text_to_video_pika_query_router_api`, `h3_preview_pika_ref2va_api`, `h3_ref2v_scene_kitchen_api`.
+**ref2va, 345 frames, 14.375 s, donor `h3_ref2v_scene_kitchen_api`.** The kitchen stress scene: four shots, the lyrics, caption and cutoff markers together, and a character reference carried through all of them. Ships in: `h3_guide_video_edit_api`, `h3_image_ref_plus_text_to_video_pika_api`, `h3_image_ref_plus_text_to_video_pika_auto_edit_guidance_api`, `h3_image_ref_plus_text_to_video_pika_control_vector_api`, `h3_image_ref_plus_text_to_video_pika_edit_guidance_api`, `h3_image_ref_plus_text_to_video_pika_midlayer_steer_api`, `h3_image_ref_plus_text_to_video_pika_query_router_api`, `h3_preview_pika_ref2va_api`, `h3_probe_sol_image_ref_plus_text_to_video_pika_api`, `h3_ref2v_scene_kitchen_api`.
 
 Derived: camera: Push In, Pedestal Up; speakers: S1, S2; languages: English; cuts: the shot cuts to, the shot changes to; on-screen text: "TABLE 12 - 2 COVERS - FIRE"; task: [reference generation]; labels: <Picture 1>; 468 words in the main field; 3359 characters in all.
 
@@ -4793,7 +4793,7 @@ N/A
 
 ## ref2va_video_motion_transfer
 
-**ref2va, 345 frames, 14.375 s, donor `h3_ref_video_motion_api`.** Ref 2.1's multi-asset subject: appearance from <Picture 1>, walking motion from <Video 1>, with `attribute_transfer` on the source giving the trait away rather than on the recipient. **Recorded findings:** prompt_audit.md verdict `revise` for this scene: detailed_description is far under ref 5.2's 350-500 word budget, which the audit records as systematic across the composed ref2va arms. Shipped as composed -- narrowing the gap is a content change and belongs in the audit, not here. Ships in: `h3_ref_video_motion_api`.
+**ref2va, 345 frames, 14.375 s, donor `h3_ref_video_motion_api`.** Ref 2.1's multi-asset subject: appearance from <Picture 1>, walking motion from <Video 1>, with `attribute_transfer` on the source giving the trait away rather than on the recipient. **Recorded findings:** prompt_audit.md verdict `revise` for this scene: detailed_description is far under ref 5.2's 350-500 word budget, which the audit records as systematic across the composed ref2va arms. Shipped as composed -- narrowing the gap is a content change and belongs in the audit, not here. Ships in: `h3_ref_video_motion_api`, `h3_ref_video_motion_pruned_api`.
 
 Derived: camera: Truck Right; task: [reference generation]; labels: <Picture 1>, <Picture 2>, <Video 1>; 44 words in the main field; 1183 characters in all.
 

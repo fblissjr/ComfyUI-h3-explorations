@@ -56,6 +56,7 @@ ALLOWED_ROUTING_KEYS = frozenset(
         "needs_ref_release",
         "families",
         "default_strength",
+        "default_erasure_strength",
     }
 )
 ALLOWED_PROVENANCE_KEYS = frozenset(
@@ -102,9 +103,10 @@ class RoutingSpec:
     needs_ref_release: bool = False
     families: tuple[str, ...] = ("fl2va", "ref2va", "h3_image")
     default_strength: float = 1.0
+    default_erasure_strength: float | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        out = {
             "bus": self.bus,
             "regime": self.regime,
             "target": self.target,
@@ -115,6 +117,9 @@ class RoutingSpec:
             "families": list(self.families),
             "default_strength": float(self.default_strength),
         }
+        if self.default_erasure_strength is not None:
+            out["default_erasure_strength"] = float(self.default_erasure_strength)
+        return out
 
 
 @dataclass(frozen=True)
@@ -216,6 +221,17 @@ def parse_routing_table(raw: Mapping[str, Any], *, source: str = "<routing>") ->
             f"{source}: routing.default_strength must lie in [{FADER_MIN}, {FADER_MAX}], got {ds_raw!r}"
         )
 
+    des_raw = raw.get("default_erasure_strength")
+    des: float | None = None
+    if des_raw is not None:
+        if isinstance(des_raw, bool) or not isinstance(des_raw, (int, float)):
+            raise ValueError(f"{source}: routing.default_erasure_strength must be a number, got {des_raw!r}")
+        des = float(des_raw)
+        if not math.isfinite(des) or not (0.0 <= des <= 1.0):
+            raise ValueError(
+                f"{source}: routing.default_erasure_strength must lie in [0.0, 1.0], got {des_raw!r}"
+            )
+
     return RoutingSpec(
         bus=bus,
         regime=regime,
@@ -226,6 +242,7 @@ def parse_routing_table(raw: Mapping[str, Any], *, source: str = "<routing>") ->
         needs_ref_release=nrr,
         families=families,
         default_strength=ds,
+        default_erasure_strength=des,
     )
 
 
@@ -952,6 +969,8 @@ def format_routing_toml_lines(routing: RoutingSpec | Mapping[str, Any]) -> list[
             f"default_strength = {float(d['default_strength']):g}",
         ]
     )
+    if d.get("default_erasure_strength") is not None:
+        lines.append(f"default_erasure_strength = {float(d['default_erasure_strength']):g}")
     return lines
 
 

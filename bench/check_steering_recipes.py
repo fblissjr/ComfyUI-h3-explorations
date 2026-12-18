@@ -18,6 +18,7 @@ bootstrap(cpu=True)
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
+from steering import data as sd  # noqa: E402
 from steering import midlayer as ml  # noqa: E402
 from steering import mixer as sm  # noqa: E402
 from steering import recipes as sr  # noqa: E402
@@ -202,9 +203,67 @@ ref = "rig/dream_loosen"
         assert sr.delete_user_recipe_toml("smoke_user_deli", user_dir=Path(ud)) is True
         assert not upath.exists()
 
+        # 9. Composition + inline override precedence + rig-only save round-trip
+        rig_only_path, _ = sr.save_user_recipe_toml(
+            {
+                "title": "Rig Only Lock",
+                "rig": {"release_end_percent": 0.42},
+            },
+            user_dir=Path(ud),
+        )
+        assert rig_only_path.is_file()
+        comp_path, _ = sr.save_user_recipe_toml(
+            {
+                "title": "Composed Override Mix",
+                "composition": [{"ref": "recipe/aspic_room_real_person"}],
+                "encoder_steers": [
+                    {
+                        "vector": "midlayer/gelatin_aspic_world__qwen3vl_l15_36.safetensors",
+                        "strength": 1.11,
+                        "erasure_strength": 0.55,
+                    }
+                ],
+                "rig": {"release_end_percent": 0.25},
+                "route": {"spatial_split": "warp_subject_keep_world"},
+            },
+            user_dir=Path(ud),
+        )
+        comp_reg = sr.load_module_registry(extra_dirs=[ud])
+        comp_res = sr.resolve_modules(["recipe/composed_override_mix"], family="fl2va", registry=comp_reg)
+        assert comp_res.encoder_steers[0].strength == 1.11, comp_res.encoder_steers
+        assert comp_res.encoder_steers[0].erasure_strength == 0.55, comp_res.encoder_steers
+        assert comp_res.rig.release_end_percent == 0.25, comp_res.rig
+        assert comp_res.route.spatial_split == "warp_subject_keep_world", comp_res.route
+        assert sr.delete_user_recipe_toml("rig_only_lock", user_dir=Path(ud)) is True
+        assert sr.delete_user_recipe_toml("composed_override_mix", user_dir=Path(ud)) is True
+
+    # 10. RoutingSpec optional default_erasure_strength validation & serialization
+    rt_spec = sd.parse_routing_table(
+        {
+            "bus": "look",
+            "regime": "a",
+            "target": "scene_only",
+            "streams": "both",
+            "block_band": "all",
+            "needs_ref_release": False,
+            "families": ["fl2va", "ref2va", "h3_image"],
+            "default_strength": 1.35,
+            "default_erasure_strength": 0.45,
+        },
+        source="<test>",
+    )
+    assert rt_spec.default_erasure_strength == 0.45
+    assert rt_spec.to_dict()["default_erasure_strength"] == 0.45
+    assert any("default_erasure_strength = 0.45" in ln for ln in sd.format_routing_toml_lines(rt_spec))
+    try:
+        sd.parse_routing_table({"default_erasure_strength": 1.25}, source="<test>")
+        raise AssertionError("expected ValueError for default_erasure_strength > 1.0")
+    except ValueError:
+        pass
+
     print(
         f"PASS: check_steering_recipes (concepts={len(concepts)}, macros={len(sm.BUILT_IN_MACRO_PRESETS)}, "
-        "4-channel ragged resolution, cycles, depth cap, guard, and TOML save/delete verified)"
+        "4-channel ragged resolution, cycles, depth cap, guard, precedence, and TOML save/delete verified)"
     )
     return 0
 

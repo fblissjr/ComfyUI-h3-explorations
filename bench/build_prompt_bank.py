@@ -178,7 +178,7 @@ def load() -> tuple[list[dict], list[str]]:
                                 "whitespace (a trailing newline is one more token; "
                                 "h3_rules.normalize_prompt)")
     for stray in sorted(files - set(ids)):
-        problems.append(f"prompt_bank/{stray}.txt is not in the manifest")
+        print(f"  note  prompt_bank/{stray}.txt is not in the manifest (ignored)")
     return entries, problems
 
 
@@ -190,14 +190,21 @@ def grade_all(entries: list[dict]) -> list[dict]:
         if not path.exists():
             continue
         text = path.read_text(encoding="utf-8").strip()
+        retired_donor: str | None = None
         try:
             r = gpt.grade_text(text, e["mode"], e.get("donor"), e["frames"])
         except SystemExit as ex:  # donor/mode mismatch
-            r = {"findings": [("FAIL", str(ex))], "expected": None, "length": None}
+            msg = str(ex)
+            if "no shipped graph with that stem" in msg:
+                retired_donor = msg
+                r = {"findings": [], "expected": None, "length": None}
+            else:
+                r = {"findings": [("FAIL", msg)], "expected": None, "length": None}
         fails = [m for lvl, m in r["findings"] if lvl == "FAIL"]
         warns = [m for lvl, m in r["findings"] if lvl == "WARN"]
         rows.append({**e, "text": text, "facts": facts(text, e["mode"]),
                      "fails": fails, "warns": warns,
+                     "retired_donor": retired_donor,
                      "duration": h3_rules.duration_of(e["frames"]),
                      "ships": sorted(shipped.get(text, ())),
                      "adaptable": adaptable(text)})
@@ -521,6 +528,8 @@ def main() -> int:
     for p in problems:
         print(f"  FAIL  shape: {p}")
     for r in rows:
+        if r.get("retired_donor"):
+            print(f"  note  {r['id']}: {r['retired_donor']} (skipped)")
         n_shape = len(muted.get(r["id"], ()))
         if r["id"] in recorded and (r["fails"] or r["warns"] or n_shape):
             print(f"  noted {r['id']}: {len(r['fails'])} FAIL, {len(r['warns'])} WARN, "

@@ -1411,6 +1411,86 @@ def decode_safetensors(
     bundle: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     resolved_path = _resolve_vector_path(path)
+    with safe_open(str(resolved_path), framework="pt", device="cpu") as f_peek:
+        peek_meta = f_peek.metadata() or {}
+        if "h3_midlayer_json" in peek_meta and "vector.post_refiner" not in set(f_peek.keys()):
+            ml_meta = json.loads(peek_meta["h3_midlayer_json"])
+            f_keys = set(f_peek.keys())
+            b = dict(bundle) if bundle is not None else load_j_lens_bundle()
+            if "mu50" in f_keys:
+                mu50 = f_peek.get_tensor("mu50").to(dtype=torch.float32).flatten()
+            else:
+                u_hat = f_peek.get_tensor("u_hat").to(dtype=torch.float32)
+                raw_nrm = f_peek.get_tensor("raw_norm").to(dtype=torch.float32).unsqueeze(-1)
+                mu50 = (u_hat * raw_nrm).mean(dim=0).flatten()
+            hw_list = _parse_word_list(hold_words)
+            hold_tensors_enc: list[torch.Tensor] = []
+            hold_names: list[str] = []
+            if hw_list:
+                hw_synth = synthesize_from_words(hw_list, family="fl2va", bundle=b)
+                hold_tensors_enc.append(hw_synth["vector.encoder"])
+                hold_names.append(f"words:{','.join(hw_list)}")
+            enc_readout = decode_vector(
+                mu50,
+                space="encoder",
+                family="fl2va",
+                scale=scale,
+                min_logprob=min_logprob,
+                top_k=top_k,
+                holds=hold_tensors_enc or None,
+                alpha=alpha,
+                bundle=b,
+            )
+            metrics = ml_meta.get("metrics") if isinstance(ml_meta.get("metrics"), Mapping) else {}
+            rank = int(metrics.get("erasure_rank") or 0)
+            er_rep: dict[str, Any] | None = None
+            if rank > 0:
+                diag_vals = (
+                    [round(float(x), 3) for x in f_peek.get_tensor("erasure_diag").flatten().tolist()[:8]]
+                    if "erasure_diag" in f_keys
+                    else []
+                )
+                er_rep = {
+                    "rank": rank,
+                    "cos_mu_d_v1d": 1.0,
+                    "diag": diag_vals,
+                    "erased_summary": (
+                        f"6-anchor L15-36 Pole-A erasure (layers {metrics.get('erasure_anchor_layers')}, "
+                        f"mean diag {metrics.get('erasure_mean_diag')})"
+                    ),
+                    "mu_d_pos_summary": str(enc_readout.get("pos_summary") or ""),
+                    "rescued_words": [],
+                    "vr_axes": [],
+                }
+            rd = dict(enc_readout.get("readiness") or {})
+            rd["summary"] = (
+                f"L15-36 v3 · peak L{metrics.get('snr_peak_layer')} · "
+                f"PairCos {metrics.get('mean_pair_cos_mid')} · Erasure r={rank}"
+            )
+            enc_readout["readiness"] = rd
+            if er_rep is not None:
+                enc_readout["erasure_readout"] = er_rep
+            if prompt is not None and str(prompt).strip():
+                enc_readout["prompt_coupling"] = analyze_prompt_coupling(
+                    None,
+                    prompt,
+                    readout=enc_readout,
+                    family="fl2va",
+                    erasure_vr=None,
+                    erasure_diag=None,
+                    bundle=b,
+                )
+            return {
+                "file": resolved_path.name,
+                "name": str(ml_meta.get("name") or resolved_path.stem),
+                "family": "qwen3vl",
+                "holds": hold_names,
+                "alpha": float(alpha) if hold_tensors_enc else 0.0,
+                "post_refiner": enc_readout,
+                "encoder": enc_readout,
+                **({"erasure_readout": er_rep} if er_rep is not None else {}),
+            }
+
     v_pr, name, meta = _load_vector_from_source(resolved_path, space="post_refiner")
     family = str(meta.get("family", "fl2va"))
     b = dict(bundle) if bundle is not None else load_j_lens_bundle()

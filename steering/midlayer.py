@@ -1545,6 +1545,9 @@ def extract_midlayer_vectors_batch(
         raw_ds = rt_dict.get("default_strength")
         eff_ds = float(raw_ds) if raw_ds is not None and float(raw_ds) > 0.0 else float(MIDLAYER_DEFAULT_STRENGTH)
         rt_dict["default_strength"] = eff_ds
+        raw_des = rt_dict.get("default_erasure_strength")
+        if raw_des is not None:
+            rt_dict["default_erasure_strength"] = max(0.0, min(1.0, float(raw_des)))
 
         metadata = {
             "format": MIDLAYER_FORMAT_VERSION,

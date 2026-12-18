@@ -154,6 +154,8 @@ def _join_text(prev: str | None, nxt: str, mode: str) -> str:
         return prev or ""
     if mode == "replace" or not prev:
         return clean_nxt
+    if clean_nxt.lower() in prev.lower():
+        return prev
     if mode == "prepend":
         return f"{clean_nxt}\n\n{prev}"
     return f"{prev}\n\n{clean_nxt}"
@@ -598,6 +600,8 @@ def load_module_registry(
             fams = _normalize_families(raw_fams, default=(VIDEO_RECIPE_FAMILIES if bus == "audio" else RECIPE_FAMILIES))
             if stem.lower() in _NON_IMAGE_LOWER or bus == "audio":
                 fams = tuple(f for f in fams if f != "h3_image") or VIDEO_RECIPE_FAMILIES
+            raw_des = rt.get("default_erasure_strength")
+            des_val = float(raw_des) if raw_des is not None else None
             reg[f"concept/{stem}"] = H3Module(
                 id=f"concept/{stem}",
                 title=stem.replace("_", " ").title(),
@@ -610,6 +614,7 @@ def load_module_registry(
                         vector=rel,
                         strength=float(rt.get("default_strength", 1.0)),
                         layer_weighting="snr",
+                        erasure_strength=des_val,
                         target=target,
                         role="hold" if bus == "hold" else "push",
                     ),
@@ -689,12 +694,12 @@ def resolve_modules(
         eff_layers = comp.layers if comp.layers is not None else layers_ovr
         eff_erasure = comp.erasure_strength if comp.erasure_strength is not None else erasure_ovr
 
-        has_inline_payload = bool(mod.language or mod.encoder_steers or mod.rig or mod.route)
-        if has_inline_payload:
-            expanded_leaves.append((mod, eff_scale, eff_layers, eff_erasure))
         if mod.composition:
             for child in mod.composition:
                 _visit(child, depth + 1, (*path_stack, mod.id), eff_scale, eff_layers, eff_erasure)
+        has_inline_payload = bool(mod.language or mod.encoder_steers or mod.rig or mod.route)
+        if has_inline_payload:
+            expanded_leaves.append((mod, eff_scale, eff_layers, eff_erasure))
 
     for r in refs:
         _visit(r, 1, (), 1.0, None, None)
@@ -1082,8 +1087,29 @@ def save_user_recipe_toml(
 
     raw_steers = payload.get("encoder_steers") or ()
     raw_comp = payload.get("composition") or ()
-    if not raw_steers and not raw_comp and not (isinstance(lang_in, Mapping) and lang_in.get("hidden_preamble")):
-        raise ValueError("Recipe requires at least one steer strip, composition step, or language preamble")
+    has_lang_payload = isinstance(lang_in, Mapping) and any(
+        bool(lang_in.get(k) and str(lang_in.get(k)).strip())
+        for k in ("hidden_preamble", "prompt_addon", "heylook_preset")
+    )
+    has_rig_payload = isinstance(rig_in, Mapping) and any(
+        rig_in.get(k) is not None and rig_in.get(k) != ""
+        for k in ("release_end_percent", "release_video_end_percent", "release_audio_end_percent", "visual_cond_noise_aug")
+    )
+    has_route_payload = isinstance(route_in, Mapping) and any(
+        route_in.get(k) is not None and str(route_in.get(k)).strip() != ""
+        for k in (
+            "query_router_mode",
+            "aud_to_vid_gain",
+            "aud_to_vid_mode",
+            "audio_world_prompt",
+            "spatial_split",
+            "articulation_mode",
+            "articulation_gain",
+            "guider_mode",
+        )
+    )
+    if not raw_steers and not raw_comp and not has_lang_payload and not has_rig_payload and not has_route_payload:
+        raise ValueError("Recipe requires at least one steer strip, composition step, language, rig, or route directive")
 
     for item in raw_steers:
         if not isinstance(item, Mapping):

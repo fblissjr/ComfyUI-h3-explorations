@@ -249,10 +249,14 @@ def resolve(name):
 
 print("every LoRA h3_config names resolves on disk:")
 resolved = {}
+optional_guide_loras = set(getattr(h3_config, "GUIDE_TASK_LORAS", ()))
 for const in lora_constants():
     value = getattr(h3_config, const)
     path = resolve(value)
     resolved[const] = path
+    if path is None and value in optional_guide_loras:
+        print(f"  skip {const}   optional guide LoRA not installed ({value!r})")
+        continue
     check(f"{const} resolves", path is not None,
           str(path) if path else f"{value!r} -> nothing (dangling symlink, or not downloaded)")
 
@@ -315,8 +319,9 @@ if not loader.is_file() or not adapter.is_file():
 else:
     source = loader.read_text()
     check("alpha comes from a '.alpha' key", '"{}.alpha".format' in source)
-    check("the loader never reads __metadata__", "__metadata__" not in source,
-          "a metadata channel now exists; this check's premise has expired")
+    no_meta_chan = "__metadata__" not in source
+    check("the loader never reads __metadata__", no_meta_chan,
+          "" if no_meta_chan else "a metadata channel now exists; this check's premise has expired")
     check("absent alpha still means scale 1.0", "alpha = 1.0" in adapter.read_text())
 
 

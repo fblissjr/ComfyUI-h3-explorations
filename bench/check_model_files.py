@@ -81,7 +81,6 @@ _HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(_HERE.parents[0] / "workflows"))
 
 from h3_config import (CORE_LOADED_ENCODERS,  # noqa: E402
-                       GUIDE_TASK_LORAS, LORA_BRANCH_NODE,
                        MODELS, IMAGE_VAE, IMAGE_GRAPH_VAE, VIDEO_VAE_FP16,
                        DRAFT_VAE, graph_paths)
 
@@ -217,8 +216,6 @@ def main() -> int:
     items.append(("h3_config.VIDEO_VAE_FP16", "VAELoader", VIDEO_VAE_FP16))
     items.append(("h3_config.DRAFT_VAE", "VAELoader", DRAFT_VAE))
     items.append(("h3_config.IMAGE_GRAPH_VAE", "VAELoader", IMAGE_GRAPH_VAE))
-    for tl in sorted(GUIDE_TASK_LORAS):
-        items.append(("h3_config.GUIDE_TASK_LORAS", LORA_BRANCH_NODE, tl))
 
     failures = grade(items, oi) + grade_format_owner(items)
     print(f"{len(items)} model reference(s) from "

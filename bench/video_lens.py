@@ -116,6 +116,8 @@ MODEL_CHAIN = ("MiniMaxH3LoRABranch", "MiniMaxH3SigmaShift", "ModelAttentionBack
 #: default and its log off. `recipe_differences` must return exactly this, or the graph has changed
 #: since this was written.
 KNOWN_DIFFERENCES = frozenset({
+    # Commit 983d386e writes `first_step_mean_scale = 1.0` (the node's no-op default) on every LoRA branch node.
+    ("MiniMaxH3LoRABranch", "first_step_mean_scale"),
     ("MiniMaxH3Sol", "verbose"), ("MiniMaxH3Sol", "rows"), ("MiniMaxH3Sol", "rows.text_rows"),
     ("MiniMaxH3Sol", "rows.reference_rows"), ("MiniMaxH3Sol", "rows.audio_rows"),
     ("MiniMaxH3Sol", "rows.video_reference_rows"),
