@@ -3,8 +3,8 @@
 Last updated: 2026-12-17.
 
 > **2026-12-17 Steering v3 (`MiniMaxH3SteerEncoder`), Ragged 4-Channel Recipes, & Hybrid Static Search:**
-> - **Universal Encoder Steering v3 ([`steering/midlayer.py`](../steering/midlayer.py), `MiniMaxH3SteerEncoder`, `h3-midlayer-vector/2`):** Instead of adding a single pooled `1D` post-refiner `[5376]` vector (`MiniMaxH3Steer`), `MiniMaxH3SteerEncoder` steers across `Qwen3-VL-32B` hidden layers `L15..36` at `1×` cost identically across **`MiniMax-H3-Image`**, **`T2VA`**, **`FL2VA`**, and **`Ref2VA`**, protecting row `0` and `<d>` spoken dialogue (`protect_dialogue=True`). Steering v3 (`h3-midlayer-vector/2`) pairs per-layer SNR weighting (`layer_weighting="snr"`, suppressing noisy shallow layers) with 6-anchor Pole-A subspace erasure (`erasure_strength=0.35`, rank-4 `vr` per layer) so scene physics, materials, lighting, and non-speech audio actually shift on rich prompts without breaking speech. All `66` active repo TOMLs in [`prompt_bank/control_vectors/`](../prompt_bank/control_vectors) (including `16` surreal/motion/audio concepts; `8` surreal material defaults calibrated `1.25–1.55`) and `24` Macro Presets in [`steering/mixer.py`](../steering/mixer.py) build directly into `midlayer/`.
-> - **Ragged 4-Channel Modular Recipes ([`steering/recipes.py`](../steering/recipes.py)):** Composes arbitrary granularities (`lens/*` invisible preambles, `atom/*` layer-slice or eraser directives, `concept/*` full `L15..36` stems, `rig/*` reference release/noise settings, `route/*` `QueryRouter` / `SelfMaskRouter` / `ArticulationRouter` topologies, and nested `recipe/*` bundles up to depth `4`) into a single family-fitted `ResolvedH3Patch`, auto-dropping incompatible cross-channel combinations (`hidden_preamble` with picture refs / `spatial_split` / `2x_edit`, `spatial_split` vs. `query_router`) with explicit `sources`/`shadowed`/`dropped` audit logs and Studio endpoints (`/api/studio/recipes*`).
+> - **Universal Encoder Steering v3 ([`steering/midlayer.py`](../steering/midlayer.py), `MiniMaxH3SteerEncoder`, `h3-midlayer-vector/2`):** steers the `Qwen3-VL-32B` mid-layers on the `CLIP` wire at `1×` cost, the same file across `MiniMax-H3-Image`, `T2VA`, `FL2VA` and `Ref2VA`, with row `0`, vision tokens and `<d>` dialogue protected. v3 adds per-layer weights (`layer_weighting`) and stratified Pole-A erasure (`erasure_strength`). The active TOMLs in [`prompt_bank/control_vectors/`](../prompt_bank/control_vectors) (count asserted by `bench/check_steering_v2.py`) and the Macro Presets in [`steering/mixer.py`](../steering/mixer.py) build into `midlayer/`. **Full page, with diagrams: [`steering/encoder_steering_v3_and_recipes.md`](steering/encoder_steering_v3_and_recipes.md).**
+> - **Ragged 4-Channel Modular Recipes ([`steering/recipes.py`](../steering/recipes.py)):** composes `lens`, `atom`, `concept`, `rig`, `route` and nested `recipe` modules into one family-fitted `ResolvedH3Patch`, drops combinations that cannot share a pass, and records `sources` / `shadowed` / `dropped`. Resolution order, guards and the save helpers: [`steering/encoder_steering_v3_and_recipes.md`](steering/encoder_steering_v3_and_recipes.md), section 4.
 > - **Hybrid Offline Vibe Search ([`app/static_search.py`](../app/static_search.py)):** Combines pure NumPy/SciPy `blink-8M` dense embeddings and `shimmer` SPLADE sparse vectors with `235`-term `model2vec_h3_lexicon.safetensors` coverage (`98.5%`, `65/66` repo stems) and `steering/recipes.py` indexing in `~4 ms` per query with zero extra dependencies.
 
 > **2026-12-07 Empirical Audit Boundary (Legacy `1D` `MiniMaxH3Steer` Marked Experimental):**
@@ -30,6 +30,7 @@ This pack separates `1x` prompt authoring from post-refiner steering and `2x` di
 
 **Start here** if you are new to these, or are explaining them to someone else:
 
+- **[`steering/encoder_steering_v3_and_recipes.md`](steering/encoder_steering_v3_and_recipes.md) (Encoder Steering v3 & Modular Recipes — `2026-12-17`):** `MiniMaxH3SteerEncoder` layer weights and stratified Pole-A erasure, the `build-midlayer` CLI, the 4-channel recipe resolver and its guards, with three diagrams.
 - **[`self_steering.md`](self_steering.md) (Closed-Loop Self-Steering — `MiniMaxH3SelfMaskRouter` + `H3LivePolicy`):** Zero-mask Step-0 `B35+B40` noun/speaker localization, `audio_transients` emergent thunder bursts, `0.01 s` `taeh3` preview thermostat, and `SelfMask -> 2x EditGuider` auto-mask bridge.
 - **[`query_routing.md`](query_routing.md) & [`spatial_query_routing.md`](spatial_query_routing.md) (`1x` Camera/Mic & Spatial World Routing):** Shipped `MiniMaxH3QueryRouter` (`a2v=0.0` firewall, `late_30_49` binaural, dry redub) and `MiniMaxH3SpatialQueryRouter` (`v2-slim` `4 MP` stills, `*_shield`, `17*m` hard cuts, kinematic wakes).
 - **[`h3_steering_and_architecture.md`](h3_steering_and_architecture.md) (Canonical Consolidated Guide):** One plain-English + visual guide uniting Subspace Erasure math (`PCRR`, Stage 1 `ROS` + smooth norm knee), H3's 50-block audio-video brain (`blocks.20..29` + Stage 2 `1x Q_aud`), Zero-Rewrite HUD Portals, 4-tool choice, 5 falsification proofs, `4`-bus bank design, and Track 2 horizon.
@@ -48,7 +49,11 @@ This pack separates `1x` prompt authoring from post-refiner steering and `2x` di
 - [`steering/research/2026-11-20_multivector_retrieval_sota_to_dit_steering.md`](steering/research/2026-11-20_multivector_retrieval_sota_to_dit_steering.md): Oct–Nov 2026 multi-vector retrieval SOTA survey (Minish Lab, LightOn + Clavié, Mixedbread, Khattab, `MUVERA`, Balanced Sinkhorn OT vs. row-softmax) mapped directly into H3 `5376`-D steering.
 - *(Archived Q&A)* [`archive/2026-11-12_control_vector_worked_examples.md`](archive/2026-11-12_control_vector_worked_examples.md): early seven-question FAQ ledger (superseded by the guides above).
 
-![The Complete MiniMax H3 Control Stack](steering/assets/heylook_concepts_and_auto_edit.svg)
+![The MiniMax H3 Control Stack](steering/assets/h3_control_stack.svg)
+
+![Encoder Steering v3: build once, apply on every prompt encode](steering/assets/encoder_steering_v3_pipeline.svg)
+
+*Legacy post-refiner path (`MiniMaxH3Steer`), kept as an experimental fallback:*
 
 ![How a Pole-A Subspace Erasure Control Vector Works](steering/assets/control_vector_pipeline.svg)
 

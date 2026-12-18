@@ -96,6 +96,8 @@ You can remove nuisance directions at **three** places:
 
 ## 5. The four ways to build a `.safetensors` vector
 
+> **A fifth, for `MiniMaxH3SteerEncoder` (`2026-12-17`):** `bench/control_vectors.py build-midlayer` reads the same `.toml` pairs and holds and writes a mid-layer file with per-layer weights and stratified Pole-A erasure. It is the build path for the 16 packs added on 2026-12-17. Flags, file format and what v3 added: [`encoder_steering_v3_and_recipes.md`](encoder_steering_v3_and_recipes.md), section 2. The four methods below build legacy post-refiner vectors.
+
 ### Method 1 — `from-prompt` and `MiniMaxH3MakeControlVector` (in-place target contrast or rotated bank-only build)
 Compiles `"pole_a -> pole_b"` inside `--target-prompt-file` (plus `--bank-scenes N` nuisance-canceling scenes from `prompt_bank/`), **or** compiles a reusable multi-scene vector directly from `prompt_bank/` with **no `--target-prompt`** when `--bank-scenes N` (`N > 0`) is set:
 ```bash
