@@ -1,0 +1,19 @@
+[module]
+id = "recipe/after_hours_neon_club"
+title = "After-Hours Neon Club"
+description = "Electric magenta-cyan neon split highlights paired with muffled underground club sub-bass throbbing through thick walls."
+kind = "recipe"
+tags = ["neon", "nightlife", "4channel"]
+families = ["video", "h3_image"]
+
+[[composition]]
+ref = "concept/look_lurid_magenta_neon"
+strength_scale = 1
+layers = [20, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/aud_midnight_club_subbass"
+strength_scale = 1
+layers = [15, 36]
+erasure_strength = 0.35

@@ -1,0 +1,30 @@
+[module]
+id = "recipe/indie_nordic_twilight_drift"
+title = "Nordic Twilight Mist Drift"
+description = "Subarctic slate-blue 35mm dusk and drifting mist, smooth pull-out reveal, and howling coastal storm wind."
+kind = "recipe"
+tags = ["indie", "arthouse", "4channel"]
+families = ["video"]
+
+[language]
+prompt_addon = "Ethereal subarctic 35mm twilight with slate-blue dusk shadows and drifting mineral mist."
+prompt_addon_target = "description"
+prompt_addon_mode = "append"
+
+[[composition]]
+ref = "concept/look_nordic_twilight_mist"
+strength_scale = 0.95
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/motion_smooth_pull_out_reveal"
+strength_scale = 0.85
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/aud_storm_rain_on_glass"
+strength_scale = 0.8
+layers = [15, 36]
+erasure_strength = 0.35

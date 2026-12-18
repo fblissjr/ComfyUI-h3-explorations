@@ -6,8 +6,6 @@ b_side = "ultra-intimate close-mic breathy ASMR whisper delivery with delicate l
 mode = "t2va"
 frame = "scene"
 exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
-# recommended_strength = 3.0
-# notes = "Steers full-voiced conversational speech into ultra-intimate close-mic breathy ASMR whisper delivery with crisp lip/consonant transients and dry near-field silence."
 
 [routing]
 bus = "audio"
@@ -16,8 +14,9 @@ target = "description_only"
 streams = "both"
 block_band = "all"
 needs_ref_release = false
-families = ["fl2va", "ref2va"]
+families = ["video"]
 default_strength = 1
+default_erasure_strength = 0.3
 
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Cinematic, close-up inside a quiet bookbindery where a young woman in a linen smock runs her fingertips along the ribbed spine of a calfskin journal. The camera holds a static frame while (S1) speaks in a normal full-voiced conversational tone at comfortable indoor volume with natural vocal-cord resonance, saying, <d>[English] Each signature is stitched with waxed linen thread.</d> Her lips close calmly.
@@ -136,5 +135,44 @@ non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Cinematic, wide shot on a sheltered sandy cove at sunset where a woman in a knit shawl collects smooth sea glass into a woven basket. The camera pans right with small amplitude as (S1) releases a soothing close-mic ASMR whisper with crisp fricative lip transients, hushed unvoiced breath, and dry close-range silence, saying, <d>[English] The tide left frost-white pieces along the pebble line.</d> Her mouth closes.
 
 overall_soundscape: Smooth pebbles click lightly inside a wicker basket.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "identity_face_drift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a middle-aged woman with silver-streaked curls and freckled cheekbones trims cedar stems during the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a tall bearded stranger with short dark hair and angular jaw trims cedar stems during the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "framing_camera_shift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "sitcom_laugh_track"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet bookstore aisle where a browser sets a hardcover novel onto an oak table. The camera holds steady while she stays silent.
+
+overall_soundscape: Across the hushed bookstore aisle, calm dry room air and gentle wood settling fill the quiet space.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet bookstore aisle where a browser sets a hardcover novel onto an oak table. The camera holds steady while she stays silent.
+
+overall_soundscape: Across the hushed bookstore aisle, loud canned television sitcom studio audience laughter, raucous chuckles, and roaring applause erupt loudly.
 
 non_diegetic_music: N/A'''

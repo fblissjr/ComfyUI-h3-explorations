@@ -14,8 +14,9 @@ target = "description_only"
 streams = "both"
 block_band = "all"
 needs_ref_release = false
-families = ["fl2va", "ref2va"]
+families = ["video"]
 default_strength = 1
+default_erasure_strength = 0.3
 
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a wood-paneled courtroom where a senior judge in black robes taps a cedar gavel beside stacked law books across the five-second take. The camera holds steady as (S1) speaks in a grounded baritone register carrying deep chest resonance and steady mature vocal weight, declaring, <d>[English] The motion for continuance is granted until Monday morning.</d> His lips close cleanly.

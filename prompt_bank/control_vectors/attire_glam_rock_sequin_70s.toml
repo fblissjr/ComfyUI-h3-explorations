@@ -1,0 +1,192 @@
+[vector]
+name = "attire_glam_rock_sequin_70s"
+quality = "Swap casual clothes for dazzling 1970s glam-rock sequined jumpsuits, winged lapels, and metallic platform boots while keeping face intact"
+a_side = "ordinary everyday casual shirts, sweaters, and trousers"
+b_side = "a dazzling 1970s glam-rock stage jumpsuit covered in iridescent silver-and-cobalt sequins, wide winged lapels, and tall metallic platform boots"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "all"
+needs_ref_release = true
+families = ["video", "h3_image"]
+default_strength = 1
+default_erasure_strength = 0.42
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a wood-paneled watchmaker workshop lined with brass pendulums and felt trays, a craftsperson with unchanged natural facial features adjusts tiny gears across the five-second take. A plain navy crewneck sweater and worn beige chino trousers fit neatly over their frame. Their bare hands, posture, and level medium framing hold steady at the bench. No vocal sound is produced.
+
+overall_soundscape: Fine steel tweezers click twice against quiet indoor air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a wood-paneled watchmaker workshop lined with brass pendulums and felt trays, a craftsperson with unchanged natural facial features adjusts tiny gears across the five-second take. A dazzling 1970s glam-rock stage jumpsuit encrusted with shimmering silver-and-cobalt sequins, pointed winged lapels, flared legs, and towering metallic platform boots sparkles brightly. Their bare hands, posture, and level medium framing hold steady at the bench. No vocal sound is produced.
+
+overall_soundscape: Fine steel tweezers click twice against quiet indoor air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Behind a marble bakery counter stacked with copper tart rings and linen towels, a baker with an untouched human face arranges cooled pastries across the five-second take. A striped cotton button-down tucked into dark indigo jeans rests casually across torso and hips. A wire dusting sieve taps lightly in a composed medium shot while facial likeness stays intact. No vocal sound is produced.
+
+overall_soundscape: Steel mesh rings softly above cool marble stone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Behind a marble bakery counter stacked with copper tart rings and linen towels, a baker with an untouched human face arranges cooled pastries across the five-second take. Glittering magenta-and-gold sequined glam-rock bell-bottoms paired with an open-chested lightning-bolt bolero jacket and silver-stacked platform heels radiate stage shimmer. A wire dusting sieve taps lightly in a composed medium shot while facial likeness stays intact. No vocal sound is produced.
+
+overall_soundscape: Steel mesh rings softly above cool marble stone.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Beside oak bookbindery shelves piled with sewn signatures and bone folders, an artisan with unaltered skin and hair aligns book spines across the five-second take. An olive twill utility overshirt paired with charcoal wool slacks hangs cleanly in tidy folds. She (S1) says evenly, <d>[English] Keep the hinge aligned.</d> Her lips settle shut inside a steady medium close-up.
+
+overall_soundscape: Heavy rag pages rustle gently against wooden boards.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Beside oak bookbindery shelves piled with sewn signatures and bone folders, an artisan with unaltered skin and hair aligns book spines across the five-second take. A skintight emerald-and-silver sequined 1970s arena jumpsuit featuring dramatic dagger collars, puffed satin sleeves, and chunky glitter platform boots gleams all over. She (S1) says evenly, <d>[English] Keep the hinge aligned.</d> Her lips settle shut inside a steady medium close-up.
+
+overall_soundscape: Heavy rag pages rustle gently against wooden boards.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter crowded with amber glass vials and brass scales, a herbalist with natural uncovered features weighs dried leaves across the five-second take. A soft oatmeal knit cardigan over a white tee and khaki pants sits comfortably on the shoulders. A balanced eye-level medium shot holds firm without disturbing the surrounding shelves. No vocal sound is produced.
+
+overall_soundscape: Glass stoppers chime faintly beside brass balance pans.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter crowded with amber glass vials and brass scales, a herbalist with natural uncovered features weighs dried leaves across the five-second take. Flamboyant star-spangled 1970s glam tailoring combines a mirror-sequined crimson tuxedo jacket, wide satin lapels, flared trousers, and tall silver-heel platforms. A balanced eye-level medium shot holds firm without disturbing the surrounding shelves. No vocal sound is produced.
+
+overall_soundscape: Glass stoppers chime faintly beside brass balance pans.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] At a maple drafting desk scattered with rolled vellum blueprints and steel rulers, an architect with an unaltered face checks elevation lines across the five-second take. A classic heather-grey pullover hoodie and pressed dark corduroy pants dress the body simply. A steady medium frame holds on their posture and tabletop tools. No vocal sound is produced.
+
+overall_soundscape: Graphite pencils tap lightly across crisp drafting paper.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] At a maple drafting desk scattered with rolled vellum blueprints and steel rulers, an architect with an unaltered face checks elevation lines across the five-second take. An electric iridescent-indigo sequined rockstar catsuit with metallic gold lightning appliques, fringed cuffs, and towering mirrored platform boots catches every glint. A steady medium frame holds on their posture and tabletop tools. No vocal sound is produced.
+
+overall_soundscape: Graphite pencils tap lightly across crisp drafting paper.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside an airy botanical glasshouse beside terracotta seed pots and broad ferns, a gardener with unchanged complexion and hair mists green fronds across the five-second take. A tailored slate-blue linen blazer over an unprinted undershirt and straight trousers drapes evenly. A brass mister sprays mist evenly inside a smooth panning medium shot. No vocal sound is produced.
+
+overall_soundscape: A hand-pumped sprayer hisses briefly through humid air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside an airy botanical glasshouse beside terracotta seed pots and broad ferns, a gardener with unchanged complexion and hair mists green fronds across the five-second take. A shimmering peacock-teal sequined 1970s glam-rock vest and flared pant ensemble topped by feathered shoulder epaulets and chrome-soled platform boots dazzles smoothly. A brass mister sprays mist evenly inside a smooth panning medium shot. No vocal sound is produced.
+
+overall_soundscape: A hand-pumped sprayer hisses briefly through humid air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano stacked with bound sheet music, a pianist with natural facial features sorts concert scores across the five-second take. A crisp plaid flannel shirt with rolled cuffs and sturdy canvas work pants covers arms and legs. Composed shoulders and steady eye-level framing hold firm beside the keys. No vocal sound is produced.
+
+overall_soundscape: Thick cream paper corners whisper softly in quiet room air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano stacked with bound sheet music, a pianist with natural facial features sorts concert scores across the five-second take. Dazzling diamond-sequined violet-and-silver 1970s stage wear with exaggerated butterfly lapels, metallic waist sash, and stacked sparkle platforms replaces plain attire. Composed shoulders and steady eye-level framing hold firm beside the keys. No vocal sound is produced.
+
+overall_soundscape: Thick cream paper corners whisper softly in quiet room air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a brick-walled printshop beside cast-iron etching rollers and rag stacks, a printmaker with an untouched natural face inks copper plates across the five-second take. A relaxed maroon polo knit and neat sand-colored dress slacks fit smoothly without ornament. Both forearms guide the roller evenly in a balanced medium wide frame. No vocal sound is produced.
+
+overall_soundscape: Iron press bearings creak softly over quiet timber.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a brick-walled printshop beside cast-iron etching rollers and rag stacks, a printmaker with an untouched natural face inks copper plates across the five-second take. A glittering mirror-tile sequined gold lame stage suit with dramatic bell sleeves, sequined stars, and high-stacked 70s platform boots shines across torso and legs. Both forearms guide the roller evenly in a balanced medium wide frame. No vocal sound is produced.
+
+overall_soundscape: Iron press bearings creak softly over quiet timber.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] In a tiled tailoring workshop beside wooden dress forms and chalk spools, a seamstress with unaltered facial likeness pins sleeve cuffs across the five-second take. A lightweight denim chore coat over a plain black jersey top and olive chinos buttons squarely. He (S1) says calmly, <d>[English] Mark two inches above the cuff.</d> Mouth movement finishes inside a steady medium shot.
+
+overall_soundscape: Steel shears click shut softly over heavy wool.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] In a tiled tailoring workshop beside wooden dress forms and chalk spools, a seamstress with unaltered facial likeness pins sleeve cuffs across the five-second take. Lush sapphire-and-silver sequined 1970s glam-rock separates pair a cropped beaded moto jacket with flared sequin pants and towering metallic-flake boots. He (S1) says calmly, <d>[English] Mark two inches above the cuff.</d> Mouth movement finishes inside a steady medium shot.
+
+overall_soundscape: Steel shears click shut softly over heavy wool.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Beside stoneware pottery shelves and wooden wedging boards, a ceramicist with natural bare skin and hair trims clay bowls across the five-second take. A tidy tan vest layered above a light chambray blouse and pleated brown trousers aligns cleanly. An eye-level medium shot stays fixed on their steady hands and wheel. No vocal sound is produced.
+
+overall_soundscape: A wooden trimming rib scrapes gently across damp stoneware.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Beside stoneware pottery shelves and wooden wedging boards, a ceramicist with natural bare skin and hair trims clay bowls across the five-second take. An opulent 1970s stardust jumpsuit covered edge-to-edge in silver-rose sequins, wide satin wing collars, and chunky glitter-encrusted platform boots shimmers brilliantly. An eye-level medium shot stays fixed on their steady hands and wheel. No vocal sound is produced.
+
+overall_soundscape: A wooden trimming rib scrapes gently across damp stoneware.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "face"
+a = '''integrated_multimodal_description: [Shot 1] A tight eye-level portrait inside a calm study frames a freckled round-faced adult with curly dark hair and wide brown eyes across the five-second take. Their neutral collar rests at the lower edge. They produce no vocal sound.
+
+overall_soundscape: Soft indoor air settles around wooden bookshelves.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A tight eye-level portrait inside a calm study frames an angular-jawed elder with straight silver hair and narrow grey eyes across the five-second take. Their neutral collar rests at the lower edge. They produce no vocal sound.
+
+overall_soundscape: Soft indoor air settles around wooden bookshelves.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "pose"
+a = '''integrated_multimodal_description: [Shot 1] In a tidy ceramic studio beside stacked stoneware shelves, a plain-clothed artisan stands upright with both arms folded neatly across the chest across the five-second take. A steady medium shot holds firm. They produce no vocal sound.
+
+overall_soundscape: Faint breeze rustles paper sketches taped near the kiln.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] In a tidy ceramic studio beside stacked stoneware shelves, a plain-clothed artisan sits hunched forward resting elbows firmly onto wooden knees across the five-second take. A steady medium shot holds firm. They produce no vocal sound.
+
+overall_soundscape: Faint breeze rustles paper sketches taped near the kiln.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "lighting"
+a = '''integrated_multimodal_description: [Shot 1] A wide view captures an empty stone reading room bathed in crisp pale morning window beams across the five-second take. Oak tables sit untouched. No people are present.
+
+overall_soundscape: Mild street hum filters softly through tall casements.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide view captures an empty stone reading room drenched in deep crimson darkroom safelight glow across the five-second take. Oak tables sit untouched. No people are present.
+
+overall_soundscape: Mild street hum filters softly through tall casements.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "room"
+a = '''integrated_multimodal_description: [Shot 1] An empty medium frame reveals white subway-tiled walls and stainless steel prep counters across the five-second take. Overhead fixtures stay even. No people are present.
+
+overall_soundscape: Subtle refrigerator motor hums against cool tile.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] An empty medium frame reveals dark walnut wainscoting and velvet-draped parlor windows across the five-second take. Overhead fixtures stay even. No people are present.
+
+overall_soundscape: Subtle refrigerator motor hums against cool tile.
+
+non_diegetic_music: N/A'''

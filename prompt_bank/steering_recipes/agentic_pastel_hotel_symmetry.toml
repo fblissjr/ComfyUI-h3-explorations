@@ -1,0 +1,30 @@
+[module]
+id = "recipe/agentic_pastel_hotel_symmetry"
+title = "Planar Pastel Storybook Symmetry"
+description = "Flat one-point candy-pastel 35mm symmetry, smooth lateral dolly glide, and crisp tactile tabletop Foley."
+kind = "recipe"
+tags = ["comedy", "style", "4channel"]
+families = ["video", "h3_image"]
+
+[language]
+prompt_addon = "Staged in immaculate deadpan planar symmetry with curated candy-pastel and crimson color blocking."
+prompt_addon_target = "description"
+prompt_addon_mode = "append"
+
+[[composition]]
+ref = "concept/look_pastel_storybook_symmetry"
+strength_scale = 1.0
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/motion_lateral_tracking_glide"
+strength_scale = 0.85
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/aud_product_tactile_asmr"
+strength_scale = 0.75
+layers = [15, 36]
+erasure_strength = 0.35

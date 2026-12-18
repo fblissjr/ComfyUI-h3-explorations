@@ -242,7 +242,7 @@ with none is a helper the others import.
 | `data/` | 1 | [below](#data) |
 | `director/` | 23 | [below](#director) |
 | `docs/` | 409 | [`docs/README.md`](docs/README.md), the hand-written LLM wiki router |
-| `prompt_bank/` | 336 | [`docs/prompting/prompt_bank.md`](docs/prompting/prompt_bank.md), the prompt catalogue |
+| `prompt_bank/` | 529 | [`docs/prompting/prompt_bank.md`](docs/prompting/prompt_bank.md), the prompt catalogue |
 | `sparse_tables/` | 1 | [below](#sparse_tables) |
 | `standalone/` | 4 | [below](#standalone) |
 | `steering/` | 18 | [below](#steering) |

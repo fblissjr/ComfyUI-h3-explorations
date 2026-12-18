@@ -1,0 +1,56 @@
+[module]
+id = "recipe/amateur_student_film"
+title = "No-Budget Student Film"
+description = "Scrappy weekend student-film look combining phone sensor optics, flat overhead lighting, handheld drift, unposed acting, and raw phone-mic acoustics."
+kind = "recipe"
+tags = ["amateur", "student_film", "4channel"]
+families = ["video"]
+
+[language]
+hidden_preamble = "Unpolished first-year student film shot on a weekend in a borrowed apartment with volunteer friends and zero studio grading."
+preamble_mode = "append"
+
+[[encoder_steers]]
+vector = "amateur_phone_sensor_optics"
+strength = 0.65
+layer_weighting = "snr"
+target = "scene_only"
+protect_dialogue = true
+erasure_strength = 0.35
+layers = [15, 24]
+
+[[encoder_steers]]
+vector = "amateur_unlit_practical_flat"
+strength = 0.65
+layer_weighting = "snr"
+target = "scene_only"
+protect_dialogue = true
+erasure_strength = 0.35
+layers = [15, 24]
+
+[[encoder_steers]]
+vector = "amateur_handheld_drift"
+strength = 0.6
+layer_weighting = "snr"
+target = "description_only"
+protect_dialogue = true
+erasure_strength = 0.3
+layers = [15, 36]
+
+[[encoder_steers]]
+vector = "amateur_flat_unposed_acting"
+strength = 0.6
+layer_weighting = "snr"
+target = "description_only"
+protect_dialogue = true
+erasure_strength = 0.3
+layers = [25, 36]
+
+[[encoder_steers]]
+vector = "amateur_phone_mic_room"
+strength = 0.7
+layer_weighting = "snr"
+target = "soundscape_only"
+protect_dialogue = true
+erasure_strength = 0.35
+layers = [25, 36]

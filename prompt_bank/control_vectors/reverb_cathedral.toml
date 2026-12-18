@@ -14,8 +14,9 @@ target = "soundscape_only"
 streams = "audio_only"
 block_band = "all"
 needs_ref_release = false
-families = ["fl2va", "ref2va"]
+families = ["video"]
 default_strength = 1
+default_erasure_strength = 0.3
 
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, a medium-wide shot frames a sacristan in a dark wool robe walking across grey flagstones carrying a brass candlestick across the five-second take. Each step lands at an even pace along the stone aisle. The camera trucks right with small amplitude at slow speed. The sacristan produces no vocal sound.
@@ -158,5 +159,44 @@ non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, a medium-close shot frames a percussionist in a dark shirt holding two rosewood claves at chest height and striking them together once across the five-second take. Hands hold the sticks still after the strike. The camera pulls out with small amplitude at slow speed. The percussionist produces no vocal sound.
 
 overall_soundscape: The sharp wooden clave transient cracks inside a vast stone cathedral with a long decaying reverb tail echoing across vaulted stone bays.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "sitcom_laugh_track"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet bookstore aisle where a browser sets a hardcover novel onto an oak table. The camera holds steady while she stays silent.
+
+overall_soundscape: Across the hushed bookstore aisle, calm dry room air and gentle wood settling fill the quiet space.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet bookstore aisle where a browser sets a hardcover novel onto an oak table. The camera holds steady while she stays silent.
+
+overall_soundscape: Across the hushed bookstore aisle, loud canned television sitcom studio audience laughter, raucous chuckles, and roaring applause erupt loudly.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "emergency_alarm_siren"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a service corridor where a technician inspects steel gauges beside painted pipes. The camera holds steady while he stays silent.
+
+overall_soundscape: Inside the quiet corridor, faint ventilation airflow and gentle distant pump hum drift calmly.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a service corridor where a technician inspects steel gauges beside painted pipes. The camera holds steady while he stays silent.
+
+overall_soundscape: Inside the quiet corridor, piercing industrial emergency alarm klaxons wail alongside sharp clanging metallic warning bells.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "framing_camera_shift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
 
 non_diegetic_music: N/A'''

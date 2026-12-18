@@ -1,0 +1,34 @@
+[module]
+id = "recipe/stage_indie_rock_gig"
+title = "Sweaty Indie Rock Club"
+description = "Lurid magenta-cyan club neon, fluid orbital stage sweep, and raw small-venue indie-rock PA acoustics."
+kind = "recipe"
+tags = ["music", "stage", "4channel"]
+families = ["video"]
+
+[[encoder_steers]]
+vector = "look_lurid_magenta_neon"
+strength = 0.9
+layer_weighting = "snr"
+target = "scene_only"
+protect_dialogue = true
+erasure_strength = 0.35
+layers = [15, 36]
+
+[[encoder_steers]]
+vector = "motion_circular_stage_orbit"
+strength = 0.8
+layer_weighting = "snr"
+target = "description_only"
+protect_dialogue = true
+erasure_strength = 0.35
+layers = [15, 36]
+
+[[encoder_steers]]
+vector = "aud_live_rock_club_pa"
+strength = 0.85
+layer_weighting = "snr"
+target = "soundscape_only"
+protect_dialogue = true
+erasure_strength = 0.35
+layers = [15, 36]

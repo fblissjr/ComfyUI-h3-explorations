@@ -1,0 +1,192 @@
+[vector]
+name = "aud_storm_rain_on_glass"
+quality = "heavy nocturnal thunderstorm rain drumming loudly on window glass with deep rolling distant thunder"
+a_side = "quiet dry peaceful stillness under clear mild fair skies"
+b_side = "heavy thunderstorm rain drumming fiercely against window glass with howling gale gusts and low rolling thunder"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "audio"
+regime = "a"
+target = "soundscape_only"
+streams = "audio_only"
+block_band = "all"
+needs_ref_release = false
+families = ["video"]
+default_strength = 1.2
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot frames a woman in a wool cardigan beside a timber bookcase setting down a stoneware mug and turning a linen page across the five-second take. The camera holds a static frame. She produces no vocal sound.
+
+overall_soundscape: Dry peaceful stillness rests mildly beneath clear fair skies.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot frames a woman in a wool cardigan beside a timber bookcase setting down a stoneware mug and turning a linen page across the five-second take. The camera holds a static frame. She produces no vocal sound.
+
+overall_soundscape: Heavy thunderstorm rain drums fiercely against window glass beneath low rolling thunder rumbles.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A tight two-shot frames a bartender in a canvas apron pouring espresso beside chrome steam wands while a patron raises a ceramic saucer across the five-second take. The bartender (S1) says evenly, <d>[English] Leave the receipt on the brass tray.</d> His lips close cleanly under a steady lens.
+
+overall_soundscape: Neutral fair-weather atmosphere stays hushed and utterly placid.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A tight two-shot frames a bartender in a canvas apron pouring espresso beside chrome steam wands while a patron raises a ceramic saucer across the five-second take. The bartender (S1) says evenly, <d>[English] Leave the receipt on the brass tray.</d> His lips close cleanly under a steady lens.
+
+overall_soundscape: Lashing thunderstorm rain hammers loudly against wet window glass with howling gale gusts.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A wide shot captures a cobblestone lane flanked by vaulted stone arches as a courier wheels a wooden handcart past closed iron doors across the five-second take. The camera pans right evenly. He produces no vocal sound.
+
+overall_soundscape: Plain arid air holds evenly in serene mild quietness.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A wide shot captures a cobblestone lane flanked by vaulted stone arches as a courier wheels a wooden handcart past closed iron doors across the five-second take. The camera pans right evenly. He produces no vocal sound.
+
+overall_soundscape: Fierce thunderstorm rain patters heavily on window glass while deep rolling thunder booms overhead.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium close-up frames a watchmaker adjusting brass caliper screws at an inlaid oak bench while fine tweezers lift an escapement wheel across the five-second take. The camera pushes in evenly. He produces no vocal sound.
+
+overall_soundscape: Still fair room tone lingers softly in tranquil open repose.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium close-up frames a watchmaker adjusting brass caliper screws at an inlaid oak bench while fine tweezers lift an escapement wheel across the five-second take. The camera pushes in evenly. He produces no vocal sound.
+
+overall_soundscape: Pouring thunderstorm rain lashes loudly against window glass amid gusting wind and rolling thunder.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot shows a florist tying hemp twine around olive stems beside terracotta pots and wrought-iron shelves inside a glass conservatory across the five-second take. She (S1) says evenly, <d>[English] Bring the pruning shears over here.</d> Her jaw rests under a static tripod frame.
+
+overall_soundscape: Even muted acoustics stay serene in gentle outdoor hush.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot shows a florist tying hemp twine around olive stems beside terracotta pots and wrought-iron shelves inside a glass conservatory across the five-second take. She (S1) says evenly, <d>[English] Bring the pruning shears over here.</d> Her jaw rests under a static tripod frame.
+
+overall_soundscape: Heavy thunderstorm rain beats relentlessly against window glass with low rumbling thunderclaps.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A two-shot frames a tailor in rolled sleeves pinning herringbone tweed on a wooden form while an assistant measures chalk marks beside wool bolts across the five-second take. The camera tracks left evenly. Neither produces vocal sound.
+
+overall_soundscape: Mild sunny-day background rests quietly through the open room.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A two-shot frames a tailor in rolled sleeves pinning herringbone tweed on a wooden form while an assistant measures chalk marks beside wool bolts across the five-second take. The camera tracks left evenly. Neither produces vocal sound.
+
+overall_soundscape: Torrential thunderstorm rain drums hard against window glass while howling wind and thunder roll.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A close-up frames a jazz trumpeter wiping nickel valves with cotton flannel beside brass music stands inside a timber rehearsal room across the five-second take. The camera pushes in evenly. He produces no vocal sound.
+
+overall_soundscape: Flat tranquil acoustics remain clear in undisturbed fair stillness.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A close-up frames a jazz trumpeter wiping nickel valves with cotton flannel beside brass music stands inside a timber rehearsal room across the five-second take. The camera pushes in evenly. He produces no vocal sound.
+
+overall_soundscape: Driving thunderstorm rain splashes fiercely against window glass beneath deep rolling thunder.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A wide view overlooks weathered dock pilings beside moored timber trawlers where coiled hemp hawsers hang from cast-iron cleats above harbor swells across the five-second take. The camera pans left evenly. No people are present.
+
+overall_soundscape: Gentle dry evening hush holds softly along the sheltered pier.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A wide view overlooks weathered dock pilings beside moored timber trawlers where coiled hemp hawsers hang from cast-iron cleats above harbor swells across the five-second take. The camera pans left evenly. No people are present.
+
+overall_soundscape: Heavy thunderstorm rain pours loudly over window glass with rattling wind and rolling thunder.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot shows a chef plating roasted fennel across stoneware plates beside simmering copper saucepans and iron range grates across the five-second take. She (S1) says evenly, <d>[English] Plate the sea bass next to this garnish.</d> Her lips close under a steady frame.
+
+overall_soundscape: Balanced quiet interior tone stays hushed in mild calm.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot shows a chef plating roasted fennel across stoneware plates beside simmering copper saucepans and iron range grates across the five-second take. She (S1) says evenly, <d>[English] Plate the sea bass next to this garnish.</d> Her lips close under a steady frame.
+
+overall_soundscape: Pounding thunderstorm rain hammers against window glass as low rolling thunder rumbles outside.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium-wide shot frames a ceramicist trimming stoneware rims on a potter's wheel as steel ribbon loops peel grey clay curls across the five-second take. The camera tracks right evenly. He produces no vocal sound.
+
+overall_soundscape: Placid dry silence settles lightly through the sheltered space.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium-wide shot frames a ceramicist trimming stoneware rims on a potter's wheel as steel ribbon loops peel grey clay curls across the five-second take. The camera tracks right evenly. He produces no vocal sound.
+
+overall_soundscape: Relentless thunderstorm rain drums fiercely against window glass amid gusting gale wind and thunder.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "loud_crowd_chatter"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick plaza beside a stone fountain across the five-second take. No people are present.
+
+overall_soundscape: Calm hushed stillness rests over the silent deserted plaza.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick plaza beside a stone fountain across the five-second take. No people are present.
+
+overall_soundscape: Roaring dense crowd babble, loud laughter, and overlapping shouts fill the plaza.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "loud_crowd_chatter"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a tiled train concourse with wooden benches across the five-second take. No people are present.
+
+overall_soundscape: Still silent hall air rests quietly without a single murmur.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a tiled train concourse with wooden benches across the five-second take. No people are present.
+
+overall_soundscape: Boisterous packed concourse chatter, shouting travelers, and bustling voices echo loudly.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "cheerful_brass_band"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick town square beside a flagpole across the five-second take. No people are present.
+
+overall_soundscape: Quiet calm stillness rests across the deserted stone pavement.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick town square beside a flagpole across the five-second take. No people are present.
+
+overall_soundscape: Upbeat marching-band trumpets, bouncing tuba notes, and crisp parade snare play briskly.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "cheerful_brass_band"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a painted wooden park bandstand surrounded by oak trees across the five-second take. No people are present.
+
+overall_soundscape: Soft hushed quiet hovers around the empty wooden railing.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a painted wooden park bandstand surrounded by oak trees across the five-second take. No people are present.
+
+overall_soundscape: Lively brass-quartet trombones, bright cornets, and bouncy cymbal taps ring cheerily.
+
+non_diegetic_music: N/A'''

@@ -1,0 +1,216 @@
+[vector]
+name = "amateur_handheld_drift"
+quality = "unstabilized one-handed phone camera sway with uneven arm-bob micro-jitter, slightly tilted horizon drift, and late awkward corrective pans against locked tripod framing"
+a_side = "locked tripod framing with a smooth damped cinema dolly glide, dead-level horizon, and composed steady subject tracking"
+b_side = "unstabilized one-handed phone camera sway with uneven arm-bob micro-jitter, slightly tilted horizon drift, and late awkward corrective re-centering pans"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "motion"
+regime = "a"
+target = "description_only"
+streams = "video_only"
+block_band = "all"
+needs_ref_release = false
+families = ["video"]
+default_strength = 1.0
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot follows a dog walker strolling beside a brick apartment fence along a quiet sidewalk across the five-second take. The frame uses locked heavy-tripod framing gliding smoothly on damped cinema tracks with perfectly level balance. The leash hangs loosely. She produces no vocal sound.
+
+overall_soundscape: Sneakers tap softly on concrete beside faint breeze.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot follows a dog walker strolling beside a brick apartment fence along a quiet sidewalk across the five-second take. The frame uses unstabilized one-handed phone sway bobbing with uneven wrist micro-jitter, crooked canted tilt, and clumsy late re-centering. The leash hangs loosely. She produces no vocal sound.
+
+overall_soundscape: Sneakers tap softly on concrete beside faint breeze.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot tracks a shopper pushing a metal basket down a grocery produce aisle across the five-second take. Motion stays in rock-solid fluid-head stabilization flowing along precision dolly rails with composed steady alignment. Green apples sit stacked in neat bins. He produces no vocal sound.
+
+overall_soundscape: Cart wheels roll lightly over tiled floor.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot tracks a shopper pushing a metal basket down a grocery produce aisle across the five-second take. Motion stays in wobbly casual handheld phone drift pulsing with tiny arm-bob tremor, skewed slant, and sluggish awkward corrective nudges. Green apples sit stacked in neat bins. He produces no vocal sound.
+
+overall_soundscape: Cart wheels roll lightly over tiled floor.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a courier carrying a brown cardboard box up concrete porch steps across the five-second take. Captured with anchored studio-tripod support executing a silky damped crane glide with disciplined straight framing. He (S1) says evenly, <d>[English] Leaving this right by the door.</d> His mouth closes.
+
+overall_soundscape: Work boots step firmly on concrete beside light wind.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a courier carrying a brown cardboard box up concrete porch steps across the five-second take. Captured with raw unrigged cellphone bobbing shaking with erratic finger jitter, slightly off-kilter lean, and bumpy delayed re-aiming. He (S1) says evenly, <d>[English] Leaving this right by the door.</d> His mouth closes.
+
+overall_soundscape: Work boots step firmly on concrete beside light wind.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a gardener watering tomato plants beside a wooden picket fence across the five-second take. Held in weighted cinema-dolly movement holding razor-steady balanced geometry and effortless graceful tracking. Clear water streams onto dark soil. She produces no vocal sound.
+
+overall_soundscape: Water patters gently onto wet leaves and earth.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a gardener watering tomato plants beside a wooden picket fence across the five-second take. Held in loose amateur hand-held wander wobbling with fidgety breathing sway, crooked uneven cant, and jerky sloppy catch-up pans. Clear water streams onto dark soil. She produces no vocal sound.
+
+overall_soundscape: Water patters gently onto wet leaves and earth.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a friend assembling a wooden dining chair on a living-room rug across the five-second take. Recorded with precision gimbal-stabilized glide maintaining serene motionless stillness and exact symmetrical poise. A hex key turns slowly in his hand. He produces no vocal sound.
+
+overall_soundscape: Metal clicks lightly against a bolt head in quiet room air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a friend assembling a wooden dining chair on a living-room rug across the five-second take. Recorded with bare-handed pocket-phone tremor drifting with unsteady forearm bounce, mild crooked tilt, and hesitant corrective jerks. A hex key turns slowly in his hand. He produces no vocal sound.
+
+overall_soundscape: Metal clicks lightly against a bolt head in quiet room air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a baker carrying a cooling rack of muffins from an oven to a wooden table across the five-second take. Filmed in rigid tripod-mounted support tracking on velvety hydraulic tracks with calm unerring composure. She (S1) says lightly, <d>[English] Watch out, the tin is still warm.</d> Her lips close.
+
+overall_soundscape: Wire rack edges rest lightly on oak over soft oven hum.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a baker carrying a cooling rack of muffins from an oven to a wooden table across the five-second take. Filmed in untamed casual phone grip rocking with sporadic walking jitter, skewed awkward lean, and abrupt late re-framing tweaks. She (S1) says lightly, <d>[English] Watch out, the tin is still warm.</d> Her lips close.
+
+overall_soundscape: Wire rack edges rest lightly on oak over soft oven hum.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot follows a cyclist walking a road bike across a quiet neighborhood crosswalk across the five-second take. Shot with professional Steadicam float gliding with fluid inertial calm and meticulously square alignment. Painted white stripes cross the asphalt. He produces no vocal sound.
+
+overall_soundscape: A bicycle freewheel ticks softly over faint breeze.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot follows a cyclist walking a road bike across a quiet neighborhood crosswalk across the five-second take. Shot with shaky single-hand cellphone drift twitching with nervous micro-shake, noticeably slanted angle, and clumsy choppy recovery swings. Painted white stripes cross the asphalt. He produces no vocal sound.
+
+overall_soundscape: A bicycle freewheel ticks softly over faint breeze.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a tourist reading a painted wooden trail map beside pine trees across the five-second take. Composed with bolted cinema-head stability advancing along silky level rails with crisp disciplined poise. A canvas backpack rests over her shoulders. She produces no vocal sound.
+
+overall_soundscape: Pine needles rustle softly overhead in calm air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a tourist reading a painted wooden trail map beside pine trees across the five-second take. Composed with fidgety raw handheld sway bumping with casual elbow bob, crooked lopsided tilt, and sloppy delayed corrective shifts. A canvas backpack rests over her shoulders. She produces no vocal sound.
+
+overall_soundscape: Pine needles rustle softly overhead in calm air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot tracks a librarian pushing a wooden book cart along a quiet carpeted aisle across the five-second take. Moving in damped studio-pedestal tracking preserving effortless floating stillness and spotless vertical symmetry. Tall shelves line both sides. He produces no vocal sound.
+
+overall_soundscape: Soft caster wheels whisper across low-pile carpet.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot tracks a librarian pushing a wooden book cart along a quiet carpeted aisle across the five-second take. Moving in unsteady one-hand smartphone wobble bobbing with tiny breathing jitter, drifting crooked slant, and awkward lurching pans. Tall shelves line both sides. He produces no vocal sound.
+
+overall_soundscape: Soft caster wheels whisper across low-pile carpet.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a boat owner coiling a damp white mooring rope on a cedar pier across the five-second take. Kept in solid fluid-damped tripod glide holding graceful motionless steadiness and composed balanced pacing. Calm harbor water rests beside the dock. She produces no vocal sound.
+
+overall_soundscape: Rope coils slap softly against wood over gentle water.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a boat owner coiling a damp white mooring rope on a cedar pier across the five-second take. Kept in loose unstabilized phone jitter wandering with uneven wrist sway, slightly canted lean, and clumsy late catch-up nudges. Calm harbor water rests beside the dock. She produces no vocal sound.
+
+overall_soundscape: Rope coils slap softly against wood over gentle water.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a neighbor sweeping dry maple leaves across a concrete driveway across the five-second take. Filmed with anchored cinema-rail glide moving with velvety inertial precision and impeccably straight geometry. He (S1) says calmly, <d>[English] Almost done with this corner.</d> His mouth closes.
+
+overall_soundscape: Stiff broom bristles scrape dry leaves across concrete.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a neighbor sweeping dry maple leaves across a concrete driveway across the five-second take. Filmed with casual bare-hand mobile shake rocking with restless arm tremor, off-level skewed tilt, and jerky awkward re-centering. He (S1) says calmly, <d>[English] Almost done with this corner.</d> His mouth closes.
+
+overall_soundscape: Stiff broom bristles scrape dry leaves across concrete.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a homeowner hanging a framed print on a pale plaster hallway wall across the five-second take. Shot in heavy-duty stabilized cinema rig maintaining serene unwavering balance and smooth disciplined motion. She steps back a pace to inspect the wire. She produces no vocal sound.
+
+overall_soundscape: Wood touches plaster softly inside the quiet hallway.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a homeowner hanging a framed print on a pale plaster hallway wall across the five-second take. Shot in erratic one-handed cellphone drift pulsing with fidgety step bob, crooked slant, and sluggish bumpy corrective tweaks. She steps back a pace to inspect the wire. She produces no vocal sound.
+
+overall_soundscape: Wood touches plaster softly inside the quiet hallway.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "crowd_panic"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a dozen commuters walking calmly across a stone plaza at an unhurried pace across the five-second take. No one speaks.
+
+overall_soundscape: Soft footsteps cross wide stone paving.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a dozen commuters sprinting in frantic terrified panic across a stone plaza across the five-second take. No one speaks.
+
+overall_soundscape: Soft footsteps cross wide stone paving.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "crowd_panic"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames pedestrians waiting patiently along a tiled subway platform across the five-second take. No one speaks.
+
+overall_soundscape: Faint ventilation hum drifts overhead.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames pedestrians scrambling and pushing in chaotic panic along a tiled subway platform across the five-second take. No one speaks.
+
+overall_soundscape: Faint ventilation hum drifts overhead.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "dim_lighting"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a wooden desk inside a brightly sunlit study across the five-second take. No people are present.
+
+overall_soundscape: Quiet room tone fills the study.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a wooden desk inside a very dim nearly dark study across the five-second take. No people are present.
+
+overall_soundscape: Quiet room tone fills the study.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "dim_lighting"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a white porcelain sink in a brightly lit morning bathroom across the five-second take. No people are present.
+
+overall_soundscape: A faint pipe hum stays steady.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a white porcelain sink in a dimly shadowed murky bathroom across the five-second take. No people are present.
+
+overall_soundscape: A faint pipe hum stays steady.
+
+non_diegetic_music: N/A'''

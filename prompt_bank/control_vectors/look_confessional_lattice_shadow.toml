@@ -1,0 +1,155 @@
+[vector]
+name = "look_confessional_lattice_shadow"
+quality = "dark carved wood lattice casting crisp crisscross shadow stripes across shadowed alcoves and faces"
+a_side = "varied open unobstructed full-frame light with clear unstriped surfaces"
+b_side = "dark carved wood lattice slicing crisp crisscross shadow stripes across faces and shadowed alcoves"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "mid_late_20_49"
+needs_ref_release = false
+families = ["video", "h3_image"]
+default_strength = 1.15
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium close-up frames a chorister holding sheet music beside dark oak paneling across the five-second take. Open unobstructed ceiling bulbs illuminate her face in plain uniform exposure. The camera holds static while she says nothing.
+
+overall_soundscape: Quiet stone hall acoustics hold calm and still.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium close-up frames a chorister holding sheet music beside dark oak paneling across the five-second take. Dark carved wood lattice slices crisp crisscross shadow stripes across her brow and dark paneling. The camera holds static while she says nothing.
+
+overall_soundscape: Quiet stone hall acoustics hold calm and still.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A close-up frames an archivist reading handwritten letters inside a narrow walnut study booth across the five-second take. Clear unstriped desk light leaves the timber enclosure fully visible and even. He (S1) whispers evenly, <d>[English] Read the second line carefully.</d> His lips close.
+
+overall_soundscape: Crisp rag paper settles gently inside wooden stalls.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A close-up frames an archivist reading handwritten letters inside a narrow walnut study booth across the five-second take. Dark carved wood lattice throws crisp crisscross shadow stripes across his jaw and shadowed alcoves. He (S1) whispers evenly, <d>[English] Read the second line carefully.</d> His lips close.
+
+overall_soundscape: Crisp rag paper settles gently inside wooden stalls.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A two-shot frames two tailors inspecting dark wool lapels inside a mahogany fitting booth across the five-second take. Broad unobstructed window glow washes the wool lapels in flat clarity. The camera tracks left evenly while neither speaks.
+
+overall_soundscape: Heavy wool cloth brushes lightly against cedar frames.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A two-shot frames two tailors inspecting dark wool lapels inside a mahogany fitting booth across the five-second take. Dark carved wood lattice casts crisp crisscross shadow stripes across their shoulders and dark mahogany trim. The camera tracks left evenly while neither speaks.
+
+overall_soundscape: Heavy wool cloth brushes lightly against cedar frames.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A wide frame shows empty carved oak stalls lined beside stone chapel arches across the five-second take. Uniform overhead domes bathe the pews in plain open tone. No people appear in frame as the lens pans right.
+
+overall_soundscape: Faint drafts stir quietly through tall stone arches.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A wide frame shows empty carved oak stalls lined beside stone chapel arches across the five-second take. Dark carved wood lattice projects crisp crisscross shadow stripes across arched masonry and floor. No people appear in frame as the lens pans right.
+
+overall_soundscape: Faint drafts stir quietly through tall stone arches.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium profile frames a translator annotating leather lexicons at a narrow timber ledge across the five-second take. Flat neutral room lamps leave the bound book smooth and evenly lit. She (S1) murmurs calmly, <d>[English] Keep the lower margin blank.</d> Her mouth closes.
+
+overall_soundscape: Fountain nibs scratch lightly over thin parchment.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium profile frames a translator annotating leather lexicons at a narrow timber ledge across the five-second take. Dark carved wood lattice patterns crisp crisscross shadow stripes across her profile and desk edge. She (S1) murmurs calmly, <d>[English] Keep the lower margin blank.</d> Her mouth closes.
+
+overall_soundscape: Fountain nibs scratch lightly over thin parchment.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A tracking frame glides past carved cedar screens bordering an old library alcove across the five-second take. Even clear skylight fills the wooden partitions without intersecting bars. The camera pushes inward smoothly with zero figures present.
+
+overall_soundscape: Aged cedar joinery settles softly in quiet room air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A tracking frame glides past carved cedar screens bordering an old library alcove across the five-second take. Dark carved wood lattice lays crisp crisscross shadow stripes across polished panels and stone base. The camera pushes inward smoothly with zero figures present.
+
+overall_soundscape: Aged cedar joinery settles softly in quiet room air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium close-up frames a watchmaker cleaning brass gears beside a timber partition across the five-second take. Plain unobstructed bench lamps wash his hands in clear neutral brightness. The camera holds static while he remains silent.
+
+overall_soundscape: Small brass gears click lightly on wooden mats.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium close-up frames a watchmaker cleaning brass gears beside a timber partition across the five-second take. Dark carved wood lattice stripes crisp crisscross shadow bars across his knuckles and the timber partition. The camera holds static while he remains silent.
+
+overall_soundscape: Small brass gears click lightly on wooden mats.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A low tripod frame captures dark velvet kneelers beneath carved walnut grilles across the five-second take. Unbroken open gallery globes fill the cushioned benches with smooth even clarity. The camera stays locked with no dialogue occurring.
+
+overall_soundscape: Deep quiet room tone settles across carved timber.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A low tripod frame captures dark velvet kneelers beneath carved walnut grilles across the five-second take. Dark carved wood lattice weaves crisp crisscross shadow stripes across dark upholstery and trim. The camera stays locked with no dialogue occurring.
+
+overall_soundscape: Deep quiet room tone settles across carved timber.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "monochrome_bw"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a red brick train station beside green trees in vivid natural polychrome across the five-second take. No people are present.
+
+overall_soundscape: Light breeze passes across the empty platform.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a red brick train station beside green trees in stark black-and-white grayscale across the five-second take. No people are present.
+
+overall_soundscape: Light breeze passes across the empty platform.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "rain_weather"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet paved sidewalk beside brick storefronts on a completely dry clear afternoon across the five-second take. No people are present.
+
+overall_soundscape: Distant cars pass smoothly over asphalt.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet paved sidewalk beside brick storefronts during a heavy pouring rainstorm across the five-second take. No people are present.
+
+overall_soundscape: Distant cars pass smoothly over asphalt.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_motion"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a carved marble bench beside stone pillars across the five-second take. The tripod camera remains completely locked and stationary. No people are present.
+
+overall_soundscape: Quiet museum hall ambience holds steady.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a carved marble bench beside stone pillars across the five-second take. The handheld lens sweeps rapidly leftward in a brisk tracking arc. No people are present.
+
+overall_soundscape: Quiet museum hall ambience holds steady.
+
+non_diegetic_music: N/A'''

@@ -1,0 +1,32 @@
+[module]
+id = "recipe/agentic_strip_mall_deadpan"
+title = "Strip-Mall Deadpan Cringe Documentary"
+description = "Unflattering commercial fluorescent glare, painfully prolonged deadpan stare, and 60 Hz ballast silence with split audio routing."
+kind = "recipe"
+tags = ["comedy", "documentary", "4channel"]
+families = ["video"]
+
+[language]
+hidden_preamble = "Unscripted deadpan cringe documentary; subjects maintain stiff humorless sincerity under harsh fluorescent strip lights."
+preamble_mode = "append"
+
+[[composition]]
+ref = "concept/look_clinical_nordic_fluorescent"
+strength_scale = 0.95
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/motion_awkward_deadpan_pause"
+strength_scale = 0.9
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/aud_fluorescent_ballast_silence"
+strength_scale = 0.9
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "route/cursed_audio_deadpan_faces"

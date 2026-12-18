@@ -1,0 +1,30 @@
+[module]
+id = "recipe/retro_silent_nitrate_reel"
+title = "1920s Silent Nitrate Reel"
+description = "Orthochromatic monochrome 1920s nitrate silent film with scratches & iris vignette, lateral dolly glide, and chamber grand piano."
+kind = "recipe"
+tags = ["retro", "archival", "4channel"]
+families = ["video"]
+
+[language]
+prompt_addon = "1920s monochrome nitrate silent film flickering with vertical emulsion scratches and dark optical iris."
+prompt_addon_target = "description"
+prompt_addon_mode = "append"
+
+[[composition]]
+ref = "concept/look_silent_film_nitrate"
+strength_scale = 1.05
+layers = [15, 36]
+erasure_strength = 0.4
+
+[[composition]]
+ref = "concept/motion_lateral_tracking_glide"
+strength_scale = 0.8
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/aud_concert_grand_chamber"
+strength_scale = 0.85
+layers = [15, 36]
+erasure_strength = 0.35

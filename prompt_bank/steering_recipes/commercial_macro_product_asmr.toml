@@ -1,0 +1,30 @@
+[module]
+id = "recipe/commercial_macro_product_asmr"
+title = "Luxury Macro Product ASMR"
+description = "Ultra-clean tabletop macro commercial optics, silky optical rack-focus pull, and close-miked tactile ASMR Foley."
+kind = "recipe"
+tags = ["commercial", "macro", "4channel"]
+families = ["video"]
+
+[language]
+prompt_addon = "Premium commercial tabletop macro photography with silky studio speculars and razor-crisp tactile Foley."
+prompt_addon_target = "description"
+prompt_addon_mode = "append"
+
+[[composition]]
+ref = "concept/look_product_macro_commercial"
+strength_scale = 1.0
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/motion_rack_focus_shift"
+strength_scale = 0.85
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/aud_product_tactile_asmr"
+strength_scale = 0.95
+layers = [15, 36]
+erasure_strength = 0.35

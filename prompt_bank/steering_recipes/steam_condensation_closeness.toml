@@ -1,0 +1,24 @@
+[module]
+id = "recipe/steam_condensation_closeness"
+title = "Steam & Fogged Glass Condensation"
+description = "Billowing hot mineral steam haze, dripping glass condensation, and lush wet tiled bathhouse acoustics."
+kind = "recipe"
+tags = ["atmosphere", "steam", "look", "audio", "4channel"]
+families = ["video"]
+
+[language]
+prompt_addon = "Dense rising steam fogs glass panes with glistening condensation droplets and humid muffled acoustics."
+prompt_addon_target = "description"
+prompt_addon_mode = "append"
+
+[[composition]]
+ref = "concept/env_dense_steam_condensation"
+strength_scale = 1.1
+erasure_strength = 0.35
+layers = [15, 36]
+
+[[composition]]
+ref = "concept/aud_steamy_tiled_echo"
+strength_scale = 1
+erasure_strength = 0.35
+layers = [28, 36]

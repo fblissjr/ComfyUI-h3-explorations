@@ -1,0 +1,30 @@
+[module]
+id = "recipe/action_fisheye_fpv_pursuit"
+title = "Fisheye FPV Drone Pursuit"
+description = "Spherical fisheye action-camera dome optics, high-speed banking FPV drone swoop, and raw open-air wind-buffet audio."
+kind = "recipe"
+tags = ["action", "capture", "4channel"]
+families = ["video"]
+
+[language]
+prompt_addon = "Ultra-wide fisheye action-cam pursuit banking swiftly through open air with raw wind buffeting."
+prompt_addon_target = "description"
+prompt_addon_mode = "append"
+
+[[composition]]
+ref = "concept/look_fisheye_action_cam"
+strength_scale = 0.95
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/motion_fpv_drone_swoop"
+strength_scale = 0.95
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/aud_action_cam_wind_buffet"
+strength_scale = 0.95
+layers = [15, 36]
+erasure_strength = 0.35

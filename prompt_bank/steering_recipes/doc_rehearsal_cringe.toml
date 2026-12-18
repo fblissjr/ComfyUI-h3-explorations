@@ -1,0 +1,43 @@
+[module]
+id = "recipe/doc_rehearsal_cringe"
+title = "Deadpan Rehearsal Documentary"
+description = "Exposed warehouse soundstage replica, stone-faced deadpan composure, slow creeping push-in, and hollow soundstage ambience."
+kind = "recipe"
+tags = ["documentary", "comedy", "4channel"]
+families = ["video"]
+
+[[encoder_steers]]
+vector = "look_soundstage_bts_rig"
+strength = 0.8
+layer_weighting = "snr"
+target = "scene_only"
+protect_dialogue = true
+erasure_strength = 0.35
+layers = [15, 36]
+
+[[encoder_steers]]
+vector = "expr_deadpan_stonefaced"
+strength = 0.7
+layer_weighting = "snr"
+target = "scene_only"
+protect_dialogue = true
+erasure_strength = 0.3
+layers = [15, 36]
+
+[[encoder_steers]]
+vector = "motion_slow_anamorphic_push"
+strength = 0.65
+layer_weighting = "snr"
+target = "description_only"
+protect_dialogue = true
+erasure_strength = 0.3
+layers = [15, 36]
+
+[[encoder_steers]]
+vector = "aud_soundstage_crew_foley"
+strength = 0.75
+layer_weighting = "snr"
+target = "soundscape_only"
+protect_dialogue = true
+erasure_strength = 0.35
+layers = [15, 36]

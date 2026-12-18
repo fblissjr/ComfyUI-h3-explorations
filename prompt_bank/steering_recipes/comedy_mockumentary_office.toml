@@ -1,0 +1,43 @@
+[module]
+id = "recipe/comedy_mockumentary_office"
+title = "Office Mockumentary"
+description = "Flat fluorescent office lighting, snappy sitcom whip-pan reaction zoom, deadpan stare, and light phone-mic room tone."
+kind = "recipe"
+tags = ["comedy", "mockumentary", "4channel"]
+families = ["video"]
+
+[[encoder_steers]]
+vector = "look_clinical_nordic_fluorescent"
+strength = 0.8
+layer_weighting = "snr"
+target = "scene_only"
+protect_dialogue = true
+erasure_strength = 0.35
+layers = [15, 36]
+
+[[encoder_steers]]
+vector = "motion_mockumentary_whip_snap"
+strength = 0.85
+layer_weighting = "snr"
+target = "description_only"
+protect_dialogue = true
+erasure_strength = 0.35
+layers = [15, 36]
+
+[[encoder_steers]]
+vector = "expr_deadpan_stonefaced"
+strength = 0.7
+layer_weighting = "snr"
+target = "scene_only"
+protect_dialogue = true
+erasure_strength = 0.3
+layers = [15, 36]
+
+[[encoder_steers]]
+vector = "amateur_phone_mic_room"
+strength = 0.55
+layer_weighting = "snr"
+target = "soundscape_only"
+protect_dialogue = true
+erasure_strength = 0.3
+layers = [15, 36]

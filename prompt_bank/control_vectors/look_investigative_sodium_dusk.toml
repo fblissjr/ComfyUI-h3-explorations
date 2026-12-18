@@ -1,0 +1,216 @@
+[vector]
+name = "look_investigative_sodium_dusk"
+quality = "cold desaturated investigative-news dusk with stark amber sodium-vapor streetlamp pools and slick nocturnal reflections"
+a_side = "bright cheerful neutral midday illumination with crisp balanced colors and open airy clarity"
+b_side = "cold desaturated investigative documentary dusk with stark amber sodium-vapor lamp pools, slate-blue shadows, and glossy dark reflections"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "mid_late_20_49"
+needs_ref_release = false
+families = ["video", "h3_image"]
+default_strength = 1.0
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a watchmaker seated beside a wooden workbench adjusting a brass gear across the five-second take. Bright cheerful midday sunlight spreads crisp balanced colors and open airy clarity everywhere. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Fine metal tweezers click lightly over quiet room tone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a watchmaker seated beside a wooden workbench adjusting a brass gear across the five-second take. Cold desaturated investigative dusk pools stark amber sodium-vapor streetlamps against bleak slate-blue gloom. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Fine metal tweezers click lightly over quiet room tone.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a courier walking past brick warehouse loading docks carrying a canvas satchel across the five-second take. Sunny afternoon illumination fills the frame with clean vivid warmth and uplifting neutral brightness. She produces no vocal sound.
+
+overall_soundscape: Soft footsteps cross damp stone beside distant traffic.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a courier walking past brick warehouse loading docks carrying a canvas satchel across the five-second take. Grim broadcast-magazine twilight casts harsh orange mercury-vapor glare across frigid muted steel-grey tones. She produces no vocal sound.
+
+overall_soundscape: Soft footsteps cross damp stone beside distant traffic.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a librarian stamping a cloth-bound hardcover at an oak desk across the five-second take. Pleasant clear-sky daylight delivers soft approachable hues, open visibility, and airy upbeat tone. He (S1) says calmly, <d>[English] Keep it until next Friday.</d> His mouth closes.
+
+overall_soundscape: A rubber stamp thumps softly against paper.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a librarian stamping a cloth-bound hardcover at an oak desk across the five-second take. Stark prestige-journalism evening bathes slick dark surfaces in bruised teal-slate chill and lonely amber lamp cones. He (S1) says calmly, <d>[English] Keep it until next Friday.</d> His mouth closes.
+
+overall_soundscape: A rubber stamp thumps softly against paper.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a florist trimming eucalyptus stems beside a storefront window across the five-second take. Lively warm morning light maintains vibrant faithful pigments and relaxed everyday openness. She produces no vocal sound.
+
+overall_soundscape: Steel shears clip softly over faint street air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a florist trimming eucalyptus stems beside a storefront window across the five-second take. Bleak investigative-expose nightfall blends drained cold cyan-grey haze with glaring sodium-yellow puddle reflections. She produces no vocal sound.
+
+overall_soundscape: Steel shears clip softly over faint street air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a wooden fishing boat moored beside stone harbor bollards across the five-second take. Even crisp noon sunshine illuminates clean natural surfaces with effortless cheerful balance. No people are present.
+
+overall_soundscape: Harbor water laps gently against mossy granite.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a wooden fishing boat moored beside stone harbor bollards across the five-second take. Foreboding public-broadcast dusk sculpts solemn desaturated steel shadows beside piercing orange streetlamp pools. No people are present.
+
+overall_soundscape: Harbor water laps gently against mossy granite.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a barista pouring espresso beneath a chrome steam wand across the five-second take. Fresh upbeat daytime brightness keeps colors lively, transparent, and comfortably balanced. He produces no vocal sound.
+
+overall_soundscape: Porcelain cups tap lightly against walnut.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a barista pouring espresso beneath a chrome steam wand across the five-second take. Cold journalistic-thriller twilight drains saturation into frigid slate-blue mist lit by stark amber vapor cones. He produces no vocal sound.
+
+overall_soundscape: Porcelain cups tap lightly against walnut.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a baker sliding a sheet of sourdough loaves onto a steel rack across the five-second take. Clear open-air daylight spreads crisp luminous neutrality and inviting sunlit clarity. She (S1) says evenly, <d>[English] Let the crust cool first.</d> Her lips close.
+
+overall_soundscape: Metal tray edges scrape lightly beside an oven fan.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a baker sliding a sheet of sourdough loaves onto a steel rack across the five-second take. Sober nocturnal-reportage grading pits icy desaturated grey-blue chill against glossy sodium-orange headlamp streaks. She (S1) says evenly, <d>[English] Let the crust cool first.</d> Her lips close.
+
+overall_soundscape: Metal tray edges scrape lightly beside an oven fan.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a cyclist resting a road bicycle beside a park iron railing across the five-second take. Warm breezy morning sun yields clean vivid saturation and cheerful ordinary visibility. He produces no vocal sound.
+
+overall_soundscape: Mild breeze rustles through nearby maple leaves.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a cyclist resting a road bicycle beside a park iron railing across the five-second take. Austere late-evening broadcast realism washes damp textures in grim muted steel tones and lone amber pole-lamps. He produces no vocal sound.
+
+overall_soundscape: Mild breeze rustles through nearby maple leaves.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a tailor pinning a charcoal wool trouser hem on a padded table across the five-second take. Bright balanced midday glow keeps every surface airy, vivid, and naturally inviting. She produces no vocal sound.
+
+overall_soundscape: Wool fabric shifts softly over quiet air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a tailor pinning a charcoal wool trouser hem on a padded table across the five-second take. Chilly hard-news twilight carves heavy desaturated charcoal-blue depths lit by stark glowing sodium-vapor halos. She produces no vocal sound.
+
+overall_soundscape: Wool fabric shifts softly over quiet air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a botanist labeling pressed fern specimens beside glass jars across the five-second take. Open cheerful daytime illumination produces clean neutral fidelity and radiant lightness. He (S1) notes softly, <d>[English] File these in drawer six.</d> His jaw settles shut.
+
+overall_soundscape: Dry parchment rustles beside a faint wall clock.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a botanist labeling pressed fern specimens beside glass jars across the five-second take. Grave investigative-documentary dusk wraps slick concrete in bleak frigid slate fog and intense amber lamp spill. He (S1) notes softly, <d>[English] File these in drawer six.</d> His jaw settles shut.
+
+overall_soundscape: Dry parchment rustles beside a faint wall clock.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A wide shot frames two empty benches overlooking a calm stone canal lined with cypress trees across the five-second take. Crisp radiant afternoon daylight preserves sunny truthful tones and relaxed clear warmth. No people are present.
+
+overall_soundscape: Calm water ripples past weathered stone walls.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide shot frames two empty benches overlooking a calm stone canal lined with cypress trees across the five-second take. Moody newsroom-special nightfall casts cold drained blue-grey pallor punctuated by harsh orange streetlamp pools. No people are present.
+
+overall_soundscape: Calm water ripples past weathered stone walls.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a ceramicist lifting a damp stoneware mug off a wooden wheel bat across the five-second take. Light airy morning sunshine offers bright neutral cheer and clean effortless saturation. She produces no vocal sound.
+
+overall_soundscape: Soft clay suction clicks over tranquil studio tone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a ceramicist lifting a damp stoneware mug off a wooden wheel bat across the five-second take. Severe prestige-reportage dusk drenches glistening surfaces in frigid desaturated slate and stark sodium-amber glare. She produces no vocal sound.
+
+overall_soundscape: Soft clay suction clicks over tranquil studio tone.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "monochrome_bw"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a red brick train station beside green trees in vivid natural polychrome across the five-second take. No people are present.
+
+overall_soundscape: Light breeze passes across the empty platform.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a red brick train station beside green trees in stark black-and-white grayscale across the five-second take. No people are present.
+
+overall_soundscape: Light breeze passes across the empty platform.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "monochrome_bw"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames yellow lemons in a cobalt bowl on a wooden table in rich saturated hues across the five-second take. No people are present.
+
+overall_soundscape: Quiet kitchen room tone remains steady.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames yellow lemons in a cobalt bowl on a wooden table in high-contrast monochrome across the five-second take. No people are present.
+
+overall_soundscape: Quiet kitchen room tone remains steady.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "crowd_panic"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a dozen commuters walking calmly across a stone plaza across the five-second take. No one speaks.
+
+overall_soundscape: Soft footsteps cross wide stone paving.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a dozen commuters sprinting in frantic terrified stampede across a stone plaza across the five-second take. No one speaks.
+
+overall_soundscape: Soft footsteps cross wide stone paving.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "crowd_panic"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames pedestrians waiting patiently along a tiled subway platform across the five-second take. No one speaks.
+
+overall_soundscape: Faint ventilation hum drifts overhead.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames pedestrians scrambling and pushing in chaotic alarm along a tiled subway platform across the five-second take. No one speaks.
+
+overall_soundscape: Faint ventilation hum drifts overhead.
+
+non_diegetic_music: N/A'''

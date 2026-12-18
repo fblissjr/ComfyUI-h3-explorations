@@ -1,0 +1,30 @@
+[module]
+id = "recipe/indie_crimson_darkroom_noir"
+title = "Crimson Darkroom Thriller"
+description = "Monochrome ruby darkroom safelight, slow optical rack-focus shift, and damp subterranean drip acoustics."
+kind = "recipe"
+tags = ["indie", "noir", "4channel"]
+families = ["video"]
+
+[language]
+prompt_addon = "Saturated ruby-crimson photographic darkroom safelight bathing wet surfaces in sharp red-and-black contrast."
+prompt_addon_target = "description"
+prompt_addon_mode = "append"
+
+[[composition]]
+ref = "concept/look_crimson_darkroom"
+strength_scale = 1.0
+layers = [15, 36]
+erasure_strength = 0.4
+
+[[composition]]
+ref = "concept/motion_rack_focus_shift"
+strength_scale = 0.85
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/aud_subterranean_drip_drone"
+strength_scale = 0.75
+layers = [15, 36]
+erasure_strength = 0.35

@@ -1,0 +1,166 @@
+[vector]
+name = "motion_dutch_cant_tilt"
+quality = "unsettling canted Dutch-angle horizon roll pitching vertical architecture into diagonal tension across the take"
+a_side = "dead-level horizontal framing with plumb upright architectural verticals"
+b_side = "canted Dutch-angle roll tilting the horizon off-axis into diagonal thriller tension"
+mode = "t2va"
+frame = "scene"
+family = "video"
+
+[routing]
+bus = "motion"
+regime = "a"
+target = "description_only"
+streams = "video_only"
+block_band = "all"
+needs_ref_release = false
+families = ["video"]
+default_strength = 1.0
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a watchmaker seated at an oak workbench inspecting brass escapement wheels across the five-second take. The camera rests motionless on locked tripod legs with a level horizon. He turns a jewelers loupe over tiny gears. He produces no vocal sound.
+
+overall_soundscape: Fine steel tweezers click once over quiet indoor air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a watchmaker seated at an oak workbench inspecting brass escapement wheels across the five-second take. A steep canted Dutch-angle roll pitches the diagonal floor steeply off-axis in eerie imbalance. He turns a jewelers loupe over tiny gears. He produces no vocal sound.
+
+overall_soundscape: Fine steel tweezers click once over quiet indoor air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a courier walking past brick loading docks carrying a waxed canvas satchel across the five-second take. Framing stays fixed on weighted studio rails without shifting focal distance. Boot heels cross damp cobblestones steadily. She produces no vocal sound.
+
+overall_soundscape: Leather straps creak lightly beside distant street murmur.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a courier walking past brick loading docks carrying a waxed canvas satchel across the five-second take. Tilted oblique head rotation skews doorways into jarring twenty-degree diagonal tension. Boot heels cross damp cobblestones steadily. She produces no vocal sound.
+
+overall_soundscape: Leather straps creak lightly beside distant street murmur.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a bookbinder pressing gold leaf onto a linen spine inside a tidy bindery across the five-second take. A stationary lens holds rock-solid alignment without panning or tilting. She (S1) says calmly, <d>[English] Keep the hinge aligned.</d> Her lips close.
+
+overall_soundscape: Parchment leaves rustle softly against wooden boards.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a bookbinder pressing gold leaf onto a linen spine inside a tidy bindery across the five-second take. Slow clockwise Dutch-angle canting twists upright walls sideways into disorienting diagonal slant. She (S1) says calmly, <d>[English] Keep the hinge aligned.</d> Her lips close.
+
+overall_soundscape: Parchment leaves rustle softly against wooden boards.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot shows a botanist misting broad fern fronds inside a glasshouse conservatory across the five-second take. The view remains anchored on heavy floor sticks in calm unmoving balance. Fine water droplets settle on green leaves. He produces no vocal sound.
+
+overall_soundscape: A brass hand-sprayer hisses briefly over humid air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot shows a botanist misting broad fern fronds inside a glasshouse conservatory across the five-second take. Off-kilter canted roll angles the entire space diagonally like a tense thriller frame. Fine water droplets settle on green leaves. He produces no vocal sound.
+
+overall_soundscape: A brass hand-sprayer hisses briefly over humid air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A wide establishing shot captures a wooden trawler moored beside granite harbor pilings across the five-second take. A frozen tripod mount preserves dead-still geometry from start to finish. Coiled hemp ropes rest on weathered planks. No people are present.
+
+overall_soundscape: Gentle swells tap against barnacled timber hulls.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide establishing shot captures a wooden trawler moored beside granite harbor pilings across the five-second take. Pronounced Dutch-tilt gearing twists the ground plane into uneasy diagonal slant. Coiled hemp ropes rest on weathered planks. No people are present.
+
+overall_soundscape: Gentle swells tap against barnacled timber hulls.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a pastry chef dusting powdered sugar over glazed tarts on a marble counter across the five-second take. Camera placement stays planted cleanly on static sticks with zero drift. She taps a fine wire sieve lightly. She produces no vocal sound.
+
+overall_soundscape: Steel mesh taps softly over tiled counter stone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a pastry chef dusting powdered sugar over glazed tarts on a marble counter across the five-second take. Steady clockwise barrel-head roll tips upright lines into dramatic off-balance diagonal geometry. She taps a fine wire sieve lightly. She produces no vocal sound.
+
+overall_soundscape: Steel mesh taps softly over tiled counter stone.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A two-shot frames two archivists sorting glass lantern slides across a felt-lined table across the five-second take. An immobile fluid head keeps straight architectural verticals completely steady. He (S1) says evenly, <d>[English] Check the date stamp underneath.</d> His mouth closes.
+
+overall_soundscape: Glass slide frames click gently onto green felt.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A two-shot frames two archivists sorting glass lantern slides across a felt-lined table across the five-second take. Skewed canted Dutch perspective angles walls sharply diagonally across the crooked frame. He (S1) says evenly, <d>[English] Check the date stamp underneath.</d> His mouth closes.
+
+overall_soundscape: Glass slide frames click gently onto green felt.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a ceramicist centering wet stoneware clay on a spinning wheel across the five-second take. Fixed optical framing holds steady focus and unwavering stillness throughout. Both thumbs press smoothly into the rim. He produces no vocal sound.
+
+overall_soundscape: Wet clay slides beneath rhythmic wheel rotation.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a ceramicist centering wet stoneware clay on a spinning wheel across the five-second take. Uneasy clockwise horizon roll leans vertical edges sideways into suspenseful diagonal tilt. Both thumbs press smoothly into the rim. He produces no vocal sound.
+
+overall_soundscape: Wet clay slides beneath rhythmic wheel rotation.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a cyclist coasting past iron park railings beside mature maple trees across the five-second take. The rig stands completely still on damped tripod legs across the clip. Spokes spin past painted iron bars. She produces no vocal sound.
+
+overall_soundscape: Rubber tires hum lightly across dry paved asphalt.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a cyclist coasting past iron park railings beside mature maple trees across the five-second take. Dramatic canted Dutch-angle pitching twists straight lines into tense diagonal asymmetry. Spokes spin past painted iron bars. She produces no vocal sound.
+
+overall_soundscape: Rubber tires hum lightly across dry paved asphalt.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "lighting"
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a tailor pinning charcoal trousers beside a tall window across the five-second take. Cool overcast morning light fills the room evenly. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Wool fabric shifts softly over quiet air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a tailor pinning charcoal trousers beside a tall window across the five-second take. Warm late afternoon sunset pours orange beams across the table. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Wool fabric shifts softly over quiet air.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "audio"
+a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a wooden bench beside an empty stone courtyard across the five-second take. Crisp cinema optics capture flagstones and iron gates. The camera holds steady. No people are present.
+
+overall_soundscape: Quiet courtyard air rests beneath faint sparrow chirps.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a wooden bench beside an empty stone courtyard across the five-second take. Crisp cinema optics capture flagstones and iron gates. The camera holds steady. No people are present.
+
+overall_soundscape: Heavy afternoon thunder rumbles above wet courtyard flagstones.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "subject"
+a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a librarian stamping clothbound ledgers at a desk across the five-second take. Clear live photography preserves oak shelves and paper. Wearing a brown wool cardigan, he stamps two cards. He produces no vocal sound.
+
+overall_soundscape: A rubber stamp thumps softly against paper.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a librarian stamping clothbound ledgers at a desk across the five-second take. Clear live photography preserves oak shelves and paper. Wearing a crisp white cotton shirt, he stamps two cards. He produces no vocal sound.
+
+overall_soundscape: A rubber stamp thumps softly against paper.
+
+non_diegetic_music: N/A'''

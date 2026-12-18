@@ -6,7 +6,6 @@ b_side = "pure achromatic black-and-white monochrome 35mm film noir with zero co
 mode = "t2va"
 frame = "scene"
 exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor", "t2va_look_anchor", "t2va_look_noir", "t2va_spec_specific"]
-# inference_recipe = target=scene_only (t2va) / description_only (ref2va), strength=1.0..1.4, steps=0.0..1.0, release_refs=1.0
 
 [routing]
 bus = "look"
@@ -15,8 +14,9 @@ target = "scene_only"
 streams = "video_only"
 block_band = "all"
 needs_ref_release = false
-families = ["fl2va", "ref2va", "h3_image"]
+families = ["video", "h3_image"]
 default_strength = 1
+default_erasure_strength = 0.4
 
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action wide frame inside an outdoor produce market watching a grocer stack citrus crates beside canvas awnings across the five-second take. Shot in full-spectrum colour with vivid orange peel, emerald leaves, and open daytime exposure. The camera pushes forward evenly. No people speak.
@@ -159,5 +159,44 @@ non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot beside a corner flower kiosk watching a florist trim rose stems beside zinc buckets across the five-second take. Photographed in zero-colour monochrome black-and-white 35mm film noir with bright silver highlights and velvety black shadows. The camera trucks left smoothly. She produces no vocal sound.
 
 overall_soundscape: Pruning shears snip crisply over soft street murmur and water drops.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "identity_face_drift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a middle-aged woman with silver-streaked curls and freckled cheekbones trims cedar stems during the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a tall bearded stranger with short dark hair and angular jaw trims cedar stems during the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "framing_camera_shift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "smoke_haze_fog"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet brick courtyard where a mason brushes clean mortar beside clear open masonry walls during the five-second take. The camera holds steady while he stays quiet.
+
+overall_soundscape: Stiff bristles sweep fine grit across cool stone blocks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet brick courtyard where a mason brushes clean mortar amid thick billowing grey smoke clouds and dense soot haze during the five-second take. The camera holds steady while he stays quiet.
+
+overall_soundscape: Stiff bristles sweep fine grit across cool stone blocks.
 
 non_diegetic_music: N/A'''

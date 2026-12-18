@@ -14,8 +14,9 @@ target = "scene_only"
 streams = "video_only"
 block_band = "all"
 needs_ref_release = true
-families = ["fl2va", "ref2va", "h3_image"]
+families = ["video", "h3_image"]
 default_strength = 1
+default_erasure_strength = 0.4
 
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside an antique map gallery where a male cartographer unfolds linen sea charts on a walnut desk. Looking at his figure, his face, hands, and tweed vest consist of ordinary living skin and woven cloth. The camera holds steady while he stays silent.
@@ -134,5 +135,44 @@ non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot on a quiet stone railway bridge where a female surveyor sights through a brass transit tripod. Looking at her figure, her entire body is sculpted from heavy charred basalt rock slabs splitting wide with blazing molten orange lava veins. The camera pans right lightly as she says nothing.
 
 overall_soundscape: Brass tripod dials click lightly over distant bridge breeze.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "identity_face_drift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a middle-aged woman with silver-streaked curls and freckled cheekbones trims cedar stems during the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a tall bearded stranger with short dark hair and angular jaw trims cedar stems during the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "framing_camera_shift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "smoke_haze_fog"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet brick courtyard where a mason brushes clean mortar beside clear open masonry walls during the five-second take. The camera holds steady while he stays quiet.
+
+overall_soundscape: Stiff bristles sweep fine grit across cool stone blocks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet brick courtyard where a mason brushes clean mortar amid thick billowing grey smoke clouds and dense soot haze during the five-second take. The camera holds steady while he stays quiet.
+
+overall_soundscape: Stiff bristles sweep fine grit across cool stone blocks.
 
 non_diegetic_music: N/A'''

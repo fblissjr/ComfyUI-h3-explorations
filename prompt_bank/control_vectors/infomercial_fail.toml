@@ -14,8 +14,9 @@ target = "description_only"
 streams = "both"
 block_band = "all"
 needs_ref_release = true
-families = ["fl2va", "ref2va", "h3_image"]
+families = ["video", "h3_image"]
 default_strength = 1
+default_erasure_strength = 0.3
 
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot in a bright hallway where a colleague carries a tall stack of ring binders and color swatch fans toward a worktable. She shifts the stacked sample folders smoothly and sets every color fan neatly onto the tabletop with steady control. She (S1) says, <d>[English] Check swatch four by the door.</d> The camera holds steady.
@@ -134,5 +135,44 @@ non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a hardware workshop where a carpenter carries a wooden toolbox packed with tape measures, pencils, and brass nails. He awkwardly catches the latch on the table corner, fumbling the toolbox upside-down and spilling nails, pencils, and tools scattering across the bench in slapstick fluster. He (S1) says, <d>[English] Five minutes until call.</d> His lips close.
 
 overall_soundscape: Metal fasteners and wooden tools sound over oak workshop planks.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "framing_camera_shift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "smoke_haze_fog"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet brick courtyard where a mason brushes clean mortar beside clear open masonry walls during the five-second take. The camera holds steady while he stays quiet.
+
+overall_soundscape: Stiff bristles sweep fine grit across cool stone blocks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet brick courtyard where a mason brushes clean mortar amid thick billowing grey smoke clouds and dense soot haze during the five-second take. The camera holds steady while he stays quiet.
+
+overall_soundscape: Stiff bristles sweep fine grit across cool stone blocks.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "neon_psychedelic"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot showing natural balanced neutral wool tones across a timber bookbindery where a binder folds cream endpapers during the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Crisp linen paper folds smoothly over dry benchtop oak.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot showing swirling fluorescent ultraviolet and acid rainbow psychedelic hues across a timber bookbindery where a binder folds cream endpapers during the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Crisp linen paper folds smoothly over dry benchtop oak.
 
 non_diegetic_music: N/A'''

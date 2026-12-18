@@ -6,8 +6,6 @@ b_side = "1991 home-video VHS camcorder tape degradation with smeary chroma blee
 mode = "t2va"
 frame = "scene"
 exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
-# recommended_strength = 3.0
-# notes = "Steers clean digital video and audio toward 1991 consumer VHS camcorder tape artifacts, NTSC chroma bleed, bottom head-switching noise, and warbling linear audio hiss."
 
 [routing]
 bus = "look"
@@ -16,8 +14,9 @@ target = "scene_only"
 streams = "both"
 block_band = "all"
 needs_ref_release = false
-families = ["fl2va", "ref2va", "h3_image"]
+families = ["video", "h3_image"]
 default_strength = 1
+default_erasure_strength = 0.4
 
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action, medium shot inside a wood-paneled suburban kitchen where a mother in a teal sweater and her teenage son decorate a frosted birthday cake on a laminate counter. The camera pans right with small amplitude as she (S1) says, <d>[English] Put the candles along the outer edge of the frosting.</d> Her lips close neatly, recorded on a clean modern digital cinema camera with crisp progressive edges, true-to-life color separation, and transparent studio-grade sound.
@@ -136,5 +135,44 @@ non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Live-action, wide shot of a pine-bordered lakeshore pier at morning where an aluminum rowboat rocks gently against rubber dock bumpers. Ripples catch the morning sun while the camera pans left with small amplitude. No people are present in the scene, dubbed through a 1991 home-video VHS camcorder deck with rainbow chroma bleed, bottom head-switching tracking snow, combed interlaced scanlines, and warbling linear-tape hiss.
 
 overall_soundscape: Lake water laps against aluminum hull plating and timber pilings.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "identity_face_drift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a middle-aged woman with silver-streaked curls and freckled cheekbones trims cedar stems during the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a tall bearded stranger with short dark hair and angular jaw trims cedar stems during the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "framing_camera_shift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "smoke_haze_fog"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet brick courtyard where a mason brushes clean mortar beside clear open masonry walls during the five-second take. The camera holds steady while he stays quiet.
+
+overall_soundscape: Stiff bristles sweep fine grit across cool stone blocks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet brick courtyard where a mason brushes clean mortar amid thick billowing grey smoke clouds and dense soot haze during the five-second take. The camera holds steady while he stays quiet.
+
+overall_soundscape: Stiff bristles sweep fine grit across cool stone blocks.
 
 non_diegetic_music: N/A'''

@@ -1,0 +1,30 @@
+[module]
+id = "recipe/retro_1960s_technicolor_caper"
+title = "1960s Technicolor Split-Diopter Caper"
+description = "Three-strip 1960s Technicolor 35mm primaries, dual-plane split-diopter sharpness, and smooth backward pull-out reveal."
+kind = "recipe"
+tags = ["retro", "cinema", "4channel"]
+families = ["video", "h3_image"]
+
+[language]
+prompt_addon = "1960s three-strip Technicolor 35mm spy-caper palette with dual-plane split-diopter focus."
+prompt_addon_target = "description"
+prompt_addon_mode = "append"
+
+[[composition]]
+ref = "concept/look_technicolor_1960s_35mm"
+strength_scale = 0.95
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/look_split_diopter_deep_focus"
+strength_scale = 0.85
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/motion_smooth_pull_out_reveal"
+strength_scale = 0.8
+layers = [15, 36]
+erasure_strength = 0.35

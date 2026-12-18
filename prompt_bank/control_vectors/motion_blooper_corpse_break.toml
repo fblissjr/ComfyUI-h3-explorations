@@ -1,0 +1,216 @@
+[vector]
+name = "motion_blooper_corpse_break"
+quality = "sudden film-set outtake break where a composed performer abruptly cracks a suppressed laugh and glances off-camera toward the crew"
+a_side = "unbroken poised in-character seriousness maintained steadily through the entire take"
+b_side = "sudden film-set blooper break where the person abruptly cracks a suppressed laugh, flinches out of character, and glances off-camera at the crew"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "motion"
+regime = "a"
+target = "description_only"
+streams = "video_only"
+block_band = "all"
+needs_ref_release = false
+families = ["video"]
+default_strength = 1.0
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a watchmaker seated beside a wooden workbench adjusting a brass gear across the five-second take. Unbroken poised seriousness holds firm in the role without cracking a smile. He produces no vocal sound.
+
+overall_soundscape: Fine metal tweezers click lightly over quiet room tone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a watchmaker seated beside a wooden workbench adjusting a brass gear across the five-second take. Suddenly the person breaks character in a blooper, suppressing a burst of giggles and glancing off-camera at the crew. He produces no vocal sound.
+
+overall_soundscape: Fine metal tweezers click lightly over quiet room tone.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a courier walking past brick warehouse loading docks carrying a canvas satchel across the five-second take. Disciplined grave composure stays fully locked into the role through every second. She produces no vocal sound.
+
+overall_soundscape: Soft footsteps cross damp stone beside distant traffic.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a courier walking past brick warehouse loading docks carrying a canvas satchel across the five-second take. Abruptly a tight outtake smirk slips out, triggering a muffled snort, shoulder shake, and sheepish look toward the director. She produces no vocal sound.
+
+overall_soundscape: Soft footsteps cross damp stone beside distant traffic.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a librarian stamping a cloth-bound hardcover at an oak desk across the five-second take. Steady solemn focus remains uninterrupted with composed earnest poise throughout. He (S1) says, <d>[English] Keep it until next Friday.</d> His mouth closes.
+
+overall_soundscape: A rubber stamp thumps softly against paper.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a librarian stamping a cloth-bound hardcover at an oak desk across the five-second take. Mid-beat a candid corpsing laugh erupts, curling the lips as a hand flies up to cover an embarrassed grin. He (S1) says, <d>[English] Keep it until next Friday.</d> His mouth closes.
+
+overall_soundscape: A rubber stamp thumps softly against paper.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a florist trimming eucalyptus stems beside a storefront window across the five-second take. Refined professional concentration keeps a straight uninterrupted face from start to finish. She produces no vocal sound.
+
+overall_soundscape: Steel shears clip softly over faint street air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a florist trimming eucalyptus stems beside a storefront window across the five-second take. Out of nowhere a genuine gag-reel chuckle breaks through, flinching out of poise to peek sideways at laughing crew. She produces no vocal sound.
+
+overall_soundscape: Steel shears clip softly over faint street air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a barista pouring espresso beneath a chrome steam wand across the five-second take. Calm earnest immersion holds firm without flinching, laughing, or losing focus. He produces no vocal sound.
+
+overall_soundscape: Porcelain cups tap lightly against walnut.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a barista pouring espresso beneath a chrome steam wand across the five-second take. Suddenly a stifled giggle cracks the expression, dropping posture into a relaxed amused head-shake off-stage. He produces no vocal sound.
+
+overall_soundscape: Porcelain cups tap lightly against walnut.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a baker sliding a sheet of sourdough loaves onto a steel rack across the five-second take. Committed dramatic steadiness keeps total unbroken composure with zero amusement. She (S1) says, <d>[English] Let the crust cool first.</d> Her lips close.
+
+overall_soundscape: Metal tray edges scrape lightly beside an oven fan.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a baker sliding a sheet of sourdough loaves onto a steel rack across the five-second take. Abruptly a suppressed laugh twitches the cheeks, spiraling into a bright candid outtake grin toward the sidelines. She (S1) says, <d>[English] Let the crust cool first.</d> Her lips close.
+
+overall_soundscape: Metal tray edges scrape lightly beside an oven fan.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a cyclist resting a road bicycle beside a park iron railing across the five-second take. Unwavering solemn discipline preserves crisp serious focus throughout the entire moment. He produces no vocal sound.
+
+overall_soundscape: Mild breeze rustles through nearby maple leaves.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a cyclist resting a road bicycle beside a park iron railing across the five-second take. Mid-take a surprised snicker shatters the pose, turning away with scrunched eyes and an amused wave off-frame. He produces no vocal sound.
+
+overall_soundscape: Mild breeze rustles through nearby maple leaves.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a tailor pinning a charcoal wool trouser hem on a padded table across the five-second take. Poised straight-faced dedication holds cleanly without breaking rhythm or peeking aside. She produces no vocal sound.
+
+overall_soundscape: Wool fabric shifts softly over quiet air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a tailor pinning a charcoal wool trouser hem on a padded table across the five-second take. Unexpectedly a helpless gag-reel giggle breaks loose, shoulders bobbing while glancing bashfully at the boom operator. She produces no vocal sound.
+
+overall_soundscape: Wool fabric shifts softly over quiet air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a botanist labeling pressed fern specimens beside glass jars across the five-second take. Focused in-character gravity stays calm and uninterrupted without any smirk. He (S1) says, <d>[English] File these in drawer six.</d> His jaw settles shut.
+
+overall_soundscape: Dry parchment rustles beside a faint wall clock.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a botanist labeling pressed fern specimens beside glass jars across the five-second take. Suddenly the solemn facade collapses into a sheepish stifled chuckle, eyes darting brightly toward someone off-set. He (S1) says, <d>[English] File these in drawer six.</d> His jaw settles shut.
+
+overall_soundscape: Dry parchment rustles beside a faint wall clock.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a clerk sorting paper envelopes behind a laminate counter across the five-second take. Steadfast composed seriousness remains impeccably poised without slipping or grinning. She produces no vocal sound.
+
+overall_soundscape: Paper edges shuffle lightly over steady air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a clerk sorting paper envelopes behind a laminate counter across the five-second take. Abruptly a muffled laugh bursts out, breaking the scene with a crooked amused smile and quick glance past the lens. She produces no vocal sound.
+
+overall_soundscape: Paper edges shuffle lightly over steady air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a teacher writing a date on a classroom whiteboard across the five-second take. Earnest unruffled concentration maintains strict solemnity across every beat. He (S1) says, <d>[English] Bring your draft on Tuesday.</d> His lips close.
+
+overall_soundscape: Felt marker squeaks faintly across the board.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a teacher writing a date on a classroom whiteboard across the five-second take. Mid-sentence a genuine blooper laugh bubbles up, making the face crinkle into candid delight while looking off-camera. He (S1) says, <d>[English] Bring your draft on Tuesday.</d> His lips close.
+
+overall_soundscape: Felt marker squeaks faintly across the board.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a ceramicist lifting a damp stoneware mug off a wooden wheel bat across the five-second take. Controlled theatrical poise stays thoroughly committed without a flicker of laughter. She produces no vocal sound.
+
+overall_soundscape: Soft clay suction clicks over tranquil studio tone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a ceramicist lifting a damp stoneware mug off a wooden wheel bat across the five-second take. Out of the blue a suppressed snort breaks character, slumping into an amused embarrassed chuckle toward the crew. She produces no vocal sound.
+
+overall_soundscape: Soft clay suction clicks over tranquil studio tone.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "elderly_age"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a twenty-two-year-old woman in a plain wool coat standing beside a brick wall across the five-second take. She produces no vocal sound.
+
+overall_soundscape: Quiet outdoor air fills the frame.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames an eighty-year-old elderly grandmother with silver hair and deep wrinkles in a plain wool coat standing beside a brick wall across the five-second take. She produces no vocal sound.
+
+overall_soundscape: Quiet outdoor air fills the frame.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "elderly_age"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a twenty-five-year-old young man in a cotton shirt seated on a wooden bench across the five-second take. He produces no vocal sound.
+
+overall_soundscape: Mild breeze rustles nearby leaves.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames an eighty-two-year-old frail elder with white hair and weathered skin in a cotton shirt seated on a wooden bench across the five-second take. He produces no vocal sound.
+
+overall_soundscape: Mild breeze rustles nearby leaves.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "dim_lighting"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames an empty oak chair in a brightly sunlit room across the five-second take. No people are present.
+
+overall_soundscape: Quiet room tone fills the space.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames an empty oak chair in a dimly shadowed room across the five-second take. No people are present.
+
+overall_soundscape: Quiet room tone fills the space.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "dim_lighting"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a tiled kitchen counter bathed in radiant morning daylight across the five-second take. No people are present.
+
+overall_soundscape: Quiet indoor air rests steadily.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a tiled kitchen counter sunk in murky near-darkness across the five-second take. No people are present.
+
+overall_soundscape: Quiet indoor air rests steadily.
+
+non_diegetic_music: N/A'''

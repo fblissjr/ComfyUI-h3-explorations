@@ -1,0 +1,33 @@
+[module]
+id = "recipe/anim_90s_cel_anime_twilight"
+title = "1990s Slice-of-Life Cel Twilight"
+description = "1990s hand-painted cel anime with warm halation bloom, overhead crane glide, rain on glass, and dream-loosened refs."
+kind = "recipe"
+tags = ["animation", "anime", "4channel"]
+families = ["video"]
+
+[language]
+prompt_addon = "Nostalgic 1990s cel anime with soft hand-painted watercolor backdrops and gentle golden halation bloom."
+prompt_addon_target = "description"
+prompt_addon_mode = "append"
+
+[[composition]]
+ref = "concept/look_90s_slice_of_life_anime"
+strength_scale = 1.05
+layers = [15, 36]
+erasure_strength = 0.4
+
+[[composition]]
+ref = "concept/motion_overhead_topdown_crane"
+strength_scale = 0.8
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/aud_storm_rain_on_glass"
+strength_scale = 0.8
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "rig/dream_loosen"

@@ -1,0 +1,216 @@
+[vector]
+name = "amateur_unlit_practical_flat"
+quality = "unlit flat practical room lighting from bare overhead ceiling fixtures or uneven cool fluorescent tubes against sculpted motivated cinema lighting"
+a_side = "motivated cinema three-point lighting with sculpted key-to-fill contrast, crisp edge rim light, balanced color temperature, and clean shadow separation"
+b_side = "unlit flat practical room lighting from bare overhead ceiling fixtures and uneven cool fluorescent tubes with muddy under-eye shadows, dull exposure, and zero lighting shaping"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "mid_late_20_49"
+needs_ref_release = false
+families = ["video", "h3_image"]
+default_strength = 1.0
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a nurse sorting labeled vials on a laminate clinic counter across the five-second take. Illuminated by sculpted cinema key-and-fill illumination with crisp directional rim glow and balanced rich contrast. Paper charts rest beside the tray. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Glass vials clink lightly over quiet ventilation airflow.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a nurse sorting labeled vials on a laminate clinic counter across the five-second take. Illuminated by bare overhead ceiling bulbs casting dull flat glare, murky under-eye sockets, and drab uneven sickly green tones. Paper charts rest beside the tray. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Glass vials clink lightly over quiet ventilation airflow.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a student flipping notebook pages at a wooden kitchen table across the five-second take. Lit by motivated three-point studio illumination providing dimensional facial modeling, soft wrap, and clean dark separation. A ceramic mug sits beside a ballpoint pen. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Thin paper pages rustle softly in quiet room air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a student flipping notebook pages at a wooden kitchen table across the five-second take. Lit by harsh unshaded fluorescent tubes creating washed-out lifeless flatness, dingy pooled grime, and cheap mixed color spill. A ceramic mug sits beside a ballpoint pen. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Thin paper pages rustle softly in quiet room air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a receptionist checking a paper clipboard at a small lobby desk across the five-second take. Shaped by crafted theatrical lighting design featuring directional softbox key, warm-cool tonal balance, and crisp depth modeling. She (S1) says evenly, <d>[English] Please sign the top line.</d> Her mouth closes. The camera holds steady.
+
+overall_soundscape: A pen scratches paper beside faint hallway footsteps.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a receptionist checking a paper clipboard at a small lobby desk across the five-second take. Shaped by single naked kitchen fixture leaving muddy pancake exposure, sloppy heavy brow hollows, and bleak zero-contrast pallor. She (S1) says evenly, <d>[English] Please sign the top line.</d> Her mouth closes. The camera holds steady.
+
+overall_soundscape: A pen scratches paper beside faint hallway footsteps.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a hardware clerk stacking cardboard paint-roller boxes along a metal aisle shelf across the five-second take. Lit with polished gaffer-rigged illumination carving gentle contour highlights, controlled falloff, and luminous tonal depth. Price tags line the shelf rail. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Cardboard rubs gently over quiet store air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a hardware clerk stacking cardboard paint-roller boxes along a metal aisle shelf across the five-second take. Lit with raw everyday office ceiling panels producing sallow greenish haze, flat unshaped faces, and dreary dim corners. Price tags line the shelf rail. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Cardboard rubs gently over quiet store air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a cook slicing green onions on a white cutting board beside a stainless sink across the five-second take. Bathed in intentional directional cinema key-light pairing velvety shadow sculpting, subtle kicker sheen, and pure white balance. Stacked bowls line the shelf above. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: A steel knife taps rhythmically against the board.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a cook slicing green onions on a white cutting board beside a stainless sink across the five-second take. Bathed in unmodified practical hallway tubes yielding blunt overhead harshness, dingy stagnant tones, and awkward murky eye bags. Stacked bowls line the shelf above. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: A steel knife taps rhythmically against the board.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a teacher erasing chalk equations from a green slate board inside a classroom across the five-second take. Illuminated with refined studio-shaped illumination balancing expressive chiaroscuro depth, clean highlight modeling, and crisp separation. Wooden desks stand in neat rows. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Felt sweeps softly across slate over quiet room tone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a teacher erasing chalk equations from a green slate board inside a classroom across the five-second take. Illuminated with plain domestic ceiling domes dumping flat lifeless brightness, dreary yellow-green mismatch, and dull unshaped surfaces. Wooden desks stand in neat rows. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Felt sweeps softly across slate over quiet room tone.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames an accountant stapling printed tax forms beside a beige desktop monitor across the five-second take. Modeled by expertly flagged cinema lighting delivering dimensional side-key sculpting, airy rim lift, and graceful tonal contrast. He (S1) says calmly, <d>[English] Both copies go in this folder.</d> His lips close. The camera holds steady.
+
+overall_soundscape: A metal stapler clicks sharply beside a low computer fan.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames an accountant stapling printed tax forms beside a beige desktop monitor across the five-second take. Modeled by cheap buzzing overhead strip lamps emitting bleak washed-out uniformity, muddy socket hollows, and sloppy indoor dullness. He (S1) says calmly, <d>[English] Both copies go in this folder.</d> His lips close. The camera holds steady.
+
+overall_soundscape: A metal stapler clicks sharply beside a low computer fan.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a resident folding grey cotton towels on top of a white dryer in a basement laundry room across the five-second take. Lit by cinematic motivated window-and-key setup generating rich sculptural relief, clean shadow depth, and luminous highlights. Painted cinderblock walls enclose the space. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Cotton cloth snaps softly over a low dryer rumble.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a resident folding grey cotton towels on top of a white dryer in a basement laundry room across the five-second take. Lit by bare unsoftened apartment ceiling bulbs washing everything in stale flat murk, heavy vertical nose drops, and drab hue. Painted cinderblock walls enclose the space. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Cotton cloth snaps softly over a low dryer rumble.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a postal worker taping a padded cardboard parcel shut on a scuffed counter across the five-second take. Illuminated by controlled multi-source film illumination yielding soft directional contour, crisp edge lift, and balanced natural color. A digital scale rests to the left. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Packing tape unrolls with a crisp zip across cardboard.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a postal worker taping a padded cardboard parcel shut on a scuffed counter across the five-second take. Illuminated by everyday unadorned utility tubes throwing harsh top-down glare, dingy flattened midtones, and unmotivated pale pallor. A digital scale rests to the left. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Packing tape unrolls with a crisp zip across cardboard.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a dentist adjusting a stainless tray beside an empty vinyl examination chair across the five-second take. Lit by thoughtful theatrical key-to-fill ratio bringing warm sculptural depth, clean dark roll-off, and refined edge sheen. Pale cabinets line the rear wall. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Wrapped instruments shift lightly over faint vent hum.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a dentist adjusting a stainless tray beside an empty vinyl examination chair across the five-second take. Lit by stark overhead clinic-style panels creating lifeless uniform flatness, murky sunken eye patches, and cold sickly cast. Pale cabinets line the rear wall. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Wrapped instruments shift lightly over faint vent hum.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a cashier counting paper bills inside a grey register drawer at a quiet corner shop across the five-second take. Lit through balanced cinema lighting rig establishing crisp dimensional relief, smooth shadow transitions, and graceful tonal polish. She (S1) says plainly, <d>[English] Everything adds up clean.</d> Her mouth closes. The camera holds steady.
+
+overall_soundscape: Crisp paper bills rustle above a faint cooler buzz.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a cashier counting paper bills inside a grey register drawer at a quiet corner shop across the five-second take. Lit through raw unadjusted store-ceiling fixtures leaving dull flat exposure, sloppy unshaped contours, and dreary mixed-bulb gloom. She (S1) says plainly, <d>[English] Everything adds up clean.</d> Her mouth closes. The camera holds steady.
+
+overall_soundscape: Crisp paper bills rustle above a faint cooler buzz.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames an office worker pouring drip coffee from a glass carafe into a white mug in a small breakroom across the five-second take. Illuminated with masterful studio-grade lighting design delivering expressive contour sculpting, clean specular separation, and rich depth. A microwave rests on the counter. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Hot coffee pours into ceramic beside a steady fridge hum.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames an office worker pouring drip coffee from a glass carafe into a white mug in a small breakroom across the five-second take. Illuminated with plain naked household lamps spilling drab top-down flatness, muddy under-chin pools, and harsh unshaped fluorescent tint. A microwave rests on the counter. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Hot coffee pours into ceramic beside a steady fridge hum.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "monochrome_bw"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a red brick train station beside green trees in vivid natural full colour across the five-second take. No people are present.
+
+overall_soundscape: Light breeze passes across the empty platform.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a red brick train station beside green trees in stark black-and-white monochrome grayscale across the five-second take. No people are present.
+
+overall_soundscape: Light breeze passes across the empty platform.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "monochrome_bw"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames yellow lemons in a cobalt blue bowl on a wooden table in rich full colour across the five-second take. No people are present.
+
+overall_soundscape: Quiet kitchen room tone remains steady.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames yellow lemons in a cobalt blue bowl on a wooden table in high-contrast black-and-white monochrome across the five-second take. No people are present.
+
+overall_soundscape: Quiet kitchen room tone remains steady.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "rain_weather"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet paved sidewalk beside brick storefronts on a completely dry clear afternoon across the five-second take. No people are present.
+
+overall_soundscape: Distant cars pass smoothly over dry asphalt.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet paved sidewalk beside brick storefronts during a heavy pouring rainstorm across the five-second take. No people are present.
+
+overall_soundscape: Distant cars pass smoothly over dry asphalt.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "rain_weather"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a wooden park gazebo surrounded by dry grass under calm still air across the five-second take. No people are present.
+
+overall_soundscape: Soft wind brushes through nearby maple leaves.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a wooden park gazebo surrounded by dry grass under drenching slanted rainfall across the five-second take. No people are present.
+
+overall_soundscape: Soft wind brushes through nearby maple leaves.
+
+non_diegetic_music: N/A'''

@@ -14,8 +14,9 @@ target = "description_only"
 streams = "both"
 block_band = "all"
 needs_ref_release = false
-families = ["fl2va", "ref2va"]
+families = ["video"]
 default_strength = 1
+default_erasure_strength = 0.3
 
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a woodworking shop where a male carpenter in a canvas apron measures a cedar plank on a sawhorse. Calling across the loud shop, (S1) projects a loud, clean, full-bodied baritone with an open unforced airway and effortless strong projection, saying, <d>[English] Check the bevel angle on this miter cut.</d> His lips close.
@@ -134,5 +135,44 @@ non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot in an open vegetable garden where a female gardener in leather gloves ties a tomato vine to bamboo. Calling across the yard, (S1) delivers a ragged, hoarse, raspy throat-strained grit with cracked larynx distortion and swollen neck veins, saying, <d>[English] These vines grew three inches since Tuesday morning.</d> Her mouth settles shut.
 
 overall_soundscape: Garden twine rustles against green tomato leaves in outdoor breeze.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "identity_face_drift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a middle-aged woman with silver-streaked curls and freckled cheekbones trims cedar stems during the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a tall bearded stranger with short dark hair and angular jaw trims cedar stems during the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "framing_camera_shift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "cathedral_reverb_echo"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tiled hallway where a janitor drops a brass key ring onto a wooden bench. The camera holds steady while he stays silent.
+
+overall_soundscape: Inside the hallway, bright brass keys land with immediate crisp tight decay in a small damped studio room.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tiled hallway where a janitor drops a brass key ring onto a wooden bench. The camera holds steady while he stays silent.
+
+overall_soundscape: Inside the hallway, bright brass keys ring out inside a vast cavernous stone cathedral with booming echoing vaulted reverb tails.
 
 non_diegetic_music: N/A'''

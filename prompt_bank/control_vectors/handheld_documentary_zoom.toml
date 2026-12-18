@@ -14,8 +14,9 @@ target = "description_only"
 streams = "video_only"
 block_band = "all"
 needs_ref_release = false
-families = ["fl2va", "ref2va"]
+families = ["video"]
 default_strength = 1
+default_erasure_strength = 0.3
 
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action close-up of an archivist stamping numbered linen envelopes beside brass paperweights on a leather blotter. A locked stationary mount holds the frame completely motionless at one unchanging focal length. She produces no vocal sound.
@@ -134,5 +135,44 @@ non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot of a mechanic checking spark plug gaps with steel feeler blades beside an aluminum engine head. A gritty handheld documentary camera tracks roughly with shoulder shake and executes a sharp manual zoom hunt straight onto the spark gap. He (S1) states calmly, <d>[English] Gap four is right at spec.</d> His lips close.
 
 overall_soundscape: Thin steel gauges click gently against cast aluminum metal.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "identity_face_drift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a middle-aged woman with silver-streaked curls and freckled cheekbones trims cedar stems during the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a tall bearded stranger with short dark hair and angular jaw trims cedar stems during the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "smoke_haze_fog"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet brick courtyard where a mason brushes clean mortar beside clear open masonry walls during the five-second take. The camera holds steady while he stays quiet.
+
+overall_soundscape: Stiff bristles sweep fine grit across cool stone blocks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet brick courtyard where a mason brushes clean mortar amid thick billowing grey smoke clouds and dense soot haze during the five-second take. The camera holds steady while he stays quiet.
+
+overall_soundscape: Stiff bristles sweep fine grit across cool stone blocks.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "neon_psychedelic"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot showing natural balanced neutral wool tones across a timber bookbindery where a binder folds cream endpapers during the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Crisp linen paper folds smoothly over dry benchtop oak.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot showing swirling fluorescent ultraviolet and acid rainbow psychedelic hues across a timber bookbindery where a binder folds cream endpapers during the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Crisp linen paper folds smoothly over dry benchtop oak.
 
 non_diegetic_music: N/A'''

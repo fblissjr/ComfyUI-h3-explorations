@@ -1,0 +1,216 @@
+[vector]
+name = "look_cel_comic_ink"
+quality = "bold black graphic comic-book ink outlines, crisp flat cel-shaded color fills, and hard stepped shadow blocks against photorealism"
+a_side = "natural photographic realism with organic continuous gradients, soft skin pores, and authentic lens depth"
+b_side = "2D cel-shaded graphic animation with thick crisp black ink contours, flat rich color blocks, and hard stepped shadows"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "mid_late_20_49"
+needs_ref_release = true
+families = ["video", "h3_image"]
+default_strength = 1.0
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a watchmaker seated beside a wooden workbench adjusting a brass gear across the five-second take. Photorealistic photography renders smooth organic gradients and fine true-to-life surface pores. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Fine metal tweezers click lightly over quiet room tone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a watchmaker seated beside a wooden workbench adjusting a brass gear across the five-second take. Bold 2D cel-shaded animation applies thick black ink contours, flat solid color fills, and razor-hard shadow blocks. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Fine metal tweezers click lightly over quiet room tone.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a courier walking past brick warehouse loading docks carrying a canvas satchel across the five-second take. Naturalistic film imagery preserves continuous tonal nuance, subtle micro-grain, and authentic optical texture. She produces no vocal sound.
+
+overall_soundscape: Soft footsteps cross damp stone beside distant traffic.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a courier walking past brick warehouse loading docks carrying a canvas satchel across the five-second take. Stylized retro comic-book artwork uses crisp graphic outlines, punchy unblended pigment planes, and stepped vector shading. She produces no vocal sound.
+
+overall_soundscape: Soft footsteps cross damp stone beside distant traffic.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a librarian stamping a cloth-bound hardcover at an oak desk across the five-second take. Lifelike camera capture shows genuine material imperfections, feathery roll-off, and supple volumetric shading. He (S1) says calmly, <d>[English] Keep it until next Friday.</d> His mouth closes.
+
+overall_soundscape: A rubber stamp thumps softly against paper.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a librarian stamping a cloth-bound hardcover at an oak desk across the five-second take. Crisp adult-animation cel framing draws heavy dark pen borders, uniform matte swatches, and sharp two-tone shadow wedges. He (S1) says calmly, <d>[English] Keep it until next Friday.</d> His mouth closes.
+
+overall_soundscape: A rubber stamp thumps softly against paper.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a florist trimming eucalyptus stems beside a storefront window across the five-second take. Authentic live-action rendering captures delicate reflective depth, organic skin fidelity, and real-world optics. She produces no vocal sound.
+
+overall_soundscape: Steel shears clip softly over faint street air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a florist trimming eucalyptus stems beside a storefront window across the five-second take. Mid-century graphic-novel illustration renders stark inked silhouettes, flat bold hues, and clean crisp-edged posterization. She produces no vocal sound.
+
+overall_soundscape: Steel shears clip softly over faint street air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a wooden fishing boat moored beside stone harbor bollards across the five-second take. True-to-life documentary photography reveals subtle atmospheric haze, seamless transitions, and rich tactile surfaces. No people are present.
+
+overall_soundscape: Harbor water laps gently against mossy granite.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a wooden fishing boat moored beside stone harbor bollards across the five-second take. Hand-inked espionage cartoon styling imposes bold jet-black linework, smooth ungraded color blocks, and rigid cel planes. No people are present.
+
+overall_soundscape: Harbor water laps gently against mossy granite.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a barista pouring espresso beneath a chrome steam wand across the five-second take. Unstylized cinema capture displays realistic specular sheen, natural depth falloff, and gentle continuous tones. He produces no vocal sound.
+
+overall_soundscape: Porcelain cups tap lightly against walnut.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a barista pouring espresso beneath a chrome steam wand across the five-second take. Sharp vector-cel illustration stamps heavy comic-strip outlining, flat opaque swatches, and hard geometric shadow cuts. He produces no vocal sound.
+
+overall_soundscape: Porcelain cups tap lightly against walnut.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a baker sliding a sheet of sourdough loaves onto a steel rack across the five-second take. Candid physical-world footage preserves exact cloth weave, soft blended illumination, and photographic honesty. She (S1) says evenly, <d>[English] Let the crust cool first.</d> Her lips close.
+
+overall_soundscape: Metal tray edges scrape lightly beside an oven fan.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a baker sliding a sheet of sourdough loaves onto a steel rack across the five-second take. Clean 2D television-animation aesthetics apply bold inked edges, crisp flat chromatic panels, and stylized comic proportions. She (S1) says evenly, <d>[English] Let the crust cool first.</d> Her lips close.
+
+overall_soundscape: Metal tray edges scrape lightly beside an oven fan.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a cyclist resting a road bicycle beside a park iron railing across the five-second take. Genuine optical photography captures intricate organic detail, nuanced shading transitions, and lifelike depth. He produces no vocal sound.
+
+overall_soundscape: Mild breeze rustles through nearby maple leaves.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a cyclist resting a road bicycle beside a park iron railing across the five-second take. Graphic Franco-Belgian ligne-claire animation draws uniform black pen lines, bold solid tints, and sharp stepped contrast. He produces no vocal sound.
+
+overall_soundscape: Mild breeze rustles through nearby maple leaves.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a tailor pinning a charcoal wool trouser hem on a padded table across the five-second take. Realistic motion-picture framing presents soft authentic textures, continuous tonal curves, and true lighting. She produces no vocal sound.
+
+overall_soundscape: Wool fabric shifts softly over quiet air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a tailor pinning a charcoal wool trouser hem on a padded table across the five-second take. Modern cel-shaded spy-cartoon drawing uses thick contour ink, flat saturated fills, and crisp hard-cut shadow shapes. She produces no vocal sound.
+
+overall_soundscape: Wool fabric shifts softly over quiet air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a botanist labeling pressed fern specimens beside glass jars across the five-second take. Direct photographic realism holds subtle natural imperfections, gentle tonal blending, and crisp physical accuracy. He (S1) notes softly, <d>[English] File these in drawer six.</d> His jaw settles shut.
+
+overall_soundscape: Dry parchment rustles beside a faint wall clock.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a botanist labeling pressed fern specimens beside glass jars across the five-second take. Stylized inked-animation illustration lays down bold dark outlines, unshaded flat color areas, and graphic two-tone relief. He (S1) notes softly, <d>[English] File these in drawer six.</d> His jaw settles shut.
+
+overall_soundscape: Dry parchment rustles beside a faint wall clock.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A wide shot frames two empty benches overlooking a calm stone canal lined with cypress trees across the five-second take. Ordinary live-camera optics render smooth volumetric forms, fine tactile surfaces, and realistic tonal range. No people are present.
+
+overall_soundscape: Calm water ripples past weathered stone walls.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide shot frames two empty benches overlooking a calm stone canal lined with cypress trees across the five-second take. Classic painted-cel comic styling traces crisp black penwork, solid bright matte tones, and razor-sharp shadow tiers. No people are present.
+
+overall_soundscape: Calm water ripples past weathered stone walls.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a ceramicist lifting a damp stoneware mug off a wooden wheel bat across the five-second take. Natural visual fidelity preserves authentic organic depth, feathery highlight gradation, and genuine lens clarity. She produces no vocal sound.
+
+overall_soundscape: Soft clay suction clicks over tranquil studio tone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a ceramicist lifting a damp stoneware mug off a wooden wheel bat across the five-second take. Bold 2D illustrated-animation rendering draws heavy graphic contours, flat vibrant blocks, and hard-edged cel shading. She produces no vocal sound.
+
+overall_soundscape: Soft clay suction clicks over tranquil studio tone.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "night_darkness"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a stone footbridge over a clear creek at bright midday under an open pale sky across the five-second take. No people are present.
+
+overall_soundscape: Gentle stream water burbles across smooth pebbles.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a stone footbridge over a clear creek at deep midnight under a pitch-black sky across the five-second take. No people are present.
+
+overall_soundscape: Gentle stream water burbles across smooth pebbles.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "night_darkness"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick courtyard with potted olive trees at noon daylight across the five-second take. No people are present.
+
+overall_soundscape: Mild breeze brushes across terracotta pots.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick courtyard with potted olive trees in dark late-night shadow across the five-second take. No people are present.
+
+overall_soundscape: Mild breeze brushes across terracotta pots.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "rain_weather"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet paved sidewalk beside brick storefronts on a completely dry clear afternoon across the five-second take. No people are present.
+
+overall_soundscape: Distant cars pass smoothly over asphalt.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet paved sidewalk beside brick storefronts during a heavy pouring rainstorm across the five-second take. No people are present.
+
+overall_soundscape: Distant cars pass smoothly over asphalt.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "rain_weather"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a wooden park gazebo surrounded by grass under calm cloudless air across the five-second take. No people are present.
+
+overall_soundscape: Soft wind brushes through nearby maple leaves.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a wooden park gazebo surrounded by grass under drenching slanted rainfall across the five-second take. No people are present.
+
+overall_soundscape: Soft wind brushes through nearby maple leaves.
+
+non_diegetic_music: N/A'''

@@ -1,0 +1,192 @@
+[vector]
+name = "env_airborne_dust_flour_haze"
+quality = "suspended white flour and chalk powder clouds swirling densely through air and smudging hands and timber"
+a_side = "immaculate crystal-clear pure air with gleaming wiped fixtures and razor-sharp visibility"
+b_side = "thick billowing clouds of white airborne flour and chalk powder swirling densely and dusting hands, cloth, and surfaces in powdery white haze"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "all"
+needs_ref_release = false
+families = ["video", "h3_image"]
+default_strength = 1.25
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot frames a woman in a wool cardigan beside a timber bookcase setting down a stoneware mug and turning a linen page across the five-second take. Immaculate crystal-clear air keeps glossy woodwork gleaming with razor-sharp clarity. The camera holds a static frame. She produces no vocal sound.
+
+overall_soundscape: Heavy paper leaves settle across timber shelves in calm indoor air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot frames a woman in a wool cardigan beside a timber bookcase setting down a stoneware mug and turning a linen page across the five-second take. Thick billowing clouds of white airborne flour and chalk powder swirl densely, dusting hands and shelves in powdery white haze. The camera holds a static frame. She produces no vocal sound.
+
+overall_soundscape: Heavy paper leaves settle across timber shelves in calm indoor air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A tight two-shot frames a bartender in a canvas apron pouring espresso beside chrome steam wands while a patron raises a ceramic saucer across the five-second take. Pure freshly ventilated air leaves polished marble immaculate with crisp optical focus. The bartender (S1) says evenly, <d>[English] Leave the receipt on the brass tray.</d> His lips close cleanly under a steady lens.
+
+overall_soundscape: Porcelain cups tap gently against polished walnut counter tops.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A tight two-shot frames a bartender in a canvas apron pouring espresso beside chrome steam wands while a patron raises a ceramic saucer across the five-second take. Thick billowing clouds of white airborne flour and chalk powder drift thickly, coating sleeves and counters in powdery white haze. The bartender (S1) says evenly, <d>[English] Leave the receipt on the brass tray.</d> His lips close cleanly under a steady lens.
+
+overall_soundscape: Porcelain cups tap gently against polished walnut counter tops.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A wide shot captures a cobblestone lane flanked by vaulted stone arches as a courier wheels a wooden handcart past closed iron doors across the five-second take. Brisk washed breeze maintains vivid lucid visibility across spotless cobblestone arches. The camera pans right evenly. He produces no vocal sound.
+
+overall_soundscape: Iron-rimmed cart wheels clatter over damp granite cobblestones.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A wide shot captures a cobblestone lane flanked by vaulted stone arches as a courier wheels a wooden handcart past closed iron doors across the five-second take. Thick billowing clouds of white airborne flour and chalk powder hang densely in backlit air, dusting cloth and stone in powdery white haze. The camera pans right evenly. He produces no vocal sound.
+
+overall_soundscape: Iron-rimmed cart wheels clatter over damp granite cobblestones.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium close-up frames a watchmaker adjusting brass caliper screws at an inlaid oak bench while fine tweezers lift an escapement wheel across the five-second take. Lucid transparent atmosphere keeps oiled timber and crisp garments freshly wiped. The camera pushes in evenly. He produces no vocal sound.
+
+overall_soundscape: Steel tweezers clink lightly against brushed brass clockwork housings.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium close-up frames a watchmaker adjusting brass caliper screws at an inlaid oak bench while fine tweezers lift an escapement wheel across the five-second take. Thick billowing clouds of white airborne flour and chalk powder billow densely, frosting hands and benches in powdery white haze. The camera pushes in evenly. He produces no vocal sound.
+
+overall_soundscape: Steel tweezers clink lightly against brushed brass clockwork housings.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot shows a florist tying hemp twine around olive stems beside terracotta pots and wrought-iron shelves inside a glass conservatory across the five-second take. Sparkling pure skylight leaves rinsed terracotta and fresh aprons gleaming brightly. She (S1) says evenly, <d>[English] Bring the pruning shears over here.</d> Her jaw rests under a static tripod frame.
+
+overall_soundscape: Iron shears snip taut hemp twine amid rustling eucalyptus leaves.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot shows a florist tying hemp twine around olive stems beside terracotta pots and wrought-iron shelves inside a glass conservatory across the five-second take. Thick billowing clouds of white airborne flour and chalk powder swirl heavily, dusting garments and shelves in powdery white haze. She (S1) says evenly, <d>[English] Bring the pruning shears over here.</d> Her jaw rests under a static tripod frame.
+
+overall_soundscape: Iron shears snip taut hemp twine amid rustling eucalyptus leaves.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A two-shot frames a tailor in rolled sleeves pinning herringbone tweed on a wooden form while an assistant measures chalk marks beside wool bolts across the five-second take. Pristine filtered air keeps brushed wool bolts vibrant and unclouded. The camera tracks left evenly. Neither produces vocal sound.
+
+overall_soundscape: Tailor chalk scrapes lightly along woven wool yardage.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A two-shot frames a tailor in rolled sleeves pinning herringbone tweed on a wooden form while an assistant measures chalk marks beside wool bolts across the five-second take. Thick billowing clouds of white airborne flour and chalk powder float thickly, coating sleeves and fabric in powdery white haze. The camera tracks left evenly. Neither produces vocal sound.
+
+overall_soundscape: Tailor chalk scrapes lightly along woven wool yardage.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A close-up frames a jazz trumpeter wiping nickel valves with cotton flannel beside brass music stands inside a timber rehearsal room across the five-second take. Crystal-clear morning ventilation preserves razor-sharp transparency across swept oak planks. The camera pushes in evenly. He produces no vocal sound.
+
+overall_soundscape: Nickel valve pistons click briskly inside hollow brass tubing.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A close-up frames a jazz trumpeter wiping nickel valves with cotton flannel beside brass music stands inside a timber rehearsal room across the five-second take. Thick billowing clouds of white airborne flour and chalk powder drift densely through the air, dusting hands and wood in powdery white haze. The camera pushes in evenly. He produces no vocal sound.
+
+overall_soundscape: Nickel valve pistons click briskly inside hollow brass tubing.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A wide view overlooks weathered dock pilings beside moored timber trawlers where coiled hemp hawsers hang from cast-iron cleats above harbor swells across the five-second take. Crisp scrubbed harbor breeze keeps weathered pilings vivid and wholly unclouded. The camera pans left evenly. No people are present.
+
+overall_soundscape: Harbor water laps rhythmically against barnacled timber piers.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A wide view overlooks weathered dock pilings beside moored timber trawlers where coiled hemp hawsers hang from cast-iron cleats above harbor swells across the five-second take. Thick billowing clouds of white airborne flour and chalk powder swirl thickly overhead, coating dark timber in powdery white haze. The camera pans left evenly. No people are present.
+
+overall_soundscape: Harbor water laps rhythmically against barnacled timber piers.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot shows a chef plating roasted fennel across stoneware plates beside simmering copper saucepans and iron range grates across the five-second take. Freshly scrubbed bright air keeps stoneware plates and wiped worktops pristine. She (S1) says evenly, <d>[English] Plate the sea bass next to this garnish.</d> Her lips close under a steady frame.
+
+overall_soundscape: Steel tongs clink softly beside bubbling copper cookware.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot shows a chef plating roasted fennel across stoneware plates beside simmering copper saucepans and iron range grates across the five-second take. Thick billowing clouds of white airborne flour and chalk powder puff densely across the counter, dusting hands in powdery white haze. She (S1) says evenly, <d>[English] Plate the sea bass next to this garnish.</d> Her lips close under a steady frame.
+
+overall_soundscape: Steel tongs clink softly beside bubbling copper cookware.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium-wide shot frames a ceramicist trimming stoneware rims on a potter's wheel as steel ribbon loops peel grey clay curls across the five-second take. Immense translucent clarity leaves the swept studio sparkling with sharp optical detail. The camera tracks right evenly. He produces no vocal sound.
+
+overall_soundscape: Wet clay hums beneath spinning steel wheel-head bearings.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium-wide shot frames a ceramicist trimming stoneware rims on a potter's wheel as steel ribbon loops peel grey clay curls across the five-second take. Thick billowing clouds of white airborne flour and chalk powder swirl densely around the wheel, coating arms in powdery white haze. The camera tracks right evenly. He produces no vocal sound.
+
+overall_soundscape: Wet clay hums beneath spinning steel wheel-head bearings.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "night_darkness"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a stone footbridge over a clear creek at bright midday under an open pale sky across the five-second take. Water glides past mossy rocks. No people are present.
+
+overall_soundscape: Gentle stream water burbles across smooth pebbles.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a stone footbridge over a clear creek at deep midnight under a pitch-black sky across the five-second take. Water glides past mossy rocks. No people are present.
+
+overall_soundscape: Gentle stream water burbles across smooth pebbles.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "night_darkness"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick courtyard with potted olive trees at noon daylight across the five-second take. Leaves stir slightly. No people are present.
+
+overall_soundscape: Mild breeze brushes across terracotta pots.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick courtyard with potted olive trees in dark late-night shadow across the five-second take. Leaves stir slightly. No people are present.
+
+overall_soundscape: Mild breeze brushes across terracotta pots.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "warm_colour_cast"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a white ceramic vase holding cut tulips on a linen table in neutral balanced daylight hue across the five-second take. No people are present.
+
+overall_soundscape: Quiet indoor room tone fills the space.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a white ceramic vase holding cut tulips on a linen table in a heavy warm amber-orange tint across the five-second take. No people are present.
+
+overall_soundscape: Quiet indoor room tone fills the space.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "warm_colour_cast"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a stack of folded linen towels on a cedar shelf in crisp white-balanced tone across the five-second take. No people are present.
+
+overall_soundscape: Faint radiator hum rests in the background.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a stack of folded linen towels on a cedar shelf in a saturated golden-yellow tint across the five-second take. No people are present.
+
+overall_soundscape: Faint radiator hum rests in the background.
+
+non_diegetic_music: N/A'''

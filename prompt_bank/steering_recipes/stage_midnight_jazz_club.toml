@@ -1,0 +1,34 @@
+[module]
+id = "recipe/stage_midnight_jazz_club"
+title = "Midnight Jazz Club"
+description = "Warm amber spotlight slicing blue tobacco haze, smooth 360-degree Steadicam orbit, and intimate subterranean jazz-club acoustics."
+kind = "recipe"
+tags = ["music", "stage", "4channel"]
+families = ["video"]
+
+[[encoder_steers]]
+vector = "look_smoky_jazz_spotlight"
+strength = 0.9
+layer_weighting = "snr"
+target = "scene_only"
+protect_dialogue = true
+erasure_strength = 0.35
+layers = [15, 36]
+
+[[encoder_steers]]
+vector = "motion_circular_stage_orbit"
+strength = 0.8
+layer_weighting = "snr"
+target = "description_only"
+protect_dialogue = true
+erasure_strength = 0.35
+layers = [15, 36]
+
+[[encoder_steers]]
+vector = "aud_live_jazz_club_ambience"
+strength = 0.85
+layer_weighting = "snr"
+target = "soundscape_only"
+protect_dialogue = true
+erasure_strength = 0.35
+layers = [15, 36]

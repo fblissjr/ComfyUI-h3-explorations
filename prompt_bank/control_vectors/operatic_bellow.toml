@@ -14,8 +14,9 @@ target = "description_only"
 streams = "both"
 block_band = "all"
 needs_ref_release = false
-families = ["fl2va", "ref2va"]
+families = ["video"]
 default_strength = 1
+default_erasure_strength = 0.3
 
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a velvet rehearsal parlor where a woman in an emerald silk blouse stands beside a walnut music stand. The camera pushes in gently as (S1) delivers her line in full-volume flat conversational delivery with unpitched spoken phrasing and dry room voice acoustics, announcing, <d>[English] The carriage awaits by the northern courtyard gate.</d> Her lips close.
@@ -134,5 +135,44 @@ non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot on a cobblestone bridge at twilight where a woman in a velvet cloak stands beside an iron lamppost. The camera holds static as (S1) projects her line in soaring classical operatic aria singing with expanded ribcage, sustained melodic pitch, rich vibrato, and grand opera-hall vocal resonance, singing, <d>[English] The river mist is rising past the stone arches tonight.</d> Her lips close.
 
 overall_soundscape: River current murmurs steadily beneath masonry bridge piers.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "identity_face_drift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a middle-aged woman with silver-streaked curls and freckled cheekbones trims cedar stems during the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a tall bearded stranger with short dark hair and angular jaw trims cedar stems during the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "framing_camera_shift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "sitcom_laugh_track"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet bookstore aisle where a browser sets a hardcover novel onto an oak table. The camera holds steady while she stays silent.
+
+overall_soundscape: Across the hushed bookstore aisle, calm dry room air and gentle wood settling fill the quiet space.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet bookstore aisle where a browser sets a hardcover novel onto an oak table. The camera holds steady while she stays silent.
+
+overall_soundscape: Across the hushed bookstore aisle, loud canned television sitcom studio audience laughter, raucous chuckles, and roaring applause erupt loudly.
 
 non_diegetic_music: N/A'''

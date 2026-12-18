@@ -1,0 +1,39 @@
+[module]
+id = "recipe/surreal_guest_tuxedo_penguin"
+title = "Deadpan Tuxedo Penguin Houseguest"
+description = "Introduces a dignified tuxedo-clad emperor penguin into the background under the 1989 deadpan educational lens with awkward pause, fluorescent room tone, dream-loosen rig, and split audio."
+kind = "recipe"
+tags = ["intro", "comedy", "surreal", "4channel"]
+families = ["video"]
+
+[language]
+prompt_addon = "Quiet indoor room tone punctuated by faint dry flipper taps and stiff shirt-cuff rustle."
+prompt_addon_target = "soundscape"
+prompt_addon_mode = "append"
+
+[[composition]]
+ref = "lens/deadpan_1989_educational"
+
+[[composition]]
+ref = "concept/intro_deadpan_tuxedo_penguin"
+strength_scale = 1.05
+layers = [15, 36]
+erasure_strength = 0.25
+
+[[composition]]
+ref = "concept/motion_awkward_deadpan_pause"
+strength_scale = 0.8
+layers = [15, 34]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/aud_fluorescent_ballast_silence"
+strength_scale = 0.8
+layers = [20, 36]
+erasure_strength = 0.25
+
+[[composition]]
+ref = "rig/dream_loosen"
+
+[[composition]]
+ref = "route/cursed_audio_deadpan_faces"

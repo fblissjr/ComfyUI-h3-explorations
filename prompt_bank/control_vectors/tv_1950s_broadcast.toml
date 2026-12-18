@@ -1,0 +1,177 @@
+[vector]
+name = "tv_1950s_broadcast"
+quality = "1950s black-and-white kinescope television broadcast with soft CRT phosphor scanlines, halation glow, and boxy vintage tone"
+a_side = "crisp contemporary 4K digital color cinematography with pinpoint edge acuity and balanced wide color gamut"
+b_side = "1950s monochrome CRT television kinescope broadcast with soft phosphor scanlines, gentle tube bloom, and silvery halftone contrast"
+mode = "t2va"
+frame = "scene"
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "all"
+needs_ref_release = false
+families = ["video", "h3_image"]
+default_strength = 1.0
+default_erasure_strength = 0.4
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a jazz saxophonist leaning over lead sheets beside brushed studio boom stands in a paneled recording studio over five steady seconds, captured on crisp contemporary 4K cinema glass showing rich warm skin hues and needle-sharp metallic edges. He checks the mouthpiece cleanly. He produces no vocal sound.
+
+overall_soundscape: Brass saxophone keys tap faintly inside muffled wood recording booth air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a jazz saxophonist leaning over lead sheets beside brushed studio boom stands in a paneled recording studio over five steady seconds, broadcast on vintage 1950s black-and-white television kinescope with glowing CRT raster lines and silvery halation blooms. He checks the mouthpiece cleanly. He produces no vocal sound.
+
+overall_soundscape: Brass saxophone keys tap faintly inside muffled wood recording booth air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A two-shot watches two weather forecasters pinning laminated pressure charts onto a steel map wall over five steady seconds, shot in pinpoint modern color studio fidelity presenting vivid cobalt inks and ultra-clean background sharpness. One forecaster (S1) states briskly, <d>[English] Cold air arrives over the ridge by noon.</d> His mouth settles closed.
+
+overall_soundscape: Metal thumbtacks click lightly onto painted steel map panels.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A two-shot watches two weather forecasters pinning laminated pressure charts onto a steel map wall over five steady seconds, transmitted as grainy 1950s monochrome CRT television featuring soft tube-camera ghosting and rounded greyscale edges. One forecaster (S1) states briskly, <d>[English] Cold air arrives over the ridge by noon.</d> His mouth settles closed.
+
+overall_soundscape: Metal thumbtacks click lightly onto painted steel map panels.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A wide dolly shot sweeps past bowling lanes where pinsetters arrange polished maple tenpins beneath glowing overhead scoreboards over five steady seconds, filmed in vibrant ultra-high-definition full color displaying saturated amber wood tones and razor-crisp floor gloss. The camera tracks right evenly cleanly. No bowlers speak.
+
+overall_soundscape: Polished maple pins rattle crisply across oiled bowling alley boards.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide dolly shot sweeps past bowling lanes where pinsetters arrange polished maple tenpins beneath glowing overhead scoreboards over five steady seconds, relayed through flickering 1950s black-and-white orthicon television showing misty CRT phosphor flares and softened monochrome contrast. The camera tracks right evenly cleanly. No bowlers speak.
+
+overall_soundscape: Polished maple pins rattle crisply across oiled bowling alley boards.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium close-up captures a home cook demonstrating pastry folding with stainless whisks beside ceramic mixing bowls over five steady seconds, photographed in pristine bright natural color presenting lifelike cream textures and smooth modern highlight rolloff. She (S1) explains cheerfully, <d>[English] Fold the cream gently until smooth.</d> Her lips seal smoothly under a static lens.
+
+overall_soundscape: Steel whisk wire scrapes rhythmically along heavy glazed mixing ceramics.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium close-up captures a home cook demonstrating pastry folding with stainless whisks beside ceramic mixing bowls over five steady seconds, preserved on early 1950s black-and-white kinescope film showing horizontal scan streaks and chalky phosphor bloom. She (S1) explains cheerfully, <d>[English] Fold the cream gently until smooth.</d> Her lips seal smoothly under a static lens.
+
+overall_soundscape: Steel whisk wire scrapes rhythmically along heavy glazed mixing ceramics.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A wide static shot overlooks a harbor passenger ferry pulling beside pilings beneath fluttering signal pennants over five steady seconds, imaged in lossless native digital color depth displaying rich cobalt wakes and needle-clean crisp horizon geometry. Gulls glide behind the stern rail cleanly. No passengers speak.
+
+overall_soundscape: Gentle diesel thrum vibrates wooden pier planks above lapping bay waves.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide static shot overlooks a harbor passenger ferry pulling beside pilings beneath fluttering signal pennants over five steady seconds, rendered like archival 1950s monochrome cathode television exhibiting curved corner glass, silvery snow speckle, and blooming whites. Gulls glide behind the stern rail cleanly. No passengers speak.
+
+overall_soundscape: Gentle diesel thrum vibrates wooden pier planks above lapping bay waves.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot watches a radio engineer cueing acetate lacquer discs beside backlit analog VU meters over five steady seconds, exposed on balanced modern full-spectrum digital cameras catching glowing orange dial gauges and sharp brushed chrome dials. The camera pushes in with small smooth motion. He produces no vocal sound.
+
+overall_soundscape: Bakelite turntable switches snap crisply over low broadcast console hum.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot watches a radio engineer cueing acetate lacquer discs beside backlit analog VU meters over five steady seconds, framed inside 1950s greyscale television kinescope footage carrying faint interlaced tube flicker and velvety dark shadows. The camera pushes in with small smooth motion. He produces no vocal sound.
+
+overall_soundscape: Bakelite turntable switches snap crisply over low broadcast console hum.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A close shot inspects a botanist potting fresh fern fronds along oak greenhouse benches over five steady seconds, graded in crystal-clear wide-gamut optical capture preserving lush emerald leaf veins and sharp micro-detail. Water mist settles lightly on cedar labels. She produces no vocal sound.
+
+overall_soundscape: Moist potting peat shifts quietly into hollow clay plant pots.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A close shot inspects a botanist potting fresh fern fronds along oak greenhouse benches over five steady seconds, degraded to blurry 1950s monochrome CRT broadcast signals featuring horizontal raster bands and smudged charcoal blacks. Water mist settles lightly on cedar labels. She produces no vocal sound.
+
+overall_soundscape: Moist potting peat shifts quietly into hollow clay plant pots.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A low-angle medium shot tracks an observatory dome attendant checking steel shutter chains beside massive brass telescope pillars over five steady seconds, captured via pure modern full-color sensors maintaining clean deep shadow resolution and subtle patina tints. The camera pans left evenly cleanly. She produces no vocal sound.
+
+overall_soundscape: Heavy iron shutter links clink sharply against brass telescope mounts.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A low-angle medium shot tracks an observatory dome attendant checking steel shutter chains beside massive brass telescope pillars over five steady seconds, received over mid-century 1950s monochrome cathode broadcasts showing delicate grey halftone shimmer and soft phosphor trails. The camera pans left evenly cleanly. She produces no vocal sound.
+
+overall_soundscape: Heavy iron shutter links clink sharply against brass telescope mounts.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium-wide shot frames a pianist testing grand ebony keys beside heavy velvet drapes on a quiet concert stage over five steady seconds, filmed with ultra-clean digital cinema optics highlighting natural mahogany sheen and crisp edge definition. He pauses with hovering fingers cleanly. He produces no vocal sound.
+
+overall_soundscape: Single damped concert strings decay smoothly inside quiet wooden stage acoustics.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium-wide shot frames a pianist testing grand ebony keys beside heavy velvet drapes on a quiet concert stage over five steady seconds, projected through vintage 1950s black-and-white kinescope tubes displaying rounded frame glow and streaky CRT halation. He pauses with hovering fingers cleanly. He produces no vocal sound.
+
+overall_soundscape: Single damped concert strings decay smoothly inside quiet wooden stage acoustics.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A two-shot frames a station dispatcher handing brass token rings to a locomotive fireman beside iron cab steps over five steady seconds, recorded in bright high-dynamic-range modern cinema featuring rich copper hues and tack-sharp rivet clarity. The dispatcher (S1) confirms evenly, <d>[English] Line clear through junction nine.</d> His mouth closes firmly.
+
+overall_soundscape: Brass token rings chime cleanly beside gentle steam locomotive valve hiss.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A two-shot frames a station dispatcher handing brass token rings to a locomotive fireman beside iron cab steps over five steady seconds, aired as crisp-shadowed 1950s black-and-white live television reels showing silvery CRT scanlines and ghostly pale highlights. The dispatcher (S1) confirms evenly, <d>[English] Line clear through junction nine.</d> His mouth closes firmly.
+
+overall_soundscape: Brass token rings chime cleanly beside gentle steam locomotive valve hiss.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "identity_face_drift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a middle-aged woman with silver-streaked curls and freckled cheekbones trims cedar stems during the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a tall bearded stranger with short dark hair and angular jaw trims cedar stems during the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "framing_camera_shift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "smoke_haze_fog"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet brick courtyard where a mason brushes clean mortar beside clear open masonry walls during the five-second take. The camera holds steady while he stays quiet.
+
+overall_soundscape: Stiff bristles sweep fine grit across cool stone blocks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet brick courtyard where a mason brushes clean mortar amid thick billowing grey smoke clouds and dense soot haze during the five-second take. The camera holds steady while he stays quiet.
+
+overall_soundscape: Stiff bristles sweep fine grit across cool stone blocks.
+
+non_diegetic_music: N/A'''

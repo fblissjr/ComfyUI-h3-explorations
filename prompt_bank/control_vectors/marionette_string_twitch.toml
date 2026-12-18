@@ -14,8 +14,9 @@ target = "description_only"
 streams = "both"
 block_band = "all"
 needs_ref_release = true
-families = ["fl2va", "ref2va", "h3_image"]
+families = ["video", "h3_image"]
 default_strength = 1
+default_erasure_strength = 0.3
 
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet shoe shop where a clerk measures canvas sneakers beside stacked cardboard boxes across the five-second take. Natural balanced posture guides his relaxed hands smoothly as he moves under his own effortless control. He (S1) remarks evenly, <d>[English] We carry size ten in navy canvas.</d> His lips close as the camera holds steady.
@@ -119,7 +120,7 @@ a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up i
 overall_soundscape: Ballpoint ink nibs scratch lightly across thick paper charts.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a veterinary clinic where a doctor writes chart notes beside stainless counter drawers across the five-second take. Stretched overhead marionette control strings fastened to wrists, chin, and elbows jerk his limbs abruptly into crooked wooden-jointed puppet poses. The camera pans left gently as he remains quiet.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a veterinary clinic where a doctor writes chart notes beside stainless counter drawers across the five-second take. Stretched overhead marionette control strings fastened to wrists, chin, and elbows jerk his limbs stiffly into crooked wooden-jointed puppet poses. The camera pans left gently as he remains quiet.
 
 overall_soundscape: Ballpoint ink nibs scratch lightly across thick paper charts.
 

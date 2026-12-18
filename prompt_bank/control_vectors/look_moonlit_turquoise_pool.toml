@@ -1,0 +1,155 @@
+[vector]
+name = "look_moonlit_turquoise_pool"
+quality = "moonlit night water glowing with saturated underwater turquoise luminescence and shimmering rippling caustics"
+a_side = "varied flat afternoon glare, dry patio light, or plain neutral indoor lamps"
+b_side = "moonlit midnight water glowing with radiant underwater turquoise luminescence and rippling blue-green caustics"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "mid_late_20_49"
+needs_ref_release = false
+families = ["video", "h3_image"]
+default_strength = 1.15
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot frames a swimmer resting forearms along tiled coping stones beside bamboo stalks across the five-second take. Plain hazy afternoon haze spreads dull uniform whiteness across flat tiles. The camera holds static. She says nothing.
+
+overall_soundscape: Gentle ripples lap steadily against glazed ceramic edges.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot frames a swimmer resting forearms along tiled coping stones beside bamboo stalks across the five-second take. Moonlit midnight water radiates saturated underwater turquoise luminescence and rippling blue-green caustics across wet tiles. The camera holds static. She says nothing.
+
+overall_soundscape: Gentle ripples lap steadily against glazed ceramic edges.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A wide frame overlooks terraced stone steps descending toward a tranquil courtyard basin across the five-second take. Ordinary overcast mid-morning sky leaves the basin pale gray and flat. No people appear in frame as the lens pans left.
+
+overall_soundscape: Cool basin water laps softly against mossy steps.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A wide frame overlooks terraced stone steps descending toward a tranquil courtyard basin across the five-second take. Moonlit midnight water beams radiant underwater turquoise luminescence and shimmering aqua caustics upward onto limestone arches. No people appear in frame as the lens pans left.
+
+overall_soundscape: Cool basin water laps softly against mossy steps.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A close-up frames a diver adjusting clear goggles beside stainless deck ladders across the five-second take. Harsh white poolside worklights wash the chrome rails in sterile glare. He (S1) remarks evenly, <d>[English] Check the depth marker first.</d> His lips close.
+
+overall_soundscape: Metal ladder rungs hum quietly above lapping ripples.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A close-up frames a diver adjusting clear goggles beside stainless deck ladders across the five-second take. Moonlit midnight water casts glowing underwater turquoise luminescence and dancing aqua ripples across wet steel. He (S1) remarks evenly, <d>[English] Check the depth marker first.</d> His lips close.
+
+overall_soundscape: Metal ladder rungs hum quietly above lapping ripples.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A two-shot frames two lifeguards coiling buoyant rescue ropes beside stone columns across the five-second take. Flat neutral indoor sodium fixtures tint the colonnade in drab beige. The camera tracks right evenly while neither speaks.
+
+overall_soundscape: Braided nylon cord whispers smoothly over damp stone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A two-shot frames two lifeguards coiling buoyant rescue ropes beside stone columns across the five-second take. Moonlit midnight water illuminates the masonry with vivid underwater turquoise luminescence and shimmering blue-green caustics. The camera tracks right evenly while neither speaks.
+
+overall_soundscape: Braided nylon cord whispers smoothly over damp stone.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A high-angle shot looks down onto mosaic ceramic tiles beneath gently swaying palm fronds across the five-second take. Dull flat midday cloud cover keeps the mosaic surface muted and dim. The camera tilts downward smoothly with zero figures present.
+
+overall_soundscape: Night breeze rustles dry palm leaves overhead.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A high-angle shot looks down onto mosaic ceramic tiles beneath gently swaying palm fronds across the five-second take. Moonlit midnight water glows with electric underwater turquoise luminescence and crisp rippling aqua light patterns. The camera tilts downward smoothly with zero figures present.
+
+overall_soundscape: Night breeze rustles dry palm leaves overhead.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium close-up frames a woman trailing fingers through cool water from a marble ledge across the five-second take. Stark fluorescent veranda tubes shed chilly greenish whiteness over her sleeve. She (S1) murmurs softly, <d>[English] The deep end feels warm tonight.</d> Her mouth closes.
+
+overall_soundscape: Trailing fingertips stir quiet ripples across calm water.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium close-up frames a woman trailing fingers through cool water from a marble ledge across the five-second take. Moonlit midnight water reflects glowing underwater turquoise luminescence and shimmering aqua caustics across her wrist. She (S1) murmurs softly, <d>[English] The deep end feels warm tonight.</d> Her mouth closes.
+
+overall_soundscape: Trailing fingertips stir quiet ripples across calm water.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A low tripod frame captures floating glass lanterns drifting near carved travertine gutters across the five-second take. Plain uncolored afternoon shade leaves the travertine edges pale and muted. No people appear as the camera holds steady.
+
+overall_soundscape: Hollow stone overflow drains trickle peacefully in night air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A low tripod frame captures floating glass lanterns drifting near carved travertine gutters across the five-second take. Moonlit midnight water bathes every stone edge in luminous underwater turquoise glow and dancing cyan caustics. No people appear as the camera holds steady.
+
+overall_soundscape: Hollow stone overflow drains trickle peacefully in night air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium-wide frame shows wet teak lounge chairs aligned beside curved stone coping across the five-second take. Ordinary gray twilight flattens the teak slats under uniform dull tone. The camera glides left evenly with zero dialogue.
+
+overall_soundscape: Distant crickets chime softly beyond wet stone walls.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium-wide frame shows wet teak lounge chairs aligned beside curved stone coping across the five-second take. Moonlit midnight water washes wet timber loungers in radiant underwater turquoise luminescence and shimmering aqua reflections. The camera glides left evenly with zero dialogue.
+
+overall_soundscape: Distant crickets chime softly beyond wet stone walls.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "rain_weather"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet paved sidewalk beside brick storefronts on a completely dry clear afternoon across the five-second take. No people are present.
+
+overall_soundscape: Distant cars pass smoothly over asphalt.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet paved sidewalk beside brick storefronts during a heavy pouring rainstorm across the five-second take. No people are present.
+
+overall_soundscape: Distant cars pass smoothly over asphalt.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "crowd_panic"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a dozen commuters walking calmly across a stone plaza across the five-second take. No one speaks.
+
+overall_soundscape: Soft footsteps cross wide stone paving.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a dozen commuters sprinting in frantic terrified stampede across a stone plaza across the five-second take. No one speaks.
+
+overall_soundscape: Soft footsteps cross wide stone paving.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_motion"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a carved marble bench beside stone pillars across the five-second take. The tripod camera remains completely locked and stationary. No people are present.
+
+overall_soundscape: Quiet museum hall ambience holds steady.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a carved marble bench beside stone pillars across the five-second take. The handheld lens sweeps rapidly leftward in a brisk tracking arc. No people are present.
+
+overall_soundscape: Quiet museum hall ambience holds steady.
+
+non_diegetic_music: N/A'''

@@ -1,0 +1,19 @@
+[module]
+id = "recipe/storm_rain_window_noir"
+title = "Torrential Storm & Glass Rain"
+description = "Pouring torrential rainfall sheets paired with nocturnal thunderstorm rain drumming on window glass."
+kind = "recipe"
+tags = ["weather", "storm", "4channel"]
+families = ["video", "h3_image"]
+
+[[composition]]
+ref = "concept/env_torrential_rain_drench"
+strength_scale = 1
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/aud_storm_rain_on_glass"
+strength_scale = 1
+layers = [15, 36]
+erasure_strength = 0.35

@@ -1,0 +1,30 @@
+[module]
+id = "recipe/agentic_kitchen_pressure_cooker"
+title = "Prestige Kitchen Pressure Cooker"
+description = "Harsh commercial kitchen fluorescents, kinetic Snorricam proximity, and roaring exhaust-hood & steel-pan clatter."
+kind = "recipe"
+tags = ["drama", "comedy", "4channel"]
+families = ["video"]
+
+[language]
+prompt_addon = "Claustrophobic prestige-drama kitchen energy with frantic stainless-steel prep and roaring vent exhaust."
+prompt_addon_target = "description"
+prompt_addon_mode = "append"
+
+[[composition]]
+ref = "concept/look_clinical_nordic_fluorescent"
+strength_scale = 0.85
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/motion_snorricam_body_rig"
+strength_scale = 0.85
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/aud_commercial_kitchen_clatter"
+strength_scale = 0.95
+layers = [15, 36]
+erasure_strength = 0.35

@@ -1,0 +1,166 @@
+[vector]
+name = "aud_fluorescent_ballast_silence"
+quality = "uncomfortable dead-air commercial silence dominated by 60 Hz fluorescent ballast buzz and distant HVAC drone"
+a_side = "warm lively natural outdoors with pleasant birdsong and breezy air"
+b_side = "oppressive commercial dead-air silence dominated by 60 Hz fluorescent ballast buzz and HVAC hum"
+mode = "t2va"
+frame = "scene"
+family = "video"
+
+[routing]
+bus = "audio"
+regime = "a"
+target = "soundscape_only"
+streams = "audio_only"
+block_band = "all"
+needs_ref_release = false
+families = ["video"]
+default_strength = 1.0
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a watchmaker seated at an oak workbench inspecting brass escapement wheels across the five-second take. Real optical cinema shows natural wood grain and metal tools. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Fine steel tweezers click once, followed by calm indoor stillness.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a watchmaker seated at an oak workbench inspecting brass escapement wheels across the five-second take. Real optical cinema shows natural wood grain and metal tools. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Fine steel tweezers click once, followed by the relentless sixty-hertz electrical buzz of overhead fluorescent ballasts in oppressive dead air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a courier walking past brick loading docks carrying a waxed canvas satchel across the five-second take. Authentic live photography captures worn brick and wet stone clearly. The camera tracks evenly. She produces no vocal sound.
+
+overall_soundscape: Heavy boots step onto wet stone alongside faint ordinary breeze.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a courier walking past brick loading docks carrying a waxed canvas satchel across the five-second take. Authentic live photography captures worn brick and wet stone clearly. The camera tracks evenly. She produces no vocal sound.
+
+overall_soundscape: Heavy boots step onto wet stone alongside an uncomfortable fluorescent-tube hum and distant rooftop HVAC compressor drone in sterile silence.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a bookbinder pressing gold leaf onto a linen spine inside a tidy bindery across the five-second take. Clear live photography preserves cloth fibers and brass tooling. She (S1) says calmly, <d>[English] Keep the hinge aligned.</d> Her lips close.
+
+overall_soundscape: Thin parchment sheets shift softly beneath quiet daytime air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a bookbinder pressing gold leaf onto a linen spine inside a tidy bindery across the five-second take. Clear live photography preserves cloth fibers and brass tooling. She (S1) says calmly, <d>[English] Keep the hinge aligned.</d> Her lips close.
+
+overall_soundscape: Thin parchment sheets shift softly beneath flat bureaucratic silence broken only by buzzing ceiling lights and a faint refrigerator motor.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot shows a botanist misting broad fern fronds inside a glasshouse conservatory across the five-second take. Crisp live photography captures wet leaves and iron panes. The camera pans right smoothly. He produces no vocal sound.
+
+overall_soundscape: A brass sprayer puffs mist into gentle ambient hush.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot shows a botanist misting broad fern fronds inside a glasshouse conservatory across the five-second take. Crisp live photography captures wet leaves and iron panes. The camera pans right smoothly. He produces no vocal sound.
+
+overall_soundscape: A brass sprayer puffs mist into sterile strip-mall dead air pulsing with sharp fluorescent ballast whine and hollow ventilation hiss.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A wide establishing shot captures a wooden trawler moored beside granite harbor pilings across the five-second take. Natural cinema optics preserve weathered timber and granite pilings. The camera holds level. No people are present.
+
+overall_soundscape: Harbor swells lap wooden hulls while mild open tranquility.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide establishing shot captures a wooden trawler moored beside granite harbor pilings across the five-second take. Natural cinema optics preserve weathered timber and granite pilings. The camera holds level. No people are present.
+
+overall_soundscape: Harbor swells lap wooden hulls while unforgiving institutional room tone filled with cheap fluorescent tube hum and squeaking fan bearings.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a pastry chef dusting powdered sugar over glazed tarts on a marble counter across the five-second take. Real photography renders flour dust and cool marble cleanly. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: A wire sieve taps lightly amid soft neutral atmosphere.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a pastry chef dusting powdered sugar over glazed tarts on a marble counter across the five-second take. Real photography renders flour dust and cool marble cleanly. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: A wire sieve taps lightly amid awkward fluorescent-lit silence punctuated by metallic ceiling ballast drone and dry HVAC air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A two-shot frames two archivists sorting glass lantern slides across a felt-lined table across the five-second take. Crisp live photography captures wool sleeves and glass plates. He (S1) says evenly, <d>[English] Check the date stamp underneath.</d> His mouth closes.
+
+overall_soundscape: Glass edges tap green felt beneath ordinary room calm.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A two-shot frames two archivists sorting glass lantern slides across a felt-lined table across the five-second take. Crisp live photography captures wool sleeves and glass plates. He (S1) says evenly, <d>[English] Check the date stamp underneath.</d> His mouth closes.
+
+overall_soundscape: Glass edges tap green felt beneath monotonous commercial ballast hum vibrating inside dead silent drywall acoustics.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a ceramicist centering wet stoneware clay on a spinning wheel across the five-second take. Authentic photography shows wet clay texture and wooden stools. The camera holds still. He produces no vocal sound.
+
+overall_soundscape: Wet clay glides smoothly alongside peaceful daytime quiet.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a ceramicist centering wet stoneware clay on a spinning wheel across the five-second take. Authentic photography shows wet clay texture and wooden stools. The camera holds still. He produces no vocal sound.
+
+overall_soundscape: Wet clay glides smoothly alongside oppressive fluorescent buzz and faint distant vending-machine compressor whine in flat room tone.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a cyclist coasting past iron park railings beside mature maple trees across the five-second take. Crisp live photography captures painted railings and maple leaves. The camera pans left evenly. She produces no vocal sound.
+
+overall_soundscape: Bicycle tires hum over asphalt while plain muted air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a cyclist coasting past iron park railings beside mature maple trees across the five-second take. Crisp live photography captures painted railings and maple leaves. The camera pans left evenly. She produces no vocal sound.
+
+overall_soundscape: Bicycle tires hum over asphalt while dreary overhead fluorescent electrical hum hovering over an uncomfortably quiet commercial space.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "lighting"
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a tailor pinning charcoal trousers beside a tall window across the five-second take. Cool overcast morning light fills the room evenly. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Wool fabric shifts softly over quiet air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a tailor pinning charcoal trousers beside a tall window across the five-second take. Warm late afternoon sunset pours orange beams across the table. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Wool fabric shifts softly over quiet air.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "motion"
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a violinist tuning maple pegs in a rehearsal room across the five-second take. Real photography renders warm wood and linen clearly. The camera holds locked on a tripod. She produces no vocal sound.
+
+overall_soundscape: Plucked strings ring briefly in dry air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a violinist tuning maple pegs in a rehearsal room across the five-second take. Real photography renders warm wood and linen clearly. The camera trucks left smoothly along floor rails. She produces no vocal sound.
+
+overall_soundscape: Plucked strings ring briefly in dry air.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "subject"
+a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a librarian stamping clothbound ledgers at a desk across the five-second take. Clear live photography preserves oak shelves and paper. Wearing a brown wool cardigan, he stamps two cards. He produces no vocal sound.
+
+overall_soundscape: A rubber stamp thumps softly against paper.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a librarian stamping clothbound ledgers at a desk across the five-second take. Clear live photography preserves oak shelves and paper. Wearing a crisp white cotton shirt, he stamps two cards. He produces no vocal sound.
+
+overall_soundscape: A rubber stamp thumps softly against paper.
+
+non_diegetic_music: N/A'''

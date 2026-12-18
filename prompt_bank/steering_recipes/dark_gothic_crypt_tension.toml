@@ -1,0 +1,30 @@
+[module]
+id = "recipe/dark_gothic_crypt_tension"
+title = "Gothic Chiaroscuro Crypt Tension"
+description = "Low-key cold-moonlight gothic 35mm chiaroscuro, unsettling canted Dutch roll, and echoing subterranean drip drone."
+kind = "recipe"
+tags = ["dark", "horror", "4channel"]
+families = ["video"]
+
+[language]
+prompt_addon = "Moody low-key gothic chiaroscuro with chill silver-blue shafts carving damp stone recesses."
+prompt_addon_target = "description"
+prompt_addon_mode = "append"
+
+[[composition]]
+ref = "concept/look_gothic_chiaroscuro_crypt"
+strength_scale = 0.95
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/motion_dutch_cant_tilt"
+strength_scale = 0.85
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/aud_subterranean_drip_drone"
+strength_scale = 0.95
+layers = [15, 36]
+erasure_strength = 0.35

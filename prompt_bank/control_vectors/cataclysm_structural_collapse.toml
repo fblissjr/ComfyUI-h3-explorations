@@ -1,0 +1,192 @@
+[vector]
+name = "cataclysm_structural_collapse"
+quality = "heavy concrete beams, masonry walls, and ceilings cracking violently and crashing downward in cascading slabs of pulverized rubble, choking gray plaster dust clouds, and snapped rebar"
+a_side = "solid intact masonry walls, sound ceiling beams, and clear undisturbed floors under steady framing"
+b_side = "cracking structural beams and masonry walls crashing violently downward in heavy rubble avalanches, choking billowing plaster dust clouds, and jagged snapped rebar"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "motion"
+regime = "a"
+target = "description_only"
+streams = "video_only"
+block_band = "all"
+needs_ref_release = false
+families = ["video"]
+default_strength = 1.2
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot along a paved concrete freight apron where a logistics worker in a charcoal work coat checks shipping tags on wooden crates beside steel bollards. Massive precast cargo overhangs rise firm and uncracked above the yard on a calm tripod. He produces no vocal sound across the five-second take.
+
+overall_soundscape: Crisp clipboard paper snaps in open air beside distant diesel rumble.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot along a paved concrete freight apron where a logistics worker in a charcoal work coat checks shipping tags on wooden crates beside steel bollards. The heavy concrete loading overhang fractures wide open and crashes straight down in tumbling masonry slabs, choking billowing cement dust plumes, and bent steel rebar. He produces no vocal sound across the five-second take.
+
+overall_soundscape: Crisp clipboard paper snaps in open air beside distant diesel rumble.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tiled underground transit concourse where a station attendant in a dark jacket unlocks a steel turnstile gate near painted support columns. Tiled overhead vaults and painted load-bearing pillars hold firm and intact in still level balance. She (S1) says, <d>[English] Platform two stays open until midnight.</d> Her lips close neatly.
+
+overall_soundscape: Turnstile gears click sharply over faint underground ventilation drone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tiled underground transit concourse where a station attendant in a dark jacket unlocks a steel turnstile gate near painted support columns. Deep structural fissures split the vaulted ceiling as tons of heavy concrete slabs, broken tiles, and billowing choking plaster dust avalanche violently onto the concourse floor. She (S1) says, <d>[English] Platform two stays open until midnight.</d> Her lips close neatly.
+
+overall_soundscape: Turnstile gears click sharply over faint underground ventilation drone.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot along a brick city avenue where a bicycle messenger in a worn canvas backpack fastens a leather strap beside parked sedans and glass shopfronts. Upper terracotta cornices and carved stone parapets endure sound and undisturbed above the avenue along a stationary mount. He keeps his mouth shut throughout the five-second take.
+
+overall_soundscape: Passing street tires roll over damp pavement beside low pedestrian murmur.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot along a brick city avenue where a bicycle messenger in a worn canvas backpack fastens a leather strap beside parked sedans and glass shopfronts. An entire brick facade shears away and collapses streetward in a surging cascade of tumbling red masonry blocks, splintered scaffolding, and blinding swirling mortar dust. He keeps his mouth shut throughout the five-second take.
+
+overall_soundscape: Passing street tires roll over damp pavement beside low pedestrian murmur.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide frame inside a vaulted brick utility hall where an inspector in safety boots examines cast-iron manifolds and riveted overhead conduits along concrete walkways. Vaulted kiln-fired spans and heavy iron roof trusses remain stably intact above the hall under an unmoving rig. Neither hand leaves the clipboard while he remains wordless.
+
+overall_soundscape: Low mechanical hum vibrates through thick iron pipework and tiled floors.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide frame inside a vaulted brick utility hall where an inspector in safety boots examines cast-iron manifolds and riveted overhead conduits along concrete walkways. Overhead brick arches buckle and cave straight inward, unleashing a cataclysmic avalanche of crashing masonry chunks, snapping timber beams, and thick rolling clouds of gray grit. Neither hand leaves the clipboard while he remains wordless.
+
+overall_soundscape: Low mechanical hum vibrates through thick iron pipework and tiled floors.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot beneath a multi-lane concrete viaduct where painted steel guardrails, stacked road cones, and parked utility trailers line an asphalt frontage lane. Tall elevated highway spans and load-bearing columns stretch utterly dense above the road within a serene wide view. No people appear in the five-second take.
+
+overall_soundscape: Distant freeway tire hum echoes beneath tall concrete support piers.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot beneath a multi-lane concrete viaduct where painted steel guardrails, stacked road cones, and parked utility trailers line an asphalt frontage lane. Massive bridge deck slabs shear free from cracking piers and slam violently onto the asphalt below, bursting colossal billowing concrete dust walls and scattering jagged rubble boulders. No people appear in the five-second take.
+
+overall_soundscape: Distant freeway tire hum echoes beneath tall concrete support piers.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium two-shot inside a timber-shelved neighborhood tool shop where a clerk in a green apron hands a boxed steel wrench across a scratched laminate counter. Painted drywall soffits and timber support rafters hold stiff and intact above the aisles across a still composition. The clerk (S1) remarks, <d>[English] Check the torque gauge on the back.</d>
+
+overall_soundscape: Heavy cardboard slides over laminate beside low ceiling fan whirr.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium two-shot inside a timber-shelved neighborhood tool shop where a clerk in a green apron hands a boxed steel wrench across a scratched laminate counter. The overhead ceiling joists snap loudly and cave straight down, dumping heavy plaster chunks, splintered wooden beams, and blinding choking white dust clouds across every shelf. The clerk (S1) remarks, <d>[English] Check the torque gauge on the back.</d>
+
+overall_soundscape: Heavy cardboard slides over laminate beside low ceiling fan whirr.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot across a gravel boatyard where a marine welder in a faded wool sweater coils rubber air hoses beside wooden boat cradles and corrugated sheds. Ribbed metal awning bays and anchored back storage walls brace upright and intact before a silent gimbal. He makes no vocal sound during the five-second take.
+
+overall_soundscape: Harbor breeze whips nylon tarps over crunching shoreline gravel.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot across a gravel boatyard where a marine welder in a faded wool sweater coils rubber air hoses beside wooden boat cradles and corrugated sheds. The entire rear shed roof buckles inward and collapses flat in a surging landslide of crashing cinderblocks, bent corrugated girders, and billowing swirling clouds of dense grit dust. He makes no vocal sound during the five-second take.
+
+overall_soundscape: Harbor breeze whips nylon tarps over crunching shoreline gravel.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot inside a marble-floored commercial atrium where a courier in a grey raincoat sets a parcel beside tall glass curtain walls and potted palms. Elevated gallery balconies and polished granite columns align utterly sound above the lobby behind a dormant lens. She (S1) states, <d>[English] Delivery for suite nine hundred.</d>
+
+overall_soundscape: Heels click across stone floor beneath soft lobby air conditioning.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot inside a marble-floored commercial atrium where a courier in a grey raincoat sets a parcel beside tall glass curtain walls and potted palms. The upper concrete mezzanine shears downward with a violent crack, burying the marble floor beneath cascading stone blocks, pulverized drywall slabs, and dense rolling dust fog. She (S1) states, <d>[English] Delivery for suite nine hundred.</d>
+
+overall_soundscape: Heels click across stone floor beneath soft lobby air conditioning.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot across a weathered fuel-station forecourt where steel pump islands, tall canopy pillars, and brick convenience-store windows face an empty asphalt drive. Rigid iron forecourt beams and brick facade parapets flank braced and level overhead on a rock-solid stand. No people are visible in frame.
+
+overall_soundscape: Faint canopy ballast hum mixes with distant suburban highway wind.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot across a weathered fuel-station forecourt where steel pump islands, tall canopy pillars, and brick convenience-store windows face an empty asphalt drive. The tall steel canopy legs buckle sharply and bring the entire heavy roof deck crashing downward in twisted girders, smashed concrete piers, and erupting gray dust clouds. No people are visible in frame.
+
+overall_soundscape: Faint canopy ballast hum mixes with distant suburban highway wind.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium frame inside a cinderblock automotive repair bay where a mechanic in denim coveralls wipes steel calipers beside hydraulic lifts and rolling tool chests. Painted masonry perimeter walls and reinforced ceiling joists stay monolithic and clean overhead in undisturbed repose. He stays wordless across the five-second take.
+
+overall_soundscape: Metal sockets clink inside steel drawers over steady compressor tick.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium frame inside a cinderblock automotive repair bay where a mechanic in denim coveralls wipes steel calipers beside hydraulic lifts and rolling tool chests. Heavy cinderblock upper courses fracture wide open and crash straight down across the bay, burying tool chests under tumbling concrete rubble, snapped rafters, and choking gray dust. He stays wordless across the five-second take.
+
+overall_soundscape: Metal sockets clink inside steel drawers over steady compressor tick.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "orange_fire_glow"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view inside a stone foundry hall where a technician inspects steel valves under cool neutral visibility with plain gray surfaces. He remains silent.
+
+overall_soundscape: Heavy steel handwheels turn smoothly in quiet indoor air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view inside a stone foundry hall where a technician inspects steel valves bathed in fiery orange-amber flame glow with scorched blazing illumination. He remains silent.
+
+overall_soundscape: Heavy steel handwheels turn smoothly in quiet indoor air.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "orange_fire_glow"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium view along a concrete garage bay where a mechanic wipes calipers in plain natural tones without flame or glow. She stays quiet.
+
+overall_soundscape: Cotton shop rags wipe lightly across machined iron.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium view along a concrete garage bay where a mechanic wipes calipers under intense crimson-orange inferno blaze and burning fire reflection. She stays quiet.
+
+overall_soundscape: Cotton shop rags wipe lightly across machined iron.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "slow_motion"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot in a courtyard where a messenger tosses linen parcels onto an oak cart at crisp full real-time speed with snappy abrupt momentum. He says nothing.
+
+overall_soundscape: Canvas parcel bags thump solidly onto wooden cart slats.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot in a courtyard where a messenger tosses linen parcels onto an oak cart in dreamy ultra-slow-motion phantom time with syrupy stretched float. He says nothing.
+
+overall_soundscape: Canvas parcel bags thump solidly onto wooden cart slats.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "slow_motion"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view on a wooden dock where a deckhand coils hemp rope across pine planks at brisk normal real-time cadence with instant gravity. She stays silent.
+
+overall_soundscape: Rough hemp rope coils softly over dry dock planks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view on a wooden dock where a deckhand coils hemp rope across pine planks in syrupy high-frame-rate slow-motion drift with suspended weightless hangtime. She stays silent.
+
+overall_soundscape: Rough hemp rope coils softly over dry dock planks.
+
+non_diegetic_music: N/A'''

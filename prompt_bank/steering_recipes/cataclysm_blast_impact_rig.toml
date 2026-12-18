@@ -1,0 +1,28 @@
+[module]
+id = "recipe/cataclysm_blast_impact_rig"
+title = "Cataclysmic Blast & Glass Shatter"
+description = "Concussive air-pressure shockwave + synchronized glass pane shatter + thunderous sub-bass crash soundscape."
+kind = "recipe"
+tags = ["cataclysm", "destruction", "4channel"]
+families = ["video"]
+
+[route]
+query_router_mode = "sections_by_modality"
+
+[[composition]]
+ref = "concept/cataclysm_shockwave_blast"
+strength_scale = 1
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/cataclysm_shatter_glass_burst"
+strength_scale = 0.85
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/cataclysm_crash_audio"
+strength_scale = 1
+layers = [15, 36]
+erasure_strength = 0.35

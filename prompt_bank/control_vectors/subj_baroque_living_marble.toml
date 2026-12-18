@@ -1,0 +1,192 @@
+[vector]
+name = "subj_baroque_living_marble"
+quality = "Transform ordinary humans into living Renaissance-Baroque statues carved from pale veined Carrara marble"
+a_side = "an ordinary living person with warm human skin and regular textile clothes"
+b_side = "a breathing Baroque sculpture carved entirely from cool veined pale Carrara marble with chiseled classical curls, blank sculpted pupils, and draped stone folds"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "all"
+needs_ref_release = true
+families = ["video", "h3_image"]
+default_strength = 1
+default_erasure_strength = 0.48
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a cedar-walled watchmaker workshop lined with brass pendulums and green felt trays, a figure sits at the bench across the five-second take. An ordinary adult bears real flesh tones, cropped dark curls, and a plain cotton sweater. Both hands turn a tiny jewelers loupe over miniature escapement wheels in a steady medium shot. No vocal sound is produced.
+
+overall_soundscape: Fine steel tweezers click twice against quiet indoor air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a cedar-walled watchmaker workshop lined with brass pendulums and green felt trays, a figure sits at the bench across the five-second take. A breathing Baroque sculpture moves carved entirely from cool veined pale Carrara marble with chiseled classical ringlets, blank sculpted pupils, and draped stone folds. Both hands turn a tiny jewelers loupe over miniature escapement wheels in a steady medium shot. No vocal sound is produced.
+
+overall_soundscape: Fine steel tweezers click twice against quiet indoor air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Behind a marble pastry counter stacked with copper tart rings and linen cloths, a figure arranges cooled brioche across the five-second take. A regular young artisan exhibits warm human skin, tousled chestnut waves, and a rolled chambray shirt. A wire dusting sieve taps lightly over dusted fruit tarts in a level medium frame. No vocal sound is produced.
+
+overall_soundscape: Fine metal mesh rings softly above cool stone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Behind a marble pastry counter stacked with copper tart rings and linen cloths, a figure arranges cooled brioche across the five-second take. A living Renaissance marble statue gleams with creamy grey-veined alabaster stone flesh, deeply undercut stone ringlets, pupil-less carved irises, and chiseled toga drapery. A wire dusting sieve taps lightly over dusted fruit tarts in a level medium frame. No vocal sound is produced.
+
+overall_soundscape: Fine metal mesh rings softly above cool stone.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Beside wooden pottery shelves crowded with stoneware bowls and bamboo ribs, a figure tends the spinning clay wheel across the five-second take. An everyday seasoned craftsperson holds genuine pores, tidy silvered bangs, and an olive cardigan. Fingers steady the wet clay rim evenly while a locked medium close-up holds firm. No vocal sound is produced.
+
+overall_soundscape: A quiet electric wheel hums beneath wet stoneware.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Beside wooden pottery shelves crowded with stoneware bowls and bamboo ribs, a figure tends the spinning clay wheel across the five-second take. An animated neoclassical marble figure shows smooth honed limestone sheen, finely grooved stone locks, unpigmented sculpted eyes, and billowing carved stone robes. Fingers steady the wet clay rim evenly while a locked medium close-up holds firm. No vocal sound is produced.
+
+overall_soundscape: A quiet electric wheel hums beneath wet stoneware.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Along a narrow apothecary counter packed with stoppered amber vials and dried roots, a figure weighs botanical jars across the five-second take. An average grown worker presents lifelike complexion, parted auburn strands, and a trim navy pullover. One hand balances brass scale pans carefully inside an eye-level medium shot. No vocal sound is produced.
+
+overall_soundscape: Glass stoppers chime faintly over cedar planks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Along a narrow apothecary counter packed with stoppered amber vials and dried roots, a figure weighs botanical jars across the five-second take. A mobile museum-grade marble statue reveals translucent pale calcite grain, subtle grey mineral veins, chiseled classical features, and crisp stony garment pleats. One hand balances brass scale pans carefully inside an eye-level medium shot. No vocal sound is produced.
+
+overall_soundscape: Glass stoppers chime faintly over cedar planks.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] At a walnut drafting table scattered with rolled vellum sheets and brass compasses, a figure inspects building plans across the five-second take. A typical human studio hand carries authentic cheekbones, braided ebony tresses, and a flannel top. A graphite pencil traces neat margin ticks while a calm medium frame stays fixed. No vocal sound is produced.
+
+overall_soundscape: Crisp drafting paper rustles softly under pencil lead.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] At a walnut drafting table scattered with rolled vellum sheets and brass compasses, a figure inspects building plans across the five-second take. A breathing quarry-stone sculpture displays satin-polished Carrara marble anatomy, coiled stone ringlets, blank alabaster pupils, and heavy sculpted stone tunics. A graphite pencil traces neat margin ticks while a calm medium frame stays fixed. No vocal sound is produced.
+
+overall_soundscape: Crisp drafting paper rustles softly under pencil lead.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a brick-walled printshop beside cast-iron etching rollers and drying racks, a figure inks heavy copper plates across the five-second take. An unremarkable local resident owns genuine hide tone, straight sandy locks, and a grey hoodie. Both arms guide a wooden roller across cotton rag paper in a balanced wide shot. No vocal sound is produced.
+
+overall_soundscape: Iron press bearings creak gently over quiet timber.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a brick-walled printshop beside cast-iron etching rollers and drying racks, a figure inks heavy copper plates across the five-second take. A living Baroque stone person gleams in cool cream-white veined marble with crisp chisel-carved knuckles, classical nose bridge, blank marble eyes, and stony folds. Both arms guide a wooden roller across cotton rag paper in a balanced wide shot. No vocal sound is produced.
+
+overall_soundscape: Iron press bearings creak gently over quiet timber.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Behind a varnished oak bookbindery bench piled with sewn signatures and bone folders, a figure aligns linen spines across the five-second take. A common flesh-and-blood practitioner shows warm knuckles, wavy brown coils, and a tan utility vest. A voice (S1) says calmly, <d>[English] Keep the hinge aligned.</d> Mouth movement stops in a steady medium close-up.
+
+overall_soundscape: Heavy rag pages rustle softly against wooden boards.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Behind a varnished oak bookbindery bench piled with sewn signatures and bone folders, a figure aligns linen spines across the five-second take. An animate classical marble bust-and-body moves smoothly in polished pale stone with swirling grey mineral veins, sculpted stone curls, and draped limestone sleeves. A voice (S1) says calmly, <d>[English] Keep the hinge aligned.</d> Mouth movement stops in a steady medium close-up.
+
+overall_soundscape: Heavy rag pages rustle softly against wooden boards.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside an airy conservatory beside terracotta seed pots and broad fern fronds, a figure mists lush greenery across the five-second take. A standard real-life person reveals live tissue warmth, pinned blonde hair, and a striped knit tee. A brass mister sprays fine droplets across green leaves in a smooth panning medium shot. No vocal sound is produced.
+
+overall_soundscape: A hand-pumped sprayer hisses briefly through humid air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside an airy conservatory beside terracotta seed pots and broad fern fronds, a figure mists lush greenery across the five-second take. A sentient gallery sculpture flexes smooth bone-white Carrara marble limbs veined in slate grey, crowned by chiseled ringlets and serene blank marble gazes. A brass mister sprays fine droplets across green leaves in a smooth panning medium shot. No vocal sound is produced.
+
+overall_soundscape: A hand-pumped sprayer hisses briefly through humid air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano lined with bound sheet music and tall lamps, a figure sorts crisp scores across the five-second take. A familiar live-action individual displays real freckled cheeks, short ginger fringe, and a linen tunic. Fingers turn thick cream pages carefully inside a composed three-quarter medium frame. No vocal sound is produced.
+
+overall_soundscape: Stiff paper corners whisper softly in warm indoor air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano lined with bound sheet music and tall lamps, a figure sorts crisp scores across the five-second take. A living carved-stone figure gleams like freshly honed Parian marble with finely chiseled eyelashes, blank white irises, veined mineral cheekbones, and pleated stone cloth. Fingers turn thick cream pages carefully inside a composed three-quarter medium frame. No vocal sound is produced.
+
+overall_soundscape: Stiff paper corners whisper softly in warm indoor air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] On a quiet stone museum landing flanked by plaster pedestals and oak benches, a figure pauses beside glass cases across the five-second take. A conventional everyday human exhibits subtle brow wrinkles, swept sable mane, and a russet jacket. A voice (S1) remarks evenly, <d>[English] Check the brass plaque below.</d> Mouth movement ends as the tripod lens holds level.
+
+overall_soundscape: Soft footsteps settle quietly across limestone tiles.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] On a quiet stone museum landing flanked by plaster pedestals and oak benches, a figure pauses beside glass cases across the five-second take. A breathing monumental marble statue shifts weight with cool grey-streaked alabaster skin, sculpted classical crown whorls, blank stone pupils, and carved tunic folds. A voice (S1) remarks evenly, <d>[English] Check the brass plaque below.</d> Mouth movement ends as the tripod lens holds level.
+
+overall_soundscape: Soft footsteps settle quietly across limestone tiles.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "room"
+a = '''integrated_multimodal_description: [Shot 1] Inside a quiet empty chamber, bare red-brick masonry and cast-iron radiator pipes frame an oak workbench across the five-second take. A level tripod lens holds steady. No people are present.
+
+overall_soundscape: Distant traffic murmurs faintly beyond closed window glass.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a quiet empty chamber, pale cedar paneling and clay planters surround a slate potting bench across the five-second take. A level tripod lens holds steady. No people are present.
+
+overall_soundscape: Distant traffic murmurs faintly beyond closed window glass.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "lighting"
+a = '''integrated_multimodal_description: [Shot 1] A wide view frames an empty tiled hallway where cool north skylight pours across clean linoleum squares across the five-second take. No people are present.
+
+overall_soundscape: Faint building ventilation hums evenly in the rafters.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide view frames an empty tiled hallway where warm amber table lamps cast pools across clean linoleum squares across the five-second take. No people are present.
+
+overall_soundscape: Faint building ventilation hums evenly in the rafters.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera"
+a = '''integrated_multimodal_description: [Shot 1] In an empty music rehearsal room beside stacked wooden chairs, a locked wide angle shows the entire timber floor across the five-second take. No people are present.
+
+overall_soundscape: Soft acoustic air hangs undisturbed between pine walls.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] In an empty music rehearsal room beside stacked wooden chairs, a tight chest-high close-up isolates one brass music stand across the five-second take. No people are present.
+
+overall_soundscape: Soft acoustic air hangs undisturbed between pine walls.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "motion"
+a = '''integrated_multimodal_description: [Shot 1] Across an unoccupied stone gallery hall lined with timber benches, the tripod lens keeps a fixed perspective across the five-second take. No people are present.
+
+overall_soundscape: Quiet room resonance settles softly over polished limestone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Across an unoccupied stone gallery hall lined with timber benches, a smooth tracking dolly glides laterally past arched doorways across the five-second take. No people are present.
+
+overall_soundscape: Quiet room resonance settles softly over polished limestone.
+
+non_diegetic_music: N/A'''

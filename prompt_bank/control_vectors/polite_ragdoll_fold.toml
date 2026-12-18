@@ -14,8 +14,9 @@ target = "description_only"
 streams = "both"
 block_band = "all"
 needs_ref_release = true
-families = ["fl2va", "ref2va", "h3_image"]
+families = ["video", "h3_image"]
 default_strength = 1.0
+default_erasure_strength = 0.3
 
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a municipal DMV waiting lobby where an applicant approaches the laminate renewal counter carrying stamped paper forms. The visitor stands tall with level shoulders, straight legs, and confident grounded footsteps while handing over documents. He (S1) says politely, <d>[English] Here is my renewed address card.</d> His mouth closes as the camera holds steady.

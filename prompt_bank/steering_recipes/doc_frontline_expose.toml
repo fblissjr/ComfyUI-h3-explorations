@@ -1,0 +1,39 @@
+[module]
+id = "recipe/doc_frontline_expose"
+title = "Frontline Investigative Expose"
+description = "Cold desaturated investigative-news dusk with slow inexorable push-in and grave broadcast-correspondent baritone."
+kind = "recipe"
+tags = ["documentary", "news", "4channel"]
+families = ["video"]
+
+[language]
+prompt_addon = "Shot in prestige investigative news-magazine documentary style with a bold yellow-on-black lower-third broadcast banner."
+prompt_addon_target = "description"
+prompt_addon_mode = "append"
+
+[[encoder_steers]]
+vector = "look_investigative_sodium_dusk"
+strength = 0.9
+layer_weighting = "snr"
+target = "scene_only"
+protect_dialogue = true
+erasure_strength = 0.35
+layers = [15, 36]
+
+[[encoder_steers]]
+vector = "motion_slow_anamorphic_push"
+strength = 0.75
+layer_weighting = "snr"
+target = "description_only"
+protect_dialogue = true
+erasure_strength = 0.3
+layers = [15, 36]
+
+[[encoder_steers]]
+vector = "aud_broadcast_news_baritone"
+strength = 0.85
+layer_weighting = "snr"
+target = "soundscape_only"
+protect_dialogue = true
+erasure_strength = 0.35
+layers = [15, 36]

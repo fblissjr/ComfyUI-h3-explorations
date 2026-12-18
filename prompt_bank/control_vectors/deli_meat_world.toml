@@ -14,8 +14,9 @@ target = "scene_only"
 streams = "video_only"
 block_band = "all"
 needs_ref_release = true
-families = ["fl2va", "ref2va", "h3_image"]
+families = ["video", "h3_image"]
 default_strength = 1.55
+default_erasure_strength = 0.4
 
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a municipal DMV waiting room where a seated clerk stamps paper renewal slips behind a service counter. Every surrounding divider, ledge, and waiting bench displays scratched beige Formica laminate, cinderblock plaster, and scuffed gray vinyl upholstery. She (S1) says evenly, <d>[English] Ticket forty-two, step up to window three.</d> Her lips settle shut as the camera holds steady.

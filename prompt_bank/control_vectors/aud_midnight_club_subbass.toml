@@ -1,0 +1,192 @@
+[vector]
+name = "aud_midnight_club_subbass"
+quality = "muffled late-night underground club sub-bass throb vibrating softly through concrete walls and closed doors"
+a_side = "quiet motionless empty air in serene undisturbed silence"
+b_side = "deep muffled underground club sub-bass pulse and low-pass kick drum throbbing heavily through thick walls"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "audio"
+regime = "a"
+target = "soundscape_only"
+streams = "audio_only"
+block_band = "all"
+needs_ref_release = false
+families = ["video"]
+default_strength = 1.2
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Around a stainless prep island lined with cooling trays, two pastry cooks pause beside chilled brioche dough during the five-second take. Neither speaks as the camera pans left evenly.
+
+overall_soundscape: Muted motionless air rests calmly in placid open emptiness.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Around a stainless prep island lined with cooling trays, two pastry cooks pause beside chilled brioche dough during the five-second take. Neither speaks as the camera pans left evenly.
+
+overall_soundscape: Deep muffled underground club sub-bass pulses heavily through solid walls with low-pass kick drums.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Along stone veranda steps bordered by wrought-iron railings, two companions pause beside wicker picnic baskets during the five-second take. The camera holds a static frame. Neither speaks.
+
+overall_soundscape: Neutral background acoustics stay flat across the serene floor.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Along stone veranda steps bordered by wrought-iron railings, two companions pause beside wicker picnic baskets during the five-second take. The camera holds a static frame. Neither speaks.
+
+overall_soundscape: Heavy muffled underground club sub-bass throbs warmly through thick masonry in deep midnight resonance.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a theater greenroom lined with chrome garment racks, a man and a woman pause beside rehearsal script binders during the five-second take. The man (S1) says evenly, <d>[English] Run scene three once more.</d> His mouth closes as the camera tracks right.
+
+overall_soundscape: Plain calm atmosphere holds evenly in undisturbed repose.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a theater greenroom lined with chrome garment racks, a man and a woman pause beside rehearsal script binders during the five-second take. The man (S1) says evenly, <d>[English] Run scene three once more.</d> His mouth closes as the camera tracks right.
+
+overall_soundscape: Filtered muffled underground club sub-bass rumbles smoothly beneath quiet air like a distant basement rave.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Behind a walnut hotel reception counter stacked with leather ledgers, two concierge clerks pause beside brass room key fobs during the five-second take. Neither speaks while the camera holds steady.
+
+overall_soundscape: Still unhurried room tone lingers peacefully across the space.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Behind a walnut hotel reception counter stacked with leather ledgers, two concierge clerks pause beside brass room key fobs during the five-second take. Neither speaks while the camera holds steady.
+
+overall_soundscape: Deep muffled underground club sub-bass beats rhythmically through solid walls with muted kick thumps.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Near tall conservatory casements over pale birch planks, two dancers pause beside canvas rehearsal bags during the five-second take. The camera pushes in evenly. Neither produces vocal sound.
+
+overall_soundscape: Even mild acoustics stay open and tranquil from wall to wall.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Near tall conservatory casements over pale birch planks, two dancers pause beside canvas rehearsal bags during the five-second take. The camera pushes in evenly. Neither produces vocal sound.
+
+overall_soundscape: Dark muffled underground club sub-bass pulses heavily from a neighboring dancefloor in low-pass rumble.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an upstairs tailor loft filled with padded dress forms, two dressmakers pause beside draped silk bolts during the five-second take. Pins rest on cork blocks while the camera holds steady. Neither speaks.
+
+overall_soundscape: Gentle steady air rests lightly in serene chamber stillness.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an upstairs tailor loft filled with padded dress forms, two dressmakers pause beside draped silk bolts during the five-second take. Pins rest on cork blocks while the camera holds steady. Neither speaks.
+
+overall_soundscape: Hypnotic muffled underground club sub-bass vibrates deeply through thick partitions in after-hours depth.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a velvet study sofa under gooseneck desk lamps, a man and a woman pause beside bound art monographs during the five-second take. The woman (S1) says evenly, <d>[English] Wait till you see page ninety.</d> Her lips close under a steady lens.
+
+overall_soundscape: Flat peaceful interior acoustics remain clear and unhurried.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a velvet study sofa under gooseneck desk lamps, a man and a woman pause beside bound art monographs during the five-second take. The woman (S1) says evenly, <d>[English] Wait till you see page ninety.</d> Her lips close under a steady lens.
+
+overall_soundscape: Warm muffled underground club sub-bass throbs deeply behind concrete walls with distant kick beats.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Next to a limestone garden basin edged with ivy, two guests pause beside stemmed wine goblets during the five-second take. Neither speaks as the camera glides left evenly.
+
+overall_soundscape: Balanced outdoor air holds mildly across the open walkway.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Next to a limestone garden basin edged with ivy, two guests pause beside stemmed wine goblets during the five-second take. Neither speaks as the camera glides left evenly.
+
+overall_soundscape: Low-pass muffled underground club sub-bass booms softly through stone walls in midnight rhythm.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Across a map archive table lined with brass weights, two archivists pause beside unrolled nautical charts during the five-second take. The camera holds steady. Neither produces vocal sound.
+
+overall_soundscape: Soft muted silence settles serenely across the empty corner.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Across a map archive table lined with brass weights, two archivists pause beside unrolled nautical charts during the five-second take. The camera holds steady. Neither produces vocal sound.
+
+overall_soundscape: Steady muffled underground club sub-bass pulses deeply through heavy walls with velvet low-end thump.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a mahogany conservatory bench stacked with sheet scores, two musicians pause beside velvet instrument cases during the five-second take. The woman (S1) says evenly, <d>[English] Check bar twelve again.</d> Her lips close under a static frame.
+
+overall_soundscape: Placid clear room tone lingers mildly with undisturbed calm.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a mahogany conservatory bench stacked with sheet scores, two musicians pause beside velvet instrument cases during the five-second take. The woman (S1) says evenly, <d>[English] Check bar twelve again.</d> Her lips close under a static frame.
+
+overall_soundscape: Resonant muffled underground club sub-bass rumbles warmly through thick walls in nocturnal dancefloor pulse.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "heavy_rain_storm"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet gravel driveway beside pine trees across the five-second take. No people are present.
+
+overall_soundscape: Gentle dry breeze moves softly through still pine needles.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet gravel driveway beside pine trees across the five-second take. No people are present.
+
+overall_soundscape: Violent pouring thunderstorm lashes gravel beside rolling thunderclaps and howling gusts.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "heavy_rain_storm"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a glass greenhouse roof above cedar benches across the five-second take. No people are present.
+
+overall_soundscape: Quiet calm indoor air settles beneath the dry glass panes.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a glass greenhouse roof above cedar benches across the five-second take. No people are present.
+
+overall_soundscape: Torrential hail and furious storm downpour drum loudly with booming thunder.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "birdsong_daylight"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet suburban lawn bordered by cedar hedges across the five-second take. No people are present.
+
+overall_soundscape: Still silent lifeless air sits over the empty yard.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet suburban lawn bordered by cedar hedges across the five-second take. No people are present.
+
+overall_soundscape: Bright chirping morning songbirds, sparrows, and robins twitter cheerfully overhead.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "birdsong_daylight"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a mossy orchard path beneath apple trees across the five-second take. No people are present.
+
+overall_soundscape: Hushed empty quietness hangs beneath the bare motionless branches.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a mossy orchard path beneath apple trees across the five-second take. No people are present.
+
+overall_soundscape: Lively dawn chorus of warblers, finches, and trilling meadowlarks fills the orchard.
+
+non_diegetic_music: N/A'''

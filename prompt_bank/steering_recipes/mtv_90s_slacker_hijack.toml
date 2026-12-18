@@ -1,0 +1,36 @@
+[module]
+id = "recipe/mtv_90s_slacker_hijack"
+title = "90s Late-Night Slacker Cartoon Hijack"
+description = "Replaces foreground people with crude 1990s jagged-ink cartoon teen slackers (L15-36) paired with VHS sensor grain, modem/laugh-track audio, dream-loosened refs, and 1x warp-subject spatial split."
+kind = "recipe"
+tags = ["subject", "animation", "comedy", "90s", "4channel"]
+families = ["video"]
+
+[language]
+prompt_addon = "Crude 1990s late-night hand-drawn jagged-ink cartoon teen slackers with tall pompadour and mullet silhouettes, oversized heavy-metal tees, and crooked underbite grins."
+prompt_addon_target = "description"
+prompt_addon_mode = "append"
+
+[[composition]]
+ref = "concept/subj_mtv_90s_slacker_duo"
+strength_scale = 1
+layers = [15, 36]
+erasure_strength = 0.48
+
+[[composition]]
+ref = "concept/vhs_1991_camcorder"
+strength_scale = 0.7
+layers = [15, 24]
+erasure_strength = 0.4
+
+[[composition]]
+ref = "concept/modem_screech_laugh_track"
+strength_scale = 0.75
+layers = [15, 36]
+erasure_strength = 0.3
+
+[[composition]]
+ref = "rig/dream_loosen"
+
+[[composition]]
+ref = "route/warp_subject_keep_world"

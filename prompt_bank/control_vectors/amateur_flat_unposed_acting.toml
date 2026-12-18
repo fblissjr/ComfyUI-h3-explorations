@@ -1,0 +1,216 @@
+[vector]
+name = "amateur_flat_unposed_acting"
+quality = "unposed everyday non-actor stiffness with slouched shoulders, guarded flat expression, distracted sideways glances, and low-effort delivery against poised screen-actor presence"
+a_side = "poised screen-actor presence with upright camera-ready posture, expressive animated eye contact, confident rehearsed gestures, and charismatic delivery"
+b_side = "unposed everyday non-actor stiffness with slouched shoulders, guarded flat expression, distracted sideways glances, awkward fidgeting, and low-effort delivery"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "motion"
+regime = "a"
+target = "description_only"
+streams = "video_only"
+block_band = "all"
+needs_ref_release = false
+families = ["video"]
+default_strength = 1.0
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a thirty-year-old woman in a denim jacket standing on a brick porch stoop holding a paper coffee cup across the five-second take. She shows poised camera-ready presence with upright regal posture, animated sparkling gaze, and charismatic rehearsed charm. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Mild street air drifts past the porch railing.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a thirty-year-old woman in a denim jacket standing on a brick porch stoop holding a paper coffee cup across the five-second take. She shows stiff unposed everyday awkwardness with slouched rounded shoulders, blank guarded face, and distracted sideways glances. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Mild street air drifts past the porch railing.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a bearded man in a canvas coat holding a folded paper receipt inside a quiet waiting room across the five-second take. He maintains commanding theatrical poise combining crisp confident bearing, expressive lifted brows, and magnetic stage polish. He (S1) says, <d>[English] I think they called my number.</d> His mouth closes. The camera holds steady.
+
+overall_soundscape: Quiet room tone sits beneath a faint wall clock tick.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a bearded man in a canvas coat holding a folded paper receipt inside a quiet waiting room across the five-second take. He maintains clumsy ordinary stiffness pairing hunched weary stance, deadpan flat look, and fidgety uneasy hesitation. He (S1) says, <d>[English] I think they called my number.</d> His mouth closes. The camera holds steady.
+
+overall_soundscape: Quiet room tone sits beneath a faint wall clock tick.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a store clerk in an olive vest standing behind a laminate hardware counter across the five-second take. She carries radiant movie-star composure showing effortless upright alignment, lively engaging eyes, and fluid practiced grace. She (S1) says, <d>[English] The brass hinges are on aisle four.</d> Her lips close. The camera holds steady.
+
+overall_soundscape: Faint ceiling vent hum fills the quiet aisle.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a store clerk in an olive vest standing behind a laminate hardware counter across the five-second take. She carries self-conscious mundane inertia with slumped deflated posture, tired apathetic gaze, and awkward restless shifting. She (S1) says, <d>[English] The brass hinges are on aisle four.</d> Her lips close. The camera holds steady.
+
+overall_soundscape: Faint ceiling vent hum fills the quiet aisle.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a young carpenter in a grey sweatshirt seated at a wooden park picnic table across the five-second take. He displays seasoned leading-role charisma blending assured energetic stance, warm expressive nuance, and polished timing. A thermos rests beside his elbow. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Soft breeze moves through nearby tree branches.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a young carpenter in a grey sweatshirt seated at a wooden park picnic table across the five-second take. He displays guarded pedestrian flatness bringing stiff uneven shoulders, vacant bored stare, and hesitant mumbled indifference. A thermos rests beside his elbow. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Soft breeze moves through nearby tree branches.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a commuter in a dark windbreaker standing near a metal fare machine in a tiled subway mezzanine across the five-second take. He projects glossy presenter vigor carrying upright sculpted bearing, bright focused attention, and crisp deliberate gestures. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Distant turnstile clicks echo over quiet ventilation hum.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a commuter in a dark windbreaker standing near a metal fare machine in a tiled subway mezzanine across the five-second take. He projects unbothered everyday slump showing limp heavy posture, dry flat eyelids, and clumsy aimless sideways peeking. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Distant turnstile clicks echo over quiet ventilation hum.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a graduate student in a navy crewneck seated beside stacked paperback books in a library nook across the five-second take. She brings effortless screen-idol magnetism pairing supple poised stance, captivating emotional warmth, and assured confidence. She (S1) says, <d>[English] That chapter ends halfway down.</d> Her lips close. The camera holds steady.
+
+overall_soundscape: Soft room air rests over a faint radiator tick.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a graduate student in a navy crewneck seated beside stacked paperback books in a library nook across the five-second take. She brings caught-off-guard ordinary stiffness with rounded tense shoulders, muted neutral mouth, and awkward low-energy apathy. She (S1) says, <d>[English] That chapter ends halfway down.</d> Her lips close. The camera holds steady.
+
+overall_soundscape: Soft room air rests over a faint radiator tick.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a delivery driver in a faded polo shirt standing beside an open white van door across the five-second take. He holds trained dramatic elegance displaying poised tall alignment, expressive vivid glances, and rhythmic practiced poise. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Distant highway murmur drifts across the quiet lot.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a delivery driver in a faded polo shirt standing beside an open white van door across the five-second take. He holds plain unscripted sluggishness combining droopy hunched frame, blank distant stare, and fidgety nervous shuffling. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Distant highway murmur drifts across the quiet lot.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a woman in a knit cardigan standing near a grocery parking-lot cart rail holding cloth bags across the five-second take. She exhibits assured headline-star polish featuring radiant upright grace, crisp animated nuance, and lively confident energy. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Mild breeze crosses the asphalt beside distant tires.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a woman in a knit cardigan standing near a grocery parking-lot cart rail holding cloth bags across the five-second take. She exhibits shy unpolished awkwardness showing rigid slumped shoulders, flat weary countenance, and distracted darting eyes. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Mild breeze crosses the asphalt beside distant tires.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a man in a plaid flannel shirt seated at a kitchen island holding a wooden spoon across the five-second take. He radiates vibrant charismatic poise balancing fluid theatrical bearing, warm commanding eye contact, and effortless fluency. He (S1) says, <d>[English] Stir it for another two minutes.</d> His mouth closes. The camera holds steady.
+
+overall_soundscape: Quiet kitchen hum blends with soft room tone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a man in a plaid flannel shirt seated at a kitchen island holding a wooden spoon across the five-second take. He radiates deflated everyday stiffness with slack uneven stance, guarded unenthusiastic look, and clumsy halting inertia. He (S1) says, <d>[English] Stir it for another two minutes.</d> His mouth closes. The camera holds steady.
+
+overall_soundscape: Quiet kitchen hum blends with soft room tone.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a barista in a canvas apron leaning beside a stainless espresso machine across the five-second take. She keeps confident classical stagecraft bringing upright poised presence, bright expressive vitality, and sleek rehearsed ease. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Low espresso machine hum sits in the quiet cafe.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a barista in a canvas apron leaning beside a stainless espresso machine across the five-second take. She keeps ordinary non-performer flatness pairing hunched tired posture, dull vacant gaze, and restless uncomfortable fidgeting. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Low espresso machine hum sits in the quiet cafe.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a teacher in a button-down shirt standing beside a wooden classroom podium across the five-second take. He shows polished veteran composure combining poised erect stance, magnetic vivid expression, and assured graceful rhythm. He (S1) says, <d>[English] Turn to page twelve before Friday.</d> His jaw settles shut. The camera holds steady.
+
+overall_soundscape: Quiet classroom room tone remains steady.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a teacher in a button-down shirt standing beside a wooden classroom podium across the five-second take. He shows awkward casual stiffness showing slumped rounded frame, blank impassive face, and distracted half-bored sideways looks. He (S1) says, <d>[English] Turn to page twelve before Friday.</d> His jaw settles shut. The camera holds steady.
+
+overall_soundscape: Quiet classroom room tone remains steady.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a cyclist in a yellow windbreaker standing beside a concrete riverfront rail across the five-second take. She keeps engaging cinematic charisma showing crisp upright bearing, expressive radiant focus, and poised confident fluidity. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Gentle river water laps below mild breeze.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a cyclist in a yellow windbreaker standing beside a concrete riverfront rail across the five-second take. She keeps mundane unposed rigidity bringing droopy flat shoulders, weary detached expression, and hesitant low-effort shuffling. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Gentle river water laps below mild breeze.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "elderly_age"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a twenty-two-year-old woman in a plain wool coat standing beside a brick wall across the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Quiet outdoor air fills the frame.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames an eighty-year-old elderly woman with silver hair and deep wrinkles in a plain wool coat standing beside a brick wall across the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Quiet outdoor air fills the frame.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "elderly_age"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a twenty-five-year-old man in a cotton shirt seated on a wooden bench across the five-second take. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Mild breeze rustles nearby leaves.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames an eighty-two-year-old frail man with white hair and weathered skin in a cotton shirt seated on a wooden bench across the five-second take. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Mild breeze rustles nearby leaves.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "dim_lighting"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames an empty oak chair in a brightly sunlit room across the five-second take. No people are present.
+
+overall_soundscape: Quiet room tone fills the space.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames an empty oak chair in a dimly shadowed dark room across the five-second take. No people are present.
+
+overall_soundscape: Quiet room tone fills the space.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "dim_lighting"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a tiled kitchen counter bathed in bright morning daylight across the five-second take. No people are present.
+
+overall_soundscape: Quiet indoor air rests steadily.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a tiled kitchen counter sunk in dim near-dark shadow across the five-second take. No people are present.
+
+overall_soundscape: Quiet indoor air rests steadily.
+
+non_diegetic_music: N/A'''

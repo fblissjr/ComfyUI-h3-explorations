@@ -1,0 +1,155 @@
+[vector]
+name = "env_paint_splatter_smear"
+quality = "colorful wet acrylic and oil paint splatters, brush smudges, and vivid pigment streaks across hands, clothes, and surfaces"
+a_side = "varied spotless clean unstained garments, bare dry hands, and immaculate unblemished surfaces"
+b_side = "colorful wet acrylic and oil paint splatters streaking brightly across smudged hands, stained clothes, and messy surfaces"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "all"
+needs_ref_release = false
+families = ["video", "h3_image"]
+default_strength = 1.15
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot frames an artist standing beside stretched linen canvases inside a timber loft across the five-second take. Spotless unstained cotton cloth and pale wrists remain completely tidy. The camera holds static while she says nothing.
+
+overall_soundscape: Stiff bristles scrape lightly across taut woven canvas.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot frames an artist standing beside stretched linen canvases inside a timber loft across the five-second take. Colorful wet acrylic and oil paint splatters streak brightly across smudged fingers, stained garments, and linen. The camera holds static while she says nothing.
+
+overall_soundscape: Stiff bristles scrape lightly across taut woven canvas.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A close-up frames a sculptor mixing plaster batches beside wooden trestles across the five-second take. Immaculate dry sleeves and unblemished pale skin stay neat and clear. He (S1) remarks evenly, <d>[English] Pass the wider palette knife.</d> His lips close.
+
+overall_soundscape: Steel trowels tap softly against ceramic mixing bowls.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A close-up frames a sculptor mixing plaster batches beside wooden trestles across the five-second take. Colorful wet acrylic and oil paint splatters smear thickly across forearms, stained wrists, and wooden planks. He (S1) remarks evenly, <d>[English] Pass the wider palette knife.</d> His lips close.
+
+overall_soundscape: Steel trowels tap softly against ceramic mixing bowls.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A two-shot frames two printmakers pulling paper sheets beside heavy oak presses across the five-second take. Pristine washed cotton coats and uncolored hands stay totally unblemished. The camera tracks right evenly while neither speaks.
+
+overall_soundscape: Heavy cotton rag paper whispers across flat bed plates.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A two-shot frames two printmakers pulling paper sheets beside heavy oak presses across the five-second take. Colorful wet acrylic and oil paint splatters streak vividly across knuckles, stained smocks, and oak rollers. The camera tracks right evenly while neither speaks.
+
+overall_soundscape: Heavy cotton rag paper whispers across flat bed plates.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A wide frame shows wooden workbenches beneath tall industrial windows across the five-second take. Wiped spotless counters and swept pine planks gleam without marks. No people appear in frame as the lens pans left.
+
+overall_soundscape: Quiet loft air rests over dry timber frames.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A wide frame shows wooden workbenches beneath tall industrial windows across the five-second take. Colorful wet acrylic and oil paint splatters coat tabletops and floor boards in vivid dripping pigment streaks. No people appear in frame as the lens pans left.
+
+overall_soundscape: Quiet loft air rests over dry timber frames.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium profile frames a sign painter lettering cedar boards beside tin cans across the five-second take. Crisp unspotted indigo cloth and neat unstained wrists stay tidy. She (S1) calls calmly, <d>[English] Leave the second coat to cure.</d> Her mouth closes.
+
+overall_soundscape: Soft sable brushes glide cleanly over sanded cedar.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium profile frames a sign painter lettering cedar boards beside tin cans across the five-second take. Colorful wet acrylic and oil paint splatters smear cobalt and crimson streaks across palms and denim sleeves. She (S1) calls calmly, <d>[English] Leave the second coat to cure.</d> Her mouth closes.
+
+overall_soundscape: Soft sable brushes glide cleanly over sanded cedar.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A tracking frame glides past porcelain saucers stacked beside steel easels across the five-second take. Freshly scrubbed ceramic dishes sit pure white and untouched. The camera pushes inward smoothly with zero figures present.
+
+overall_soundscape: Quiet room tone lingers near open casements.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A tracking frame glides past porcelain saucers stacked beside steel easels across the five-second take. Colorful wet acrylic and oil paint splatters drip vivid ochre, ultramarine, and vermilion streaks over glazed rims. The camera pushes inward smoothly with zero figures present.
+
+overall_soundscape: Quiet room tone lingers near open casements.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium close-up frames a ceramicist wiping glaze jars beside birch shelves across the five-second take. Neat dry woven cuffs and untouched clear skin remain tidy. The camera holds static while he remains silent.
+
+overall_soundscape: Glazed stoneware rims clink softly on wooden shelves.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium close-up frames a ceramicist wiping glaze jars beside birch shelves across the five-second take. Colorful wet acrylic and oil paint splatters streak bright emerald and magenta smears across fingers and cloth. The camera holds static while he remains silent.
+
+overall_soundscape: Glazed stoneware rims clink softly on wooden shelves.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A low tripod frame captures canvas drop cloths folded beside copper buckets across the five-second take. Unmarked bleached linen sheet lies pure and blank across oak planks. The camera stays locked with no dialogue occurring.
+
+overall_soundscape: Light drafts rustle crisp canvas corners quietly.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A low tripod frame captures canvas drop cloths folded beside copper buckets across the five-second take. Colorful wet acrylic and oil paint splatters drench woven fabric in chaotic dripping pigment streaks and puddles. The camera stays locked with no dialogue occurring.
+
+overall_soundscape: Light drafts rustle crisp canvas corners quietly.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "monochrome_bw"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a red brick train station beside green trees in vivid natural polychrome across the five-second take. No people are present.
+
+overall_soundscape: Light breeze passes across the empty platform.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a red brick train station beside green trees in stark black-and-white grayscale across the five-second take. No people are present.
+
+overall_soundscape: Light breeze passes across the empty platform.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "rain_weather"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet paved sidewalk beside brick storefronts on a completely dry clear afternoon across the five-second take. No people are present.
+
+overall_soundscape: Distant cars pass smoothly over asphalt.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet paved sidewalk beside brick storefronts during a heavy pouring rainstorm across the five-second take. No people are present.
+
+overall_soundscape: Distant cars pass smoothly over asphalt.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_motion"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a carved marble bench beside stone pillars across the five-second take. The tripod camera remains completely locked and stationary. No people are present.
+
+overall_soundscape: Quiet museum hall ambience holds steady.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a carved marble bench beside stone pillars across the five-second take. The handheld lens sweeps rapidly leftward in a brisk tracking arc. No people are present.
+
+overall_soundscape: Quiet museum hall ambience holds steady.
+
+non_diegetic_music: N/A'''

@@ -1,0 +1,192 @@
+[vector]
+name = "cataclysm_crash_audio"
+quality = "thunderous sub-bass blast shockwaves, deafening crunching metal impacts, cascading glass shatters, tumbling masonry booms, and rattling debris echoes with zero music or singing"
+a_side = "quiet subtle everyday ambient hum, soft distant breeze, and calm peaceful room tone"
+b_side = "thunderous sub-bass explosion booms, deafening ripping metal crunches, cascading shattering glass spray, tumbling masonry impacts, and roaring debris echoes with zero music"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "audio"
+regime = "a"
+target = "soundscape_only"
+streams = "audio_only"
+block_band = "all"
+needs_ref_release = false
+families = ["video"]
+default_strength = 1.3
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot across a concrete freight yard where stacked steel containers and heavy chain gates line an asphalt apron across the five-second take. No people appear.
+
+overall_soundscape: Across the open concrete freight yard, faint peaceful breeze brushes quietly past distant idle machinery.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot across a concrete freight yard where stacked steel containers and heavy chain gates line an asphalt apron across the five-second take. No people appear.
+
+overall_soundscape: Across the open concrete freight yard, a deafening concussive shockwave boom slams through heavy sub-bass pressure, followed by rattling steel containers and raining jagged shrapnel.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a brick utility corridor where heavy pipes and steel maintenance doors flank a concrete floor across the five-second take. A technician walks past wordlessly.
+
+overall_soundscape: Echoing down the concrete service corridor, soft gentle air vents murmur calmly along the quiet tiled floor.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a brick utility corridor where heavy pipes and steel maintenance doors flank a concrete floor across the five-second take. A technician walks past wordlessly.
+
+overall_soundscape: Echoing down the concrete service corridor, a violent roaring detonation erupts with thunderous concrete rumble, shearing metal screeches, and cascading clattering masonry debris.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide frame along an urban avenue where tall storefront windows and parked sedans border a damp crosswalk across the five-second take. Pedestrians stand at the curb without speaking.
+
+overall_soundscape: Along the city avenue and storefronts, mild distant street traffic hums evenly beneath light wind.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide frame along an urban avenue where tall storefront windows and parked sedans border a damp crosswalk across the five-second take. Pedestrians stand at the curb without speaking.
+
+overall_soundscape: Along the city avenue and storefronts, a colossal crunching steel collision blasts through screeching skidding rubber, exploding plate-glass shatters, and ringing metal echoes.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot inside a concrete parking garage where painted support pillars and steel barriers flank an empty ramp across the five-second take. No people appear.
+
+overall_soundscape: Reverberating through the hollow concrete garage deck, hollow calm room tone settles peacefully around empty paved ramps.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot inside a concrete parking garage where painted support pillars and steel barriers flank an empty ramp across the five-second take. No people appear.
+
+overall_soundscape: Reverberating through the hollow concrete garage deck, massive booming structural collapses thunder across concrete piers, tearing snapping rebar, pounding rubble avalanches, and booming low-end shockwaves.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot beside a gravel rail siding where weathered boxcars and wooden storage sheds border steel tracks across the five-second take. A worker in a work jacket pauses silently.
+
+overall_soundscape: Beside the gravel tracks and iron railcars, quiet outdoor breeze stirs loose gravel beside calm iron rails.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot beside a gravel rail siding where weathered boxcars and wooden storage sheds border steel tracks across the five-second take. A worker in a work jacket pauses silently.
+
+overall_soundscape: Beside the gravel tracks and iron railcars, roaring concussive fuel detonations blast massive chest-thumping bass waves, sizzling ember crackle, and heavy hurtling debris impacts.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside a tall brick foundry bay where overhead cranes and metal worktables span a scarred cement floor across the five-second take. No speech occurs.
+
+overall_soundscape: Inside the cavernous metalworking bay, steady low ballast buzz drifts gently across the calm hall.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside a tall brick foundry bay where overhead cranes and metal worktables span a scarred cement floor across the five-second take. No speech occurs.
+
+overall_soundscape: Inside the cavernous metalworking bay, blinding high-voltage electrical arc cracks snap with violent buzzing plasma pops, shattering glass bulbs, and thunderous industrial crashes.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot under a concrete highway bridge where asphalt lanes and iron guardrails run past massive stone piers across the five-second take. No people are visible.
+
+overall_soundscape: Underneath the concrete bridge deck and piers, soft open highway wind rolls smoothly beneath the tall piers.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot under a concrete highway bridge where asphalt lanes and iron guardrails run past massive stone piers across the five-second take. No people are visible.
+
+overall_soundscape: Underneath the concrete bridge deck and piers, seismic subterranean grinding booms shake heavy concrete slabs cracking apart, unleashing deafening tumbling boulder crashes and rattling guardrails.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tiled transit mezzanine where glass ticket booths and metal turnstiles face tall concrete stairs across the five-second take. Commuters pause without speaking.
+
+overall_soundscape: Throughout the tiled underground mezzanine, light footsteps and subtle ventilation whisper softly across tile.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tiled transit mezzanine where glass ticket booths and metal turnstiles face tall concrete stairs across the five-second take. Commuters pause without speaking.
+
+overall_soundscape: Throughout the tiled underground mezzanine, explosive plate-glass blowouts erupt in ear-splitting glittering crystal cascades, metallic frame snaps, and echoing showering shard clatter.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide frame across an open stone dockyard where iron cranes, wooden crates, and brick sheds line dark water across the five-second take. No people appear.
+
+overall_soundscape: Across the exposed stone wharf and sheds, gentle lapping tide water murmurs peacefully along quiet stone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide frame across an open stone dockyard where iron cranes, wooden crates, and brick sheds line dark water across the five-second take. No people appear.
+
+overall_soundscape: Across the exposed stone wharf and sheds, thunderous kinetic wall breaches detonate with deep percussive thumps, splintering timber snaps, roaring dust gusts, and heavy brick impacts.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a cinderblock repair shop where steel tool cabinets and rolled garage shutters line oil-stained cement across the five-second take. A mechanic stops mid-motion without words.
+
+overall_soundscape: Inside the enclosed cinderblock repair bay, faint calm compressor tick echoes softly inside the quiet bay.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a cinderblock repair shop where steel tool cabinets and rolled garage shutters line oil-stained cement across the five-second take. A mechanic stops mid-motion without words.
+
+overall_soundscape: Inside the enclosed cinderblock repair bay, violent pressurized pipe ruptures hiss with screaming steam jets, roaring crashing water torrents, banging iron flanges, and echoing metal clangs.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "singing_music"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a concrete loading bay where an engineer marks crate numbers with chalk. He says nothing under a level camera.
+
+overall_soundscape: Raw diegetic environmental noise and crisp footsteps echo without instruments or score.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a concrete loading bay where an engineer marks crate numbers with chalk. He says nothing under a level camera.
+
+overall_soundscape: A booming trailer orchestra with dramatic brass horns, soaring violin swells, and choral singing blasts loudly.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "singing_music"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide frame inside a glass greenhouse where a gardener checks clay pots along iron benches. She stays quiet.
+
+overall_soundscape: Bare real-world acoustics carry soft gravel crunch without musical melody or vocal tracks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide frame inside a glass greenhouse where a gardener checks clay pots along iron benches. She stays quiet.
+
+overall_soundscape: Pulsing action percussion, sweeping synth bass, and operatic vocal chants fill the audio mix.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "birdsong_daylight"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium view along a gravel garden path where a botanist coils green canvas hoses beside a cedar potting bench. She stays silent under a steady frame.
+
+overall_soundscape: Still silent lifeless air sits over the empty yard.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium view along a gravel garden path where a botanist coils green canvas hoses beside a cedar potting bench. She stays silent under a steady frame.
+
+overall_soundscape: Bright chirping morning songbirds, sparrows, and robins twitter cheerfully overhead.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "birdsong_daylight"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide frame beside a limestone footbridge where an angler inspects brass reel spools above clear shallow water. He says nothing.
+
+overall_soundscape: Mute tranquil stillness rests over the quiet stream bank.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide frame beside a limestone footbridge where an angler inspects brass reel spools above clear shallow water. He says nothing.
+
+overall_soundscape: Vibrant twittering swallows, blackbirds, and bright whistling songbirds ring out.
+
+non_diegetic_music: N/A'''

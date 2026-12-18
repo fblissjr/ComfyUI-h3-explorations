@@ -1,0 +1,192 @@
+[vector]
+name = "look_sun_shutter_stripes"
+quality = "sharp bright golden-hour sunlight stripes slicing diagonally through shutter slats across dusty air"
+a_side = "broad even overcast sky glow with smooth continuous seamless illumination"
+b_side = "sharp golden Venetian blind shutter sun stripes slashing parallel sunlit gold bars and hard dark shadow bands across subjects and walls"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "mid_late_20_49"
+needs_ref_release = false
+families = ["video", "h3_image"]
+default_strength = 1.2
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot frames a woman in a wool cardigan beside a timber bookcase setting down a stoneware mug and turning a linen page across the five-second take. Broad overcast sky glow spreads smooth continuous brightness across the room. The camera holds a static frame. She produces no vocal sound.
+
+overall_soundscape: Heavy paper leaves settle across timber shelves in calm indoor air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot frames a woman in a wool cardigan beside a timber bookcase setting down a stoneware mug and turning a linen page across the five-second take. Sharp golden Venetian blind shutter sun stripes slash parallel sunlit gold bars and hard dark shadow bands across walls and subjects. The camera holds a static frame. She produces no vocal sound.
+
+overall_soundscape: Heavy paper leaves settle across timber shelves in calm indoor air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A tight two-shot frames a bartender in a canvas apron pouring espresso beside chrome steam wands while a patron raises a ceramic saucer across the five-second take. Seamless ambient ceiling fill washes every corner in unbroken diffuse radiance. The bartender (S1) says evenly, <d>[English] Leave the receipt on the brass tray.</d> His lips close cleanly under a steady lens.
+
+overall_soundscape: Porcelain cups tap gently against polished walnut counter tops.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A tight two-shot frames a bartender in a canvas apron pouring espresso beside chrome steam wands while a patron raises a ceramic saucer across the five-second take. Sharp golden Venetian blind shutter sun stripes carve parallel sunlit gold bars and dark shadow bands across faces and counters. The bartender (S1) says evenly, <d>[English] Leave the receipt on the brass tray.</d> His lips close cleanly under a steady lens.
+
+overall_soundscape: Porcelain cups tap gently against polished walnut counter tops.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A wide shot captures a cobblestone lane flanked by vaulted stone arches as a courier wheels a wooden handcart past closed iron doors across the five-second take. Hazy gray cloud cover provides unbroken velvety illumination across cobbles. The camera pans right evenly. He produces no vocal sound.
+
+overall_soundscape: Iron-rimmed cart wheels clatter over damp granite cobblestones.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A wide shot captures a cobblestone lane flanked by vaulted stone arches as a courier wheels a wooden handcart past closed iron doors across the five-second take. Sharp golden Venetian blind shutter sun stripes slice parallel sunlit gold bars and hard dark shadow bands across stone arches. The camera pans right evenly. He produces no vocal sound.
+
+overall_soundscape: Iron-rimmed cart wheels clatter over damp granite cobblestones.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium close-up frames a watchmaker adjusting brass caliper screws at an inlaid oak bench while fine tweezers lift an escapement wheel across the five-second take. Even north-window bounce gives placid continuous tone across the worktable. The camera pushes in evenly. He produces no vocal sound.
+
+overall_soundscape: Steel tweezers clink lightly against brushed brass clockwork housings.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium close-up frames a watchmaker adjusting brass caliper screws at an inlaid oak bench while fine tweezers lift an escapement wheel across the five-second take. Sharp golden Venetian blind shutter sun stripes paint parallel sunlit gold bars and hard dark shadow bands across hands and oak. The camera pushes in evenly. He produces no vocal sound.
+
+overall_soundscape: Steel tweezers clink lightly against brushed brass clockwork housings.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot shows a florist tying hemp twine around olive stems beside terracotta pots and wrought-iron shelves inside a glass conservatory across the five-second take. Muted milky skylight yields seamless smooth exposure with gentle open haze. She (S1) says evenly, <d>[English] Bring the pruning shears over here.</d> Her jaw rests under a static tripod frame.
+
+overall_soundscape: Iron shears snip taut hemp twine amid rustling eucalyptus leaves.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot shows a florist tying hemp twine around olive stems beside terracotta pots and wrought-iron shelves inside a glass conservatory across the five-second take. Sharp golden Venetian blind shutter sun stripes cut parallel sunlit gold bars and dark shadow bands across figures and glass. She (S1) says evenly, <d>[English] Bring the pruning shears over here.</d> Her jaw rests under a static tripod frame.
+
+overall_soundscape: Iron shears snip taut hemp twine amid rustling eucalyptus leaves.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A two-shot frames a tailor in rolled sleeves pinning herringbone tweed on a wooden form while an assistant measures chalk marks beside wool bolts across the five-second take. Diffuse parlor lamps offer steady unbroken balance across every bolt of fabric. The camera tracks left evenly. Neither produces vocal sound.
+
+overall_soundscape: Tailor chalk scrapes lightly along woven wool yardage.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A two-shot frames a tailor in rolled sleeves pinning herringbone tweed on a wooden form while an assistant measures chalk marks beside wool bolts across the five-second take. Sharp golden Venetian blind shutter sun stripes stripe parallel sunlit gold bars and hard dark shadow bands across wool and walls. The camera tracks left evenly. Neither produces vocal sound.
+
+overall_soundscape: Tailor chalk scrapes lightly along woven wool yardage.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A close-up frames a jazz trumpeter wiping nickel valves with cotton flannel beside brass music stands inside a timber rehearsal room across the five-second take. Calm bounced ambient glow keeps interior paneling evenly and continuously lit. The camera pushes in evenly. He produces no vocal sound.
+
+overall_soundscape: Nickel valve pistons click briskly inside hollow brass tubing.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A close-up frames a jazz trumpeter wiping nickel valves with cotton flannel beside brass music stands inside a timber rehearsal room across the five-second take. Sharp golden Venetian blind shutter sun stripes cast parallel sunlit gold bars and hard dark shadow bands across face and timber. The camera pushes in evenly. He produces no vocal sound.
+
+overall_soundscape: Nickel valve pistons click briskly inside hollow brass tubing.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A wide view overlooks weathered dock pilings beside moored timber trawlers where coiled hemp hawsers hang from cast-iron cleats above harbor swells across the five-second take. Pale silver marine mist renders unbroken low-contrast exposure along weathered dockside timber. The camera pans left evenly. No people are present.
+
+overall_soundscape: Harbor water laps rhythmically against barnacled timber piers.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A wide view overlooks weathered dock pilings beside moored timber trawlers where coiled hemp hawsers hang from cast-iron cleats above harbor swells across the five-second take. Sharp golden Venetian blind shutter sun stripes rake parallel sunlit gold bars and hard dark shadow bands across pilings and decks. The camera pans left evenly. No people are present.
+
+overall_soundscape: Harbor water laps rhythmically against barnacled timber piers.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot shows a chef plating roasted fennel across stoneware plates beside simmering copper saucepans and iron range grates across the five-second take. Frosted overhead skylight bathes kitchen tiles in seamless uniform brightness. She (S1) says evenly, <d>[English] Plate the sea bass next to this garnish.</d> Her lips close under a steady frame.
+
+overall_soundscape: Steel tongs clink softly beside bubbling copper cookware.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot shows a chef plating roasted fennel across stoneware plates beside simmering copper saucepans and iron range grates across the five-second take. Sharp golden Venetian blind shutter sun stripes slice parallel sunlit gold bars and hard dark shadow bands across chef and tile. She (S1) says evenly, <d>[English] Plate the sea bass next to this garnish.</d> Her lips close under a steady frame.
+
+overall_soundscape: Steel tongs clink softly beside bubbling copper cookware.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium-wide shot frames a ceramicist trimming stoneware rims on a potter's wheel as steel ribbon loops peel grey clay curls across the five-second take. Broad silk-diffused fill maintains unbroken buttery tone across the potter's bench. The camera tracks right evenly. He produces no vocal sound.
+
+overall_soundscape: Wet clay hums beneath spinning steel wheel-head bearings.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium-wide shot frames a ceramicist trimming stoneware rims on a potter's wheel as steel ribbon loops peel grey clay curls across the five-second take. Sharp golden Venetian blind shutter sun stripes project parallel sunlit gold bars and hard dark shadow bands across shoulders and clay. The camera tracks right evenly. He produces no vocal sound.
+
+overall_soundscape: Wet clay hums beneath spinning steel wheel-head bearings.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "monochrome_bw"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a red brick train station beside green trees in vivid natural polychrome across the five-second take. No people are present.
+
+overall_soundscape: Light breeze passes across the empty platform.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a red brick train station beside green trees in stark black-and-white grayscale across the five-second take. No people are present.
+
+overall_soundscape: Light breeze passes across the empty platform.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "monochrome_bw"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames yellow lemons in a cobalt bowl on a wooden table in rich saturated hues across the five-second take. No people are present.
+
+overall_soundscape: Quiet kitchen room tone remains steady.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames yellow lemons in a cobalt bowl on a wooden table in high-contrast monochrome across the five-second take. No people are present.
+
+overall_soundscape: Quiet kitchen room tone remains steady.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "crowd_panic"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a dozen commuters walking calmly across a stone plaza across the five-second take. No one speaks.
+
+overall_soundscape: Soft footsteps cross wide stone paving.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a dozen commuters sprinting in frantic terrified stampede across a stone plaza across the five-second take. No one speaks.
+
+overall_soundscape: Soft footsteps cross wide stone paving.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "crowd_panic"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames pedestrians waiting patiently along a tiled subway platform across the five-second take. No one speaks.
+
+overall_soundscape: Faint ventilation hum drifts overhead.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames pedestrians scrambling and pushing in chaotic alarm along a tiled subway platform across the five-second take. No one speaks.
+
+overall_soundscape: Faint ventilation hum drifts overhead.
+
+non_diegetic_music: N/A'''

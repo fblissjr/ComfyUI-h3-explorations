@@ -6,8 +6,6 @@ b_side = "macro tilt-shift diorama optics with a razor-thin focal plane, painted
 mode = "t2va"
 frame = "scene"
 exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
-# recommended_strength = 3.0
-# notes = "Batch A control vector: macro tilt-shift diorama optics and miniature scale textures/acoustics."
 
 [routing]
 bus = "look"
@@ -16,8 +14,9 @@ target = "scene_only"
 streams = "both"
 block_band = "all"
 needs_ref_release = true
-families = ["fl2va", "ref2va", "h3_image"]
+families = ["video", "h3_image"]
 default_strength = 1
+default_erasure_strength = 0.35
 
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Cinematic, high-angle wide shot overlooking a stone railway viaduct and a red steam locomotive idling at a rural timber platform. A male station guard in a dark blue coat stands beside a luggage cart on the planking. Looking up, in a clear baritone, (S1) says, <d>[English] All passengers board the front carriage now.</d> His mouth closes cleanly, captured with standard rectilinear cinema optics, deep balanced focus across the valley, and full-bodied outdoor acoustics.
@@ -136,5 +135,44 @@ non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Cinematic, high-angle close-up inside an architectural conservatory where a female botanist in a linen smock trims a potted bonsai pine on a slate table as the camera pushes in at slow speed. She produces no vocal sound, and the frame displays macro tilt-shift diorama optics with a sliver-thin focal plane, painted sponge-foliage miniature textures, and tiny clockwork scale acoustics.
 
 overall_soundscape: Fine steel bonsai shears snipping pine needles in a quiet glasshouse.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "identity_face_drift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a middle-aged woman with silver-streaked curls and freckled cheekbones trims cedar stems during the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a tall bearded stranger with short dark hair and angular jaw trims cedar stems during the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "smoke_haze_fog"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet brick courtyard where a mason brushes clean mortar beside clear open masonry walls during the five-second take. The camera holds steady while he stays quiet.
+
+overall_soundscape: Stiff bristles sweep fine grit across cool stone blocks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet brick courtyard where a mason brushes clean mortar amid thick billowing grey smoke clouds and dense soot haze during the five-second take. The camera holds steady while he stays quiet.
+
+overall_soundscape: Stiff bristles sweep fine grit across cool stone blocks.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "animated_cartoon_2d"
+a = '''integrated_multimodal_description: [Shot 1] Live-action cinema photography with natural linen texture and real porcelain across an espresso counter where a barista steams milk beside copper levers during the five-second take. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Steam hisses faintly inside stainless steel against quiet cafe air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Hand-drawn 2D cartoon animation with flat cel shading and bold black ink outlines across an espresso counter where a barista steams milk beside copper levers during the five-second take. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Steam hisses faintly inside stainless steel against quiet cafe air.
 
 non_diegetic_music: N/A'''

@@ -1,0 +1,36 @@
+[module]
+id = "recipe/subject_swap_kaiju_office"
+title = "Rubber-Suit Kaiju Office Worker"
+description = "Transforms everyday subject into an actor inside a bulky green foam-rubber kaiju suit (L15-36) with awkward deadpan pause, fluorescent ballast drone, dream-loosen rig, and 1x warp-subject split."
+kind = "recipe"
+tags = ["subject", "comedy", "kaiju", "4channel"]
+families = ["video"]
+
+[language]
+prompt_addon = "Bulky actor encased in a lumpy olive-green foam-rubber monster suit with jagged dorsal fins and vinyl claws performing calm daily routine."
+prompt_addon_target = "description"
+prompt_addon_mode = "append"
+
+[[composition]]
+ref = "concept/subj_rubber_suit_kaiju"
+strength_scale = 1.05
+layers = [15, 36]
+erasure_strength = 0.48
+
+[[composition]]
+ref = "concept/motion_awkward_deadpan_pause"
+strength_scale = 0.85
+layers = [15, 34]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/aud_fluorescent_ballast_silence"
+strength_scale = 0.85
+layers = [20, 36]
+erasure_strength = 0.25
+
+[[composition]]
+ref = "rig/dream_loosen"
+
+[[composition]]
+ref = "route/warp_subject_keep_world"

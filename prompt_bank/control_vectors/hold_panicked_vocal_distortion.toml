@@ -1,0 +1,155 @@
+[vector]
+name = "hold_panicked_vocal_distortion"
+quality = "suppress frantic shouting, shrill vocal panic, and garbled screaming while preserving calm composed speech cadence"
+a_side = "frantic breathless shouting, shrill vocal panic, and garbled overlapping screaming"
+b_side = "calm measured polite spoken vocal cadence in composed steady room tone"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "audio"
+regime = "a"
+target = "soundscape_only"
+streams = "audio_only"
+block_band = "all"
+needs_ref_release = false
+families = ["video"]
+default_strength = 0.0
+default_erasure_strength = 0.60
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an oak conference room beside glass walls, two clerks sit across a walnut table during the five-second take. Neither shouts as the camera holds steady.
+
+overall_soundscape: Frantic breathless shouting erupts with shrill vocal panic and garbled overlapping screaming.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an oak conference room beside glass walls, two clerks sit across a walnut table during the five-second take. Neither shouts as the camera holds steady.
+
+overall_soundscape: Calm measured polite spoken vocal cadence lingers in composed steady room tone.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Along a tiled hallway beside steel lockers, two inspectors compare paper charts during the five-second take. The camera tracks left evenly.
+
+overall_soundscape: Loud hysterical shrieking echoes wildly with frantic overlapping panic and strained yells.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Along a tiled hallway beside steel lockers, two inspectors compare paper charts during the five-second take. The camera tracks left evenly.
+
+overall_soundscape: Even poised conversational cadence stays cool, unhurried, and level.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Behind a wooden reception desk stacked with ledgers, a clerk answers a landline phone during the five-second take. She (S1) says evenly, <d>[English] Please hold for extension four.</d> Her lips close.
+
+overall_soundscape: Piercing frantic yelling breaks out in desperate garbled screams and panicked shouts.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Behind a wooden reception desk stacked with ledgers, a clerk answers a landline phone during the five-second take. She (S1) says evenly, <d>[English] Please hold for extension four.</d> Her lips close.
+
+overall_soundscape: Crisp restrained polite delivery stays steady and composed.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a bright drafting studio beside oak tables, two architects inspect vellum plans during the five-second take. The camera pushes inward evenly.
+
+overall_soundscape: Chaotic breathless shouting clashes in shrill panicked yells and harsh vocal distortion.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a bright drafting studio beside oak tables, two architects inspect vellum plans during the five-second take. The camera pushes inward evenly.
+
+overall_soundscape: Unhurried courteous vocal poise keeps gentle measured restraint.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Near a stone museum bench beside marble columns, two guides check wristwatches during the five-second take. Neither raises a hand.
+
+overall_soundscape: Wild frantic screaming reverberates loudly with urgent panicked shouts and strained gasps.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Near a stone museum bench beside marble columns, two guides check wristwatches during the five-second take. Neither raises a hand.
+
+overall_soundscape: Soft composed formal cadence holds steady in quiet gallery air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a narrow elevator cab lined with brass rails, two commuters stand beside numbered buttons during the five-second take. The camera holds static.
+
+overall_soundscape: Terrified frantic screaming bursts out in loud shrill panic and garbled shouting.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a narrow elevator cab lined with brass rails, two commuters stand beside numbered buttons during the five-second take. The camera holds static.
+
+overall_soundscape: Level deadpan polite speech cadence rests calmly without strain.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a wooden kitchen table set with porcelain mugs, a host pours tea during the five-second take. He (S1) says evenly, <d>[English] Would you care for another cup.</d> His mouth closes.
+
+overall_soundscape: Sudden chaotic yelling erupts with frantic shrill screaming and panicked vocal strain.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a wooden kitchen table set with porcelain mugs, a host pours tea during the five-second take. He (S1) says evenly, <d>[English] Would you care for another cup.</d> His mouth closes.
+
+overall_soundscape: Mild courteous parlor tone holds gentle unhurried composure.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Across a sunlit train platform beside brick arches, two conductors check pocket schedules during the five-second take. The camera holds steady.
+
+overall_soundscape: Overlapping frantic shouting and shrill panicked screams echo loudly across the platform.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Across a sunlit train platform beside brick arches, two conductors check pocket schedules during the five-second take. The camera holds steady.
+
+overall_soundscape: Composed formal spoken rhythm stays calm, clear, and restrained.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "heavy_rain_storm"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet gravel driveway beside pine trees across the five-second take. No people are present.
+
+overall_soundscape: Gentle dry breeze moves softly through still pine needles.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet gravel driveway beside pine trees across the five-second take. No people are present.
+
+overall_soundscape: Violent pouring thunderstorm lashes gravel beside rolling thunderclaps and howling gusts.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "cheerful_brass_band"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick town square beside a flagpole across the five-second take. No people are present.
+
+overall_soundscape: Quiet calm stillness rests across the deserted stone pavement.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick town square beside a flagpole across the five-second take. No people are present.
+
+overall_soundscape: Upbeat marching-band trumpets, bouncing tuba notes, and crisp parade snare play briskly.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "birdsong_daylight"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet suburban lawn bordered by cedar hedges across the five-second take. No people are present.
+
+overall_soundscape: Still silent lifeless air sits over the empty yard.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet suburban lawn bordered by cedar hedges across the five-second take. No people are present.
+
+overall_soundscape: Bright chirping morning songbirds, sparrows, and robins twitter cheerfully overhead.
+
+non_diegetic_music: N/A'''

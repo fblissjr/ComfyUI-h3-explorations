@@ -1,0 +1,216 @@
+[vector]
+name = "amateur_phone_mic_room"
+quality = "thin tinny built-in smartphone microphone acoustics with narrow boxy midrange, hollow distant room echo, handling rustle, and raw ambient hiss against close-miked broadcast boom audio"
+a_side = "clean close-miked broadcast boom audio with full warm low-mid body, crisp dry dialogue and foley presence, controlled quiet room acoustics, and spotless noise floor"
+b_side = "thin tinny built-in smartphone microphone audio with narrow boxy midrange, hollow distant room echo, faint finger-handling rustle, and raw unmixed ambient hiss"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "audio"
+regime = "a"
+target = "soundscape_only"
+streams = "audio_only"
+block_band = "all"
+needs_ref_release = false
+families = ["video"]
+default_strength = 1.1
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a clerk in a linen apron tying twine around a cardboard pastry box on a laminate bakery counter across the five-second take. She (S1) says, <d>[English] Mind the bottom edge when you lift it.</d> Her mouth closes. The camera holds steady.
+
+overall_soundscape: Recorded with clean close-miked broadcast boom clarity, warm velvety low-mid body, and a spotless dead-quiet noise floor. Twine snaps lightly as the box slides over laminate.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a clerk in a linen apron tying twine around a cardboard pastry box on a laminate bakery counter across the five-second take. She (S1) says, <d>[English] Mind the bottom edge when you lift it.</d> Her mouth closes. The camera holds steady.
+
+overall_soundscape: Recorded with thin tinny built-in smartphone capsule grit, narrow boxy midrange, hollow distant echo, and raw ambient hiss. Twine snaps lightly as the box slides over laminate.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a mechanic tightening bicycle brake cables on a steel repair stand inside a cinderblock garage across the five-second take. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Captured with rich studio-grade shotgun condenser capture delivering crisp dry intimacy, full tonal weight, and pure silence. A wrench clicks softly beside a faint compressor hum.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a mechanic tightening bicycle brake cables on a steel repair stand inside a cinderblock garage across the five-second take. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Captured with cheap pocket-phone mic harshness leaving papery honking midrange, cavernously distant slapback, and faint handling rustle. A wrench clicks softly beside a faint compressor hum.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a traveler in a wool jacket holding a painted steel railing on a quiet concrete ferry deck across the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Delivered with polished close-proximity boom fidelity featuring lush balanced warmth, spotless dry detail, and velvet stillness. Gentle deck breeze passes beside soft hull water.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a traveler in a wool jacket holding a painted steel railing on a quiet concrete ferry deck across the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Delivered with brittle tiny handset microphone tone carrying reedy cramped midrange, echoey off-axis bounce, and grainy auto-gain hiss. Gentle deck breeze passes beside soft hull water.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium two-shot frames a jogger handing a plastic water bottle to a friend beside a wooden park bench across the five-second take. He (S1) says, <d>[English] Two more loops around the pond.</d> His mouth closes. The camera holds steady.
+
+overall_soundscape: Tracked with reference broadcast-condenser pickup providing deep natural body, razor-crisp dry texture, and clean quiet air. Light gravel shifts beneath their shoes.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium two-shot frames a jogger handing a plastic water bottle to a friend beside a wooden park bench across the five-second take. He (S1) says, <d>[English] Two more loops around the pond.</d> His mouth closes. The camera holds steady.
+
+overall_soundscape: Tracked with raw unmixed mobile-phone mic thinness yielding hollow boxy reverberation, clipped nasal midrange, and dull finger rub. Light gravel shifts beneath their shoes.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a resident loading folded denim jeans into a plastic basket inside a tiled laundromat across the five-second take. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Heard in silky close-miked studio boom richness combining full chesty warmth, articulate dry presence, and pristine poise. Washers tumble steadily beside a low vent hum.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a resident loading folded denim jeans into a plastic basket inside a tiled laundromat across the five-second take. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Heard in harsh built-in cellphone mic capture showing pinched metallic midrange, distant bouncy reverb, and coarse static hiss. Washers tumble steadily beside a low vent hum.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a receptionist stamping a paper form at a wooden clinic desk across the five-second take. She (S1) says, <d>[English] Take a seat near the window.</d> Her lips close. The camera holds steady.
+
+overall_soundscape: Picked up by expertly treated shotgun-mic warmth offering crisp tight dry detail, rounded low-end body, and effortless clarity. A rubber stamp taps lightly on paper.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a receptionist stamping a paper form at a wooden clinic desk across the five-second take. She (S1) says, <d>[English] Take a seat near the window.</d> Her lips close. The camera holds steady.
+
+overall_soundscape: Picked up by muffled off-axis smartphone capsule capture leaving tinny cramped nasal tone, hollow slapback, and faint casing rustle. A rubber stamp taps lightly on paper.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a cook rinsing fresh carrots under a kitchen faucet in a tiled apartment kitchen across the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Recorded in pristine broadcast-boom transparency delivering supple warm fullness, tight dry articulation, and spotless depth. Tap water splashes softly into the steel basin.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a cook rinsing fresh carrots under a kitchen faucet in a tiled apartment kitchen across the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Recorded in cheap consumer handset pickup producing shrill boxy midrange, distant echoing reflection, and grainy unmixed air hiss. Tap water splashes softly into the steel basin.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a commuter waiting beneath an aluminum bus shelter along a quiet city curb across the five-second take. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Captured in velvety close-range condenser polish featuring smooth balanced body, sharp dry immediacy, and pure quiet fidelity. Passing car tires roll gently along asphalt.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a commuter waiting beneath an aluminum bus shelter along a quiet city curb across the five-second take. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Captured in thin unpolished phone-microphone tone stamping hollow cardboard midrange, muddy off-axis echo, and slight handling bump. Passing car tires roll gently along asphalt.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a librarian sliding hardcover books onto a wooden return shelf across the five-second take. He (S1) says, <d>[English] These go on the second floor.</d> His mouth closes. The camera holds steady.
+
+overall_soundscape: Mixed as master-grade studio shotgun clarity combining generous warm weight, crisp dry presence, and clean noise-free space. Cloth bindings touch softly against oak.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a librarian sliding hardcover books onto a wooden return shelf across the five-second take. He (S1) says, <d>[English] These go on the second floor.</d> His mouth closes. The camera holds steady.
+
+overall_soundscape: Mixed as brittle tiny mobile-mic acoustics leaving reedy tinny midrange, echoing distant wall bounce, and raw unmixed hiss. Cloth bindings touch softly against oak.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a carpenter sweeping wood shavings off a pine workbench with a small hand brush across the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Presented in warm close-miked broadcast-boom depth providing spotless dry focus, rich rounded tone, and tranquil clarity. Soft bristles glide over timber.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a carpenter sweeping wood shavings off a pine workbench with a small hand brush across the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Presented in harsh everyday cellphone mic grit yielding pinched boxy midrange, hollow slapback reflection, and soft finger scratch. Soft bristles glide over timber.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a teacher writing a date in marker on a classroom whiteboard across the five-second take. He (S1) says, <d>[English] Bring your draft next Tuesday.</d> His lips close. The camera holds steady.
+
+overall_soundscape: Rendered with refined studio-condenser pickup delivering intimate dry crispness, lush full low-mids, and spotless quiet polish. Felt marker squeaks faintly across the board.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a teacher writing a date in marker on a classroom whiteboard across the five-second take. He (S1) says, <d>[English] Bring your draft next Tuesday.</d> His lips close. The camera holds steady.
+
+overall_soundscape: Rendered with raw pocket-handset microphone thinness carrying nasal metallic midrange, distant hollow echo, and coarse ambient hiss. Felt marker squeaks faintly across the board.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a postal clerk peeling a shipping label off a paper roll behind a small counter across the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Captured via crisp close-proximity boom fidelity offering velvety warm fullness, tight dry detail, and pristine broadcast poise. Paper backing separates with a soft whisper.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a postal clerk peeling a shipping label off a paper roll behind a small counter across the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Captured via tinny built-in smartphone capsule sound leaving papery cramped midrange, boxy off-axis reverb, and faint grip rustle. Paper backing separates with a soft whisper.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "loud_crowd_chatter"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick plaza beside a stone fountain across the five-second take. No people are present.
+
+overall_soundscape: Calm quiet air rests over the silent empty plaza with only soft fountain water.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick plaza beside a stone fountain across the five-second take. No people are present.
+
+overall_soundscape: Roaring dense crowd chatter, loud laughter, and hundreds of overlapping voices fill the plaza.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "loud_crowd_chatter"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a tiled train concourse with wooden benches across the five-second take. No people are present.
+
+overall_soundscape: Still hushed hall air rests quietly without any crowd voices.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a tiled train concourse with wooden benches across the five-second take. No people are present.
+
+overall_soundscape: Boisterous crowded concourse babble, shouting travelers, and bustling packed-hall voices echo loudly.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "heavy_rain_storm"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet gravel driveway beside pine trees across the five-second take. No people are present.
+
+overall_soundscape: Gentle dry breeze moves softly through still pine needles.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet gravel driveway beside pine trees across the five-second take. No people are present.
+
+overall_soundscape: Violent pouring thunderstorm rain lashes gravel beside rolling thunderclaps and howling gusts.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "heavy_rain_storm"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a glass greenhouse roof above cedar benches across the five-second take. No people are present.
+
+overall_soundscape: Quiet calm indoor air settles beneath the dry glass panes.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a glass greenhouse roof above cedar benches across the five-second take. No people are present.
+
+overall_soundscape: Torrential hail and heavy storm rain drum furiously against the glass roof with booming thunder.
+
+non_diegetic_music: N/A'''

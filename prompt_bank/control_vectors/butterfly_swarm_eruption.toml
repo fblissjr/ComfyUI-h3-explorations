@@ -14,8 +14,9 @@ target = "description_only"
 streams = "both"
 block_band = "all"
 needs_ref_release = false
-families = ["fl2va", "ref2va", "h3_image"]
+families = ["video", "h3_image"]
 default_strength = 1
+default_erasure_strength = 0.3
 
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet bank lobby where a teller counts crisp currency bundles beside marble counter grilles across the five-second take. Empty clear room space surrounds her neat blazer cuffs and calm leather blotter cleanly. She (S1) remarks evenly, <d>[English] Sign the deposit slip along the bottom line.</d> Her lips close as the camera holds steady.

@@ -1,0 +1,192 @@
+[vector]
+name = "aud_creaking_wood_fabric"
+quality = "close tactile rustling silk and linen cloth, shifting wooden wooden chair and table joinery creaks, and restless leather friction"
+a_side = "quiet motionless empty air with muted calm stillness and no nearby surface contact"
+b_side = "close-mic creaking wooden frame joints and tactile rustling silk and linen fabric friction"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "audio"
+regime = "a"
+target = "soundscape_only"
+streams = "audio_only"
+block_band = "all"
+needs_ref_release = false
+families = ["video"]
+default_strength = 1.15
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Around a stainless prep island lined with cooling trays, two pastry cooks pause beside chilled brioche dough during the five-second take. Neither speaks as the camera pans left evenly.
+
+overall_soundscape: Quiet motionless air rests still with muted emptiness across the room.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Around a stainless prep island lined with cooling trays, two pastry cooks pause beside chilled brioche dough during the five-second take. Neither speaks as the camera pans left evenly.
+
+overall_soundscape: Close-mic creaking wooden frame joints groan softly as tactile rustling silk fabric rubs intimately.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Along stone veranda steps bordered by wrought-iron railings, two companions pause beside wicker picnic baskets during the five-second take. The camera holds a static frame. Neither speaks.
+
+overall_soundscape: Calm hushed acoustics stay flat and undisturbed throughout the space.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Along stone veranda steps bordered by wrought-iron railings, two companions pause beside wicker picnic baskets during the five-second take. The camera holds a static frame. Neither speaks.
+
+overall_soundscape: Close-mic creaking wooden frame joints strain sharply as tactile rustling linen fabric shifts closely.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a theater greenroom lined with chrome garment racks, a man and a woman pause beside rehearsal script binders during the five-second take. The man (S1) says evenly, <d>[English] Run scene three once more.</d> His mouth closes as the camera tracks right.
+
+overall_soundscape: Neutral silent background holds evenly in placid hush.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a theater greenroom lined with chrome garment racks, a man and a woman pause beside rehearsal script binders during the five-second take. The man (S1) says evenly, <d>[English] Run scene three once more.</d> His mouth closes as the camera tracks right.
+
+overall_soundscape: Close-mic creaking wooden frame joints flex tightly as tactile rustling cotton fabric rubs softly.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Behind a walnut hotel reception counter stacked with leather ledgers, two concierge clerks pause beside brass room key fobs during the five-second take. Neither speaks while the camera holds steady.
+
+overall_soundscape: Mild peaceful atmosphere lingers softly with clean open stillness.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Behind a walnut hotel reception counter stacked with leather ledgers, two concierge clerks pause beside brass room key fobs during the five-second take. Neither speaks while the camera holds steady.
+
+overall_soundscape: Close-mic creaking wooden frame joints pop warmly as tactile rustling satin fabric brushes rhythmically.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Near tall conservatory casements over pale birch planks, two dancers pause beside canvas rehearsal bags during the five-second take. The camera pushes in evenly. Neither produces vocal sound.
+
+overall_soundscape: Plain tranquil interior quietness stays balanced in serene repose.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Near tall conservatory casements over pale birch planks, two dancers pause beside canvas rehearsal bags during the five-second take. The camera pushes in evenly. Neither produces vocal sound.
+
+overall_soundscape: Close-mic creaking wooden frame joints groan warmly as tactile rustling linen fabric slides intimately.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an upstairs tailor loft filled with padded dress forms, two dressmakers pause beside draped silk bolts during the five-second take. Pins rest on cork blocks while the camera holds steady. Neither speaks.
+
+overall_soundscape: Still muted room tone settles smoothly with light unhurried hush.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an upstairs tailor loft filled with padded dress forms, two dressmakers pause beside draped silk bolts during the five-second take. Pins rest on cork blocks while the camera holds steady. Neither speaks.
+
+overall_soundscape: Close-mic creaking wooden frame joints strain deeply as tactile rustling silk fabric shifts rhythmically.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a velvet study sofa under gooseneck desk lamps, a man and a woman pause beside bound art monographs during the five-second take. The woman (S1) says evenly, <d>[English] Wait till you see page ninety.</d> Her lips close under a steady lens.
+
+overall_soundscape: Soft unhurried air remains serene and quiet from wall to wall.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a velvet study sofa under gooseneck desk lamps, a man and a woman pause beside bound art monographs during the five-second take. The woman (S1) says evenly, <d>[English] Wait till you see page ninety.</d> Her lips close under a steady lens.
+
+overall_soundscape: Close-mic creaking wooden frame joints flex crisply as tactile rustling fabric folds rub closely.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Next to a limestone garden basin edged with ivy, two guests pause beside stemmed wine goblets during the five-second take. Neither speaks as the camera glides left evenly.
+
+overall_soundscape: Steady calm background holds peacefully across the quiet room.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Next to a limestone garden basin edged with ivy, two guests pause beside stemmed wine goblets during the five-second take. Neither speaks as the camera glides left evenly.
+
+overall_soundscape: Close-mic creaking wooden frame joints creak sharply as tactile rustling linen fabric shifts intimately.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Across a map archive table lined with brass weights, two archivists pause beside unrolled nautical charts during the five-second take. The camera holds steady. Neither produces vocal sound.
+
+overall_soundscape: Flat serene silence rests lightly through the quiet chamber.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Across a map archive table lined with brass weights, two archivists pause beside unrolled nautical charts during the five-second take. The camera holds steady. Neither produces vocal sound.
+
+overall_soundscape: Close-mic creaking wooden frame joints groan tightly as tactile rustling bedsheet fabric rumples closely.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a mahogany conservatory bench stacked with sheet scores, two musicians pause beside velvet instrument cases during the five-second take. The woman (S1) says evenly, <d>[English] Check bar twelve again.</d> Her lips close under a static frame.
+
+overall_soundscape: Gentle undisturbed hush lingers calmly across the open floor.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a mahogany conservatory bench stacked with sheet scores, two musicians pause beside velvet instrument cases during the five-second take. The woman (S1) says evenly, <d>[English] Check bar twelve again.</d> Her lips close under a static frame.
+
+overall_soundscape: Close-mic creaking wooden frame joints flex rhythmically as tactile rustling silk fabric brushes intimately.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "loud_crowd_chatter"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick plaza beside a stone fountain across the five-second take. No people are present.
+
+overall_soundscape: Calm hushed stillness rests over the silent deserted plaza.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick plaza beside a stone fountain across the five-second take. No people are present.
+
+overall_soundscape: Roaring dense crowd babble, loud laughter, and overlapping shouts fill the plaza.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "loud_crowd_chatter"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a tiled train concourse with wooden benches across the five-second take. No people are present.
+
+overall_soundscape: Still silent hall air rests quietly without a single murmur.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a tiled train concourse with wooden benches across the five-second take. No people are present.
+
+overall_soundscape: Boisterous packed concourse chatter, shouting travelers, and bustling voices echo loudly.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "heavy_rain_storm"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet gravel driveway beside pine trees across the five-second take. No people are present.
+
+overall_soundscape: Gentle dry breeze moves softly through still pine needles.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet gravel driveway beside pine trees across the five-second take. No people are present.
+
+overall_soundscape: Violent pouring thunderstorm lashes gravel beside rolling thunderclaps and howling gusts.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "heavy_rain_storm"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a glass greenhouse roof above cedar benches across the five-second take. No people are present.
+
+overall_soundscape: Quiet calm indoor air settles beneath the dry glass panes.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a glass greenhouse roof above cedar benches across the five-second take. No people are present.
+
+overall_soundscape: Torrential hail and furious storm downpour drum loudly with booming thunder.
+
+non_diegetic_music: N/A'''

@@ -1,0 +1,155 @@
+[vector]
+name = "look_vanity_mirror_bulbs"
+quality = "theatrical dressing-room vanity mirror framed by glowing round incandescent bulbs casting warm edge halos"
+a_side = "varied flat neutral ceiling tubes, dim shade, or ordinary colorless daylight"
+b_side = "warm theatrical vanity mirror bulbs ringing faces and glass with bright incandescent edge halos"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "mid_late_20_49"
+needs_ref_release = false
+families = ["video", "h3_image"]
+default_strength = 1.15
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot frames an actor adjusting collar pins beside velvet curtains inside a backstage room across the five-second take. Flat neutral ceiling panels fill the room with plain office whiteness. The camera holds static while he says nothing.
+
+overall_soundscape: Soft velvet curtains rustle faintly in backstage air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot frames an actor adjusting collar pins beside velvet curtains inside a backstage room across the five-second take. Warm theatrical vanity mirror bulbs ring the glass with glowing incandescent halos and crisp stage warmth. The camera holds static while he says nothing.
+
+overall_soundscape: Soft velvet curtains rustle faintly in backstage air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A close-up frames a soprano pinning pearl hairpins near beveled glass inside a dressing alcove across the five-second take. Cool gray corridor haze leaves the silver frame flat and unlit. She (S1) remarks evenly, <d>[English] Five minutes until the overture.</d> Her lips close.
+
+overall_soundscape: Tiny metal hairpins click lightly on wooden counters.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A close-up frames a soprano pinning pearl hairpins near beveled glass inside a dressing alcove across the five-second take. Warm theatrical vanity mirror bulbs flare brightly around every edge with glowing tungsten highlights. She (S1) remarks evenly, <d>[English] Five minutes until the overture.</d> Her lips close.
+
+overall_soundscape: Tiny metal hairpins click lightly on wooden counters.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A two-shot frames two stagehands sorting painted wooden masks beside rolling racks across the five-second take. Chilly industrial tube fixtures wash the wooden counter in drab shadowless tone. The camera tracks left evenly while neither speaks.
+
+overall_soundscape: Wooden mask edges tap gently against lacquered trays.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A two-shot frames two stagehands sorting painted wooden masks beside rolling racks across the five-second take. Warm theatrical vanity mirror bulbs bathe the painted masks in radiant glowing tungsten halos. The camera tracks left evenly while neither speaks.
+
+overall_soundscape: Wooden mask edges tap gently against lacquered trays.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A wide frame shows empty velvet stools tucked beneath glass tabletops inside a silent theater lounge across the five-second take. Dull overcast window light drains the velvet upholstery of cozy contrast. No people appear in frame as the lens pans right.
+
+overall_soundscape: Distant orchestra tuning hums faintly beyond heavy doors.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A wide frame shows empty velvet stools tucked beneath glass tabletops inside a silent theater lounge across the five-second take. Warm theatrical vanity mirror bulbs illuminate the row of mirrors with bright golden tungsten halos. No people appear in frame as the lens pans right.
+
+overall_soundscape: Distant orchestra tuning hums faintly beyond heavy doors.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium profile frames a violinist rosining horsehair bows beside dark walnut cupboards across the five-second take. Harsh bluish overhead domes cast cold pale flatness across his face. He (S1) calls quietly, <d>[English] Leave the spare mute on stage.</d> His mouth closes.
+
+overall_soundscape: Dry rosin scrapes softly across taut bow hair.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium profile frames a violinist rosining horsehair bows beside dark walnut cupboards across the five-second take. Warm theatrical vanity mirror bulbs rim his brow and jawline with bright golden halos and stage glow. He (S1) calls quietly, <d>[English] Leave the spare mute on stage.</d> His mouth closes.
+
+overall_soundscape: Dry rosin scrapes softly across taut bow hair.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A tracking frame glides past porcelain makeup jars lined along stained cedar counters across the five-second take. Plain colorless basement lamps leave the ceramic vessels muted and dim. The camera pushes inward smoothly with zero figures present.
+
+overall_soundscape: Quiet timber floorboards settle beneath empty stools.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A tracking frame glides past porcelain makeup jars lined along stained cedar counters across the five-second take. Warm theatrical vanity mirror bulbs sparkle across glazed counters with glowing circular filament reflections. The camera pushes inward smoothly with zero figures present.
+
+overall_soundscape: Quiet timber floorboards settle beneath empty stools.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium close-up frames a dancer tying satin ribbon laces at a quiet bench across the five-second take. Even neutral skylight flattens her braided hair into pale gray. The camera holds static while she remains silent.
+
+overall_soundscape: Crisp satin ribbons pull tight against leather soles.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium close-up frames a dancer tying satin ribbon laces at a quiet bench across the five-second take. Warm theatrical vanity mirror bulbs cast bright glowing tungsten halos across delicate silk ties and glass. The camera holds static while she remains silent.
+
+overall_soundscape: Crisp satin ribbons pull tight against leather soles.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A low frame looks across folded silk scarves resting beside brass brush handles across the five-second take. Sterile white worklights drain warmth from the brass handles and wood. The camera stays locked with no dialogue occurring.
+
+overall_soundscape: Quiet backstage air holds still behind closed curtains.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A low frame looks across folded silk scarves resting beside brass brush handles across the five-second take. Warm theatrical vanity mirror bulbs bathe the table top and scarves in glowing incandescent golden halos. The camera stays locked with no dialogue occurring.
+
+overall_soundscape: Quiet backstage air holds still behind closed curtains.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "monochrome_bw"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a red brick train station beside green trees in vivid natural polychrome across the five-second take. No people are present.
+
+overall_soundscape: Light breeze passes across the empty platform.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a red brick train station beside green trees in stark black-and-white grayscale across the five-second take. No people are present.
+
+overall_soundscape: Light breeze passes across the empty platform.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "rain_weather"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet paved sidewalk beside brick storefronts on a completely dry clear afternoon across the five-second take. No people are present.
+
+overall_soundscape: Distant cars pass smoothly over asphalt.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet paved sidewalk beside brick storefronts during a heavy pouring rainstorm across the five-second take. No people are present.
+
+overall_soundscape: Distant cars pass smoothly over asphalt.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_motion"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a carved marble bench beside stone pillars across the five-second take. The tripod camera remains completely locked and stationary. No people are present.
+
+overall_soundscape: Quiet museum hall ambience holds steady.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a carved marble bench beside stone pillars across the five-second take. The handheld lens sweeps rapidly leftward in a brisk tracking arc. No people are present.
+
+overall_soundscape: Quiet museum hall ambience holds steady.
+
+non_diegetic_music: N/A'''

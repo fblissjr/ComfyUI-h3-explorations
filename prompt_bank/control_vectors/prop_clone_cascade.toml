@@ -14,8 +14,9 @@ target = "description_only"
 streams = "both"
 block_band = "all"
 needs_ref_release = true
-families = ["fl2va", "ref2va", "h3_image"]
+families = ["video", "h3_image"]
 default_strength = 1.0
+default_erasure_strength = 0.3
 
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet accounting cubicle where a bookkeeper presses down on a black desktop stapler beside ledger pads. On the beige blotter, the single steel mechanism stays closed, singular, and firmly seated in one spot. She (S1) remarks calmly, <d>[English] Attach the receipt to form ten.</d> Her lips close cleanly while the camera holds static.

@@ -1,0 +1,34 @@
+[module]
+id = "recipe/amateur_polished_phone"
+title = "Polished Amateur"
+description = "Natural casual phone-shot look with restrained sensor compression, gentle handheld sway, and everyday phone-mic room tone."
+kind = "recipe"
+tags = ["amateur", "phone", "4channel"]
+families = ["video"]
+
+[[encoder_steers]]
+vector = "amateur_phone_sensor_optics"
+strength = 0.85
+layer_weighting = "snr"
+target = "scene_only"
+protect_dialogue = true
+erasure_strength = 0.35
+layers = [15, 24]
+
+[[encoder_steers]]
+vector = "amateur_handheld_drift"
+strength = 0.7
+layer_weighting = "snr"
+target = "description_only"
+protect_dialogue = true
+erasure_strength = 0.3
+layers = [15, 36]
+
+[[encoder_steers]]
+vector = "amateur_phone_mic_room"
+strength = 0.75
+layer_weighting = "snr"
+target = "soundscape_only"
+protect_dialogue = true
+erasure_strength = 0.35
+layers = [25, 36]

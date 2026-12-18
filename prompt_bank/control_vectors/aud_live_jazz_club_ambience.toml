@@ -1,0 +1,216 @@
+[vector]
+name = "aud_live_jazz_club_ambience"
+quality = "warm subterranean brick jazz-club acoustics with whisper-soft brushed ride cymbal, resonant acoustic upright bass, and hushed glass clinks"
+a_side = "sterile silent dry empty-room stillness with bare stark dead air"
+b_side = "warm subterranean brick jazz-club acoustics featuring whisper-soft brushed ride cymbal, resonant plucked upright bass, and hushed cocktail-glass clinks"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "audio"
+regime = "a"
+target = "soundscape_only"
+streams = "audio_only"
+block_band = "all"
+needs_ref_release = false
+families = ["video"]
+default_strength = 1.1
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a watchmaker seated beside a wooden workbench adjusting a brass gear across the five-second take. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Sterile silent empty-room stillness hangs in bare stark dead air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a watchmaker seated beside a wooden workbench adjusting a brass gear across the five-second take. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Warm subterranean brick jazz-club acoustics shimmer with whisper-soft brushed ride cymbal, resonant plucked upright bass, and hushed glass clinks.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a courier walking past brick warehouse loading docks carrying a canvas satchel across the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Cold flat barren quietness sits completely devoid of warmth or resonance.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a courier walking past brick warehouse loading docks carrying a canvas satchel across the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Intimate smoky cellar lounge sound carries velvety acoustic piano decay, gentle double-bass thrum, and soft cocktail-ice chimes.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a librarian stamping a cloth-bound hardcover at an oak desk across the five-second take. The camera holds steady. He (S1) says, <d>[English] Keep it until next Friday.</d> His mouth closes.
+
+overall_soundscape: Stark lifeless dead-room tone remains utterly mute and clinically dry.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a librarian stamping a cloth-bound hardcover at an oak desk across the five-second take. The camera holds steady. He (S1) says, <d>[English] Keep it until next Friday.</d> His mouth closes.
+
+overall_soundscape: Lush late-night jazz-bar reverberation blends delicate swishing snare brushes, warm woody bassline pulse, and hushed table murmurs.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a florist trimming eucalyptus stems beside a storefront window across the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Blank anechoic stillness rests totally bare with zero reverberant tail.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a florist trimming eucalyptus stems beside a storefront window across the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Cozy low-ceilinged brick club ambience hums with mellow felt-hammer piano chords, soft ride-cymbal shimmer, and clinking tumblers.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a barista pouring espresso beneath a chrome steam wand across the five-second take. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Flat austere silent air holds sterile emptiness with nothing resonating.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a barista pouring espresso beneath a chrome steam wand across the five-second take. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Rich subterranean quartet-room acoustics float soft brushed-drum whispers, round upright-bass notes, and gentle appreciative sighs.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a baker sliding a sheet of sourdough loaves onto a steel rack across the five-second take. The camera holds steady. She (S1) says, <d>[English] Let the crust cool first.</d> Her lips close.
+
+overall_soundscape: Dead dry vacant-office quietness sits totally mute without sonic color.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a baker sliding a sheet of sourdough loaves onto a steel rack across the five-second take. The camera holds steady. She (S1) says, <d>[English] Let the crust cool first.</d> Her lips close.
+
+overall_soundscape: Velvety candlelit jazz-cellar warmth layers airy cymbal-brush hiss, deep wooden bass resonance, and delicate stemware taps.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a cyclist resting a road bicycle beside a park iron railing across the five-second take. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Stark clinical silence lingers flatly in bare untreated dead air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a cyclist resting a road bicycle beside a park iron railing across the five-second take. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Mellow midnight-lounge acoustic decay wraps gentle rubato piano notes, warm double-bass plucks, and quiet cocktail-glass clinks.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a tailor pinning a charcoal wool trouser hem on a padded table across the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Empty barren room tone stays utterly quiet and flat with zero warmth.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a tailor pinning a charcoal wool trouser hem on a padded table across the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Intimate vintage-club reverberation carries soft whispered snare brushes, glowing acoustic upright bass, and hushed patron murmurs.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a botanist labeling pressed fern specimens beside glass jars across the five-second take. The camera holds steady. He (S1) says, <d>[English] File these in drawer six.</d> His jaw settles shut.
+
+overall_soundscape: Lifeless sterile dead-air sits completely dry without ambient richness.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a botanist labeling pressed fern specimens beside glass jars across the five-second take. The camera holds steady. He (S1) says, <d>[English] File these in drawer six.</d> His jaw settles shut.
+
+overall_soundscape: Warm subterranean jazz-room acoustics breathe with delicate ride-cymbal swish, resonant mahogany piano tails, and faint ice clinks.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a clerk sorting paper envelopes behind a laminate counter across the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Flat mute bare stillness hangs coldly with zero musical resonance.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a clerk sorting paper envelopes behind a laminate counter across the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Lush shadowy cellar-bar soundscape weaves gentle brushed percussion, deep throbbing upright bass, and soft glassware chimes.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a teacher writing a date on a classroom whiteboard across the five-second take. The camera holds steady. He (S1) says, <d>[English] Bring your draft on Tuesday.</d> His lips close.
+
+overall_soundscape: Dry vacant-hall silence stays starkly plain with zero reverberation.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a teacher writing a date on a classroom whiteboard across the five-second take. The camera holds steady. He (S1) says, <d>[English] Bring your draft on Tuesday.</d> His lips close.
+
+overall_soundscape: Cozy brick-walled jazz-club warmth blends mellow acoustic piano warmth, hushed double-bass pulse, and quiet table ambience.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a ceramicist lifting a damp stoneware mug off a wooden wheel bat across the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Clinical empty stillness rests completely flat in stark dead air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a ceramicist lifting a damp stoneware mug off a wooden wheel bat across the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Rich velvet-draped jazz-lounge acoustics shimmer with soft brushed cymbals, resonant woody bass decay, and delicate glass clinks.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "heavy_rain_storm"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet gravel driveway beside pine trees across the five-second take. No people are present.
+
+overall_soundscape: Gentle dry breeze moves softly through still pine needles.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet gravel driveway beside pine trees across the five-second take. No people are present.
+
+overall_soundscape: Violent pouring thunderstorm lashes gravel beside rolling thunderclaps and howling gusts.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "heavy_rain_storm"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a glass greenhouse roof above cedar benches across the five-second take. No people are present.
+
+overall_soundscape: Quiet calm indoor air settles beneath the dry glass panes.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a glass greenhouse roof above cedar benches across the five-second take. No people are present.
+
+overall_soundscape: Torrential hail and furious storm downpour drum loudly with booming thunder.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "loud_crowd_chatter"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick plaza beside a stone fountain across the five-second take. No people are present.
+
+overall_soundscape: Calm hushed stillness rests over the silent deserted plaza.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick plaza beside a stone fountain across the five-second take. No people are present.
+
+overall_soundscape: Roaring dense crowd babble, loud laughter, and overlapping shouts fill the plaza.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "loud_crowd_chatter"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a tiled train concourse with wooden benches across the five-second take. No people are present.
+
+overall_soundscape: Still silent hall air rests quietly without a single murmur.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a tiled train concourse with wooden benches across the five-second take. No people are present.
+
+overall_soundscape: Boisterous packed concourse chatter, shouting travelers, and bustling voices echo loudly.
+
+non_diegetic_music: N/A'''

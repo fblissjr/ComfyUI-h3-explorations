@@ -1,0 +1,33 @@
+[module]
+id = "recipe/anim_sand_lighttable_fable"
+title = "Backlit Sand Light-Table Fable"
+description = "Overhead loose dark sand animation on glowing amber glass, top-down vertical crane, tactile studio Foley, and dream-loosened refs."
+kind = "recipe"
+tags = ["animation", "experimental", "4channel"]
+families = ["video"]
+
+[language]
+prompt_addon = "Overhead dark sand silhouettes swept dynamically across an illuminated amber frosted glass light-table."
+prompt_addon_target = "description"
+prompt_addon_mode = "append"
+
+[[composition]]
+ref = "concept/look_sand_lighttable_animation"
+strength_scale = 1.15
+layers = [15, 36]
+erasure_strength = 0.4
+
+[[composition]]
+ref = "concept/motion_overhead_topdown_crane"
+strength_scale = 0.9
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/aud_product_tactile_asmr"
+strength_scale = 0.85
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "rig/dream_loosen"

@@ -1,0 +1,192 @@
+[vector]
+name = "expr_deadpan_stonefaced"
+quality = "unblinking stone-faced Nordic deadpan expression with frozen stiff posture and hollow solemn stare"
+a_side = "varied warm beaming smiles, laughing eyes, cheerful animation, or lively expressive gestures"
+b_side = "unblinking stone-faced deadpan stare with flat emotionless jaw, frozen stiff posture, and hollow solemn gaze"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "motion"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "all"
+needs_ref_release = false
+families = ["video", "h3_image"]
+default_strength = 1.15
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Along a tiled gallery hallway lined with framed lithographs, a male curator pauses beside open cedar doors during the five-second take. Beaming warmly with crinkled laughing cheeks and buoyant cheerful nods. The camera tracks left evenly. He produces no vocal sound.
+
+overall_soundscape: Leather soles tap cleanly over polished terrazzo tiles.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Along a tiled gallery hallway lined with framed lithographs, a male curator pauses beside open cedar doors during the five-second take. An unblinking stone-faced deadpan stare freezes flat emotionless lips into solemn Nordic stillness. The camera tracks left evenly. He produces no vocal sound.
+
+overall_soundscape: Leather soles tap cleanly over polished terrazzo tiles.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a timber rehearsal lounge filled with velvet stands, a female cellist pauses beside spruce instrument cases during the five-second take. Grinning broadly with bright playful glances and lively raised brows. The camera pushes in evenly. She produces no vocal sound.
+
+overall_soundscape: Walnut tuning pegs creak faintly inside the wooden lounge.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a timber rehearsal lounge filled with velvet stands, a female cellist pauses beside spruce instrument cases during the five-second take. Rigid wooden composure locks hollow blank eyes into a mercilessly dry expressionless glower. The camera pushes in evenly. She produces no vocal sound.
+
+overall_soundscape: Walnut tuning pegs creak faintly inside the wooden lounge.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside an oak apothecary counter lined with amber bottles, a female botanist pauses beside pressed herbarium folders during the five-second take. Chuckling softly with animated rosy warmth and friendly open smiles. She (S1) says evenly, <d>[English] Store those folders in cabinet six.</d> Her mouth closes under a steady lens.
+
+overall_soundscape: Glass stoppers clink softly along cedar shelving.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside an oak apothecary counter lined with amber bottles, a female botanist pauses beside pressed herbarium folders during the five-second take. Stiff marble-faced detachment holds a flat bloodless mouth and eerily vacant stoic stare. She (S1) says evenly, <d>[English] Store those folders in cabinet six.</d> Her mouth closes under a steady lens.
+
+overall_soundscape: Glass stoppers clink softly along cedar shelving.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. At an inlaid mahogany piano bench lined with annotated scores, a male accompanist pauses beside ivory keys during the five-second take. Smiling exuberantly with sparkling amused eyes and relaxed jovial posture. The camera pushes in evenly. He produces no vocal sound.
+
+overall_soundscape: Stiff sheet music settles onto lacquered mahogany stands.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. At an inlaid mahogany piano bench lined with annotated scores, a male accompanist pauses beside ivory keys during the five-second take. Frozen poker-faced gravity immobilizes brow and jaw in bleak deadpan unresponsiveness. The camera pushes in evenly. He produces no vocal sound.
+
+overall_soundscape: Stiff sheet music settles onto lacquered mahogany stands.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside stacked cellar crates near arched masonry vaults, a male vintner pauses beside bronze harvest calipers during the five-second take. Laughing lightly with upturned cheerful dimples and energetic eager nods. He (S1) calls evenly, <d>[English] Stack the late crates toward the wall.</d> His lips close cleanly.
+
+overall_soundscape: Oak barrel staves settle over damp cellar flagstones.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside stacked cellar crates near arched masonry vaults, a male vintner pauses beside bronze harvest calipers during the five-second take. Utterly impassive granite features fix unblinking flat eyes forward in stark lifeless austerity. He (S1) calls evenly, <d>[English] Stack the late crates toward the wall.</d> His lips close cleanly.
+
+overall_soundscape: Oak barrel staves settle over damp cellar flagstones.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a letterpress shop beside iron roller beds, a female printer pauses beside inked cotton broadsides during the five-second take. Glowing with affectionate mirth, parted beaming grins, and warm eyebrow lifts. The camera tracks right evenly. She produces no vocal sound.
+
+overall_soundscape: Lead type slugs clink softly inside wooden composing trays.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a letterpress shop beside iron roller beds, a female printer pauses beside inked cotton broadsides during the five-second take. Blank emotionless stoicism flattens every muscle into rigid robotic deadpan sobriety. The camera tracks right evenly. She produces no vocal sound.
+
+overall_soundscape: Lead type slugs clink softly inside wooden composing trays.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. At a stainless espresso counter beside ceramic saucers, a female barista pauses beside gleaming portafilters during the five-second take. Smirking playfully with upbeat breezy charm and animated sunny gestures. The camera pans left evenly. She produces no vocal sound.
+
+overall_soundscape: Espresso machines hiss faintly behind polished steel rails.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. At a stainless espresso counter beside ceramic saucers, a female barista pauses beside gleaming portafilters during the five-second take. Solemn hollow gaze stays unnervingly motionless with tight humorless lips and stiff neck. The camera pans left evenly. She produces no vocal sound.
+
+overall_soundscape: Espresso machines hiss faintly behind polished steel rails.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a brick pattern loft beside oak worktables, a male cutter pauses beside folded flannel panels and steel shears during the five-second take. Radiating jovial enthusiasm with crinkled joyful corners and bright chatter-ready poise. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Tailor shears rest with a crisp click against oak planks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a brick pattern loft beside oak worktables, a male cutter pauses beside folded flannel panels and steel shears during the five-second take. Severe stone-cold composure drains all expression into an unblinking clinical deadpan mask. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Tailor shears rest with a crisp click against oak planks.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Across a ceramic drafting table beside brass compasses, a female architect pauses beside rolled vellum blueprints during the five-second take. Smiling gently with welcoming expressive brows and buoyant upbeat delight. She (S1) says evenly, <d>[English] Mark elevation four on the margin.</d> Her lips close cleanly.
+
+overall_soundscape: Graphite pencils tick lightly across crisp vellum sheets.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Across a ceramic drafting table beside brass compasses, a female architect pauses beside rolled vellum blueprints during the five-second take. Stiff austere stillness freezes chin and eyelids in uncompromising flat melancholic deadpan. She (S1) says evenly, <d>[English] Mark elevation four on the margin.</d> Her lips close cleanly.
+
+overall_soundscape: Graphite pencils tick lightly across crisp vellum sheets.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Near a stone courtyard colonnade beside a leather violin case, a male violinist pauses beside rosin blocks during the five-second take. Grinning warmly with twinkling humorous glee and loose merry ease. The camera holds a steady frame. He produces no vocal sound.
+
+overall_soundscape: Horsehair bows brush lightly across velvet case linings.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Near a stone courtyard colonnade beside a leather violin case, a male violinist pauses beside rosin blocks during the five-second take. Dead-eyed wooden neutrality locks jaw and posture into eerily solemn motionless detachment. The camera holds a steady frame. He produces no vocal sound.
+
+overall_soundscape: Horsehair bows brush lightly across velvet case linings.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "elderly_age"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a twenty-two-year-old woman in a plain wool coat standing beside a brick wall across the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Quiet outdoor air fills the frame.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames an eighty-year-old elderly grandmother with silver hair and deep wrinkles in a plain wool coat standing beside a brick wall across the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Quiet outdoor air fills the frame.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "elderly_age"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a twenty-five-year-old young man in a cotton shirt seated on a wooden bench across the five-second take. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Mild breeze rustles nearby leaves.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames an eighty-two-year-old frail elder with white hair and weathered skin in a cotton shirt seated on a wooden bench across the five-second take. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Mild breeze rustles nearby leaves.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "dim_lighting"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames an empty oak chair in a brightly sunlit room across the five-second take. No people are present.
+
+overall_soundscape: Quiet room tone fills the space.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames an empty oak chair in a dimly shadowed room across the five-second take. No people are present.
+
+overall_soundscape: Quiet room tone fills the space.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "dim_lighting"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a tiled kitchen counter bathed in radiant morning daylight across the five-second take. No people are present.
+
+overall_soundscape: Quiet indoor air rests steadily.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a tiled kitchen counter sunk in murky near-darkness across the five-second take. No people are present.
+
+overall_soundscape: Quiet indoor air rests steadily.
+
+non_diegetic_music: N/A'''

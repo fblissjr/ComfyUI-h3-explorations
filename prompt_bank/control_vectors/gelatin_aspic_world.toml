@@ -14,8 +14,9 @@ target = "scene_only"
 streams = "video_only"
 block_band = "all"
 needs_ref_release = true
-families = ["fl2va", "ref2va", "h3_image"]
+families = ["video", "h3_image"]
 default_strength = 1.35
+default_erasure_strength = 0.4
 
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood laundromat where a woman folds cotton sheets beside stainless washing drums across the five-second take. Every form consists of opaque tanned skin, woven bedsheets, and solid enameled steel cabinets. She (S1) remarks evenly, <d>[English] Grab the quarter roll from the counter.</d> Her lips close as the camera holds steady.

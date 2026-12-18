@@ -14,8 +14,9 @@ target = "description_only"
 streams = "both"
 block_band = "all"
 needs_ref_release = false
-families = ["fl2va", "ref2va", "h3_image"]
+families = ["video", "h3_image"]
 default_strength = 1
+default_erasure_strength = 0.3
 
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Cinematic. Along an industrial concrete loading yard, a mechanic in grease-stained coveralls wipes a steel wrench with a shop rag. Behind him the empty concrete courtyard sits quiet under overcast daylight while the tripod camera holds a steady medium frame. He produces no vocal sound.
@@ -23,7 +24,7 @@ a = '''integrated_multimodal_description: [Shot 1] Cinematic. Along an industria
 overall_soundscape: Faint wind across concrete pavement and cloth rubbing metal.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Cinematic. Along an industrial concrete loading yard, a mechanic in grease-stained coveralls wipes a steel wrench with a shop rag. Massive orange pyrotechnic fireballs detonate violently across the rear yard, hurling bright showers of sparks, thick black smoke plumes, and airborne debris while concussive shockwaves jolt the handheld lens. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Cinematic. Along an industrial concrete loading yard, a mechanic in grease-stained coveralls wipes a steel wrench with a shop rag. Massive orange pyrotechnic fireballs detonate furiously across the rear yard, hurling bright showers of sparks, thick black smoke plumes, and airborne debris while concussive shockwaves jolt the handheld lens. He produces no vocal sound.
 
 overall_soundscape: Faint wind across concrete pavement and cloth rubbing metal.
 
@@ -95,7 +96,7 @@ a = '''integrated_multimodal_description: [Shot 1] Cinematic. Across a dusty des
 overall_soundscape: Dry desert breeze sweeping gravel and faint metal tick of a cooling hood.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Cinematic. Across a dusty desert highway shoulder, a motorist in a faded denim shirt leans against a vintage pickup fender holding a canteen. Towering pyrotechnic explosions erupt across the scrubland behind him, blasting mushrooming orange fireballs, arcing ember trails, dirt plumes, and thick black smoke while shockwaves violently jolt the camera. He (S1) remarks in a dry drawl, <d>[English] Radiator hose held up past the ridge.</d> then closes his mouth.
+b = '''integrated_multimodal_description: [Shot 1] Cinematic. Across a dusty desert highway shoulder, a motorist in a faded denim shirt leans against a vintage pickup fender holding a canteen. Towering pyrotechnic explosions erupt across the scrubland behind him, blasting mushrooming orange fireballs, arcing ember trails, dirt plumes, and thick black smoke while shockwaves fiercely jolt the camera. He (S1) remarks in a dry drawl, <d>[English] Radiator hose held up past the ridge.</d> then closes his mouth.
 
 overall_soundscape: Dry desert breeze sweeping gravel and faint metal tick of a cooling hood.
 
@@ -134,5 +135,44 @@ non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Cinematic. Inside a tiled hydro-plant turbine gallery, an acoustics engineer in a wool work coat latches a brass meter case upon a wooden bench. Blinding orange pyrotechnic explosions blast through the rear gallery, unleashing billowing fireballs, violent showers of white-hot sparks, and rolling soot plumes as concussive shockwaves shudder the handheld frame. She (S1) speaks in a warm alto, <d>[English] Next pressure test starts in four minutes.</d> then closes her lips.
 
 overall_soundscape: Brass case latch clicking shut over quiet subterranean room tone.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "identity_face_drift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a middle-aged woman with silver-streaked curls and freckled cheekbones trims cedar stems during the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a tall bearded stranger with short dark hair and angular jaw trims cedar stems during the five-second take. Lips stay closed as the camera holds steady.
+
+overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "framing_camera_shift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "animated_cartoon_2d"
+a = '''integrated_multimodal_description: [Shot 1] Live-action cinema photography with natural linen texture and real porcelain across an espresso counter where a barista steams milk beside copper levers during the five-second take. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Steam hisses faintly inside stainless steel against quiet cafe air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Hand-drawn 2D cartoon animation with flat cel shading and bold black ink outlines across an espresso counter where a barista steams milk beside copper levers during the five-second take. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Steam hisses faintly inside stainless steel against quiet cafe air.
 
 non_diegetic_music: N/A'''

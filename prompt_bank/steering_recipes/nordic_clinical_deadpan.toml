@@ -1,0 +1,25 @@
+[module]
+id = "recipe/nordic_clinical_deadpan"
+title = "Nordic Clinical Deadpan"
+description = "Sterile greenish-white overhead fluorescent glare with unblinking stone-faced deadpan stillness and 60 Hz ballast room buzz."
+kind = "recipe"
+tags = ["look", "comedy", "4channel"]
+families = ["video", "h3_image"]
+
+[[composition]]
+ref = "concept/look_clinical_nordic_fluorescent"
+strength_scale = 1
+layers = [20, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/expr_deadpan_stonefaced"
+strength_scale = 0.95
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/aud_fluorescent_ballast_silence"
+strength_scale = 0.75
+layers = [15, 36]
+erasure_strength = 0.35

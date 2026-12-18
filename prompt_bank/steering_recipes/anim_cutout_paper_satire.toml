@@ -1,0 +1,33 @@
+[module]
+id = "recipe/anim_cutout_paper_satire"
+title = "2D Cutout-Paper Satire"
+description = "Construction-paper stop-motion cutouts with brass brads, snappy sitcom whip-pans, cartoon Foley, and dream-loosened refs."
+kind = "recipe"
+tags = ["animation", "comedy", "4channel"]
+families = ["video"]
+
+[language]
+prompt_addon = "Hand-snipped construction-paper 2D cutout stop-motion animation pinned with visible brass brads."
+prompt_addon_target = "description"
+prompt_addon_mode = "append"
+
+[[composition]]
+ref = "concept/look_cutout_paper_stopmotion"
+strength_scale = 1.1
+layers = [15, 36]
+erasure_strength = 0.4
+
+[[composition]]
+ref = "concept/motion_mockumentary_whip_snap"
+strength_scale = 0.85
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/rubber_duck_cartoon_foley"
+strength_scale = 0.85
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "rig/dream_loosen"

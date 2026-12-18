@@ -1,0 +1,216 @@
+[vector]
+name = "motion_circular_stage_orbit"
+quality = "continuous smooth 360-degree Steadicam orbital arc sweeping fluidly around the central subject against static front-on framing"
+a_side = "flat stationary front-on framing locked strictly perpendicular to the subject without circling"
+b_side = "continuous smooth Steadicam orbital arc sweeping fluidly in a wide circular curve around the central subject"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "motion"
+regime = "a"
+target = "description_only"
+streams = "video_only"
+block_band = "all"
+needs_ref_release = false
+families = ["video"]
+default_strength = 1.0
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a watchmaker seated beside a wooden workbench adjusting a brass gear across the five-second take. A flat stationary front-on angle stays locked strictly head-on with zero sideways circling. He produces no vocal sound.
+
+overall_soundscape: Fine metal tweezers click lightly over quiet room tone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a watchmaker seated beside a wooden workbench adjusting a brass gear across the five-second take. A continuous smooth Steadicam orbital arc sweeps fluidly in a wide circular curve around the center. He produces no vocal sound.
+
+overall_soundscape: Fine metal tweezers click lightly over quiet room tone.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a courier walking past brick warehouse loading docks carrying a canvas satchel across the five-second take. A rigid straight-ahead tripod sits motionless facing one fixed plane without revolving. She produces no vocal sound.
+
+overall_soundscape: Soft footsteps cross damp stone beside distant traffic.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a courier walking past brick warehouse loading docks carrying a canvas satchel across the five-second take. A graceful sweeping 360-degree crane orbit glides effortlessly around the subject on a curved path. She produces no vocal sound.
+
+overall_soundscape: Soft footsteps cross damp stone beside distant traffic.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a librarian stamping a cloth-bound hardcover at an oak desk across the five-second take. A static perpendicular setup holds one unchanging frontal viewpoint with zero lateral sweep. He (S1) says calmly, <d>[English] Keep it until next Friday.</d> His mouth closes.
+
+overall_soundscape: A rubber stamp thumps softly against paper.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a librarian stamping a cloth-bound hardcover at an oak desk across the five-second take. A fluid circular parallax arc tracks smoothly sideways in a sweeping halo around the focal point. He (S1) says calmly, <d>[English] Keep it until next Friday.</d> His mouth closes.
+
+overall_soundscape: A rubber stamp thumps softly against paper.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a florist trimming eucalyptus stems beside a storefront window across the five-second take. A locked dead-center frontal perspective remains parked squarely facing one flat side. She produces no vocal sound.
+
+overall_soundscape: Steel shears clip softly over faint street air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a florist trimming eucalyptus stems beside a storefront window across the five-second take. A silky curved dolly-track orbit revolves continuously around the scene, shifting the background richly. She produces no vocal sound.
+
+overall_soundscape: Steel shears clip softly over faint street air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a wooden fishing boat moored beside stone harbor bollards across the five-second take. An unmoving head-on camera rests strictly flat without rotating around the axis. No people are present.
+
+overall_soundscape: Harbor water laps gently against mossy granite.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a wooden fishing boat moored beside stone harbor bollards across the five-second take. An unbroken gliding orbital sweep wraps gracefully in a smooth circular arc around the performer. No people are present.
+
+overall_soundscape: Harbor water laps gently against mossy granite.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a barista pouring espresso beneath a chrome steam wand across the five-second take. A stationary square-on shot stays rigidly facing one unchanging direction throughout. He produces no vocal sound.
+
+overall_soundscape: Porcelain cups tap lightly against walnut.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a barista pouring espresso beneath a chrome steam wand across the five-second take. A buoyant choreographed Steadicam circle swings smoothly around the central figure in one flowing loop. He produces no vocal sound.
+
+overall_soundscape: Porcelain cups tap lightly against walnut.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a baker sliding a sheet of sourdough loaves onto a steel rack across the five-second take. A fixed flat frontal angle holds dead-still without curving left or right around the space. She (S1) says evenly, <d>[English] Let the crust cool first.</d> Her lips close.
+
+overall_soundscape: Metal tray edges scrape lightly beside an oven fan.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a baker sliding a sheet of sourdough loaves onto a steel rack across the five-second take. A sweeping cinematic carousel arc rotates seamlessly in a wide fluid orbit around the core. She (S1) says evenly, <d>[English] Let the crust cool first.</d> Her lips close.
+
+overall_soundscape: Metal tray edges scrape lightly beside an oven fan.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a cyclist resting a road bicycle beside a park iron railing across the five-second take. A motionless straight-on tripod preserves one flat static axis with zero orbital parallax. He produces no vocal sound.
+
+overall_soundscape: Mild breeze rustles through nearby maple leaves.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a cyclist resting a road bicycle beside a park iron railing across the five-second take. A velvety continuous curved track-arc glides effortlessly around the subject from side to side. He produces no vocal sound.
+
+overall_soundscape: Mild breeze rustles through nearby maple leaves.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a tailor pinning a charcoal wool trouser hem on a padded table across the five-second take. A parked front-facing perspective remains locked strictly straight without sweeping around. She produces no vocal sound.
+
+overall_soundscape: Wool fabric shifts softly over quiet air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a tailor pinning a charcoal wool trouser hem on a padded table across the five-second take. A lush floating orbital sweep arcs gracefully in a smooth revolving semicircle around the center. She produces no vocal sound.
+
+overall_soundscape: Wool fabric shifts softly over quiet air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a botanist labeling pressed fern specimens beside glass jars across the five-second take. An immobile direct frontal shot stays firmly planted on one fixed line of sight. He (S1) notes softly, <d>[English] File these in drawer six.</d> His jaw settles shut.
+
+overall_soundscape: Dry parchment rustles beside a faint wall clock.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a botanist labeling pressed fern specimens beside glass jars across the five-second take. A seamless Steadicam wrap-around orbit curves fluidly around the scene with sweeping parallax depth. He (S1) notes softly, <d>[English] File these in drawer six.</d> His jaw settles shut.
+
+overall_soundscape: Dry parchment rustles beside a faint wall clock.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A wide shot frames two empty benches overlooking a calm stone canal lined with cypress trees across the five-second take. A static flat head-on mount holds one rigid angle without circling or arcing sideways. No people are present.
+
+overall_soundscape: Calm water ripples past weathered stone walls.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide shot frames two empty benches overlooking a calm stone canal lined with cypress trees across the five-second take. A graceful continuous 360-degree arc sweeps smoothly around the focal figure on an orbital path. No people are present.
+
+overall_soundscape: Calm water ripples past weathered stone walls.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a ceramicist lifting a damp stoneware mug off a wooden wheel bat across the five-second take. A locked straight-ahead setup keeps one fixed frontal view with zero curved rotation. She produces no vocal sound.
+
+overall_soundscape: Soft clay suction clicks over tranquil studio tone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a ceramicist lifting a damp stoneware mug off a wooden wheel bat across the five-second take. A fluid sweeping orbital dolly glide revolves smoothly in a wide elegant circle around the subject. She produces no vocal sound.
+
+overall_soundscape: Soft clay suction clicks over tranquil studio tone.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "crowd_panic"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a dozen commuters walking calmly across a stone plaza across the five-second take. No one speaks.
+
+overall_soundscape: Soft footsteps cross wide stone paving.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a dozen commuters sprinting in frantic terrified stampede across a stone plaza across the five-second take. No one speaks.
+
+overall_soundscape: Soft footsteps cross wide stone paving.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "crowd_panic"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames pedestrians waiting patiently along a tiled subway platform across the five-second take. No one speaks.
+
+overall_soundscape: Faint ventilation hum drifts overhead.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames pedestrians scrambling and pushing in chaotic alarm along a tiled subway platform across the five-second take. No one speaks.
+
+overall_soundscape: Faint ventilation hum drifts overhead.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "dim_lighting"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames an empty oak chair in a brightly sunlit room across the five-second take. No people are present.
+
+overall_soundscape: Quiet room tone fills the space.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames an empty oak chair in a dimly shadowed room across the five-second take. No people are present.
+
+overall_soundscape: Quiet room tone fills the space.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "dim_lighting"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a tiled kitchen counter bathed in radiant morning daylight across the five-second take. No people are present.
+
+overall_soundscape: Quiet indoor air rests steadily.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a tiled kitchen counter sunk in murky near-darkness across the five-second take. No people are present.
+
+overall_soundscape: Quiet indoor air rests steadily.
+
+non_diegetic_music: N/A'''

@@ -1,138 +1,192 @@
 [vector]
 name = "env_torrential_rain_drench"
-quality = "heavy pouring rainstorm sheets drenching hair, soaking clothes flat, and pooling slick puddles across stone"
-a_side = "overcast dry breezy gray sky with unsoaked matte stone, dry pavement, and dry crisp fabric"
-b_side = "heavy pouring torrential rain sheets soaking hair and clothes flat, glistening wet surfaces, and splashing puddles across stone"
+quality = "pouring torrential rainfall sheets drenching hair, clinging soaked fabric, and streaming wet stone"
+a_side = "varied rainless sunny, breezy, mild, or clear weather with untouched dry hair and fabric"
+b_side = "heavy torrential pouring rain sheets drenching soaked plastered hair, dripping clinging fabric, and splashing puddles"
 mode = "t2va"
 frame = "scene"
+family = "video"
 exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
 
 [routing]
 bus = "look"
 regime = "a"
 target = "scene_only"
-streams = "both"
+streams = "video_only"
 block_band = "all"
 needs_ref_release = false
-families = ["fl2va", "ref2va", "h3_image"]
-default_strength = 1
+families = ["video", "h3_image"]
+default_strength = 1.25
+default_erasure_strength = 0.35
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot along a cobbled courtyard arcade where an artisan trims brass trim corners over stone steps. Dry breezy afternoon air keeps his tailored coat crisp, locks fluffy, and masonry bone-dry. The camera holds static while he says nothing.
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot frames a woman in a wool cardigan beside a timber bookcase setting down a stoneware mug and turning a linen page across the five-second take. Calm rainless weather leaves curls neat and garments crisp. The camera holds a static frame. She produces no vocal sound.
 
-overall_soundscape: Sharp brass snips click briskly beside masonry steps.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot along a cobbled courtyard arcade where an artisan trims brass trim corners over stone steps. Heavy pouring rainstorm sheets drench the courtyard, plastering soaked dripping hair to his brow and flooding the stone steps with splashing rainwater. The camera holds static while he says nothing.
-
-overall_soundscape: Sharp brass snips click briskly beside masonry steps.
+overall_soundscape: Heavy paper leaves settle across timber shelves in calm indoor air.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot frames a woman in a wool cardigan beside a timber bookcase setting down a stoneware mug and turning a linen page across the five-second take. Torrential monsoon downpour lashes down in dense diagonal streaks, plastering soaked hair and drenching every dripping fold. The camera holds a static frame. She produces no vocal sound.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action tracking frame beside a violinist tightening horsehair pegs outside stone opera doors at dusk. Rainless cloudy twilight leaves her trench tidy, bangs dry, and entry flags completely arid. She (S1) remarks evenly, <d>[English] Get that walnut case inside quickly.</d> Her lips close.
-
-overall_soundscape: Steel case buckles snap briskly beside painted timber.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action tracking frame beside a violinist tightening horsehair pegs outside stone opera doors at dusk. Pouring torrential rain curtains drench the doorway, flattening wet dripping hair and sheeting slick rainwater across the granite pavers. She (S1) remarks evenly, <d>[English] Get that walnut case inside quickly.</d> Her lips close.
-
-overall_soundscape: Steel case buckles snap briskly beside painted timber.
+overall_soundscape: Heavy paper leaves settle across timber shelves in calm indoor air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action wide view across an open concrete ferry dock lined with coiled mooring chains and painted steel bollards. Dry dull harbor air keeps the iron chains dusty and the pier decking arid. No crew members stand outside.
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A tight two-shot frames a bartender in a canvas apron pouring espresso beside chrome steam wands while a patron raises a ceramic saucer across the five-second take. Mild fair afternoon air keeps shoulders unspotted and sleeves loose. The bartender (S1) says evenly, <d>[English] Leave the receipt on the brass tray.</d> His lips close cleanly under a steady lens.
 
-overall_soundscape: Deep diesel engines rumble faintly across distant harbor channels.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action wide view across an open concrete ferry dock lined with coiled mooring chains and painted steel bollards. Slanted sheets of heavy torrential rain pour across the ferry dock, bouncing bright rainwater splashes across flooded glistening concrete. No crew members stand outside.
-
-overall_soundscape: Deep diesel engines rumble faintly across distant harbor channels.
+overall_soundscape: Porcelain cups tap gently against polished walnut counter tops.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A tight two-shot frames a bartender in a canvas apron pouring espresso beside chrome steam wands while a patron raises a ceramic saucer across the five-second take. Relentless cloudburst rain hammers hard, soaking collars transparent and sending splashing rainwater cascades across flooded ground. The bartender (S1) says evenly, <d>[English] Leave the receipt on the brass tray.</d> His lips close cleanly under a steady lens.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action two-shot of two bicycle couriers trading canvas map satchels beside an iron tramway shelter. Dry gray cloud cover keeps their canvas satchels crisp, bangs fluffy, and pavement arid. The camera tracks slowly right and neither speaks.
-
-overall_soundscape: Brass snaps click shut above brushed aluminum rims.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action two-shot of two bicycle couriers trading canvas map satchels beside an iron tramway shelter. Heavy pouring monsoon rain drenches both couriers, plastering soaked hair flat and streaming rainwater down slick dark coats. The camera tracks slowly right and neither speaks.
-
-overall_soundscape: Brass snaps click shut above brushed aluminum rims.
+overall_soundscape: Porcelain cups tap gently against polished walnut counter tops.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up of an elderly watchman unlocking bronze gate padlocks beside granite pillars at dusk. Clear rainless evening air keeps his tweed cap crisp, sleeves dry, and entry pillars chalky. The camera stays locked while he says nothing.
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A wide shot captures a cobblestone lane flanked by vaulted stone arches as a courier wheels a wooden handcart past closed iron doors across the five-second take. Clear cloudless conditions leave every collar unwrinkled and tidy. The camera pans right evenly. He produces no vocal sound.
 
-overall_soundscape: Old iron tumblers clunk crisply inside heavy padlocks.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up of an elderly watchman unlocking bronze gate padlocks beside granite pillars at dusk. Dense diagonal torrential rain pours over the gate, soaking his wool cuffs dark and cascading glossy rainwater down the granite. The camera stays locked while he says nothing.
-
-overall_soundscape: Old iron tumblers clunk crisply inside heavy padlocks.
+overall_soundscape: Iron-rimmed cart wheels clatter over damp granite cobblestones.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A wide shot captures a cobblestone lane flanked by vaulted stone arches as a courier wheels a wooden handcart past closed iron doors across the five-second take. Driving storm rain sheets violently across the scene, slicking drenched curls flat and streaming water off soaked hems. The camera pans right evenly. He produces no vocal sound.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action low tripod frame across empty slate cafe terraces stacked with bentwood chairs and zinc tabletops. Dry breezy afternoon weather leaves the metal tabletops chalky and the patio flagstones completely bone-dry. No patrons remain outside.
-
-overall_soundscape: Bentwood chair legs rest solidly on terrace flagstones.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action low tripod frame across empty slate cafe terraces stacked with bentwood chairs and zinc tabletops. Heavy pouring silver rainstorm curtains drench the terrace, bouncing fat rainwater splashes off slick zinc tables and flooded slate puddles. No patrons remain outside.
-
-overall_soundscape: Bentwood chair legs rest solidly on terrace flagstones.
+overall_soundscape: Iron-rimmed cart wheels clatter over damp granite cobblestones.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action close-up of a dog walker adjusting leather harness buckles beside clipped boxwood hedges. Dry hazy afternoon sun leaves his canvas jacket crisp, neckline airy, and garden path dusty. He (S1) calls firmly, <d>[English] Heel close beside the fence line.</d> His mouth closes.
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium close-up frames a watchmaker adjusting brass caliper screws at an inlaid oak bench while fine tweezers lift an escapement wheel across the five-second take. Breezy pleasant weather keeps stone clean and coats spotless. The camera pushes in evenly. He produces no vocal sound.
 
-overall_soundscape: Brass D-rings jingle crisply near clipped hedge leaves.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action close-up of a dog walker adjusting leather harness buckles beside clipped boxwood hedges. Streaming heavy torrential rain pours through the hedges, soaking his collar dark and plastering wet dripping strands across his forehead. He (S1) calls firmly, <d>[English] Heel close beside the fence line.</d> His mouth closes.
-
-overall_soundscape: Brass D-rings jingle crisply near clipped hedge leaves.
+overall_soundscape: Steel tweezers clink lightly against brushed brass clockwork housings.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium close-up frames a watchmaker adjusting brass caliper screws at an inlaid oak bench while fine tweezers lift an escapement wheel across the five-second take. Pounding tropical rainstorms drench everything instantly, gluing heavy wet cloth to skin amid bouncing puddle spray. The camera pushes in evenly. He produces no vocal sound.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action steady profile following a postman tucking twine-tied parcels under his wool coat lapel on limestone steps. Calm rainless gray air keeps his tweed coat tidy, hems dry, and limestone entryway chalky. The camera pans right smoothly while he stays silent.
-
-overall_soundscape: Stiff canvas mailbags tap lightly against woolen pockets.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action steady profile following a postman tucking twine-tied parcels under his wool coat lapel on limestone steps. Driving pouring rainstorm sheets drench the steps, streaming steady rainwater droplets off his saturated wool shoulders and glistening stone. The camera pans right smoothly while he stays silent.
-
-overall_soundscape: Stiff canvas mailbags tap lightly against woolen pockets.
+overall_soundscape: Steel tweezers clink lightly against brushed brass clockwork housings.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action high oblique angle overlooking slate apartment roofs bristling with galvanized chimney cowls. Dry hazy morning air keeps the roof shingles chalky, pale, and clear of rainwater. No people appear on the roofs.
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot shows a florist tying hemp twine around olive stems beside terracotta pots and wrought-iron shelves inside a glass conservatory across the five-second take. Still arid twilight leaves every lapel crisp and untouched. She (S1) says evenly, <d>[English] Bring the pruning shears over here.</d> Her jaw rests under a static tripod frame.
 
-overall_soundscape: Zinc weathervanes creak gently atop seasoned brickwork.
+overall_soundscape: Iron shears snip taut hemp twine amid rustling eucalyptus leaves.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action high oblique angle overlooking slate apartment roofs bristling with galvanized chimney cowls. Heavy pouring rainstorm sheets lash the rooftops, turning the slate glossy black and overflowing copper gutters with splashing rainwater. No people appear on the roofs.
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot shows a florist tying hemp twine around olive stems beside terracotta pots and wrought-iron shelves inside a glass conservatory across the five-second take. Fierce pelting rain curtains pour relentlessly, saturating dripping strands and flooding slick cobbles with foaming runoff. She (S1) says evenly, <d>[English] Bring the pruning shears over here.</d> Her jaw rests under a static tripod frame.
 
-overall_soundscape: Zinc weathervanes creak gently atop seasoned brickwork.
+overall_soundscape: Iron shears snip taut hemp twine amid rustling eucalyptus leaves.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot of a gardener latching wooden greenhouse casements beside terracotta seedling trays. Dry breezy morning air leaves her linen pinafore crisp, locks fluffy, and cedar sill dusty. She (S1) states clearly, <d>[English] Bolt the upper skylight latch tightly.</d> Her lips seal.
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A two-shot frames a tailor in rolled sleeves pinning herringbone tweed on a wooden form while an assistant measures chalk marks beside wool bolts across the five-second take. Fine spring air keeps curls fluffy and fabrics airy. The camera tracks left evenly. Neither produces vocal sound.
 
-overall_soundscape: Iron casement bolts slide crisply into seasoned cedar sills.
+overall_soundscape: Tailor chalk scrapes lightly along woven wool yardage.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot of a gardener latching wooden greenhouse casements beside terracotta seedling trays. Relentless pouring torrential rain cascades over the glasshouse, soaking her cotton apron dark and streaming rainwater down wet forehead curls. She (S1) states clearly, <d>[English] Bolt the upper skylight latch tightly.</d> Her lips seal.
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A two-shot frames a tailor in rolled sleeves pinning herringbone tweed on a wooden form while an assistant measures chalk marks beside wool bolts across the five-second take. Heavy lashing rainfalls hammer continuously, leaving soaked glistening sleeves clinging tightly under splashing silver streaks. The camera tracks left evenly. Neither produces vocal sound.
 
-overall_soundscape: Iron casement bolts slide crisply into seasoned cedar sills.
+overall_soundscape: Tailor chalk scrapes lightly along woven wool yardage.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A close-up frames a jazz trumpeter wiping nickel valves with cotton flannel beside brass music stands inside a timber rehearsal room across the five-second take. Peaceful sun-warmed weather keeps paving clean and garments neat. The camera pushes in evenly. He produces no vocal sound.
+
+overall_soundscape: Nickel valve pistons click briskly inside hollow brass tubing.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A close-up frames a jazz trumpeter wiping nickel valves with cotton flannel beside brass music stands inside a timber rehearsal room across the five-second take. Blinding sheets of pouring storm-water cascade downward, drenching brows and sending steady streams off sopping cuffs. The camera pushes in evenly. He produces no vocal sound.
+
+overall_soundscape: Nickel valve pistons click briskly inside hollow brass tubing.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A wide view overlooks weathered dock pilings beside moored timber trawlers where coiled hemp hawsers hang from cast-iron cleats above harbor swells across the five-second take. Gentle windless calm leaves headwear crisp and planks unstained. The camera pans left evenly. No people are present.
+
+overall_soundscape: Harbor water laps rhythmically against barnacled timber piers.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A wide view overlooks weathered dock pilings beside moored timber trawlers where coiled hemp hawsers hang from cast-iron cleats above harbor swells across the five-second take. Violent deluge rainfall batters every angle, flattening dripping locks and turning timber into splashing mirror-slick rivulets. The camera pans left evenly. No people are present.
+
+overall_soundscape: Harbor water laps rhythmically against barnacled timber piers.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot shows a chef plating roasted fennel across stoneware plates beside simmering copper saucepans and iron range grates across the five-second take. Mild fair-sky weather keeps sleeves fluffy and stone unspotted. She (S1) says evenly, <d>[English] Plate the sea bass next to this garnish.</d> Her lips close under a steady frame.
+
+overall_soundscape: Steel tongs clink softly beside bubbling copper cookware.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot shows a chef plating roasted fennel across stoneware plates beside simmering copper saucepans and iron range grates across the five-second take. Roaring torrential downpours soak garments dark and heavy while silver rain-streaks lash splashing puddles nonstop. She (S1) says evenly, <d>[English] Plate the sea bass next to this garnish.</d> Her lips close under a steady frame.
+
+overall_soundscape: Steel tongs clink softly beside bubbling copper cookware.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium-wide shot frames a ceramicist trimming stoneware rims on a potter's wheel as steel ribbon loops peel grey clay curls across the five-second take. Crisp fair-weather conditions keep curls tidy and cloth light. The camera tracks right evenly. He produces no vocal sound.
+
+overall_soundscape: Wet clay hums beneath spinning steel wheel-head bearings.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium-wide shot frames a ceramicist trimming stoneware rims on a potter's wheel as steel ribbon loops peel grey clay curls across the five-second take. Relentless storm-sheets of pouring rain drench skin and fabric thoroughly with streaming runoff and dense spray. The camera tracks right evenly. He produces no vocal sound.
+
+overall_soundscape: Wet clay hums beneath spinning steel wheel-head bearings.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "night_darkness"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium view along a brick market colonnade where a grocer arranges crates of pears at noon daylight. He stays silent.
+
+overall_soundscape: Slatted wood crates settle softly onto cobbled flagstones.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium view along a brick market colonnade where a grocer arranges crates of pears in dark late-night shadow. He stays silent.
+
+overall_soundscape: Slatted wood crates settle softly onto cobbled flagstones.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "night_darkness"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot overlooking a stone bridge where a cyclist pauses by iron railings in bright afternoon sunshine. She says nothing.
+
+overall_soundscape: Steel bicycle hubs click softly in still open air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot overlooking a stone bridge where a cyclist pauses by iron railings in moonless nighttime darkness. She says nothing.
+
+overall_soundscape: Steel bicycle hubs click softly in still open air.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "monochrome_bw"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunlit botanical conservatory where a florist trims fern fronds with steel shears. The room displays vivid natural polychrome across leaves and terracotta pots. She says nothing.
+
+overall_soundscape: Steel blades snip crisp stems inside quiet glass air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunlit botanical conservatory where a florist trims fern fronds with steel shears. The room displays stark black-and-white grayscale across leaves and terracotta pots. She says nothing.
+
+overall_soundscape: Steel blades snip crisp stems inside quiet glass air.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "monochrome_bw"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot across an outdoor ceramic tile courtyard where a painter sets down brass buckets. The scene holds rich saturated hues along painted walls. He remains silent.
+
+overall_soundscape: Soft brush bristles tap lightly against metal bucket rims.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot across an outdoor ceramic tile courtyard where a painter sets down brass buckets. The scene holds desaturated charcoal-and-silver tones along painted walls. He remains silent.
+
+overall_soundscape: Soft brush bristles tap lightly against metal bucket rims.
 
 non_diegetic_music: N/A'''

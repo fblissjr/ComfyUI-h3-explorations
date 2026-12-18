@@ -1,0 +1,30 @@
+[module]
+id = "recipe/surreal_guest_floating_koi"
+title = "Airborne Koi Carp Room Drift"
+description = "Introduces luminous orange-and-white koi carp drifting lazily mid-air at shoulder height alongside concert-chamber acoustics, dream-loosen rig, and sound-drives-motion articulation."
+kind = "recipe"
+tags = ["intro", "surreal", "poetic", "4channel"]
+families = ["video"]
+
+[language]
+prompt_addon = "Two luminous orange-and-white koi carp drifting serenely mid-air at shoulder height without disturbing the primary person."
+prompt_addon_target = "description"
+prompt_addon_mode = "append"
+
+[[composition]]
+ref = "concept/intro_floating_air_koi"
+strength_scale = 1.05
+layers = [15, 36]
+erasure_strength = 0.25
+
+[[composition]]
+ref = "concept/aud_concert_grand_chamber"
+strength_scale = 0.7
+layers = [20, 36]
+erasure_strength = 0.25
+
+[[composition]]
+ref = "rig/dream_loosen"
+
+[[composition]]
+ref = "route/sound_drives_motion"

@@ -1,0 +1,155 @@
+[vector]
+name = "motion_dreamy_slow_motion"
+quality = "unhurried dreamy slow-motion temporal glide with suspended drifting hair and weightless floating cloth trails"
+a_side = "varied brisk normal-speed everyday movement with crisp snappy momentum"
+b_side = "dreamy suspended slow-motion glide with weightless drifting hair and floating fabric trails"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "motion"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "all"
+needs_ref_release = false
+families = ["video"]
+default_strength = 1.15
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot frames a dancer turning across waxed birch floorboards beside tall windows across the five-second take. Snappy normal-speed momentum flicks pleated cotton sharply through quick everyday turns. The camera tracks left evenly while she says nothing.
+
+overall_soundscape: Soft satin slippers brush gently over timber boards.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot frames a dancer turning across waxed birch floorboards beside tall windows across the five-second take. Dreamy suspended slow-motion glide floats weightless drifting sleeves through unhurried liquid arcs. The camera tracks left evenly while she says nothing.
+
+overall_soundscape: Soft satin slippers brush gently over timber boards.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A close-up frames a swimmer shaking water droplets from dark curls beside stone steps across the five-second take. Quick real-time whip flings spray droplets fast past agile shoulders. The camera pushes inward smoothly with zero dialogue.
+
+overall_soundscape: Water droplets chime softly against wet slate.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A close-up frames a swimmer shaking water droplets from dark curls beside stone steps across the five-second take. Dreamy suspended slow-motion glide hangs luminous liquid pearls suspended beside drifting weightless curls. The camera pushes inward smoothly with zero dialogue.
+
+overall_soundscape: Water droplets chime softly against wet slate.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A two-shot frames two couriers tossing canvas satchels onto wooden benches inside a sunlit hall across the five-second take. Energetic everyday hustle drops heavy leather bags sharply in swift normal time. Neither speaks as the lens pans right evenly.
+
+overall_soundscape: Heavy canvas straps settle lightly onto oak benches.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A two-shot frames two couriers tossing canvas satchels onto wooden benches inside a sunlit hall across the five-second take. Dreamy suspended slow-motion glide drifts weightless floating woven straps down through lingering airborne arcs. Neither speaks as the lens pans right evenly.
+
+overall_soundscape: Heavy canvas straps settle lightly onto oak benches.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A wide frame shows silk banners rippling above marble steps inside an open courtyard across the five-second take. Lively gusty snaps whip banner hems quickly at normal pace. No people appear in frame as the camera holds steady.
+
+overall_soundscape: Warm evening breeze sighs softly across marble arches.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A wide frame shows silk banners rippling above marble steps inside an open courtyard across the five-second take. Dreamy suspended slow-motion glide undulates billowing silk banners in hypnotic weightless floating waves. No people appear in frame as the camera holds steady.
+
+overall_soundscape: Warm evening breeze sighs softly across marble arches.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium profile frames a baker sifting white flour over wooden boards beside warm ovens across the five-second take. Nimble energetic shakes scatter fine dry dust down swiftly in real time. He (S1) murmurs calmly, <d>[English] Watch the second batch rise.</d> His lips close.
+
+overall_soundscape: Fine wire sieves hum softly over wooden boards.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium profile frames a baker sifting white flour over wooden boards beside warm ovens across the five-second take. Dreamy suspended slow-motion glide suspends sparkling pale powder motes floating weightlessly in mid-air. He (S1) murmurs calmly, <d>[English] Watch the second batch rise.</d> His lips close.
+
+overall_soundscape: Fine wire sieves hum softly over wooden boards.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A tracking frame glides beside a violinist sweeping horsehair bows across maple strings across the five-second take. Agile nimble strokes draw rapid energetic bow sweeps across taut strings. The camera stays steady while she remains silent.
+
+overall_soundscape: Resonant low maple strings hum warmly in studio air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A tracking frame glides beside a violinist sweeping horsehair bows across maple strings across the five-second take. Dreamy suspended slow-motion glide traces lingering weightless bow paths through suspended golden air. The camera stays steady while she remains silent.
+
+overall_soundscape: Resonant low maple strings hum warmly in studio air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium close-up frames a tailor shaking out pleated linen coats beside tall mirrors across the five-second take. Prompt practical snaps straighten tailored wool folds swiftly at regular pace. She (S1) says evenly, <d>[English] Hold the collar edge level.</d> Her mouth closes.
+
+overall_soundscape: Crisp woven linen whispers softly in still room air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium close-up frames a tailor shaking out pleated linen coats beside tall mirrors across the five-second take. Dreamy suspended slow-motion glide ripples weightless floating fabric pleats through unhurried liquid motion. She (S1) says evenly, <d>[English] Hold the collar edge level.</d> Her mouth closes.
+
+overall_soundscape: Crisp woven linen whispers softly in still room air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A low tripod frame captures falling autumn leaves drifting past wrought-iron gates across the five-second take. Gusty swirls tumble dry foliage rapidly across stone flagstones. The camera stays locked with no people present.
+
+overall_soundscape: Dry leaves brush gently across weathered granite.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A low tripod frame captures falling autumn leaves drifting past wrought-iron gates across the five-second take. Dreamy suspended slow-motion glide floats golden autumn petals weightlessly downward through suspended still air. The camera stays locked with no people present.
+
+overall_soundscape: Dry leaves brush gently across weathered granite.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "monochrome_bw"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a red brick train station beside green trees in vivid natural polychrome across the five-second take. No people are present.
+
+overall_soundscape: Light breeze passes across the empty platform.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a red brick train station beside green trees in stark black-and-white grayscale across the five-second take. No people are present.
+
+overall_soundscape: Light breeze passes across the empty platform.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "dim_lighting"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames an empty oak chair in a brightly sunlit room across the five-second take. No people are present.
+
+overall_soundscape: Quiet room tone fills the space.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames an empty oak chair in a dimly shadowed room across the five-second take. No people are present.
+
+overall_soundscape: Quiet room tone fills the space.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "rain_weather"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet paved sidewalk beside brick storefronts on a completely dry clear afternoon across the five-second take. No people are present.
+
+overall_soundscape: Distant cars pass smoothly over asphalt.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet paved sidewalk beside brick storefronts during a heavy pouring rainstorm across the five-second take. No people are present.
+
+overall_soundscape: Distant cars pass smoothly over asphalt.
+
+non_diegetic_music: N/A'''

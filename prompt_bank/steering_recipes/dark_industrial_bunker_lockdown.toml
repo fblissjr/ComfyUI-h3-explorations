@@ -1,0 +1,30 @@
+[module]
+id = "recipe/dark_industrial_bunker_lockdown"
+title = "Industrial Bunker Vertigo Lockdown"
+description = "Harsh caged bunker tungsten lamps, Vertigo dolly-zoom warp, and heavy subterranean ventilation acoustics."
+kind = "recipe"
+tags = ["dark", "thriller", "4channel"]
+families = ["video"]
+
+[language]
+prompt_addon = "Exposed wire-cage tungsten drop-lamps cast stark grid shadows across damp concrete bunker walls."
+prompt_addon_target = "description"
+prompt_addon_mode = "append"
+
+[[composition]]
+ref = "concept/look_industrial_bunker_tungsten"
+strength_scale = 0.95
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/motion_dolly_vertigo_zoom"
+strength_scale = 0.85
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/aud_subterranean_drip_drone"
+strength_scale = 0.9
+layers = [15, 36]
+erasure_strength = 0.35

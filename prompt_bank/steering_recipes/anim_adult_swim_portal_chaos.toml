@@ -1,0 +1,33 @@
+[module]
+id = "recipe/anim_adult_swim_portal_chaos"
+title = "Late-Night Vector Portal Chaos"
+description = "Adult Swim 2D vector ink & flat fills, Vertigo dolly-zoom warp, modem/laugh-track audio, and dream-loosened refs."
+kind = "recipe"
+tags = ["animation", "comedy", "4channel"]
+families = ["video"]
+
+[language]
+prompt_addon = "Late-night 2D vector animation with bold black ink outlines, flat muted fills, and neon energy blooms."
+prompt_addon_target = "description"
+prompt_addon_mode = "append"
+
+[[composition]]
+ref = "concept/look_adult_swim_vector_flat"
+strength_scale = 1.05
+layers = [15, 36]
+erasure_strength = 0.4
+
+[[composition]]
+ref = "concept/motion_dolly_vertigo_zoom"
+strength_scale = 0.85
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/modem_screech_laugh_track"
+strength_scale = 0.8
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "rig/dream_loosen"

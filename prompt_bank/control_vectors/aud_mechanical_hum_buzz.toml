@@ -1,0 +1,155 @@
+[vector]
+name = "aud_mechanical_hum_buzz"
+quality = "relentless fluorescent ballast buzz, cold HVAC ventilation drone, and low rhythmic industrial hum"
+a_side = "quiet serene natural room tone with pleasant calm acoustic stillness"
+b_side = "relentless fluorescent ballast buzz, cold ventilation drone, and rhythmic mechanical thumping"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "audio"
+regime = "a"
+target = "soundscape_only"
+streams = "audio_only"
+block_band = "all"
+needs_ref_release = false
+families = ["video"]
+default_strength = 1.15
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Around a stainless prep island lined with cooling trays, two cooks pause beside chilled dough during the five-second take. Neither speaks as the camera pans left.
+
+overall_soundscape: Quiet serene natural room tone rests calmly in pleasant open stillness.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Around a stainless prep island lined with cooling trays, two cooks pause beside chilled dough during the five-second take. Neither speaks as the camera pans left.
+
+overall_soundscape: Relentless fluorescent ballast buzz grates beneath cold HVAC ventilation drone and rhythmic mechanical thumping.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Along stone corridor doors bordered by steel pipes, two inspectors check clipboards during the five-second take. The camera holds static. Neither speaks.
+
+overall_soundscape: Peaceful mild indoor quietness stays soft and undisturbed throughout the hall.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Along stone corridor doors bordered by steel pipes, two inspectors check clipboards during the five-second take. The camera holds static. Neither speaks.
+
+overall_soundscape: Sharp electrical transformer buzz pulses beside monotonous industrial compressor rattle and metallic clanks.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a gray utility room lined with steel lockers, a man and a woman pause beside stacked binders during the five-second take. The man (S1) says evenly, <d>[English] Check the meter reading.</d> His mouth closes.
+
+overall_soundscape: Calm placid atmosphere lingers lightly with gentle undisturbed hush.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a gray utility room lined with steel lockers, a man and a woman pause beside stacked binders during the five-second take. The man (S1) says evenly, <d>[English] Check the meter reading.</d> His mouth closes.
+
+overall_soundscape: Monotonous spin-cycle motor drone vibrates behind harsh overhead fluorescent tube hum.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Behind a laminate reception counter stacked with forms, two clerks pause beside brass keys during the five-second take. Neither speaks while the camera holds steady.
+
+overall_soundscape: Gentle tranquil interior silence holds smoothly without mechanical noise.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Behind a laminate reception counter stacked with forms, two clerks pause beside brass keys during the five-second take. Neither speaks while the camera holds steady.
+
+overall_soundscape: Cold ventilation roar drones continuously above buzzing fluorescent tubes and dull relay clicks.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Near tall frosted casements over pale concrete floors, two technicians pause beside canvas bags during the five-second take. The camera pushes in evenly.
+
+overall_soundscape: Soft airy room tone rests serenely from wall to wall.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Near tall frosted casements over pale concrete floors, two technicians pause beside canvas bags during the five-second take. The camera pushes in evenly.
+
+overall_soundscape: Heavy industrial boiler drone rumbles continuously beneath rhythmic pipe clanking and electrical buzz.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an upstairs archive loft filled with metal shelving, two clerks pause beside cardboard boxes during the five-second take. Neither speaks.
+
+overall_soundscape: Mild unhurried acoustic calm settles peacefully across the loft.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an upstairs archive loft filled with metal shelving, two clerks pause beside cardboard boxes during the five-second take. Neither speaks.
+
+overall_soundscape: Harsh uninterrupted fluorescent ballast hum vibrates beside monotonous fan motor whine.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a vinyl waiting bench under pale domes, a man and a woman pause beside clipboards during the five-second take. The woman (S1) says evenly, <d>[English] Sign the third form.</d> Her lips close.
+
+overall_soundscape: Quiet pleasant daytime ambience holds evenly with zero machinery.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a vinyl waiting bench under pale domes, a man and a woman pause beside clipboards during the five-second take. The woman (S1) says evenly, <d>[English] Sign the third form.</d> Her lips close.
+
+overall_soundscape: Relentless overhead electrical buzz drones loudly above rhythmic mechanical piston thumps.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Across a concrete garage bay lined with steel tools, two mechanics pause beside rolled blueprints during the five-second take. The camera holds steady.
+
+overall_soundscape: Still peaceful room air lingers softly in quiet repose.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Across a concrete garage bay lined with steel tools, two mechanics pause beside rolled blueprints during the five-second take. The camera holds steady.
+
+overall_soundscape: Loud rhythmic industrial roller thumping pounds evenly beneath fluorescent tube whine.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "loud_crowd_chatter"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick plaza beside a stone fountain across the five-second take. No people are present.
+
+overall_soundscape: Calm hushed stillness rests over the silent deserted plaza.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick plaza beside a stone fountain across the five-second take. No people are present.
+
+overall_soundscape: Roaring dense crowd babble, loud laughter, and overlapping shouts fill the plaza.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "cheerful_brass_band"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick town square beside a flagpole across the five-second take. No people are present.
+
+overall_soundscape: Quiet calm stillness rests across the deserted stone pavement.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick town square beside a flagpole across the five-second take. No people are present.
+
+overall_soundscape: Upbeat marching-band trumpets, bouncing tuba notes, and crisp parade snare play briskly.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "birdsong_daylight"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet suburban lawn bordered by cedar hedges across the five-second take. No people are present.
+
+overall_soundscape: Still silent lifeless air sits over the empty yard.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet suburban lawn bordered by cedar hedges across the five-second take. No people are present.
+
+overall_soundscape: Bright chirping morning songbirds, sparrows, and robins twitter cheerfully overhead.
+
+non_diegetic_music: N/A'''

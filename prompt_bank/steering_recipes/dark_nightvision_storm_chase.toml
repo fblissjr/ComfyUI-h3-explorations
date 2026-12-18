@@ -1,0 +1,33 @@
+[module]
+id = "recipe/dark_nightvision_storm_chase"
+title = "Night-Vision Storm Pursuit"
+description = "Emerald phosphor IR night-vision optics, agile FPV drone pursuit swoop, and howling torrential gale audio."
+kind = "recipe"
+tags = ["dark", "capture", "4channel"]
+families = ["video"]
+
+[language]
+prompt_addon = "Raw monochrome green phosphor infrared night-vision footage under storm-chasing wind gusts."
+prompt_addon_target = "description"
+prompt_addon_mode = "append"
+
+[[composition]]
+ref = "concept/look_green_nightvision_ir"
+strength_scale = 1.0
+layers = [15, 36]
+erasure_strength = 0.4
+
+[[composition]]
+ref = "concept/motion_fpv_drone_swoop"
+strength_scale = 0.85
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/aud_storm_rain_on_glass"
+strength_scale = 0.9
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "rig/dream_loosen"

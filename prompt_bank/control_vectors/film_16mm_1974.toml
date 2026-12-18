@@ -14,8 +14,9 @@ target = "scene_only"
 streams = "video_only"
 block_band = "mid_late_20_49"
 needs_ref_release = false
-families = ["fl2va", "ref2va", "h3_image"]
+families = ["video", "h3_image"]
 default_strength = 1
+default_erasure_strength = 0.4
 
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a potter in a canvas apron shaping a wet terracotta bowl on a spinning wheel across the five-second take. Visually rendered as cinematic, shot on a modern digital cinema camera with clean neutral colour, crisp edge detail, and deep true blacks. Daylight slants across the wooden workbench as wet clay glistens between steady fingers and the rim rises smoothly. The camera holds a static shot. The potter produces no vocal sound.

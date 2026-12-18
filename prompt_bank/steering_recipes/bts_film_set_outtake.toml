@@ -1,0 +1,34 @@
+[module]
+id = "recipe/bts_film_set_outtake"
+title = "BTS Film-Set Blooper"
+description = "Behind-the-scenes soundstage perimeter with sudden performer corpsing laugh break and soundstage crew foley."
+kind = "recipe"
+tags = ["bts", "comedy", "4channel"]
+families = ["video"]
+
+[[encoder_steers]]
+vector = "look_soundstage_bts_rig"
+strength = 0.85
+layer_weighting = "snr"
+target = "scene_only"
+protect_dialogue = true
+erasure_strength = 0.35
+layers = [15, 36]
+
+[[encoder_steers]]
+vector = "motion_blooper_corpse_break"
+strength = 0.9
+layer_weighting = "snr"
+target = "description_only"
+protect_dialogue = true
+erasure_strength = 0.35
+layers = [15, 36]
+
+[[encoder_steers]]
+vector = "aud_soundstage_crew_foley"
+strength = 0.8
+layer_weighting = "snr"
+target = "soundscape_only"
+protect_dialogue = true
+erasure_strength = 0.35
+layers = [15, 36]

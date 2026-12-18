@@ -1,0 +1,155 @@
+[vector]
+name = "look_hearth_firelight_glow"
+quality = "deep orange hearth firelight casting warm flickering amber-orange flames and dancing shadows across dim rooms"
+a_side = "varied cool electric ceiling bulbs, clinical white tubes, or pale overcast window light"
+b_side = "deep orange hearth firelight licking upward with warm dancing flame shadows and rich ember glow"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "mid_late_20_49"
+needs_ref_release = false
+families = ["video", "h3_image"]
+default_strength = 1.15
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot frames a carpenter sharpening chisels beside stacked oak logs inside a timber cabin across the five-second take. Cool white overhead utility bulbs wash the plank floor in flat chilly tone. The camera holds steady. He says nothing.
+
+overall_soundscape: Steel whetstone scrapes crisply against beveled iron.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot frames a carpenter sharpening chisels beside stacked oak logs inside a timber cabin across the five-second take. Deep orange hearth firelight dances across the rough-sawn boards with warm flickering amber-orange flame glow. The camera holds steady. He says nothing.
+
+overall_soundscape: Steel whetstone scrapes crisply against beveled iron.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A close-up frames a potter painting cobalt slip onto stoneware bowls beside wooden shelves across the five-second take. Dull blue-gray wintry sky fills the workshop panes in pale chilly glare. She (S1) remarks evenly, <d>[English] Set the finished bowls on the rack.</d> Her lips close.
+
+overall_soundscape: Soft bristle brushes whisper across wet clay rims.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A close-up frames a potter painting cobalt slip onto stoneware bowls beside wooden shelves across the five-second take. Deep orange hearth firelight licks across the stoneware with warm flickering amber-orange ember highlights. She (S1) remarks evenly, <d>[English] Set the finished bowls on the rack.</d> Her lips close.
+
+overall_soundscape: Soft bristle brushes whisper across wet clay rims.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A two-shot frames two mapmakers inspecting brass dividers over rolled parchment inside an oak parlor across the five-second take. Crisp halogen track lamps shine frosty neutral brightness onto the parchment. The camera tracks left evenly. Neither speaks.
+
+overall_soundscape: Heavy linen charts uncurl smoothly under bronze weights.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A two-shot frames two mapmakers inspecting brass dividers over rolled parchment inside an oak parlor across the five-second take. Deep orange hearth firelight warms every surface with flickering amber-orange flames and deep dancing shadows. The camera tracks left evenly. Neither speaks.
+
+overall_soundscape: Heavy linen charts uncurl smoothly under bronze weights.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A wide view overlooks woven wool rugs beside stacked bookshelves inside a stone lodge across the five-second take. Stark silver-white ceiling tubes illuminate the empty lodge in flat cold clarity. No people appear in frame as the lens pans right.
+
+overall_soundscape: Dry timber settles quietly inside stone walls.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A wide view overlooks woven wool rugs beside stacked bookshelves inside a stone lodge across the five-second take. Deep orange hearth firelight bathes the wool rugs in flickering amber-orange warmth and dark timber shadows. No people appear in frame as the lens pans right.
+
+overall_soundscape: Dry timber settles quietly inside stone walls.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium close-up frames an elderly bookbinder stitching linen threads along leather spines across the five-second take. Harsh frosted bench lamps cast pale icy whiteness across the wooden press. He (S1) murmurs calmly, <d>[English] Tighten the third binding cord.</d> His jaw relaxes.
+
+overall_soundscape: Waxed linen thread snaps taut through pierced signatures.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium close-up frames an elderly bookbinder stitching linen threads along leather spines across the five-second take. Deep orange hearth firelight illuminates the leather spines with warm flickering ember hues and soft dark contrast. He (S1) murmurs calmly, <d>[English] Tighten the third binding cord.</d> His jaw relaxes.
+
+overall_soundscape: Waxed linen thread snaps taut through pierced signatures.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A tracking shot glides past copper kettles hanging above stone counters inside a farmhouse room across the five-second take. Chilly wintry moonlight filters flatly onto the dull metal pots. The camera pushes inward smoothly with zero people present.
+
+overall_soundscape: Heavy cast-iron pots hang still in quiet room air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A tracking shot glides past copper kettles hanging above stone counters inside a farmhouse room across the five-second take. Deep orange hearth firelight shimmers over the copper kettles with flickering flame reflections and rich dark shadows. The camera pushes inward smoothly with zero people present.
+
+overall_soundscape: Heavy cast-iron pots hang still in quiet room air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium profile frames a weaver threading indigo yarn through wooden heddles beside cedar posts across the five-second take. Flat pale skylight spreads cold neutral exposure over the timber loom. The camera holds static while she remains silent.
+
+overall_soundscape: Wooden shuttle blocks clack evenly through tight warp threads.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium profile frames a weaver threading indigo yarn through wooden heddles beside cedar posts across the five-second take. Deep orange hearth firelight washes every beam in warm dancing amber flames and glowing crimson embers. The camera holds static while she remains silent.
+
+overall_soundscape: Wooden shuttle blocks clack evenly through tight warp threads.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A low tripod frame shows carved leather armchairs flanking an inlaid mahogany table across the five-second take. Sterile frosted ceiling domes project chilly colorless glare across the furniture. The camera stays locked with no dialogue occurring.
+
+overall_soundscape: Quiet room air hums faintly past velvet drapes.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A low tripod frame shows carved leather armchairs flanking an inlaid mahogany table across the five-second take. Deep orange hearth firelight paints the leather armchairs with rich flickering orange flames and deep velvety shadows. The camera stays locked with no dialogue occurring.
+
+overall_soundscape: Quiet room air hums faintly past velvet drapes.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "rain_weather"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet paved sidewalk beside brick storefronts on a completely dry clear afternoon across the five-second take. No people are present.
+
+overall_soundscape: Distant cars pass smoothly over asphalt.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet paved sidewalk beside brick storefronts during a heavy pouring rainstorm across the five-second take. No people are present.
+
+overall_soundscape: Distant cars pass smoothly over asphalt.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "crowd_panic"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a dozen commuters walking calmly across a stone plaza across the five-second take. No one speaks.
+
+overall_soundscape: Soft footsteps cross wide stone paving.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a dozen commuters sprinting in frantic terrified stampede across a stone plaza across the five-second take. No one speaks.
+
+overall_soundscape: Soft footsteps cross wide stone paving.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_motion"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a carved marble bench beside stone pillars across the five-second take. The tripod camera remains completely locked and stationary. No people are present.
+
+overall_soundscape: Quiet museum hall ambience holds steady.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a carved marble bench beside stone pillars across the five-second take. The handheld lens sweeps rapidly leftward in a brisk tracking arc. No people are present.
+
+overall_soundscape: Quiet museum hall ambience holds steady.
+
+non_diegetic_music: N/A'''

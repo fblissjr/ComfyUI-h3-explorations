@@ -1,0 +1,33 @@
+[module]
+id = "recipe/stage_arena_pop_spectacle"
+title = "Arena Pop & Laser Spectacle"
+description = "Blinding stadium searchlights & laser grids, 360-degree orbital stage sweep, and booming arena chorus acoustics with sound-driven motion."
+kind = "recipe"
+tags = ["music", "stage", "4channel"]
+families = ["video"]
+
+[language]
+prompt_addon = "Monumental stadium concert spectacle bathed in volumetric dry-ice fog and sweeping laser beams."
+prompt_addon_target = "description"
+prompt_addon_mode = "append"
+
+[[composition]]
+ref = "concept/look_arena_strobe_laser_stage"
+strength_scale = 1.0
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/motion_circular_stage_orbit"
+strength_scale = 0.85
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/aud_stadium_arena_chorus"
+strength_scale = 0.9
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "route/sound_drives_motion"

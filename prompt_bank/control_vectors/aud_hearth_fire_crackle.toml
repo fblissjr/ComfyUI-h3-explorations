@@ -1,0 +1,155 @@
+[vector]
+name = "aud_hearth_fire_crackle"
+quality = "warm crackling fireplace timber logs, popping dry embers, and cozy low hearth hiss"
+a_side = "quiet motionless neutral room tone with silent unheated air"
+b_side = "warm crackling fireplace timber logs, popping dry embers, and gentle rushing chimney draft"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "audio"
+regime = "a"
+target = "soundscape_only"
+streams = "audio_only"
+block_band = "all"
+needs_ref_release = false
+families = ["video"]
+default_strength = 1.15
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a stone parlor lined with bookshelves, two readers sit beside woven wool rugs during the five-second take. Neither speaks as the camera holds static.
+
+overall_soundscape: Quiet motionless neutral room tone rests flatly in silent unheated air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a stone parlor lined with bookshelves, two readers sit beside woven wool rugs during the five-second take. Neither speaks as the camera holds static.
+
+overall_soundscape: Warm crackling fireplace timber logs snap crisply beside popping dry embers and soft chimney hiss.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a carved oak table stacked with ledgers, a carpenter pauses near brass calipers during the five-second take. The camera pans left evenly.
+
+overall_soundscape: Muted placid indoor hush sits calmly without any warmth or flicker.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a carved oak table stacked with ledgers, a carpenter pauses near brass calipers during the five-second take. The camera pans left evenly.
+
+overall_soundscape: Bright popping hearth embers crackle rhythmically over deep glowing birch log hiss and gentle flue rush.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a timber cabin lined with copper kettles, a woman adjusts wool blankets during the five-second take. She (S1) says evenly, <d>[English] Bring the kettle closer.</d> Her lips close.
+
+overall_soundscape: Still arid room silence holds evenly in unheated stillness.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a timber cabin lined with copper kettles, a woman adjusts wool blankets during the five-second take. She (S1) says evenly, <d>[English] Bring the kettle closer.</d> Her lips close.
+
+overall_soundscape: Cozy burning oak logs pop sharply beside warm fluttering flame crackle and low hearth rumble.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Near stone terrace arches over dark pine boards, two companions pause beside wicker baskets during the five-second take. Neither produces vocal sound.
+
+overall_soundscape: Plain empty room tone rests lightly with zero hearth sound.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Near stone terrace arches over dark pine boards, two companions pause beside wicker baskets during the five-second take. Neither produces vocal sound.
+
+overall_soundscape: Dry kindling snaps briskly inside roaring flames with soft cinder pops and warm chimney draft.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a quiet study filled with leather armchairs, a man turns parchment pages during the five-second take. The camera pushes inward evenly.
+
+overall_soundscape: Flat undisturbed silence stays calm from wall to wall.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a quiet study filled with leather armchairs, a man turns parchment pages during the five-second take. The camera pushes inward evenly.
+
+overall_soundscape: Steady hearth fire crackles warmly as resinous pine logs hiss and pop softly in stone grates.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a mahogany chess table in a wood-paneled parlor, two players pause mid-move during the five-second take. Neither speaks.
+
+overall_soundscape: Serene motionless air lingers peacefully across the silent parlor.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a mahogany chess table in a wood-paneled parlor, two players pause mid-move during the five-second take. Neither speaks.
+
+overall_soundscape: Crackling dry split-oak logs snap warmly with gentle ember ticks and soft rushing flame hiss.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Near tall library casements beside stacked rugs, a woman winds brass clocks during the five-second take. She (S1) murmurs evenly, <d>[English] Leave the shutters latched.</d> Her jaw rests.
+
+overall_soundscape: Neutral deadened room acoustics remain cool and silent.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Near tall library casements beside stacked rugs, a woman winds brass clocks during the five-second take. She (S1) murmurs evenly, <d>[English] Leave the shutters latched.</d> Her jaw rests.
+
+overall_soundscape: Warm hearth fire pops delicately beside low burning timber crackle and steady chimney draw.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Across a stone lodge dining room lined with pewter plates, two hosts pause beside linen napkins during the five-second take. The camera holds static.
+
+overall_soundscape: Calm motionless stillness holds evenly in quiet unheated air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Across a stone lodge dining room lined with pewter plates, two hosts pause beside linen napkins during the five-second take. The camera holds static.
+
+overall_soundscape: Rich crackling fireplace embers snap crisply over warm roaring log flames and soft ash settle.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "loud_crowd_chatter"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick plaza beside a stone fountain across the five-second take. No people are present.
+
+overall_soundscape: Calm hushed stillness rests over the silent deserted plaza.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick plaza beside a stone fountain across the five-second take. No people are present.
+
+overall_soundscape: Roaring dense crowd babble, loud laughter, and overlapping shouts fill the plaza.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "cheerful_brass_band"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick town square beside a flagpole across the five-second take. No people are present.
+
+overall_soundscape: Quiet calm stillness rests across the deserted stone pavement.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick town square beside a flagpole across the five-second take. No people are present.
+
+overall_soundscape: Upbeat marching-band trumpets, bouncing tuba notes, and crisp parade snare play briskly.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "heavy_rain_storm"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet gravel driveway beside pine trees across the five-second take. No people are present.
+
+overall_soundscape: Gentle dry breeze moves softly through still pine needles.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet gravel driveway beside pine trees across the five-second take. No people are present.
+
+overall_soundscape: Violent pouring thunderstorm lashes gravel beside rolling thunderclaps and howling gusts.
+
+non_diegetic_music: N/A'''

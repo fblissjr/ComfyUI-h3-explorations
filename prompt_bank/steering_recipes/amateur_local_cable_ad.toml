@@ -1,0 +1,39 @@
+[module]
+id = "recipe/amateur_local_cable_ad"
+title = "Local Cable Ad"
+description = "Flat fluorescent regional TV commercial look with stiff non-actor delivery and boxy off-axis room audio."
+kind = "recipe"
+tags = ["amateur", "broadcast", "4channel"]
+families = ["video"]
+
+[language]
+prompt_addon = "Framed like a low-budget local cable-access commercial recorded in one flat take."
+prompt_addon_target = "description"
+prompt_addon_mode = "append"
+
+[[encoder_steers]]
+vector = "amateur_unlit_practical_flat"
+strength = 0.9
+layer_weighting = "snr"
+target = "scene_only"
+protect_dialogue = true
+erasure_strength = 0.35
+layers = [25, 36]
+
+[[encoder_steers]]
+vector = "amateur_flat_unposed_acting"
+strength = 0.85
+layer_weighting = "snr"
+target = "description_only"
+protect_dialogue = true
+erasure_strength = 0.35
+layers = [15, 24]
+
+[[encoder_steers]]
+vector = "amateur_phone_mic_room"
+strength = 0.8
+layer_weighting = "snr"
+target = "soundscape_only"
+protect_dialogue = true
+erasure_strength = 0.35
+layers = [15, 24]

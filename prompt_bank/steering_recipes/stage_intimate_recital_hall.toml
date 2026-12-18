@@ -1,0 +1,30 @@
+[module]
+id = "recipe/stage_intimate_recital_hall"
+title = "Intimate Candlelit Recital Hall"
+description = "Warm amber candlelight, smooth backward pull-out reveal, and resonant wooden concert-grand chamber acoustics."
+kind = "recipe"
+tags = ["music", "stage", "4channel"]
+families = ["video"]
+
+[language]
+prompt_addon = "Intimate timber music-hall performance framed in warm amber spotlights and acoustic piano resonance."
+prompt_addon_target = "description"
+prompt_addon_mode = "append"
+
+[[composition]]
+ref = "concept/look_amber_candlelight"
+strength_scale = 0.95
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/motion_smooth_pull_out_reveal"
+strength_scale = 0.85
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/aud_concert_grand_chamber"
+strength_scale = 0.95
+layers = [15, 36]
+erasure_strength = 0.35

@@ -1,0 +1,41 @@
+[module]
+id = "recipe/amateur_zero_budget_rig"
+title = "Zero-Budget Candid Footage"
+description = "Unretouched everyday zero-budget home video combining smartphone optics, flat practical room light, handheld drift, unposed acting, and raw phone-mic acoustics."
+kind = "recipe"
+tags = ["amateur", "candid", "4channel"]
+families = ["video", "h3_image"]
+
+[language]
+hidden_preamble = "Utterly ordinary low-stakes everyday candid recording with zero theatrical grading, plain routine pace, and zero dramatic spectacle."
+preamble_mode = "append"
+
+[[composition]]
+ref = "concept/amateur_phone_sensor_optics"
+strength_scale = 0.9
+layers = [15, 24]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/amateur_unlit_practical_flat"
+strength_scale = 0.85
+layers = [15, 24]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/amateur_handheld_drift"
+strength_scale = 0.8
+layers = [15, 36]
+erasure_strength = 0.3
+
+[[composition]]
+ref = "concept/amateur_flat_unposed_acting"
+strength_scale = 0.8
+layers = [25, 36]
+erasure_strength = 0.3
+
+[[composition]]
+ref = "concept/amateur_phone_mic_room"
+strength_scale = 0.9
+layers = [25, 36]
+erasure_strength = 0.35

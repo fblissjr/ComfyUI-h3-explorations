@@ -14,8 +14,9 @@ target = "soundscape_only"
 streams = "audio_only"
 block_band = "all"
 needs_ref_release = false
-families = ["fl2va", "ref2va"]
+families = ["video"]
 default_strength = 1.0
+default_erasure_strength = 0.0
 
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot along a suburban optometrist hallway where a technician slides open a wooden supply drawer. The camera holds steady while she stays silent.

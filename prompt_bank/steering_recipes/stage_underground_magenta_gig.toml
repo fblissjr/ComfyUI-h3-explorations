@@ -1,0 +1,33 @@
+[module]
+id = "recipe/stage_underground_magenta_gig"
+title = "Underground Magenta Club Gig"
+description = "Lurid magenta-cyan club neon, kinetic Snorricam body-rig energy, and raw live rock-club PA acoustics."
+kind = "recipe"
+tags = ["music", "stage", "4channel"]
+families = ["video"]
+
+[language]
+prompt_addon = "Sweaty packed underground venue washed in vivid magenta-cyan neon and gritty stage fog."
+prompt_addon_target = "description"
+prompt_addon_mode = "append"
+
+[[composition]]
+ref = "concept/look_lurid_magenta_neon"
+strength_scale = 0.95
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/motion_snorricam_body_rig"
+strength_scale = 0.8
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/aud_live_rock_club_pa"
+strength_scale = 0.9
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "route/sound_drives_motion"

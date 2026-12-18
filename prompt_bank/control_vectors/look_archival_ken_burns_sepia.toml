@@ -1,0 +1,216 @@
+[vector]
+name = "look_archival_ken_burns_sepia"
+quality = "weathered 19th-century archival albumen photographic print patina with silvered vignette edges and aged parchment sepia tone"
+a_side = "crisp modern full-color digital video with clear unmarred surfaces and vivid contemporary pigments"
+b_side = "weathered 19th-century archival albumen photographic print patina with aged parchment sepia tone, delicate silvered vignette edges, and fine dusty plate speckles"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "mid_late_20_49"
+needs_ref_release = false
+families = ["video", "h3_image"]
+default_strength = 1.0
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a watchmaker seated beside a wooden workbench adjusting a brass gear across the five-second take. Crisp modern full-color digital imagery displays clear unmarred surfaces and vivid contemporary pigments. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Fine metal tweezers click lightly over quiet room tone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a watchmaker seated beside a wooden workbench adjusting a brass gear across the five-second take. Weathered 19th-century archival albumen print patina applies aged parchment sepia tone, silvered vignette edges, and delicate dusty speckles. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Fine metal tweezers click lightly over quiet room tone.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a courier walking past brick warehouse loading docks carrying a canvas satchel across the five-second take. Pristine current-day electronic footage delivers radiant realistic hues and flawless sharp clarity. She produces no vocal sound.
+
+overall_soundscape: Soft footsteps cross damp stone beside distant traffic.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a courier walking past brick warehouse loading docks carrying a canvas satchel across the five-second take. Antique historical-documentary daguerreotype grading renders faded warm-brown emulsion, soft tarnished borders, and fine hairline plate scratches. She produces no vocal sound.
+
+overall_soundscape: Soft footsteps cross damp stone beside distant traffic.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a librarian stamping a cloth-bound hardcover at an oak desk across the five-second take. Sharp vibrant contemporary video captures fresh modern saturation and immaculate artifact-free planes. He (S1) says calmly, <d>[English] Keep it until next Friday.</d> His mouth closes.
+
+overall_soundscape: A rubber stamp thumps softly against paper.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a librarian stamping a cloth-bound hardcover at an oak desk across the five-second take. Faded museum-archive tintype texture washes everything in muted aged-ivory sepia, darkened burnt edges, and subtle chemical mottling. He (S1) says calmly, <d>[English] Keep it until next Friday.</d> His mouth closes.
+
+overall_soundscape: A rubber stamp thumps softly against paper.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a florist trimming eucalyptus stems beside a storefront window across the five-second take. Clean bright 4K full-spectrum footage maintains lifelike bright tones and unblemished precision. She produces no vocal sound.
+
+overall_soundscape: Steel shears clip softly over faint street air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a florist trimming eucalyptus stems beside a storefront window across the five-second take. Vintage Civil-War-era glass-plate patina yields delicate yellowed parchment tones, gentle corner vignetting, and dusty archival grain. She produces no vocal sound.
+
+overall_soundscape: Steel shears clip softly over faint street air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a wooden fishing boat moored beside stone harbor bollards across the five-second take. Fresh glossy modern-day color video preserves vivid crisp saturation and flawless digital purity. No people are present.
+
+overall_soundscape: Harbor water laps gently against mossy granite.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a wooden fishing boat moored beside stone harbor bollards across the five-second take. Aged historical-print monochrome sepia brings weathered cream-and-umber fade, soft oxidized rims, and faint tiny foxing specks. No people are present.
+
+overall_soundscape: Harbor water laps gently against mossy granite.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a barista pouring espresso beneath a chrome steam wand across the five-second take. Immaculate contemporary color optics render crisp luminous tints and totally clean sharp frames. He produces no vocal sound.
+
+overall_soundscape: Porcelain cups tap lightly against walnut.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a barista pouring espresso beneath a chrome steam wand across the five-second take. Heirloom 1890s archival-photograph styling coats surfaces in faded warm-taupe tone, velvety dark vignettes, and subtle paper-fiber texture. He produces no vocal sound.
+
+overall_soundscape: Porcelain cups tap lightly against walnut.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a baker sliding a sheet of sourdough loaves onto a steel rack across the five-second take. Vibrant modern sensor footage shows rich current-era pigments and clear smooth clarity. She (S1) says evenly, <d>[English] Let the crust cool first.</d> Her lips close.
+
+overall_soundscape: Metal tray edges scrape lightly beside an oven fan.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a baker sliding a sheet of sourdough loaves onto a steel rack across the five-second take. Antique wet-plate collodion patina stamps soft brownish-cream aging, silvered mirror-like margins, and delicate historic plate dust. She (S1) says evenly, <d>[English] Let the crust cool first.</d> Her lips close.
+
+overall_soundscape: Metal tray edges scrape lightly beside an oven fan.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a cyclist resting a road bicycle beside a park iron railing across the five-second take. Bright polished today-era video captures vivid pure colors and flawless crisp definition. He produces no vocal sound.
+
+overall_soundscape: Mild breeze rustles through nearby maple leaves.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a cyclist resting a road bicycle beside a park iron railing across the five-second take. Weathered library-archive albumen grading imparts muted antique-amber fade, smoky darkened corners, and faint cracked-varnish wear. He produces no vocal sound.
+
+overall_soundscape: Mild breeze rustles through nearby maple leaves.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a tailor pinning a charcoal wool trouser hem on a padded table across the five-second take. Sharp clean contemporary cinematography maintains rich vivid hues and unblemished sharp detail. She produces no vocal sound.
+
+overall_soundscape: Wool fabric shifts softly over quiet air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a tailor pinning a charcoal wool trouser hem on a padded table across the five-second take. Aged 19th-century cabinet-card patina renders faded sepia-ochre emulsion, soft tarnished edges, and gentle dusty micro-specks. She produces no vocal sound.
+
+overall_soundscape: Wool fabric shifts softly over quiet air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a botanist labeling pressed fern specimens beside glass jars across the five-second take. Bright modern high-definition color video displays crisp lively tones and pristine clear surfaces. He (S1) notes softly, <d>[English] File these in drawer six.</d> His jaw settles shut.
+
+overall_soundscape: Dry parchment rustles beside a faint wall clock.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a botanist labeling pressed fern specimens beside glass jars across the five-second take. Historic museum-collection print texture applies delicate yellowed-parchment wash, faded umber shadows, and fine archival mottling. He (S1) notes softly, <d>[English] File these in drawer six.</d> His jaw settles shut.
+
+overall_soundscape: Dry parchment rustles beside a faint wall clock.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A wide shot frames two empty benches overlooking a calm stone canal lined with cypress trees across the five-second take. Clean bright current-generation footage holds fresh accurate color and clear smooth fidelity. No people are present.
+
+overall_soundscape: Calm water ripples past weathered stone walls.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide shot frames two empty benches overlooking a calm stone canal lined with cypress trees across the five-second take. Faded antique-daguerreotype patina introduces weathered warm-bronze tone, oxidized vignette corners, and subtle heirloom dust. No people are present.
+
+overall_soundscape: Calm water ripples past weathered stone walls.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a ceramicist lifting a damp stoneware mug off a wooden wheel bat across the five-second take. Sharp bright modern color capture renders radiant natural hues and immaculate digital cleanliness. She produces no vocal sound.
+
+overall_soundscape: Soft clay suction clicks over tranquil studio tone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a ceramicist lifting a damp stoneware mug off a wooden wheel bat across the five-second take. Classic archival-history albumen styling brings aged parchment-sepia fade, softened tarnished rims, and delicate vintage plate grain. She produces no vocal sound.
+
+overall_soundscape: Soft clay suction clicks over tranquil studio tone.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "rain_weather"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet paved sidewalk beside brick storefronts on a completely dry clear afternoon across the five-second take. No people are present.
+
+overall_soundscape: Distant cars pass smoothly over asphalt.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet paved sidewalk beside brick storefronts during a heavy pouring rainstorm across the five-second take. No people are present.
+
+overall_soundscape: Distant cars pass smoothly over asphalt.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "rain_weather"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a wooden park gazebo surrounded by grass under calm cloudless air across the five-second take. No people are present.
+
+overall_soundscape: Soft wind brushes through nearby maple leaves.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a wooden park gazebo surrounded by grass under drenching slanted rainfall across the five-second take. No people are present.
+
+overall_soundscape: Soft wind brushes through nearby maple leaves.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "crowd_panic"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a dozen commuters walking calmly across a stone plaza across the five-second take. No one speaks.
+
+overall_soundscape: Soft footsteps cross wide stone paving.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a dozen commuters sprinting in frantic terrified stampede across a stone plaza across the five-second take. No one speaks.
+
+overall_soundscape: Soft footsteps cross wide stone paving.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "crowd_panic"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames pedestrians waiting patiently along a tiled subway platform across the five-second take. No one speaks.
+
+overall_soundscape: Faint ventilation hum drifts overhead.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames pedestrians scrambling and pushing in chaotic alarm along a tiled subway platform across the five-second take. No one speaks.
+
+overall_soundscape: Faint ventilation hum drifts overhead.
+
+non_diegetic_music: N/A'''

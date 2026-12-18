@@ -1,0 +1,29 @@
+[module]
+id = "recipe/wardrobe_swap_rococo_court"
+title = "Versailles Rococo Silk Wardrobe Swap"
+description = "Dual-family visual-only recipe draping the subject in 18th-century Versailles pastel brocade silk and lace cuffs (L15-28 to protect facial identity) with warm candlelight accents."
+kind = "recipe"
+tags = ["wardrobe", "period", "still_ready", "4channel"]
+families = ["video", "h3_image"]
+
+[language]
+hidden_preamble = "Everyday modern setting photographed cleanly while the subject wears opulent 18th-century Versailles brocade silk and ruffled lace cuffs with an unaltered face."
+preamble_mode = "append"
+prompt_addon = "Opulent 18th-century Versailles pastel silk brocade tailoring with gold-thread embroidery and ruffled lace cuffs keeping natural face intact."
+prompt_addon_target = "description"
+prompt_addon_mode = "append"
+
+[[composition]]
+ref = "concept/attire_versailles_rococo_silk"
+strength_scale = 1
+layers = [15, 28]
+erasure_strength = 0.42
+
+[[composition]]
+ref = "concept/look_amber_candlelight"
+strength_scale = 0.7
+layers = [18, 34]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "atom/strip_studio_gloss"

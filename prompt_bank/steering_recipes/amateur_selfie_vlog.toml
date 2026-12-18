@@ -1,0 +1,39 @@
+[module]
+id = "recipe/amateur_selfie_vlog"
+title = "Front-Camera Phone Selfie Vlog"
+description = "Arm's-length front-facing phone selfie perspective with small-sensor optics, casual handheld sway, and built-in smartphone microphone acoustics."
+kind = "recipe"
+tags = ["amateur", "selfie", "4channel"]
+families = ["video", "h3_image"]
+
+[language]
+prompt_addon = "Recorded at arm's length on a front-facing smartphone camera held by the speaker."
+prompt_addon_target = "description"
+prompt_addon_mode = "append"
+
+[rig]
+release_video_end_percent = 0.33
+
+[[composition]]
+ref = "concept/amateur_selfie_framing"
+strength_scale = 0.95
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/amateur_phone_sensor_optics"
+strength_scale = 0.75
+layers = [15, 24]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/amateur_handheld_drift"
+strength_scale = 0.7
+layers = [15, 36]
+erasure_strength = 0.3
+
+[[composition]]
+ref = "concept/amateur_phone_mic_room"
+strength_scale = 0.85
+layers = [25, 36]
+erasure_strength = 0.35

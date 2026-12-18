@@ -1,0 +1,155 @@
+[vector]
+name = "look_desert_fan_shadow_sweep"
+quality = "slow ceiling fan blades slicing rhythmic sweeping shadow bars across harsh amber desert heat"
+a_side = "varied steady uninterrupted shadowless lighting with calm motionless air"
+b_side = "slow ceiling fan blades slicing rhythmic sweeping shadow bars across harsh amber sunlight"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "mid_late_20_49"
+needs_ref_release = false
+families = ["video", "h3_image"]
+default_strength = 1.15
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot frames a traveler packing leather boots beside wooden shutters inside a dusty roadside room across the five-second take. Even uninterrupted lamps keep the room completely flat and calm. The camera holds static while he says nothing.
+
+overall_soundscape: Dry leather straps settle quietly onto wooden planks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot frames a traveler packing leather boots beside wooden shutters inside a dusty roadside room across the five-second take. Slow ceiling fan blades slice rhythmic sweeping shadow bars across harsh amber glare on every wall. The camera holds static while he says nothing.
+
+overall_soundscape: Dry leather straps settle quietly onto wooden planks.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A close-up frames a mechanic wiping grease from brass gauges at a sunlit timber bench across the five-second take. Steady shadowless north sky glow holds the workspace uniformly bright. She (S1) says evenly, <d>[English] Check the pressure valve again.</d> Her lips close.
+
+overall_soundscape: Cotton rags rub softly over dry brass dials.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A close-up frames a mechanic wiping grease from brass gauges at a sunlit timber bench across the five-second take. Slow ceiling fan blades cut rhythmic sweeping shadow bars across harsh amber sunbeams on varnished wood. She (S1) says evenly, <d>[English] Check the pressure valve again.</d> Her lips close.
+
+overall_soundscape: Cotton rags rub softly over dry brass dials.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A two-shot frames two surveyors unfolding paper maps across a scratched oak desk across the five-second take. Motionless pale fluorescent panels bathe the table top in flat continuous brightness. The camera tracks right evenly while neither speaks.
+
+overall_soundscape: Crisp map corners flutter slightly under warm air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A two-shot frames two surveyors unfolding paper maps across a scratched oak desk across the five-second take. Slow ceiling fan blades strobe rhythmic sweeping shadow bars across harsh amber noon heat over open paper. The camera tracks right evenly while neither speaks.
+
+overall_soundscape: Crisp map corners flutter slightly under warm air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A wide view shows terracotta floor tiles beside slatted wooden doors inside an adobe veranda across the five-second take. Uniform overcast afternoon sky washes the entryway in plain even tone. No people appear in frame as the lens pans left.
+
+overall_soundscape: Wooden fan bearings whirr evenly overhead.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A wide view shows terracotta floor tiles beside slatted wooden doors inside an adobe veranda across the five-second take. Slow ceiling fan blades sweep rhythmic alternating shadow bars across harsh amber desert glare below. No people appear in frame as the lens pans left.
+
+overall_soundscape: Wooden fan bearings whirr evenly overhead.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium profile frames an elderly watchman winding brass pocket watches beside stucco arches across the five-second take. Uninterrupted neutral desk lamps leave his arms evenly lit without flicker. He (S1) remarks evenly, <d>[English] Wait until the highway cools.</d> His jaw rests.
+
+overall_soundscape: Small ratchet gears click briskly inside brass cases.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium profile frames an elderly watchman winding brass pocket watches beside stucco arches across the five-second take. Slow ceiling fan blades slice rhythmic sweeping shadow bars across harsh amber heat along folded cuffs. He (S1) remarks evenly, <d>[English] Wait until the highway cools.</d> His jaw rests.
+
+overall_soundscape: Small ratchet gears click briskly inside brass cases.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A tracking frame glides past clay water pitchers resting atop sun-baked cedar shelves across the five-second take. Calm shadowless indoor bulbs keep the earthenware vessels flatly exposed. The camera pushes inward evenly with zero figures present.
+
+overall_soundscape: Dry wind whispers past slatted wooden shutters.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A tracking frame glides past clay water pitchers resting atop sun-baked cedar shelves across the five-second take. Slow ceiling fan blades pulse rhythmic sweeping shadow bars across harsh amber rays over dry ceramics. The camera pushes inward evenly with zero figures present.
+
+overall_soundscape: Dry wind whispers past slatted wooden shutters.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium close-up frames a botanist pressing dry desert thorns into linen notebooks across the five-second take. Smooth continuous cloud light fills the adobe study without moving lines. The camera holds static while she remains silent.
+
+overall_soundscape: Dry paper leaves rustle softly inside thick bindings.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium close-up frames a botanist pressing dry desert thorns into linen notebooks across the five-second take. Slow ceiling fan blades carve rhythmic sweeping shadow bars across harsh amber sunlight on open pages. The camera holds static while she remains silent.
+
+overall_soundscape: Dry paper leaves rustle softly inside thick bindings.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A low tripod frame captures braided hemp rugs stretched beneath dusty adobe rafters across the five-second take. Flat uniform utility globes keep the woven mat completely even and still. The camera stays locked with no dialogue occurring.
+
+overall_soundscape: Warm wooden fan blades slice steadily through still air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A low tripod frame captures braided hemp rugs stretched beneath dusty adobe rafters across the five-second take. Slow ceiling fan blades throw rhythmic sweeping shadow bars across harsh amber warmth along coarse fibers. The camera stays locked with no dialogue occurring.
+
+overall_soundscape: Warm wooden fan blades slice steadily through still air.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "monochrome_bw"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a red brick train station beside green trees in vivid natural polychrome across the five-second take. No people are present.
+
+overall_soundscape: Light breeze passes across the empty platform.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a red brick train station beside green trees in stark black-and-white grayscale across the five-second take. No people are present.
+
+overall_soundscape: Light breeze passes across the empty platform.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "rain_weather"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet paved sidewalk beside brick storefronts on a completely dry clear afternoon across the five-second take. No people are present.
+
+overall_soundscape: Distant cars pass smoothly over asphalt.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet paved sidewalk beside brick storefronts during a heavy pouring rainstorm across the five-second take. No people are present.
+
+overall_soundscape: Distant cars pass smoothly over asphalt.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "crowd_panic"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a dozen commuters walking calmly across a stone plaza across the five-second take. No one speaks.
+
+overall_soundscape: Soft footsteps cross wide stone paving.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a dozen commuters sprinting in frantic terrified stampede across a stone plaza across the five-second take. No one speaks.
+
+overall_soundscape: Soft footsteps cross wide stone paving.
+
+non_diegetic_music: N/A'''

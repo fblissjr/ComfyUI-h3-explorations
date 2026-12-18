@@ -1,0 +1,216 @@
+[vector]
+name = "amateur_phone_sensor_optics"
+quality = "small-sensor smartphone optics with deep phone focus, harsh digital oversharpening, clipped white highlights, and compressed shadows against cinema prime optics"
+a_side = "cinema camera prime lens with wide dynamic range, natural highlight roll-off, rich color depth, clean fine detail, and subtle optical depth of field"
+b_side = "small-sensor smartphone optics with deep phone focus, harsh digital oversharpening halos, clipped white highlights, muddy compressed shadows, and slight mobile codec macroblocking"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "mid_late_20_49"
+needs_ref_release = false
+families = ["video", "h3_image"]
+default_strength = 1.0
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a florist trimming eucalyptus stems at a wooden table beside a bright storefront window across the five-second take. Captured on a large-format cinema glass offering broad latitude, creamy tonal roll-off, and shallow optical separation. Green leaves pile neatly on kraft paper as shears snip cleanly. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Steel shears clip softly over faint street traffic outside the glass.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a florist trimming eucalyptus stems at a wooden table beside a bright storefront window across the five-second take. Captured on tiny smartphone lens producing everything-in-focus flatness, crunchy edge oversharpening, and blown clipped whites. Green leaves pile neatly on kraft paper as shears snip cleanly. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Steel shears clip softly over faint street traffic outside the glass.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a baker sliding a sheet of sourdough loaves onto a steel rack inside a tiled kitchen across the five-second take. Filmed on a reference theatrical-film prime delivering rich midtone nuance, pristine fine grain, and velvety highlight falloff. Steam rises faintly from blistered crusts. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Metal tray edges scrape lightly beside a steady oven fan hum.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a baker sliding a sheet of sourdough loaves onto a steel rack inside a tiled kitchen across the five-second take. Filmed on cheap pocket-phone camera sensor showing harsh digital ringing, crushed muddy blacks, and smeared compressed texture. Steam rises faintly from blistered crusts. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Metal tray edges scrape lightly beside a steady oven fan hum.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a commuter in a wool jacket holding a paper coffee cup on a concrete train platform across the five-second take. Shot on a high-end anamorphic prime glass capturing supple tonal gradations, clean textures, and gentle background bokeh. He (S1) says calmly, <d>[English] The local train is two minutes out.</d> His mouth closes cleanly. The camera holds steady.
+
+overall_soundscape: Distant rail hum rolls beneath quiet platform footsteps.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a commuter in a wool jacket holding a paper coffee cup on a concrete train platform across the five-second take. Shot on budget handset optics yielding brittle over-sharpened contours, chalky washed-out sky patches, and blocky H264 artifacts. He (S1) says calmly, <d>[English] The local train is two minutes out.</d> His mouth closes cleanly. The camera holds steady.
+
+overall_soundscape: Distant rail hum rolls beneath quiet platform footsteps.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a cyclist locking a commuter bicycle to a steel sidewalk rack outside a brick library across the five-second take. Recorded on a master-grade motion-picture glass preserving rich clean shadows, crisp authentic surfaces, and natural optical blur. Dry leaves rest along the granite curb. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: A steel U-lock clicks shut over mild passing car tires.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a cyclist locking a commuter bicycle to a steel sidewalk rack outside a brick library across the five-second take. Recorded on fixed-aperture mobile lens leaving flat deep sharpness, artificial haloed borders, and murky compressed dark corners. Dry leaves rest along the granite curb. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: A steel U-lock clicks shut over mild passing car tires.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a carpenter measuring a pine board with a steel tape on two sawhorses inside a garage across the five-second take. Captured through a flagship studio movie sensor resolving nuanced tonal transitions, organic skin textures, and creamy out-of-focus planes. Pale sawdust coats the workbench. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: The metal tape retracts with a crisp snap inside the quiet bay.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a carpenter measuring a pine board with a steel tape on two sawhorses inside a garage across the five-second take. Captured through everyday smartphone camera chip forcing abrasive electronic sharpening, flat blown speculars, and noisy blocky shadow patches. Pale sawdust coats the workbench. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: The metal tape retracts with a crisp snap inside the quiet bay.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a librarian stamping a due-date slip inside a cloth-bound hardcover at an oak desk across the five-second take. Shot through a full-frame theatrical optics rendering wide exposure latitude, subtle specular bloom, and refined depth separation. She (S1) says softly, <d>[English] Keep it until next Friday.</d> Her lips close. The camera holds steady.
+
+overall_soundscape: A rubber stamp thumps softly against paper over quiet room tone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a librarian stamping a due-date slip inside a cloth-bound hardcover at an oak desk across the five-second take. Shot through minute cellphone plastic optics creating harsh clipped patches, crunchy processed edges, and muddy low-bitrate grime. She (S1) says softly, <d>[English] Keep it until next Friday.</d> Her lips close. The camera holds steady.
+
+overall_soundscape: A rubber stamp thumps softly against paper over quiet room tone.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames two park benches beside a calm concrete duck pond bordered by willow trees across the five-second take. Captured with a precision-ground 50mm prime maintaining silky highlight gradation, lifelike tonal fidelity, and soft optical falloff. Ripples drift slowly across the surface. No people are present.
+
+overall_soundscape: Light breeze stirs willow leaves above quiet lapping water.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames two park benches beside a calm concrete duck pond bordered by willow trees across the five-second take. Captured with consumer mobile handset lens stamping aggressive software sharpening, blown pure-white glare, and blotchy compression fuzz. Ripples drift slowly across the surface. No people are present.
+
+overall_soundscape: Light breeze stirs willow leaves above quiet lapping water.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a barista wiping a stainless espresso counter with a folded cotton cloth across the five-second take. Filmed with a theatrical 35mm-format glass providing graceful contrast roll-off, spotless micro-detail, and natural selective focus. Ceramic mugs sit stacked beside the grinder. She produces no vocal sound.
+
+overall_soundscape: Damp cloth glides across steel over a low refrigerator hum.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a barista wiping a stainless espresso counter with a folded cotton cloth across the five-second take. Filmed with basic smartphone rear-camera sensor imposing flat plastic sharpness, chalky clipped ceilings, and compressed muddy midtones. Ceramic mugs sit stacked beside the grinder. She produces no vocal sound.
+
+overall_soundscape: Damp cloth glides across steel over a low refrigerator hum.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a grocer stacking red apples into a shallow wooden crate beneath a striped canvas awning across the five-second take. Recorded with a modern anamorphic-series glass yielding generous dynamic headroom, smooth color transitions, and delicate optical bokeh. Cardboard boxes sit neatly along the brick wall. He produces no vocal sound.
+
+overall_soundscape: Apples knock gently together beside mild neighborhood traffic.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a grocer stacking red apples into a shallow wooden crate beneath a striped canvas awning across the five-second take. Recorded with pocket-device tiny sensor creating jagged digital haloing, overexposed blown brights, and soft low-bitrate macroblocking. Cardboard boxes sit neatly along the brick wall. He produces no vocal sound.
+
+overall_soundscape: Apples knock gently together beside mild neighborhood traffic.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a tailor pinning a charcoal wool trouser hem on a padded pressing table across the five-second take. Shot with a premium large-sensor studio glass delivering deep uncrushed darks, effortless tonal smoothness, and gentle focus blur. He (S1) says evenly, <d>[English] This cuff sits clean now.</d> His jaw settles shut. The camera holds steady.
+
+overall_soundscape: Wool fabric rustles softly beside a faint ticking wall clock.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a tailor pinning a charcoal wool trouser hem on a padded pressing table across the five-second take. Shot with ungraded smartphone camera optics producing sharp-everywhere flatness, crunchy synthetic edges, and murky crushed grime. He (S1) says evenly, <d>[English] This cuff sits clean now.</d> His jaw settles shut. The camera holds steady.
+
+overall_soundscape: Wool fabric rustles softly beside a faint ticking wall clock.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a mechanic wiping a chrome wrench with a blue shop rag beside an open toolbox across the five-second take. Rendered through a calibrated motion-picture prime showing refined highlight control, pure clean surfaces, and lush depth separation. Painted concrete lines the service bay. She produces no vocal sound.
+
+overall_soundscape: Steel tools settle lightly inside a metal drawer.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a mechanic wiping a chrome wrench with a blue shop rag beside an open toolbox across the five-second take. Rendered through compact phone-camera module introducing abrasive sharpening halos, blasted clipped glare, and compressed blocky shadow areas. Painted concrete lines the service bay. She produces no vocal sound.
+
+overall_soundscape: Steel tools settle lightly inside a metal drawer.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a potter lifting a damp stoneware mug off a wooden bat in a sunlit studio across the five-second take. Captured via a top-tier theatrical optics preserving rich tonal depth, soft organic roll-off, and shallow background softness. Pale clay smudges line the apron. He produces no vocal sound.
+
+overall_soundscape: Soft clay suction clicks over quiet studio room tone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a potter lifting a damp stoneware mug off a wooden bat in a sunlit studio across the five-second take. Captured via ordinary cellphone lens leaving brittle oversharpened lines, blown chalky windows, and smeared mobile video compression. Pale clay smudges line the apron. He produces no vocal sound.
+
+overall_soundscape: Soft clay suction clicks over quiet studio room tone.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "night_darkness"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a stone footbridge over a clear creek at bright midday under an open pale sky across the five-second take. Water glides past mossy rocks. No people are present.
+
+overall_soundscape: Gentle stream water burbles across smooth pebbles.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a stone footbridge over a clear creek at deep midnight under a pitch-black sky across the five-second take. Water glides past mossy rocks. No people are present.
+
+overall_soundscape: Gentle stream water burbles across smooth pebbles.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "night_darkness"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick courtyard with potted olive trees at noon daylight across the five-second take. Leaves stir slightly. No people are present.
+
+overall_soundscape: Mild breeze brushes across terracotta pots.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick courtyard with potted olive trees in dark late-night shadow across the five-second take. Leaves stir slightly. No people are present.
+
+overall_soundscape: Mild breeze brushes across terracotta pots.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "warm_colour_cast"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a white ceramic vase holding cut tulips on a linen table in neutral balanced daylight colour across the five-second take. No people are present.
+
+overall_soundscape: Quiet indoor room tone fills the space.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a white ceramic vase holding cut tulips on a linen table in a heavy warm amber-orange colour tint across the five-second take. No people are present.
+
+overall_soundscape: Quiet indoor room tone fills the space.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "warm_colour_cast"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a stack of folded linen towels on a cedar shelf in neutral white-balanced colour across the five-second take. No people are present.
+
+overall_soundscape: Faint radiator hum rests in the background.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a stack of folded linen towels on a cedar shelf in a saturated golden-yellow colour tint across the five-second take. No people are present.
+
+overall_soundscape: Faint radiator hum rests in the background.
+
+non_diegetic_music: N/A'''

@@ -1,0 +1,155 @@
+[vector]
+name = "aud_smoke_alarm_chirp"
+quality = "piercing electronic ceiling smoke-detector alarm chirps and urgent repetitive warning beeps"
+a_side = "quiet calm serene room tone with peaceful undisturbed air"
+b_side = "piercing shrieking ceiling smoke-detector alarm beeps pulsing urgently through indoor acoustics"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "audio"
+regime = "a"
+target = "soundscape_only"
+streams = "audio_only"
+block_band = "all"
+needs_ref_release = false
+families = ["video"]
+default_strength = 1.15
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a tiled apartment kitchen beside copper pans, two cooks pause near wooden boards during the five-second take. Neither speaks as the camera holds steady.
+
+overall_soundscape: Quiet serene room tone rests lightly in peaceful undisturbed air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a tiled apartment kitchen beside copper pans, two cooks pause near wooden boards during the five-second take. Neither speaks as the camera holds steady.
+
+overall_soundscape: Piercing shrieking ceiling smoke-detector alarm beeps pulse urgently through echoing kitchen acoustics.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Along a painted loft hallway beside oak doors, a tenant checks fuse switches during the five-second take. The camera pans left evenly.
+
+overall_soundscape: Placid muted interior silence holds smoothly without electronic alerts.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Along a painted loft hallway beside oak doors, a tenant checks fuse switches during the five-second take. The camera pans left evenly.
+
+overall_soundscape: Sharp shrill piezoelectric smoke-alarm chirps ring repetitively across narrow plastered hallway walls.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a compact study lined with paper files, two clerks pause near brass lamps during the five-second take. He (S1) says evenly, <d>[English] Open the top transom window.</d> His mouth closes.
+
+overall_soundscape: Mild tranquil interior hush stays undisturbed from wall to wall.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a compact study lined with paper files, two clerks pause near brass lamps during the five-second take. He (S1) says evenly, <d>[English] Open the top transom window.</d> His mouth closes.
+
+overall_soundscape: Loud pulsing ceiling smoke-detector warning shrieks pierce the space in sharp three-beep bursts.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Behind a walnut bakery counter stacked with trays, two bakers pause near iron ovens during the five-second take. Neither speaks.
+
+overall_soundscape: Gentle serene room tone lingers peacefully without shrill electronic noise.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Behind a walnut bakery counter stacked with trays, two bakers pause near iron ovens during the five-second take. Neither speaks.
+
+overall_soundscape: Urgent shrieking overhead smoke-alarm beeps echo loudly above clattering steel baking trays.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a bright studio apartment beside white linen drapes, a resident waves a folded towel during the five-second take. The camera tracks right evenly.
+
+overall_soundscape: Still unhurried daytime silence rests lightly across quiet floorboards.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a bright studio apartment beside white linen drapes, a resident waves a folded towel during the five-second take. The camera tracks right evenly.
+
+overall_soundscape: Piercing repetitive ceiling smoke-detector alarm chirps blare sharply beside brisk waving towel whooshes.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Near an open conservatory pantry lined with glass jars, two hosts pause beside silver kettles during the five-second take. Neither produces sound.
+
+overall_soundscape: Soft peaceful domestic quietness holds evenly in mild air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Near an open conservatory pantry lined with glass jars, two hosts pause beside silver kettles during the five-second take. Neither produces sound.
+
+overall_soundscape: High-pitched shrieking smoke-alarm pulses sound urgently beneath rattling ceiling vents.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside an oak hotel corridor door, a bellhop sets down leather bags during the five-second take. She (S1) calls briskly, <d>[English] Check the upper sensor unit.</d> Her lips close.
+
+overall_soundscape: Neutral placid hallway quietness remains serene and uninterrupted.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside an oak hotel corridor door, a bellhop sets down leather bags during the five-second take. She (S1) calls briskly, <d>[English] Check the upper sensor unit.</d> Her lips close.
+
+overall_soundscape: Shrill pulsing ceiling smoke-detector alarm beeps echo loudly down carpeted corridor drywall.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Across a stone workshop ceiling fitted with wire conduits, two electricians pause beside wooden ladders during the five-second take. The camera holds static.
+
+overall_soundscape: Undisturbed hushed stillness settles gently throughout the workshop.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Across a stone workshop ceiling fitted with wire conduits, two electricians pause beside wooden ladders during the five-second take. The camera holds static.
+
+overall_soundscape: Loud urgent ceiling smoke-alarm warning chirps pierce the air in crisp electronic triplets.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "loud_crowd_chatter"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick plaza beside a stone fountain across the five-second take. No people are present.
+
+overall_soundscape: Calm hushed stillness rests over the silent deserted plaza.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick plaza beside a stone fountain across the five-second take. No people are present.
+
+overall_soundscape: Roaring dense crowd babble, loud laughter, and overlapping shouts fill the plaza.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "cheerful_brass_band"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick town square beside a flagpole across the five-second take. No people are present.
+
+overall_soundscape: Quiet calm stillness rests across the deserted stone pavement.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick town square beside a flagpole across the five-second take. No people are present.
+
+overall_soundscape: Upbeat marching-band trumpets, bouncing tuba notes, and crisp parade snare play briskly.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "heavy_rain_storm"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet gravel driveway beside pine trees across the five-second take. No people are present.
+
+overall_soundscape: Gentle dry breeze moves softly through still pine needles.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet gravel driveway beside pine trees across the five-second take. No people are present.
+
+overall_soundscape: Violent pouring thunderstorm lashes gravel beside rolling thunderclaps and howling gusts.
+
+non_diegetic_music: N/A'''

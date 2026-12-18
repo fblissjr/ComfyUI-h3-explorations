@@ -1,0 +1,23 @@
+[module]
+id = "recipe/subject_morph_living_marble"
+title = "Baroque Living Carrara Marble Morph"
+description = "Dual-family visual-only recipe transforming the subject into a breathing Baroque statue carved from pale veined Carrara marble (L15-36) with synthetic sheen stripped."
+kind = "recipe"
+tags = ["subject", "sculpture", "surreal", "still_ready"]
+families = ["video", "h3_image"]
+
+[language]
+hidden_preamble = "Museum-grade classical sculpture brought gently to life; veined pale Carrara marble figure moves calmly inside an everyday setting."
+preamble_mode = "append"
+prompt_addon = "Breathing Baroque sculpture carved from cool veined pale Carrara marble with chiseled classical curls and draped stone folds."
+prompt_addon_target = "description"
+prompt_addon_mode = "append"
+
+[[composition]]
+ref = "concept/subj_baroque_living_marble"
+strength_scale = 1.05
+layers = [15, 36]
+erasure_strength = 0.48
+
+[[composition]]
+ref = "atom/strip_studio_gloss"

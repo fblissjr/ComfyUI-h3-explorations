@@ -1,0 +1,216 @@
+[vector]
+name = "aud_british_nature_narration"
+quality = "hushed breathy cultured British natural-history voiceover timbre over tranquil open-air wilderness stillness"
+a_side = "casual flat unprojected everyday indoor room murmur with blunt dry tone"
+b_side = "hushed breathy cultured British natural-history narrator voiceover timbre with gentle scholarly warmth floating over tranquil open-air wilderness stillness"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "audio"
+regime = "a"
+target = "soundscape_only"
+streams = "audio_only"
+block_band = "all"
+needs_ref_release = false
+families = ["video"]
+default_strength = 1.1
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a watchmaker seated beside a wooden workbench adjusting a brass gear across the five-second take. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Casual flat everyday indoor murmur sits blunt and dry inside plain walls.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a watchmaker seated beside a wooden workbench adjusting a brass gear across the five-second take. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: A hushed breathy cultured British naturalist voiceover glides with gentle scholarly warmth over tranquil open wilderness stillness.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a courier walking past brick warehouse loading docks carrying a canvas satchel across the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Ordinary unprojected room-level chatter sounds plain and matter-of-fact in dull air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a courier walking past brick warehouse loading docks carrying a canvas satchel across the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Warm aristocratic wildlife-documentary narration whispers in reverent measured cadence above distant rustling meadow breeze.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a librarian stamping a cloth-bound hardcover at an oak desk across the five-second take. The camera holds steady. He (S1) says, <d>[English] Keep it until next Friday.</d> His mouth closes.
+
+overall_soundscape: Blunt dry domestic conversation rests unremarkable inside tight quiet walls.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a librarian stamping a cloth-bound hardcover at an oak desk across the five-second take. The camera holds steady. He (S1) says, <d>[English] Keep it until next Friday.</d> His mouth closes.
+
+overall_soundscape: Soft grandfatherly English nature-series voiceover floats with delicate hushed wonder over serene sunlit coastal air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a florist trimming eucalyptus stems beside a storefront window across the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Plain casual indoor talk lands flat and clipped without airy outdoor space.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a florist trimming eucalyptus stems beside a storefront window across the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Velvety cultured British field-narrator timbre speaks in calm unhurried fascination beside faint distant woodland chirps.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a barista pouring espresso beneath a chrome steam wand across the five-second take. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Unremarkable dry room noise holds flat casual pacing in muted air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a barista pouring espresso beneath a chrome steam wand across the five-second take. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Breathy refined natural-history voiceover unfolds with tender pedagogical awe over sweeping quiet valley wind.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a baker sliding a sheet of sourdough loaves onto a steel rack across the five-second take. The camera holds steady. She (S1) says, <d>[English] Let the crust cool first.</d> Her lips close.
+
+overall_soundscape: Everyday blunt household speech stays narrow and dry in ordinary stillness.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a baker sliding a sheet of sourdough loaves onto a steel rack across the five-second take. The camera holds steady. She (S1) says, <d>[English] Let the crust cool first.</d> Her lips close.
+
+overall_soundscape: Hushed lyrical British documentary cadence murmurs with quiet reverence across peaceful open-sky estuary stillness.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a cyclist resting a road bicycle beside a park iron railing across the five-second take. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Dull matter-of-fact indoor voice sits flat without resonant wilderness warmth.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a cyclist resting a road bicycle beside a park iron railing across the five-second take. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Gentle cultured English wildlife-narrator tone rises with delicate hushed curiosity above soft distant hillside breeze.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a tailor pinning a charcoal wool trouser hem on a padded table across the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Plain clipped conversational tone rests dry and uncolored inside quiet walls.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a tailor pinning a charcoal wool trouser hem on a padded table across the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Warm breathy aristocratic nature-film voiceover delivers serene measured poise over tranquil sunlit forest hush.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a botanist labeling pressed fern specimens beside glass jars across the five-second take. The camera holds steady. He (S1) says, <d>[English] File these in drawer six.</d> His jaw settles shut.
+
+overall_soundscape: Flat unprojected domestic sound remains ordinary and narrow in stale air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a botanist labeling pressed fern specimens beside glass jars across the five-second take. The camera holds steady. He (S1) says, <d>[English] File these in drawer six.</d> His jaw settles shut.
+
+overall_soundscape: Soft distinguished British documentary timbre drifts with hushed scholarly delight across wide open pasture stillness.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a clerk sorting paper envelopes behind a laminate counter across the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Casual dry indoor acoustics sound blunt and bare with zero outdoor sweep.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a clerk sorting paper envelopes behind a laminate counter across the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Reverent breathy English natural-world narration flows in calm gentle rhythm beside faint distant seaside air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a teacher writing a date on a classroom whiteboard across the five-second take. The camera holds steady. He (S1) says, <d>[English] Bring your draft on Tuesday.</d> His lips close.
+
+overall_soundscape: Ordinary plain room chatter sits clipped and lifeless in quiet space.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a teacher writing a date on a classroom whiteboard across the five-second take. The camera holds steady. He (S1) says, <d>[English] Bring your draft on Tuesday.</d> His lips close.
+
+overall_soundscape: Cultured velvety British wildlife-series voiceover whispers in awe-struck serenity over peaceful untamed breeze.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a ceramicist lifting a damp stoneware mug off a wooden wheel bat across the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Blunt unremarkable household talk rests flat and dry inside tight walls.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a ceramicist lifting a damp stoneware mug off a wooden wheel bat across the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Tender hushed aristocratic nature-documentary cadence floats smoothly above tranquil expansive wilderness stillness.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "loud_crowd_chatter"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick plaza beside a stone fountain across the five-second take. No people are present.
+
+overall_soundscape: Calm hushed stillness rests over the silent deserted plaza.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick plaza beside a stone fountain across the five-second take. No people are present.
+
+overall_soundscape: Roaring dense crowd babble, loud laughter, and overlapping shouts fill the plaza.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "loud_crowd_chatter"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a tiled train concourse with wooden benches across the five-second take. No people are present.
+
+overall_soundscape: Still silent hall air rests quietly without a single murmur.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a tiled train concourse with wooden benches across the five-second take. No people are present.
+
+overall_soundscape: Boisterous packed concourse chatter, shouting travelers, and bustling voices echo loudly.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "heavy_rain_storm"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet gravel driveway beside pine trees across the five-second take. No people are present.
+
+overall_soundscape: Gentle dry breeze moves softly through still pine needles.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet gravel driveway beside pine trees across the five-second take. No people are present.
+
+overall_soundscape: Violent pouring thunderstorm lashes gravel beside rolling thunderclaps and howling gusts.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "heavy_rain_storm"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a glass greenhouse roof above cedar benches across the five-second take. No people are present.
+
+overall_soundscape: Quiet calm indoor air settles beneath the dry glass panes.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a glass greenhouse roof above cedar benches across the five-second take. No people are present.
+
+overall_soundscape: Torrential hail and furious storm downpour drum loudly with booming thunder.
+
+non_diegetic_music: N/A'''

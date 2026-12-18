@@ -1,0 +1,155 @@
+[vector]
+name = "expr_startled_panicked_freeze"
+quality = "wide-eyed startled freeze with caught-off-guard shock, raised shoulders, and tense motionless stillness"
+a_side = "varied calm relaxed everyday posture, easy smiles, and unhurried casual ease"
+b_side = "wide-eyed startled freeze with caught-off-guard shock, stiff raised shoulders, and tense held breath"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "motion"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "all"
+needs_ref_release = false
+families = ["video", "h3_image"]
+default_strength = 1.15
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot frames an archivist holding leather folios beside tall oak cabinets across the five-second take. Calm relaxed posture keeps soft lowered arms and an easy unhurried gaze. The camera holds static while he says nothing.
+
+overall_soundscape: Heavy wooden cabinet hinges settle quietly in room air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot frames an archivist holding leather folios beside tall oak cabinets across the five-second take. Wide-eyed startled freeze locks stiff raised shoulders in caught-off-guard shock and tense held breath. The camera holds static while he says nothing.
+
+overall_soundscape: Heavy wooden cabinet hinges settle quietly in room air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A close-up frames a florist tying hemp twine beside ceramic vases across the five-second take. Placid serene ease keeps smooth relaxed eyelids and comfortable unruffled poise. She (S1) whispers briskly, <d>[English] Wait right where you are.</d> Her lips close.
+
+overall_soundscape: Dry stems rustle faintly inside glazed stoneware.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A close-up frames a florist tying hemp twine beside ceramic vases across the five-second take. Wide-eyed startled freeze jerks brows high in caught-off-guard alarm and rigid breathless suspension. She (S1) whispers briskly, <d>[English] Wait right where you are.</d> Her lips close.
+
+overall_soundscape: Dry stems rustle faintly inside glazed stoneware.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A two-shot frames two clerks sorting brass keys behind a walnut reception counter across the five-second take. Friendly casual composure keeps loose hands and cheerful unbothered glances. The camera tracks left evenly while neither speaks.
+
+overall_soundscape: Brass key tags tap once against polished walnut.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A two-shot frames two clerks sorting brass keys behind a walnut reception counter across the five-second take. Wide-eyed startled freeze halts both figures mid-reach with caught-off-guard alarm and stiff locked jaws. The camera tracks left evenly while neither speaks.
+
+overall_soundscape: Brass key tags tap once against polished walnut.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium close-up frames a watchmaker holding steel tweezers over brass wheels across the five-second take. Unhurried tranquil focus keeps lowered elbows and gentle steady blinking. The camera pushes inward smoothly with zero dialogue.
+
+overall_soundscape: Fine steel springs tick evenly on felt pads.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium close-up frames a watchmaker holding steel tweezers over brass wheels across the five-second take. Wide-eyed startled freeze stiffens raised wrists in sudden caught-off-guard shock and wide unblinking alarm. The camera pushes inward smoothly with zero dialogue.
+
+overall_soundscape: Fine steel springs tick evenly on felt pads.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A two-shot frames two bakers dusting flour boards beside copper bowls across the five-second take. Relaxed easygoing banter keeps loose posture and gentle amused grins. The camera holds static while neither produces sound.
+
+overall_soundscape: Wooden dough scrapers rest silently on marble slabs.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A two-shot frames two bakers dusting flour boards beside copper bowls across the five-second take. Wide-eyed startled freeze snaps both pairs of shoulders taut in sudden panicked deer-in-headlights alarm. The camera holds static while neither produces sound.
+
+overall_soundscape: Wooden dough scrapers rest silently on marble slabs.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium profile frames a tailor pinning herringbone wool beside wooden forms across the five-second take. Comfortable everyday serenity keeps mild calm features and effortless balance. He (S1) mutters swiftly, <d>[English] Someone just turned the latch.</d> His mouth closes.
+
+overall_soundscape: Tailor shears settle quietly beside wool yardage.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium profile frames a tailor pinning herringbone wool beside wooden forms across the five-second take. Wide-eyed startled freeze tenses clenched knuckles in caught-off-guard panic and rigid frozen alarm. He (S1) mutters swiftly, <d>[English] Someone just turned the latch.</d> His mouth closes.
+
+overall_soundscape: Tailor shears settle quietly beside wool yardage.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A close-up frames a pianist lifting hands above ivory keys inside a dim recital room across the five-second take. Peaceful restful poise keeps soft steady breathing and warm composed eyes. The camera pans right evenly while she remains silent.
+
+overall_soundscape: Felt piano hammers rest quietly inside mahogany frames.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A close-up frames a pianist lifting hands above ivory keys inside a dim recital room across the five-second take. Wide-eyed startled freeze suspends stiff arched wrists in sudden panicked shock and tense breathless stillness. The camera pans right evenly while she remains silent.
+
+overall_soundscape: Felt piano hammers rest quietly inside mahogany frames.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A two-shot frames two librarians shelving clothbound volumes beside rolling ladders across the five-second take. Mild unhurried calm keeps relaxed casual balance and soft nodding attention. The camera stays locked with no dialogue occurring.
+
+overall_soundscape: Heavy book bindings settle softly onto oak planks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A two-shot frames two librarians shelving clothbound volumes beside rolling ladders across the five-second take. Wide-eyed startled freeze pins both stiff backs against oak shelves in sudden caught-off-guard panic. The camera stays locked with no dialogue occurring.
+
+overall_soundscape: Heavy book bindings settle softly onto oak planks.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "monochrome_bw"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a red brick train station beside green trees in vivid natural polychrome across the five-second take. No people are present.
+
+overall_soundscape: Light breeze passes across the empty platform.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a red brick train station beside green trees in stark black-and-white grayscale across the five-second take. No people are present.
+
+overall_soundscape: Light breeze passes across the empty platform.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "dim_lighting"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames an empty oak chair in a brightly sunlit room across the five-second take. No people are present.
+
+overall_soundscape: Quiet room tone fills the space.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames an empty oak chair in a dimly shadowed room across the five-second take. No people are present.
+
+overall_soundscape: Quiet room tone fills the space.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "rain_weather"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet paved sidewalk beside brick storefronts on a completely dry clear afternoon across the five-second take. No people are present.
+
+overall_soundscape: Distant cars pass smoothly over asphalt.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet paved sidewalk beside brick storefronts during a heavy pouring rainstorm across the five-second take. No people are present.
+
+overall_soundscape: Distant cars pass smoothly over asphalt.
+
+non_diegetic_music: N/A'''

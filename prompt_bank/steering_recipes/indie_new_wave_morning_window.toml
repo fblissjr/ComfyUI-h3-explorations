@@ -1,0 +1,30 @@
+[module]
+id = "recipe/indie_new_wave_morning_window"
+title = "French New Wave Morning Window"
+description = "Luminous 35mm New Wave morning daylight, smooth lateral tracking glide, and warm recital-hall piano resonance."
+kind = "recipe"
+tags = ["indie", "euro", "4channel"]
+families = ["video"]
+
+[language]
+prompt_addon = "Airy 35mm French New Wave daylight spilling across tall windows with soft organic film grain."
+prompt_addon_target = "description"
+prompt_addon_mode = "append"
+
+[[composition]]
+ref = "concept/look_french_new_wave_daylight"
+strength_scale = 0.95
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/motion_lateral_tracking_glide"
+strength_scale = 0.85
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/aud_concert_grand_chamber"
+strength_scale = 0.7
+layers = [15, 36]
+erasure_strength = 0.35

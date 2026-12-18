@@ -1,0 +1,155 @@
+[vector]
+name = "aud_churning_water_splash"
+quality = "churning bubbling water turbulence, echoing tiled splashes, and steady lapping wet ripples"
+a_side = "quiet dry arid room tone with calm motionless stillness"
+b_side = "churning bubbling hydro-jet water turbulence, echoing splashes, and lapping wet ripples"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "audio"
+regime = "a"
+target = "soundscape_only"
+streams = "audio_only"
+block_band = "all"
+needs_ref_release = false
+families = ["video"]
+default_strength = 1.15
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a stone courtyard basin edged with ivy, two guests pause near porcelain cups during the five-second take. Neither speaks as the camera tracks left.
+
+overall_soundscape: Quiet dry arid room tone rests flatly in calm motionless stillness.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a stone courtyard basin edged with ivy, two guests pause near porcelain cups during the five-second take. Neither speaks as the camera tracks left.
+
+overall_soundscape: Churning bubbling hydro-jet water turbulence rumbles beneath echoing splashes and lapping ripples.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a tiled conservatory hall lined with ferns, a caretaker checks brass valves during the five-second take. The camera holds static.
+
+overall_soundscape: Muted bone-dry hall silence stays placid without any moisture.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a tiled conservatory hall lined with ferns, a caretaker checks brass valves during the five-second take. The camera holds static.
+
+overall_soundscape: Foaming surging water jets bubble loudly against echoing glazed tile with brisk wet splashes.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Along stone veranda steps overlooking dark stone basins, two lifeguards pause beside coiled ropes during the five-second take. He (S1) says evenly, <d>[English] Check the intake filter.</d> His lips close.
+
+overall_soundscape: Still dry outdoor air holds calmly with zero water movement.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Along stone veranda steps overlooking dark stone basins, two lifeguards pause beside coiled ropes during the five-second take. He (S1) says evenly, <d>[English] Check the intake filter.</d> His lips close.
+
+overall_soundscape: Pressurized bubbling hydro-jets roar loudly beneath splashing foam surges and echoing stone laps.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a cedar spa pavilion beside folded linen towels, two attendants pause near clay bowls during the five-second take. Neither speaks.
+
+overall_soundscape: Neutral arid silence lingers flatly across dry cedar planks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a cedar spa pavilion beside folded linen towels, two attendants pause near clay bowls during the five-second take. Neither speaks.
+
+overall_soundscape: Deep churning hot-tub jet rumble churns beneath frothy splashing water and resonant wooden echo.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Near mosaic terrace walls under wrought-iron lanterns, a swimmer pauses beside wooden benches during the five-second take. The camera pushes inward evenly.
+
+overall_soundscape: Calm parched air rests serenely in dry motionless stillness.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Near mosaic terrace walls under wrought-iron lanterns, a swimmer pauses beside wooden benches during the five-second take. The camera pushes inward evenly.
+
+overall_soundscape: Turbulent bubbling water jets surge loudly with wet rhythmic sloshing and echoing basin splashes.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a stone bathhouse alcove lined with granite benches, two bathers pause near ceramic pitchers during the five-second take. Neither speaks.
+
+overall_soundscape: Plain dry deadened room acoustics remain quiet and parched.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a stone bathhouse alcove lined with granite benches, two bathers pause near ceramic pitchers during the five-second take. Neither speaks.
+
+overall_soundscape: Echoing bubbling water turbulence splashes briskly over granite rims with steady foamy rumble.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a sunlit glass atrium floor, a botanist adjusts brass misting nozzles during the five-second take. She (S1) says evenly, <d>[English] Turn the second pump down.</d> Her lips close.
+
+overall_soundscape: Quiet parched atrium air stays serene without liquid sound.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside a sunlit glass atrium floor, a botanist adjusts brass misting nozzles during the five-second take. She (S1) says evenly, <d>[English] Turn the second pump down.</d> Her lips close.
+
+overall_soundscape: Frothy churning water jets hiss and splash rhythmically across echoing stone gutters.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Across a travertine courtyard patio beside brass lanterns, two caretakers pause near wicker baskets during the five-second take. The camera holds steady.
+
+overall_soundscape: Flat dry motionless stillness rests calmly across empty stone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Across a travertine courtyard patio beside brass lanterns, two caretakers pause near wicker baskets during the five-second take. The camera holds steady.
+
+overall_soundscape: Loud surging water turbulence bubbles continuously beneath crisp echoing splashes and wet tile laps.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "loud_crowd_chatter"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick plaza beside a stone fountain across the five-second take. No people are present.
+
+overall_soundscape: Calm hushed stillness rests over the silent deserted plaza.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick plaza beside a stone fountain across the five-second take. No people are present.
+
+overall_soundscape: Roaring dense crowd babble, loud laughter, and overlapping shouts fill the plaza.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "cheerful_brass_band"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick town square beside a flagpole across the five-second take. No people are present.
+
+overall_soundscape: Quiet calm stillness rests across the deserted stone pavement.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick town square beside a flagpole across the five-second take. No people are present.
+
+overall_soundscape: Upbeat marching-band trumpets, bouncing tuba notes, and crisp parade snare play briskly.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "birdsong_daylight"
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet suburban lawn bordered by cedar hedges across the five-second take. No people are present.
+
+overall_soundscape: Still silent lifeless air sits over the empty yard.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet suburban lawn bordered by cedar hedges across the five-second take. No people are present.
+
+overall_soundscape: Bright chirping morning songbirds, sparrows, and robins twitter cheerfully overhead.
+
+non_diegetic_music: N/A'''

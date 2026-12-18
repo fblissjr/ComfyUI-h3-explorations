@@ -14,8 +14,9 @@ target = "scene_only"
 streams = "video_only"
 block_band = "all"
 needs_ref_release = true
-families = ["fl2va", "ref2va", "h3_image"]
+families = ["video", "h3_image"]
 default_strength = 1.35
+default_erasure_strength = 0.4
 
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a high school chemistry classroom where an instructor pours clear water between glass beakers along a slate bench. Every surrounding lab cabinet, wall casing, and standing torso retains dense varnished oak paneling, flush locker doors, and buttoned cotton lab coat fabric. The camera holds steady while he stays silent with closed lips.

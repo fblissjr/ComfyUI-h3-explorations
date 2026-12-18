@@ -1,0 +1,192 @@
+[vector]
+name = "amateur_selfie_framing"
+quality = "arm's-length front-camera selfie perspective with wide-angle proximity distortion, outstretched shoulder/arm edge, and tilted personal framing against crew-shot third-person camera"
+a_side = "detached third-person camera crew framing from across the room with rectilinear optical geometry"
+b_side = "arm's-length front-camera selfie perspective with wide-angle proximity distortion, outstretched arm edge, and tilted personal framing"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "all"
+needs_ref_release = true
+families = ["video", "h3_image"]
+default_strength = 1.0
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. Standing along a windy concrete boardwalk beside iron railings, a hiker adjusts a canvas backpack strap. Framed from across the path by a crew-operated third-person tripod keeping classic eye-level perspective. She stays silent.
+
+overall_soundscape: Nylon pack straps rustle in brisk sea air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. Standing along a windy concrete boardwalk beside iron railings, a hiker adjusts a canvas backpack strap. Framed in an arm's-length front-camera selfie angle with wide-angle barrel distortion and a raised shoulder stretching toward the lens. She stays silent.
+
+overall_soundscape: Nylon pack straps rustle in brisk sea air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. Paused inside a tiled subway mezzanine near turnstiles, a commuter checks a paper transit map. Captured from ten feet away on a detached operator's cinema rig with flat undistorted geometry. He (S1) says evenly, <d>[English] Exit three leads straight to the plaza.</d> His mouth closes.
+
+overall_soundscape: Distant turnstiles click steadily across tiled concourse floors.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. Paused inside a tiled subway mezzanine near turnstiles, a commuter checks a paper transit map. Held at arm's length in an upturned front-facing selfie perspective with exaggerated nose-to-ear foreshortening and close elbow crop. He (S1) says evenly, <d>[English] Exit three leads straight to the plaza.</d> His mouth closes.
+
+overall_soundscape: Distant turnstiles click steadily across tiled concourse floors.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. Walking past brick rowhouse stoops in pale morning sun, a cyclist carries a steel helmet. Photographed by an external camera assistant tracking smoothly alongside at balanced distance. She says nothing.
+
+overall_soundscape: Leather shoes scuff lightly along dry brick sidewalks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. Walking past brick rowhouse stoops in pale morning sun, a cyclist carries a steel helmet. Shot in an arm-extended front-camera selfie viewpoint tilting slightly upward from waist height with close wide-lens edge warp. She says nothing.
+
+overall_soundscape: Leather shoes scuff lightly along dry brick sidewalks.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. Standing inside a quiet hardware aisle beside paint cans, a carpenter inspects a wooden level. Recorded on a separate tripod-mounted production lens centered cleanly across the aisle. He produces no vocal sound.
+
+overall_soundscape: Metal bucket handles clink faintly against wooden shelves.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. Standing inside a quiet hardware aisle beside paint cans, a carpenter inspects a wooden level. Snapped in a tight one-handed selfie orientation with an outstretched forearm anchoring the bottom corner and distorted close foreground. He produces no vocal sound.
+
+overall_soundscape: Metal bucket handles clink faintly against wooden shelves.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. Seated on a wooden park bench beneath leafy maples, a student opens a thermos lid. Shot from across the lawn on an independent telephoto operator mount with natural facial proportions. She (S1) remarks casually, <d>[English] The tea stayed hot all morning.</d> Her lips settle.
+
+overall_soundscape: Dry maple leaves rustle gently above quiet bench slats.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. Seated on a wooden park bench beneath leafy maples, a student opens a thermos lid. Captured in an intimate arm's-length selfie perspective crowding her face into the upper third beside a foreshortened outstretched wrist. She (S1) remarks casually, <d>[English] The tea stayed hot all morning.</d> Her lips settle.
+
+overall_soundscape: Dry maple leaves rustle gently above quiet bench slats.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. Pausing outside a glass bakery storefront along cobblestones, a baker holds a paper pastry bag. Composed from street distance by a detached camera crew using rectilinear framing. He says nothing.
+
+overall_soundscape: Crisp brown paper bags crinkle gently in cool morning breeze.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. Pausing outside a glass bakery storefront along cobblestones, a baker holds a paper pastry bag. Taken at arm's length via a front-facing selfie vantage with slight high-angle tilt and wide-angle proximity distortion. He says nothing.
+
+overall_soundscape: Crisp brown paper bags crinkle gently in cool morning breeze.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. Waiting on a gravel ferry ramp beside yellow bollards, a tourist folds a striped windbreaker. Filmed cleanly from a stationary third-person tripod planted well back on the pier. She produces no vocal sound.
+
+overall_soundscape: Harbor gulls call faintly above lapping wooden pilings.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. Waiting on a gravel ferry ramp beside yellow bollards, a tourist folds a striped windbreaker. Framed in a close one-arm selfie angle with a slightly off-center forehead crop and wide front-lens edge stretch. She produces no vocal sound.
+
+overall_soundscape: Harbor gulls call faintly above lapping wooden pilings.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. Standing in a sunny apartment hallway near framed prints, a mover tapes a cardboard carton. Captured by an outside camera operator maintaining straight architectural lines from across the hall. He (S1) calls lightly, <d>[English] Tape the bottom seam twice.</d> His jaw closes.
+
+overall_soundscape: Packing tape rips sharply off heavy brown rolls.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. Standing in a sunny apartment hallway near framed prints, a mover tapes a cardboard carton. Held at outstretched arm's length in a skewed front-camera selfie slant warping doorframes behind a close foreground shoulder. He (S1) calls lightly, <d>[English] Tape the bottom seam twice.</d> His jaw closes.
+
+overall_soundscape: Packing tape rips sharply off heavy brown rolls.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. Resting beside weathered stone steps at a neighborhood library, a reader closes a paperback novel. Photographed from a detached third-person camera stand keeping balanced medium perspective. She remains silent.
+
+overall_soundscape: Dry textbook pages snap shut gently in quiet outdoor air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. Resting beside weathered stone steps at a neighborhood library, a reader closes a paperback novel. Recorded as a close arm's-length selfie angle looking directly down the outstretched arm with exaggerated wide-angle depth. She remains silent.
+
+overall_soundscape: Dry textbook pages snap shut gently in quiet outdoor air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. Standing beside parked bicycles outside a corner market, a courier zips a bright canvas vest. Shot from across the curb on a crew-tended camera rig with neutral rectilinear perspective. He says nothing.
+
+overall_soundscape: Brass jacket zippers zip briskly upward past heavy canvas.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. Standing beside parked bicycles outside a corner market, a courier zips a bright canvas vest. Captured in a crooked arm-extended front-lens selfie frame showing stretched shoulder geometry and ultra-close eye contact. He says nothing.
+
+overall_soundscape: Brass jacket zippers zip briskly upward past heavy canvas.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "monochrome_bw"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunlit botanical conservatory where a florist trims fern fronds with steel shears. The room displays vivid natural polychrome across leaves and terracotta pots. She says nothing.
+
+overall_soundscape: Steel blades snip crisp stems inside quiet glass air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunlit botanical conservatory where a florist trims fern fronds with steel shears. The room displays stark black-and-white grayscale across leaves and terracotta pots. She says nothing.
+
+overall_soundscape: Steel blades snip crisp stems inside quiet glass air.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "monochrome_bw"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot across an outdoor ceramic tile courtyard where a painter sets down brass buckets. The scene holds rich saturated hues along painted walls. He remains silent.
+
+overall_soundscape: Soft brush bristles tap lightly against metal bucket rims.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot across an outdoor ceramic tile courtyard where a painter sets down brass buckets. The scene holds desaturated charcoal-and-silver tones along painted walls. He remains silent.
+
+overall_soundscape: Soft brush bristles tap lightly against metal bucket rims.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "rain_weather"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot beside a stone tram shelter where a commuter checks a brass watch on a completely dry clear afternoon. She remains silent.
+
+overall_soundscape: Distant tram bells ring faintly along quiet avenue rails.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot beside a stone tram shelter where a commuter checks a brass watch during a heavy pouring rainstorm. She remains silent.
+
+overall_soundscape: Distant tram bells ring faintly along quiet avenue rails.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "rain_weather"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a limestone quay where a dockworker loops iron mooring cables in calm cloudless air. He says nothing.
+
+overall_soundscape: Iron chain links clink evenly against dry stone bollards.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a limestone quay where a dockworker loops iron mooring cables through drenching slanted rainfall. He says nothing.
+
+overall_soundscape: Iron chain links clink evenly against dry stone bollards.
+
+non_diegetic_music: N/A'''

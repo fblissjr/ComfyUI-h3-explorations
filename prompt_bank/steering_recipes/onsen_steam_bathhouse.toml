@@ -1,0 +1,25 @@
+[module]
+id = "recipe/onsen_steam_bathhouse"
+title = "Steam Bathhouse & Wet Sheen"
+description = "Billowing mineral steam condensation + glistening water sheen + reverberant wet tiled bathhouse acoustics."
+kind = "recipe"
+tags = ["atmosphere", "steam", "4channel"]
+families = ["video", "h3_image"]
+
+[[composition]]
+ref = "concept/env_dense_steam_condensation"
+strength_scale = 1
+layers = [15, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/env_wet_skin_oil_sheen"
+strength_scale = 0.9
+layers = [20, 36]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/aud_steamy_tiled_echo"
+strength_scale = 1
+layers = [28, 36]
+erasure_strength = 0.35

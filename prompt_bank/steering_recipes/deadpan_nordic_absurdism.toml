@@ -1,0 +1,44 @@
+[module]
+id = "recipe/deadpan_nordic_absurdism"
+title = "Nordic Deadpan Clinical Absurdism"
+description = "Harsh clinical fluorescent utility lighting, stone-faced Nordic deadpan stare, relentless ballast buzz, and split-modality audio routing."
+kind = "recipe"
+tags = ["comedy", "nordic", "deadpan", "4channel"]
+families = ["video"]
+
+[language]
+prompt_addon = "Cramped clinical utility room with harsh overhead fluorescent tubes and flat bureaucratic composure."
+prompt_addon_target = "description"
+prompt_addon_mode = "append"
+
+[[composition]]
+ref = "lens/deadpan_1989_educational"
+strength_scale = 1
+
+[[composition]]
+ref = "concept/look_clinical_nordic_fluorescent"
+strength_scale = 1.05
+erasure_strength = 0.35
+layers = [20, 36]
+
+[[composition]]
+ref = "concept/expr_deadpan_stonefaced"
+strength_scale = 1.1
+erasure_strength = 0.35
+layers = [15, 36]
+
+[[composition]]
+ref = "concept/aud_mechanical_hum_buzz"
+strength_scale = 0.95
+erasure_strength = 0.35
+layers = [15, 36]
+
+[[composition]]
+ref = "concept/hold_panicked_vocal_distortion"
+strength_scale = 0.85
+erasure_strength = 0.35
+
+[route]
+query_router_mode = "sections_by_modality"
+aud_to_vid_gain = 0
+aud_to_vid_mode = "preserve_lip_sync"

@@ -1,0 +1,166 @@
+[vector]
+name = "look_upa_midcentury_flat"
+quality = "1950s UPA flat mid-century modern 2D animation with angular silhouettes and pastel geometric color blocks"
+a_side = "dimensional photorealistic depth with soft continuous shading and real physics"
+b_side = "1950s UPA flat mid-century modern 2D animation with angular silhouettes and geometric pastel color blocks"
+mode = "t2va"
+frame = "scene"
+family = "video"
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "both"
+block_band = "all"
+needs_ref_release = true
+families = ["video", "h3_image"]
+default_strength = 1.0
+default_erasure_strength = 0.4
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a watchmaker seated at an oak workbench inspecting brass escapement wheels across the five-second take. Unstyled daytime imaging presents ordinary complexions and plain solid matter. He turns a jewelers loupe over tiny gears. The camera holds a steady angle. He produces no vocal sound.
+
+overall_soundscape: Fine steel tweezers click once over quiet indoor air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a watchmaker seated at an oak workbench inspecting brass escapement wheels across the five-second take. 1950s UPA mid-century flat animation arranges angular silhouettes inside unshaded pastel color blocks. He turns a jewelers loupe over tiny gears. The camera holds a steady angle. He produces no vocal sound.
+
+overall_soundscape: Fine steel tweezers click once over quiet indoor air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a courier walking past brick loading docks carrying a waxed canvas satchel across the five-second take. True medium-format exposure captures everyday materials under balanced midday brightness. Boot heels cross damp cobblestones steadily. The camera tracks beside her evenly. She produces no vocal sound.
+
+overall_soundscape: Leather straps creak lightly beside distant street murmur.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a courier walking past brick loading docks carrying a waxed canvas satchel across the five-second take. Mid-century geometric 2D cartooning simplifies figures into bold avocado, coral, and mustard gouache shapes. Boot heels cross damp cobblestones steadily. The camera tracks beside her evenly. She produces no vocal sound.
+
+overall_soundscape: Leather straps creak lightly beside distant street murmur.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a bookbinder pressing gold leaf onto a linen spine inside a tidy bindery across the five-second take. Standard unbroken camera capture produces authentic fabrics and plain room tones. She (S1) says calmly, <d>[English] Keep the hinge aligned.</d> Her lips close. The camera holds still.
+
+overall_soundscape: Parchment leaves rustle softly against wooden boards.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a bookbinder pressing gold leaf onto a linen spine inside a tidy bindery across the five-second take. Flat modernist 1950s cel design pairs razor-thin ink contours with floating architectural color rectangles. She (S1) says calmly, <d>[English] Keep the hinge aligned.</d> Her lips close. The camera holds still.
+
+overall_soundscape: Parchment leaves rustle softly against wooden boards.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot shows a botanist misting broad fern fronds inside a glasshouse conservatory across the five-second take. Clear documentary shooting portrays real human features in even ambient illumination. Fine water droplets settle on green leaves. The camera pans right smoothly. He produces no vocal sound.
+
+overall_soundscape: A brass hand-sprayer hisses briefly over humid air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot shows a botanist misting broad fern fronds inside a glasshouse conservatory across the five-second take. Stylized retro UPA animation abstracts backgrounds into crisp mint-green and tangerine gouache planes. Fine water droplets settle on green leaves. The camera pans right smoothly. He produces no vocal sound.
+
+overall_soundscape: A brass hand-sprayer hisses briefly over humid air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A wide establishing shot captures a wooden trawler moored beside granite harbor pilings across the five-second take. Honest location recording presents simple natural grain with muted neutral tonal balance. Coiled hemp ropes rest on weathered planks. The camera holds a level wide view. No people are present.
+
+overall_soundscape: Gentle swells tap against barnacled timber hulls.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide establishing shot captures a wooden trawler moored beside granite harbor pilings across the five-second take. Angular mid-century graphic cartooning renders characters with zero shading against flat geometric blocks. Coiled hemp ropes rest on weathered planks. The camera holds a level wide view. No people are present.
+
+overall_soundscape: Gentle swells tap against barnacled timber hulls.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a pastry chef dusting powdered sugar over glazed tarts on a marble counter across the five-second take. Direct live camera work records lifelike pores and straightforward colors. She taps a fine wire sieve lightly. The camera pushes inward cleanly. She produces no vocal sound.
+
+overall_soundscape: Steel mesh taps softly over tiled counter stone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a pastry chef dusting powdered sugar over glazed tarts on a marble counter across the five-second take. 1950s modern illustration animation floats minimal black-ink figures over overlapping pastel gouache panels. She taps a fine wire sieve lightly. The camera pushes inward cleanly. She produces no vocal sound.
+
+overall_soundscape: Steel mesh taps softly over tiled counter stone.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A two-shot frames two archivists sorting glass lantern slides across a felt-lined table across the five-second take. Unfiltered modern lens work maintains genuine organic shapes and calm clarity. He (S1) says evenly, <d>[English] Check the date stamp underneath.</d> His mouth closes. The camera holds steady.
+
+overall_soundscape: Glass slide frames click gently onto green felt.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A two-shot frames two archivists sorting glass lantern slides across a felt-lined table across the five-second take. Crisp modernist 2D animation reduces props to witty geometric triangles, ovals, and muted aqua washes. He (S1) says evenly, <d>[English] Check the date stamp underneath.</d> His mouth closes. The camera holds steady.
+
+overall_soundscape: Glass slide frames click gently onto green felt.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a ceramicist centering wet stoneware clay on a spinning wheel across the five-second take. Pure observational imaging displays realistic materials under open balanced brightness. Both thumbs press smoothly into the rim. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Wet clay slides beneath rhythmic wheel rotation.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a ceramicist centering wet stoneware clay on a spinning wheel across the five-second take. Mid-century studio gouache animation frames flattened angular silhouettes in stylized coral and ochre palettes. Both thumbs press smoothly into the rim. The camera holds steady. He produces no vocal sound.
+
+overall_soundscape: Wet clay slides beneath rhythmic wheel rotation.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a cyclist coasting past iron park railings beside mature maple trees across the five-second take. Naturalistic camera optics show true physical scale and ordinary everyday hues. Spokes spin past painted iron bars. The camera pans left evenly. She produces no vocal sound.
+
+overall_soundscape: Rubber tires hum lightly across dry paved asphalt.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a cyclist coasting past iron park railings beside mature maple trees across the five-second take. Retro UPA graphic cartooning replaces perspective depth with playful flat mid-century geometric color fields. Spokes spin past painted iron bars. The camera pans left evenly. She produces no vocal sound.
+
+overall_soundscape: Rubber tires hum lightly across dry paved asphalt.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "motion"
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a violinist tuning maple pegs in a rehearsal room across the five-second take. Real photography renders warm wood and linen clearly. The camera holds locked on a tripod. She produces no vocal sound.
+
+overall_soundscape: Plucked strings ring briefly in dry air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a violinist tuning maple pegs in a rehearsal room across the five-second take. Real photography renders warm wood and linen clearly. The camera trucks left smoothly along floor rails. She produces no vocal sound.
+
+overall_soundscape: Plucked strings ring briefly in dry air.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "audio"
+a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a wooden bench beside an empty stone courtyard across the five-second take. Crisp cinema optics capture flagstones and iron gates. The camera holds steady. No people are present.
+
+overall_soundscape: Quiet courtyard air rests beneath faint sparrow chirps.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a wooden bench beside an empty stone courtyard across the five-second take. Crisp cinema optics capture flagstones and iron gates. The camera holds steady. No people are present.
+
+overall_soundscape: Heavy afternoon thunder rumbles above wet courtyard flagstones.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "subject"
+a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a librarian stamping clothbound ledgers at a desk across the five-second take. Clear live photography preserves oak shelves and paper. Wearing a brown wool cardigan, he stamps two cards. He produces no vocal sound.
+
+overall_soundscape: A rubber stamp thumps softly against paper.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a librarian stamping clothbound ledgers at a desk across the five-second take. Clear live photography preserves oak shelves and paper. Wearing a crisp white cotton shirt, he stamps two cards. He produces no vocal sound.
+
+overall_soundscape: A rubber stamp thumps softly against paper.
+
+non_diegetic_music: N/A'''

@@ -14,8 +14,9 @@ target = "soundscape_only"
 streams = "audio_only"
 block_band = "all"
 needs_ref_release = false
-families = ["fl2va", "ref2va"]
+families = ["video"]
 default_strength = 1
+default_erasure_strength = 0.0
 
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a late-night neighborhood diner where a server refills glass coffee carafes beside stainless counter dispensers across the five-second take. The camera holds steady while she stays quiet.

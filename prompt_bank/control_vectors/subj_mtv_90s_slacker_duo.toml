@@ -1,0 +1,192 @@
+[vector]
+name = "subj_mtv_90s_slacker_duo"
+quality = "Transform everyday pairs of people into crude 1990s late-night animated jagged-ink cartoon teen slackers"
+a_side = "two ordinary live-action people with real proportions and everyday casual clothing"
+b_side = "two crude 1990s hand-drawn jagged-ink cartoon teen slackers with angular pompadour and mullet silhouettes, heavy wobble outlines, oversized band tees, and crooked underbite grins"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "all"
+needs_ref_release = true
+families = ["video", "h3_image"]
+default_strength = 1
+default_erasure_strength = 0.48
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Beside battered grey lockers along a tiled school corridor, two companions lean near the wall across the five-second take. Two regular live-action teens exhibit real skin pores, ordinary haircuts, and neat cotton windbreakers. Both slump side by side with deadpan shoulders inside a steady medium two-shot. No vocal sound is produced.
+
+overall_soundscape: Distant fluorescent ceiling fixtures hum faintly overhead.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Beside battered grey lockers along a tiled school corridor, two companions lean near the wall across the five-second take. Two crude 1990s hand-drawn cartoon teen slackers show jagged dark-ink wobble outlines, tall angular pompadour and mullet silhouettes, oversized heavy-metal tees, and crooked underbite grins. Both slump side by side with deadpan shoulders inside a steady medium two-shot. No vocal sound is produced.
+
+overall_soundscape: Distant fluorescent ceiling fixtures hum faintly overhead.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Behind a stainless burger counter lined with foil dispensers and pickle jars, two staffers wait by the register across the five-second take. A pair of everyday young buddies show genuine facial bones, messy locks, and plain striped tees. Both tilt forward across the counter inside a level medium two-shot. No vocal sound is produced.
+
+overall_soundscape: A grease hood fan rumbles evenly in the back room.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Behind a stainless burger counter lined with foil dispensers and pickle jars, two staffers wait by the register across the five-second take. A pair of rough 1990s cable-animation teen delinquents exhibit thick shaky black ink lines, jutting triangular pompadour hair, shaggy mullets, baggy rock shirts, and pinched sneering snouts. Both tilt forward across the counter inside a level medium two-shot. No vocal sound is produced.
+
+overall_soundscape: A grease hood fan rumbles evenly in the back room.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a wood-paneled living room beside a sagging tweed sofa and stack of cassettes, two roommates stare ahead across the five-second take. Two average human pals present authentic flesh tones, relaxed brows, and worn fleece pullovers. Both bob their heads slightly in unison within a locked medium two-shot. No vocal sound is produced.
+
+overall_soundscape: Faint television static hisses softly from an unseen corner.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a wood-paneled living room beside a sagging tweed sofa and stack of cassettes, two roommates stare ahead across the five-second take. Two flat-cel 1990s late-night cartoon slackers reveal trembling marker-ink borders, exaggerated blonde swoop and brown mullet profiles, scruffy band graphics, and protruding lower teeth. Both bob their heads slightly in unison within a locked medium two-shot. No vocal sound is produced.
+
+overall_soundscape: Faint television static hisses softly from an unseen corner.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] On a cracked concrete convenience-store sidewalk beneath humming neon signs, two loiterers stand near plastic crates across the five-second take. A couple of typical neighborhood youths reveal lifelike ears, natural expressions, and denim jackets. Both shift weight lazily from foot to foot in a balanced wide two-shot. No vocal sound is produced.
+
+overall_soundscape: Night crickets chirp faintly beside distant traffic.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] On a cracked concrete convenience-store sidewalk beneath humming neon signs, two loiterers stand near plastic crates across the five-second take. A duo of scrawny 1990s animated metalhead teens display uneven hand-inked contours, towering swept hair wedges, ratty dark tees, and gangly sloped cartoon postures. Both shift weight lazily from foot to foot in a balanced wide two-shot. No vocal sound is produced.
+
+overall_soundscape: Night crickets chirp faintly beside distant traffic.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside an aisle of metal hardware shelves stacked with paint cans and duct tape, two visitors inspect brass nozzles across the five-second take. Two ordinary live people display real pupils, subtle skin texture, and casual flannel button-downs. One figure (S1) mutters flatly, <d>[English] Look at this wrench.</d> Mouth movement stops in a steady medium two-shot.
+
+overall_soundscape: Metal shelf hooks clink once in quiet store air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside an aisle of metal hardware shelves stacked with paint cans and duct tape, two visitors inspect brass nozzles across the five-second take. Two jaggedly drawn 1990s cable-TV cartoon teens bear wobbly black outlines, blocky angular jawlines, tall pompadour crests, loose concert jerseys, and deadpan squinting bead-eyes. One figure (S1) mutters flatly, <d>[English] Look at this wrench.</d> Mouth movement stops in a steady medium two-shot.
+
+overall_soundscape: Metal shelf hooks clink once in quiet store air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Across a scuffed bowling-alley seating pit beside plastic ball returns, two teammates slouch on molded benches across the five-second take. A duo of common real-world slackers exhibit warm hands, tousled curls, and faded canvas hoodies. Both elbows rest awkwardly on knees inside a clean eye-level two-shot. No vocal sound is produced.
+
+overall_soundscape: Distant rolling pins clatter softly down oiled lanes.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Across a scuffed bowling-alley seating pit beside plastic ball returns, two teammates slouch on molded benches across the five-second take. A pair of crude 1990s ink-and-paint cartoon misfits show unshaded flat skin fills, coarse jagged ink strokes, spiky swoop bangs, sloppy skull-print shirts, and wide underbite smirks. Both elbows rest awkwardly on knees inside a clean eye-level two-shot. No vocal sound is produced.
+
+overall_soundscape: Distant rolling pins clatter softly down oiled lanes.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] In a cluttered suburban garage beside rusted tool chests and bicycle frames, two friends crouch near a cardboard box across the five-second take. Two unremarkable real companions show normal human proportions, plain sneakers, and dark sweatshirts. Both peer downward curiously in a fixed medium two-shot. No vocal sound is produced.
+
+overall_soundscape: Dry leaves scrape gently outside the open garage bay.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] In a cluttered suburban garage beside rusted tool chests and bicycle frames, two friends crouch near a cardboard box across the five-second take. Two sketchy 1990s animated couch-slacker teens present jittery black pen borders, awkward lanky necks, sculpted blonde wedge hair, baggy black concert tees, and lopsided grins. Both peer downward curiously in a fixed medium two-shot. No vocal sound is produced.
+
+overall_soundscape: Dry leaves scrape gently outside the open garage bay.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Behind two laminate desks inside a quiet detention study room, two students sit slumped over notebooks across the five-second take. A pair of familiar flesh-and-blood classmates bear authentic noses, blinking eyes, and simple polos. Both tap stubby pencils idly inside a level two-shot. No vocal sound is produced.
+
+overall_soundscape: A wall clock ticks once per second above chalkboards.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Behind two laminate desks inside a quiet detention study room, two students sit slumped over notebooks across the five-second take. A duo of abrasive 1990s hand-animated slackers display thick trembling ink edges, absurdly tall pompadour-and-mullet crowns, rumpled rock tops, and half-lidded cartoon sneers. Both tap stubby pencils idly inside a level two-shot. No vocal sound is produced.
+
+overall_soundscape: A wall clock ticks once per second above chalkboards.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Beside coin-operated washing machines along a speckled linoleum laundromat aisle, two patrons watch tumbling drums across the five-second take. Two conventional everyday guys present genuine jawlines, casual bangs, and unprinted grey crewnecks. One figure (S1) snickers flatly, <d>[English] That sock vanished again.</d> Lips settle shut inside a steady two-shot.
+
+overall_soundscape: Low dryer motors thrum evenly behind glass doors.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Beside coin-operated washing machines along a speckled linoleum laundromat aisle, two patrons watch tumbling drums across the five-second take. Two raw 1990s television-cartoon teen burnouts exhibit flat cel coloring, gritty wobble linework, jutting lower jaws, oversized dark band shirts, and gangly sticklike limbs. One figure (S1) snickers flatly, <d>[English] That sock vanished again.</d> Lips settle shut inside a steady two-shot.
+
+overall_soundscape: Low dryer motors thrum evenly behind glass doors.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Along a narrow wooden record-store aisle packed with vinyl crates, two browsers flip cardboard sleeves across the five-second take. A standard live-action pair reveal natural shoulders, realistic teeth, and loose twill overshirts. Both squint over worn album covers inside a steady medium two-shot. No vocal sound is produced.
+
+overall_soundscape: Crisp plastic sleeves rustle softly under fingertips.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Along a narrow wooden record-store aisle packed with vinyl crates, two browsers flip cardboard sleeves across the five-second take. A twosome of primitive 1990s hand-drawn ink cartoon teens show coarse shaky contours, exaggerated angular hairdos, sloppy heavy-metal tees, and crooked buck-toothed underbites. Both squint over worn album covers inside a steady medium two-shot. No vocal sound is produced.
+
+overall_soundscape: Crisp plastic sleeves rustle softly under fingertips.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "room"
+a = '''integrated_multimodal_description: [Shot 1] Inside a quiet empty chamber, bare red-brick masonry and cast-iron radiator pipes frame an oak workbench across the five-second take. A level tripod lens holds steady. No people are present.
+
+overall_soundscape: Distant traffic murmurs faintly beyond closed window glass.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a quiet empty chamber, pale cedar paneling and clay planters surround a slate potting bench across the five-second take. A level tripod lens holds steady. No people are present.
+
+overall_soundscape: Distant traffic murmurs faintly beyond closed window glass.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "lighting"
+a = '''integrated_multimodal_description: [Shot 1] A wide view frames an empty tiled hallway where cool north skylight pours across clean linoleum squares across the five-second take. No people are present.
+
+overall_soundscape: Faint building ventilation hums evenly in the rafters.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide view frames an empty tiled hallway where warm amber table lamps cast pools across clean linoleum squares across the five-second take. No people are present.
+
+overall_soundscape: Faint building ventilation hums evenly in the rafters.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera"
+a = '''integrated_multimodal_description: [Shot 1] In an empty music rehearsal room beside stacked wooden chairs, a locked wide angle shows the entire timber floor across the five-second take. No people are present.
+
+overall_soundscape: Soft acoustic air hangs undisturbed between pine walls.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] In an empty music rehearsal room beside stacked wooden chairs, a tight chest-high close-up isolates one brass music stand across the five-second take. No people are present.
+
+overall_soundscape: Soft acoustic air hangs undisturbed between pine walls.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "motion"
+a = '''integrated_multimodal_description: [Shot 1] Across an unoccupied stone gallery hall lined with timber benches, the tripod lens keeps a fixed perspective across the five-second take. No people are present.
+
+overall_soundscape: Quiet room resonance settles softly over polished limestone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Across an unoccupied stone gallery hall lined with timber benches, a smooth tracking dolly glides laterally past arched doorways across the five-second take. No people are present.
+
+overall_soundscape: Quiet room resonance settles softly over polished limestone.
+
+non_diegetic_music: N/A'''

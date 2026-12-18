@@ -1,0 +1,36 @@
+[module]
+id = "recipe/subject_morph_jelly_humanoid"
+title = "Bioluminescent Jellyfish Humanoid Morph"
+description = "Morphs foreground subject into a translucent glowing jellyfish humanoid (L15-36) reinforced with bioluminescent shimmer, subterranean drip drone, dream-loosen rig, and 1x warp-subject split."
+kind = "recipe"
+tags = ["subject", "surreal", "bioluminescent", "4channel"]
+families = ["video"]
+
+[language]
+prompt_addon = "Translucent bioluminescent jellyfish humanoid with glowing cyan-violet dome cap and trailing luminous tendrils inside an intact room."
+prompt_addon_target = "description"
+prompt_addon_mode = "append"
+
+[[composition]]
+ref = "concept/subj_bioluminescent_jelly_humanoid"
+strength_scale = 1
+layers = [15, 36]
+erasure_strength = 0.48
+
+[[composition]]
+ref = "concept/bioluminescent_glow"
+strength_scale = 0.65
+layers = [18, 34]
+erasure_strength = 0.35
+
+[[composition]]
+ref = "concept/aud_subterranean_drip_drone"
+strength_scale = 0.7
+layers = [20, 36]
+erasure_strength = 0.25
+
+[[composition]]
+ref = "rig/dream_loosen"
+
+[[composition]]
+ref = "route/warp_subject_keep_world"

@@ -1,0 +1,192 @@
+[vector]
+name = "amateur_webcam_compression"
+quality = "low-bitrate 720p laptop webcam optics with blocky H.264 shadow compression, oversharpened halos, and monitor-glow flatness against pristine 4K studio capture"
+a_side = "uncompressed 4K studio camera clarity with clean tonal gradients, sharp fine texture, and balanced dynamic range"
+b_side = "compressed 720p desktop webcam stream with blocky H.264 shadow macroblocking, waxy noise reduction, oversharpened halos, and flat screen-glow exposure"
+mode = "t2va"
+frame = "scene"
+family = "video"
+exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "mid_late_20_49"
+needs_ref_release = false
+families = ["video", "h3_image"]
+default_strength = 1.0
+default_erasure_strength = 0.35
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up. Inside a home study lined with bookshelves, a software analyst reviews notes beside a ceramic mug. Recorded on a pristine broadcast studio camera with crisp uncompressed tonal ramps and sharp lens depth. He stays silent.
+
+overall_soundscape: Mechanical keystrokes click softly beside quiet bookshelves.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up. Inside a home study lined with bookshelves, a software analyst reviews notes beside a ceramic mug. Captured on a compressed 720p desktop webcam showing blocky H.264 shadows, blown window glare, and soft low-bitrate smearing. He stays silent.
+
+overall_soundscape: Mechanical keystrokes click softly beside quiet bookshelves.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up. At a wooden kitchen table near patterned curtains, a teacher reads printed worksheets under morning air. Photographed through high-end cinema glass delivering lossless fine detail and silky highlight falloff. She (S1) says calmly, <d>[English] Let us check question four next.</d> Her lips close.
+
+overall_soundscape: Paper worksheets rustle softly across wooden table planks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up. At a wooden kitchen table near patterned curtains, a teacher reads printed worksheets under morning air. Streamed through a cheap laptop webcam with muddy macroblocked midtones, oversharpened edge halos, and pale monitor glow. She (S1) says calmly, <d>[English] Let us check question four next.</d> Her lips close.
+
+overall_soundscape: Paper worksheets rustle softly across wooden table planks.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up. Inside a carpeted bedroom office beside a cork pinboard, an accountant opens a spiral ledger. Shot on an uncompressed 4K production sensor with spotless gradients and clean color separation. He says nothing.
+
+overall_soundscape: Spiral metal wire rings shift lightly over dry desk felt.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up. Inside a carpeted bedroom office beside a cork pinboard, an accountant opens a spiral ledger. Recorded over a pixelated video-call webcam showing smeary compressed skin texture, clipped lamp whites, and digital noise. He says nothing.
+
+overall_soundscape: Spiral metal wire rings shift lightly over dry desk felt.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up. Seated before painted plaster walls and potted ferns, a music tutor tunes an acoustic guitar. Captured with reference studio optics offering wide dynamic latitude and natural crisp grain. She produces no vocal sound.
+
+overall_soundscape: Braided guitar strings twang gently in a carpeted room.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up. Seated before painted plaster walls and potted ferns, a music tutor tunes an acoustic guitar. Degraded by a narrow-chip laptop webcam producing blocky dark corners, crunchy sharpening rings, and flat bluish cast. She produces no vocal sound.
+
+overall_soundscape: Braided guitar strings twang gently in a carpeted room.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up. Behind a cluttered oak desk stacked with folders, a dispatcher checks shipping manifests. Rendered at crisp uncompressed broadcast clarity with smooth shadow roll-off and rich tonal poise. He (S1) remarks evenly, <d>[English] Route twelve clears at noon.</d> His mouth closes.
+
+overall_soundscape: Manila folders slide briskly across varnished oak.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up. Behind a cluttered oak desk stacked with folders, a dispatcher checks shipping manifests. Filtered through low-bitrate webcam compression with waxy noise-reduction smear, jagged edge ringing, and murky contrast. He (S1) remarks evenly, <d>[English] Route twelve clears at noon.</d> His mouth closes.
+
+overall_soundscape: Manila folders slide briskly across varnished oak.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up. In a spare attic corner beside cardboard storage boxes, a draftsman unrolls folded blueprints. Filmed on an editorial prime lens keeping every paper crease tack-sharp with true color balance. He remains silent.
+
+overall_soundscape: Heavy blueprint paper uncurls softly over plywood trestles.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up. In a spare attic corner beside cardboard storage boxes, a draftsman unrolls folded blueprints. Compressed by an embedded screen-top webcam showing choppy macroblocking, muddy gray shadows, and cheap auto-exposure drift. He remains silent.
+
+overall_soundscape: Heavy blueprint paper uncurls softly over plywood trestles.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up. Beside a sunlit apartment dining counter, a nutritionist arranges glass spice jars on a tray. Captured with flagship full-frame cinema glass preserving delicate glass reflections and velvet tonal depth. She says nothing.
+
+overall_soundscape: Glass spice jars tap neatly against brushed steel trays.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up. Beside a sunlit apartment dining counter, a nutritionist arranges glass spice jars on a tray. Squeezed through a gritty webcam stream with chalky clipped highlights, smeared shadow blocks, and harsh digital halos. She says nothing.
+
+overall_soundscape: Glass spice jars tap neatly against brushed steel trays.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up. At a small basement workbench near pegboard tools, a hobbyist solders copper wire leads. Recorded in lossless theatrical fidelity with pristine micro-detail and accurate neutral contrast. He (S1) mutters evenly, <d>[English] That joint finally holds.</d> His lips settle.
+
+overall_soundscape: Thin solder wire taps faintly against ceramic bench holders.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up. At a small basement workbench near pegboard tools, a hobbyist solders copper wire leads. Reduced to blurry low-bitrate webcam pixels with heavy compression artifacts, crushed muddy blacks, and flickering exposure. He (S1) mutters evenly, <d>[English] That joint finally holds.</d> His lips settle.
+
+overall_soundscape: Thin solder wire taps faintly against ceramic bench holders.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up. Inside a quiet dorm alcove beside stacked textbooks, a student highlights an open spiral notebook. Photographed with studio-grade camera optics showing rich midtone separation and silky optical clarity. She stays silent.
+
+overall_soundscape: Felt marker tips squeak lightly on smooth notebook paper.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up. Inside a quiet dorm alcove beside stacked textbooks, a student highlights an open spiral notebook. Captured by a built-in laptop webcam with flat low-resolution compression, mushy dark artifacts, and garish screen reflection. She stays silent.
+
+overall_soundscape: Felt marker tips squeak lightly on smooth notebook paper.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up. Across a minimalist apartment sofa near framed posters, a product designer sketches wireframes on a pad. Shot on an uncompressed cinema body yielding immaculate skin texture and natural balanced contrast. He produces no vocal sound.
+
+overall_soundscape: Graphite pencil strokes scratch evenly across thick sketch paper.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up. Across a minimalist apartment sofa near framed posters, a product designer sketches wireframes on a pad. Rendered through cheap video-call compression showing blocky H.264 shadow banding, blown highlights, and plastic oversharpening. He produces no vocal sound.
+
+overall_soundscape: Graphite pencil strokes scratch evenly across thick sketch paper.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "monochrome_bw"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunlit botanical conservatory where a florist trims fern fronds with steel shears. The room displays vivid natural polychrome across leaves and terracotta pots. She says nothing.
+
+overall_soundscape: Steel blades snip crisp stems inside quiet glass air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunlit botanical conservatory where a florist trims fern fronds with steel shears. The room displays stark black-and-white grayscale across leaves and terracotta pots. She says nothing.
+
+overall_soundscape: Steel blades snip crisp stems inside quiet glass air.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "monochrome_bw"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot across an outdoor ceramic tile courtyard where a painter sets down brass buckets. The scene holds rich saturated hues along painted walls. He remains silent.
+
+overall_soundscape: Soft brush bristles tap lightly against metal bucket rims.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot across an outdoor ceramic tile courtyard where a painter sets down brass buckets. The scene holds desaturated charcoal-and-silver tones along painted walls. He remains silent.
+
+overall_soundscape: Soft brush bristles tap lightly against metal bucket rims.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "rain_weather"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot beside a stone tram shelter where a commuter checks a brass watch on a completely dry clear afternoon. She remains silent.
+
+overall_soundscape: Distant tram bells ring faintly along quiet avenue rails.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot beside a stone tram shelter where a commuter checks a brass watch during a heavy pouring rainstorm. She remains silent.
+
+overall_soundscape: Distant tram bells ring faintly along quiet avenue rails.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "rain_weather"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a limestone quay where a dockworker loops iron mooring cables in calm cloudless air. He says nothing.
+
+overall_soundscape: Iron chain links clink evenly against dry stone bollards.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a limestone quay where a dockworker loops iron mooring cables through drenching slanted rainfall. He says nothing.
+
+overall_soundscape: Iron chain links clink evenly against dry stone bollards.
+
+non_diegetic_music: N/A'''

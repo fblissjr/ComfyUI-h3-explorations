@@ -9,13 +9,14 @@ exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
 
 [routing]
 bus = "motion"
-regime = "b"
+regime = "a"
 target = "description_only"
 streams = "both"
 block_band = "all"
 needs_ref_release = false
-families = ["fl2va", "ref2va", "h3_image"]
+families = ["video", "h3_image"]
 default_strength = 1
+default_erasure_strength = 0.3
 
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Cinematic. A female botanist in a canvas vest stands inside a glass conservatory beside potted orchids, maintaining a calm, unhurried posture and composed expression as the camera holds a steady medium shot and the speaker (S1) says, <d>[English] The glass roof panels need to be latched before noon.</d> before her lips close calmly.
@@ -23,7 +24,7 @@ a = '''integrated_multimodal_description: [Shot 1] Cinematic. A female botanist 
 overall_soundscape: Water drips gently from misting nozzles onto broad tropical leaves.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Cinematic. A female botanist in a canvas vest stands inside a glass conservatory beside potted orchids, lunging in wide-eyed frantic panic with trembling hands while emergency commotion erupts and the camera shakes violently as the speaker (S1) says, <d>[English] The glass roof panels need to be latched before noon.</d> before her lips close calmly.
+b = '''integrated_multimodal_description: [Shot 1] Cinematic. A female botanist in a canvas vest stands inside a glass conservatory beside potted orchids, lunging in wide-eyed frantic panic with trembling hands while emergency commotion erupts and the camera shakes hard as the speaker (S1) says, <d>[English] The glass roof panels need to be latched before noon.</d> before her lips close calmly.
 
 overall_soundscape: Water drips gently from misting nozzles onto broad tropical leaves.
 
@@ -71,7 +72,7 @@ a = '''integrated_multimodal_description: [Shot 1] Cinematic. Two museum curator
 overall_soundscape: Polished leather shoes click softly across marble gallery tiles.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Cinematic. Two museum curators in tweed jackets examine a bronze astrolabe on a velvet pedestal inside a marble gallery, scrambling apart in startled, gasping fright with flailing hands while emergency chaos erupts and the camera lurches violently. Neither curator produces any vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Cinematic. Two museum curators in tweed jackets examine a bronze astrolabe on a velvet pedestal inside a marble gallery, scrambling apart in startled, gasping fright with flailing hands while emergency chaos erupts and the camera lurches wildly. Neither curator produces any vocal sound.
 
 overall_soundscape: Polished leather shoes click softly across marble gallery tiles.
 
@@ -131,8 +132,47 @@ a = '''integrated_multimodal_description: [Shot 1] Cinematic. Two dockworkers in
 overall_soundscape: Mooring ropes creak against timber pilings over gentle harbor chop.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Cinematic. Two dockworkers in oilskin coats stand beside wooden crates on an open outdoor harbor pier under overcast daylight, ducking in frantic, open-mouthed terror with shaking knees while chaotic dockside commotion erupts and the camera jolts violently. Neither dockworker produces any vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Cinematic. Two dockworkers in oilskin coats stand beside wooden crates on an open outdoor harbor pier under overcast daylight, ducking in frantic, open-mouthed terror with shaking knees while chaotic dockside commotion erupts and the camera jolts sharply. Neither dockworker produces any vocal sound.
 
 overall_soundscape: Mooring ropes creak against timber pilings over gentle harbor chop.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "framing_camera_shift"
+a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+
+overall_soundscape: Fine tweezers click lightly against a wooden tray.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "smoke_haze_fog"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet brick courtyard where a mason brushes clean mortar beside clear open masonry walls during the five-second take. The camera holds steady while he stays quiet.
+
+overall_soundscape: Stiff bristles sweep fine grit across cool stone blocks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet brick courtyard where a mason brushes clean mortar amid thick billowing grey smoke clouds and dense soot haze during the five-second take. The camera holds steady while he stays quiet.
+
+overall_soundscape: Stiff bristles sweep fine grit across cool stone blocks.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "neon_psychedelic"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot showing natural balanced neutral wool tones across a timber bookbindery where a binder folds cream endpapers during the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Crisp linen paper folds smoothly over dry benchtop oak.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot showing swirling fluorescent ultraviolet and acid rainbow psychedelic hues across a timber bookbindery where a binder folds cream endpapers during the five-second take. The camera holds steady. She produces no vocal sound.
+
+overall_soundscape: Crisp linen paper folds smoothly over dry benchtop oak.
 
 non_diegetic_music: N/A'''

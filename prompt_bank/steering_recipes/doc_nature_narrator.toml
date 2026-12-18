@@ -1,0 +1,34 @@
+[module]
+id = "recipe/doc_nature_narrator"
+title = "BBC 4K Nature Documentary"
+description = "Pristine 4K natural-history macro optics, slow creeping dolly push-in, and hushed British naturalist narration."
+kind = "recipe"
+tags = ["documentary", "nature", "4channel"]
+families = ["video"]
+
+[[encoder_steers]]
+vector = "look_bbc_nature_macro_4k"
+strength = 0.9
+layer_weighting = "snr"
+target = "scene_only"
+protect_dialogue = true
+erasure_strength = 0.35
+layers = [15, 36]
+
+[[encoder_steers]]
+vector = "motion_slow_anamorphic_push"
+strength = 0.75
+layer_weighting = "snr"
+target = "description_only"
+protect_dialogue = true
+erasure_strength = 0.3
+layers = [15, 36]
+
+[[encoder_steers]]
+vector = "aud_british_nature_narration"
+strength = 0.85
+layer_weighting = "snr"
+target = "soundscape_only"
+protect_dialogue = true
+erasure_strength = 0.35
+layers = [15, 36]
