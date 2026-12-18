@@ -32,6 +32,7 @@ from .constants import (
     STEER_TARGETS,
     VALID_FRAMES,
     VALID_MODES,
+    family_matches,
     import_repo_module,
     normalize_families,
     normalize_family,
@@ -41,6 +42,9 @@ HEADER_TOKEN_RE = import_repo_module("h3_prompt_edit").HEADER_TOKEN_RE
 _h3_spans = import_repo_module("h3_spans")
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
+PAIR_BANK_DIR = _REPO_ROOT / "prompt_bank" / "control_vectors"
+USER_PAIR_BANK_DIR = _REPO_ROOT / "data" / "control_vectors"
+_ROUTING_TOML_CACHE: dict[tuple[str, int, int], "RoutingSpec | None"] = {}
 
 ALLOWED_TOP_KEYS = frozenset({"vector", "pair", "hold", "routing", "provenance"})
 ALLOWED_VECTOR_KEYS = frozenset(
@@ -1443,3 +1447,149 @@ def lint_pair_set(
             )
 
     return warnings
+
+
+def extract_stem_from_vector_name(vector_name: str | Path) -> str:
+    norm = str(vector_name).strip().replace("\\", "/")
+    base = norm.rsplit("/", 1)[-1]
+    if base.endswith(".safetensors"):
+        base = base[: -len(".safetensors")]
+    for fam in ("qwen3vl", "fl2va", "ref2va", "fasth3", "h3_image"):
+        tag = f"__{fam}"
+        if tag in base:
+            cand = base.split(tag, 1)[0]
+            if cand:
+                return cand
+    return base
+
+
+def _read_routing_from_safetensors(path: Path) -> RoutingSpec | None:
+    if not path.is_file():
+        return None
+    try:
+        from safetensors import safe_open
+
+        with safe_open(str(path), framework="pt", device="cpu") as sf:
+            md = sf.metadata() or {}
+        raw_rt = md.get("routing")
+        if raw_rt:
+            parsed = json.loads(raw_rt) if isinstance(raw_rt, str) else raw_rt
+            if isinstance(parsed, Mapping):
+                return parse_routing_table(parsed, source=str(path))
+    except Exception:
+        return None
+    return None
+
+
+def _read_routing_from_toml(stem: str, toml_dirs: Sequence[Path]) -> RoutingSpec | None:
+    for d in toml_dirs:
+        p = d / f"{stem}.toml"
+        if not p.is_file():
+            continue
+        try:
+            st = p.stat()
+        except OSError:
+            continue
+        key = (str(p.resolve()), int(st.st_mtime_ns), int(st.st_size))
+        if key in _ROUTING_TOML_CACHE:
+            return _ROUTING_TOML_CACHE[key]
+        spec: RoutingSpec | None = None
+        try:
+            doc = tomllib.loads(p.read_text(encoding="utf-8"))
+            if isinstance(doc.get("routing"), Mapping):
+                spec = parse_routing_table(doc["routing"], source=str(p))
+        except Exception:
+            spec = None
+        _ROUTING_TOML_CACHE[key] = spec
+        return spec
+    return None
+
+
+def default_fallback_routing(stem: str) -> RoutingSpec:
+    fams = ("video",) if stem in NON_H3_IMAGE_STEMS else ("video", "h3_image")
+    return RoutingSpec(
+        bus="look",
+        regime="a",
+        target="scene_only",
+        fields=(),
+        streams="both",
+        block_band="all",
+        needs_ref_release=False,
+        families=fams,
+        default_strength=1.0,
+    )
+
+
+def resolve_vector_routing(
+    vector_name: str | Path,
+    *,
+    safetensors_path: str | Path | None = None,
+    toml_dirs: Sequence[Path] | None = None,
+) -> RoutingSpec:
+    """Resolve `RoutingSpec` for `vector_name` from `.safetensors` metadata, TOML `[routing]`, or fallback."""
+    cand_path = Path(safetensors_path) if safetensors_path is not None else Path(str(vector_name))
+    if cand_path.suffix == ".safetensors" and cand_path.is_file():
+        st_rt = _read_routing_from_safetensors(cand_path)
+        if st_rt is not None:
+            return st_rt
+
+    stem = extract_stem_from_vector_name(vector_name)
+    if safetensors_path is None:
+        try:
+            from .midlayer import resolve_midlayer_vector_path
+
+            resolved_ml = resolve_midlayer_vector_path(str(vector_name))
+            if resolved_ml.is_file():
+                st_rt = _read_routing_from_safetensors(resolved_ml)
+                if st_rt is not None:
+                    return st_rt
+        except Exception:
+            pass
+    search_dirs = tuple(toml_dirs) if toml_dirs is not None else (USER_PAIR_BANK_DIR, PAIR_BANK_DIR)
+    toml_rt = _read_routing_from_toml(stem, search_dirs)
+    if toml_rt is not None:
+        return toml_rt
+
+    return default_fallback_routing(stem)
+
+
+def validate_fader_strength(strength: float, *, clamp: bool = False) -> float:
+    s = float(strength)
+    if not math.isfinite(s):
+        raise ValueError(f"fader strength must be finite, got {strength!r}")
+    if clamp:
+        return max(FADER_MIN, min(FADER_MAX, s))
+    if not (FADER_MIN <= s <= FADER_MAX):
+        raise ValueError(
+            f"fader strength must lie in [{FADER_MIN}, {FADER_MAX}], got {strength!r}"
+        )
+    return s
+
+
+def filter_vectors_for_family(
+    vectors: Sequence[str | Mapping[str, Any]],
+    *,
+    family: str,
+    toml_dirs: Sequence[Path] | None = None,
+) -> list[Any]:
+    """Filter selectable control-vector stems or dicts by `routing.families` (e.g. `family='h3_image'`)."""
+    fam_norm = normalize_family(str(family or "video"))
+    out: list[Any] = []
+    for item in vectors:
+        if isinstance(item, Mapping):
+            raw_name = str(item.get("vector") or item.get("name") or item.get("file") or "").strip()
+            st_path = item.get("path")
+        else:
+            raw_name = str(item).strip()
+            st_path = None
+        if not raw_name or raw_name == "none":
+            out.append(item)
+            continue
+        rt = resolve_vector_routing(
+            raw_name,
+            safetensors_path=st_path if isinstance(st_path, (str, Path)) else None,
+            toml_dirs=toml_dirs,
+        )
+        if family_matches(rt.families, fam_norm):
+            out.append(item)
+    return out

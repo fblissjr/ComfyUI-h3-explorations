@@ -367,7 +367,7 @@ def main():
             rel_t = ""
         if _advisory_absent(rel_t):
             continue
-        if Path(target).name in absent:
+        if rel_t in absent or Path(target).name in absent:
             continue
         bad_links.append((src, n, target))
     for src, n, target in bad_links:

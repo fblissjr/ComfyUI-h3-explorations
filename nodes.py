@@ -23,17 +23,6 @@ from .auto_edit_prompt import MiniMaxH3AutoEditPrompt
 from .body_pose import MiniMaxH3BodyMeshVideo, MiniMaxH3BodyModelLoader, MiniMaxH3BodyPose
 from .codec_prune import MiniMaxH3PruneReferences
 from .conditioning import MiniMaxH3Conditioning
-# Keep `control_vector_nodes` imported before `steering.query_router` so
-# `_ensure_steering_pkg()` registers `steering` under synthetic `_h3pack` loads.
-from .control_vector_nodes import (
-    MiniMaxH3ApplyControlVectors,
-    MiniMaxH3LayerNormMatch,
-    MiniMaxH3LoadControlVector,
-    MiniMaxH3MakeControlVector,
-    MiniMaxH3MakeMediaControlVector,
-    MiniMaxH3Steer,
-    MiniMaxH3WordVector,
-)
 from .release_references import MiniMaxH3ReleaseReferences
 from .core_sparse_capture import MiniMaxH3CoreSparseCapture
 from .dual_channel_cover import MiniMaxH3FreezeAudioChannel, MiniMaxH3UnfreezeAudioChannel
@@ -175,16 +164,9 @@ class H3ExplorationsExtension(ComfyExtension):
             MiniMaxH3ArticulationRouter,  # Reverse Sound -> Sight ARTIC_9 (9/2,800) LSE router
             MiniMaxH3ClauseVolume,  # Additive ±log(m) continuous clause volume knob & temporal ramp
             MiniMaxH3SteerEncoder,  # Universal Qwen3-VL mid-layer (L15..L36) residual steering
-            MiniMaxH3Steer,  # Post-refiner subspace erasure / 4-bus steering dial
-            MiniMaxH3WordVector,  # J-Lens lexical contrastive vector synthesizer
-            MiniMaxH3MakeMediaControlVector,  # Contrastive steering vector from media pairs
             MiniMaxH3ReleaseReferences,  # Independent ref/video/audio/guide end_percent release
             MiniMaxH3PruneReferences,  # Drop pruned visual reference tokens while preserving 3D RoPE
             MiniMaxH3ReferenceBinding,  # How strongly the prompt's words read one reference (RAMP's binding)
-            MiniMaxH3LoadControlVector,  # Saved .safetensors vector file loader
-            MiniMaxH3MakeControlVector,  # Legacy text-pair steering vector builder
-            MiniMaxH3LayerNormMatch,  # Legacy post-refiner conditioning row norm matcher
-            MiniMaxH3ApplyControlVectors,  # [Deprecated] Multi-vector steering monolith
             MiniMaxH3PromptList,  # Deterministic __wildcard__ file list loader
             MiniMaxH3FillPromptLists,  # Multi-window wildcard prompt filler
 

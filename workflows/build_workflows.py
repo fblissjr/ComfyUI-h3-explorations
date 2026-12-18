@@ -138,11 +138,9 @@ from h3_config import (  # noqa: E402
     SPATIAL_DIRECTOR_NODE, DEPTH_BEAT_MASK_NODE, SPATIAL_DIRECTOR_DEFAULTS,
     DIRECTOR_HUD_NODE, DIRECTOR_HUD_DEFAULTS,
     SPATIAL_PORTAL_REF_IMAGES, SPATIAL_PORTAL_EDIT_GUIDANCE, WORLD_TARGETS_EDIT_GUIDANCE,
-    CONTROL_VECTOR_NODE, CONTROL_VECTOR_DEFAULTS, CONTROL_VECTOR_OPTIONAL_DEFAULTS, LAYER_NORM_MATCH_NODE,
-    STEER_NODE, STEER_DEFAULTS, MIDLAYER_STEER_NODE, MIDLAYER_STEER_DEFAULTS,
+    MIDLAYER_STEER_NODE, MIDLAYER_STEER_DEFAULTS,
     QUERY_ROUTER_NODE, SPATIAL_QUERY_ROUTER_NODE, SELF_MASK_ROUTER_NODE,
     RELEASE_REFERENCES_NODE, RELEASE_REFERENCES_DEFAULTS,
-    WORD_VECTOR_NODE, WORD_VECTOR_DEFAULTS, LOAD_CONTROL_VECTOR_NODE,
     EDIT_GUIDANCE_STREAMS, EDIT_GUIDANCE_DEFAULTS,
     DUAL_CHANNEL_COVER_DEFAULTS, THREE_REF_COVER_DEFAULTS,
     refine_scheduler_ids,
@@ -1372,315 +1370,43 @@ def _plain_model_chain(g, *, sage, sol, shift, head_chunks, dense_backend=None):
     return src
 
 
-def _control_vector_fields_input(fields: Any) -> dict[str, list[str]] | None:
-    """A `fields` selection as `MiniMaxH3Steer` takes it in an API graph, or None when
-    nothing is selected (the input is then left off and `target` applies).
-
-    The node's `fields` is a multi-select. In an API-format graph a multi-select's value is written
-    `{"__value__": [...]}`: a plain two-item list is read as a link to another node and the prompt is
-    refused. The fields are written in prompt order (`h3_spans.PROMPT_FIELDS`), which is the order the
-    node itself names a selection in, so two graphs with the same fields ticked are the same graph."""
-    if fields is None or fields == "" or fields == []:
-        return None
-    if isinstance(fields, dict) and set(fields) == {"__value__"}:
-        fields = fields["__value__"]
-    chosen = [fields] if isinstance(fields, str) else list(fields)
-    if not chosen:
-        return None
-    import h3_spans  # here, not at the top: it loads torch, which no other part of the builder needs
-
-    try:
-        named = h3_spans.fields_mask(chosen)
-    except ValueError as exc:
-        raise SystemExit(f"control_vector fields: {exc}") from exc
-    return {"__value__": named.split(h3_spans.FIELDS_JOIN)}
-
-
-def _canonical_vector_stem(name: str, *, cv_dir: Path | None = None) -> str:
-    """Collapse `<stem>__(fl2va|ref2va)*.safetensors` filenames to bare `<stem>` for `MiniMaxH3Steer`,
-    unless multiple `<stem>__<family>*.safetensors` variants exist on disk for that `(stem, family)`."""
-    raw = str(name or "").strip()
-    if not raw or raw == "none":
-        return "none"
-    for fam_tag in ("__fl2va", "__ref2va"):
-        if fam_tag in raw:
-            stem = raw.split(fam_tag, 1)[0]
-            if raw.lower().endswith(".safetensors"):
-                d = cv_dir if cv_dir is not None else (HERE.parents[2] / "models" / "control_vectors")
-                if (d / raw).is_file():
-                    siblings = [p.name for p in d.glob(f"{stem}{fam_tag}*.safetensors") if p.is_file()]
-                    if len(siblings) > 1:
-                        return raw
-            return stem
-    return raw
-
-
-_LEGACY_SINGLE_FIELD_MASKS = frozenset({
-    "subject_definitions",
-    "summary",
-    "retention_analysis",
-    "overall_soundscape",
-    "non_diegetic_music",
-})
-
-
-def _parse_control_vector_entries(
-    control_vector: Any,
-) -> tuple[list[dict[str, Any]], dict[str, float] | None]:
-    """Parse `control_vector` into per-node `MiniMaxH3Steer` bundles + optional `MiniMaxH3ReleaseReferences` inputs."""
-    allowed_keys = (
-        set(STEER_DEFAULTS)
-        | set(CONTROL_VECTOR_DEFAULTS)
-        | set(CONTROL_VECTOR_OPTIONAL_DEFAULTS)
-        | {"fields", "release_references", "hold_vector", "edit_pass"}
-    )
-    release_candidates: list[tuple[float, float]] = []
-
-    def _entries_for(spec: Any) -> list[dict[str, Any]]:
-        if isinstance(spec, tuple):
-            if len(spec) != 2 or not isinstance(spec[0], str):
-                raise SystemExit(
-                    f"control_vector tuple must be (vector, strength), got {spec!r}"
-                )
-            return [
-                {
-                    "steer_inputs": dict(
-                        STEER_DEFAULTS,
-                        vector=_canonical_vector_stem(spec[0]),
-                        strength=float(spec[1]),
-                    ),
-                    "word_inputs": None,
-                    "hold_vector_stem": None,
-                }
-            ]
-        if isinstance(spec, dict):
-            unknown = sorted(set(spec) - allowed_keys)
-            if unknown:
-                raise SystemExit(
-                    f"control_vector dict has unknown keys {unknown}; "
-                    f"expected a subset of {sorted(allowed_keys)}"
-                )
-            raw_vec = spec.get("vector", spec.get("vector_name", STEER_DEFAULTS["vector"]))
-            canon_vec = _canonical_vector_stem(str(raw_vec))
-            raw_target = str(spec.get("target", spec.get("mask", STEER_DEFAULTS["target"]))).strip()
-            raw_fields = spec.get("fields")
-            if raw_target in _LEGACY_SINGLE_FIELD_MASKS and not raw_fields:
-                raw_fields = [raw_target]
-                raw_target = STEER_DEFAULTS["target"]
-            elif raw_target == "description" and not raw_fields:
-                raw_fields = ["description"]
-                raw_target = STEER_DEFAULTS["target"]
-
-            if "streams" in spec:
-                streams = str(spec["streams"]).strip()
-            elif "video_scale" in spec or "audio_scale" in spec:
-                vs = float(spec.get("video_scale", 1.0))
-                as_ = float(spec.get("audio_scale", 1.0))
-                if vs != 0.0 and as_ == 0.0:
-                    streams = "video_only"
-                elif vs == 0.0 and as_ != 0.0:
-                    streams = "audio_only"
-                else:
-                    streams = "both"
-            else:
-                streams = STEER_DEFAULTS["streams"]
-
-            steer_inputs: dict[str, Any] = {
-                "vector": canon_vec,
-                "strength": float(spec.get("strength", STEER_DEFAULTS["strength"])),
-                "mode": str(spec.get("mode", STEER_DEFAULTS["mode"])),
-                "target": raw_target,
-                "start_percent": float(spec.get("start_percent", STEER_DEFAULTS["start_percent"])),
-                "end_percent": float(spec.get("end_percent", STEER_DEFAULTS["end_percent"])),
-                "streams": streams,
-                "hold_words": str(spec.get("hold_words", STEER_DEFAULTS["hold_words"])),
-                "hold_alpha": float(spec.get("hold_alpha", STEER_DEFAULTS["hold_alpha"])),
-                "allow_recipe_mismatch": bool(
-                    spec.get("allow_recipe_mismatch", STEER_DEFAULTS["allow_recipe_mismatch"])
-                ),
-            }
-            fields_input = _control_vector_fields_input(raw_fields)
-            if fields_input is not None:
-                steer_inputs["fields"] = fields_input
-            raw_edit_pass = str(spec.get("edit_pass") or "").strip()
-            if raw_edit_pass and raw_edit_pass != "both":
-                if raw_edit_pass not in ("edited_only", "original_only"):
-                    raise SystemExit(
-                        f"control_vector edit_pass must be 'both', 'edited_only', or 'original_only', got {raw_edit_pass!r}"
-                    )
-                steer_inputs["edit_pass"] = raw_edit_pass
-
-            words_text = str(spec.get("words") or "").strip()
-            word_inputs: dict[str, Any] | None = None
-            if words_text:
-                word_inputs = dict(
-                    WORD_VECTOR_DEFAULTS,
-                    words=words_text,
-                    against_words=str(spec.get("against_words") or "").strip(),
-                )
-
-            hold_vec_raw = str(spec.get("hold_vector") or "").strip()
-            hold_vec_stem = (
-                _canonical_vector_stem(hold_vec_raw)
-                if hold_vec_raw and hold_vec_raw.lower() != "none"
-                else None
+def _wire_release_references(
+    g: dict[str, Any],
+    model_src: list[Any],
+    release_references: bool | dict[str, Any],
+) -> list[Any]:
+    """Attach `MiniMaxH3ReleaseReferences` (`"135"`) onto `model_src`."""
+    if release_references is True:
+        rel_in: dict[str, Any] = {
+            "end_percent": float(RELEASE_REFERENCES_DEFAULTS["end_percent"]),
+            "clean_level": float(RELEASE_REFERENCES_DEFAULTS["clean_level"]),
+        }
+    elif isinstance(release_references, dict):
+        bad_rel = sorted(set(release_references) - set(RELEASE_REFERENCES_DEFAULTS))
+        if bad_rel:
+            raise SystemExit(
+                f"release_references dict has unknown keys {bad_rel}; "
+                f"expected {sorted(RELEASE_REFERENCES_DEFAULTS)}"
             )
-
-            rel_spec = spec.get("release_references")
-            if rel_spec is True:
-                release_candidates.append(
-                    (
-                        float(RELEASE_REFERENCES_DEFAULTS["end_percent"]),
-                        float(RELEASE_REFERENCES_DEFAULTS["clean_level"]),
-                        float(RELEASE_REFERENCES_DEFAULTS["audio_end_percent"]),
-                        float(RELEASE_REFERENCES_DEFAULTS["audio_clean_level"]),
-                        float(RELEASE_REFERENCES_DEFAULTS["video_end_percent"]),
-                        False,
-                        False,
-                    )
-                )
-            elif isinstance(rel_spec, dict):
-                bad_rel = sorted(set(rel_spec) - set(RELEASE_REFERENCES_DEFAULTS))
-                if bad_rel:
-                    raise SystemExit(
-                        f"release_references dict has unknown keys {bad_rel}; "
-                        f"expected {sorted(RELEASE_REFERENCES_DEFAULTS)}"
-                    )
-                release_candidates.append(
-                    (
-                        float(rel_spec.get("end_percent", RELEASE_REFERENCES_DEFAULTS["end_percent"])),
-                        float(rel_spec.get("clean_level", RELEASE_REFERENCES_DEFAULTS["clean_level"])),
-                        float(rel_spec.get("audio_end_percent", RELEASE_REFERENCES_DEFAULTS["audio_end_percent"])),
-                        float(rel_spec.get("audio_clean_level", RELEASE_REFERENCES_DEFAULTS["audio_clean_level"])),
-                        float(rel_spec.get("video_end_percent", RELEASE_REFERENCES_DEFAULTS["video_end_percent"])),
-                        bool("audio_end_percent" in rel_spec or "audio_clean_level" in rel_spec),
-                        bool("video_end_percent" in rel_spec),
-                    )
-                )
-            elif "ref_vae_end_percent" in spec or "ref_vae_aug" in spec:
-                release_candidates.append(
-                    (
-                        float(spec.get("ref_vae_end_percent", RELEASE_REFERENCES_DEFAULTS["end_percent"])),
-                        float(spec.get("ref_vae_aug", RELEASE_REFERENCES_DEFAULTS["clean_level"])),
-                        float(RELEASE_REFERENCES_DEFAULTS["audio_end_percent"]),
-                        float(RELEASE_REFERENCES_DEFAULTS["audio_clean_level"]),
-                        float(RELEASE_REFERENCES_DEFAULTS["video_end_percent"]),
-                        False,
-                        False,
-                    )
-                )
-
-            # `MiniMaxH3Steer` refuses both `vector != 'none'` and `custom_vector` on one node so
-            # leftover dropdown selections never stack by accident. When a single dict carries both a
-            # saved vector and `words`, split it into two chained `MiniMaxH3Steer` entries (`115` -> `125`).
-            if canon_vec != "none" and word_inputs is not None:
-                return [
-                    {
-                        "steer_inputs": dict(steer_inputs, vector=canon_vec),
-                        "word_inputs": None,
-                        "hold_vector_stem": hold_vec_stem,
-                    },
-                    {
-                        "steer_inputs": dict(steer_inputs, vector="none"),
-                        "word_inputs": word_inputs,
-                        "hold_vector_stem": hold_vec_stem,
-                    },
-                ]
-            return [
-                {
-                    "steer_inputs": steer_inputs,
-                    "word_inputs": word_inputs,
-                    "hold_vector_stem": hold_vec_stem,
-                }
-            ]
-        raise SystemExit(
-            f"control_vector spec must be a (vector, strength) tuple or dict, got {spec!r}"
-        )
-
-    entries: list[dict[str, Any]] = []
-    if isinstance(control_vector, list) or (
-        isinstance(control_vector, tuple)
-        and control_vector
-        and isinstance(control_vector[0], (tuple, dict))
-    ):
-        if not control_vector:
-            raise SystemExit("control_vector sequence must not be empty")
-        for s in control_vector:
-            entries.extend(_entries_for(s))
+        rel_in = {
+            "end_percent": float(release_references.get("end_percent", RELEASE_REFERENCES_DEFAULTS["end_percent"])),
+            "clean_level": float(release_references.get("clean_level", RELEASE_REFERENCES_DEFAULTS["clean_level"])),
+        }
+        aep = float(release_references.get("audio_end_percent", RELEASE_REFERENCES_DEFAULTS["audio_end_percent"]))
+        acl = float(release_references.get("audio_clean_level", RELEASE_REFERENCES_DEFAULTS["audio_clean_level"]))
+        vep = float(release_references.get("video_end_percent", RELEASE_REFERENCES_DEFAULTS["video_end_percent"]))
+        gep = float(release_references.get("guide_end_percent", RELEASE_REFERENCES_DEFAULTS["guide_end_percent"]))
+        if "audio_end_percent" in release_references or "audio_clean_level" in release_references or aep < 1.0 or acl < 1.0:
+            rel_in["audio_end_percent"] = aep
+            rel_in["audio_clean_level"] = acl
+        if "video_end_percent" in release_references or vep < 1.0:
+            rel_in["video_end_percent"] = vep
+        if "guide_end_percent" in release_references or gep < 1.0:
+            rel_in["guide_end_percent"] = gep
     else:
-        entries.extend(_entries_for(control_vector))
-
-    release_inputs: dict[str, float] | None = None
-    if release_candidates:
-        min_aep = min(aep for _ep, _cl, aep, _acl, _vep, _ex, _vex in release_candidates)
-        min_acl = min(acl for _ep, _cl, _aep, acl, _vep, _ex, _vex in release_candidates)
-        min_vep = min(vep for _ep, _cl, _aep, _acl, vep, _ex, _vex in release_candidates)
-        explicit_aud = any(ex for _ep, _cl, _aep, _acl, _vep, ex, _vex in release_candidates)
-        explicit_vid = any(vex for _ep, _cl, _aep, _acl, _vep, _ex, vex in release_candidates)
-        release_inputs = {
-            "end_percent": min(ep for ep, _cl, _aep, _acl, _vep, _ex, _vex in release_candidates),
-            "clean_level": min(cl for _ep, cl, _aep, _acl, _vep, _ex, _vex in release_candidates),
-        }
-        if explicit_aud or min_aep < 1.0 or min_acl < 1.0:
-            release_inputs["audio_end_percent"] = min_aep
-            release_inputs["audio_clean_level"] = min_acl
-        if explicit_vid or min_vep < 1.0:
-            release_inputs["video_end_percent"] = min_vep
-    return entries, release_inputs
-
-
-def _normalize_control_vector_specs(control_vector: Any) -> list[dict[str, Any]]:
-    """Normalize a `control_vector` spec (tuple, dict, or sequence) into `MiniMaxH3Steer` input dicts."""
-    entries, _release = _parse_control_vector_entries(control_vector)
-    return [dict(e["steer_inputs"]) for e in entries]
-
-
-def _wire_control_vectors(g: dict[str, Any], model_src: list[Any], control_vector: Any) -> list[Any]:
-    """Wire `MiniMaxH3Steer` (`"115"`, `"125"`+) plus optional `MiniMaxH3WordVector` (`"136"`+),
-    `MiniMaxH3LoadControlVector` (`"140"`+), and `MiniMaxH3ReleaseReferences` (`"135"`) onto `model_src`."""
-    entries, release_inputs = _parse_control_vector_entries(control_vector)
-    word_seq = 0
-    hold_seq = 0
-    hold_nids: dict[str, str] = {}
-    for cv_idx, entry in enumerate(entries):
-        cv_nid = "115" if cv_idx == 0 else str(125 + cv_idx - 1)
-        steer_in = dict(entry["steer_inputs"])
-        if entry["word_inputs"] is not None:
-            word_nid = str(136 + word_seq)
-            word_seq += 1
-            g[word_nid] = {
-                "class_type": WORD_VECTOR_NODE,
-                "inputs": dict(entry["word_inputs"]),
-            }
-            steer_in["custom_vector"] = [word_nid, 0]
-        hold_stem = entry["hold_vector_stem"]
-        if hold_stem is not None:
-            hold_nid = hold_nids.get(hold_stem)
-            if hold_nid is None:
-                hold_nid = str(140 + hold_seq)
-                hold_seq += 1
-                hold_nids[hold_stem] = hold_nid
-                g[hold_nid] = {
-                    "class_type": LOAD_CONTROL_VECTOR_NODE,
-                    "inputs": {
-                        "vector": hold_stem,
-                        "hold_words": "",
-                        "hold_alpha": 1.0,
-                    },
-                }
-            steer_in["hold_vector"] = [hold_nid, 0]
-        g[cv_nid] = {
-            "class_type": STEER_NODE,
-            "inputs": {"model": model_src, **steer_in},
-        }
-        model_src = [cv_nid, 0]
-    if release_inputs is not None:
-        g["135"] = {
-            "class_type": RELEASE_REFERENCES_NODE,
-            "inputs": {"model": model_src, **release_inputs},
-        }
-        model_src = ["135", 0]
-    return model_src
+        raise SystemExit(f"release_references must be bool or dict, got {release_references!r}")
+    g["135"] = {"class_type": RELEASE_REFERENCES_NODE, "inputs": {"model": model_src, **rel_in}}
+    return ["135", 0]
 
 
 def _wire_midlayer_encoder_steer(g: dict[str, Any], midlayer_steer: Any) -> None:
@@ -1689,37 +1415,68 @@ def _wire_midlayer_encoder_steer(g: dict[str, Any], midlayer_steer: Any) -> None
     raw_items = [midlayer_steer] if isinstance(midlayer_steer, dict) else list(midlayer_steer)
     if not raw_items:
         return
-    clip_src: list[Any] = ["2", 0]
-    next_id = 220
-    created_ids: set[str] = set()
+    both_items: list[dict[str, Any]] = []
+    edited_items: list[dict[str, Any]] = []
     for item in raw_items:
         if not isinstance(item, dict):
             raise SystemExit(f"midlayer_steer entry must be a dict, got {item!r}")
-        bad_keys = sorted(set(item) - set(MIDLAYER_STEER_DEFAULTS))
+        spec = dict(item)
+        edit_pass = str(spec.pop("edit_pass", "both")).strip() or "both"
+        if edit_pass not in ("both", "edited_only"):
+            raise SystemExit(f"midlayer_steer edit_pass must be 'both' or 'edited_only', got {edit_pass!r}")
+        bad_keys = sorted(set(spec) - set(MIDLAYER_STEER_DEFAULTS))
         if bad_keys:
             raise SystemExit(
                 f"midlayer_steer dict has unknown keys {bad_keys}; "
                 f"expected {sorted(MIDLAYER_STEER_DEFAULTS)}"
             )
+        node_in = dict(MIDLAYER_STEER_DEFAULTS)
+        node_in.update(spec)
+        if edit_pass == "edited_only":
+            edited_items.append(node_in)
+        else:
+            both_items.append(node_in)
+
+    next_id = 220
+
+    def _alloc_nid() -> str:
+        nonlocal next_id
         while str(next_id) in g:
             next_id += 1
         nid = str(next_id)
         next_id += 1
-        created_ids.add(nid)
-        node_in = dict(MIDLAYER_STEER_DEFAULTS)
-        node_in.update(item)
-        g[nid] = {
-            "class_type": MIDLAYER_STEER_NODE,
-            "inputs": {"clip": list(clip_src), **node_in},
-        }
-        clip_src = [nid, 0]
+        return nid
 
-    for nid, node in g.items():
-        if nid in created_ids or not isinstance(node, dict):
-            continue
-        ins = node.get("inputs")
-        if isinstance(ins, dict) and ins.get("clip") == ["2", 0]:
-            ins["clip"] = list(clip_src)
+    created_both: set[str] = set()
+    if both_items:
+        clip_src: list[Any] = ["2", 0]
+        for node_in in both_items:
+            nid = _alloc_nid()
+            created_both.add(nid)
+            g[nid] = {
+                "class_type": MIDLAYER_STEER_NODE,
+                "inputs": {"clip": list(clip_src), **node_in},
+            }
+            clip_src = [nid, 0]
+        for nid, node in g.items():
+            if nid in created_both or not isinstance(node, dict):
+                continue
+            ins = node.get("inputs")
+            if isinstance(ins, dict) and ins.get("clip") == ["2", 0]:
+                ins["clip"] = list(clip_src)
+
+    if edited_items:
+        if "131" not in g or not isinstance(g["131"], dict) or not isinstance(g["131"].get("inputs"), dict):
+            raise SystemExit("midlayer_steer edit_pass='edited_only' requires edited conditioning node '131'")
+        clip_src_131: list[Any] = list(g["131"]["inputs"].get("clip") or ["2", 0])
+        for node_in in edited_items:
+            nid = _alloc_nid()
+            g[nid] = {
+                "class_type": MIDLAYER_STEER_NODE,
+                "inputs": {"clip": list(clip_src_131), **node_in},
+            }
+            clip_src_131 = [nid, 0]
+        g["131"]["inputs"]["clip"] = list(clip_src_131)
 
 
 def _wire_codec_pruning(
@@ -1967,12 +1724,8 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
               # with pre=; built for open_experiments #45 on FastH3's contract
               # graph, which was retired on 2026-11-04.
               probe_core_sparse_capture: bool = False,
-              # Apply one or more post-refiner control vectors on the DiT
-              # (MiniMaxH3ApplyControlVectors, node 115 for the first and 125+
-              # when chaining multiple vectors in series): either a single
-              # (vector_name, strength) tuple / dict of CONTROL_VECTOR_DEFAULTS
-              # overrides, or a list/tuple of such specs.
-              control_vector: tuple[str, float] | dict | list | None = None,
+              # Apply one or more universal Qwen3-VL mid-layer control vectors on the CLIP wire
+              # (MiniMaxH3SteerEncoder, node 220+).
               midlayer_steer: dict | Sequence[dict] | None = None,
               query_router: dict | None = None,
               spatial_query_router: dict | None = None,
@@ -2015,8 +1768,6 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
               guide_first_ref_frame: bool = False,
               spatial_director: bool | dict | None = None,
               director_hud: bool | dict | None = None,
-              ab_baseline_control_vector: dict | None = None,
-              media_control_vector: dict | None = None,
               release_references: bool | dict | None = None,
               codec_pruning: dict | None = None,
               split_references: bool = False,
@@ -2687,91 +2438,8 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
                    "inputs": {"model": model_src, "blocks": exact_blocks}}
         model_src = ["51", 0]
 
-    pre_cv_model_src = list(model_src)
-    if media_control_vector is not None:
-        if control_vector is not None:
-            raise SystemExit("media_control_vector and control_vector are mutually exclusive")
-        mcv = dict(media_control_vector)
-        g["180"] = {"class_type": "LoadImage", "inputs": {"image": mcv.get("image_a", PLACEHOLDER_IMAGE_A)}}
-        g["181"] = {"class_type": "LoadImage", "inputs": {"image": mcv.get("image_b", PLACEHOLDER_IMAGE_B)}}
-        g["182"] = {
-            "class_type": "MiniMaxH3MakeMediaControlVector",
-            "inputs": {
-                "model": list(pre_cv_model_src),
-                "clip": ["2", 0],
-                "image_a": ["180", 0],
-                "image_b": ["181", 0],
-                "output_name": str(mcv.get("output_name", "media_contrast")),
-                "pooling": str(mcv.get("pooling", "scene_text")),
-                "short_edge": int(mcv.get("short_edge", 512)),
-                "scene_prompt": str(mcv.get("scene_prompt", prompt)),
-                "overwrite": bool(mcv.get("overwrite", True)),
-            },
-        }
-        steer_mcv_in: dict[str, Any] = dict(
-            STEER_DEFAULTS,
-            model=list(pre_cv_model_src),
-            vector="none",
-            strength=float(mcv.get("strength", 1.45)),
-            mode=str(mcv.get("mode", STEER_DEFAULTS["mode"])),
-            target=str(mcv.get("target", "description_only")),
-            custom_vector=["182", 2],
-        )
-        g["115"] = {"class_type": STEER_NODE, "inputs": steer_mcv_in}
-        model_src = ["115", 0]
-        if mcv.get("release_references"):
-            rel_mcv = mcv["release_references"]
-            rel_in_mcv = (
-                {
-                    "end_percent": float(RELEASE_REFERENCES_DEFAULTS["end_percent"]),
-                    "clean_level": float(RELEASE_REFERENCES_DEFAULTS["clean_level"]),
-                }
-                if rel_mcv is True
-                else dict(rel_mcv)
-            )
-            g["135"] = {"class_type": RELEASE_REFERENCES_NODE, "inputs": {"model": model_src, **rel_in_mcv}}
-            model_src = ["135", 0]
-    elif control_vector is not None:
-        # Post-refiner control-vector steering (MiniMaxH3Steer at node 115 and
-        # 125+ for chained vectors, plus MiniMaxH3ReleaseReferences at 135 when
-        # reference hold/release is configured): wraps DIFFUSION_MODEL before any
-        # step cache so computed steps apply the vector(s) and cached steps reuse
-        # the cached output.
-        if release_references is not None:
-            raise SystemExit("pass release_references inside control_vector when both are set")
-        model_src = _wire_control_vectors(g, model_src, control_vector)
-    elif release_references is not None and release_references is not False:
-        if release_references is True:
-            rel_in = {
-                "end_percent": float(RELEASE_REFERENCES_DEFAULTS["end_percent"]),
-                "clean_level": float(RELEASE_REFERENCES_DEFAULTS["clean_level"]),
-            }
-        elif isinstance(release_references, dict):
-            bad_rel = sorted(set(release_references) - set(RELEASE_REFERENCES_DEFAULTS))
-            if bad_rel:
-                raise SystemExit(
-                    f"release_references dict has unknown keys {bad_rel}; "
-                    f"expected {sorted(RELEASE_REFERENCES_DEFAULTS)}"
-                )
-            rel_in = {
-                "end_percent": float(release_references.get("end_percent", RELEASE_REFERENCES_DEFAULTS["end_percent"])),
-                "clean_level": float(release_references.get("clean_level", RELEASE_REFERENCES_DEFAULTS["clean_level"])),
-            }
-            aep = float(release_references.get("audio_end_percent", RELEASE_REFERENCES_DEFAULTS["audio_end_percent"]))
-            acl = float(release_references.get("audio_clean_level", RELEASE_REFERENCES_DEFAULTS["audio_clean_level"]))
-            vep = float(release_references.get("video_end_percent", RELEASE_REFERENCES_DEFAULTS["video_end_percent"]))
-            gep = float(release_references.get("guide_end_percent", RELEASE_REFERENCES_DEFAULTS["guide_end_percent"]))
-            if "audio_end_percent" in release_references or "audio_clean_level" in release_references or aep < 1.0 or acl < 1.0:
-                rel_in["audio_end_percent"] = aep
-                rel_in["audio_clean_level"] = acl
-            if "video_end_percent" in release_references or vep < 1.0:
-                rel_in["video_end_percent"] = vep
-            if "guide_end_percent" in release_references or gep < 1.0:
-                rel_in["guide_end_percent"] = gep
-        else:
-            raise SystemExit(f"release_references must be bool or dict, got {release_references!r}")
-        g["135"] = {"class_type": RELEASE_REFERENCES_NODE, "inputs": {"model": model_src, **rel_in}}
-        model_src = ["135", 0]
+    if release_references is not None and release_references is not False:
+        model_src = _wire_release_references(g, model_src, release_references)
 
     if query_router is not None:
         # Cross-modal 1x attention routing (MiniMaxH3QueryRouter at node 145, with
@@ -3747,58 +3415,6 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
             ),
         }
 
-    if ab_baseline_control_vector is not None:
-        if director_hud is not None or spatial_director is not None or single_frame or "13" not in g:
-            raise SystemExit(
-                "ab_baseline_control_vector requires a standard video graph ('13') without spatial_director/director_hud"
-            )
-        ab_cfg = dict(ab_baseline_control_vector)
-        base_steer_in: dict[str, Any] = dict(
-            STEER_DEFAULTS,
-            model=list(pre_cv_model_src),
-            vector=str(ab_cfg["vector"]),
-            strength=float(ab_cfg.get("strength", 1.55)),
-            mode=str(ab_cfg.get("mode", "add_norm_matched")),
-            target=str(ab_cfg.get("target", "scene_only")),
-        )
-        g["170"] = {"class_type": STEER_NODE, "inputs": base_steer_in}
-        g["171"] = {
-            "class_type": "BasicGuider",
-            "inputs": {"model": ["170", 0], "conditioning": list(g["9"]["inputs"]["conditioning"])},
-        }
-        g["172"] = {
-            "class_type": "SamplerCustomAdvanced",
-            "inputs": {
-                "noise": list(g["10"]["inputs"]["noise"]),
-                "guider": ["171", 0],
-                "sampler": list(g["10"]["inputs"]["sampler"]),
-                "sigmas": list(g["10"]["inputs"]["sigmas"]),
-                "latent_image": list(g["10"]["inputs"]["latent_image"]),
-            },
-        }
-        g["173"] = {
-            "class_type": "VAEDecode",
-            "inputs": {"samples": ["172", 0], "vae": list(g["11"]["inputs"]["vae"])},
-        }
-        g["161"] = {
-            "class_type": DIRECTOR_HUD_NODE,
-            "inputs": {
-                "images": list(g["13"]["inputs"]["images"]),
-                "director_plan": "",
-                "hud_layout": "split_ab_card",
-                "title": str(ab_cfg.get("title", "SAME-SEED A/B · 1D vs POLE-A ERASURE")),
-                "subtitle": str(
-                    ab_cfg.get(
-                        "subtitle",
-                        "Left: 1D add_norm_matched | Right: add_norm_matched_erasure (shared noise & sigmas)",
-                    )
-                ),
-                "ring_opacity": float(DIRECTOR_HUD_DEFAULTS["ring_opacity"]),
-                "baseline_images": ["173", 0],
-            },
-        }
-        g["13"]["inputs"]["images"] = ["161", 0]
-
     if split_references:
         _split_h3_video_references(g)
 
@@ -4467,8 +4083,8 @@ def build_h3_image_api(
     heylook: bool = False,
     out_prefix: str | None = None,
     single_frame: bool = True,
-    control_vector: dict | Sequence[dict] | None = None,
     midlayer_steer: dict | Sequence[dict] | None = None,
+    release_references: bool | dict | None = None,
     edit_guidance: dict | None = None,
     spatial_query_router: dict | None = None,
     self_mask_router: dict | None = None,
@@ -4632,7 +4248,8 @@ def build_h3_image_api(
         g["4"]["inputs"]["shape_from_expander"] = ["14", 1]
     g["5"] = {"class_type": "MiniMaxH3ImageConditioning", "inputs": cond_inputs}
     if encoder_lens is not None:
-        others = [name for name, value in (("an edit", is_edit), ("heylook", heylook), ("control_vector", control_vector),
+        others = [name for name, value in (("an edit", is_edit), ("heylook", heylook), ("midlayer_steer", midlayer_steer),
+                                           ("release_references", release_references),
                                            ("edit_guidance", edit_guidance), ("spatial_query_router", spatial_query_router),
                                            ("self_mask_router", self_mask_router), ("hidden_preamble", hidden_preamble),
                                            ("lens_blend", lens_blend)) if value]
@@ -4721,8 +4338,8 @@ def build_h3_image_api(
         g["58"] = {"class_type": "ModelAttentionBackend",
                    "inputs": {"model": model_src, "attention": attention}}
         model_src = ["58", 0]
-    if control_vector is not None:
-        model_src = _wire_control_vectors(g, model_src, control_vector)
+    if release_references is not None and release_references is not False:
+        model_src = _wire_release_references(g, model_src, release_references)
     if spatial_query_router is not None:
         r_prompt = spatial_query_router["region_prompt"]
         r_in = dict(g["5"]["inputs"], prompt=r_prompt)
@@ -4754,246 +4371,6 @@ def build_h3_image_api(
     if midlayer_steer is not None:
         _wire_midlayer_encoder_steer(g, midlayer_steer)
     return g
-
-
-def build_control_vector_arm(
-    task: str = "t2v",
-    *,
-    vector: str | None = None,
-    vector_name: str = "film_16mm_1974",
-    strength: float = 0.0,
-    target: str | None = None,
-    mask: str = STEER_DEFAULTS["target"],
-    mode: str = STEER_DEFAULTS["mode"],
-    start_percent: float = 0.0,
-    end_percent: float = 1.0,
-    streams: str = STEER_DEFAULTS["streams"],
-    allow_recipe_mismatch: bool = STEER_DEFAULTS["allow_recipe_mismatch"],
-    prompt: str | None = None,
-    length: int = LENGTH,
-    seed: int = SEED,
-    out_prefix: str | None = None,
-    **extra,
-) -> dict:
-    """Build an API-format control-vector arm on the base H3 recipe.
-
-    By default this uses the paper's §3.1 common setup ("stock attention plus
-    Sol as generated, no LoRA, the base step count") and wires
-    `MiniMaxH3Steer` at node `"115"` on the model chain.
-    """
-    cv_cfg = {
-        "vector": vector if vector is not None else vector_name,
-        "strength": float(strength),
-        "target": target if target is not None else mask,
-        "mode": mode,
-        "start_percent": float(start_percent),
-        "end_percent": float(end_percent),
-        "streams": streams,
-        "allow_recipe_mismatch": bool(allow_recipe_mismatch),
-    }
-    for opt_k in (*CONTROL_VECTOR_OPTIONAL_DEFAULTS, "fields", "release_references", "hold_vector"):
-        if opt_k in extra:
-            cv_cfg[opt_k] = extra.pop(opt_k)
-    sol_cfg = extra.pop("sol", sol_for_graph(extra.get("steps", SAMPLING["steps"])))
-    dense_backend = extra.pop("dense_backend", DENSE_BACKEND_NODE["attention"])
-    return build_api(
-        task,
-        sage=bool(extra.pop("sage", False)),
-        sol=sol_cfg,
-        dense_backend=dense_backend,
-        prompt=prompt,
-        length=length,
-        seed=seed,
-        control_vector=cv_cfg,
-        out_prefix=out_prefix or f"Video/h3_{task}_cv",
-        **extra,
-    )
-
-
-def build_control_vector_gate_arms(
-    task: str = "t2v",
-    *,
-    vector_name: str = "film_16mm_1974__fl2va.safetensors",
-    base_prompt: str | None = None,
-    edit_prompt: str | None = None,
-    strengths: tuple[tuple[str, float], ...] = (
-        ("s0p5", 0.5),
-        ("s1", 1.0),
-        ("s2", 2.0),
-        ("sneg1", -1.0),
-    ),
-    mask: str = "non_vision",
-    mode: str = "add",
-    start_percent: float = 0.0,
-    end_percent: float = 1.0,
-    allow_recipe_mismatch: bool = STEER_DEFAULTS["allow_recipe_mismatch"],
-    length: int = LENGTH,
-    seed: int = SEED,
-    out_prefix_stem: str = "Video/control_vectors/gate",
-    **extra,
-) -> dict[str, dict]:
-    """Build the §2.3 six-arm gate ladder (`base`, `edit`, and `strengths` arms)
-    as API-format graphs without touching `GRAPHS`."""
-    bp = base_prompt
-    ep = edit_prompt if edit_prompt is not None else bp
-    arms: dict[str, dict] = {
-        "base": build_control_vector_arm(
-            task,
-            vector_name=vector_name,
-            strength=0.0,
-            mask=mask,
-            mode=mode,
-            start_percent=start_percent,
-            end_percent=end_percent,
-            allow_recipe_mismatch=allow_recipe_mismatch,
-            prompt=bp,
-            length=length,
-            seed=seed,
-            out_prefix=f"{out_prefix_stem}_base",
-            **extra,
-        ),
-        "edit": build_control_vector_arm(
-            task,
-            vector_name=vector_name,
-            strength=0.0,
-            mask=mask,
-            mode=mode,
-            start_percent=start_percent,
-            end_percent=end_percent,
-            allow_recipe_mismatch=allow_recipe_mismatch,
-            prompt=ep,
-            length=length,
-            seed=seed,
-            out_prefix=f"{out_prefix_stem}_edit",
-            **extra,
-        ),
-    }
-    for label, s_val in strengths:
-        arms[label] = build_control_vector_arm(
-            task,
-            vector_name=vector_name,
-            strength=float(s_val),
-            mask=mask,
-            mode=mode,
-            start_percent=start_percent,
-            end_percent=end_percent,
-            allow_recipe_mismatch=allow_recipe_mismatch,
-            prompt=bp,
-            length=length,
-            seed=seed,
-            out_prefix=f"{out_prefix_stem}_{label}",
-            **extra,
-        )
-    return arms
-
-
-def build_control_vector_probe_arm(
-    task: str = "t2v",
-    *,
-    prompt: str | None = None,
-    late_prompt: str | None = None,
-    switch_percent: float = 0.5,
-    stop_at_clip_layer: int | None = None,
-    norm_match: bool = False,
-    control_vector: dict | tuple | None = None,
-    length: int = LENGTH,
-    seed: int = SEED,
-    out_prefix: str | None = None,
-    **extra,
-) -> dict:
-    """Build an API-format conditioning-dial probe arm (§4.4 E4.2 / E4.3):
-
-    - `late_prompt` set: wires a second `MiniMaxH3Conditioning` node (`"116"`),
-      two `ConditioningSetTimestepRange` nodes (`"117"` `[0.0, switch_percent]`
-      and `"118"` `[switch_percent, 1.0]`), and `ConditioningCombine` (`"119"`)
-      feeding `BasicGuider` (`"9"`), while `MiniMaxH3Preflight` (`"26"`) inspects
-      the primary conditioning (`"5"`).
-    - `stop_at_clip_layer` set (e.g., `-6` for layer 45 or `-11` for layer 40 on
-      48-layer Qwen3-14B): inserts `CLIPSetLastLayer` (`"120"`) between `CLIPLoader`
-      (`"2"`) and `MiniMaxH3Conditioning` (`"5"`). When `norm_match=True`, also
-      builds a final-layer `MiniMaxH3Conditioning` (`"121"`) on the unmodified
-      `CLIPLoader` (`"2"`) and wires `MiniMaxH3LayerNormMatch` (`"122"`) before
-      `MiniMaxH3Preflight` (`"26"`).
-    """
-    sol_cfg = extra.pop("sol", sol_for_graph(extra.get("steps", SAMPLING["steps"])))
-    dense_backend = extra.pop("dense_backend", DENSE_BACKEND_NODE["attention"])
-    g = build_api(
-        task,
-        sage=bool(extra.pop("sage", False)),
-        sol=sol_cfg,
-        dense_backend=dense_backend,
-        prompt=prompt,
-        length=length,
-        seed=seed,
-        control_vector=control_vector,
-        out_prefix=out_prefix or f"Video/h3_{task}_probe",
-        **extra,
-    )
-
-    cond_src: list = ["5", 0]
-    if stop_at_clip_layer is not None:
-        layer_idx = int(stop_at_clip_layer)
-        if layer_idx >= 0:
-            raise SystemExit(
-                f"stop_at_clip_layer must be negative (CLIPSetLastLayer convention, e.g. -6 for layer 45, -11 for layer 40), got {layer_idx}"
-            )
-        if norm_match:
-            ref_cond_inputs = dict(g["5"]["inputs"])
-            ref_cond_inputs["clip"] = ["2", 0]
-            g["121"] = {"class_type": "MiniMaxH3Conditioning", "inputs": ref_cond_inputs}
-        g["120"] = {
-            "class_type": "CLIPSetLastLayer",
-            "inputs": {"clip": ["2", 0], "stop_at_clip_layer": layer_idx},
-        }
-        g["5"]["inputs"]["clip"] = ["120", 0]
-        if norm_match:
-            g["122"] = {
-                "class_type": LAYER_NORM_MATCH_NODE,
-                "inputs": {
-                    "conditioning": ["5", 0],
-                    "reference_conditioning": ["121", 0],
-                },
-            }
-            cond_src = ["122", 0]
-
-    g["26"]["inputs"]["conditioning"] = cond_src
-
-    if late_prompt is not None:
-        sw = float(switch_percent)
-        if not (0.0 < sw < 1.0):
-            raise SystemExit(f"switch_percent must be in (0.0, 1.0), got {sw}")
-        late_inputs = dict(g["5"]["inputs"])
-        late_inputs["prompt"] = late_prompt
-        g["116"] = {"class_type": "MiniMaxH3Conditioning", "inputs": late_inputs}
-        late_cond_src: list = ["116", 0]
-        if stop_at_clip_layer is not None and norm_match:
-            late_ref_inputs = dict(g["121"]["inputs"])
-            late_ref_inputs["prompt"] = late_prompt
-            g["123"] = {"class_type": "MiniMaxH3Conditioning", "inputs": late_ref_inputs}
-            g["124"] = {
-                "class_type": LAYER_NORM_MATCH_NODE,
-                "inputs": {
-                    "conditioning": ["116", 0],
-                    "reference_conditioning": ["123", 0],
-                },
-            }
-            late_cond_src = ["124", 0]
-        g["117"] = {
-            "class_type": "ConditioningSetTimestepRange",
-            "inputs": {"conditioning": ["26", 0], "start": 0.0, "end": sw},
-        }
-        g["118"] = {
-            "class_type": "ConditioningSetTimestepRange",
-            "inputs": {"conditioning": late_cond_src, "start": sw, "end": 1.0},
-        }
-        g["119"] = {
-            "class_type": "ConditioningCombine",
-            "inputs": {"conditioning_1": ["117", 0], "conditioning_2": ["118", 0]},
-        }
-        g["9"]["inputs"]["conditioning"] = ["119", 0]
-
-    return g
-
 
 
 # --------------------------------------------------------------------------

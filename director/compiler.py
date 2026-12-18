@@ -264,8 +264,27 @@ def resolve_image_edit_workflow(workflow: str | None, *, resident_backbone: str 
     return raw
 
 
+def _ensure_steering_pkg_for_director() -> None:
+    import importlib.util as _ilu
+    import sys as _sys
+
+    if str(_REPO_ROOT) not in _sys.path:
+        _sys.path.insert(0, str(_REPO_ROOT))
+    if "steering" not in _sys.modules:
+        _pkg_dir = _REPO_ROOT / "steering"
+        _spec = _ilu.spec_from_file_location(
+            "steering",
+            _pkg_dir / "__init__.py",
+            submodule_search_locations=[str(_pkg_dir)],
+        )
+        if _spec is not None and _spec.loader is not None:
+            _mod = _ilu.module_from_spec(_spec)
+            _sys.modules["steering"] = _mod
+            _spec.loader.exec_module(_mod)
+
+
 def list_control_vectors() -> list[dict[str, Any]]:
-    """Discover installed MiniMax H3 control vectors without importing Comfy runtime at module load."""
+    """Discover installed v3 mid-layer (`h3-midlayer-vector/2`) vectors without importing Comfy at module load."""
     dirs: list[Path] = []
     try:
         import folder_paths  # type: ignore
@@ -290,26 +309,21 @@ def list_control_vectors() -> list[dict[str, Any]]:
     seen_names: set[str] = set()
     vectors: list[dict[str, Any]] = []
     for d in dirs:
-        if not d.is_dir():
+        mid_dir = d / "midlayer"
+        if not mid_dir.is_dir():
             continue
-        for p in sorted(d.rglob("*.safetensors")):
+        for p in sorted(mid_dir.glob("*__qwen3vl_l15_36.safetensors")):
             rel = str(p.relative_to(d)).replace("\\", "/")
-            stem = p.stem
-            parts = stem.split("__")
-            concept = parts[0] if parts else stem
-            family = parts[1] if len(parts) > 1 else ""
             if rel in seen_names:
                 continue
             seen_names.add(rel)
-            modes = ["r2v_portal", "world_targets"] if "ref2va" in family else ["t2v_portal", "i2v_portal"]
-            if not family:
-                modes = list(SPATIAL_WORKFLOW_SPECS)
+            concept = p.name.split("__", 1)[0]
             vectors.append(
                 {
                     "name": concept,
                     "file": rel,
-                    "family": family or "unknown",
-                    "available_modes": modes,
+                    "family": "universal",
+                    "available_modes": list(SPATIAL_WORKFLOW_SPECS),
                 }
             )
     return vectors
@@ -1661,47 +1675,126 @@ def _wire_model_chain(
     preview_override: bool,
     release_overrides: dict[str, Any] | None = None,
 ) -> tuple[bool, list[str]]:
-    """Build deterministic model chain: 21(Sol) -> [115.. steers] -> [135 release] -> [165 TAE] -> 9(Guider)."""
-    # Remove any template-carried steer/release/preview nodes first so chain is clean.
+    """Build deterministic model chain `21(Sol) -> [135 release] -> 9(Guider)` and splice v3
+    `MiniMaxH3SteerEncoder` nodes (`220+`) onto the CLIP wire (`["2", 0]`)."""
+    # Remove any template-carried steer/release/preview nodes first so chains stay clean.
+    removed_clip_steers: set[str] = set()
     for nid in list(graph):
         cls = graph[nid].get("class_type") if isinstance(graph[nid], dict) else ""
-        if cls in ("MiniMaxH3Steer", "MiniMaxH3ReleaseReferences", PREVIEW_NODE_CLASS):
+        if cls == "MiniMaxH3SteerEncoder":
+            removed_clip_steers.add(nid)
             del graph[nid]
+        elif cls in ("MiniMaxH3Steer", "MiniMaxH3ReleaseReferences", PREVIEW_NODE_CLASS):
+            del graph[nid]
+    if removed_clip_steers:
+        for node in graph.values():
+            if not isinstance(node, dict):
+                continue
+            ins = node.get("inputs")
+            if isinstance(ins, dict):
+                cl = ins.get("clip")
+                if isinstance(cl, list) and cl and str(cl[0]) in removed_clip_steers:
+                    if node.get("class_type") == "MiniMaxH3PromptOnReferences":
+                        ins.pop("clip", None)
+                    else:
+                        ins["clip"] = ["2", 0]
 
     head: list[Any] = ["21", 0]
     steer_ids: list[str] = []
     any_vec_needs_release = False
 
     if control_vectors:
-        import importlib.util as _ilu
-        import sys as _sys
+        _ensure_steering_pkg_for_director()
+        from steering.constants import import_repo_module
+        from steering.data import resolve_vector_routing
+        from steering.midlayer import midlayer_stem_from_path
 
-        if "steering" not in _sys.modules:
-            _pkg_dir = _REPO_ROOT / "steering"
-            _spec = _ilu.spec_from_file_location(
-                "steering",
-                _pkg_dir / "__init__.py",
-                submodule_search_locations=[str(_pkg_dir)],
-            )
-            if _spec is not None and _spec.loader is not None:
-                _mod = _ilu.module_from_spec(_spec)
-                _sys.modules["steering"] = _mod
-                _spec.loader.exec_module(_mod)
-        from steering.mixer import resolve_director_steer_entry
+        _h3_rules = import_repo_module("h3_rules")
+        defaults = dict(_h3_rules.MIDLAYER_STEER_DEFAULTS)
 
-        for idx, vec in enumerate(control_vectors):
+        both_specs: list[dict[str, Any]] = []
+        edited_specs: list[dict[str, Any]] = []
+        for vec in control_vectors:
             if not isinstance(vec, dict):
                 continue
             vec_name = str(vec.get("vector") or vec.get("file") or vec.get("name") or "").strip()
             if not vec_name or vec_name == "none":
                 continue
-            nid = str(115 + idx)
-            steer_inputs, vec_nrr = resolve_director_steer_entry(vec, model_link=head)
-            if vec_nrr:
+            stem = midlayer_stem_from_path(vec_name) or vec_name
+            rt = resolve_vector_routing(stem)
+            if rt.needs_ref_release:
                 any_vec_needs_release = True
-            graph[nid] = {"class_type": "MiniMaxH3Steer", "inputs": steer_inputs}
-            head = [nid, 0]
-            steer_ids.append(nid)
+            target_val = str(vec.get("target") or vec.get("mask") or defaults["target"] or "auto").strip()
+            if target_val == "non_vision":
+                target_val = "all_text"
+            node_in: dict[str, Any] = {
+                **defaults,
+                "vector": stem,
+                "strength": float(vec.get("strength", defaults["strength"])),
+                "target": target_val,
+                "start_layer": int(vec.get("start_layer", defaults["start_layer"])),
+                "end_layer": int(vec.get("end_layer", defaults["end_layer"])),
+                "protect_dialogue": bool(vec.get("protect_dialogue", defaults["protect_dialogue"])),
+                "layer_weighting": str(vec.get("layer_weighting") or defaults["layer_weighting"]),
+                "erasure_strength": float(
+                    vec["erasure_strength"]
+                    if vec.get("erasure_strength") is not None
+                    else (
+                        rt.default_erasure_strength
+                        if rt.default_erasure_strength is not None
+                        else defaults["erasure_strength"]
+                    )
+                ),
+            }
+            ep = str(vec.get("edit_pass") or "both").strip().lower()
+            if ep == "edited_only":
+                edited_specs.append(node_in)
+            else:
+                both_specs.append(node_in)
+
+        next_nid = 220
+
+        def _alloc_nid() -> str:
+            nonlocal next_nid
+            while str(next_nid) in graph:
+                next_nid += 1
+            res = str(next_nid)
+            next_nid += 1
+            return res
+
+        both_created: set[str] = set()
+        if both_specs:
+            clip_src: list[Any] = ["2", 0]
+            for sp in both_specs:
+                nid = _alloc_nid()
+                both_created.add(nid)
+                graph[nid] = {
+                    "class_type": "MiniMaxH3SteerEncoder",
+                    "inputs": {"clip": list(clip_src), **sp},
+                }
+                clip_src = [nid, 0]
+                steer_ids.append(nid)
+            for nid, node in graph.items():
+                if nid in both_created or not isinstance(node, dict):
+                    continue
+                ins = node.get("inputs")
+                if isinstance(ins, dict) and ins.get("clip") == ["2", 0]:
+                    ins["clip"] = list(clip_src)
+
+        if edited_specs:
+            n131 = graph.get("131")
+            if not isinstance(n131, dict) or not isinstance(n131.get("inputs"), dict):
+                raise ValueError("edit_pass='edited_only' requires edited prompt node '131' in director graph")
+            base_131_clip = list(n131["inputs"].get("clip") or ["2", 0])
+            for sp in edited_specs:
+                nid = _alloc_nid()
+                graph[nid] = {
+                    "class_type": "MiniMaxH3SteerEncoder",
+                    "inputs": {"clip": list(base_131_clip), **sp},
+                }
+                base_131_clip = [nid, 0]
+                steer_ids.append(nid)
+            n131["inputs"]["clip"] = list(base_131_clip)
 
     if has_release_refs or has_sprite or has_cues:
         ov = release_overrides or {}

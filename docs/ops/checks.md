@@ -283,10 +283,10 @@ Full per-check history, 2026-08-23 amendments, and `"claims block"` notes are sh
 | `build_prompt_bank.py` | a generator ([detail](checks/index_14.md)) | - | no |
 | `masked_code_map.py` | a generator and AST drift gate ([detail](checks/index_15.md)) | no CUDA | no |
 | `check_masked_code_map.py` | that bench/masked_code_map.py... ([detail](checks/index_15.md)) | no CUDA | no |
-| `check_control_vectors.py` | that h3_spans.py, control_vectors.py, control_vector_nodes.py, build_workflows.py, and bench/control_vectors.py (including `add_norm_matched_erasure`, `erasure.mu_a` vision centering, Gate B `med_fd < 10`, Gate D contradiction lint, and `MIN_ERASURE_PAIRS = 6`)... ([detail](checks/index_15.md)) | no CUDA | yes |
+| ~~`check_control_vectors.py`~~ | **RETIRED 2026-12-18 with 1D post-refiner steering** (replaced by `check_midlayer_steering.py`) | — | — |
 | ~~`check_control_vector_studio.py`~~ | retired 2026-11-22 alongside standalone Control Vector Studio (`:8196`, superseded by `app/` `/lab` and `bench/control_vectors.py`) | — | — |
-| `check_steering_parity.py` | that active `prompt_bank/control_vectors/*.toml`, `_retired/`, `models/control_vectors/bank/` (`fl2va`/`ref2va`/`h3_image`), `data/control_vectors/`, and `model2vec_h3_lexicon.safetensors` stay in parity... ([detail](checks/index_15.md)) | no CUDA | yes |
-| `check_control_vector_readout_score.py` | that bench/control_vector_readout_score.py builds blind judge packets that leak nothing (one option list per group of near concepts) and counts answers as it says... ([detail](checks/index_15.md)) | no CUDA | yes |
+| ~~`check_steering_parity.py`~~ | **RETIRED 2026-12-18 with 1D post-refiner steering** (replaced by `check_midlayer_steering.py`) | — | — |
+| ~~`check_control_vector_readout_score.py`~~ | **RETIRED 2026-12-18 with 1D post-refiner steering** | — | — |
 | `check_guide_latent.py` | that MiniMaxH3GuideLatent replaces ReferenceToVideo + AddGuide for Ref2VA guide-latent workflows... ([detail](checks/index_15.md)) | no CUDA | yes |
 | `check_edit_guidance.py` | that edit_guidance.py places a prompt edit exactly and refuses what it cannot place, and that the edit guider computes original + scale * (edited - original)... ([detail](checks/index_15.md)) | no CUDA | yes |
 | `check_config_names.py` | that every h3_config name a tracked Python file reads is one workflows/h3_config.py defines... ([detail](checks/index_15.md)) | no CUDA | yes |
@@ -309,7 +309,7 @@ Full per-check history, 2026-08-23 amendments, and `"claims block"` notes are sh
 | `check_music_cover_routing.py` | `MiniMaxH3AudioRefRouter` & audio LSE subset balance ([detail](checks/index_15.md)) | `torch`, no CUDA | yes |
 | `check_sync_heylook_presets.py` | `bench/sync_heylook_presets.py` 21-preset sync & httpx mock ([detail](checks/index_15.md)) | `httpx`, no CUDA | no |
 | `check_heylook_prompts.py` | zero-lore restraint & 14-key `HeylookProvenance` ([detail](checks/index_15.md)) | no CUDA, HTTP mock | yes |
-| `check_steering_v2.py` | `steering/` v2 bank parity, `MixerCompiler` & `erasure` ([detail](checks/index_15.md)) | `torch`, no CUDA | yes |
+| ~~`check_steering_v2.py`~~ | **RETIRED 2026-12-18 with 1D post-refiner steering** (replaced by `check_midlayer_steering.py`) | — | — |
 | `check_query_router.py` | `MiniMaxH3QueryRouter`, shadow K/V & mixed-band `Steer` ([detail](checks/index_15.md)) | `torch`, no CUDA | yes |
 | `check_spatial_query_router.py` | `MiniMaxH3SpatialQueryRouter` masks, isolation & `audio_zone` ([detail](checks/index_15.md)) | `torch`, no CUDA | yes |
 | `check_probe_h3_sensors.py` | read-only 4-sensor H3 calibration probe & J-Lens readout ([detail](checks/index_15.md)) | `torch`, `PIL`, no CUDA | yes |
@@ -333,13 +333,14 @@ Full per-check history, 2026-08-23 amendments, and `"claims block"` notes are sh
 | `check_bench_lanes.py` | domain-lane classification (`bench/_lib/bench_lanes.py`) shared by `bench/build_index.py` and `bench/run_checks.py --lane`: unique slugs/anchors, `masked_v2v` parked last, disambiguation pins (`grade_channel_balance.py` / `check_lse_balance.py` -> `attention`, `probe_yin_f0_drift.py` -> `steering`), full coverage of tracked `bench/` scripts, and `--list-lanes` / `--lane` filtering | `bench/_lib`; no CUDA, no server | no |
 | `audio_lineage.py` | **not a gate -- end-to-end audio lineage diagnostic** (thin CLI over `bench/lineage/`). Traces raw sources -> `1->2` RoFormer stems -> slices -> graphs -> FLAC/MP4 against `h3_audio_rules.py` | `bench/lineage`, `h3_audio_rules`, `preflight_audio`, `ffprobe`/`ffmpeg`, `numpy`; no CUDA | no |
 | `check_audio_lineage.py` | `bench/lineage/` + `bench/audio_lineage.py`: `1->2` RoFormer split, `1x`/`2x` resample, single-pass decode & lazy hash, `TrimAudioDuration` guard, `BigVGAN` `>= 0.99` sat, `h3_audio_rules` & CLI scrub | `bench/_lib`, `numpy`, `ffmpeg`/`ffprobe`; no CUDA | no |
-| `check_steering_upgrades.py` | CPU unit & contract tests for row-0 sink exclusion, `target_phrases` / `exclude_phrases` + `h_bar_mask`, Contrastive PCA `erasure.vr`, and Regime-B half-wave gating | `bench/_lib`, `torch`; no CUDA | yes |
+| ~~`check_steering_upgrades.py`~~ | **RETIRED 2026-12-18 with 1D post-refiner steering** (replaced by `check_midlayer_steering.py`) | — | — |
 | `check_video_geometry.py` | `video_geometry.py` (`MiniMaxH3ExtractCameraTrajectory`): synthetic PnP camera recovery, long-tail guards, 3D consistency scorer & metric `heylook` spatial brief ([detail](checks/index_15.md)) | `bench/_lib`, `comfy`, `torch`, `cv2`, `numpy`, `PIL`; no CUDA | yes |
 | `check_multibeat_mv.py` | `bench/run_multibeat_mv.py` FL2VA/Ref2VA multi-beat chaining, beat-reactive 3D camera trajectories, continuous non-cut beats & refusals ([detail](checks/index_15.md)) | `bench/_lib`, `h3_rules`, `h3_config`; no CUDA | no |
 | `check_midlayer_steering.py` | `steering/midlayer.py` and `MiniMaxH3SteerEncoder` on CPU: `.safetensors` round trip and `layer_deltas` windowing, `resolve_midlayer_row_mask` (row 0 and vision tokens untouched, `retention_analysis:` excluded under `scene_only`, `<d>` and `(S1)` protected), `apply_midlayer_to_clip` on a mock encoder (non-destructive, chaining, dim-mismatch guard), split-cached `ref2va` suffix masks, and the node's schema transparency and bypass | `bench/_lib`, `torch`; no CUDA | no |
 | `check_steering_recipes.py` | `steering/recipes.py` 4-channel ragged resolution (`lens`, `atom`, `concept`, `rig`, `route`, `recipe`), cycle/depth guards, composition-override precedence, preamble/spatial-split guards, optional `default_erasure_strength`, and user recipe TOML save/delete round-trip | `bench/_lib`; no CUDA | yes |
 | `check_codec_prune.py` | `codec_prune.py` & CodecOPSD composition on 2-stream AV and 1-stream Image models (`pruned_layout`, `DropWrapper`, `MiniMaxH3ReleaseReferences` dual wrapper orders, `MiniMaxH3LoRABranch`, step-window refusal) | `bench/_lib`, `comfy`, `torch`; no CUDA | no |
 | `check_reference_binding.py` | `reference_binding.py` (`MiniMaxH3ReferenceBinding`) attention output share scaling (`1.0`/`0.0`/`0.5`/`2.0`), control vs logit bias, `PackedLayout` vision run accounting, and small `MiniMaxH3Model.forward` hook parity | `bench/_lib`, `comfy`, `torch`; no CUDA | no |
+| `check_surfel_stage.py` | `surfel_stage.py` unified 2D-Gaussian stage engine (half-Lambert clay relighting, `inv_depth` lock, 2-pass Z-occlusion, `carve_mask`, dolly-zoom/`dof_rgb`, `@pan`/`@gain` audio panning, `codec_prune` valid-mask wiring) | `bench/_lib`, `comfy`, `torch`, `numpy`; no CUDA | no |
 
 ## What is deliberately not checked
 

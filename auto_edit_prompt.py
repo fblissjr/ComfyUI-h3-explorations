@@ -34,7 +34,7 @@ if _COMFY_ROOT is not None and str(_COMFY_ROOT) not in sys.path:
 from comfy_api.latest import io  # noqa: E402
 
 try:
-    from . import control_vectors as _cv  # noqa: E402
+    from .steering import data as _cv  # noqa: E402
     from . import h3_prompt_contract as _pc  # noqa: E402
     from . import h3_prompt_edit as _pe  # noqa: E402
     from . import h3_rules as _rules  # noqa: E402
@@ -81,7 +81,10 @@ try:
         with_heylook_backoff,
     )
 except ImportError:  # run from the repo root by a check or script
-    import control_vectors as _cv  # noqa: E402
+    from _steering_shim import ensure_steering_pkg as _ensure_steering_pkg  # noqa: E402
+
+    _ensure_steering_pkg()
+    from steering import data as _cv  # noqa: E402
     import h3_prompt_contract as _pc  # noqa: E402
     import h3_prompt_edit as _pe  # noqa: E402
     import h3_rules as _rules  # noqa: E402

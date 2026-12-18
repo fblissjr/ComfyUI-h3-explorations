@@ -42,7 +42,8 @@ if str(REPO) not in sys.path:
 import torch  # noqa: E402
 
 import auto_edit_prompt as aep  # noqa: E402
-import control_vector_nodes as cvn  # noqa: E402
+import release_references as rel_refs  # noqa: E402
+from steering import midlayer as ml  # noqa: E402
 import edit_guidance as eg  # noqa: E402
 import heylook_client as hlc  # noqa: E402
 from workflows import h3_config, prompts as wf_prompts  # noqa: E402
@@ -849,15 +850,9 @@ def check_validators_and_repair() -> None:
     ok(nat_sf["edited_prompt"] == "A warm candlelit portrait with crisp film grain."
        and nat_sf["axes"]["audio_changed"] is False,
        "validate_fresh_h3_prompt validates native plain-text single_frame reply")
-    import control_vector_nodes as cvn
-    ok(cvn._is_hidden_vector_relpath("_quarantine/foo.safetensors")
-       and cvn._is_hidden_vector_relpath(".cache/foo.safetensors")
-       and cvn._is_hidden_vector_relpath("j_lens/foo.safetensors")
-       and not cvn._is_hidden_vector_relpath("bank/film_16mm_1974__fl2va__diff_span.safetensors"),
-       "control_vector_nodes hides _*, .*, and j_lens subdirs while keeping bank/ visible")
-    ok(cvn.MiniMaxH3ReleaseReferences.validate_inputs(video_end_percent=None, end_percent=None) is True
-       and cvn.MiniMaxH3Steer.validate_inputs(vector="none", strength=None, start_percent=None, end_percent=None, token_focus=None) is True,
-       "MiniMaxH3ReleaseReferences and MiniMaxH3Steer validate_inputs tolerate linked None float inputs")
+    ok(ml.MiniMaxH3SteerEncoder.define_schema().node_id == "MiniMaxH3SteerEncoder"
+       and rel_refs.MiniMaxH3ReleaseReferences.validate_inputs(video_end_percent=None, end_percent=None) is True,
+       "MiniMaxH3ReleaseReferences validate_inputs tolerates linked None float inputs")
 
 
 def check_edit_plan_compilation_and_wiring() -> None:
@@ -919,19 +914,19 @@ def check_edit_plan_compilation_and_wiring() -> None:
        "fast_1x sets force_scale=1.0, first_step=0, streams='both', whole_clip")
 
     # ReleaseReferences wiring test
-    orig_attach = cvn.attach_control_vector
-    orig_is_h3 = cvn._is_minimax_h3
+    orig_attach = rel_refs.attach_release_references
+    orig_is_h3 = rel_refs._is_minimax_h3
     seen_attach: list[dict[str, Any]] = []
 
-    def fake_attach(model, name, **kwargs):
+    def fake_attach(model, **kwargs):
         seen_attach.append(kwargs)
         return model
 
-    cvn.attach_control_vector = fake_attach
-    cvn._is_minimax_h3 = lambda _dm: True
+    rel_refs.attach_release_references = fake_attach
+    rel_refs._is_minimax_h3 = lambda _dm: True
     try:
-        cvn.MiniMaxH3ReleaseReferences.execute(_DummyModel(), end_percent=1.0, edit_plan=plan_deform)
-        cvn.MiniMaxH3ReleaseReferences.execute(
+        rel_refs.MiniMaxH3ReleaseReferences.execute(_DummyModel(), end_percent=1.0, edit_plan=plan_deform)
+        rel_refs.MiniMaxH3ReleaseReferences.execute(
             _DummyModel(),
             end_percent=0.8,
             edit_plan=aep.compile_edit_plan(
@@ -944,14 +939,14 @@ def check_edit_plan_compilation_and_wiring() -> None:
             ),
         )
     finally:
-        cvn.attach_control_vector = orig_attach
-        cvn._is_minimax_h3 = orig_is_h3
+        rel_refs.attach_release_references = orig_attach
+        rel_refs._is_minimax_h3 = orig_is_h3
     ok(len(seen_attach) == 2
-       and abs(seen_attach[0]["ref_vae_end_percent"] - 0.33) < 1e-6
-       and abs(seen_attach[1]["ref_vae_end_percent"] - 0.8) < 1e-6,
+       and abs(seen_attach[0]["end_percent"] - 0.33) < 1e-6
+       and abs(seen_attach[1]["end_percent"] - 0.8) < 1e-6,
        "MiniMaxH3ReleaseReferences lowers end_percent to 0.33 on plan_deform and respects manual_widgets=True")
 
-    schema_rr = cvn.MiniMaxH3ReleaseReferences.define_schema()
+    schema_rr = rel_refs.MiniMaxH3ReleaseReferences.define_schema()
     ok(schema_rr.inputs[-1].id == "edit_plan" and schema_rr.inputs[-1].optional is True,
        "MiniMaxH3ReleaseReferences appends optional edit_plan strictly last")
 

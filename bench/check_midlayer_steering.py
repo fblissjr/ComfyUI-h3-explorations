@@ -489,7 +489,28 @@ def main() -> int:
         assert bool(m_look.any()) and bool(m_after.any())
         assert int((m_after & sm["dialogue"]).sum().item()) == 0
 
-    print("PASS: check_midlayer_steering (all 11 checks passed)")
+        # 12. Tracked TOML bank integrity, 3-bus/canonical-families contract, zero _retired overlap
+        from steering import data as _sd
+
+        toml_dir = REPO / "prompt_bank" / "control_vectors"
+        retired_dir = toml_dir / "_retired"
+        bank_dir = REPO / "prompt_bank"
+        active_tomls = sorted(p for p in toml_dir.glob("*.toml") if not p.name.startswith((".", "_")))
+        assert len(active_tomls) >= 200, f"expected >= 200 tracked TOMLs, found {len(active_tomls)}"
+        if retired_dir.is_dir():
+            overlap = sorted({p.stem for p in active_tomls} & {p.stem for p in retired_dir.glob("*.toml")})
+            assert not overlap, f"overlap between active TOMLs and _retired/: {overlap}"
+        for tp in active_tomls:
+            ps = _sd.load_pairs(tp, bank_dir=bank_dir)
+            warns = _sd.lint_pair_set(ps)
+            assert not warns, f"{tp.name} lint warnings: {warns}"
+            assert ps.routing is not None, f"{tp.name}: missing [routing]"
+            assert ps.routing.bus in _sc.STEER_BUSES, f"{tp.name}: bad bus {ps.routing.bus!r}"
+            assert set(ps.routing.families) <= set(_sc.CANONICAL_FAMILIES), f"{tp.name}: bad families {ps.routing.families!r}"
+            rt_resolved = _sd.resolve_vector_routing(ps.name, toml_dirs=(toml_dir,))
+            assert rt_resolved.bus == ps.routing.bus and rt_resolved.target == ps.routing.target
+
+    print(f"PASS: check_midlayer_steering (all 12 checks passed; {len(active_tomls)} tracked TOMLs verified)")
     return 0
 
 

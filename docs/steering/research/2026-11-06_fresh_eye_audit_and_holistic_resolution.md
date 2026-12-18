@@ -96,7 +96,7 @@
 
 ### 3.4 Recipe Metadata, Morphological Stemmer, & Stale Documentation Links
 
-7. **`steering/xray.py::save_synthesized_vector` / `save_composed_recipe_vector` Hardcodes Pika LoRA Recipe Hashes ([`j_lens.py:127-164, 1882, 2005`](../../../j_lens.py#L127-L164))**:
+7. **Historical `save_synthesized_vector` / `save_composed_recipe_vector` (`steering/xray.py`) Hardcodes Pika LoRA Recipe Hashes ([`j_lens.py:127-164, 1882, 2005`](../../../j_lens.py#L127-L164))**:
    - `save_synthesized_vector` and `save_composed_recipe_vector` stamp `_DEFAULT_RECIPES[family]` (including `pika_h3_flex_*_svd995_bf16.safetensors` in `recipe.loras`) into every saved `.safetensors` file.
    - Loading that file on a stock 30-step base H3 UNet (`loras = []`) with default `allow_recipe_mismatch = False` fails `check_vector_compatibility` ([`steering/extract.py:991-1029`](../../../control_vectors.py#L2036-L2047)), even though `j_lens` synthesizes on CPU from a single static `j_lens_h3.safetensors` bundle (`cos(base, pika_svd995) = 0.9966`).
    - **Important constraint (`C5` in [`bench/check_control_vectors.py:1570-1580, 1641-1658`](../../../bench/check_control_vectors.py#L1570-L1658))**: `C5` explicitly asserts that extracted `.safetensors` vectors with a LoRA refuse when loaded on `loras=[]` (`L1575`) or `blocks="0-24"` (`L1651`). Thus the automatic warning relaxation in `check_vector_compatibility` must be scoped specifically to `str(metadata.get("provenance", {}).get("made_by", "")).startswith("j_lens.")`.

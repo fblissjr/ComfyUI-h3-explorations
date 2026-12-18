@@ -956,7 +956,7 @@ SPARK_NODES = frozenset({
     # rendered under Spark on our node (the dual-reference split, 2026-12-15)
     "MiniMaxH3SpatialQueryRouter", "MiniMaxH3ReleaseReferences",
     # the attention-hook nodes, on mechanism (the note above)
-    "MiniMaxH3QueryRouter", "MiniMaxH3ClauseVolume", "MiniMaxH3Steer",
+    "MiniMaxH3QueryRouter", "MiniMaxH3ClauseVolume",
     "MiniMaxH3SelfMaskRouter", "MiniMaxH3ArticulationRouter", "MiniMaxH3AudioRefRouter",
 })
 
@@ -1352,27 +1352,16 @@ THREE_REF_COVER_DEFAULTS = dict(
     end_percent=0.40,
 )
 
-#: Composable control-vector nodes (`MiniMaxH3Steer`, `MiniMaxH3ReleaseReferences`,
-#: `MiniMaxH3WordVector`, `MiniMaxH3LoadControlVector`), legacy `MiniMaxH3ApplyControlVectors`,
-#: and `MiniMaxH3LayerNormMatch` node ids and schema defaults
-#: (`control_vector_nodes.py`, `h3_rules.py`, `docs/steering.md`).
-CONTROL_VECTOR_NODE = "MiniMaxH3Steer"
-STEER_NODE = "MiniMaxH3Steer"
+#: Steering & attention-router nodes (`MiniMaxH3SteerEncoder`, `MiniMaxH3ReleaseReferences`,
+#: `MiniMaxH3QueryRouter`, `MiniMaxH3SpatialQueryRouter`, `MiniMaxH3SelfMaskRouter`)
+#: node ids and schema defaults (`steering/midlayer.py`, `release_references.py`, `h3_rules.py`).
 MIDLAYER_STEER_NODE = "MiniMaxH3SteerEncoder"
 MIDLAYER_STEER_DEFAULTS = dict(_h3_rules().MIDLAYER_STEER_DEFAULTS)
 QUERY_ROUTER_NODE = "MiniMaxH3QueryRouter"
 SPATIAL_QUERY_ROUTER_NODE = "MiniMaxH3SpatialQueryRouter"
 SELF_MASK_ROUTER_NODE = "MiniMaxH3SelfMaskRouter"
-STEER_DEFAULTS = dict(_h3_rules().STEER_DEFAULTS)
 RELEASE_REFERENCES_NODE = "MiniMaxH3ReleaseReferences"
 RELEASE_REFERENCES_DEFAULTS = dict(_h3_rules().RELEASE_REFERENCES_DEFAULTS)
-WORD_VECTOR_NODE = "MiniMaxH3WordVector"
-WORD_VECTOR_DEFAULTS = dict(_h3_rules().WORD_VECTOR_DEFAULTS)
-LOAD_CONTROL_VECTOR_NODE = "MiniMaxH3LoadControlVector"
-LEGACY_CONTROL_VECTOR_NODE = "MiniMaxH3ApplyControlVectors"
-CONTROL_VECTOR_DEFAULTS = dict(_h3_rules().CONTROL_VECTOR_DEFAULTS)
-CONTROL_VECTOR_OPTIONAL_DEFAULTS = dict(_h3_rules().CONTROL_VECTOR_OPTIONAL_DEFAULTS)
-LAYER_NORM_MATCH_NODE = "MiniMaxH3LayerNormMatch"
 #: The node that hands on a prompt with edits applied (`edit_guidance.py`); a prompt linked from it is
 #: resolved by `workflows/prompts.py::_follow` with `h3_prompt_edit.apply_edits`.
 PROMPT_EDIT_NODE = "MiniMaxH3PromptEdit"

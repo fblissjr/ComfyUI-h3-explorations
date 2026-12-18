@@ -882,7 +882,7 @@ def check_guider_mask() -> None:
 
         capture.messages.clear()
         eg.MiniMaxH3EditGuider.execute(
-            _ModelWithOpts({"transformer_options": {"h3_control_vectors": [
+            _ModelWithOpts({"transformer_options": {"h3_release_references": [
                 types.SimpleNamespace(strength=1.0, vector_name="film_16mm", ref_vae_end_percent=1.0),
             ]}}),
             orig_img_ref,
@@ -891,12 +891,12 @@ def check_guider_mask() -> None:
             0,
             edit_plan={"ref_end_percent": 0.33, "manual_widgets": False},
         )
-        ok("unrelated Steer spec (ref_vae_end_percent=1.0) still warns when ref_end_percent=0.33",
+        ok("unrelated ReleaseReferences spec (ref_vae_end_percent=1.0) still warns when ref_end_percent=0.33",
            len(capture.messages) == 1 and "MiniMaxH3ReleaseReferences" in capture.messages[0])
 
         capture.messages.clear()
         eg.MiniMaxH3EditGuider.execute(
-            _ModelWithOpts({"transformer_options": {"h3_control_vectors": [
+            _ModelWithOpts({"transformer_options": {"h3_release_references": [
                 types.SimpleNamespace(strength=0.0, vector_name="none", ref_vae_end_percent=0.33),
             ]}}),
             orig_img_ref,

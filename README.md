@@ -79,13 +79,6 @@ with none is a helper the others import.
 | [`audio_refine.py`](audio_refine.py) | `MiniMaxH3AudioRefineMask` | Freeze a sampled H3 latent's video and reopen its audio, for an audio-only refinement pass. |
 | [`audio_resample.py`](audio_resample.py) |  | One resampler for every waveform this pack hands to H3's audio VAE. |
 
-### control_*
-
-| module | nodes it defines | what it says it does |
-|---|---|---|
-| [`control_vector_nodes.py`](control_vector_nodes.py) |  | Thin backward-compatibility shim aliasing `steering.nodes` (`Option B` Zero Manifest Change). |
-| [`control_vectors.py`](control_vectors.py) |  | Thin backward-compatibility re-export shim for `steering.{constants,data,extract,runtime}`. |
-
 ### h3_*
 
 | module | nodes it defines | what it says it does |
@@ -98,7 +91,6 @@ with none is a helper the others import.
 | [`h3_layout.py`](h3_layout.py) |  | MiniMax-H3's packed layout, read from what core publishes. |
 | [`h3_lens.py`](h3_lens.py) |  | Encoder lens: draw one layer of H3's text encoder with H3's own DiT. |
 | [`h3_lens_nodes.py`](h3_lens_nodes.py) | `MiniMaxH3EncoderLens`, `MiniMaxH3HiddenPreamble`, `MiniMaxH3LensBlend`, `MiniMaxH3EmptyLatent` | MiniMax H3 Encoder Lens: draw one layer of H3's text encoder with MiniMax-H3-Image. |
-| [`h3_pair_compiler.py`](h3_pair_compiler.py) |  | Thin backward-compatibility shim aliasing `bench/control_vector/pair_compiler.py`. |
 | [`h3_prompt_contract.py`](h3_prompt_contract.py) |  | Shared pure-stdlib H3 prompt contract for all generation modes and multimodal references. |
 | [`h3_prompt_edit.py`](h3_prompt_edit.py) |  | Apply `old wording -> new wording` edits to an H3 prompt: plain text code, no model libraries. |
 | [`h3_prompt_expander.py`](h3_prompt_expander.py) | `MiniMaxH3PromptExpander` | Dedicated 1x Video Prompt Expander node (`MiniMaxH3PromptExpander`) powered by `heylook` + `h3_prompt_contract`. |
@@ -236,7 +228,7 @@ with none is a helper the others import.
 | `.claude/` | 2 | [below](#claude) |
 | `.gemini/` | 8 | [below](#gemini) |
 | `assets/` | 1 | [below](#assets) |
-| `bench/` | 652 | [`bench/README.md`](bench/README.md) |
+| `bench/` | 629 | [`bench/README.md`](bench/README.md) |
 | `changelog.d/` | | [`changelog.d/README.md`](changelog.d/README.md), one file per changelog entry; not listed and not counted |
 | `contact_sheets/` | 1 | [below](#contact_sheets) |
 | `data/` | 1 | [below](#data) |
@@ -245,7 +237,7 @@ with none is a helper the others import.
 | `prompt_bank/` | 529 | [`docs/prompting/prompt_bank.md`](docs/prompting/prompt_bank.md), the prompt catalogue |
 | `sparse_tables/` | 1 | [below](#sparse_tables) |
 | `standalone/` | 4 | [below](#standalone) |
-| `steering/` | 18 | [below](#steering) |
+| `steering/` | 12 | [below](#steering) |
 | `vendor/` | 15 | [below](#vendor) |
 | `vendor_config/` | 8 | [below](#vendor_config) |
 | `vendor_guides/` | 19 | [below](#vendor_guides) |
@@ -337,22 +329,16 @@ with none is a helper the others import.
 
 | file | what it says |
 |---|---|
-| [`__init__.py`](steering/__init__.py) | MiniMax H3 clean-slate `steering` package (`10` focused modules + Sound-Mixer compiler). |
+| [`__init__.py`](steering/__init__.py) | MiniMax H3 Steering v3 package (mid-layer Qwen3-VL encoder steering + recipes + attention routers). |
 | [`constants.py`](steering/constants.py) | Canonical dimensions, math constants, bus/regime enums, and checkpoint tables for `steering/`. |
 | [`data.py`](steering/data.py) | Contrastive pair TOML loader (`[vector]`, `[[pair]]`, `[[hold]]`, `[routing]`, `[provenance]`), differing-span validator, Markdown converter, and Gates A/B/C/D + setting-leak linter. |
-| [`encode.py`](steering/encode.py) | LoRA-aware Qwen3-VL L49 + `TokenRefiner` encoding, media-pair geometry alignment, and single-pass `encode_pair_set` helpers. |
-| [`extract.py`](steering/extract.py) | CPU `< 50 ms` contrastive extraction, Pole-A erasure SVD, statistical quality metrics, and `.safetensors` I/O (`unit_mean=False` default). |
 | [`hooks.py`](steering/hooks.py) | Compiler-safe attention-hook runtime (`auto_1x_kv` stream split, `block_band`, and seam helpers). |
-| [`legacy_nodes.py`](steering/legacy_nodes.py) | Thin Option-B compatibility wrappers for legacy & companion ComfyUI nodes (`MiniMaxH3ApplyControlVectors`, `MiniMaxH3MakeControlVector`, `MiniMaxH3LoadControlVector`, `MiniMaxH3LayerNormMatch`) preserving zero `node_id_manifest.json` diff ... |
 | [`live_policy.py`](steering/live_policy.py) | Beat 3B Closed-Loop Self-Steering (`H3LivePolicy`) & Zero-Coordinate Self-Masked Routing (`MiniMaxH3SelfMaskRouter`). |
 | [`lse_surgery.py`](steering/lse_surgery.py) | Shared positive-convex LSE attention surgery for MiniMax H3 DiT (`ARTIC_9` & `±log(m)` clause knobs). |
 | [`math_ops.py`](steering/math_ops.py) | Pure float64/float32 tensor math helpers shared across v3 extraction, holds, and Pole-A erasure. |
 | [`midlayer.py`](steering/midlayer.py) | Mid-layer Qwen3-VL (`L15..L36`) residual steering for MiniMax H3 (Image, T2VA, FL2VA, Ref2VA). |
-| [`mixer.py`](steering/mixer.py) | Unified Sound-Mixer runtime compiler (`MixerCompiler`) for H3 control vectors. |
-| [`nodes.py`](steering/nodes.py) | Primary ComfyUI steering nodes (`MiniMaxH3Steer`, `MiniMaxH3ReleaseReferences`, `MiniMaxH3WordVector`, `MiniMaxH3MakeMediaControlVector`) and runtime model wrapper. |
 | [`query_router.py`](steering/query_router.py) | Standalone `1x` Cross-Modal Query Router (`MiniMaxH3QueryRouter`, Step 1 / v1). |
 | [`recipes.py`](steering/recipes.py) | Ragged 4-channel modular steering & recipe resolver (`H3Module` -> `ResolvedH3Patch`). |
-| [`runtime.py`](steering/runtime.py) | Point C post-refiner prelude math: `h_bar` centering, `peer_ros=True` orthogonalization, clamped `[0, 1]` union SVD, smooth `95.5 -> 98.5` RMS knee, and `s = 0` exact identity. |
 | [`spatial_query_router.py`](steering/spatial_query_router.py) | Standalone `1x` Spatial Visual Query Router (`MiniMaxH3SpatialQueryRouter`). |
 | [`xray.py`](steering/xray.py) | Compact Jacobian Lens (`X-Ray` / `J-Lens`) and `Model2Vec` lexicon readout & synthesis on CPU. |
 

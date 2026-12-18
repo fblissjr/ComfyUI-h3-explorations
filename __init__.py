@@ -6,7 +6,7 @@ and chain-assert nodes. See README.md.
 
 from .nodes import comfy_entrypoint
 from . import pipeline_telemetry as _telemetry
-from .control_vector_nodes import register_control_vectors_folder as _register_control_vectors_folder
+from .steering.midlayer import register_control_vectors_folder as _register_control_vectors_folder
 from .h3_image_nodes import register_expander_routes as _register_expander_routes
 from .auto_edit_prompt import register_auto_edit_routes as _register_auto_edit_routes
 

@@ -36,8 +36,6 @@ bootstrap(cpu=True)
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
-# Ensure steering package is loaded under canonical name before audio_ref_router
-import control_vector_nodes as _cv_shim  # noqa: F401, E402
 import attention as h3_attn  # noqa: E402
 import audio_ref_router as arr  # noqa: E402
 

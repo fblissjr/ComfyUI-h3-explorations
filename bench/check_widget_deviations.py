@@ -385,43 +385,6 @@ DECLARED: dict[tuple[str, str], tuple] = {
     ("MiniMaxH3ExactBlocks", "blocks"):
         ("ARM", "'45,48,49' on h3_probe_t2v_exact_tail and h3_probe_t2v_policy, "
                 "the bf16 ceiling at the three lopsided blocks (2026-09-15)"),
-    ("MiniMaxH3Steer", "vector"):
-        ("ARM", "the bare post-refiner control-vector stem ('film_16mm_1974', plus "
-                "'noir'/'chaos_panic'/'reverb_cathedral' on h3_text_to_video_pika_stacked_erasure, "
-                "and 'noir' on h3_first_last_frame_pika_control_vector, "
-                "h3_spatial_portal_pika_erasure, and h3_image_t2i_control_vector, "
-                "auto-resolved at run time to the loaded fl2va/ref2va/h3_image + LoRA sibling) applied on "
-                "h3_text_to_video_pika_control_vector, "
-                "h3_text_to_video_pika_stacked_erasure, "
-                "h3_first_last_frame_pika_control_vector, "
-                "h3_image_ref_plus_text_to_video_pika_control_vector, "
-                "h3_spatial_portal_pika_erasure, "
-                "h3_image_t2i_control_vector, "
-                "h3_image_edit_control_vector, "
-                "h3_pika_image_t2i_control_vector, "
-                "h3_pika_image_edit_control_vector, and "
-                "h3_probe_pika_image_guide_edit_control_vector, against the node default 'none' "
-                "(2026-11-11, 2026-12-07, docs/steering.md)"),
-    ("MiniMaxH3Steer", "strength"):
-        ("ARM", "the arm's post-refiner control-vector multiplier in add_norm_matched_erasure "
-                "units (+1.15 on film_16mm_1974 across the t2va, ref2va, H3-Image, Pika image, "
-                "and Pika guide-edit arms and on noir in h3_image_t2i_control_vector; "
-                "+0.90 on noir and +0.85 on chaos_panic in RMS-balanced "
-                "h3_text_to_video_pika_stacked_erasure; +1.20 on noir in "
-                "h3_first_last_frame_pika_control_vector; and +1.25 on noir in "
-                "h3_spatial_portal_pika_erasure), "
-                "against the node default 1.0 (2026-11-11, 2026-12-07, docs/steering.md)"),
-    ("MiniMaxH3Steer", "target"):
-        ("ARM", "task-specific prompt-row target overrides against the node default 'auto': "
-                "'description_only' on h3_image_ref_plus_text_to_video_pika_control_vector and "
-                "h3_pika_image_edit_control_vector so film_16mm_1974 grades the room/lighting "
-                "while leaving <Subject 1>'s <Picture 1> definition clean "
-                "(2026-11-11, 2026-12-07, docs/steering.md)"),
-    ("MiniMaxH3Steer", "edit_pass"):
-        ("ARM", "'edited_only' on h3_spatial_portal_pika_erasure against the node default 'both': "
-                "applies Pole-A erasure noir steering exclusively inside the MiniMaxH3EditGuider "
-                "edited branch while leaving the original branch unsteered under same_prompt=True "
-                "(2026-11-21, docs/steering/how_pole_a_erasure_works.md)"),
     ("MiniMaxH3PromptEdit", "edits"):
         ("ARM", "the graph's edit lines, data from prompt_bank/edit_guidance/, on "
                 "h3_text_to_video_pika_edit_guidance and "
@@ -692,10 +655,19 @@ DECLARED: dict[tuple[str, str], tuple] = {
                 "h3_ref2v_3ref_cover_2pass, against node default 1.0 (2026-12-03)."),
     ("MiniMaxH3SteerEncoder", "vector"):
         ("ARM", "the bank vector each mid-layer steer graph demonstrates, against the node "
-                "default 'none', which passes the encoder through unchanged: a steer graph has "
-                "to name one vector to steer at all. 'claymation_stopmotion' on the t2v and "
-                "image t2i graphs, 'cyberpunk_neon_rain' on the ref+text graph, each named by "
-                "its catalog entry (`midlayer_steer=dict(vector=...)`, d542972a, 2026-12-09)."),
+                "default 'none', which passes the encoder through unchanged: 'claymation_stopmotion', "
+                "'cyberpunk_neon_rain', 'film_16mm_1974', 'noir', 'chaos_panic', or "
+                "'reverb_cathedral', named by each catalog entry (`midlayer_steer=...`, 2026-12-18)."),
+    ("MiniMaxH3SteerEncoder", "strength"):
+        ("ARM", "custom mid-layer steering strengths where an arm demonstrates multi-vector stacking "
+                "or edited-branch wipe contrast (+0.90 on noir and +0.85 on chaos_panic in "
+                "h3_text_to_video_pika_stacked_erasure; +1.15 on noir in "
+                "h3_spatial_portal_pika_erasure), against the node default 1.0 (2026-12-18)."),
+    ("MiniMaxH3SteerEncoder", "target"):
+        ("ARM", "task-specific prompt-row target overrides against the node default 'auto': "
+                "'description_only' on h3_image_ref_plus_text_to_video_pika_control_vector and "
+                "h3_pika_image_edit_control_vector so film_16mm_1974 grades the room/lighting "
+                "while leaving <Subject 1>'s <Picture 1> definition clean (2026-12-18)."),
     ("MiniMaxH3AppendCameraTrajectory", "preset"):
         ("ARM", "'custom_keyframes' on `h3_video_extract_camera_transfer_pika`, against the node "
                 "default 'orbit_right': the graph wires the keyframes MiniMaxH3ExtractCameraTrajectory "

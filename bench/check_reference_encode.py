@@ -480,12 +480,13 @@ def main() -> int:
           {"qwen_short_edge", "vae_min_short_edge", "vae_max_short_edge", "in_bounds_align", "use_vae"} <= set(ia_inputs)
           and getattr(ia_inputs["vae_max_short_edge"], "max", None) == 8192
           and list(getattr(ia_inputs["in_bounds_align"], "options", ())) == ["resize_32", "crop_32"])
-    check("reference_latent precedes only codec_pruning, prompt node's last is noise, and the defaults are the release's",
+    check("reference_latent precedes only codec_pruning, prompt node ends with optional noise + clip, and the defaults are the release's",
           [i.id for i in ia.inputs[-2:]] == ["reference_latent", "codec_pruning"]
           and getattr(ia_inputs["reference_latent"], "default", None) == "release"
           and getattr(ia_inputs["in_bounds_align"], "default", None) == "crop_32"
           and list(getattr(ia_inputs["reference_latent"], "options", ())) == ["core", "release"]
-          and [i.id for i in ib.inputs] == ["encoded_references", "prompt", "noise"]
+          and [i.id for i in ib.inputs] == ["encoded_references", "prompt", "noise", "clip"]
+          and bool(getattr(ib.inputs[-2], "optional", False))
           and bool(getattr(ib.inputs[-1], "optional", False)),
           f"{[i.id for i in ia.inputs][-2:]}, {[i.id for i in ib.inputs]}")
     release_draw(enc, check, torch)

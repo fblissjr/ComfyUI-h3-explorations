@@ -529,14 +529,15 @@ def encode_references(
     )
 
 
-def condition_prompt(encoded: EncodedReferences, text: str):
+def condition_prompt(encoded: EncodedReferences, text: str, *, clip: Any = None):
     """The conditioning list for `text` on top of `encoded`, in the shape
-    `CLIP.encode_from_tokens_scheduled` returns. Runs on the CLIP that encoded
-    the references, which they carry."""
+    `CLIP.encode_from_tokens_scheduled` returns. Runs on the supplied `clip` override
+    when provided (e.g. a branch steered by `MiniMaxH3SteerEncoder`), otherwise on the
+    CLIP that encoded the references."""
     import comfy.model_management as mm
     from comfy.text_encoders.minimax import token_tags_from_embeds_info
 
-    clip = encoded.clip
+    clip = clip if clip is not None else encoded.clip
     if unsupported(clip) is not None or encoded.patches != clip.patcher.patches_uuid:
         # The encoder changed under the kept references (a layer selected on
         # it, new patches). They hold what they were made from, so make them
@@ -716,12 +717,19 @@ class MiniMaxH3PromptOnReferences(io.ComfyNode):
                 io.String.Input(
                     "prompt", multiline=True, dynamic_prompts=True,
                     tooltip=PROMPT_TOOLTIP),
+                io.Clip.Input(
+                    "clip", optional=True,
+                    tooltip=(
+                        "Optional steered CLIP (from MiniMaxH3SteerEncoder) overriding the "
+                        "cached reference encoder's CLIP for this prompt branch only."
+                    ),
+                ),
             ],
             outputs=[io.Conditioning.Output(display_name="positive")],
         )
 
     @classmethod
-    def execute(cls, encoded_references, prompt):
+    def execute(cls, encoded_references, prompt, clip=None):
         if not isinstance(encoded_references, EncodedReferences):
             raise TypeError("encoded_references must come from MiniMax H3 Encode References")
         if not prompt or not prompt.strip():
@@ -729,7 +737,7 @@ class MiniMaxH3PromptOnReferences(io.ComfyNode):
                 "MiniMaxH3PromptOnReferences needs a prompt; empty prompts condition "
                 "on a pad token in core and are refused here")
         t0 = time.perf_counter()
-        conditioning = condition_prompt(encoded_references, normalize_prompt(prompt))
+        conditioning = condition_prompt(encoded_references, normalize_prompt(prompt), clip=clip)
         text_rows = conditioning[0][1].pop("minimax_codec_text_rows", None)
         blocks = attach_text_rows_to_refs(encoded_references.ref_blocks, text_rows)
         if blocks:
@@ -1209,18 +1217,26 @@ class MiniMaxH3PromptOnImageReferences(io.ComfyNode):
                         "seed, as MiniMax's servers draw them. Left unwired, they are drawn from ComfyUI's fixed seed."
                     ),
                 ),
+                io.Clip.Input(
+                    "clip",
+                    optional=True,
+                    tooltip=(
+                        "Optional steered CLIP (from MiniMaxH3SteerEncoder) overriding the "
+                        "cached reference encoder's CLIP for this prompt branch only."
+                    ),
+                ),
             ],
             outputs=[io.Conditioning.Output(display_name="positive")],
         )
 
     @classmethod
-    def execute(cls, encoded_references, prompt, noise=None):
+    def execute(cls, encoded_references, prompt, noise=None, clip=None):
         if not isinstance(encoded_references, EncodedReferences):
             raise TypeError("encoded_references must come from MiniMax H3 Encode Image References")
         if not prompt or not prompt.strip():
             raise ValueError("MiniMaxH3PromptOnImageReferences needs a non-empty prompt")
         t0 = time.perf_counter()
-        conditioning = condition_prompt(encoded_references, normalize_prompt(prompt))
+        conditioning = condition_prompt(encoded_references, normalize_prompt(prompt), clip=clip)
         text_rows = conditioning[0][1].pop("minimax_codec_text_rows", None)
         blocks = encoded_references.ref_blocks
         if any("moments" in block for block in blocks):

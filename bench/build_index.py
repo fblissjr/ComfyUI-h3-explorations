@@ -679,7 +679,7 @@ def _extract_image_workflow(rel: str, graph: dict, notes: dict[str, dict]) -> di
     attns = [str(n["inputs"].get("attention", "?")) for _, n in _nodes_by_class(graph, "ModelAttentionBackend")]
     attn_str = ", ".join(attns) if attns else "-"
 
-    steers = _nodes_by_class(graph, "MiniMaxH3Steer")
+    steers = _nodes_by_class(graph, "MiniMaxH3SteerEncoder")
     releases = _nodes_by_class(graph, "MiniMaxH3ReleaseReferences")
     guides = _nodes_by_class(graph, "MiniMaxH3GuideLatent")
     lenses = _nodes_by_class(graph, "MiniMaxH3EncoderLens")
@@ -738,7 +738,9 @@ def _extract_image_workflow(rel: str, graph: dict, notes: dict[str, dict]) -> di
     extra_bits: list[str] = []
     for _, sn in steers:
         si = sn.get("inputs", {})
-        extra_bits.append(f"`MiniMaxH3Steer({si.get('vector')}, {_fmt_num(si.get('strength'))}, {si.get('mode')}, {si.get('target')})`")
+        extra_bits.append(
+            f"`MiniMaxH3SteerEncoder({si.get('vector')}, {_fmt_num(si.get('strength'))}, {si.get('target')}, er={_fmt_num(si.get('erasure_strength'))})`"
+        )
     for _, rn in releases:
         ri = rn.get("inputs", {})
         extra_bits.append(f"`MiniMaxH3ReleaseReferences(end={_fmt_num(ri.get('end_percent'))}, clean={_fmt_num(ri.get('clean_level'))})`")
@@ -810,7 +812,7 @@ def _extract_image_workflow(rel: str, graph: dict, notes: dict[str, dict]) -> di
         flow_steps.append("MiniMaxH3Preflight")
     mod_bits = []
     if steers:
-        mod_bits.append("MiniMaxH3Steer")
+        mod_bits.append("MiniMaxH3SteerEncoder")
     if releases:
         mod_bits.append("MiniMaxH3ReleaseReferences")
     if spatial_qrs:

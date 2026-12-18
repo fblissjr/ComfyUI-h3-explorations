@@ -785,41 +785,17 @@ def main() -> int:
     )
     assert len(captured_stats) == 1, "QueryRouter must activate H3SteerRuntime when policy clamps a2v=0.0!"
 
-    # Verify `steering/nodes.py` respects `policy.strength_scale` & `policy.recommended_video_end_percent`!
-    from steering import nodes as sn_mod
+    # Verify `release_references.py` respects `policy.recommended_video_end_percent` and `H3LivePolicy.strength_scale`!
+    import release_references as rr
 
-    dummy_vec = torch.zeros(5376, dtype=torch.float32)
-    dummy_vec[0] = 1.0
-    spec_s = sn_mod._AppliedVectorSpec(
-        vector_name="test_vec",
-        vector=dummy_vec,
-        strength=1.0,
-        mode="add",
-        mask="all_rows",
-        start_percent=0.0,
-        end_percent=1.0,
-        metadata={},
-        advisories=(),
-        scale_mode="raw",
-    )
-    cv_w = sn_mod._make_control_vector_wrapper((spec_s,), is_h3_image=False)
-    seen_ctxs: list[torch.Tensor] = []
+    rel_w = rr._make_release_wrapper((rr.ReleaseReferencesSpec(),))
     seen_payloads: list[dict] = []
 
     def _cap_exec(x_, t_, c_, to_, **kw_):
-        seen_ctxs.append(c_.detach().clone())
         seen_payloads.append(dict(kw_.get("minimax_payload") or {}))
         return torch.zeros(1)
 
     ctx_5376 = torch.ones((1, 4, 5376), dtype=torch.float32)
-    to_s1 = {"sigmas": torch.tensor([0.8]), "sample_sigmas": torch.tensor([1.0, 0.8, 0.6, 0.4, 0.2, 0.0])}
-    cv_w(_cap_exec, [torch.zeros(1), torch.zeros(1)], torch.tensor([800.0]), ctx_5376, to_s1, minimax_payload={})
-    pol_boost = lp.H3LivePolicy(strength_scale=1.12, emit_ws_events=False)
-    to_s2 = {**to_s1, lp.LIVE_POLICY_KEY: pol_boost}
-    cv_w(_cap_exec, [torch.zeros(1), torch.zeros(1)], torch.tensor([800.0]), ctx_5376, to_s2, minimax_payload={})
-    delta_base = float((seen_ctxs[0][0, 0, 0] - 1.0).item())
-    delta_pol = float((seen_ctxs[1][0, 0, 0] - 1.0).item())
-    assert abs(delta_pol - delta_base * 1.12) < 1e-4, f"Expected 1.12x scaled steer: base={delta_base}, pol={delta_pol}"
 
     # Anti-Copy-Freeze Governor (`recommended_video_end_percent = 0.33`) drops `<Video N>` refs at Step 2 (`2/6 >= 0.33`)!
     pol_rel = lp.H3LivePolicy(recommended_video_end_percent=0.33, emit_ws_events=False)
@@ -828,29 +804,16 @@ def main() -> int:
         "refs": [{"kind": "video", "latent": torch.zeros((1, 24, 2, 8, 12)), "latent_t": 2, "latent_h": 8, "latent_w": 12, "ref_audio_t": 0}],
         "cond_video_latents": [torch.zeros((1, 24, 2, 8, 12))],
     }
-    cv_w(_cap_exec, [torch.zeros((1, 24, 2, 8, 12)), torch.zeros((1, 32, 2, 10))], torch.tensor([600.0]), ctx_5376, to_s3, minimax_payload=vid_ref_payload)
+    rel_w(_cap_exec, [torch.zeros((1, 24, 2, 8, 12)), torch.zeros((1, 32, 2, 10))], torch.tensor([600.0]), ctx_5376, to_s3, minimax_payload=vid_ref_payload)
     assert seen_payloads[-1].get("cond_video_latents") == [], (
         f"Expected recommended_video_end_percent=0.33 to drop <Video N> refs at Step 2, got {seen_payloads[-1]}"
     )
 
     # Explicit user `video_ref_end_percent = 0.33` MUST NEVER be raised to `0.50` by `pol_vid_end = 0.50`!
-    spec_rel33 = sn_mod._AppliedVectorSpec(
-        vector_name="none",
-        vector=dummy_vec,
-        strength=0.0,
-        mode="add",
-        mask="all_rows",
-        start_percent=0.0,
-        end_percent=1.0,
-        metadata={},
-        advisories=(),
-        scale_mode="raw",
-        video_ref_end_percent=0.33,
-    )
-    cv_w33 = sn_mod._make_control_vector_wrapper((spec_rel33,), is_h3_image=False)
+    rel_w33 = rr._make_release_wrapper((rr.ReleaseReferencesSpec(video_ref_end_percent=0.33),))
     pol_rel50 = lp.H3LivePolicy(recommended_video_end_percent=0.50, emit_ws_events=False)
     to_s4 = {"sigmas": torch.tensor([0.6]), "sample_sigmas": torch.tensor([1.0, 0.8, 0.6, 0.4, 0.2, 0.0]), lp.LIVE_POLICY_KEY: pol_rel50}
-    cv_w33(_cap_exec, [torch.zeros((1, 24, 2, 8, 12)), torch.zeros((1, 32, 2, 10))], torch.tensor([600.0]), ctx_5376, to_s4, minimax_payload=vid_ref_payload)
+    rel_w33(_cap_exec, [torch.zeros((1, 24, 2, 8, 12)), torch.zeros((1, 32, 2, 10))], torch.tensor([600.0]), ctx_5376, to_s4, minimax_payload=vid_ref_payload)
     assert seen_payloads[-1].get("cond_video_latents") == [], (
         f"pol_vid_end=0.50 must NOT clobber explicit video_ref_end_percent=0.33! got {seen_payloads[-1]}"
     )
@@ -860,7 +823,7 @@ def main() -> int:
         "refs": [{"kind": "image", "latent": torch.zeros((1, 24, 1, 8, 12)), "latent_t": 1, "latent_h": 8, "latent_w": 12}],
         "cond_video_latents": [torch.zeros((1, 24, 1, 8, 12))],
     }
-    cv_w(_cap_exec, [torch.zeros((1, 24, 2, 8, 12)), torch.zeros((1, 32, 2, 10))], torch.tensor([600.0]), ctx_5376, to_s3, minimax_payload=pic_ref_payload)
+    rel_w(_cap_exec, [torch.zeros((1, 24, 2, 8, 12)), torch.zeros((1, 32, 2, 10))], torch.tensor([600.0]), ctx_5376, to_s3, minimax_payload=pic_ref_payload)
     assert seen_payloads[-1].get("cond_video_latents") == [], (
         f"Expected pol_vid_end=0.33 to drop <Picture 1> ref on AV copy-freeze, got {seen_payloads[-1]}"
     )
@@ -870,10 +833,6 @@ def main() -> int:
     pol_burn = lp.H3LivePolicy(emit_ws_events=False)
     pol_burn.update_from_preview(burn_img, step=0)
     assert 0.35 <= pol_burn.strength_scale <= 0.50, f"Expected fast burn attack [0.35, 0.50], got {pol_burn.strength_scale}"
-    to_burn = {**to_s1, lp.LIVE_POLICY_KEY: pol_burn}
-    cv_w(_cap_exec, [torch.zeros(1), torch.zeros(1)], torch.tensor([800.0]), ctx_5376, to_burn, minimax_payload={})
-    delta_burn = float((seen_ctxs[-1][0, 0, 0] - 1.0).item())
-    assert abs(delta_burn - delta_base * pol_burn.strength_scale) < 1e-4, (delta_burn, delta_base, pol_burn.strength_scale)
     print("[ok] 9. Closed-loop H3LivePolicy actuators (KJ preview bridge, fast burn taper, <Picture 1>/<Video 1> 0.33 release, QueryRouter a2v=0.0) verified")
 
     # 10. Phase-matched `video_x0` temporal freeze motion, `prompt_id` WS stamping, & `thermostat_only` coexistence

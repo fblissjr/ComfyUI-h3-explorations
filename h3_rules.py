@@ -530,20 +530,6 @@ def normalize_prompt(prompt: str) -> str:
     return prompt.strip()
 
 
-#: `MiniMaxH3ApplyControlVectors` schema defaults (`control_vector_nodes.py`,
-#: `docs/steering/research/2026-11-04_h3_control_vectors.md`).
-#: Owned here so `control_vector_nodes.py` and `workflows/h3_config.py` read
-#: one copy (`workflows/AGENTS.md`).
-CONTROL_VECTOR_DEFAULTS = dict(
-    vector_name="none",
-    strength=1.0,
-    mode="add_norm_matched",
-    mask="scene_only",
-    start_percent=0.0,
-    end_percent=1.0,
-    allow_recipe_mismatch=True,
-)
-
 #: Valid `streams` choices on `MiniMaxH3EditGuider` (`edit_guidance.py`).
 EDIT_GUIDANCE_STREAMS = ("both", "audio_only", "video_only", "independent")
 
@@ -565,35 +551,6 @@ EDIT_GUIDANCE_DEFAULTS = dict(
     audio_scale=1.0,
 )
 
-#: Optional Wave 2 stream-scale, reference-VAE gate, and inline J-Lens word
-#: synthesis defaults on legacy `MiniMaxH3ApplyControlVectors` (`control_vector_nodes.py`).
-CONTROL_VECTOR_OPTIONAL_DEFAULTS = dict(
-    video_scale=1.0,
-    audio_scale=1.0,
-    split_end_percent=1.0,
-    ref_vae_end_percent=1.0,
-    ref_vae_aug=0.999,
-    words="",
-    against_words="",
-    hold_words="",
-    hold_alpha=1.0,
-)
-
-#: `MiniMaxH3Steer` schema defaults (`control_vector_nodes.py`). Owned here so
-#: `workflows/h3_config.py` and `workflows/build_workflows.py` read one copy.
-STEER_DEFAULTS = dict(
-    vector="none",
-    strength=1.0,
-    mode="add_norm_matched_erasure",
-    target="auto",
-    start_percent=0.0,
-    end_percent=1.0,
-    streams="auto",
-    hold_words="",
-    hold_alpha=1.0,
-    allow_recipe_mismatch=True,
-)
-
 #: `MiniMaxH3SteerEncoder` schema defaults (`steering/midlayer.py`). Universal
 #: Qwen3-VL mid-layer (`L15..L36`) residual steering across Image & Video.
 MIDLAYER_STEER_DEFAULTS = dict(
@@ -607,7 +564,7 @@ MIDLAYER_STEER_DEFAULTS = dict(
     erasure_strength=0.35,
 )
 
-#: `MiniMaxH3ReleaseReferences` schema defaults (`control_vector_nodes.py`).
+#: `MiniMaxH3ReleaseReferences` schema defaults (`release_references.py`).
 #: `clean_level` matches `VISUAL_COND_TIMESTEP = 0.999` and `audio_clean_level` matches
 #: `AUDIO_COND_TIMESTEP = 1.0` in `comfy/ldm/minimax/model.py:34-35`.
 RELEASE_REFERENCES_DEFAULTS = dict(
@@ -617,14 +574,6 @@ RELEASE_REFERENCES_DEFAULTS = dict(
     audio_clean_level=1.0,
     video_end_percent=1.0,
     guide_end_percent=1.0,
-)
-
-#: `MiniMaxH3WordVector` schema defaults (`control_vector_nodes.py`).
-WORD_VECTOR_DEFAULTS = dict(
-    words="",
-    against_words="",
-    hold_words="",
-    hold_alpha=1.0,
 )
 
 #: `MiniMaxH3SoundCues` schema defaults (`sound_cues.py`).

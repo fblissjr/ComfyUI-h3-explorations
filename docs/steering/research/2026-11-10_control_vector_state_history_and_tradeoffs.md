@@ -194,14 +194,14 @@ Four concrete changes yesterday combined to make control vectors feel noticeably
 ### 5.2 Half-Built `build-j-lens` (`bench/control_vector/j_lens_builder.py`)
 - *Where*: `bench/control_vector/j_lens_builder.py:35-47, 357-477`.
 - *Why it's half-baked*:
-  1. The module docstring (`L36-38`) claims `layers.49 -> layers.63 -> lm_head` operators are *"computed from the full 64-layer Qwen3-VL-32B-Instruct checkpoint via `--qwen-64l-model`, or preserved from an existing `j_lens_h3.safetensors` bundle"*. In reality, `--qwen-64l-model` does not exist anywhere in the file or CLI parser (`bench/control_vector/cli.py:710-726`).
+  1. The module docstring (`L36-38`) claims `layers.49 -> layers.63 -> lm_head` operators are *"computed from the full 64-layer Qwen3-VL-32B-Instruct checkpoint via `--qwen-64l-model`, or preserved from an existing `j_lens_h3.safetensors` bundle"*. In reality, `--qwen-64l-model` does not exist anywhere in the file or CLI parser (historical `bench/control_vector/cli.py`, pre-v3 `L710-726`).
   2. `cmd_build_j_lens` (`L373-397`) **requires** `models/j_lens/j_lens_h3.safetensors` to already exist on disk so it can copy the 6 upper-Qwen tensors (`J_49_to_63`, `M_union`, `cloze_base_union`, `union_idx`, `valid_idx`, `valid_pos_in_union`) and `vocab_words_json`, recomputes only the 5 `TokenRefiner` tensors (`Sigma_49_p030`, `J_ref_*`, `J_wiener_*`) over 24 prompts, and then **overwrites `models/j_lens/j_lens_h3.safetensors` in place** (`L473`)—destroying the original calibration provenance of the bundle.
 
 ### 5.3 CLI Subcommand Proliferation & Duplicated Build Loops (`bench/control_vector/`)
-- *Where*: `bench/control_vector/cli.py:126-728`, `bench/control_vector/build_cmd.py`, `bench/control_vector/make_cmds.py`.
+- *Where*: `bench/control_vector/cli.py` (pre-v3 `L126-728`), `bench/control_vector/build_cmd.py`, `bench/control_vector/make_cmds.py`.
 - *Why it's half-baked*:
   - Instead of consolidating `make`, `from-md`, and `words` into `build` as proposed in `2026-11-09` plan `§6.2`, `bench/control_vector/cli.py` added 5 **more** subcommands (`from-prompt`, `from-toml`, `from-words`, `from-images`, `build-j-lens`), leaving **13 subcommands** (`ui`, `from-prompt`, `build`/`from-toml`, `words`/`from-words`, `make`, `make-media`/`from-images`, `from-md`/`import-md`, `rebuild`, `generate-pairs`, `sculpt`, `inspect`, `grade`, `build-j-lens`).
-  - `bench/control_vector/build_cmd.py::cmd_build` (`L338-750`) and `bench/control_vector/make_cmds.py::cmd_make` (`L295-530`) still contain ~500 lines of duplicated pair-encoding, `TokenRefiner` execution, SVD hold projection, J-Lens readout, and `.safetensors` serialization loops.
+  - Historical `cmd_build` (`bench/control_vector/build_cmd.py`, pre-v3 `L338-750`) and `bench/control_vector/make_cmds.py::cmd_make` (`L295-530`) still contain ~500 lines of duplicated pair-encoding, `TokenRefiner` execution, SVD hold projection, J-Lens readout, and `.safetensors` serialization loops.
 
 ### 5.4 Unsynced Standalone System Prompt (`docs/system_prompts/h3_control_vector_standalone_system_prompt.md`)
 - *Where*: `bench/control_vector/llm_pairs.py:219-235` vs. `docs/system_prompts/`.

@@ -1,22 +1,12 @@
-"""MiniMax H3 clean-slate `steering` package (`10` focused modules + Sound-Mixer compiler).
-
-Modules:
-- `constants`: settled dimensions (`5376`-D post-refiner, `5120`-D encoder), `67.5` target RMS,
-  `95.5 -> 98.5` smooth knee, 4-bus enum (`look`, `motion`, `audio`, `hold`), Day-1 `regime = ("a",)`.
-- `data`: `[vector]` TOML loader (`[[pair]]`, `[[hold]]`, `[routing]`, `[provenance]`), Gates A-D.
-- `encode`: LoRA-aware Qwen3-VL L49 + `TokenRefiner` encoding & media-pair geometry alignment.
-- `extract`: `< 50 ms` CPU extraction (`unit_mean=False`), Pole-A erasure SVD.
-- `runtime`: Point C prelude (`h_bar`, `peer_ros=True`, clamped `[0, 1]` union SVD, `s=0` exact identity).
-- `hooks`: `auto_1x_kv` stream split, `block_band`, and attention seam helpers.
-- `nodes` & `legacy_nodes`: Option-B ComfyUI nodes (zero `node_id_manifest.json` diff).
-- `xray`: compact CPU J-Lens + `Model2Vec` lexicon decoder & word synthesizer.
-- `mixer`: unified Sound-Mixer (`MixerCompiler`, `1x` static vs `2x` animated/rewrite, Macro Presets).
-"""
+"""MiniMax H3 Steering v3 package (mid-layer Qwen3-VL encoder steering + recipes + attention routers)."""
 
 from __future__ import annotations
 
-from . import constants, data, extract, hooks, mixer, runtime, xray
+import importlib
+
+from . import constants, data, hooks, math_ops, recipes, xray
 from .constants import (
+    CANONICAL_FAMILIES,
     CANONICAL_PROVENANCE_KEYS,
     COMPILER_EXCLUDE_SHOTS,
     ENCODER_DIM,
@@ -35,30 +25,27 @@ from .constants import (
     STEER_BUSES,
     STEER_REGIMES,
 )
-from .data import HoldItem, PairItem, PairSet, RoutingSpec, infer_routing_from_pairs, load_pairs
-from .extract import PooledPairSet, load_vector, pool_pair_set, save_vector
-from .mixer import (
-    BUILT_IN_MACRO_PRESETS,
-    ChannelStrip,
-    CompiledMixerPlan,
-    CompiledSteerNode,
-    MacroChannelPreset,
-    MixerCompiler,
+from .data import (
+    HoldItem,
+    PairItem,
+    PairSet,
+    RoutingSpec,
     filter_vectors_for_family,
-    resolve_director_steer_entry,
+    infer_routing_from_pairs,
+    load_pairs,
     resolve_vector_routing,
     validate_fader_strength,
 )
-from .runtime import apply_post_refiner, soft_cap_stacked_rms
+from .math_ops import soft_cap_stacked_rms
+from .recipes import BUILT_IN_MACRO_PRESETS, ChannelStrip, MacroChannelPreset
 
 __all__ = [
     "ARTIC_MODES",
     "BUILT_IN_MACRO_PRESETS",
+    "CANONICAL_FAMILIES",
     "CANONICAL_PROVENANCE_KEYS",
     "COMPILER_EXCLUDE_SHOTS",
     "ChannelStrip",
-    "CompiledMixerPlan",
-    "CompiledSteerNode",
     "DEFAULT_ARTIC_9_HEADS",
     "ENCODER_DIM",
     "ERASURE_MATCH_TAU",
@@ -74,46 +61,42 @@ __all__ = [
     "MiniMaxH3ArticulationRouter",
     "MiniMaxH3ClauseVolume",
     "MiniMaxH3QueryRouter",
-    "MixerCompiler",
+    "MiniMaxH3SteerEncoder",
     "NON_H3_IMAGE_STEMS",
     "NORM_MATCHED_TARGET",
     "POST_REFINER_DIM",
     "PairItem",
     "PairSet",
-    "PooledPairSet",
     "RoutingSpec",
     "SECTION_SPLIT_MODES",
     "STACK_SMOOTH_CEIL_NORM",
     "STACK_SMOOTH_KNEE_NORM",
     "STEER_BUSES",
     "STEER_REGIMES",
-    "apply_post_refiner",
     "attach_clause_volume_knob",
     "attach_query_router",
     "attach_vid_to_aud_artic_surgery",
     "constants",
     "data",
-    "extract",
     "filter_vectors_for_family",
     "hooks",
     "infer_routing_from_pairs",
+    "live_policy",
     "load_pairs",
-    "load_vector",
     "lse_surgery",
-    "mixer",
-    "pool_pair_set",
+    "math_ops",
+    "midlayer",
     "query_router",
-    "resolve_director_steer_entry",
+    "recipes",
     "resolve_vector_routing",
-    "runtime",
-    "save_vector",
     "soft_cap_stacked_rms",
+    "spatial_query_router",
     "validate_fader_strength",
     "xray",
 ]
 
 _LAZY_SUBMODULES = frozenset(
-    {"nodes", "legacy_nodes", "encode", "lse_surgery", "query_router"}
+    {"midlayer", "lse_surgery", "query_router", "spatial_query_router", "live_policy"}
 )
 _LAZY_LSE_ATTRS = frozenset(
     {
@@ -132,12 +115,10 @@ _LAZY_QR_ATTRS = frozenset(
 
 
 def __getattr__(name: str):
-    import importlib
-
     if name in _LAZY_SUBMODULES:
-        if name == "legacy_nodes":
-            importlib.import_module(".nodes", __name__)
         return importlib.import_module(f".{name}", __name__)
+    if name == "MiniMaxH3SteerEncoder":
+        return getattr(importlib.import_module(".midlayer", __name__), name)
     if name in _LAZY_LSE_ATTRS:
         return getattr(importlib.import_module(".lse_surgery", __name__), name)
     if name in _LAZY_QR_ATTRS:

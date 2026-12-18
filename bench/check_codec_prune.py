@@ -54,12 +54,13 @@ import comfy.ldm.minimax.model as mm_h3  # noqa: E402
 import comfy.model_patcher  # noqa: E402
 import comfy.ops  # noqa: E402
 
+import comfy.patcher_extension as _pe  # noqa: E402
 cp = importlib.import_module("h3x.codec_prune")  # noqa: E402
 h3_layout = importlib.import_module("h3x.h3_layout")  # noqa: E402
 lb = importlib.import_module("h3x.lora_branch")  # noqa: E402
 ref_enc = importlib.import_module("h3x.reference_encode")  # noqa: E402
+rel_refs = importlib.import_module("h3x.release_references")  # noqa: E402
 sol_attn_h3 = importlib.import_module("h3x.sol_attn_h3")  # noqa: E402
-steer_nodes = importlib.import_module("h3x.steering.nodes")  # noqa: E402
 
 
 HIDDEN, TEXT_DIM, TEXT_LEN = 256, 64, 10
@@ -316,8 +317,8 @@ def case_composes_with_release_and_lora():
 
     # Build MiniMaxH3ReleaseReferences releasing video_end_percent=0.5 (active at step 2 -> dropped).
     p_base = comfy.model_patcher.ModelPatcher(_AvWrap(av_dm), torch.device("cpu"), torch.device("cpu"))
-    (p_rel,) = steer_nodes.MiniMaxH3ReleaseReferences.execute(p_base, end_percent=1.0, video_end_percent=0.5)
-    rel_wraps = p_rel.wrappers[steer_nodes.WrappersMP.DIFFUSION_MODEL]
+    (p_rel,) = rel_refs.MiniMaxH3ReleaseReferences.execute(p_base, end_percent=1.0, video_end_percent=0.5)
+    rel_wraps = p_rel.wrappers[_pe.WrappersMP.DIFFUSION_MODEL]
     rel_fn = next(iter(rel_wraps.values()))[0]
     prune_fn = cp.DropWrapper(0.0, 1.0)
 

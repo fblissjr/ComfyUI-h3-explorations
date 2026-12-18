@@ -207,7 +207,7 @@ The inspection tools, the meter, the vector library and everything in section 6 
   prompt asks for no text, so any lettering is spontaneous) and `ref2va_look_anchor` (a reference-led shot, where the
   mask and the long structured prompt matter). Canvas from `workflows/h3_config.py::CANVAS_TIERS` at a probe size
   `AGENTS.md` allows; length from `h3_config.LENGTH`.
-- **The base arm only**: stock attention plus Sol as generated for renders (`workflows/build_workflows.py::build_control_vector_arm`), and stock dense attention by default for single-step `grade` activation probes (`--sol` opt-in, because Sol's dynamic sparse mask re-routes keys when conditioning changes; `bench/measure_marker_epsilon.py:33-46`; 2026-11-04: used to say "stock attention plus Sol as generated" without distinguishing render arms from `grade`'s activation probe), no LoRA, the base step count. Every result names its
+- **The base arm only**: stock attention plus Sol as generated for renders (historical `build_control_vector_arm` in `workflows/build_workflows.py`), and stock dense attention by default for single-step `grade` activation probes (`--sol` opt-in, because Sol's dynamic sparse mask re-routes keys when conditioning changes; `bench/measure_marker_epsilon.py:33-46`; 2026-11-04: used to say "stock attention plus Sol as generated" without distinguishing render arms from `grade`'s activation probe), no LoRA, the base step count. Every result names its
   DiT file and the ComfyUI core revision.
 - **Pairs never contain the test shots**, so a vector cannot win by memorizing them.
 - **Every prompt is read in full** from the queued graph (`bench/what_h3_got.py`) before it renders; graphs come from

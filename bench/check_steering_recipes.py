@@ -20,7 +20,7 @@ if str(REPO) not in sys.path:
 
 from steering import data as sd  # noqa: E402
 from steering import midlayer as ml  # noqa: E402
-from steering import mixer as sm  # noqa: E402
+from steering import recipes as sm  # noqa: E402
 from steering import recipes as sr  # noqa: E402
 
 

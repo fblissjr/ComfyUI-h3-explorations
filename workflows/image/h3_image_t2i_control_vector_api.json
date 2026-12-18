@@ -43,7 +43,7 @@
     "class_type": "BasicGuider",
     "inputs": {
       "model": [
-        "115",
+        "58",
         0
       ],
       "conditioning": [
@@ -126,7 +126,7 @@
     "class_type": "MiniMaxH3ImageConditioning",
     "inputs": {
       "clip": [
-        "2",
+        "220",
         0
       ],
       "vae": [
@@ -154,23 +154,21 @@
       "attention": "comfy kitchen attention"
     }
   },
-  "115": {
-    "class_type": "MiniMaxH3Steer",
+  "220": {
+    "class_type": "MiniMaxH3SteerEncoder",
     "inputs": {
-      "model": [
-        "58",
+      "clip": [
+        "2",
         0
       ],
       "vector": "noir",
-      "strength": 1.15,
-      "mode": "add_norm_matched_erasure",
+      "strength": 1.0,
       "target": "auto",
-      "start_percent": 0.0,
-      "end_percent": 1.0,
-      "streams": "auto",
-      "hold_words": "",
-      "hold_alpha": 1.0,
-      "allow_recipe_mismatch": true
+      "start_layer": 15,
+      "end_layer": 36,
+      "protect_dialogue": true,
+      "layer_weighting": "snr",
+      "erasure_strength": 0.35
     }
   }
 }

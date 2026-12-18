@@ -11,12 +11,12 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | lane | `--lane` | scripts | checks | scope |
 |---|---|---|---|---|
 | [Audio & Covers](#audio--covers) | `audio` | 33 | 13 | Audio prep, music covers, audio freeze/refine, sound cues, loudness, lip-sync & voice spans. |
-| [Steering & Control Vectors](#steering--control-vectors) | `steering` | 35 | 18 | Control vectors, LSE surgery, QueryRouter, edit guidance, encoder lens, live policy & sensors. |
+| [Steering & Control Vectors](#steering--control-vectors) | `steering` | 24 | 13 | Control vectors, LSE surgery, QueryRouter, edit guidance, encoder lens, live policy & sensors. |
 | [Attention, Sol & Quantization](#attention-sol--quantization) | `attention` | 103 | 23 | Sol-Attn, SageAttention, VSA, channel balance, LoRA/checkpoint quant, activation captures & DiT math. |
 | [Images (H3-Image)](#images-h3-image) | `image` | 7 | 3 | MiniMax-H3-Image weights, VAE conversion/tiles, studio & image workflows. |
 | [Prompting, Workflows & Preflight](#prompting-workflows--preflight) | `prompting` | 62 | 32 | Prompt grading/bank/catalogue, preflight, Ref2VA contracts, markers, Qwen grids & graph/widget checks. |
-| [Studio & Director](#studio--director) | `studio` | 13 | 8 | Spatial Director, director studio, MoGe-2 depth, depth beat masks, Heylook presets & film runners. |
-| [Repo Hygiene, Evaluation & Ops](#repo-hygiene-evaluation--ops) | `ops` | 70 | 22 | Doc links, inventory, commits, indexes, blind panels/evals, GPU gate, telemetry & environment. |
+| [Studio & Director](#studio--director) | `studio` | 11 | 8 | Spatial Director, director studio, MoGe-2 depth, depth beat masks, Heylook presets & film runners. |
+| [Repo Hygiene, Evaluation & Ops](#repo-hygiene-evaluation--ops) | `ops` | 69 | 22 | Doc links, inventory, commits, indexes, blind panels/evals, GPU gate, telemetry & environment. |
 | [Masked V2V (Parked)](#masked-v2v-parked) | `masked_v2v` | 182 | 86 | Parked masked video-to-video lane: SAM 3/Sapiens2 tracking, delivery tables, cast/shots/review pages & lane_db. |
 
 ## Audio & Covers
@@ -66,8 +66,6 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | script | what it says it does |
 |---|---|
 | [`check_auto_edit_prompt.py`](check_auto_edit_prompt.py) | Offline checks for heylook-driven auto-edit guidance (`auto_edit_prompt.py` + `heylook_client.py`). |
-| [`check_control_vector_readout_score.py`](check_control_vector_readout_score.py) | Check that `bench/control_vector_readout_score.py` builds blind judge packets that leak nothing and counts answers as it says. |
-| [`check_control_vectors.py`](check_control_vectors.py) | Check the pure math, span masks, pair-file refusals, and vector I/O of H3 control vectors. |
 | [`check_edit_guidance.py`](check_edit_guidance.py) | Check the edit-guidance nodes: the prompt edit's refusals and the guider's arithmetic. |
 | [`check_h3_lens.py`](check_h3_lens.py) | Check the encoder lens (`h3_lens.py`) and the CPU half of its two tools (`bench/encoder_lens.py`, `bench/picture_lens.py`). |
 | [`check_index_steering_renders.py`](check_index_steering_renders.py) | CPU-only verification for `bench/index_steering_renders.py`. |
@@ -76,18 +74,11 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [`check_m1_m2_probes.py`](check_m1_m2_probes.py) | Offline unit tests for M1 (`probe_dinov3_copy_freeze.py`) and M2 (`probe_yin_f0_drift.py`). |
 | [`check_midlayer_steering.py`](check_midlayer_steering.py) | Offline CPU verification for mid-layer Qwen3-VL (`L15..L36`) steering (`steering/midlayer.py`). |
 | [`check_probe_h3_sensors.py`](check_probe_h3_sensors.py) | Offline CPU verification for `bench/probe_h3_sensors.py` (4-sensor read-only calibration probe). |
-| [`check_query_router.py`](check_query_router.py) | Offline CPU verification gate (`0 GB` VRAM) for `MiniMaxH3QueryRouter` (`steering/query_router.py`), arbitrary-length shadow K/V support in `steering/hooks.py`, and mixed-band support in `steering/nodes.py`. |
+| [`check_query_router.py`](check_query_router.py) | Offline CPU verification gate (`0 GB` VRAM) for `MiniMaxH3QueryRouter` (`steering/query_router.py`) and arbitrary-length shadow K/V support in `steering/hooks.py`. |
 | [`check_spatial_query_router.py`](check_spatial_query_router.py) | Offline CPU verification for `MiniMaxH3SpatialQueryRouter` (`steering/spatial_query_router.py`). |
-| [`check_steering_parity.py`](check_steering_parity.py) | Fast CPU end-to-end data integrity gate across tracked TOMLs, active bank payloads/sidecars, L49 cache, and lexicon. |
 | [`check_steering_recipes.py`](check_steering_recipes.py) | Offline CPU verification (`0 GB` VRAM) for `steering/recipes.py` ragged 4-channel resolver. |
-| [`check_steering_upgrades.py`](check_steering_upgrades.py) | CPU unit & contract tests for 2026-12-06 steering upgrades: |
-| [`check_steering_v2.py`](check_steering_v2.py) | Offline CPU verification gate (`0 GB` VRAM) for the clean-slate `steering/` v2 package. |
 | [`check_video_lens.py`](check_video_lens.py) | Check the part of the video-model lens runner (`bench/video_lens.py`) that needs no card. |
-| [`control_vector_lexicon.py`](control_vector_lexicon.py) | Label each built control vector two ways and print them side by side: by J-Lens, and by a word table made from cached rows. |
-| [`control_vector_pooling.py`](control_vector_pooling.py) | Compare ways of pooling a pair's rows into a direction, from the row cache, with no encoding. |
-| [`control_vector_readout_score.py`](control_vector_readout_score.py) | Score control-vector readouts blind: can a judge who sees only a readout pick the vector's concept? |
-| [`control_vector_rows.py`](control_vector_rows.py) | Cache the text rows H3 sees for a set of real prompts, once, for CPU-side study. |
-| [`control_vectors.py`](control_vectors.py) | Build, inspect, meter, and grade MiniMax H3 control vectors. |
+| [`control_vectors.py`](control_vectors.py) | Build, audit, inspect, and author MiniMax H3 v3 mid-layer control vectors. |
 | [`edit_guidance_arms.py`](edit_guidance_arms.py) | Build, and with --queue render, the arms that test steering by an edited prompt and/or control vectors. |
 | [`encoder_lens.py`](encoder_lens.py) | Plan, measure and draw the encoder-lens depth sweep: thoughts, layers and norm arms on H3's image model. |
 | [`index_steering_renders.py`](index_steering_renders.py) | Index ComfyUI steering & edit-guidance renders from embedded PNG workflow graphs into a queryable SQLite database and DuckDB-ready JSONL file. |
@@ -96,9 +87,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [`probe_h3_sensors.py`](probe_h3_sensors.py) | Read-only 4-Sensor Calibration Probe for MiniMax H3 (`MiniMaxH3Model` & `MiniMaxH3ImageModel`). |
 | [`probe_yin_f0_drift.py`](probe_yin_f0_drift.py) | M2 (`docs/next_steps.md`): Solo-speech control-vector `YIN` F0 pitch-drift triage helper — NEVER for music covers or polyphonic mixes. |
 | [`run_step0_critic_smoke.py`](run_step0_critic_smoke.py) | Ready-to-run live `:8188` matched-seed smoke suite for `MiniMaxH3SelfMaskRouter(step0_critic=True)`. |
-| [`stamp_vector_routing.py`](stamp_vector_routing.py) | Stamp `[routing]` (and optional `[provenance]`) from `prompt_bank/control_vectors/*.toml` into control-vector `.safetensors` `__metadata__` on CPU (`0` GPU needed, bit-exact tensors). |
 | [`test_lse_surgery.py`](test_lse_surgery.py) | CPU-only mathematical parity & contract tests for `steering/lse_surgery.py`. |
-| [`verify_pole_a_erasure.py`](verify_pole_a_erasure.py) | Reproducible CPU mathematical verification for Clamped Pole-A Subspace Erasure. |
 | [`video_lens.py`](video_lens.py) | The encoder lens on a video model: the first run sampled again, then two tails on two seeds. |
 
 ## Attention, Sol & Quantization
@@ -309,8 +298,6 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [`check_surfel_stage.py`](check_surfel_stage.py) | Offline CPU verification suite for `surfel_stage.py` unified 2D-Gaussian stage engine. |
 | [`check_sync_heylook_presets.py`](check_sync_heylook_presets.py) | Offline checks for `bench/sync_heylook_presets.py`: catalog, exact matching, param preservation, `--prefix`, auth, & downstream inheritance. |
 | [`measure_moge2_depth.py`](measure_moge2_depth.py) | Measure per-frame metric depth and camera intrinsics on video frames with HyDen MoGe-2. |
-| [`run_multishot_film_2026_11_23.py`](run_multishot_film_2026_11_23.py) | Shoot a diverse 4-shot (23.50s / 564f) H3 Sound-Mixer film on live ComfyUI (:8188). |
-| [`run_wave2_director_storyboard_redub.py`](run_wave2_director_storyboard_redub.py) | Wave 2 GPU Benchmark Runner & Analyzer: Exp 4, Exp 6 (A/B), and Exp 7. |
 | [`run_zero_code_gpu_trio_2026_11_23.py`](run_zero_code_gpu_trio_2026_11_23.py) | Run and analyze the Zero-Code GPU Trio on live ComfyUI (:8188). |
 | [`sync_heylook_presets.py`](sync_heylook_presets.py) | Sync tracked `docs/system_prompts/` presets with `heylook` `/v1/presets` (3-way SHA-256 + `preset_id`). |
 
@@ -355,7 +342,6 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [`check_video_geometry.py`](check_video_geometry.py) | Offline CPU checks for `video_geometry.py` (#3 Steal Camera Move, #5 3D Consistency Scorer, #1 Spatial Sight). |
 | [`compare_clip_pixels.py`](compare_clip_pixels.py) | Are two rendered clips the same render? Decoded pixels and samples, never bytes. |
 | [`compare_dit_checkpoints.py`](compare_dit_checkpoints.py) | Compare two H3 DiT safetensors files without downloading them. |
-| [`de_scaffold_bank_buses.py`](de_scaffold_bank_buses.py) | Pure-CPU cross-bus erasure de-scaffolding (`Look` top-16 visual PCs projected out of `audio` & `motion` buses). |
 | [`decode_draft_keepers.py`](decode_draft_keepers.py) | Give draft renders their real decode, from the latents the drafts saved. |
 | [`encode_format_ab.py`](encode_format_ab.py) | #38: which save format removes the dark blocking, at what size. |
 | [`export_head_atlas.py`](export_head_atlas.py) | Export compact 50x56 H3 DiT head-atlas JSON from untracked Sweep 1B-1D `.npz` arrays. |
@@ -710,22 +696,13 @@ Arm manifests, baselines and the like; a manifest's line is its own `what`.
 
 | file | what it says |
 |---|---|
-| [`__init__.py`](control_vector/__init__.py) | Modular implementation package for `bench/control_vectors.py`. |
-| [`build_cmd.py`](control_vector/build_cmd.py) | One-shot and batch `build` and `words` CLI commands for H3 control vectors. |
-| [`build_model2vec_lexicon.py`](control_vector/build_model2vec_lexicon.py) | Build the H3 `Model2Vec`-style contextual multi-token & phrase static lexicon. |
-| [`cli.py`](control_vector/cli.py) | Argument parser and CLI command router for `bench/control_vectors.py`. |
-| [`eval_multivector_erasure.py`](control_vector/eval_multivector_erasure.py) | Reproducible Benchmark & 8-Part Ablation Suite for Multi-Vector Pole-A Subspace Erasure. |
-| [`grading.py`](control_vector/grading.py) | Inspection, prompt metering (`inspect`), and DiT velocity grading (`grade`) for H3 control vectors. |
-| [`helpers.py`](control_vector/helpers.py) | Shared helpers for the MiniMax H3 control vector CLI package. |
-| [`j_lens_builder.py`](control_vector/j_lens_builder.py) | Reproducible builder and verifier for `<ComfyUI>/models/j_lens/j_lens_h3.safetensors` (`h3_j_lens_v1`). |
+| [`__init__.py`](control_vector/__init__.py) | Modular v3 implementation package for `bench/control_vectors.py`. |
+| [`build_cmd.py`](control_vector/build_cmd.py) | Build and audit universal Qwen3-VL v3 mid-layer (`L15..L36`) control vectors. |
+| [`cli.py`](control_vector/cli.py) | Argument parser and CLI command router for `bench/control_vectors.py` (v3 Mid-Layer Steering). |
+| [`grading.py`](control_vector/grading.py) | CPU inspection (`inspect`) for v3 mid-layer (`h3-midlayer-vector/2`) control vectors. |
+| [`helpers.py`](control_vector/helpers.py) | Shared helpers for the MiniMax H3 v3 mid-layer control vector CLI package. |
 | [`llm_pairs.py`](control_vector/llm_pairs.py) | Local LLM pair generation (`transformers` and `exllamav3`) for H3 control vectors. |
-| [`make_cmds.py`](control_vector/make_cmds.py) | CLI commands for `make`, `make-media`, and `from-md` (`import-md`). |
-| [`pair_compiler.py`](control_vector/pair_compiler.py) | In-place target-prompt contrast compiler and stratified `prompt_bank/bank.json` scene splicer for MiniMax H3 control vectors. |
-| [`run_phase3_steering_experiments.py`](control_vector/run_phase3_steering_experiments.py) | Phase 3 Steering & Elicitation Experiments (GPU Window 1). |
-| [`run_phase4_stacked_and_stream_probes.py`](control_vector/run_phase4_stacked_and_stream_probes.py) | Phase 4 Clamped Stacking, Inverted Block-Band, 1x Q_aud Split, & H3-Image Parity Probes. |
-| [`sculpt.py`](control_vector/sculpt.py) | CPU vector sculpting (`sculpt` / `--invert`) and contextual prompt receptor metering. |
 | [`talisman.py`](control_vector/talisman.py) | Synthesize `Qwen3-VL-32B` vision-tower feature-map ("talisman") PNGs from H3 control vectors or J-Lens words. |
-| [`verify_stage2_unified_steer_hooks.py`](control_vector/verify_stage2_unified_steer_hooks.py) | Stage 2 GPU Verification Suite: Compiler-Safe Unified Attention Hooks & Stage 1 Production Check. |
 
 ### fixtures
 

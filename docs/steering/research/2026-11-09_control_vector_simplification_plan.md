@@ -128,12 +128,12 @@ concept (tracked) + scene pool (swappable)
 | 9 | J-Lens word directions are the output head times a Jacobian, the direction that makes the encoder predict a word next; its exponent and negative weights were fitted against the bank | `steering/xray.py::synthesize_from_words`, section 6.1 of the J-Lens note | read |
 | 10 | No tracked file writes the J-Lens bundle | `git grep -l J_49_to_63` returns readers and docs only | run |
 | 11 | The apply hook is placed correctly: core refines text once per sampling, so the wrapper sees post-refiner rows and only edits `context` | `<comfy>/comfy/model_base.py` (`extra_conds`), `steering/nodes.py::_make_control_vector_wrapper` | read |
-| 12 | The apply node does five jobs: load a vector, synthesize from words, hold words, an audio/video split that runs the DiT twice per step, and gating reference latents | `h3_rules.py::CONTROL_VECTOR_DEFAULTS`, `CONTROL_VECTOR_OPTIONAL_DEFAULTS` | read |
+| 12 | The apply node does five jobs: load a vector, synthesize from words, hold words, an audio/video split that runs the DiT twice per step, and gating reference latents | historical `CONTROL_VECTOR_DEFAULTS` and `CONTROL_VECTOR_OPTIONAL_DEFAULTS` in `h3_rules.py` | read |
 | 13 | The scene mask rides on a Python attribute of the tags tensor, set inside `except Exception: continue`; when it is absent `scene_only` falls back to all text rows with a log line | `h3_spans.py::attach_span_masks`, `steering/nodes.py::_resolve_custom_inference_mask` | read |
 | 14 | The span code looks the tokenizer up as `qwen3vl_32b`; the image encoder registers as `qwen3vl_4b`, so the image graphs get no mask | `h3_spans.py::attach_span_masks`, `<comfy>/comfy/text_encoders/minimax.py::PH3ImageTokenizer` | read |
 | 15 | The image graphs apply a vector built from 32B rows under the Pika recipe to rows from the 4B encoder with no Pika LoRA | `workflows/image/h3_p_h3_image_*_control_vector_api.json` | read |
 | 16 | Graphs name a vector by pooling and LoRA hash, and a resolver swaps siblings by filename | `workflows/build_workflows.py` (the `control_vector=` entries), `steering/nodes.py::resolve_vector_file_path` | read |
-| 17 | Hardcoded prose remains: three canned ref2va scenes that assert a person, the J-Lens word tables, a filler sentence in grading | the canned scene list in `control_vector_nodes.py` (removed in `3f35901e`), `steering/xray.py::AGAINST_PRESETS` and the stopword tables, `bench/control_vector/grading.py::_build_padding_prompt` | read |
+| 17 | Hardcoded prose remains: three canned ref2va scenes that assert a person, the J-Lens word tables, a filler sentence in grading | the canned scene list in `control_vector_nodes.py` (removed in `3f35901e`), `steering/xray.py::AGAINST_PRESETS` and the stopword tables, historical `_build_padding_prompt` in `bench/control_vector/grading.py` | read |
 | 18 | The generator reads its system prompt out of the wiki page, and that prompt still teaches the retired slot compiler | `bench/control_vector/llm_pairs.py::_extract_system_prompt_text`, [`../../wiki/system_prompts/h3_control_vector_system_prompt.md`](../../system_prompts/h3_control_vector_system_prompt.md) | read |
 
 What holds and needs no change: all pair files under `prompt_bank/control_vectors/` load, are t2va format, and
@@ -289,7 +289,7 @@ Phase 4 changes a shared node's inputs. Found by grep on `main` at `856d4ac8`; a
   `control_vector=` entries, `build_control_vector_arm`, `build_control_vector_gate_arms`,
   `build_control_vector_probe_arm`), and the defaults in `h3_rules.py`.
 - Readers: `steering/legacy_nodes.py::MiniMaxH3ApplyControlVectors` and `attach_control_vector`,
-  `bench/control_vector/grading.py::_attach_raw_vector`, the five control-vector graphs under `workflows/`
+  historical `_attach_raw_vector` (`bench/control_vector/grading.py`), the five control-vector graphs under `workflows/`
   and `workflows/image/`, `bench/node_id_manifest.json`, and `bench/check_control_vectors.py`.
 - The scene mask key: written by `conditioning.py`, `reference_conditioning.py` and `reference_encode.py`
   through `h3_spans.py::attach_span_masks`; read by the wrapper in `control_vector_nodes.py`.
@@ -572,7 +572,7 @@ disagreed with parts of it. Each point below was checked before it was accepted 
   `31_ref2va_diner_explicit_pos` and `34_t2va_coffee_explicit_pos` in
   `bench/results/2026-11-05_control_vectors_pika_and_ref2va.md`. It has no arm with a random vector of the
   same size; that part stands.
-- `bench/control_vector/grading.py::_build_padding_prompt` is not stray prose (finding 17). It pads the base
+- Historical `_build_padding_prompt` (`bench/control_vector/grading.py`) is not stray prose (finding 17). It pads the base
   prompt to the edited prompt's token count so `grade` can separate the effect of the length change from the
   effect of the edit. Its filler sentence is a fixture and can live in a fixture file; the function stays.
 - Finding 6 said holds are orthogonalized group means; that holds. The orthogonalization is the one in
@@ -689,7 +689,7 @@ Counts move as the code moves; the walk is the observable, and 16.3 makes it a t
   they are hand-written prose in the vendor format that nothing keeps current.
 - The canned scene list in `control_vector_nodes.py` (removed in `3f35901e`): three canned ref2va scenes that ran at build time for the
   image method, each asserting a person in the picture.
-- `bench/control_vector/grading.py::_build_padding_prompt`: one filler sentence used to pad a prompt to a
+- Historical `_build_padding_prompt` (`bench/control_vector/grading.py`): one filler sentence used to pad a prompt to a
   length.
 - `j_lens.py`: word lists that guess intent from a prompt (`AGAINST_PRESETS`, `_REPLACEMENT_CONCEPT_WORDS`,
   `_SHORT_WORD_FALLBACKS`, `_SUBJECT_STOPWORDS`, `_PROMPT_RECEPTOR_STOPWORDS`, `_MEDIUM_KEYWORDS`). These are
@@ -1278,7 +1278,7 @@ weaker than argued above. What this cannot say: these are rows, not the directio
 pictures did not match the prompts; and nothing here is a render.
 
 On the way, the helper behind every `--ref-images` option of the vector CLI
-(`bench/control_vector/helpers.py::_load_encoded_references`) turned out never to have run: it read two
+(historical `_load_encoded_references` in `bench/control_vector/helpers.py`) turned out never to have run: it read two
 config names that never existed and unpacked one value from a node that returns two. It is fixed, takes the
 sizing the shipped reference graphs carry, and loads the VAE only for a caller that samples. A new check,
 `bench/check_config_names.py`, fails on a config name that does not exist; its first run found a second

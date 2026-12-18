@@ -41,7 +41,7 @@
     "class_type": "MiniMaxH3EditGuider",
     "inputs": {
       "model": [
-        "115",
+        "21",
         0
       ],
       "original": [
@@ -237,26 +237,6 @@
       "rows.video_reference_rows": "routed"
     }
   },
-  "115": {
-    "class_type": "MiniMaxH3Steer",
-    "inputs": {
-      "model": [
-        "21",
-        0
-      ],
-      "vector": "noir",
-      "strength": 1.25,
-      "mode": "add_norm_matched_erasure",
-      "target": "auto",
-      "start_percent": 0.0,
-      "end_percent": 1.0,
-      "streams": "auto",
-      "hold_words": "",
-      "hold_alpha": 1.0,
-      "allow_recipe_mismatch": true,
-      "edit_pass": "edited_only"
-    }
-  },
   "26": {
     "class_type": "MiniMaxH3Preflight",
     "inputs": {
@@ -314,7 +294,7 @@
       ],
       "hud_layout": "director_card",
       "title": "ZERO-REWRITE NOIR WIPE · POLE-A ERASURE",
-      "subtitle": "Right of wipe: MiniMaxH3Steer(noir +1.25, edited_only) | Left: 1970s disco gold",
+      "subtitle": "Right of wipe: MiniMaxH3SteerEncoder(noir +1.15) | Left: 1970s disco gold",
       "ring_opacity": 0.85
     }
   },
@@ -351,7 +331,7 @@
     "class_type": "MiniMaxH3Conditioning",
     "inputs": {
       "clip": [
-        "2",
+        "220",
         0
       ],
       "vae": [
@@ -375,6 +355,23 @@
         2
       ],
       "canvas": "explicit"
+    }
+  },
+  "220": {
+    "class_type": "MiniMaxH3SteerEncoder",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "vector": "noir",
+      "strength": 1.15,
+      "target": "auto",
+      "start_layer": 15,
+      "end_layer": 36,
+      "protect_dialogue": true,
+      "layer_weighting": "snr",
+      "erasure_strength": 0.35
     }
   }
 }

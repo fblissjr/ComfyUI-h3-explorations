@@ -14,10 +14,10 @@ from typing import Any, Callable, Mapping, Sequence
 
 import torch
 
-import control_vector_nodes as cv_nodes
-import control_vectors as cv
+from steering import constants as _sc
+from steering import data as cv
 
-from .helpers import REPO_ROOT, _display_path
+from .helpers import PROMPT_BANK_DIR, REPO_ROOT, USER_PAIR_BANK_DIR, _display_path
 
 
 def _single_clause_section_pair(sec_a: str, sec_b: str) -> tuple[str, str]:
@@ -45,7 +45,7 @@ def _single_clause_section_pair(sec_a: str, sec_b: str) -> tuple[str, str]:
             cur_cluster.append(op)
         elif cur_cluster:
             has_more_ne = any(o[0] != "equal" for o in opcodes[idx + 1 :])
-            if has_more_ne and (i2 - i1) < cv.MAX_SHARED_INTERIOR_WORDS:
+            if has_more_ne and (i2 - i1) < _sc.MAX_SHARED_INTERIOR_WORDS:
                 cur_cluster.append(op)
             else:
                 clusters.append(cur_cluster)
@@ -61,7 +61,7 @@ def _single_clause_section_pair(sec_a: str, sec_b: str) -> tuple[str, str]:
         b0, b1 = cl[0][3], cl[-1][4]
         span_a = " ".join(words_a[a0:a1])
         span_b = " ".join(words_b[b0:b1])
-        crosses = any(m in span_a or m in span_b for m in cv.SECTION_AND_SHOT_MARKERS)
+        crosses = any(m in span_a or m in span_b for m in _sc.SECTION_AND_SHOT_MARKERS)
         if crosses:
             return (-2, 0)
         both_nonempty = 1 if (bool(span_a) and bool(span_b)) else 0
@@ -977,19 +977,19 @@ def cmd_generate_pairs(args: argparse.Namespace) -> int:
             b_side=b_side_val,
             quality=quality_val,
             overwrite=bool(getattr(args, "overwrite", False)),
-            bank_dir=cv_nodes.PROMPT_BANK_DIR,
+            bank_dir=PROMPT_BANK_DIR,
         )
         print(f"wrote {_display_path(saved)}")
     elif getattr(args, "save_toml", False) and eff_name:
         saved = cv.write_markdown_to_toml(
             md_text,
-            cv_nodes.USER_PAIR_BANK_DIR,
+            USER_PAIR_BANK_DIR,
             name=eff_name,
             a_side=a_side_val,
             b_side=b_side_val,
             quality=quality_val,
             overwrite=bool(getattr(args, "overwrite", False)),
-            bank_dir=cv_nodes.PROMPT_BANK_DIR,
+            bank_dir=PROMPT_BANK_DIR,
         )
         print(f"wrote {_display_path(saved)}")
     if saved is not None:
@@ -997,7 +997,7 @@ def cmd_generate_pairs(args: argparse.Namespace) -> int:
         supports_prov_key = "provenance" in getattr(cv, "ALLOWED_TOP_KEYS", ())
         if isinstance(prov_meta, Mapping) and supports_prov_key:
             inject_toml_provenance(saved, prov_meta)
-        ps_check = cv.load_pairs(saved, bank_dir=cv_nodes.PROMPT_BANK_DIR)
+        ps_check = cv.load_pairs(saved, bank_dir=PROMPT_BANK_DIR)
         lint_warns = cv.lint_pair_set(ps_check)
         if isinstance(prov_meta, Mapping) and not supports_prov_key:
             inject_toml_provenance(saved, prov_meta)

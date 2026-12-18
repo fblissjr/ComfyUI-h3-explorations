@@ -43,15 +43,15 @@ from comfy_api.latest import io
 
 try:
     from . import h3_layout as _h3layout
+    from .release_references import _audio_stream_time
 except ImportError:
     import h3_layout as _h3layout
+    from release_references import _audio_stream_time
 
 try:
     from steering import hooks as _steer_hooks
-    from steering import nodes as _steer_nodes
 except ImportError:
     from .steering import hooks as _steer_hooks
-    from .steering import nodes as _steer_nodes
 
 logger = logging.getLogger("ComfyUI-h3-explorations.audio_ref_router")
 
@@ -806,7 +806,7 @@ def _make_audio_ref_router_wrapper(
                         else ("<Audio 2>" if melody_source == "ref_audio_1" else "<Audio 1>"),
                     )
             elif soften_melody:
-                aud_t = _steer_nodes._audio_stream_time(
+                aud_t = _audio_stream_time(
                     timestep,
                     call_to,
                     default_shift_video=default_shift_video,

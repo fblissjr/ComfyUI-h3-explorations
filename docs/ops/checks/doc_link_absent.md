@@ -492,4 +492,100 @@ WHY: legacy /lab stylesheet cited by a 2026-11 steering research record; removed
 PATH: app/static/js/core.js
 WHY: legacy /lab JS cited by 2026-11 steering research records; removed in app 600f7f7 (2026-12-09), no one-to-one successor (app/web/src/lab/)
 
+PATH: control_vector_nodes.py
+WHY: retired with 1D post-refiner steering in favor of universal v3 mid-layer encoder steering (2026-12-18)
+
+PATH: control_vectors.py
+WHY: retired with 1D post-refiner steering in favor of universal v3 mid-layer encoder steering (2026-12-18)
+
+PATH: h3_pair_compiler.py
+WHY: retired with 1D post-refiner steering in favor of universal v3 mid-layer encoder steering (2026-12-18)
+
+PATH: steering/nodes.py
+WHY: retired with 1D post-refiner steering in favor of universal v3 mid-layer encoder steering (2026-12-18)
+
+PATH: steering/legacy_nodes.py
+WHY: retired with 1D post-refiner steering in favor of universal v3 mid-layer encoder steering (2026-12-18)
+
+PATH: steering/mixer.py
+WHY: retired with 1D post-refiner steering in favor of universal v3 mid-layer encoder steering (2026-12-18)
+
+PATH: steering/runtime.py
+WHY: retired with 1D post-refiner steering in favor of universal v3 mid-layer encoder steering (2026-12-18)
+
+PATH: steering/extract.py
+WHY: retired with 1D post-refiner steering in favor of universal v3 mid-layer encoder steering (2026-12-18)
+
+PATH: steering/encode.py
+WHY: retired with 1D post-refiner steering in favor of universal v3 mid-layer encoder steering (2026-12-18)
+
+PATH: bench/control_vector/pair_compiler.py
+WHY: retired with 1D post-refiner steering in favor of universal v3 mid-layer encoder steering (2026-12-18)
+
+PATH: bench/control_vector/make_cmds.py
+WHY: retired with 1D post-refiner steering in favor of universal v3 mid-layer encoder steering (2026-12-18)
+
+PATH: bench/control_vector/sculpt.py
+WHY: retired with 1D post-refiner steering in favor of universal v3 mid-layer encoder steering (2026-12-18)
+
+PATH: bench/control_vector/j_lens_builder.py
+WHY: retired with 1D post-refiner steering in favor of universal v3 mid-layer encoder steering (2026-12-18)
+
+PATH: bench/control_vector/eval_multivector_erasure.py
+WHY: retired with 1D post-refiner steering in favor of universal v3 mid-layer encoder steering (2026-12-18)
+
+PATH: bench/control_vector/run_phase3_steering_experiments.py
+WHY: retired with 1D post-refiner steering in favor of universal v3 mid-layer encoder steering (2026-12-18)
+
+PATH: bench/control_vector/run_phase4_stacked_and_stream_probes.py
+WHY: retired with 1D post-refiner steering in favor of universal v3 mid-layer encoder steering (2026-12-18)
+
+PATH: bench/control_vector/verify_stage2_unified_steer_hooks.py
+WHY: retired with 1D post-refiner steering in favor of universal v3 mid-layer encoder steering (2026-12-18)
+
+PATH: bench/control_vector/build_model2vec_lexicon.py
+WHY: retired with 1D post-refiner steering in favor of universal v3 mid-layer encoder steering (2026-12-18)
+
+PATH: bench/de_scaffold_bank_buses.py
+WHY: retired with 1D post-refiner steering in favor of universal v3 mid-layer encoder steering (2026-12-18)
+
+PATH: bench/control_vector_rows.py
+WHY: retired with 1D post-refiner steering in favor of universal v3 mid-layer encoder steering (2026-12-18)
+
+PATH: bench/control_vector_pooling.py
+WHY: retired with 1D post-refiner steering in favor of universal v3 mid-layer encoder steering (2026-12-18)
+
+PATH: bench/control_vector_lexicon.py
+WHY: retired with 1D post-refiner steering in favor of universal v3 mid-layer encoder steering (2026-12-18)
+
+PATH: bench/control_vector_readout_score.py
+WHY: retired with 1D post-refiner steering in favor of universal v3 mid-layer encoder steering (2026-12-18)
+
+PATH: bench/stamp_vector_routing.py
+WHY: retired with 1D post-refiner steering in favor of universal v3 mid-layer encoder steering (2026-12-18)
+
+PATH: bench/verify_pole_a_erasure.py
+WHY: retired with 1D post-refiner steering in favor of universal v3 mid-layer encoder steering (2026-12-18)
+
+PATH: bench/run_multishot_film_2026_11_23.py
+WHY: retired with 1D post-refiner steering in favor of universal v3 mid-layer encoder steering (2026-12-18)
+
+PATH: bench/run_wave2_director_storyboard_redub.py
+WHY: retired with 1D post-refiner steering in favor of universal v3 mid-layer encoder steering (2026-12-18)
+
+PATH: bench/check_control_vectors.py
+WHY: retired with 1D post-refiner steering in favor of universal v3 mid-layer encoder steering (2026-12-18)
+
+PATH: bench/check_steering_v2.py
+WHY: retired with 1D post-refiner steering in favor of universal v3 mid-layer encoder steering (2026-12-18)
+
+PATH: bench/check_steering_upgrades.py
+WHY: retired with 1D post-refiner steering in favor of universal v3 mid-layer encoder steering (2026-12-18)
+
+PATH: bench/check_steering_parity.py
+WHY: retired with 1D post-refiner steering in favor of universal v3 mid-layer encoder steering (2026-12-18)
+
+PATH: bench/check_control_vector_readout_score.py
+WHY: retired with 1D post-refiner steering in favor of universal v3 mid-layer encoder steering (2026-12-18)
+
 ```

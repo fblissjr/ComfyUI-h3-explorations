@@ -161,7 +161,7 @@
     "class_type": "MiniMaxH3EncodeImageReferences",
     "inputs": {
       "clip": [
-        "2",
+        "220",
         0
       ],
       "vae": [
@@ -195,34 +195,32 @@
       "attention": "comfy kitchen attention"
     }
   },
-  "115": {
-    "class_type": "MiniMaxH3Steer",
+  "135": {
+    "class_type": "MiniMaxH3ReleaseReferences",
     "inputs": {
       "model": [
         "58",
         0
       ],
-      "vector": "film_16mm_1974",
-      "strength": 1.15,
-      "mode": "add_norm_matched_erasure",
-      "target": "auto",
-      "start_percent": 0.0,
-      "end_percent": 1.0,
-      "streams": "auto",
-      "hold_words": "",
-      "hold_alpha": 1.0,
-      "allow_recipe_mismatch": true
-    }
-  },
-  "135": {
-    "class_type": "MiniMaxH3ReleaseReferences",
-    "inputs": {
-      "model": [
-        "115",
-        0
-      ],
       "end_percent": 0.5,
       "clean_level": 0.999
+    }
+  },
+  "220": {
+    "class_type": "MiniMaxH3SteerEncoder",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "vector": "film_16mm_1974",
+      "strength": 1.0,
+      "target": "auto",
+      "start_layer": 15,
+      "end_layer": 36,
+      "protect_dialogue": true,
+      "layer_weighting": "snr",
+      "erasure_strength": 0.35
     }
   }
 }

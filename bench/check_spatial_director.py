@@ -542,7 +542,7 @@ def _check_same_prompt_builder() -> None:
             sampler_name=bw.PIKA_SAMPLER,
             manual_sigmas=bw.PIKA_MANUAL_SIGMAS,
             spatial_director=True,
-            control_vector=dict(vector="film_16mm_1974", strength=1.1, edit_pass="edited_only"),
+            midlayer_steer=dict(vector="film_16mm_1974", strength=1.0, edit_pass="edited_only"),
             edit_guidance=dict(same_prompt=True, spatial_mask=True, streams="independent", scale=2.0, audio_scale=1.0),
             **extra,
         )
@@ -550,10 +550,12 @@ def _check_same_prompt_builder() -> None:
         assert g["133"]["class_type"] == "PrimitiveStringMultiline"
         assert g["5"]["inputs"]["prompt"] == ["133", 0]
         assert g["131"]["inputs"]["prompt"] == ["133", 0]
-        assert g["115"]["class_type"] == "MiniMaxH3Steer"
-        assert g["115"]["inputs"]["edit_pass"] == "edited_only"
+        assert g["220"]["class_type"] == "MiniMaxH3SteerEncoder"
+        assert g["220"]["inputs"]["vector"] == "film_16mm_1974"
+        assert g["131"]["inputs"]["clip"] == ["220", 0]
+        if "clip" in g["5"]["inputs"]:
+            assert g["5"]["inputs"]["clip"] == ["2", 0]
         assert g["9"]["class_type"] == "MiniMaxH3EditGuider"
-        assert g["9"]["inputs"]["model"] == ["115", 0]
         assert g["9"]["inputs"]["edited"] == ["131", 0]
         assert g["9"]["inputs"]["mask"] == ["160", 0]
 
@@ -747,7 +749,7 @@ def main() -> int:
     case("weight, concentric outer halo, bounded portal_start/end/ramp, and HUD dashed ring", _check_weight_halo_and_portal_window)
     case("combined mode (union + deduped 3f cues + HUD) and include_mask / exclude_mask", _check_combined_and_aux_masks)
     case("web/h3_spatial_director.js SOUND_PRESETS and defaults match sound_cues.py", _check_js_sound_presets)
-    case("edit_guidance(same_prompt=True) + MiniMaxH3Steer(edit_pass='edited_only') builder", _check_same_prompt_builder)
+    case("edit_guidance(same_prompt=True) + MiniMaxH3SteerEncoder(edit_pass='edited_only') builder", _check_same_prompt_builder)
     case("refuses off-grid lengths, malformed JSON, unknown cues/shapes, and invalid spans", _check_refusals)
     case("MiniMaxH3DirectorHUD renders all layouts, even-clamps odd dims, and draws baseline deltas", _check_hud_layouts)
     case("shipped t2v, world-targets, r2v, and i2v spatial workflows + dual VHS are wired properly", _check_shipped_workflows)

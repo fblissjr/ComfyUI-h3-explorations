@@ -1673,16 +1673,16 @@ def extract_midlayer_vectors_batch(
             else CANONICAL_FAMILIES
         )
         rt_dict["families"] = list(normalize_families(rt_dict.get("families"), default=default_fams))
-        raw_ds = rt_dict.get("default_strength")
-        eff_ds = (
-            float(raw_ds)
-            if raw_ds is not None and abs(float(raw_ds)) >= 1e-9
-            else float(MIDLAYER_DEFAULT_STRENGTH)
-        )
-        rt_dict["default_strength"] = eff_ds
         raw_des = rt_dict.get("default_erasure_strength")
         if raw_des is not None:
             rt_dict["default_erasure_strength"] = max(0.0, min(1.0, float(raw_des)))
+        has_pure_erasure = raw_des is not None and float(raw_des) > 0.0
+        raw_ds = rt_dict.get("default_strength")
+        if raw_ds is not None and (abs(float(raw_ds)) >= 1e-9 or has_pure_erasure):
+            eff_ds = float(raw_ds)
+        else:
+            eff_ds = float(MIDLAYER_DEFAULT_STRENGTH)
+        rt_dict["default_strength"] = eff_ds
 
         metadata = {
             "format": MIDLAYER_FORMAT_VERSION,

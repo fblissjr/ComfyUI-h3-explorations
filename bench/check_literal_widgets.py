@@ -75,9 +75,6 @@ LITERAL_ZERO = {
         "zero noise is zero noise: the context's rows carry this value as their mask, "
         "0 included, on one code path. The `> 0` test only adds the sentence about the "
         "seam to the window's report when the context is shown with any noise."),
-    ("steering/nodes.py", "strength"): (
-        "zero strength is zero strength. The `!= 0.0` guard skips running "
-        "`apply_post_refiner` for a control vector that contributes nothing."),
     ("steering/spatial_query_router.py", "start_percent"): (
         "zero start_percent is step 0 of the sampling schedule. The `< 0.0` "
         "guard only validates the `[0.0, 1.0]` bound and raises ValueError on "
@@ -86,10 +83,6 @@ LITERAL_ZERO = {
         "zero start_percent is step 0 of the sampling schedule. The `< 0.0` "
         "guard only validates the `[0.0, 1.0]` bound and raises ValueError on "
         "negative values; zero is handled on the same code path."),
-    ("steering/nodes.py", "hold_alpha"): (
-        "zero hold_alpha is zero projection removal (`r' = r - 0 * (r . u_hat) * u_hat = r`). "
-        "The `> 0.0` guard skips loading the J-Lens bundle and computing `apply_soft_holds` "
-        "when the hold projection weight is zero."),
     ("guide_latent.py", "frame_idx"): (
         "zero frame_idx is pixel frame 0 of the target latent. The `>= 0` test "
         "resolves negative end-relative frame indices (`eff_frame_count + frame_idx`, "
@@ -126,11 +119,6 @@ SENTINELS = {
 #: cannot type zero in the first place. Nothing is selected, so nothing is owed;
 #: the entry exists because the proxy cannot tell a refusal from a branch.
 REFUSED_ZERO = {
-    ("steering/legacy_nodes.py", "target_median_row_norm"): (
-        "zero is refused by `target_norm <= 0.0` raising ValueError in "
-        "`match_conditioning_row_norm` when `reference_conditioning` is not "
-        "wired; when `reference_conditioning` is wired, `target_norm` is "
-        "overwritten from `reference_conditioning` before the guard."),
 }
 
 ALLOWED = {**LITERAL_ZERO, **SENTINELS, **REFUSED_ZERO}

@@ -3,11 +3,40 @@
 from __future__ import annotations
 
 import math
+import os
+from pathlib import Path
 from typing import Sequence
 
 import torch
 
-from .constants import ERASURE_MATCH_TAU, ERASURE_MAX_RANK, ERASURE_RIDGE_REL
+from .constants import (
+    ERASURE_MATCH_TAU,
+    ERASURE_MAX_RANK,
+    ERASURE_RIDGE_REL,
+    STACK_SMOOTH_CEIL_NORM,
+    STACK_SMOOTH_KNEE_NORM,
+)
+
+
+def _chmod_group_readable(path: Path) -> None:
+    try:
+        os.chmod(path, 0o664)
+    except PermissionError:
+        pass
+
+
+def soft_cap_stacked_rms(
+    rms: float,
+    *,
+    knee: float = STACK_SMOOTH_KNEE_NORM,
+    ceil: float = STACK_SMOOTH_CEIL_NORM,
+) -> float:
+    """Smoothly compress distinct stacked shift RMS past `knee` (`95.5`) toward `ceil` (`98.5`) via `tanh`."""
+    rms_f = float(rms)
+    if not math.isfinite(rms_f) or rms_f <= knee or ceil <= knee:
+        return rms_f
+    span = float(ceil - knee)
+    return float(knee + span * math.tanh((rms_f - knee) / span))
 
 
 def _check_pair_tensors(

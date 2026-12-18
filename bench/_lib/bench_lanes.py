@@ -145,9 +145,7 @@ _EXACT_LANE: dict[str, str] = {
     "probe_yin_f0_drift": "steering",
     "run_step0_critic_smoke": "steering",
     "video_lens": "steering",
-    "stamp_vector_routing": "steering",
     "test_lse_surgery": "steering",
-    "verify_pole_a_erasure": "steering",
     # Studio / Director scripts
     "check_camera_trajectory": "studio",
     "check_depth_beat_mask": "studio",
@@ -156,8 +154,6 @@ _EXACT_LANE: dict[str, str] = {
     "check_measure_moge2_depth": "studio",
     "check_sync_heylook_presets": "studio",
     "measure_moge2_depth": "studio",
-    "run_multishot_film_2026_11_23": "studio",
-    "run_wave2_director_storyboard_redub": "studio",
     "run_zero_code_gpu_trio_2026_11_23": "studio",
     "sync_heylook_presets": "studio",
 }

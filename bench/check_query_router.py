@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Offline CPU verification gate (`0 GB` VRAM) for `MiniMaxH3QueryRouter` (`steering/query_router.py`),
-arbitrary-length shadow K/V support in `steering/hooks.py`, and mixed-band support in `steering/nodes.py`.
+"""Offline CPU verification gate (`0 GB` VRAM) for `MiniMaxH3QueryRouter` (`steering/query_router.py`)
+and arbitrary-length shadow K/V support in `steering/hooks.py`.
 """
 
 from __future__ import annotations
@@ -33,7 +33,6 @@ import h3_spans  # noqa: E402
 import steering  # noqa: E402
 from steering import constants as sc  # noqa: E402
 from steering import hooks as sh  # noqa: E402
-from steering import nodes as sn  # noqa: E402
 from steering import query_router as qr  # noqa: E402
 
 
@@ -371,32 +370,7 @@ def _make_cond(tensor: torch.Tensor, tags: torch.Tensor | None = None) -> list[l
     return [[tensor, meta]]
 
 
-def _attach_steer_spec(patcher: _ToyPatcher, spec: sn._AppliedVectorSpec) -> None:
-    ws = getattr(patcher, "_test_steer_ws", None)
-    if ws is None:
-        ws = sh.install_steer_block_hooks(
-            patcher,
-            patcher.model.diffusion_model,
-            key_prefix=sn.WRAPPER_KEY,
-        )
-        patcher._test_steer_ws = ws
-    t_opts = patcher.model_options.setdefault("transformer_options", {})
-    updated = tuple(t_opts.get(sn.WRAPPER_KEY, ())) + (spec,)
-    t_opts[sn.WRAPPER_KEY] = updated
-    wrappers = patcher.wrappers.setdefault(sn.WrappersMP.DIFFUSION_MODEL, {})
-    wrappers[sn.WRAPPER_KEY] = [
-        sn._make_control_vector_wrapper(
-            updated,
-            is_h3_image=False,
-            default_shift_video=12.0,
-            default_shift_audio=3.0,
-            dm_ref=weakref.ref(patcher.model.diffusion_model),
-            workspace=ws,
-        )
-    ]
-
-
-def _test_parity_against_audio_only_steer() -> None:
+def _test_audio_only_block_band_routing() -> None:
     dm = _TinyH3Model(n_blocks=4, seed=11)
     base_patcher = _ToyPatcher(dm)
     gen = torch.Generator(device="cpu").manual_seed(77)
@@ -404,65 +378,54 @@ def _test_parity_against_audio_only_steer() -> None:
     ctx_base = torch.randn(1, L, sc.POST_REFINER_DIM, generator=gen) * 0.2
     tags = torch.ones(L, dtype=torch.long)
     tags[:2] = 0
-    # Attach span masks via tags attr just like H3 encoders do
-    span_masks = {
-        "vision": tags == 0,
-        "scene": tags == 1,
-    }
+    span_masks = {"vision": tags == 0, "scene": tags == 1}
     tags._h3_span_masks = span_masks
     payload = {"text_token_tags": tags, "h3_span_masks": span_masks}
 
     vec = torch.randn(sc.POST_REFINER_DIM, generator=gen)
     vec = vec / torch.linalg.vector_norm(vec)
-
-    # Pre-refined steered target equivalent to add_norm_matched(vec, strength=1.2, non_vision)
     steered_pre = ctx_base.clone()
     shift_row = 1.2 * sc.NORM_MATCHED_TARGET * vec
     steered_pre[:, 2:, :] = steered_pre[:, 2:, :] + shift_row
 
-    for band in ("all", "1-3", "2-3"):
-        m_steer = base_patcher.clone()
-        _attach_steer_spec(
-            m_steer,
-            sn._AppliedVectorSpec(
-                vector_name="parity_vec",
-                vector=vec,
-                strength=1.2,
-                mode="add_norm_matched",
-                scale_mode="norm_matched",
-                mask="non_vision",
-                start_percent=0.0,
-                end_percent=1.0,
-                metadata={},
-                advisories=(),
-                video_scale=0.0,
-                audio_scale=1.0,
-                block_band=band,
-                split_backend="auto_1x_kv",
-            ),
+    vid_base, aud_base = base_patcher.run(ctx_base, payload=payload)
+    # 1. Identity across all bands when audio_conditioning matches ctx_base
+    for band, want_splices in (("all", 4), ("1-3", 3), ("2-3", 2)):
+        m_id = qr.attach_query_router(
+            base_patcher.clone(),
+            audio_conditioning=_make_cond(ctx_base),
+            audio_block_band=band,
         )
+        st_id: list[dict[str, Any]] = []
+        vid_i, aud_i = m_id.run(ctx_base, payload=payload, stats_sink=st_id)
+        assert float((vid_i - vid_base).abs().max().item()) < 1e-5, f"band={band}: identity shifted video"
+        assert float((aud_i - aud_base).abs().max().item()) < 1e-5, f"band={band}: identity shifted audio"
+        assert st_id and st_id[0]["aud_splices"] == want_splices
+
+    # 2. Final-block isolation: Q_vid never reads K_txt_alt in the final block (zero block-coupling leak)
+    m_last = qr.attach_query_router(
+        base_patcher.clone(),
+        audio_conditioning=_make_cond(steered_pre),
+        audio_block_band="3-3",
+    )
+    st_last: list[dict[str, Any]] = []
+    vid_last, aud_last = m_last.run(ctx_base, payload=payload, stats_sink=st_last)
+    assert float((vid_last - vid_base).abs().max().item()) < 1e-5, "band=3-3: Q_vid leaked altered text"
+    assert float((aud_last - aud_base).abs().max().item()) > 1e-3, "band=3-3: audio did not shift"
+    assert st_last and st_last[0]["aud_splices"] == 1
+
+    # 3. Multi-block bands route audio queries cleanly
+    for band, want_splices in (("all", 4), ("1-3", 3), ("2-3", 2)):
         m_router = qr.attach_query_router(
             base_patcher.clone(),
             audio_conditioning=_make_cond(steered_pre),
             audio_block_band=band,
         )
-
-        st_steer: list[dict[str, Any]] = []
         st_router: list[dict[str, Any]] = []
-        vid_s, aud_s = m_steer.run(ctx_base, payload=payload, stats_sink=st_steer)
-        vid_r, aud_r = m_router.run(ctx_base, payload=payload, stats_sink=st_router)
-
-        vid_err = float((vid_s - vid_r).abs().max().item())
-        aud_err = float((aud_s - aud_r).abs().max().item())
-        assert vid_err < 1e-5, f"band={band}: video parity diff {vid_err} >= 1e-5"
-        assert aud_err < 1e-5, f"band={band}: audio parity diff {aud_err} >= 1e-5"
-        assert st_router and st_router[0]["aud_splices"] == st_steer[0]["aud_splices"]
-
-        # Verify audio actually moved away from base!
-        _, aud_base = base_patcher.run(ctx_base, payload=payload)
-        aud_delta = float((aud_r - aud_base).abs().max().item())
-        assert aud_delta > 1e-3, f"band={band}: expected routed audio output shift, got {aud_delta}"
-    print("[ok] Test 1: Claude audio_only parity passed (< 1e-5 across all/1-3/2-3)")
+        _vid_r, aud_r = m_router.run(ctx_base, payload=payload, stats_sink=st_router)
+        assert float((aud_r - aud_base).abs().max().item()) > 1e-3, f"band={band}: audio did not shift"
+        assert st_router and st_router[0]["aud_splices"] == want_splices
+    print("[ok] Test 1: Audio-only QueryRouter block-band isolation passed across all/1-3/2-3/3-3")
 
 
 def _test_arbitrary_length_dual_prompt() -> None:
@@ -714,60 +677,7 @@ def _test_mixed_bands() -> None:
     v_vo, a_vo = m_vid_only_with_unswapped.run(ctx_base)
     assert float((v_r - v_vo).abs().max().item()) < 1e-5 or float((a_r - a_vo).abs().max().item()) > 1e-3
     assert float((a_r - a_vo).abs().max().item()) > 1e-3, "blocks 2-3 audio_alt failed to change audio"
-
-    # 2. MiniMaxH3Steer stacking mixed bands (`video_only` '1-3' + `audio_only` '2-3')
-    tags = torch.ones(L, dtype=torch.long)
-    tags._h3_span_masks = {"vision": tags == 0, "scene": tags == 1}
-    payload = {"text_token_tags": tags, "h3_span_masks": tags._h3_span_masks}
-    vec_v = torch.randn(sc.POST_REFINER_DIM, generator=gen)
-    vec_v /= torch.linalg.vector_norm(vec_v)
-    vec_a = torch.randn(sc.POST_REFINER_DIM, generator=gen)
-    vec_a /= torch.linalg.vector_norm(vec_a)
-
-    m_steer = base_patcher.clone()
-    _attach_steer_spec(
-        m_steer,
-        sn._AppliedVectorSpec(
-            vector_name="vid_band_vec",
-            vector=vec_v,
-            strength=1.0,
-            mode="add_norm_matched",
-            scale_mode="norm_matched",
-            mask="non_vision",
-            start_percent=0.0,
-            end_percent=1.0,
-            metadata={},
-            advisories=(),
-            video_scale=1.0,
-            audio_scale=0.0,
-            block_band="1-3",
-            split_backend="auto_1x_kv",
-        ),
-    )
-    _attach_steer_spec(
-        m_steer,
-        sn._AppliedVectorSpec(
-            vector_name="aud_band_vec",
-            vector=vec_a,
-            strength=1.0,
-            mode="add_norm_matched",
-            scale_mode="norm_matched",
-            mask="non_vision",
-            start_percent=0.0,
-            end_percent=1.0,
-            metadata={},
-            advisories=(),
-            video_scale=0.0,
-            audio_scale=1.0,
-            block_band="2-3",
-            split_backend="auto_1x_kv",
-        ),
-    )
-    st_ms: list[dict[str, Any]] = []
-    v_ms, a_ms = m_steer.run(ctx_base, payload=payload, stats_sink=st_ms)
-    assert torch.isfinite(v_ms).all() and torch.isfinite(a_ms).all()
-    assert st_ms[0]["kv_swaps"] == 3 and st_ms[0]["aud_splices"] == 3
-    print("[ok] Test 4: Mixed-band MiniMaxH3QueryRouter + MiniMaxH3Steer 1x single-pass passed")
+    print("[ok] Test 4: Mixed-band MiniMaxH3QueryRouter 1x single-pass passed")
 
 
 def _test_refusals_and_schema() -> None:
@@ -1345,94 +1255,6 @@ def _test_section_split_partial_aud_and_ref_cache() -> None:
     print("[ok] Test 12: Case B partial audio_block_band & multi-entry ref_cache passed")
 
 
-def _test_steer_runtime_collision_guard() -> None:
-    """Test 13: Fail-fast guard against nested 1x `_h3_steer_runtime` clobbering while allowing plain Steer + Router."""
-    from comfy.patcher_extension import WrappersMP
-
-    dm = _TinyH3Model(n_blocks=4, seed=141)
-    base = _ToyPatcher(dm)
-    gen = torch.Generator(device="cpu").manual_seed(801)
-    L = 10
-    ctx_base = torch.randn(1, L, sc.POST_REFINER_DIM, generator=gen) * 0.25
-    ctx_alt = torch.randn(1, 6, sc.POST_REFINER_DIM, generator=gen) * 0.25 + 0.5
-    tags = torch.ones(L, dtype=torch.long)
-    tags[:2] = 0
-    span_masks = {"vision": tags == 0, "scene": tags == 1}
-    tags._h3_span_masks = span_masks
-    payload = {"text_token_tags": tags, "h3_span_masks": span_masks}
-    vec = torch.randn(sc.POST_REFINER_DIM, generator=gen)
-    vec = vec / torch.linalg.vector_norm(vec)
-
-    def _expect_collision(patcher: _ToyPatcher, want_substr: str, label: str) -> None:
-        try:
-            patcher.run(ctx_base, payload=payload)
-        except ValueError as exc:
-            assert want_substr in str(exc), f"{label}: unexpected ValueError message: {exc}"
-            return
-        raise AssertionError(f"{label}: expected ValueError containing {want_substr!r}, none raised")
-
-    # 1. Plain Steer (streams='both', block_band='all') + QueryRouter stacks cleanly in BOTH orders!
-    m_plain_a = base.clone()
-    _attach_steer_spec(
-        m_plain_a,
-        sn._AppliedVectorSpec(
-            vector_name="plain_vec",
-            vector=vec,
-            strength=0.8,
-            mode="add_norm_matched",
-            scale_mode="norm_matched",
-            mask="non_vision",
-            start_percent=0.0,
-            end_percent=1.0,
-            metadata={},
-            advisories=(),
-            video_scale=1.0,
-            audio_scale=1.0,
-            block_band="all",
-            split_backend="auto_1x_kv",
-        ),
-    )
-    m_plain_a = qr.attach_query_router(m_plain_a, audio_conditioning=_make_cond(ctx_alt))
-    v_pa, a_pa = m_plain_a.run(ctx_base, payload=payload)
-    assert torch.isfinite(v_pa).all() and torch.isfinite(a_pa).all()
-
-    m_plain_b = m_plain_a.clone()
-    w_pb = m_plain_b.wrappers[WrappersMP.DIFFUSION_MODEL]
-    w_pb["z_h3_control_vectors"] = w_pb.pop(sn.WRAPPER_KEY)
-    v_pb, a_pb = m_plain_b.run(ctx_base, payload=payload)
-    assert torch.isfinite(v_pb).all() and torch.isfinite(a_pb).all()
-
-    # 2. Hook-mode Steer (audio_scale=0.0, auto_1x_kv) + QueryRouter fails fast in BOTH orders!
-    m_hook_outer = base.clone()
-    _attach_steer_spec(
-        m_hook_outer,
-        sn._AppliedVectorSpec(
-            vector_name="hook_vec",
-            vector=vec,
-            strength=1.0,
-            mode="add_norm_matched",
-            scale_mode="norm_matched",
-            mask="non_vision",
-            start_percent=0.0,
-            end_percent=1.0,
-            metadata={},
-            advisories=(),
-            video_scale=1.0,
-            audio_scale=0.0,
-            block_band="all",
-            split_backend="auto_1x_kv",
-        ),
-    )
-    m_hook_outer = qr.attach_query_router(m_hook_outer, audio_conditioning=_make_cond(ctx_alt))
-    _expect_collision(m_hook_outer, "MiniMaxH3QueryRouter cannot stack", "Steer(outer) -> QueryRouter(inner)")
-
-    m_hook_inner = m_hook_outer.clone()
-    w_hi = m_hook_inner.wrappers[WrappersMP.DIFFUSION_MODEL]
-    w_hi["z_h3_control_vectors"] = w_hi.pop(sn.WRAPPER_KEY)
-    _expect_collision(m_hook_inner, "MiniMaxH3Steer 1x hook mode", "QueryRouter(outer) -> Steer(inner)")
-    print("[ok] Test 13: 1x _h3_steer_runtime collision guard (both orders + plain Steer allowed) passed")
-
-
 def _test_preserve_lip_sync_head_selective_firewall() -> None:
     """Test 14: Selective `aud_to_vid_mode='preserve_lip_sync'` opens ONLY lip-sync heads on Q_aud
     while sealing all other heads, intra-audio isolation spans, and 100% of 1-hop shadow text."""
@@ -1657,7 +1479,7 @@ def _test_preserve_lip_sync_head_selective_firewall() -> None:
 
 
 def main() -> int:
-    _test_parity_against_audio_only_steer()
+    _test_audio_only_block_band_routing()
     _test_arbitrary_length_dual_prompt()
     _test_section_split()
     _test_mixed_bands()
@@ -1669,7 +1491,6 @@ def main() -> int:
     _test_multi_block_q_txt_k_vid_isolation()
     _test_shadow_multi_run_tag_runs()
     _test_section_split_partial_aud_and_ref_cache()
-    _test_steer_runtime_collision_guard()
     _test_preserve_lip_sync_head_selective_firewall()
     print("check_query_router: ALL TESTS PASSED")
     return 0

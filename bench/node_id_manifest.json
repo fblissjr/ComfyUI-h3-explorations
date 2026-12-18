@@ -82,32 +82,6 @@
       "preview_frames"
     ]
   },
-  "MiniMaxH3ApplyControlVectors": {
-    "inputs": [
-      "model",
-      "vector_name",
-      "strength",
-      "mode",
-      "mask",
-      "start_percent",
-      "end_percent",
-      "allow_recipe_mismatch",
-      "video_scale",
-      "audio_scale",
-      "split_end_percent",
-      "ref_vae_end_percent",
-      "ref_vae_aug",
-      "words",
-      "against_words",
-      "hold_words",
-      "hold_alpha",
-      "fields"
-    ],
-    "node_id": "MiniMaxH3ApplyControlVectors",
-    "outputs": [
-      "model"
-    ]
-  },
   "MiniMaxH3ArticulationRouter": {
     "inputs": [
       "model",
@@ -705,17 +679,6 @@
       "target_height"
     ]
   },
-  "MiniMaxH3LayerNormMatch": {
-    "inputs": [
-      "conditioning",
-      "reference_conditioning",
-      "target_median_row_norm"
-    ],
-    "node_id": "MiniMaxH3LayerNormMatch",
-    "outputs": [
-      "conditioning"
-    ]
-  },
   "MiniMaxH3LensBlend": {
     "inputs": [
       "conditioning_a",
@@ -743,58 +706,6 @@
     "node_id": "MiniMaxH3LoRABranch",
     "outputs": [
       "model"
-    ]
-  },
-  "MiniMaxH3LoadControlVector": {
-    "inputs": [
-      "vector",
-      "hold_words",
-      "hold_alpha",
-      "hold_vector"
-    ],
-    "node_id": "MiniMaxH3LoadControlVector",
-    "outputs": [
-      "control_vector"
-    ]
-  },
-  "MiniMaxH3MakeControlVector": {
-    "inputs": [
-      "model",
-      "clip",
-      "pair_file",
-      "pooling",
-      "apply_holds",
-      "output_name",
-      "encoded_references",
-      "overwrite",
-      "words",
-      "mode",
-      "target_prompt"
-    ],
-    "node_id": "MiniMaxH3MakeControlVector",
-    "outputs": [
-      "vector_name",
-      "report",
-      "control_vector"
-    ]
-  },
-  "MiniMaxH3MakeMediaControlVector": {
-    "inputs": [
-      "model",
-      "clip",
-      "image_a",
-      "image_b",
-      "output_name",
-      "pooling",
-      "short_edge",
-      "scene_prompt",
-      "overwrite"
-    ],
-    "node_id": "MiniMaxH3MakeMediaControlVector",
-    "outputs": [
-      "vector_name",
-      "report",
-      "control_vector"
     ]
   },
   "MiniMaxH3MaskedPrompt": {
@@ -925,7 +836,8 @@
     "inputs": [
       "encoded_references",
       "prompt",
-      "noise"
+      "noise",
+      "clip"
     ],
     "node_id": "MiniMaxH3PromptOnImageReferences",
     "outputs": [
@@ -935,7 +847,8 @@
   "MiniMaxH3PromptOnReferences": {
     "inputs": [
       "encoded_references",
-      "prompt"
+      "prompt",
+      "clip"
     ],
     "node_id": "MiniMaxH3PromptOnReferences",
     "outputs": [
@@ -1246,35 +1159,6 @@
       "Output"
     ]
   },
-  "MiniMaxH3Steer": {
-    "inputs": [
-      "model",
-      "vector",
-      "strength",
-      "mode",
-      "target",
-      "fields",
-      "start_percent",
-      "end_percent",
-      "streams",
-      "hold_words",
-      "hold_alpha",
-      "allow_recipe_mismatch",
-      "custom_vector",
-      "hold_vector",
-      "edit_pass",
-      "token_focus",
-      "block_band",
-      "split_backend",
-      "target_phrases",
-      "exclude_phrases",
-      "prompt"
-    ],
-    "node_id": "MiniMaxH3Steer",
-    "outputs": [
-      "model"
-    ]
-  },
   "MiniMaxH3SteerEncoder": {
     "inputs": [
       "clip",
@@ -1396,19 +1280,6 @@
     "node_id": "MiniMaxH3VAEPrecision",
     "outputs": [
       "Output"
-    ]
-  },
-  "MiniMaxH3WordVector": {
-    "inputs": [
-      "words",
-      "against_words",
-      "hold_words",
-      "hold_alpha",
-      "hold_vector"
-    ],
-    "node_id": "MiniMaxH3WordVector",
-    "outputs": [
-      "control_vector"
     ]
   }
 }

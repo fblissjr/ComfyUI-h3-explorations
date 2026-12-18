@@ -20,7 +20,6 @@ from safetensors import safe_open
 from safetensors.torch import save as save_safetensors_bytes
 
 from .constants import ENCODER_DIM, NORM_MATCHED_TARGET, POST_REFINER_DIM
-from .extract import _chmod_group_readable, compose_erasure_payload, format_vector_sidecar_md
 
 logger = logging.getLogger(__name__)
 
@@ -2012,184 +2011,6 @@ def synthesize_from_words(
     return out_synth
 
 
-def save_synthesized_vector(
-    out_path: str | os.PathLike, synth: Mapping[str, Any], *, name: str = "", write_sidecar_md: bool = True
-) -> Path:
-    path = Path(out_path)
-    if not path.suffix:
-        path = path.with_suffix(".safetensors")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    v_pr = synth["vector.post_refiner"].detach().to(device="cpu", dtype=torch.float32).contiguous()
-    v_enc = synth["vector.encoder"].detach().to(device="cpu", dtype=torch.float32).contiguous()
-    raw_norm = float(torch.linalg.vector_norm(v_pr.to(dtype=torch.float64)).item())
-    enc_norm = float(torch.linalg.vector_norm(v_enc.to(dtype=torch.float64)).item())
-    stem = re.sub(r"[^a-z0-9_]+", "_", (name or path.stem.split("__")[0]).lower()).strip("_") or "synthesized_vector"
-    family = str(synth.get("family", "fl2va"))
-    pos_matched, neg_matched, hold_list = list(synth.get("pos_words_matched", ())), list(synth.get("neg_words_matched", ())), list(synth.get("hold_words", ()))
-    a_side, b_side = ", ".join(neg_matched), ", ".join(pos_matched)
-    words_digest = hashlib.sha256(f"{a_side}->{b_side}|holds={hold_list}".encode("utf-8")).hexdigest()
-    now_utc = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    meta_dict: dict[str, Any] = {
-        "format": "h3-control-vector/1",
-        "name": stem,
-        "quality": f"J-Lens word synthesis: +{pos_matched} / -{neg_matched}",
-        "family": family,
-        "recipe": _DEFAULT_RECIPES.get(family, _DEFAULT_RECIPES["fl2va"]),
-        "measured_under": {"mode": "ref2va" if family == "ref2va" else "t2va", "frame": "bare", "prefix": "none", "pooling": "diff_span"},
-        "points": {
-            "post_refiner": {"unit": "mean_pair_difference", "raw_norm": raw_norm, "median_row_norm": DEFAULT_POST_REFINER_MEDIAN_ROW_NORM},
-            "encoder": {"unit": "median_row_norm", "raw_norm": enc_norm, "median_row_norm": DEFAULT_ENCODER_MEDIAN_ROW_NORM, "row0_excluded": True},
-        },
-        "pairs": {
-            "path": "j_lens.synthesize_from_words", "sha256": words_digest, "a_side": a_side, "b_side": b_side,
-            "n_pairs": max(len(pos_matched), 1), "n_holds": len(hold_list), "pooling": "diff_span",
-        },
-        "quality_report": {
-            "mean_pairwise_cosine": 1.0, "split_half_cosine": 1.0,
-            "per_pair_cosine": [1.0 for _ in range(max(len(pos_matched), 1))],
-            "j_lens_readout": synth.get("readout", {}),
-        },
-        "provenance": {"core_revision": "j_lens_cpu", "pack_commit": "j_lens_v1", "created_utc": now_utc, "made_by": "j_lens.synthesize_from_words/1"},
-    }
-    tensors_dict: dict[str, torch.Tensor] = {"vector.post_refiner": v_pr, "vector.encoder": v_enc}
-    if "erasure.vr" in synth and "erasure.diag" in synth:
-        tensors_dict["erasure.vr"] = synth["erasure.vr"].detach().to(device="cpu", dtype=torch.float32).contiguous()
-        tensors_dict["erasure.diag"] = synth["erasure.diag"].detach().to(device="cpu", dtype=torch.float32).contiguous()
-        if "erasure.mu_d" in synth:
-            tensors_dict["erasure.mu_d"] = synth["erasure.mu_d"].detach().to(device="cpu", dtype=torch.float32).clone().contiguous()
-    path.write_bytes(save_safetensors_bytes(tensors_dict, metadata={k: json.dumps(v, sort_keys=True) for k, v in meta_dict.items()}))
-    _chmod_group_readable(path)
-    if write_sidecar_md:
-        sidecar_path = path.with_suffix(".md")
-        sidecar_path.write_text(format_vector_sidecar_md(path.name, tensors_dict, meta_dict), encoding="utf-8")
-        _chmod_group_readable(sidecar_path)
-    return path
-
-
-def save_composed_recipe_vector(
-    out_path: str | os.PathLike,
-    steps: Sequence[Mapping[str, Any]],
-    *,
-    family: str = "fl2va",
-    name: str = "",
-    hold_words: Sequence[str] | str | None = None,
-    alpha: float = 1.0,
-    prompt: str | os.PathLike | None = None,
-    recipe: Mapping[str, Any] | None = None,
-    write_sidecar_md: bool = True,
-    bundle: Mapping[str, Any] | None = None,
-) -> dict[str, Any]:
-    b = dict(bundle) if bundle is not None else load_j_lens_bundle()
-    rec = decode_recipe(steps, family=family, hold_words=hold_words, alpha=alpha, prompt=prompt, return_tensors=True, bundle=b)
-    path = Path(out_path)
-    if not path.suffix:
-        path = path.with_suffix(".safetensors")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    v_pr = rec.pop("vector.post_refiner").detach().to(device="cpu", dtype=torch.float32).contiguous()
-    v_enc = rec.pop("vector.encoder").detach().to(device="cpu", dtype=torch.float32).contiguous()
-    raw_norm = float(torch.linalg.vector_norm(v_pr.to(dtype=torch.float64)).item())
-    if raw_norm <= 1e-8:
-        raise ValueError("Composed recipe vector has zero post_refiner norm")
-    enc_norm = float(torch.linalg.vector_norm(v_enc.to(dtype=torch.float64)).item())
-    stem = re.sub(r"[^a-z0-9_]+", "_", (name or path.stem.split("__")[0]).lower()).strip("_") or "composed_recipe"
-    eff_family = str(rec.get("family", family))
-    step_list, hw_list = list(rec.get("steps", ())), list(rec.get("hold_words", ()))
-    add_desc = " + ".join(f"{s['name']}({s['mode']}@{s['strength']})" for s in step_list if s.get("mode") in ("add", "add_norm_matched", "add_norm_matched_erasure"))
-    hold_desc = ", ".join([f"{s['name']}({s['strength']})" for s in step_list if s.get("mode") == "hold"] + ([f"words:{','.join(hw_list)}@{alpha}"] if hw_list else []))
-    recipe_digest = hashlib.sha256(f"{add_desc}|holds={hold_desc}".encode("utf-8")).hexdigest()
-    now_utc = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    recipe_meta = dict(recipe) if isinstance(recipe, Mapping) else _DEFAULT_RECIPES.get(eff_family, _DEFAULT_RECIPES["fl2va"])
-    n_add = sum(1 for s in step_list if s.get("mode") in ("add", "add_norm_matched", "add_norm_matched_erasure"))
-    n_hold = sum(1 for s in step_list if s.get("mode") == "hold") + (1 if hw_list else 0)
-    meta_dict: dict[str, Any] = {
-        "format": "h3-control-vector/1",
-        "name": stem,
-        "quality": f"J-Lens composed recipe: {add_desc}" + (f" [holds: {hold_desc}]" if hold_desc else ""),
-        "family": eff_family,
-        "recipe": recipe_meta,
-        "measured_under": {"mode": "ref2va" if eff_family == "ref2va" else "t2va", "frame": "scene", "prefix": "none", "pooling": "diff_span"},
-        "points": {
-            "post_refiner": {"unit": "mean_pair_difference", "raw_norm": raw_norm, "median_row_norm": DEFAULT_POST_REFINER_MEDIAN_ROW_NORM},
-            "encoder": {"unit": "median_row_norm", "raw_norm": enc_norm, "median_row_norm": DEFAULT_ENCODER_MEDIAN_ROW_NORM, "row0_excluded": True},
-        },
-        "pairs": {
-            "path": "j_lens.save_composed_recipe_vector", "sha256": recipe_digest, "a_side": hold_desc or "baseline",
-            "b_side": add_desc, "n_pairs": max(n_add, 1), "n_holds": n_hold, "pooling": "diff_span", "steps": step_list,
-        },
-        "quality_report": {
-            "mean_pairwise_cosine": 1.0, "split_half_cosine": 1.0,
-            "per_pair_cosine": [1.0 for _ in range(max(n_add, 1))],
-            "j_lens_readout": rec.get("readout", {}),
-        },
-        "provenance": {"core_revision": "j_lens_cpu", "pack_commit": "j_lens_v1", "created_utc": now_utc, "made_by": "j_lens.save_composed_recipe_vector/1"},
-    }
-    erasure_entries: list[tuple[torch.Tensor, float, str, torch.Tensor | None, torch.Tensor | None, torch.Tensor | None]] = []
-    erasure_holds: list[tuple[torch.Tensor, float]] = []
-    target_is_h3_img = _canonical_synth_family(eff_family) == "h3_image"
-    for item in steps:
-        src = item["vector"]
-        st_mode, st_strength = str(item.get("mode", "add")).strip(), float(item.get("strength", 1.0))
-        v_step, _, step_meta = _load_vector_from_source(src, space="post_refiner", preferred_family=eff_family)
-        step_fam = str(step_meta.get("family", "")).strip()
-        f_tensors: dict[str, torch.Tensor] = {}
-        resolved_step_path: Path | None = None
-        if not isinstance(src, torch.Tensor):
-            try:
-                resolved_step_path = _resolve_vector_path(src, family=eff_family)
-            except FileNotFoundError:
-                resolved_step_path = Path(src) if isinstance(src, (str, os.PathLike)) and Path(src).is_file() else None
-        if resolved_step_path is not None and resolved_step_path.is_file():
-            with safe_open(str(resolved_step_path), framework="pt", device="cpu") as f_er:
-                for tk in ("vector.encoder", "erasure.vr", "erasure.diag", "erasure.mu_d", "erasure.mu_a"):
-                    if tk in f_er.keys():
-                        f_tensors[tk] = f_er.get_tensor(tk).to(dtype=torch.float32)
-        if target_is_h3_img and step_fam in ("fl2va", "ref2va", "fasth3"):
-            v_step = project_step_vector_to_h3_image(
-                v_step,
-                v_enc=f_tensors.get("vector.encoder"),
-                metadata=step_meta,
-                vec_family=step_fam,
-                bundle=b,
-            )
-        if st_mode == "hold":
-            erasure_holds.append((v_step, st_strength))
-            continue
-        mu_d_t: torch.Tensor | None = None
-        vr_t: torch.Tensor | None = None
-        diag_t: torch.Tensor | None = None
-        if target_is_h3_img and step_fam in ("fl2va", "ref2va", "fasth3"):
-            step_nrm = float(torch.linalg.vector_norm(v_step.to(dtype=torch.float64)).item())
-            tr_er = transport_erasure_to_h3_image(
-                f_tensors,
-                step_meta,
-                vec_family=step_fam,
-                target_norm=step_nrm,
-                bundle=b,
-            )
-            if tr_er is not None:
-                vr_t, diag_t, mu_d_t, _ = tr_er
-        elif "erasure.vr" in f_tensors and "erasure.diag" in f_tensors:
-            vr_t = f_tensors["erasure.vr"]
-            diag_t = f_tensors["erasure.diag"]
-            mu_d_t = f_tensors.get("erasure.mu_d")
-        erasure_entries.append((v_step, st_strength, st_mode, mu_d_t, vr_t, diag_t))
-    if hw_list and float(alpha) > 0.0:
-        hw_synth = synthesize_from_words(hw_list, family=_canonical_synth_family(eff_family), bundle=b)
-        erasure_holds.append((hw_synth["vector.post_refiner"], float(alpha)))
-    composed_erasure = compose_erasure_payload(erasure_entries, holds=erasure_holds)
-
-    tensors_dict: dict[str, torch.Tensor] = {"vector.post_refiner": v_pr, "vector.encoder": v_enc}
-    if composed_erasure is not None:
-        tensors_dict["erasure.mu_d"], tensors_dict["erasure.vr"], tensors_dict["erasure.diag"] = composed_erasure
-    path.write_bytes(save_safetensors_bytes(tensors_dict, metadata={k: json.dumps(v, sort_keys=True) for k, v in meta_dict.items()}))
-    _chmod_group_readable(path)
-    if write_sidecar_md:
-        sidecar_path = path.with_suffix(".md")
-        sidecar_path.write_text(format_vector_sidecar_md(path.name, tensors_dict, meta_dict), encoding="utf-8")
-        _chmod_group_readable(sidecar_path)
-    return {"path": path, "recipe_report": rec}
-
-
 def decode_midlayer_stack(
     vectors: Sequence[str | Path],
     *,
@@ -2303,7 +2124,6 @@ def _main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--against-words", default="")
     parser.add_argument("--hold-words", default="")
     parser.add_argument("--prompt", default="")
-    parser.add_argument("--save", default="")
     parser.add_argument("--family", default="fl2va", choices=("fl2va", "ref2va", "h3_image"))
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
@@ -2315,8 +2135,7 @@ def _main(argv: Sequence[str] | None = None) -> int:
                 hold_words=args.hold_words.strip() or None, alpha=args.alpha,
                 prompt=args.prompt.strip() or None, bundle=bundle,
             )
-            saved_path = save_synthesized_vector(args.save.strip(), synth) if args.save.strip() else None
-            out = {"family": synth["family"], "saved_to": str(saved_path) if saved_path else None, "readout": synth["readout"]}
+            out = {"family": synth["family"], "readout": synth["readout"]}
             print(json.dumps(out, indent=2) if args.json else f"(+) {synth['readout']['pos_summary']}\n(-) {synth['readout']['neg_summary']}")
             return 0
         if args.svd:

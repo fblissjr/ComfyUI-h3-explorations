@@ -904,12 +904,12 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          dict(lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
               **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
-              control_vector=dict(
+              midlayer_steer=dict(
                   vector="film_16mm_1974",
-                  strength=1.15,
+                  strength=1.0,
               ),
               out_prefix="Video/h3_t2v_pika_control_vector"),
-         "text -> video + audio on Pika H3 Flex 6-step LCM (SVD995 branch) with MiniMaxH3Steer (film_16mm_1974 at +1.15, add_norm_matched_erasure, auto-routed from [routing] -> scene_only / video_only / mid_late_20_49)"),
+         "text -> video + audio on Pika H3 Flex 6-step LCM (SVD995 branch) with MiniMaxH3SteerEncoder (film_16mm_1974 at +1.0, L15..L36, Row-0 0.0x, <d> protected)"),
         ("h3_text_to_video_pika_midlayer_steer.json", "t2v-pika-midlayer-steer", "t2v",
          LONG_T2V_PROMPT,
          dict(lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
@@ -927,13 +927,13 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
               lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
               **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
-              control_vector=[
+              midlayer_steer=[
                   dict(vector="noir", strength=0.90),
                   dict(vector="chaos_panic", strength=0.85),
                   dict(vector="reverb_cathedral", strength=1.00),
               ],
               out_prefix="Video/h3_t2v_pika_stacked_erasure"),
-         "TV cooking-show studio (`t2va_cooking_show_meltdown`) -> 192f (8.00s) 1152x768 video + audio on Pika H3 Flex 6-step LCM chaining three RMS-balanced auto-routed MiniMaxH3Steer nodes in one 1x pass (noir +0.90 video_only + chaos_panic +0.85 description_only + reverb_cathedral +1.00 audio_only)"),
+         "TV cooking-show studio (`t2va_cooking_show_meltdown`) -> 192f (8.00s) 1152x768 video + audio on Pika H3 Flex 6-step LCM chaining three auto-routed MiniMaxH3SteerEncoder nodes in one 1x pass (noir +0.90 + chaos_panic +0.85 + reverb_cathedral +1.00)"),
         ("h3_text_to_video_pika_query_router.json", "t2v-pika-query-router", "t2v",
          _bank_prompt("t2va_stairwell_dialogue"),
          dict(width=1344, height=768, length=192,
@@ -1402,12 +1402,12 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
               lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
               **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
-              control_vector=dict(
+              midlayer_steer=dict(
                   vector="noir",
-                  strength=1.20,
-                  release_references=True,
-              )),
-         "first frame + last frame + text -> 141f video + audio on Pika H3 Flex 6-step LCM (SVD995 branch) with MiniMaxH3Steer (noir +1.20, add_norm_matched_erasure, auto-routed -> scene_only / video_only) + MiniMaxH3ReleaseReferences(end_percent=1.0 default, preserving endpoint keyframes unless lowered for medium swaps)"),
+                  strength=1.0,
+              ),
+              release_references=dict(end_percent=1.0, clean_level=0.999)),
+         "first frame + last frame + text -> 141f video + audio on Pika H3 Flex 6-step LCM (SVD995 branch) with MiniMaxH3SteerEncoder (noir +1.0, L15..L36) + MiniMaxH3ReleaseReferences(end_percent=1.0 default, preserving endpoint keyframes unless lowered for medium swaps)"),
         ("h3_image_ref_plus_text_to_video_pika_control_vector.json", "r2v-pika-control-vector", "r2v",
          _ref_prompt(images=("character",), scene="kitchen"),
          dict(ref_images=SCENE_REF_IMAGES["kitchen"], ref_image_count=1,
@@ -1416,14 +1416,14 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
               ref_size_policy=PIKA_REF_SIZE_POLICY, ref_upscale=PIKA_REF_UPSCALE,
               **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
-              control_vector=dict(
+              midlayer_steer=dict(
                   vector="film_16mm_1974",
-                  strength=1.15,
+                  strength=1.0,
                   target="description_only",
-                  release_references=True,
               ),
+              release_references=dict(end_percent=1.0, clean_level=0.999),
               out_prefix="Video/h3_r2v_pika_control_vector"),
-         "reference image + text -> video + audio on Pika H3 Flex 6-step LCM (SVD995 branch) with MiniMaxH3Steer (film_16mm_1974 at +1.15, target=description_only so the kitchen grades to 16mm while <Subject 1> stays clean, auto streams/band -> video_only / mid_late_20_49) and MiniMaxH3ReleaseReferences"),
+         "reference image + text -> video + audio on Pika H3 Flex 6-step LCM (SVD995 branch) with MiniMaxH3SteerEncoder (film_16mm_1974 at +1.0, target=description_only so the kitchen grades to 16mm while <Subject 1> stays clean) and MiniMaxH3ReleaseReferences"),
         ("h3_image_ref_plus_text_to_video_pika_midlayer_steer.json", "r2v-pika-midlayer-steer", "r2v",
          _ref_prompt(images=("character",), scene="kitchen"),
          dict(ref_images=SCENE_REF_IMAGES["kitchen"], ref_image_count=1,
@@ -1647,11 +1647,11 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
               ),
               director_hud=dict(
                   title="ZERO-REWRITE NOIR WIPE · POLE-A ERASURE",
-                  subtitle="Right of wipe: MiniMaxH3Steer(noir +1.25, edited_only) | Left: 1970s disco gold",
+                  subtitle="Right of wipe: MiniMaxH3SteerEncoder(noir +1.15) | Left: 1970s disco gold",
               ),
-              control_vector=dict(
+              midlayer_steer=dict(
                   vector="noir",
-                  strength=1.25,
+                  strength=1.15,
                   edit_pass="edited_only",
               ),
               edit_guidance=dict(
@@ -1659,7 +1659,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
                   same_prompt=True,
               ),
               out_prefix="Video/h3_spatial_portal_pika_erasure"),
-         "1970s disco roller rink (`t2va_disco_roller_rink`) zero-rewrite moving vertical_split Noir Wipe (`MiniMaxH3SpatialDirector`, x = 0.68 -> 0.50 -> 0.30) + `MiniMaxH3Steer(noir at +1.25, add_norm_matched_erasure, auto routing, edit_pass='edited_only')` -> `[F, H, W]` velocity mask on `MiniMaxH3EditGuider(same_prompt=True, first_step=0, streams='independent', scale=2.2, audio_scale=1.0)` + `MiniMaxH3DirectorHUD` export on Pika H3 Flex 6-step LCM"),
+         "1970s disco roller rink (`t2va_disco_roller_rink`) zero-rewrite moving vertical_split Noir Wipe (`MiniMaxH3SpatialDirector`, x = 0.68 -> 0.50 -> 0.30) + `MiniMaxH3SteerEncoder(noir at +1.15, edit_pass='edited_only')` -> `[F, H, W]` velocity mask on `MiniMaxH3EditGuider(same_prompt=True, first_step=0, streams='independent', scale=2.2, audio_scale=1.0)` + `MiniMaxH3DirectorHUD` export on Pika H3 Flex 6-step LCM"),
         ("h3_world_targets_genie_pika.json", "r2v-pika-world-targets-genie", "r2v",
          WORLD_TARGETS_REF2V_PROMPT,
          dict(length=141,
@@ -1779,12 +1779,12 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
               **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               width=768, height=768,
-              control_vector=dict(
+              midlayer_steer=dict(
                   vector="film_16mm_1974",
-                  strength=1.15,
+                  strength=1.0,
               ),
               out_prefix="Image/h3_pika_image_t2i_control_vector"),
-         "text -> single-frame image on unet_fl2va + Pika H3 Flex 6-step LCM (SVD995 branch) with MiniMaxH3Steer (film_16mm_1974 at +1.15, add_norm_matched_erasure, auto-routed)"),
+         "text -> single-frame image on unet_fl2va + Pika H3 Flex 6-step LCM (SVD995 branch) with MiniMaxH3SteerEncoder (film_16mm_1974 at +1.0, L15..L36)"),
         ("h3_pika_image_edit_control_vector.json", "pika-image-edit-control-vector", "r2v",
          PIKA_IMAGE_EDIT_PROMPT,
          dict(ref_images=(PLACEHOLDER_IMAGE_A,), ref_image_count=1,
@@ -1793,14 +1793,14 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
               **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               width=768, height=768,
-              control_vector=dict(
+              midlayer_steer=dict(
                   vector="film_16mm_1974",
-                  strength=1.15,
+                  strength=1.0,
                   target="description_only",
-                  release_references=True,
               ),
+              release_references=dict(end_percent=1.0, clean_level=0.999),
               out_prefix="Image/h3_pika_image_edit_control_vector"),
-         "picture + text -> single-frame edited image on unet_ref2va + Pika H3 Flex 6-step LCM (SVD995 branch) with MiniMaxH3Steer (film_16mm_1974 at +1.15, add_norm_matched_erasure, target=description_only, auto streams/band) and MiniMaxH3ReleaseReferences"),
+         "picture + text -> single-frame edited image on unet_ref2va + Pika H3 Flex 6-step LCM (SVD995 branch) with MiniMaxH3SteerEncoder (film_16mm_1974 at +1.0, target=description_only) and MiniMaxH3ReleaseReferences"),
         # A one-frame edit on Pika with no reference picture: the picture to
         # edit is the guide, and the prompt is one plain sentence. No edit LoRA
         # and no `vfx_edit:` opening since 2026-11-11 (owner); the renders of
@@ -1825,13 +1825,13 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
               **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               width=768, height=768,
-              control_vector=dict(
+              midlayer_steer=dict(
                   vector="film_16mm_1974",
-                  strength=1.15,
-                  release_references=True,
+                  strength=1.0,
               ),
+              release_references=dict(end_percent=1.0, clean_level=0.999),
               out_prefix="Image/h3_probe_pika_image_guide_edit_control_vector"),
-         "guide image + text -> single-frame edited image on unet_ref2va + Pika H3 Flex 6-step LCM (SVD995 branch), no edit LoRA, with MiniMaxH3Steer (film_16mm_1974 at +1.15, add_norm_matched_erasure, auto-routed) and MiniMaxH3ReleaseReferences"),
+         "guide image + text -> single-frame edited image on unet_ref2va + Pika H3 Flex 6-step LCM (SVD995 branch), no edit LoRA, with MiniMaxH3SteerEncoder (film_16mm_1974 at +1.0, L15..L36) and MiniMaxH3ReleaseReferences"),
         # --- MiniMax-H3-Image, MiniMax's own still-image model (2026-11-11) ---
         # Our own chain, derived from the diffusers pipeline and the release
         # rather than from Comfy-Org's templates (`build_h3_image_api`). The
@@ -1887,12 +1887,12 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          "picture + short edit instruction -> heylook local VLM prompt expander -> 16 MP edited image on MiniMax-H3-Image (caption and shape from MiniMaxH3ImagePromptExpander)"),
         ("h3_image_t2i_control_vector.json", "h3-image-t2i-control-vector", "h3img_t2i", H3_IMAGE_T2I_PROMPT,
          dict(single_frame=True,
-              control_vector=dict(
+              midlayer_steer=dict(
                   vector="noir",
-                  strength=1.15,
+                  strength=1.0,
               ),
               out_prefix="Image/h3_image_t2i_control_vector"),
-         "text -> 16 MP (4 MP delivered) image on MiniMax-H3-Image with native h3_image MiniMaxH3Steer (noir at +1.15, add_norm_matched_erasure, auto-routed)"),
+         "text -> 16 MP (4 MP delivered) image on MiniMax-H3-Image with MiniMaxH3SteerEncoder (noir at +1.0, L15..L36)"),
         ("h3_image_t2i_midlayer_steer.json", "h3-image-t2i-midlayer-steer", "h3img_t2i", H3_IMAGE_T2I_PROMPT,
          dict(single_frame=True,
               midlayer_steer=dict(
@@ -1903,13 +1903,13 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          "text -> 16 MP (4 MP delivered) image on MiniMax-H3-Image with universal Qwen3-VL mid-layer MiniMaxH3SteerEncoder (claymation_stopmotion at +1.0, L15..L36, Row-0 0.0x)"),
         ("h3_image_edit_control_vector.json", "h3-image-edit-control-vector", "h3img_edit", H3_IMAGE_EDIT_PROMPT,
          dict(single_frame=True,
-              control_vector=dict(
+              midlayer_steer=dict(
                   vector="film_16mm_1974",
-                  strength=1.15,
-                  release_references=dict(end_percent=0.5, clean_level=0.999),
+                  strength=1.0,
               ),
+              release_references=dict(end_percent=0.5, clean_level=0.999),
               out_prefix="Image/h3_image_edit_control_vector"),
-         "picture + text -> edited image at the picture's shape on MiniMax-H3-Image with native h3_image MiniMaxH3Steer (film_16mm_1974 at +1.15, add_norm_matched_erasure, auto-routed) and MiniMaxH3ReleaseReferences(end_percent=0.5, clean_level=0.999)"),
+         "picture + text -> edited image at the picture's shape on MiniMax-H3-Image with MiniMaxH3SteerEncoder (film_16mm_1974 at +1.0, L15..L36) and MiniMaxH3ReleaseReferences(end_percent=0.5, clean_level=0.999)"),
         ("h3_image_t2i_spatial_query_router.json", "h3-image-t2i-spatial-query-router", "h3img_t2i",
          H3_IMAGE_VINTAGE_CLOCKMAKER_PROMPT,
          dict(single_frame=True,

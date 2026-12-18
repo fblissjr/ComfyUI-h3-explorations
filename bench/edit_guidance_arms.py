@@ -21,10 +21,9 @@ With --node-arms it also builds the same test through the pack's own `MiniMaxH3E
     node_align_sX_lastK  the aligned guider node stopping after step K
 
 With `--vector-arm LABEL=STEM_OR_FILE:STRENGTH[:TARGET][+STEM2:STRENGTH2[:TARGET2]][,key=val,...]` it also builds arms
-that keep the original prompt and configure one or more chained `MiniMaxH3Steer` nodes plus an optional
-`MiniMaxH3ReleaseReferences` node (inserting them before `BasicGuider` even when the base graph is a plain Pika
-baseline such as `distill_experiments/h3_probe_sol_first_last_frame_pika_api.json`; a base running Spark-Attn in
-Sol's slot is refused for vector arms, because Steer acts through the attention hook core's sparse producer never calls).
+that keep the original prompt and configure one or more chained `MiniMaxH3SteerEncoder` nodes plus an optional
+`MiniMaxH3ReleaseReferences` node (splicing them onto the CLIP / model wires; a base running Spark-Attn in
+Sol's slot is refused unless using its Sol twin).
 Supported trailing `key=val` options: `ref_vae_end=F`, `ref_vae_aug=F`, `start=F`, `end=F`, `mode=MODE`,
 `allow_recipe_mismatch=true|false`, `task_lora_end=F` (sets `MiniMaxH3LoRABranch.end_percent` on node 72), and
 `sol_end=F` (sets `MiniMaxH3Sol.end_percent`). Passing `STEM=none` with `STRENGTH=0` and `ref_vae_end=F` builds a
@@ -215,8 +214,7 @@ def _base(
     opts = vector_opts or {}
     if vector_chain and any(isinstance(n, dict) and n.get("class_type") == "BlockSparseAttention" for n in g.values()):
         raise SystemExit(
-            f"{path}: runs core's BlockSparseAttention (Spark-Attn) in Sol's slot, and MiniMaxH3Steer acts through "
-            "the attention hook its sparse steps never call, so the vector arms would silently not steer. Use the "
+            f"{path}: runs core's BlockSparseAttention (Spark-Attn) in Sol's slot; use the "
             "graph's Sol twin (workflows/**/h3_probe_sol_*_api.json; h3_config.spark_replaces_sol).")
     if "sol_end" in opts:
         _one(g, "MiniMaxH3Sol")[1]["inputs"]["end_percent"] = float(opts["sol_end"])
@@ -225,19 +223,26 @@ def _base(
             raise SystemExit("task_lora_end requires a task LoRA MiniMaxH3LoRABranch at node 72")
         g["72"]["inputs"]["end_percent"] = float(opts["task_lora_end"])
 
-    for old_id, old_node in _all_of(
-        g, ("MiniMaxH3Steer", "MiniMaxH3ReleaseReferences", "MiniMaxH3ApplyControlVectors")
-    ):
+    for old_id, old_node in _all_of(g, ("MiniMaxH3ReleaseReferences",)):
         _rewire_consumers(g, old_id, old_node["inputs"]["model"])
         del g[old_id]
-    for helper_id, _ in _all_of(g, ("MiniMaxH3WordVector", "MiniMaxH3LoadControlVector")):
-        del g[helper_id]
+    removed_clip_ids: set[str] = set()
+    for old_id, _old_node in _all_of(g, ("MiniMaxH3SteerEncoder",)):
+        removed_clip_ids.add(old_id)
+        del g[old_id]
+    if removed_clip_ids:
+        for node in g.values():
+            if not isinstance(node, dict):
+                continue
+            ins = node.get("inputs")
+            if isinstance(ins, dict) and isinstance(ins.get("clip"), list) and str(ins["clip"][0]) in removed_clip_ids:
+                ins["clip"] = ["2", 0]
 
     def _stem(raw: str) -> str:
         s = re.sub(r"\.safetensors$", "", raw.strip())
         if s in ("", "none"):
             return "none"
-        for marker in ("__fl2va", "__ref2va"):
+        for marker in ("__qwen3vl_l15_36", "__fl2va", "__ref2va"):
             idx = s.find(marker)
             if idx > 0:
                 return s[:idx]
@@ -250,48 +255,50 @@ def _base(
     )
     has_release = "ref_vae_end" in opts or "ref_vae_aug" in opts
 
-    if has_steer or has_release:
-        _guider_id, guider = _one(g, "BasicGuider")
-        tail_ref = list(guider["inputs"]["model"])
-
-        if has_steer:
-            assert vector_chain is not None
-            for step_i, (v_name, v_strength, v_mask) in enumerate(vector_chain):
-                node_id = "115" if step_i == 0 else str(214 + step_i)
-                steer_inputs: dict = {
-                    "model": tail_ref,
-                    "vector": _stem(v_name),
-                    "strength": v_strength,
-                    "mode": opts.get("mode", "add_norm_matched"),
-                    "target": "scene_only",
-                    "start_percent": float(opts.get("start", 0.0)),
-                    "end_percent": float(opts.get("end", 1.0)),
-                    "streams": "both",
-                    "hold_words": "",
-                    "hold_alpha": 1.0,
-                    "allow_recipe_mismatch": opts.get("allow_recipe_mismatch", "true").lower()
-                    in ("1", "true", "yes"),
-                }
-                if v_mask:
-                    if v_mask in PROMPT_FIELDS:
-                        steer_inputs["fields"] = {"__value__": [v_mask]}
-                    else:
-                        steer_inputs["target"] = "description_only" if v_mask == "description" else v_mask
-                g[node_id] = {"class_type": "MiniMaxH3Steer", "inputs": steer_inputs}
-                tail_ref = [node_id, 0]
-
-        if has_release:
-            g["135"] = {
-                "class_type": "MiniMaxH3ReleaseReferences",
+    if has_steer:
+        assert vector_chain is not None
+        clip_src: list[Any] = ["2", 0]
+        created_steers: set[str] = set()
+        for step_i, (v_name, v_strength, v_mask) in enumerate(vector_chain):
+            node_id = str(220 + step_i)
+            created_steers.add(node_id)
+            target_val = "scene_only"
+            if v_mask:
+                target_val = "description_only" if v_mask == "description" else v_mask
+            g[node_id] = {
+                "class_type": "MiniMaxH3SteerEncoder",
                 "inputs": {
-                    "model": tail_ref,
-                    "end_percent": float(opts.get("ref_vae_end", 1.0)),
-                    "clean_level": float(opts.get("ref_vae_aug", 0.999)),
+                    "clip": list(clip_src),
+                    "vector": _stem(v_name),
+                    "strength": float(v_strength),
+                    "target": target_val,
+                    "start_layer": int(opts.get("start_layer", 15)),
+                    "end_layer": int(opts.get("end_layer", 36)),
+                    "protect_dialogue": opts.get("protect_dialogue", "true").lower() in ("1", "true", "yes"),
+                    "layer_weighting": str(opts.get("layer_weighting", "snr")),
+                    "erasure_strength": float(opts.get("erasure_strength", 0.35)),
                 },
             }
-            tail_ref = ["135", 0]
+            clip_src = [node_id, 0]
+        for nid, node in g.items():
+            if nid in created_steers or not isinstance(node, dict):
+                continue
+            ins = node.get("inputs")
+            if isinstance(ins, dict) and ins.get("clip") == ["2", 0]:
+                ins["clip"] = list(clip_src)
 
-        guider["inputs"]["model"] = tail_ref
+    if has_release:
+        _guider_id, guider = _one(g, "BasicGuider")
+        tail_ref = list(guider["inputs"]["model"])
+        g["135"] = {
+            "class_type": "MiniMaxH3ReleaseReferences",
+            "inputs": {
+                "model": tail_ref,
+                "end_percent": float(opts.get("ref_vae_end", 1.0)),
+                "clean_level": float(opts.get("ref_vae_aug", 0.999)),
+            },
+        }
+        guider["inputs"]["model"] = ["135", 0]
 
     _cond_id, cond = _one(g, CONDITIONING_NODES)
     cond["inputs"]["prompt"] = prompt

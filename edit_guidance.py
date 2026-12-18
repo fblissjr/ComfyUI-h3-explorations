@@ -250,7 +250,6 @@ def _model_ref_vae_end_percent(model: Any) -> float:
         return 1.0
     specs = [
         *(t_opts.get("h3_release_references") or ()),
-        *(t_opts.get("h3_control_vectors") or ()),
     ]
     if not specs:
         return 1.0

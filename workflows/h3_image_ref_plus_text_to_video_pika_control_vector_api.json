@@ -214,38 +214,20 @@
       "sink_conditioning": "exact_kv_and_all_rows",
       "verbose": true,
       "dense_blocks": "49",
-      "quantizer": "plain",
+      "quantizer": "rotated",
       "token_routing": "off",
-      "rows": "as sink_conditioning",
-      "selection": "spark-attn",
-      "selection.keep_percent": 10.0,
-      "selection.reference_rows": "sparse"
-    }
-  },
-  "115": {
-    "class_type": "MiniMaxH3Steer",
-    "inputs": {
-      "model": [
-        "21",
-        0
-      ],
-      "vector": "film_16mm_1974",
-      "strength": 1.15,
-      "mode": "add_norm_matched_erasure",
-      "target": "description_only",
-      "start_percent": 0.0,
-      "end_percent": 1.0,
-      "streams": "auto",
-      "hold_words": "",
-      "hold_alpha": 1.0,
-      "allow_recipe_mismatch": true
+      "rows": "per segment",
+      "rows.text_rows": "exact",
+      "rows.reference_rows": "exact",
+      "rows.audio_rows": "exact",
+      "rows.video_reference_rows": "routed"
     }
   },
   "135": {
     "class_type": "MiniMaxH3ReleaseReferences",
     "inputs": {
       "model": [
-        "115",
+        "21",
         0
       ],
       "end_percent": 1.0,
@@ -275,7 +257,7 @@
     "class_type": "MiniMaxH3EncodeReferences",
     "inputs": {
       "clip": [
-        "2",
+        "220",
         0
       ],
       "vae": [
@@ -304,6 +286,23 @@
       ],
       "video_policy": "comfy",
       "image_policy": "comfy"
+    }
+  },
+  "220": {
+    "class_type": "MiniMaxH3SteerEncoder",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "vector": "film_16mm_1974",
+      "strength": 1.0,
+      "target": "description_only",
+      "start_layer": 15,
+      "end_layer": 36,
+      "protect_dialogue": true,
+      "layer_weighting": "snr",
+      "erasure_strength": 0.35
     }
   }
 }

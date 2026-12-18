@@ -41,7 +41,7 @@
     "class_type": "BasicGuider",
     "inputs": {
       "model": [
-        "126",
+        "21",
         0
       ],
       "conditioning": [
@@ -137,7 +137,7 @@
     "class_type": "MiniMaxH3Conditioning",
     "inputs": {
       "clip": [
-        "2",
+        "222",
         0
       ],
       "vae": [
@@ -211,69 +211,13 @@
       "sink_conditioning": "exact_kv_and_all_rows",
       "verbose": true,
       "dense_blocks": "49",
-      "quantizer": "plain",
+      "quantizer": "rotated",
       "token_routing": "off",
-      "rows": "as sink_conditioning",
-      "selection": "spark-attn",
-      "selection.keep_percent": 10.0,
-      "selection.reference_rows": "exact"
-    }
-  },
-  "115": {
-    "class_type": "MiniMaxH3Steer",
-    "inputs": {
-      "model": [
-        "21",
-        0
-      ],
-      "vector": "noir",
-      "strength": 0.9,
-      "mode": "add_norm_matched_erasure",
-      "target": "auto",
-      "start_percent": 0.0,
-      "end_percent": 1.0,
-      "streams": "auto",
-      "hold_words": "",
-      "hold_alpha": 1.0,
-      "allow_recipe_mismatch": true
-    }
-  },
-  "125": {
-    "class_type": "MiniMaxH3Steer",
-    "inputs": {
-      "model": [
-        "115",
-        0
-      ],
-      "vector": "chaos_panic",
-      "strength": 0.85,
-      "mode": "add_norm_matched_erasure",
-      "target": "auto",
-      "start_percent": 0.0,
-      "end_percent": 1.0,
-      "streams": "auto",
-      "hold_words": "",
-      "hold_alpha": 1.0,
-      "allow_recipe_mismatch": true
-    }
-  },
-  "126": {
-    "class_type": "MiniMaxH3Steer",
-    "inputs": {
-      "model": [
-        "125",
-        0
-      ],
-      "vector": "reverb_cathedral",
-      "strength": 1.0,
-      "mode": "add_norm_matched_erasure",
-      "target": "auto",
-      "start_percent": 0.0,
-      "end_percent": 1.0,
-      "streams": "auto",
-      "hold_words": "",
-      "hold_alpha": 1.0,
-      "allow_recipe_mismatch": true
+      "rows": "per segment",
+      "rows.text_rows": "exact",
+      "rows.reference_rows": "exact",
+      "rows.audio_rows": "exact",
+      "rows.video_reference_rows": "routed"
     }
   },
   "26": {
@@ -293,6 +237,57 @@
     "class_type": "ManualSigmas",
     "inputs": {
       "sigmas": "1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0"
+    }
+  },
+  "220": {
+    "class_type": "MiniMaxH3SteerEncoder",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "vector": "noir",
+      "strength": 0.9,
+      "target": "auto",
+      "start_layer": 15,
+      "end_layer": 36,
+      "protect_dialogue": true,
+      "layer_weighting": "snr",
+      "erasure_strength": 0.35
+    }
+  },
+  "221": {
+    "class_type": "MiniMaxH3SteerEncoder",
+    "inputs": {
+      "clip": [
+        "220",
+        0
+      ],
+      "vector": "chaos_panic",
+      "strength": 0.85,
+      "target": "auto",
+      "start_layer": 15,
+      "end_layer": 36,
+      "protect_dialogue": true,
+      "layer_weighting": "snr",
+      "erasure_strength": 0.35
+    }
+  },
+  "222": {
+    "class_type": "MiniMaxH3SteerEncoder",
+    "inputs": {
+      "clip": [
+        "221",
+        0
+      ],
+      "vector": "reverb_cathedral",
+      "strength": 1.0,
+      "target": "auto",
+      "start_layer": 15,
+      "end_layer": 36,
+      "protect_dialogue": true,
+      "layer_weighting": "snr",
+      "erasure_strength": 0.35
     }
   }
 }

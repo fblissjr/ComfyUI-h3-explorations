@@ -33,9 +33,8 @@ import torch.nn as nn
 import torch.nn.functional as F
 from safetensors import safe_open
 
-import control_vector_nodes as cv_nodes
-import control_vectors as cv
 import j_lens
+from steering import midlayer as _ml
 from workflows import h3_config, h3_env
 
 from . import helpers as _h
@@ -310,6 +309,9 @@ def resolve_talisman_target_5120(
     has_jlens = bool(j_lens.bundle_available())
     b = j_lens.load_j_lens_bundle() if has_jlens else None
 
+    mu_d_cpu: torch.Tensor | None = None
+    vr_cpu: torch.Tensor | None = None
+    raw_vr_5120: torch.Tensor | None = None
     if words and str(words).strip():
         if b is None:
             raise ValueError("--words requires models/j_lens/j_lens_h3.safetensors")
@@ -330,28 +332,30 @@ def resolve_talisman_target_5120(
         meta: dict[str, Any] = {"family": vec_fam, "recipe": j_lens._DEFAULT_RECIPES.get(vec_fam, {})}
         source_label = f"words:{words.strip()}"
     elif vector_spec and str(vector_spec).strip():
-        vpath = cv_nodes.resolve_vector_file_path(str(vector_spec).strip(), preferred_family=family, prefer_lora=True)
-        tensors, meta = cv.load_vector(vpath)
-        slug = re.sub(r"[^a-z0-9_]+", "_", str(meta.get("name") or vpath.stem.split("__")[0]).lower()).strip("_")
-        v_pr_cpu = tensors["vector.post_refiner"].detach().float().flatten()
-        mu_d_cpu = tensors.get("erasure.mu_d", v_pr_cpu).detach().float().flatten()
-        vr_cpu = tensors.get("erasure.vr")
-        vec_fam = str(meta.get("family", family))
-        if "vector.encoder" in tensors:
-            v_enc_cpu = tensors["vector.encoder"].detach().float().flatten()
-        elif b is not None:
-            jw_k = j_lens.select_source_j_wiener_key(b, vec_fam, meta)
-            j_w = b[jw_k] if jw_k is not None else j_lens._select_j_wiener(b, vec_fam)
-            v_enc_cpu = F.normalize(j_w.float() @ mu_d_cpu, dim=0)
+        vec = _ml.load_midlayer_vector(str(vector_spec).strip())
+        meta = dict(vec.metadata)
+        raw_name = vec.name or (vec.path.stem.split("__")[0] if vec.path else "vector")
+        slug = re.sub(r"[^a-z0-9_]+", "_", str(raw_name).lower()).strip("_") or "vector"
+        if vec.mu50 is not None:
+            v_enc_cpu = vec.mu50.detach().float().flatten()
+        elif vec.layer_weight is not None:
+            w = vec.layer_weight.detach().float().reshape(-1, 1)
+            v_enc_cpu = (vec.u_hat.detach().float() * w).sum(dim=0)
         else:
-            raise ValueError(f"{vpath.name} has no 'vector.encoder' tensor and j_lens_h3 is unavailable")
-        source_label = vpath.name
+            v_enc_cpu = vec.u_hat.detach().float().mean(dim=0)
+        if vec.erasure_vr is not None and vec.erasure_vr.ndim == 3 and int(vec.erasure_vr.shape[0]) > 0:
+            vr_last = vec.erasure_vr[-1].detach().double()
+            keep_rows = torch.linalg.vector_norm(vr_last, dim=1) > 1e-8
+            if bool(keep_rows.any()):
+                raw_vr_5120 = vr_last[keep_rows]
+        vec_fam = str(meta.get("family", family))
+        source_label = vec.path.name if vec.path else vec.name
     else:
         raise ValueError("talisman requires either a control vector stem/path or --words")
 
     u_enc = F.normalize(v_enc_cpu, dim=0)
     j_wiener = None
-    if b is not None:
+    if b is not None and (mu_d_cpu is not None or vr_cpu is not None):
         jw_key = j_lens.select_source_j_wiener_key(b, vec_fam, meta)
         j_wiener = b[jw_key] if jw_key is not None else j_lens._select_j_wiener(b, vec_fam)
 
@@ -370,8 +374,10 @@ def resolve_talisman_target_5120(
 
     v_r_5120: torch.Tensor | None = None
     vr_overlap: float | None = None
-    if j_wiener is not None and vr_cpu is not None and vr_cpu.ndim == 2 and int(vr_cpu.shape[0]) > 0:
+    raw_pull64: torch.Tensor | None = raw_vr_5120
+    if raw_pull64 is None and j_wiener is not None and vr_cpu is not None and vr_cpu.ndim == 2 and int(vr_cpu.shape[0]) > 0:
         raw_pull64 = (j_wiener.double() @ vr_cpu.detach().double().T).T
+    if raw_pull64 is not None and int(raw_pull64.shape[0]) > 0:
         u64 = u_target.double()
         ov = raw_pull64 @ u64
         vr_overlap = round(float(torch.linalg.vector_norm(ov).item()), 4)

@@ -197,13 +197,15 @@ def row_edits() -> None:
 
 
 def norms_match_legacy() -> str:
-    from steering.legacy_nodes import match_conditioning_row_norm
-
     layer, trained = _rows(9, 2, gain=3.0), _rows(9, 3)
-    tags = {h3_lens.TOKEN_TAGS_KEY: torch.ones(9, dtype=torch.long)}
-    legacy = match_conditioning_row_norm([[layer, dict(tags)]], reference_conditioning=[[trained, dict(tags)]])[0][0]
+    # Direct body-median match formula (`layer * (median(trained[1:]) / median(layer[1:]))`)
+    want_med = float(torch.linalg.vector_norm(trained[:, 1:].float(), dim=-1).median().item())
+    have_med = float(torch.linalg.vector_norm(layer[:, 1:].float(), dim=-1).median().item())
+    expected_body = (layer.float() * (want_med / have_med)).to(dtype=layer.dtype)
     body = h3_lens.match_rows(layer, trained, "body")
-    assert torch.equal(body, legacy), f"body differs from the legacy match by {float((body - legacy).abs().max())}"
+    assert torch.allclose(body, expected_body, atol=1e-5, rtol=1e-5), (
+        f"body differs from direct median match by {float((body - expected_body).abs().max())}"
+    )
 
     keep = h3_lens.match_rows(layer, trained, "body_keep_first")
     assert torch.equal(keep[:, 0], layer[:, 0]), "body_keep_first moved row 0"

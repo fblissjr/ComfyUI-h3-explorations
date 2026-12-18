@@ -49,7 +49,7 @@ from comfy_api.latest import io
 
 from . import hooks as _steer_hooks
 from .constants import NORM_MATCHED_TARGET, POST_REFINER_DIM
-from .runtime import soft_cap_stacked_rms
+from .math_ops import soft_cap_stacked_rms
 from .query_router import _extract_cond_tags, _extract_cond_tensor
 from .spatial_query_router import (
     AUDIO_ZONES,

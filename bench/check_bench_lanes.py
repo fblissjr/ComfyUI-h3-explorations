@@ -63,7 +63,7 @@ def critical_disambiguation_pins() -> str:
         "check_music_cover_routing.py": "audio",
         "check_audio_rules.py": "audio",
         # Other lanes
-        "check_steering_v2.py": "steering",
+        "check_midlayer_steering.py": "steering",
         "check_h3_image.py": "image",
         "check_spatial_director.py": "studio",
         "check_doc_links.py": "ops",

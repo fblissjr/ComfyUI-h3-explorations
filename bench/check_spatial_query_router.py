@@ -638,8 +638,7 @@ def main() -> int:
     assert part_r["binaural_region_on_left"] is False and part_l["binaural_region_on_left"] is True
     print("[ok] 6. audio_zone='binaural_split' (blocks <30 shared, >=30 L/R isolated & invert flip) verified")
 
-    # 7. All attachment & symmetric stacking guards (plus normal context-mode Steer allowed!)
-    import steering.nodes as sn
+    # 7. All attachment & symmetric stacking guards
     import steering.query_router as qr
     from comfy.patcher_extension import WrappersMP
 
@@ -731,98 +730,6 @@ def main() -> int:
         lambda: p_sr_then_qr.run(ctx_main, layout, img, t_emb, mod_segments),
         "MiniMaxH3QueryRouter cannot share",
         "SpatialQueryRouter -> QueryRouter",
-    )
-
-    # Normal context-mode Steer (streams='both', block_band='all') MUST stack cleanly in BOTH orders!
-    pr_dim = int(sn._cv.POST_REFINER_DIM)
-    dm_pr = _TinyDM(hidden=pr_dim, heads=42, n_blocks=2, factorized=True)
-    base_pr = _make_mini_patcher(dm_pr)
-    img_pr = torch.randn(s_total, pr_dim) * 0.1
-    ctx_pr = torch.randn(1, 10, pr_dim) * 0.1
-    cond_reg_pr = [[torch.randn(1, 10, pr_dim) * 0.1, {}]]
-    vec_ctx = torch.randn(pr_dim)
-    vec_ctx = vec_ctx / torch.linalg.vector_norm(vec_ctx)
-    tags_10 = torch.ones(10, dtype=torch.long)
-    tags_10._h3_span_masks = {"vision": tags_10 == 0, "scene": tags_10 == 1}
-    pay_10 = {"text_token_tags": tags_10, "h3_span_masks": tags_10._h3_span_masks}
-    spec_ctx = sn._AppliedVectorSpec(
-        vector_name="ctx_vec",
-        vector=vec_ctx,
-        strength=0.5,
-        mode="add",
-        scale_mode="raw",
-        mask="non_vision",
-        start_percent=0.0,
-        end_percent=1.0,
-        metadata={},
-        advisories=(),
-        video_scale=1.0,
-        audio_scale=1.0,
-        block_band="all",
-        split_backend="auto_1x_kv",
-    )
-    spec_hook = sn._AppliedVectorSpec(
-        vector_name="hook_vec",
-        vector=vec_ctx,
-        strength=0.5,
-        mode="add",
-        scale_mode="raw",
-        mask="non_vision",
-        start_percent=0.0,
-        end_percent=1.0,
-        metadata={},
-        advisories=(),
-        video_scale=1.0,
-        audio_scale=0.0,
-        block_band="all",
-        split_backend="auto_1x_kv",
-    )
-
-    def _attach_test_steer(p_in, spec):
-        m_s = p_in.clone()
-        t_o = m_s.model_options.setdefault("transformer_options", {})
-        t_o[sn.WRAPPER_KEY] = [spec]
-        ws = sqr._steer_hooks.H3SteerStepWorkspace() if spec.audio_scale == 0.0 else None
-        if ws is not None:
-            for bi in range(len(m_s.model.diffusion_model.blocks)):
-                ex = t_o.get("patches_replace", {}).get("dit", {}).get(("double_block", bi))
-                m_s.set_model_patch_replace(sqr._steer_hooks.H3SteerBlockPatch(bi, previous=ex), "dit", "double_block", bi)
-        m_s.wrappers.setdefault(WrappersMP.DIFFUSION_MODEL, {})[sn.WRAPPER_KEY] = [
-            sn._make_control_vector_wrapper(
-                [spec],
-                dm_ref=weakref.ref(p_in.model.diffusion_model),
-                workspace=ws,
-            )
-        ]
-        return m_s
-
-    # Context-mode Steer + SpatialQueryRouter in both orders: succeeds and applies steering
-    m_unsteered = sqr.attach_spatial_query_router(base_pr, region_conditioning=cond_reg_pr)
-    out_unsteered = m_unsteered.run(ctx_pr, layout, img_pr, t_emb, mod_segments, payload=pay_10)
-
-    m_cs1 = sqr.attach_spatial_query_router(_attach_test_steer(base_pr, spec_ctx), region_conditioning=cond_reg_pr)
-    out_cs1 = m_cs1.run(ctx_pr, layout, img_pr, t_emb, mod_segments, payload=pay_10)
-    assert torch.isfinite(out_cs1[0]).all()
-    assert float((out_cs1[0] - out_unsteered[0]).abs().max().item()) > 1e-5, (
-        "Context-mode Steer had no observable effect when stacked with SpatialQueryRouter"
-    )
-
-    m_cs2 = _attach_test_steer(sqr.attach_spatial_query_router(base_pr, region_conditioning=cond_reg_pr), spec_ctx)
-    out_cs2 = m_cs2.run(ctx_pr, layout, img_pr, t_emb, mod_segments, payload=pay_10)
-    assert torch.isfinite(out_cs2[0]).all()
-
-    # Hook-mode Steer + SpatialQueryRouter in both orders: refuses!
-    m_hs1 = sqr.attach_spatial_query_router(_attach_test_steer(base_pr, spec_hook), region_conditioning=cond_reg_pr)
-    _expect_val_err(
-        lambda: m_hs1.run(ctx_pr, layout, img_pr, t_emb, mod_segments, payload=pay_10),
-        "MiniMaxH3SpatialQueryRouter cannot share",
-        "Hook-Steer -> SpatialQueryRouter",
-    )
-    m_hs2 = _attach_test_steer(sqr.attach_spatial_query_router(base_pr, region_conditioning=cond_reg_pr), spec_hook)
-    _expect_val_err(
-        lambda: m_hs2.run(ctx_pr, layout, img_pr, t_emb, mod_segments, payload=pay_10),
-        "MiniMaxH3Steer 1x hook mode",
-        "SpatialQueryRouter -> Hook-Steer",
     )
 
     # 7g. Reverse-order downstream bypass guards (Sage/attn.forward skip & BlockSparse clobber)
@@ -1022,27 +929,7 @@ def main() -> int:
     err_fm50 = float((out_fm50_a[:, aud_seg[0]:aud_seg[1], :] - out_fm50_b[:, aud_seg[0]:aud_seg[1], :]).abs().max().item())
     assert err_fm50 > 1e-1, f"follow_mask at w_aud=0.50 starved audio self-attention ({err_fm50})"
 
-    # 8e. MiniMaxH3Steer(end_percent=0.50) wraps tags + has_vision inside pause_malloc_graph_ctx()
-    spec_half = sn._AppliedVectorSpec(
-        vector_name="half_vec", vector=vec_ctx, strength=0.5, mode="add", scale_mode="raw",
-        mask="non_vision", start_percent=0.0, end_percent=0.50, metadata={}, advisories=(),
-        video_scale=1.0, audio_scale=1.0, block_band="all", split_backend="auto_1x_kv",
-    )
-    p_half = _attach_test_steer(base_pr, spec_half)
-    orig_pause_2 = sn._steer_hooks.pause_malloc_graph_ctx
-    pause_hits = {"n": 0}
-    @contextlib.contextmanager
-    def _cnt_pause():
-        pause_hits["n"] += 1
-        with orig_pause_2():
-            yield
-    sn._steer_hooks.pause_malloc_graph_ctx = _cnt_pause
-    try:
-        out_half = p_half.run(ctx_pr, layout, img_pr, t_emb, mod_segments, payload=pay_10)
-        assert torch.isfinite(out_half[0]).all() and pause_hits["n"] >= 1
-    finally:
-        sn._steer_hooks.pause_malloc_graph_ctx = orig_pause_2
-    print("[ok] 8. mid_20_49, 1-way *_shield, binaural visual firewall, cond exclusion, follow_mask & Steer pause verified")
+    print("[ok] 8. mid_20_49, 1-way *_shield, binaural visual firewall, cond exclusion & follow_mask verified")
     print("ALL MiniMaxH3SpatialQueryRouter CPU checks passed!")
     return 0
 

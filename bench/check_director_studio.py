@@ -1021,20 +1021,20 @@ def check_compiler_contracts() -> str:
     for unused_sp_id in ("51", "52", "53", "54"):
         assert unused_sp_id not in sb_base, f"lean baseline must prune unused sprite node {unused_sp_id!r}"
 
-    # Default MiniMaxH3Steer mode emitted by Spatial Director is add_norm_matched_erasure
+    # Spatial Director emits pure-v3 MiniMaxH3SteerEncoder on the CLIP wire
     cv_dir_res = compiler_mod.compile_spatial_take(
         {
             **common_base,
             "mode": "r2v_portal",
-            "control_vectors": [{"vector": "noir", "strength": 1.35}],
+            "control_vectors": [{"vector": "noir", "strength": 1.0}],
             "events_json": json.dumps(SAMPLE_EVENTS_90),
         },
         object_info=MOCK_OBJECT_INFO_WITH_KJ,
     )
-    assert cv_dir_res["graph"]["115"]["class_type"] == "MiniMaxH3Steer"
-    assert cv_dir_res["graph"]["115"]["inputs"]["mode"] == "add_norm_matched_erasure", (
-        f"expected add_norm_matched_erasure default, got {cv_dir_res['graph']['115']['inputs']['mode']!r}"
-    )
+    assert cv_dir_res["graph"]["220"]["class_type"] == "MiniMaxH3SteerEncoder"
+    assert cv_dir_res["graph"]["220"]["inputs"]["layer_weighting"] == "snr"
+    assert cv_dir_res["graph"]["220"]["inputs"]["erasure_strength"] == 0.4
+    assert cv_dir_res["graph"]["132"]["inputs"]["clip"] == ["220", 0]
 
     return "all 4 spatial modes, R2V GuideLatent F0 lock, multi-beat prompts, 141f default + I2V <124f guard, warm auto pre-viz, zero-tortoise synthesis, masked image previews, dual VHS save_output=False, dynamic '165', audio_refine + redub, baseline opt-in + sprite prune, sprite_envelope, director erasure default, and image stills verified"
 

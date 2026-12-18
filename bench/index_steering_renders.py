@@ -463,6 +463,31 @@ def _walk_model_chain(graph: dict[str, Any], model_link: Any) -> dict[str, Any]:
 
     loras.reverse()
     steers.reverse()
+
+    # Also collect v3 MiniMaxH3SteerEncoder nodes on the CLIP chain so new v3 renders index cleanly.
+    for nid in sorted(graph, key=lambda k: (0, int(k)) if str(k).isdigit() else (1, str(k))):
+        node = graph[nid]
+        if not isinstance(node, dict) or str(node.get("class_type") or "") != "MiniMaxH3SteerEncoder":
+            continue
+        e_inp = node.get("inputs") or {}
+        vec_val = str(_resolve_scalar(graph, e_inp.get("vector")) or "").strip()
+        if not vec_val or vec_val == "none":
+            continue
+        steers.append({
+            "node_id": str(nid),
+            "vector_file": vec_val,
+            "strength": _opt_float(_resolve_scalar(graph, e_inp.get("strength"))),
+            "erasure_strength": _opt_float(_resolve_scalar(graph, e_inp.get("erasure_strength"))),
+            "mode": str(_resolve_scalar(graph, e_inp.get("layer_weighting")) or "midlayer_v3"),
+            "target": str(_resolve_scalar(graph, e_inp.get("target")) or "auto"),
+            "start_percent": 0.0,
+            "end_percent": 1.0,
+            "streams": str(_resolve_scalar(graph, e_inp.get("streams")) or "both"),
+            "edit_pass": "both",
+            "hold_words": "",
+            "hold_alpha": None,
+        })
+
     return {
         "checkpoint": checkpoint,
         "loras": loras,
@@ -633,8 +658,11 @@ def extract_render_record(
         elif ckpt:
             family = "fl2va"
 
-    # Determine method (ignore inert strength==0.0 steers so unsteered baselines classify as 'plain')
-    active_steers = [st for st in model_chain["steers"] if (st.get("strength") is None or abs(float(st["strength"])) > 1e-9)]
+    # Determine method (ignore inert zero-strength/zero-erasure steers so unsteered baselines classify as 'plain')
+    active_steers = [
+        st for st in model_chain["steers"]
+        if (st.get("strength") is None or abs(float(st["strength"])) > 1e-9 or abs(float(st.get("erasure_strength") or 0.0)) > 1e-9)
+    ]
     steers = active_steers
     has_steers = len(steers) > 0
     is_edit_guider = guider_ct == "MiniMaxH3EditGuider"
