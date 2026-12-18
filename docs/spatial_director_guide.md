@@ -225,6 +225,7 @@ Work through Levels 1 to 6 in order using the same scene—each level unlocks on
 4. **Fix or reinvent the soundtrack without touching a single pixel (`Re-Dub Audio`)**:
    - Open **`Engine -> Takes`** (this also works on any MP4 you dropped onto the landing card!).
    - Choose **`Re-Dub: Polish (0.5x Base)`** (keeps your existing soundscape structure and cleans artifacts using undistilled H3 at `denoise = 0.5`) or **`Re-Dub: Fresh (1.0x Pika)`** (synthesizes a brand-new `40 Hz` soundtrack from scratch using Pika `ManualSigmas`).
+   - *(Since `2026-12-17`, when no step count is sent, the Polish arm gets its own longer default instead of inheriting the short distilled one: `director/compiler.py::compile_audio_redub`, asserted in `bench/check_director_studio.py`. An explicit `steps` still wins.)*
    - Optionally enter a new foley/music line in `Optional foley prompt override`, then click **`Re-Dub Audio`** on the take card.
    - *(Tip: You can also check **`2nd-Pass Audio Refine (AudioRefineMask)`** under **`Engine -> Steering`** before rendering to run a second frozen-video audio pass automatically after sampling.)*
 

@@ -1,6 +1,8 @@
 # How the Word Readout Works
 
-Last updated: 2026-11-12.
+Last updated: 2026-12-18 (the note on mid-layer files; the walkthrough is as of 2026-11-12).
+
+> **Mid-layer files (`2026-12-17`):** `steering/xray.py::decode_safetensors` also reads a `MiniMaxH3SteerEncoder` file. It decodes the file's `mu50` tensor in encoder space and reports the peak layer, pair agreement and erasure rank from the file's metadata, without needing the `vector.post_refiner` tensor that the walkthrough below uses. See [`encoder_steering_v3_and_recipes.md`](encoder_steering_v3_and_recipes.md), section 2.
 
 The word readout turns a control vector into two short lists of English words: what the vector pushes toward
 and what it pushes away from. In this repo it is called the J-Lens. For what to call it elsewhere, and how it

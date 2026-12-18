@@ -3,6 +3,8 @@
 **Last verified:** `2026-12-01` (verified against [`control_vectors.py`](../control_vectors.py), [`control_vector_nodes.py`](../control_vector_nodes.py), [`steer_attention_hooks.py`](../steer_attention_hooks.py), [`sol_attn_h3.py`](../sol_attn_h3.py), [`edit_guidance.py`](../edit_guidance.py), [`spatial_director.py`](../spatial_director.py), [`j_lens.py`](../j_lens.py), [`bench/verify_pole_a_erasure.py`](../bench/verify_pole_a_erasure.py), [`stage2_verification.json`](../data/exp_unpooled_sliders/stage2_2026_11_22/stage2_verification.json), [`2026-11-23_wave2_gpu_gates_bus_vr_path1c_and_qvid.md`](../bench/results/2026-11-23_wave2_gpu_gates_bus_vr_path1c_and_qvid.md), [`universal_transformation_engine.md`](universal_transformation_engine.md), and ComfyUI `comfy/ldm/minimax/model.py`)  
 **Role:** **The single canonical plain-English & LLM-wiki guide** to how MiniMax H3's 50-block audio-video brain works, why clamped Pole-A subspace erasure breaks the frozen-prompt steering veto in `1x`, how multi-slider equilibrium and single-pass (`1x`) stream/depth routing work, how zero-rewrite moving HUD portals work, which tool to choose, and what is proven vs. still open.
 
+> **Scope note (`2026-12-18`):** This guide explains the post-refiner path (`MiniMaxH3Steer`), which is now the experimental fallback. Since `2026-12-17` the preferred `1x` concept dial is encoder steering, `MiniMaxH3SteerEncoder` (Steering v3), which acts earlier, inside the text encoder. Its page, with the updated tool-stack diagram, is [`steering/encoder_steering_v3_and_recipes.md`](steering/encoder_steering_v3_and_recipes.md). The 50-block findings and the routing and portal sections below are unaffected.
+
 ---
 
 ## The Plain-English "So What" (Start Here)

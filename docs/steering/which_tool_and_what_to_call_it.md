@@ -1,6 +1,8 @@
 # Which Tool Is Which, and What to Call the Word Readout
 
-Last updated: 2026-11-21.
+Last updated: 2026-12-18 (added the encoder-steering note below; the four-column table is as of 2026-11-21).
+
+> **A fifth part since 2026-12-09, at v3 since 2026-12-17:** encoder steering (`MiniMaxH3SteerEncoder`) steers the text encoder's mid-layers on the `CLIP` wire, before the token refiner, and is now the preferred `1x` concept dial. The "Control vector" column below describes the older post-refiner node (`MiniMaxH3Steer`), kept as an experimental fallback. Where all five sit along one render: the diagram on [`encoder_steering_v3_and_recipes.md`](encoder_steering_v3_and_recipes.md).
 
 This pack has four parts that get mentioned together: **Prompt Expander**, **Control Vectors**, **Edit Guidance**, and the **J-Lens**. Prompt Expander authors complete `1x` prompts; Control Vectors and Edit Guidance steer renders; J-Lens mostly reads.
 

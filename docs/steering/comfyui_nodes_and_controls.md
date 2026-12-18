@@ -22,6 +22,12 @@ Last updated: 2026-11-21 (promoted `MiniMaxH3Steer.mode = "add_norm_matched_eras
 | **`MiniMaxH3MakeMediaControlVector`** | `MODEL, CLIP, IMAGE_A, IMAGE_B -> vector_name, report, control_vector` | In-graph image-pair builder (`B - A` between two `<Picture 1>` image batches snapped to an identical 32-px M-RoPE grid under `scene_prompt`; defaults to `pooling = "scene_text"`, `short_edge = 512`; selecting `pooling = "vision_tokens"` emits dataset-centered `erasure.mu_a` via `build_spatial_vision_erasure`), also emitting a direct `control_vector` wire. |
 | **`MiniMaxH3LayerNormMatch`** | `CONDITIONING[, reference_CONDITIONING] -> CONDITIONING` | Diagnostic utility for `CLIPSetLastLayer` probes: rescales tag-`1` text rows (excluding sink row `0`) so their median L2 norm matches layer-50 `reference_conditioning` or `target_median_row_norm`. |
 
+### Encoder steering node (`CLIP` wire, registered in [`steering/midlayer.py`](../../steering/midlayer.py))
+
+| Node | Inputs -> Outputs | Role |
+|---|---|---|
+| **`MiniMaxH3SteerEncoder`** | `CLIP -> CLIP, info` | **Universal mid-layer concept steering (Steering v3, `2026-12-17`).** Picks a `vector` stem from `models/control_vectors/midlayer/` and steers the encoder's mid-layers at `strength` on the rows chosen by `target`, inside `start_layer..end_layer`, with `protect_dialogue`. v3 appended two optional inputs at the end of the schema: `layer_weighting` and `erasure_strength`. Defaults: `h3_rules.py::MIDLAYER_STEER_DEFAULTS`. Chain several on the `CLIP` wire to stack concepts. Everything below this section (modes, field masks, step windows, streams) describes the `MODEL`-wire nodes and does not apply to this one. Page: [`encoder_steering_v3_and_recipes.md`](encoder_steering_v3_and_recipes.md). |
+
 ### Legacy all-in-one node (`model/conditioning/minimax/legacy`, `is_deprecated = True`)
 
 | Node | Inputs -> Outputs | Role |

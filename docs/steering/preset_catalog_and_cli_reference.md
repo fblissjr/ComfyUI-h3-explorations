@@ -1,6 +1,8 @@
 # Preset Catalog, File Contract, and CLI Reference
 
-Last updated: 2026-12-06 (`50` active tracked packs in `prompt_bank/control_vectors/*.toml`, `5` retired packs in `_retired/`, `--families h3_image` across all `43` visual stems, `143` `.safetensors` in `bank/`, `DEFAULT_CONTRASTIVE_ALPHA = 0.75`, joint `span(LookPC16 ∪ holds.post_refiner)` de-scaffolding on `audio`/`motion`, `--l49-cache-dir`, `--force-low-pair-erasure` / `MIN_ERASURE_PAIRS = 6`, `erasure.mu_a` vision centering via `--pooling vision_tokens`, Gate B `med_fd < 10` & Gate D lint, `1D_E%` / `|mu_d|/E|d|` telemetry, `sculpt` default `add_norm_matched_erasure`, and `generate-pairs --from-concept/--repair` via `heylook`).
+Last updated: 2026-12-18 (added the `build-midlayer` subcommand row, the mid-layer file pointer in section 2, and section 4 for the 16 concept packs added on 2026-12-17; sections 1–3 otherwise describe the legacy post-refiner `bank/` as of 2026-12-06).
+
+*2026-12-06 note:* (`50` active tracked packs in `prompt_bank/control_vectors/*.toml`, `5` retired packs in `_retired/`, `--families h3_image` across all `43` visual stems, `143` `.safetensors` in `bank/`, `DEFAULT_CONTRASTIVE_ALPHA = 0.75`, joint `span(LookPC16 ∪ holds.post_refiner)` de-scaffolding on `audio`/`motion`, `--l49-cache-dir`, `--force-low-pair-erasure` / `MIN_ERASURE_PAIRS = 6`, `erasure.mu_a` vision centering via `--pooling vision_tokens`, Gate B `med_fd < 10` & Gate D lint, `1D_E%` / `|mu_d|/E|d|` telemetry, `sculpt` default `add_norm_matched_erasure`, and `generate-pairs --from-concept/--repair` via `heylook`).
 
 All command-line operations live in [`bench/control_vectors.py`](../../bench/control_vectors.py) (with implementation modules under `bench/control_vector/`). Always invoke it with the ComfyUI virtualenv Python directly—never `uv run`.
 
@@ -23,6 +25,7 @@ All command-line operations live in [`bench/control_vectors.py`](../../bench/con
 | `rebuild` | Yes | Rebuild one stem (`--vector <stem>`) or every `.safetensors` vector in `models/control_vectors/` from `prompt_bank/control_vectors/` (omitting `--families` preserves existing on-disk families per stem and defaults new stems to `fl2va`; auto-upgrades pair vectors missing `erasure.{vr,diag}` even without `--force`, honoring `--force-low-pair-erasure` on compiled low-pair builds). |
 | `status` | CPU (`--rebuild-stale` uses GPU) | Check J-Lens bundle & control vector staleness/permissions (`--families fl2va` default, `--rebuild-stale` to fix). |
 | `build-j-lens` | `--verify-only` is CPU; full build is GPU | Verify (`--verify-only`) or recalibrate `models/j_lens/j_lens_h3.safetensors` (`--base-bundle`, `--num-prompts 24`, `--max-tokens 64`). |
+| `build-midlayer` | Yes (encoder only) | Build universal `Qwen3-VL` mid-layer vectors for `MiniMaxH3SteerEncoder` into `models/control_vectors/midlayer/` from `.toml` paths or stems, or `--all`. Steering v3 flags (`2026-12-17`): `--snr-gamma`, `--max-layer-weight`, `--no-erasure`, `--erasure-anchors`, `--erasure-rank`; also `--layers`, `--body-frac`, `--force`. Defaults are in the parser ([`bench/control_vector/cli.py`](../../bench/control_vector/cli.py)); a file in an older format is rebuilt. See [`encoder_steering_v3_and_recipes.md`](encoder_steering_v3_and_recipes.md). |
 
 ---
 
@@ -50,7 +53,13 @@ Validated on every load by [`steering/extract.py::load_vector`](../../control_ve
 
 ---
 
-## 3. Active Control Vector Bank (`prompt_bank/control_vectors/*.toml`, 50 packs)
+### Mid-layer files (`format = "h3-midlayer-vector/2"`)
+
+Files for `MiniMaxH3SteerEncoder` live in `models/control_vectors/midlayer/` under their own name pattern (`steering/midlayer.py::MIDLAYER_SUFFIX`) and format (`steering/midlayer.py::MIDLAYER_FORMAT_VERSION`). Their tensors are the fields of `steering/midlayer.py::MidLayerVector`, written by `steering/midlayer.py::save_midlayer_vector`. The contract above does not apply to them. Page: [`encoder_steering_v3_and_recipes.md`](encoder_steering_v3_and_recipes.md).
+
+---
+
+## 3. Legacy post-refiner bank (`bank/`, the 50 packs as of 2026-12-06)
 
 Every active `.toml` file below passes `bench/check_control_vectors.py` and `bench/check_steering_parity.py`, and builds across `fl2va` (`50`) and `ref2va` (`50`); all `43` visual/look/weather/morph stems also build natively for `h3_image` (`143` `.safetensors` files in `bank/`). Each category shares one default inference recipe (`mode = "add_norm_matched_erasure"`, `NORM_MATCHED_TARGET = 67.5`, falling back cleanly to `add_norm_matched` when erasure is absent):
 
@@ -69,4 +78,20 @@ Offline invariant suite (runs on CPU with `CUDA_VISIBLE_DEVICES=`):
 CUDA_VISIBLE_DEVICES= /path/to/comfy-venv/bin/python bench/check_control_vectors.py
 ```
 
-*(Bank layout note: all `50` active packs live tracked in `prompt_bank/control_vectors/*.toml`; retired packs `earthquake_tremor`, `lettering`, `paper_origami`, `stained_glass_cathedral`, and `wes_anderson_symmetry` live in `prompt_bank/control_vectors/_retired/` with their artifacts in `<comfy>/models/control_vectors/_retired/`; unbuilt Nov-11/12 legacy pairs sit in `data/archive/control_vectors_2026-11-12_legacy/` while `data/control_vectors/` remains free for new interactive authoring.)*
+*(Bank layout note, 2026-12-06: the `50` packs above live tracked in `prompt_bank/control_vectors/*.toml`; retired packs `earthquake_tremor`, `lettering`, `paper_origami`, `stained_glass_cathedral`, and `wes_anderson_symmetry` live in `prompt_bank/control_vectors/_retired/` with their artifacts in `<comfy>/models/control_vectors/_retired/`; unbuilt Nov-11/12 legacy pairs sit in `data/archive/control_vectors_2026-11-12_legacy/` while `data/control_vectors/` remains free for new interactive authoring.)*
+
+---
+
+## 4. Concept packs added 2026-12-17 (built for `MiniMaxH3SteerEncoder`)
+
+Sixteen packs were added to `prompt_bank/control_vectors/` in `93d5673`, which brings the tracked total to the count `bench/check_steering_v2.py` asserts. They are built with `build-midlayer`; `bench/check_steering_parity.py` accepts a stem that has a current `midlayer/` file and no legacy `bank/` file. Each row's `bus`, `target`, `families` and `default_strength` are read from the pack's own `[routing]` table, which is the source of truth.
+
+| `bus` | Stems | `[routing].target` | Families |
+|---|---|---|---|
+| `look` (surreal materials and renders) | `cracked_porcelain_kintsugi`, `deli_meat_world`, `gelatin_aspic_world`, `googly_eye_velvet_taxidermy`, `mycelium_fungal_overgrowth`, `prismatic_kaleidoscope_mirrors`, `ps1_lowpoly_vertex_jitter`, `vintage_anatomical_cutaway` | `scene_only` | video and `h3_image` |
+| `motion` | `butterfly_swarm_eruption`, `marionette_string_twitch`, `polite_ragdoll_fold`, `prop_clone_cascade` | `description_only` | video and `h3_image` |
+| `audio` | `helium_squeak_voice` (`description_only`), `modem_screech_laugh_track`, `rubber_duck_cartoon_foley`, `shortwave_numbers_radio` | `soundscape_only` unless noted | video only (`steering/constants.py::NON_H3_IMAGE_STEMS`) |
+
+- The eight `look` packs carry a calibrated `[routing].default_strength` above one (`b0cae6a`); the mid-layer build keeps it instead of resetting it.
+- `[routing]` gained one optional key, `default_erasure_strength`, and accepts `bus = "acting"` as an alias for `motion` (`steering/data.py::parse_routing_table`).
+- `steering/mixer.py::BUILT_IN_MACRO_PRESETS` holds the multi-bus presets that combine these packs; each is also a `recipe/*` module ([`encoder_steering_v3_and_recipes.md`](encoder_steering_v3_and_recipes.md), section 4).

@@ -24,7 +24,7 @@ The shipped implementation separates `1x` fresh scene authoring (native plain-te
    - **Cross-surface concept parity (`2026-11-21`):** Both [`MiniMaxH3PromptExpander`](../../h3_prompt_expander.py) (with `~410-440w` `ref2va` repair `band_hint`) and [`MiniMaxH3ImagePromptExpander`](../../h3_image_nodes.py) (accepting an optional `concept` widget at the end including empty `prompt` + active `concept`, backed by `MANDATORY CREATIVE CONCEPT` directives in `h3_image` & `P-H3-Image` system prompts), as well as Mobile Studio `app/` (`/` **Create `1x`** / **Remix `2x`** + `#guide-expand-concept` via `GET /api/options`), share the same `data/edit_concepts/` catalog (`MiniMaxH3PromptExpander` & `MiniMaxH3ImagePromptExpander` A/B verified on GPU with `look_crimson_darkroom` and `ankle_deep_flood` *(2026-11-21 historical A/B; TOML moved to `data/archive/`)*).
 4. **Shipped `2x` Auto-Edit API Workflows**: [`workflows/h3_text_to_video_pika_auto_edit_guidance_api.json`](../../workflows/h3_text_to_video_pika_auto_edit_guidance_api.json) and [`workflows/h3_image_ref_plus_text_to_video_pika_auto_edit_guidance_api.json`](../../workflows/h3_image_ref_plus_text_to_video_pika_auto_edit_guidance_api.json) leave `base_url=""` and `model=""` so no host-specific addresses are tracked.
 
-![Three-rung H3 steering architecture](assets/heylook_concepts_and_auto_edit.svg)
+![The MiniMax H3 control stack](assets/h3_control_stack.svg)
 
 This note explains the two-stage H3 text/DiT mechanism behind **Edit Guidance** ([`edit_guidance.md`](../edit_guidance.md)) vs. **Control Vectors** ([`steering.md`](../steering.md))—plugging a local `heylook` (`heylookitsanllm`) server upstream via [`heylook_client.py`](../../heylook_client.py).
 
