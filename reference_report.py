@@ -57,6 +57,7 @@ from .reference_geometry import (
     fit_reference_image,
     latent_rows,
     qwen_image_size,
+    qwen_smart_resize,
     tier_short_edge,
 )
 
@@ -156,10 +157,9 @@ def _native_encoder_bounds(clip) -> tuple[int, int]:
 
 
 def _smart_resize(width: int, height: int, bounds: tuple[int, int]) -> tuple[int, int]:
-    """The encoder's own resize, imported rather than restated."""
-    from transformers.models.qwen2_vl.image_processing_qwen2_vl import smart_resize
-    h, w = smart_resize(height=height, width=width, factor=MERGED_PATCH,
-                        min_pixels=bounds[0], max_pixels=bounds[1])
+    """Owned Qwen2/3-VL still-image grid resize."""
+    h, w = qwen_smart_resize(height=height, width=width, factor=MERGED_PATCH,
+                             min_pixels=bounds[0], max_pixels=bounds[1])
     return int(w), int(h)
 
 

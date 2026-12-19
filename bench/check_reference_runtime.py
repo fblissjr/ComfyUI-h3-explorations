@@ -1107,6 +1107,56 @@ def ref_audio_resample_trim_and_dc_guard():
     assert float(seen.abs().max().item()) <= 1.0
 
 
+def owned_qwen_resize_matches_hf_release_contract():
+    """Owned Qwen image/video smart_resize and 8-bit bicubic match HF bit-for-bit,
+    including odd 2 fps frame counts where ComfyUI core's ceil-based helper diverges."""
+    # Odd 2 fps sample counts under vendor_config/video_preprocessor_config.json
+    # (4096..25165824): ComfyUI core's ceil t_bar triggers a beta < 1.0 upscale on
+    # (5, 1280, 3840) -> (1280, 3872) and shrinks (5, 1440, 3840) -> (1344, 3648).
+    assert G.qwen_video_smart_resize(5, 1280, 3840, 2, 32, 4096, 25165824) == (1280, 3840)
+    assert G.qwen_video_smart_resize(5, 1440, 3840, 2, 32, 4096, 25165824) == (1440, 3840)
+    assert G.qwen_video_smart_resize(9, 1080, 2560, 2, 32, 4096, 25165824) == (1088, 2560)
+
+    # Optional HF oracle parity when transformers is installed.
+    try:
+        from transformers.models.qwen2_vl.image_processing_qwen2_vl import (
+            smart_resize as hf_img_sr,
+        )
+        from transformers.models.qwen3_vl.video_processing_qwen3_vl import (
+            Qwen3VLVideoProcessor,
+            smart_resize as hf_vid_sr,
+        )
+    except ImportError:
+        return
+
+    for h, w in ((224, 224), (768, 1344), (1080, 1920), (2048, 3648), (4096, 4096)):
+        assert G.qwen_smart_resize(h, w, 32, 65536, 16777216) == hf_img_sr(
+            h, w, factor=32, min_pixels=65536, max_pixels=16777216
+        )
+    for nf in (2, 3, 5, 8, 9, 13, 16, 21):
+        for h, w in ((768, 1344), (1080, 2560), (1280, 3840), (1440, 3840), (2160, 2560)):
+            assert G.qwen_video_smart_resize(nf, h, w, 2, 32, 4096, 25165824) == hf_vid_sr(
+                nf, h, w, temporal_factor=2, factor=32, min_pixels=4096, max_pixels=25165824
+            )
+
+    import torch
+
+    torch.manual_seed(0)
+    frames = torch.rand(4, 768, 1344, 3)
+    proc = Qwen3VLVideoProcessor(
+        size={"shortest_edge": 128 * 128, "longest_edge": 32 * 32 * 768},
+        patch_size=16, merge_size=2, temporal_patch_size=2,
+    )
+    u8 = frames.mul(255).round().clamp(0, 255).to(torch.uint8)
+    hf_out = proc.resize(
+        videos=u8.permute(0, 3, 1, 2).unsqueeze(0),
+        size=proc.size, resample=proc.resample, factor=32, temporal_factor=2,
+    )[0].permute(0, 2, 3, 1).float().div(255)
+    got = R.qwen_resize_8bit(frames, int(hf_out.shape[1]), int(hf_out.shape[2]))
+    max_diff = float((hf_out - got).abs().max().item())
+    assert max_diff == 0.0, f"qwen_resize_8bit diverged from HF bicubic: max_diff={max_diff}"
+
+
 CHECKS = (
     append_is_copy_on_add_and_ordered,
     video_metadata_is_owned,
@@ -1132,6 +1182,7 @@ CHECKS = (
     video_grid_is_read_off_the_latent,
     tiered_policy_scales_by_canvas_short_edge,
     single_frame_is_one_frame_and_refuses_what_cannot_land,
+    owned_qwen_resize_matches_hf_release_contract,
 )
 
 

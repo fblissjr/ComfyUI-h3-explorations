@@ -103,8 +103,9 @@ from .reference_conditioning import (
     _fit_dit_keep_grid,
     _order_records,
     _reference_tuple,
+    qwen_resize_8bit,
 )
-from .reference_geometry import release_qwen_grid_bounds
+from .reference_geometry import qwen_smart_resize, release_qwen_grid_bounds
 from .reference_order import assign_labels
 
 logger = logging.getLogger(__name__)
@@ -888,19 +889,17 @@ def _snap_h3_image_qwen_grid(image: torch.Tensor) -> torch.Tensor:
 
     `_prepare_h3_image_ref` leaves a picture whose short edge already equals `qwen_short_edge`
     untouched even when its long edge is off the 32-px grid; core's `process_qwen2vl_images`
-    would otherwise resize it with float32 bilinear instead of the release processor's 8-bit
-    bicubic (`vendor_config/preprocessor_config.json`, `comfy/text_encoders/qwen_vl.py::resize_8bit`).
+    would otherwise resize it with float32 bilinear instead of our owned 8-bit bicubic
+    (`vendor_config/preprocessor_config.json`, `reference_conditioning.qwen_resize_8bit`).
     """
-    from comfy.text_encoders.qwen_vl import resize_8bit, smart_resize
-
     img = image[:1, ..., :3]
     h, w = int(img.shape[1]), int(img.shape[2])
-    h_bar, w_bar = smart_resize(
+    h_bar, w_bar = qwen_smart_resize(
         h, w, H3_IMAGE_QWEN_GRID, H3_IMAGE_QWEN_MIN_PIXELS, H3_IMAGE_QWEN_MAX_PIXELS
     )
     if (h, w) == (h_bar, w_bar):
         return img
-    return resize_8bit(img, h_bar, w_bar).to(device=img.device, dtype=img.dtype)
+    return qwen_resize_8bit(img, h_bar, w_bar)
 
 
 class MiniMaxH3EncodeImageReferences(io.ComfyNode):

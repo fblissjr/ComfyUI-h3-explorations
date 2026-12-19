@@ -40,7 +40,6 @@ from concurrent.futures import ThreadPoolExecutor
 from collections.abc import Mapping
 import contextlib
 from dataclasses import dataclass
-import functools
 import logging
 import math
 from typing import Any
@@ -88,6 +87,7 @@ from .reference_geometry import (
     latent_rows,
     qwen_image_settings,
     qwen_image_size,
+    qwen_video_smart_resize,
     snap_to_multiple,
 )
 from .vendor_config import (
@@ -425,18 +425,15 @@ def _configured_qwen_video_size(
     must not be passed here: at 31 versus 32 samples it changes the spatial
     grid despite leaving the temporal-block count unchanged.
 
-    ``smart_resize`` is imported from the installed processor rather than
-    copied. Bounds and patch geometry come from the selected policy's config,
-    never from literals or Comfy's shared Qwen defaults.
+    Uses our owned ``qwen_video_smart_resize`` (exact ``vendor_config`` release
+    math) rather than importing ``transformers`` or ComfyUI's ``qwen_vl`` helper.
+    Bounds and patch geometry come from the selected policy's config, never from
+    literals or Comfy's shared Qwen defaults.
     """
-    from transformers.models.qwen3_vl.video_processing_qwen3_vl import smart_resize
-
     (min_pixels, max_pixels), geometry = _qwen_video_settings(video_policy)
-    # `smart_resize` needs a full temporal patch, not merely one frame: it
-    # raises `t:1 must be larger than temporal_factor:2` from inside
-    # transformers, which names neither the reference nor the policy. The bound
-    # is read from the release geometry rather than written as 2, because it is
-    # the same constant `smart_resize` is about to enforce.
+    # `qwen_video_smart_resize` needs a full temporal patch, not merely one frame:
+    # the bound is read from the release geometry rather than written as 2, because
+    # it is the same constant about to be enforced.
     #
     # This is error handling, NOT support for shorter clips. The release
     # deliberately requires two 2 fps samples. Reference lengths are snapped to
@@ -454,11 +451,11 @@ def _configured_qwen_video_size(
             f"frames (~0.9s); 5 frames samples to one. Use video_policy="
             f"'comfy' for a reference this short."
         )
-    target_h, target_w = smart_resize(
+    target_h, target_w = qwen_video_smart_resize(
         num_frames=sampled_count,
         height=height,
         width=width,
-        temporal_factor=int(geometry["temporal_patch_size"]),
+        temporal_factor=temporal_factor,
         factor=int(geometry["patch_size"]) * int(geometry["merge_size"]),
         min_pixels=min_pixels,
         max_pixels=max_pixels,
@@ -475,8 +472,31 @@ def _release_qwen_video_size(
     )
 
 
+def qwen_resize_8bit(frames: torch.Tensor, height: int, width: int) -> torch.Tensor:
+    """Resize `[N, H, W, C]` with CPU uint8 antialiased bicubic.
+
+    Bit-exact with ``Qwen3VLVideoProcessor.resize`` / PIL bicubic (0.00/255 max
+    diff) while avoiding both ``transformers`` and ComfyUI's bilinear video path.
+    """
+    source_device = frames.device
+    source_dtype = frames.dtype
+    if frames.is_floating_point():
+        u8 = frames.mul(255).round().clamp_(0, 255).to(device="cpu", dtype=torch.uint8)
+    else:
+        u8 = frames.to(device="cpu", dtype=torch.uint8)
+    resized = torch.nn.functional.interpolate(
+        u8.movedim(-1, 1),
+        size=(height, width),
+        mode="bicubic",
+        antialias=True,
+    ).movedim(1, -1).contiguous()
+    if source_dtype.is_floating_point:
+        return resized.to(device=source_device, dtype=source_dtype).div_(255)
+    return resized.to(device=source_device, dtype=source_dtype)
+
+
 def _configured_qwen_video_frames(frames, video_policy: str):
-    """Resize one raw sampled clip with the policy's bicubic processor.
+    """Resize one raw sampled clip with the release uint8 bicubic kernel.
 
     Only the sampled Qwen view reaches this function. The full-rate frames for
     the video VAE remain on the release canvas, matching the serving path's
@@ -488,67 +508,12 @@ def _configured_qwen_video_frames(frames, video_policy: str):
     )
     if (target_w, target_h) == (width, height):
         return frames
-
-    # The processor's resize method is the pixel authority as well as
-    # `smart_resize` being the geometry authority: it preserves the release's
-    # bicubic kernel instead of substituting Comfy's bilinear video-block path.
-    processor = _qwen_video_processor(video_policy)
-    # The released serving path decodes media into uint8 and the HF processor
-    # resizes those pixels before its 1/255 rescale. Comfy IMAGE values arrive
-    # as floats in [0, 1], so temporarily restore that uint8 boundary; running
-    # bicubic directly on floats can retain overshoot values the release clips.
-    source_dtype = frames.dtype
-    if frames.is_floating_point():
-        processor_pixels = frames.mul(255).round().clamp_(0, 255).to(torch.uint8)
-    else:
-        processor_pixels = frames.to(torch.uint8)
-    channel_first = processor_pixels.permute(0, 3, 1, 2).unsqueeze(0)
-    resized = processor.resize(
-        videos=channel_first,
-        size=processor.size,
-        resample=processor.resample,
-        factor=int(processor.patch_size) * int(processor.merge_size),
-        temporal_factor=int(processor.temporal_patch_size),
-    )
-    if tuple(resized.shape[-2:]) != (target_h, target_w):
-        raise RuntimeError(
-            f"{video_policy} Qwen processor disagreed with its smart_resize result: "
-            f"planned {target_w}x{target_h}, produced "
-            f"{int(resized.shape[-1])}x{int(resized.shape[-2])}"
-        )
-    resized = resized[0].permute(0, 2, 3, 1).contiguous()
-    if source_dtype.is_floating_point:
-        resized = resized.to(source_dtype).div_(255)
-    return resized
+    return qwen_resize_8bit(frames, target_h, target_w)
 
 
 def _release_qwen_video_frames(frames):
     """Resize with the local release-parity processor configuration."""
     return _configured_qwen_video_frames(frames, video_policy="release")
-
-
-def _qwen_video_processor(video_policy: str):
-    """A configured processor, built once per distinct configuration."""
-    (min_pixels, max_pixels), geometry = _qwen_video_settings(video_policy)
-    frozen = tuple(sorted(
-        (key, tuple(value) if isinstance(value, list) else value)
-        for key, value in geometry.items()
-    ))
-    return _build_qwen_video_processor(min_pixels, max_pixels, frozen)
-
-
-@functools.lru_cache(maxsize=4)
-def _build_qwen_video_processor(min_pixels: int, max_pixels: int, frozen: tuple):
-    from transformers.models.qwen3_vl.video_processing_qwen3_vl import (
-        Qwen3VLVideoProcessor,
-    )
-
-    geometry = {key: list(value) if isinstance(value, tuple) else value
-                for key, value in frozen}
-    return Qwen3VLVideoProcessor(
-        size={"shortest_edge": min_pixels, "longest_edge": max_pixels},
-        **geometry,
-    )
 
 
 def _order_records(records) -> list[ImageRef | VideoRef | AudioRef]:

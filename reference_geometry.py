@@ -49,6 +49,8 @@ __all__ = [
     "fit_reference_image",
     "qwen_image_settings",
     "qwen_image_size",
+    "qwen_smart_resize",
+    "qwen_video_smart_resize",
     "latent_rows",
     "snap_to_multiple",
 ]
@@ -180,6 +182,71 @@ def release_qwen_grid_bounds() -> tuple[int, int, int]:
     return int(geometry["patch_size"]) * int(geometry["merge_size"]), int(min_pixels), int(max_pixels)
 
 
+def qwen_smart_resize(
+    height: int, width: int, factor: int, min_pixels: int, max_pixels: int,
+) -> tuple[int, int]:
+    """Qwen2/3-VL still-image grid resize returning ``(height, width)``.
+
+    Exact release math (matching ``Qwen2VLImageProcessorFast`` / ``vendor_config``)
+    without importing ``transformers`` or ComfyUI's internal ``qwen_vl`` module.
+    """
+    if max(height, width) / min(height, width) > 200:
+        raise ValueError(
+            f"absolute aspect ratio must be smaller than 200, "
+            f"got {max(height, width) / min(height, width)}"
+        )
+    h_bar = round(height / factor) * factor
+    w_bar = round(width / factor) * factor
+    if h_bar * w_bar > max_pixels:
+        beta = math.sqrt((height * width) / max_pixels)
+        h_bar = max(factor, math.floor(height / beta / factor) * factor)
+        w_bar = max(factor, math.floor(width / beta / factor) * factor)
+    elif h_bar * w_bar < min_pixels:
+        beta = math.sqrt(min_pixels / (height * width))
+        h_bar = math.ceil(height * beta / factor) * factor
+        w_bar = math.ceil(width * beta / factor) * factor
+    return int(h_bar), int(w_bar)
+
+
+def qwen_video_smart_resize(
+    num_frames: int, height: int, width: int,
+    temporal_factor: int = 2, factor: int = 32,
+    min_pixels: int = 4096, max_pixels: int = 25165824,
+) -> tuple[int, int]:
+    """Qwen3-VL video grid resize returning ``(height, width)``.
+
+    Matches ``Qwen3VLVideoProcessor`` / ``vendor_config/video_preprocessor_config.json``
+    exact ``round(num_frames / temporal_factor) * temporal_factor`` budgeting (unlike
+    ComfyUI's ``qwen2vl_video_smart_resize``, which uses ``math.ceil`` and diverges on
+    odd 2 fps sample counts where ``beta`` can fall below ``1.0``).
+    """
+    if num_frames < temporal_factor:
+        raise ValueError(
+            f"t:{num_frames} must be larger than temporal_factor:{temporal_factor}"
+        )
+    if height < factor or width < factor:
+        scale = max(factor / height, factor / width)
+        height = int(height * scale)
+        width = int(width * scale)
+    if max(height, width) / min(height, width) > 200:
+        raise ValueError(
+            f"absolute aspect ratio must be smaller than 200, "
+            f"got {max(height, width) / min(height, width)}"
+        )
+    h_bar = round(height / factor) * factor
+    w_bar = round(width / factor) * factor
+    t_bar = round(num_frames / temporal_factor) * temporal_factor
+    if t_bar * h_bar * w_bar > max_pixels:
+        beta = math.sqrt((num_frames * height * width) / max_pixels)
+        h_bar = max(factor, math.floor(height / beta / factor) * factor)
+        w_bar = max(factor, math.floor(width / beta / factor) * factor)
+    elif t_bar * h_bar * w_bar < min_pixels:
+        beta = math.sqrt(min_pixels / (num_frames * height * width))
+        h_bar = math.ceil(height * beta / factor) * factor
+        w_bar = math.ceil(width * beta / factor) * factor
+    return int(h_bar), int(w_bar)
+
+
 def qwen_image_size(width: int, height: int, image_policy: str) -> tuple[int, int]:
     """Return the selected still policy's Qwen view as ``(width, height)``.
 
@@ -189,16 +256,14 @@ def qwen_image_size(width: int, height: int, image_policy: str) -> tuple[int, in
     DiT holding latent rows at one resolution and hidden states at another for
     a single reference, silently.
 
-    `smart_resize` is imported from the installed processor rather than copied,
-    and it enforces a FLOOR as well as a ceiling: a still under the policy's
+    Uses our owned ``qwen_smart_resize`` (exact ``vendor_config`` release math),
+    which enforces a FLOOR as well as a ceiling: a still under the policy's
     `min_pixels` is enlarged by it. That is a real behaviour of the declared
     policy, not a bug to clamp away, and callers log it.
     """
-    from transformers.models.qwen2_vl.image_processing_qwen2_vl import smart_resize
-
     (min_pixels, max_pixels), geometry = qwen_image_settings(image_policy)
     factor = int(geometry["patch_size"]) * int(geometry["merge_size"])
-    target_h, target_w = smart_resize(
+    target_h, target_w = qwen_smart_resize(
         height=height, width=width, factor=factor,
         min_pixels=min_pixels, max_pixels=max_pixels,
     )
