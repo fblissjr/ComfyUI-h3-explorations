@@ -1,6 +1,6 @@
 # Pika H3 Flex: how close each implementation runs to Pika's release
 
-last updated: 2026-11-22 (the pack's Pika ref2va graphs size reference stills by Pika's rule, `tiered`; sglang's Pika follows the release on references, keyframes and audio length; Pika answered how the distill was trained; [`../sweeps/2026-11-22.md`](../sweeps/2026-11-22.md)); 2026-11-15 (page created from the 2026-11-15 sweep)
+last updated: 2026-12-19 (`vllm-omni #9777` merged `b84d382bc` as `Open-H3-Regenerate-2K-IC` while Pika parity remains un-PR'd; `LightX2V #1778` `ee8f191a` pre-merges `pika_h3_flex` + `h3_character_swap_v1.5` into FP32-dequantized ConvRot weights, [`../sweeps/2026-12-19.md`](../sweeps/2026-12-19.md)); 2026-11-22 (the pack's Pika ref2va graphs size reference stills by Pika's rule, `tiered`; sglang's Pika follows the release on references, keyframes and audio length; Pika answered how the distill was trained; [`../sweeps/2026-11-22.md`](../sweeps/2026-11-22.md)); 2026-11-15 (page created from the 2026-11-15 sweep)
 
 Pika H3 Flex is the owner's default distill. Its contract (knots, re-noise sampler, shifts) is in
 `../../references.md`, "Pika H3 Flex", and `workflows/h3_config.py` (`PIKA_*`). This page tracks how each engine
@@ -11,11 +11,9 @@ matches Pika's own numerics beyond the contract. That matters for seed-exact par
 - **The contract.** LightX2V's new six-step configs (`1053bb0a`;
   `coderef/LightX2V/configs/minimax_h3/distill/6steps/minimax_h3_pika_*_6step.json`) have the same knots, shifts and
   no-CFG as `h3_config.PIKA_*`. sglang still validates shifts 12/3.
-- **Separate RNG streams.** Three engines seed the initial noise with `seed`, the re-noise with `seed + 1`, and the
-  condition noise with `seed + 7919`. They are sglang (`f98e9611bc`, #47468;
-  `coderef/sglang/python/sglang/multimodal_gen/runtime/pipelines_core/stages/model_specific_stages/minimax_h3/condition_noise.py::minimax_h3_imgvid_cond_noise_aug_rows`), LightX2V (`1053bb0a`) and vllm-omni
-  (draft #9777). Draws are in Pika's own tensor layout, and drawing in token order changes the result (vllm-omni
-  #9777's note).
+- **Separate RNG streams.** Two engines seed the initial noise with `seed`, the re-noise with `seed + 1`, and the
+  condition noise with `seed + 7919`: sglang (`f98e9611bc`, #47468;
+  `coderef/sglang/python/sglang/multimodal_gen/runtime/pipelines_core/stages/model_specific_stages/minimax_h3/condition_noise.py::minimax_h3_imgvid_cond_noise_aug_rows`) and LightX2V (`1053bb0a`). (`vllm-omni #9777` merged as `b84d382bc` for `Open-H3-Regenerate-2K-IC` on 2026-12-15 after being re-scoped off Pika parity; seed-exact Pika parity has no upstream PR in `vllm-omni` today.) Draws are in Pika's own tensor layout, and drawing in token order changes the result.
 - **LoRA factors at bf16, unmerged.** sglang casts the release's fp32 factors to bf16
   (`coderef/sglang/python/sglang/multimodal_gen/runtime/pipelines/minimax_h3_pipeline.py`, `load_lora_adapter`). vllm-omni's native loader casts A and B to the
   model dtype. `MiniMaxH3LoRABranch` casts its factors to the compute dtype (`lora_branch.py`), so it aligns.
@@ -47,8 +45,8 @@ matches Pika's own numerics beyond the contract. That matters for seed-exact par
   - Under `canvas="from_keyframe"` the pack's anchor is scaled without a crop
     (`keyframe_canvas.py::resolve_keyframe_geometry`, `match_keyframe`). The canvas follows the anchor's aspect,
     so the difference is only the canvas's rounding to 32 px.
-- vllm-omni #9777 adds `minimax_h3_reference_numerics=true` to keep the official bf16 rounding points. It claims
-  near-identity with Pika's outputs on t2va/fl2va; ref2va is not covered by the claim.
+- `vllm-omni #9777` merged as `b84d382bc` (`2026-12-15`, `Open-H3-Regenerate-2K-IC`), leaving Pika Flex reference numerics un-PR'd in `vllm-omni` (historical `minimax_h3_reference_numerics` parity work was split out before merge).
+- `LightX2V #1778` (`ee8f191a`, `2026-12-16`) pre-merges `pika_h3_flex_ref2va_v1_bf16.safetensors` (`1.0`) + `h3_character_swap_v1.5.safetensors` (`0.5`) into FP32-dequantized `ConvRot` weights in `coderef/LightX2V/tools/convert/prepare_minimax_h3_edit.py::prepare_checkpoint` for `minimax_h3_animate`/`replace`, whereas `lora_branch.py::MiniMaxH3LoRABranch` keeps unmerged BF16/FP32 LoRA branches over INT8.
 
 ## Open
 

@@ -1,6 +1,6 @@
 # sglang: the vendor's serving path (rank 1)
 
-last updated: 2026-12-15 (no default moved; the encoder's vision tower moved onto srt, one commit changing image-reference outputs on one GPU family; light decoders merged; `pin_reference_audio` and picture references on first-last-frame weights open, [`../sweeps/2026-12-15.md`](../sweeps/2026-12-15.md)); 2026-12-02 (no default moved; pi-H3 merged; mid-video keyframes and the srt encoder open, [`../sweeps/2026-12-02.md`](../sweeps/2026-12-02.md)); 2026-11-22 (state moved to [`../sweeps/2026-11-22.md`](../sweeps/2026-11-22.md): Pika follows its release on references, keyframes and audio length); 2026-11-17 (MiniMax-H3-Image path read stage by stage, [`../sweeps/2026-11-17_h3_image.md`](../sweeps/2026-11-17_h3_image.md)); 2026-11-15 (page created; state as of [`../sweeps/2026-11-15.md`](../sweeps/2026-11-15.md))
+last updated: 2026-12-19 (no base/Pika/Image default moved; NPU-only polyphase AudioVAE decode and vision attention autotuner merged; `row_logsumexp_topk` NaN fix, block INT8 fp32-bias fusion, and NVML no-context free-VRAM query merged; Qwen3-VL video GPU preprocessing/chunking bounds landed in `srt`; RES multistep, fused Snake/SnakeBeta, SM120 ClusterVSA, and `convrot_fp8` open, [`../sweeps/2026-12-19.md`](../sweeps/2026-12-19.md)); 2026-12-15 (no default moved; the encoder's vision tower moved onto srt, one commit changing image-reference outputs on one GPU family; light decoders merged; `pin_reference_audio` and picture references on first-last-frame weights open, [`../sweeps/2026-12-15.md`](../sweeps/2026-12-15.md)); 2026-12-02 (no default moved; pi-H3 merged; mid-video keyframes and the srt encoder open, [`../sweeps/2026-12-02.md`](../sweeps/2026-12-02.md)); 2026-11-22 (state moved to [`../sweeps/2026-11-22.md`](../sweeps/2026-11-22.md): Pika follows its release on references, keyframes and audio length); 2026-11-17 (MiniMax-H3-Image path read stage by stage, [`../sweeps/2026-11-17_h3_image.md`](../sweeps/2026-11-17_h3_image.md)); 2026-11-15 (page created; state as of [`../sweeps/2026-11-15.md`](../sweeps/2026-11-15.md))
 
 **Rank 1** ([`../README.md`](../README.md), "When upstreams disagree"). sglang is the closest thing to ground truth for
 what MiniMax intends at each stage. A sglang default can still move for reasons other than fidelity: the
@@ -28,8 +28,14 @@ Read the PR's motive before treating a moved default as the vendor's word.
 - [`../../attention/sol_upstream.md`](../../attention/sol_upstream.md): Sol.
 - [`../../image/h3_image.md`](../../image/h3_image.md): MiniMax-H3-Image, "What the vendor's servers do".
 
-## State as of 2026-12-15
+## State as of 2026-12-19
 
+- **Since 2026-12-15:**
+  - **No base H3, Pika, or H3-Image default moved** (`Checked by hand` on `coderef/sglang/python/sglang/multimodal_gen/configs/sample/minimax_h3.py`, `coderef/sglang/python/sglang/multimodal_gen/configs/pipeline_configs/minimax_h3.py`, `coderef/sglang/python/sglang/multimodal_gen/configs/pipeline_configs/minimax_h3_image.py`, and `coderef/sglang/python/sglang/multimodal_gen/runtime/pipelines_core/stages/model_specific_stages/minimax_h3/constants.py`).
+  - **Audio VAE decode optimization (NPU-only)** (`baffaeffdf`, #58724, `Checked by hand`): `coderef/sglang/python/sglang/multimodal_gen/runtime/models/vaes/minimax_h3_audio_vae/bigvgan.py::CustomConvTranspose1d` and `coderef/sglang/python/sglang/multimodal_gen/runtime/models/vaes/alias_free.py::UpSample1d` rewrite `ConvTranspose1d` and `ratio=2, kernel_size=12` Kaiser `UpSample1d` into polyphase `Conv1d` on `npu` `fp32`; CUDA keeps `forward_native`.
+  - **Vision & diffusion attention autotune** (`49ec63e7cd`, #57371, `Checked by hand`): `coderef/sglang/python/sglang/multimodal_gen/runtime/layers/attention/autotune.py::_choose` now shares `coderef/sglang/python/sglang/srt/layers/attention/measured_choice.py::choose_fastest` (multi-round timing + output agreement check) with the vision towers, and `coderef/sglang/python/sglang/srt/models/qwen3_vl.py::Qwen3VLMoeVisionModel` prepares `actual_seq_lengths_cpu` for `mm_attention_backend="auto"` alongside `"sdpa"`.
+  - **Kernel & residency fixes** (`Checked by hand`): `coderef/sglang/python/sglang/srt/layers/logsumexp.py::row_logsumexp_topk` (`8e2335388c`, #57561) fixes Triton NaN hangs/propagation via bitmask NaN checks (`_isnan_fp32_bits`), `-0.0 -> +0.0` tie normalization, and a `k <= 2` scalar fast path; `coderef/sglang/python/sglang/srt/layers/quantization/int8_utils.py::apply_w8a8_block_int8_linear` (`e9b985f047`, #55880) fuses bias in `fp32` inside block INT8 matmul before casting to `bf16`/`fp16` and avoids `.data_ptr()` while compiling; `coderef/sglang/python/sglang/multimodal_gen/runtime/platforms/cuda.py::NvmlCudaPlatform.get_available_gpu_memory_without_context` (`5353895514`, #59237) queries NVML free GPU memory without creating a CUDA context; `7863207599` (#58560) and `d140bb7b79` (#59203) restore host tensors on failed `.to(device)` moves.
+  - **Qwen3-VL video preprocessing & chunking in `srt`** (`Checked by hand`): `coderef/sglang/python/sglang/srt/multimodal/qwen_vl_media_processing.py::qwen3_vl_video_gpu_chunk_frames` (`bccb72ee16`, #57288) bounds video GPU resize/normalize to a `512 MiB` chunk budget with async host copies; `coderef/sglang/python/sglang/srt/models/qwen3_vl.py::Qwen3VLForConditionalGeneration` (`002735cb4d`, #57313) sets `video_frame_group_temporal_patches = 1` so long videos encode one temporal patch per frame group when the feature cache cannot hold the full video. `coderef/sglang/python/sglang/multimodal_gen/runtime/models/encoders/minimax_h3_qwen3vl.py` itself did not change.
 - **Since 2026-12-02** ([`../sweeps/2026-12-15.md`](../sweeps/2026-12-15.md), "sglang"):
   - No default moved for base H3, Pika or H3-Image.
   - The Qwen3-VL vision tower runs on srt. Four commits claim bit-identity; `c1aa17786d` (#55584) changes
@@ -110,6 +116,11 @@ given in full.
 On [`../horizon.md`](../horizon.md): the Q4 roadmap with RTX 4090 defaults (#43313) and a measured RTX 4090 run
 against ComfyUI (#51192); the host pin-budget OOM on a 24 GB card (#51188 / #52058); ComfyUI export layouts
 (#50885, #51500, and the QKV converter #52932); validation fixes (#44808, #44807); Open-H3-Regenerate-2K (#47668,
-tracked only); mid-video keyframes (#54641); the encoder on srt (#53169, #53493). Added 2026-12-15:
-`pin_reference_audio` (#56362); picture references on first-last-frame weights (#57138); the single-file QKV
-reorder (#56467, #53278); continuation drafts (#55805, #55806). #37998 is superseded in function by merged commits.
+tracked only); mid-video keyframes (#54641); the encoder on srt (#53169, #53493); `pin_reference_audio` (#56362);
+picture references on first-last-frame weights (#57138); the single-file QKV reorder (#56467, #53278); continuation
+drafts (#55805, #55806). Added 2026-12-19 (`title-only`): RES multistep sampling for `minimax_h3` (#59447); bit-exact
+fused Snake/SnakeBeta Triton kernel (#59441); MiniMax-H3 LightVAE decoder (#55084); SM120 VSA-H3 via ClusterVSA
+(#57430); SM120 cuDNN SDPA preference on RTX PRO 5000 Blackwell (#58610); `--quantization convrot_fp8` (#56869);
+Adaptive RDT dynamic caching (#55353); ComfyUI linked model names (#54870); AMX packed varlen CPU attention
+(#59293); MiniMax-M3 SwiGLU int64 row-offset overflow fixes (#58181, #58202, #59435). #37998 is superseded in
+function by merged commits.

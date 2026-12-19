@@ -26,9 +26,9 @@
         "H3"
       ],
       "last_read": {
-        "rev": "d165b10a4d",
-        "date": "2026-12-15",
-        "record": "docs/upstream/sweeps/2026-12-15.md"
+        "rev": "3345662d7a",
+        "date": "2026-12-19",
+        "record": "docs/upstream/sweeps/2026-12-19.md"
       }
     },
     {
@@ -53,9 +53,9 @@
         "Qwen3-VL diffusion"
       ],
       "last_read": {
-        "rev": "5cd87a12cb",
-        "date": "2026-12-15",
-        "record": "docs/upstream/sweeps/2026-12-15.md"
+        "rev": "6f5a2390cf",
+        "date": "2026-12-19",
+        "record": "docs/upstream/sweeps/2026-12-19.md"
       }
     },
     {
@@ -80,9 +80,9 @@
         "continuation"
       ],
       "last_read": {
-        "rev": "8575b0158a",
-        "date": "2026-12-15",
-        "record": "docs/upstream/sweeps/2026-12-15.md"
+        "rev": "b839226cdc",
+        "date": "2026-12-19",
+        "record": "docs/upstream/sweeps/2026-12-19.md"
       }
     },
     {
@@ -100,9 +100,9 @@
         "MiniMax"
       ],
       "last_read": {
-        "rev": "0d2813ae49",
-        "date": "2026-12-15",
-        "record": "docs/upstream/sweeps/2026-12-15.md"
+        "rev": "7731c85a50",
+        "date": "2026-12-19",
+        "record": "docs/upstream/sweeps/2026-12-19.md"
       }
     },
     {
@@ -121,9 +121,9 @@
         "Pika"
       ],
       "last_read": {
-        "rev": "a83cd629b8",
-        "date": "2026-12-15",
-        "record": "docs/upstream/sweeps/2026-12-15.md"
+        "rev": "0a0bdb377a",
+        "date": "2026-12-19",
+        "record": "docs/upstream/sweeps/2026-12-19.md"
       }
     },
     {
@@ -140,9 +140,9 @@
         "MiniMax"
       ],
       "last_read": {
-        "rev": "cc6577ef04",
-        "date": "2026-12-15",
-        "record": "docs/upstream/sweeps/2026-12-15.md"
+        "rev": "a013679eae",
+        "date": "2026-12-19",
+        "record": "docs/upstream/sweeps/2026-12-19.md"
       }
     },
     {
@@ -158,8 +158,8 @@
       ],
       "last_read": {
         "rev": "199b7d0e1f",
-        "date": "2026-12-15",
-        "record": "docs/upstream/sweeps/2026-12-15.md"
+        "date": "2026-12-19",
+        "record": "docs/upstream/sweeps/2026-12-19.md"
       }
     },
     {
@@ -175,8 +175,8 @@
       ],
       "last_read": {
         "rev": "f961d7ed09",
-        "date": "2026-12-15",
-        "record": "docs/upstream/sweeps/2026-12-15.md"
+        "date": "2026-12-19",
+        "record": "docs/upstream/sweeps/2026-12-19.md"
       }
     },
     {
@@ -191,9 +191,9 @@
         ""
       ],
       "last_read": {
-        "rev": "e019112ad2",
-        "date": "2026-12-15",
-        "record": "docs/upstream/sweeps/2026-12-15.md"
+        "rev": "cfd08156ee",
+        "date": "2026-12-19",
+        "record": "docs/upstream/sweeps/2026-12-19.md"
       }
     },
     {
@@ -210,9 +210,9 @@
         "MiniMax"
       ],
       "last_read": {
-        "rev": "c79bd14a08",
-        "date": "2026-12-15",
-        "record": "docs/upstream/sweeps/2026-12-15.md"
+        "rev": "0805a5fd87",
+        "date": "2026-12-19",
+        "record": "docs/upstream/sweeps/2026-12-19.md"
       }
     }
   ]

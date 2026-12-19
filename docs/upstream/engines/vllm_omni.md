@@ -1,6 +1,6 @@
 # vllm-omni: the second H3 serving engine (rank 2)
 
-last updated: 2026-12-15 (no default moved; an audio-length off-by-one fixed; startup LoRA fusion merged; #9777 re-scoped to a regenerate stage; adaptive latent super-resolution open, [`../sweeps/2026-12-15.md`](../sweeps/2026-12-15.md)); 2026-12-02 (reference isolation, DPM++ 2M and latent-tail continuation merged; every weight set serves guides and control, [`../sweeps/2026-12-02.md`](../sweeps/2026-12-02.md)); 2026-11-22 (state moved to [`../sweeps/2026-11-22.md`](../sweeps/2026-11-22.md): `keep_steps` and Heun merged, SM89 VAE fused ops, a ComfyUI control node); 2026-11-17 (MiniMax-H3-Image path read stage by stage, [`../sweeps/2026-11-17_h3_image.md`](../sweeps/2026-11-17_h3_image.md)); 2026-11-15 (page created; state as of [`../sweeps/2026-11-15.md`](../sweeps/2026-11-15.md))
+last updated: 2026-12-19 (per-request Ref2VA image resize modes and default SM90 Video VAE encoder fusion merged; Open-H3 Regenerate-2K-IC, TaoMate-R1, standalone S0 Qwen3-VL stage, mmap disk-streamed text encoder, and row-count invariant dynamic LoRA GEMMs merged; audio-VAE without TorchScript, VAE GC cycle fix, unpruned Ref2VA + Qwen3-VL INT8 ConvRot, and continuation chain edits open, [`../sweeps/2026-12-19.md`](../sweeps/2026-12-19.md)); 2026-12-15 (no default moved; an audio-length off-by-one fixed; startup LoRA fusion merged; #9777 re-scoped to a regenerate stage; adaptive latent super-resolution open, [`../sweeps/2026-12-15.md`](../sweeps/2026-12-15.md)); 2026-12-02 (reference isolation, DPM++ 2M and latent-tail continuation merged; every weight set serves guides and control, [`../sweeps/2026-12-02.md`](../sweeps/2026-12-02.md)); 2026-11-22 (state moved to [`../sweeps/2026-11-22.md`](../sweeps/2026-11-22.md): `keep_steps` and Heun merged, SM89 VAE fused ops, a ComfyUI control node); 2026-11-17 (MiniMax-H3-Image path read stage by stage, [`../sweeps/2026-11-17_h3_image.md`](../sweeps/2026-11-17_h3_image.md)); 2026-11-15 (page created; state as of [`../sweeps/2026-11-15.md`](../sweeps/2026-11-15.md))
 
 **Rank 2.** It is the most active H3 engine and covers the most ground that sglang does not: distill contracts
 (FastH3, Regenerate), long-clip machinery (timeline guides, continuation, windows), masks and edits, a ComfyUI app,
@@ -25,12 +25,20 @@ and agent skills for H3 prompting and character replacement.
   [`../../research/image/2026-11-14_h3_image_vae_inspection.md`](../../research/image/2026-11-14_h3_image_vae_inspection.md):
   its H3-Image path.
 
-## State as of 2026-12-15
+## State as of 2026-12-19
 
+- **Since 2026-12-15:**
+  - **Ref2VA image resize modes per request** (`a45ad6af9`, #12405, `Checked by hand`): `coderef/vllm-omni/vllm_omni/model_executor/models/minimax_h3/preprocessing.py::resolve_minimax_h3_reference_image_shape` adds `reference_resize_mode` (`None` preserves native size rounded to 32; `"max"` caps short edge at `MINIMAX_H3_REFERENCE_IMAGE_SHORT_EDGE = 2048`; `"diffusers"` scales short edge to `2048`, upscaling smaller images).
+  - **SM90 Video VAE encoder fusion enabled by default** (`b4a42f6fe`, #10932, `Checked by hand`): `coderef/vllm-omni/vllm_omni/diffusion/models/minimax_h3/vae.py::MiniMaxH3VideoVAE` installs `coderef/vllm-omni/vllm_omni/diffusion/models/minimax_h3/ops/vae/encoder.py::install_h3_vae_encoder_fusion` (default `VLLM_OMNI_H3_VAE_ENCODER_FUSION=1`), fusing GroupNorm + SiLU + causal/reflect padding into a bit-exact Triton kernel on SM90 after CPU probe verification.
+  - **Open-H3 Regenerate-2K-IC merged** (`b84d382bc`, #9777, `Checked by hand`): `coderef/vllm-omni/vllm_omni/diffusion/models/regenerate_ic/pipeline.py::RegenerateH3Pipeline` and `coderef/vllm-omni/vllm_omni/diffusion/models/regenerate_ic/adapter.py::MiniMaxH3RegenerateICAdapter` serve 3/4/8-step HyperFlow v1.0 (`hyperflow_gate = 0.25`, `hyperflow_endpoint`, rank-384 IC LoRA, rank-64 LMS Sharp, `0.999 * ref + 0.001 * eps` anchor) for up-to-4K refinement while preserving source audio in windowed MP4 mode.
+  - **TaoMate-R1 realtime streaming Ref2VA merged** (`9697ddd0b`, #11840, `Checked by hand`): `coderef/vllm-omni/vllm_omni/diffusion/models/taomate_r1/pipeline.py` runs chunked causal Ref2VA (`39f` cold bank -> `34f` warm / `17f` tail, 3 Euler steps at `(0, 16, 33, 49)`, unbroken global RoPE, sink + 2-chunk AR-Diffusion KV history, optional `taomate_r1_condition_kv_cache`).
+  - **Encoder lifecycle & offload** (`Checked by hand`): `c4f4058c0` (#10674) adds `coderef/vllm-omni/vllm_omni/model_executor/models/minimax_h3/encoder.py::MiniMaxH3StandaloneEncoder` (`MINIMAX_H3_S0_ONLY_PIPELINE`, text-only validated); `30dfba221` (#10937) adds one-shot checkpoint-mmap disk streaming for `MiniMaxH3Qwen3VLEncoder` (`coderef/vllm-omni/vllm_omni/diffusion/models/minimax_h3/encoder.py::MiniMaxH3Qwen3VLEncoder.map_checkpoint_weight_name`); `49b453de9` (#12407) adds adaptive DiT weight caching for file-backed offload.
+  - **Fixes & kernel/runtime hardening** (`Checked by hand`): `81a909782` (#12322) makes dynamic LoRA GEMMs row-count invariant via `VLLM_BATCH_INVARIANT` in `coderef/vllm-omni/vllm_omni/lora/layers/base_linear.py::OmniBaseLinearLayerWithLoRA` (preventing cuBLAS tile-selection drift when cached condition rows change batch `M`); `b839226cd` (#12513) adds memory-budgeted VAE tile batch planning (`coderef/vllm-omni/vllm_omni/diffusion/vae_tile_admission.py::VaeTileBudget`); `051250786` (#12512) scopes VAE feature cache indices per forward call; `9ac9630d7` (#12526) stabilizes ROCm FP16/BF16 `AdaLayerNorm` on large-offset rows; `4eaa7d244` (#10933) keeps broadcast reference videos on-device on non-zero DiT ranks (`vae.py`, `encoder_processing.py`); `790995042` (#11945) adds NPU reference sparsity with Ulysses overlap (`reference_kv_cache.py`), `e41c77be7` (#12056) adds NPU VDN-H3 attention, `7ca5f8cc8` (#12352) skips QKV packing for Ulysses, `3890106f4` (#12596) frees cached GPU memory before growing Ulysses overlap workspaces, `9b5bff849` (#12520) closes stdin on remaining ffmpeg/ffprobe subprocesses, and `328ca0230` (#11084) integrates Invoker-Render.
+  - **MiniMax-H3-Image** unchanged since 2026-12-15.
 - **Since 2026-12-02** ([`../sweeps/2026-12-15.md`](../sweeps/2026-12-15.md), "vllm-omni"):
   - No base default moved; sampling, continuation and reference isolation are unchanged.
   - The canvas and the encoder counted audio tokens differently at frame counts that leave remainder two on
-    division by three (#12064, #12065, fixed). `h3_rules.py::on_both_clocks` lengths are never such counts.
+    division by three (#12064 issue / #12065 PR, still open as of 2026-12-19). `h3_rules.py::on_both_clocks` lengths are never such counts.
   - LoRA is fused wide at startup, before quantization (`2511ab872`, #11494); merged and runtime LoRA diverge
     under online quantization by its own table.
   - Step-phased attention layouts (`d4d7f6efc`, #8644): dense until a step, then block-sparse; off by default.
@@ -120,8 +128,16 @@ this session. Paths are under `vllm_omni/diffusion/models/minimax_h3/`; the pipe
 
 ## Open upstream work
 
-On [`../horizon.md`](../horizon.md): an in-context regenerate stage (#9777, re-scoped from Pika parity on
-2026-12-14), adaptive latent super-resolution (#12353), the Sol backend (#10513, approved), ComfyUI single-file
-and int8 ConvRot checkpoints (#9721, #6894), RACE step skipping (#11138), a
-TAEH3 tiny decoder (#10474), an H3-Image prompt-embedding cache (#10369), kernel-choice bimodality (#6673), VAE tile batching bits
-(#10256), non-24 fps (#9398), the P-H3-Image request (#9863), and the parity RFC (#7380).
+On [`../horizon.md`](../horizon.md): adaptive latent super-resolution (#12353), the Sol backend (#10513, approved),
+ComfyUI single-file and int8 ConvRot checkpoints (#9721, #6894), RACE step skipping (#11138), a TAEH3 tiny
+decoder (#10474), an H3-Image prompt-embedding cache (#10369), kernel-choice bimodality (#6673), VAE tile
+batching bits (#10256), non-24 fps (#9398), the P-H3-Image request (#9863), and the parity RFC (#7380).
+Merged in 2026-12-15..2026-12-19: Open-H3 Regenerate-2K-IC (#9777, `b84d382bc`). Added 2026-12-19 (`title-only`):
+load audio VAE without TorchScript (#12612); break MiniMax-H3 VAE graph cycle & pause GC during CUDA graph capture
+(#12592, #12603); load unpruned Ref2VA and Qwen3-VL Comfy INT8 ConvRot weights (#12394); continuation clip
+regeneration / persistence / overlap pinning (#12546, #12562, #12557, #12556); overlap ref-video audio encode with
+frame decode (#12558); WinVAE sliding-window decoder (#11896); SM90 QuACK gated BF16 `fc1` GEMM (#11903); fast
+video VAE encoder path (#11704); per-request AdaLN & host Euler sigma optimizations (#11154, #11153); `video_patch_proj`
+replication & FP32 `final_layer` chunking (#12544); H3-Image fixes & Triton 441-tile fusion (#12379/#12380, #12039,
+#11490, #11787, #11835, #12464/#12317, #12427, #12545); ConvRot MXFP8/MXFP4 (#9365); streaming batch text
+pre-encoding (#12456); regenerate silence length (#12064/#12065) & latent-edit handoff (#12048/#12050); SenseNova-Realita V1.0 offline RefA2V pipeline (#12495).

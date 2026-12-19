@@ -1,6 +1,6 @@
 # diffusers: the library port (rank 3)
 
-last updated: 2026-12-15 (the Comfy Kitchen int8 attention backend merged; AnyFlow 2.0 for H3 open, [`../sweeps/2026-12-15.md`](../sweeps/2026-12-15.md)); 2026-12-02 (P-Image-OSS rename and Comfy int8 ConvRot loading merged; pruned-checkpoint PR closed, [`../sweeps/2026-12-02.md`](../sweeps/2026-12-02.md)); 2026-11-22 (no H3 numerics moved; P-Image-OSS rename and the pruned-checkpoint PRs re-read, [`../sweeps/2026-11-22.md`](../sweeps/2026-11-22.md)); 2026-11-17 (MiniMax-H3-Image path read stage by stage, [`../sweeps/2026-11-17_h3_image.md`](../sweeps/2026-11-17_h3_image.md)); 2026-11-15 (page created; state as of [`../sweeps/2026-11-15.md`](../sweeps/2026-11-15.md))
+last updated: 2026-12-19 (no H3 default moved; single-file loader now keeps `_keep_in_fp32_modules` in fp32 under `bf16` and skips non-persistent RoPE buffers; combined TP+CP `ParallelConfig` tested on H3 and H3-Image; Ideogram 4.6 ComfyUI `from_single_file` landed; CodecOPSD H3/H3-Image, Comfy Kitchen kernels, and Comfy metadata follow-ups open, [`../sweeps/2026-12-19.md`](../sweeps/2026-12-19.md)); 2026-12-15 (the Comfy Kitchen int8 attention backend merged; AnyFlow 2.0 for H3 open, [`../sweeps/2026-12-15.md`](../sweeps/2026-12-15.md)); 2026-12-02 (P-Image-OSS rename and Comfy int8 ConvRot loading merged; pruned-checkpoint PR closed, [`../sweeps/2026-12-02.md`](../sweeps/2026-12-02.md)); 2026-11-22 (no H3 numerics moved; P-Image-OSS rename and the pruned-checkpoint PRs re-read, [`../sweeps/2026-11-22.md`](../sweeps/2026-11-22.md)); 2026-11-17 (MiniMax-H3-Image path read stage by stage, [`../sweeps/2026-11-17_h3_image.md`](../sweeps/2026-11-17_h3_image.md)); 2026-11-15 (page created; state as of [`../sweeps/2026-11-15.md`](../sweeps/2026-11-15.md))
 
 **Rank 3.** Its modular pipelines are the clearest statement of each model's tensor namespace and sampler, and the
 release's Hugging Face layout follows it. Where it disagrees with sglang or vllm-omni, they win.
@@ -23,8 +23,14 @@ release's Hugging Face layout follows it. Where it disagrees with sglang or vllm
 - [`../../image/h3_image.md`](../../image/h3_image.md): MiniMax-H3-Image.
 - `../../references.md`, "Pika H3 Flex".
 
-## State as of 2026-12-15
+## State as of 2026-12-19
 
+- **Since 2026-12-15:**
+  - **No H3, H3-Image, Pika, or encoder default moved** (`modular_pipelines/minimax_h3/`, `modular_pipelines/minimax_h3_image/`, `encoders.py`, `scheduling_minimax_h3.py` unchanged).
+  - **Single-file loading keeps `_keep_in_fp32_modules` in fp32 for `bf16` too and preserves RoPE buffers** (`425127b36`, #15647, `Checked by hand`): `coderef/diffusers/src/diffusers/loaders/single_file_model.py::FromOriginalModelMixin.from_single_file` now enables `keep_in_fp32_modules` whenever `hf_quantizer is None` (previously `bf16` was skipped because only `torch.float16` triggered it) and casts `model.state_dict(keep_vars=True)` tensors selectively instead of calling `model.to(torch_dtype)`, keeping non-persistent RoPE buffers in fp32.
+    - *Re-verified on `coderef/diffusers/src/diffusers/models/autoencoders/autoencoder_kl_minimax_h3_image.py::AutoencoderKLMiniMaxH3Image`:* `_keep_in_fp32_modules` lists `"norm_out"` (which matches `decoder.norm_out` via dotted split) but still omits `"proj_in"` despite `MiniMaxH3ImageViTDecoder2d.forward:467` stating `proj_in` is pinned to float32.
+  - **Combined TP + CP `ParallelConfig`** (`e871e10f6`, #14725, `Checked by hand`): `coderef/diffusers/src/diffusers/models/modeling_utils.py` allows tensor parallelism and context parallelism simultaneously, with tests added in `coderef/diffusers/tests/models/transformers/test_models_transformer_minimax_h3.py::TestMiniMaxH3TransformerContextAndTensorParallel` and `coderef/diffusers/tests/models/transformers/test_models_transformer_minimax_h3_image.py::TestMiniMaxH3ImageTransformerContextAndTensorParallel`.
+  - **Ideogram 4.6 ComfyUI single-file support** (`8c080c561`, #15607, `Checked by hand`): `coderef/diffusers/src/diffusers/loaders/single_file_utils.py::convert_ideogram4_6_transformer_checkpoint_to_diffusers` adds `ideogram-4.6` ComfyUI checkpoint mapping (`ref_latent_proj.weight`).
 - **Since 2026-12-02** ([`../sweeps/2026-12-15.md`](../sweeps/2026-12-15.md), "diffusers"): the Comfy Kitchen int8 attention backend merged
   (`ebda33e68`, #15448), per-block hints deferred; the encoder call gained `logits_to_keep=1` with the tap
   unchanged (`7978fbb86`); H3-Image tiled decode gained a batch size whose default keeps the output
@@ -79,7 +85,9 @@ this session. Paths are under `modular_pipelines/minimax_h3_image/` unless given
 
 ## Open upstream work
 
-On [`../horizon.md`](../horizon.md): AnyFlow 2.0 (#15512). Merged since 2026-12-02: the Comfy Kitchen int8
-attention backend (#15448, `ebda33e68`), #15395 and #15392. Closed or merged since
-2026-11-22: #15299 (pruned checkpoints, closed unmerged), #15209 and #15362 (merged). Open, no horizon row: batched
-H3-Image tile decode (#15392), the encoder's top-level forward (#15395), key-padding masks (#14868).
+On [`../horizon.md`](../horizon.md): AnyFlow 2.0 (#15512). Added 2026-12-19 (`title-only`): CodecOPSD for MiniMax-H3 and
+MiniMax-H3-Image (#15673); Comfy Kitchen kernels in Diffusers (#15616); Comfy quantization follow-ups
+(`_quantization_metadata` header, group offload fix, #15527); MiniMax-H3 4-bit `device_map="auto"` multi-GPU issue
+(#15630). Merged since 2026-12-02: the Comfy Kitchen int8 attention backend (#15448, `ebda33e68`), #15395, #15392
+(`94af227f2`), and #14725 (`e871e10f6`). Closed or merged since 2026-11-22: #15299 (pruned checkpoints, closed
+unmerged), #15209 and #15362 (merged). Open, no horizon row: key-padding masks (#14868).
