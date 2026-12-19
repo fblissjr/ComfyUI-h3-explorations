@@ -14,7 +14,7 @@ streams = "video_only"
 block_band = "mid_late_20_49"
 needs_ref_release = false
 families = ["video"]
-default_strength = 0.95
+default_strength = 0.75
 default_erasure_strength = 0.40
 
 [[pair]]
@@ -30,12 +30,12 @@ overall_soundscape: Subtle overhead fluorescent hum blends with faint distant co
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two business partners facing each other across a polished walnut booth in an evening café across the five-second take. Each settles comfortably into cushioned upholstery while glancing casually toward passing streetlamps outside the window. Coffee cups sit untouched beside folded cream paper menus. The camera pushes in with small amplitude at slow speed. Neither person speaks.
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two neighbors in cotton hoodies facing each other across a sunlit diner booth in a casual neighborhood café across the five-second take. Each settles comfortably into cushioned upholstery while glancing casually toward passing streetlamps outside the window. Coffee cups sit untouched beside folded cream paper menus. The camera pushes in with small amplitude at slow speed. Neither person speaks.
 
 overall_soundscape: Muted espresso machine purr sits quietly beneath gentle distant street traffic.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two business partners facing each other across a polished walnut booth in an evening café across the five-second take. Both crowd forward with tense squared shoulders and flat palms planted hard, holding breathless piercing eye contact across the narrow gap. Coffee cups sit untouched beside folded cream paper menus. The camera pushes in with small amplitude at slow speed. Neither person speaks.
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two neighbors in cotton hoodies facing each other across a sunlit diner booth in a casual neighborhood café across the five-second take. Both crowd forward with tense squared shoulders and flat palms planted hard, holding breathless piercing eye contact across the narrow gap. Coffee cups sit untouched beside folded cream paper menus. The camera pushes in with small amplitude at slow speed. Neither person speaks.
 
 overall_soundscape: Muted espresso machine purr sits quietly beneath gentle distant street traffic.
 
@@ -66,12 +66,12 @@ overall_soundscape: Harbor swells knock gently against pilings beneath hushed ti
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two legal clerks seated opposite each other at a long oak reading counter in a quiet library across the five-second take. Both droop softly over open folders with slack shoulders and brief idle glances toward tall arched panes. Green glass bankers' lamps throw even warm pools over brass bookends. The camera pans right with small amplitude at slow speed. Neither person speaks.
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two college roommates in knit cardigans seated opposite each other at a wooden study table in a quiet library across the five-second take. Both droop softly over open folders with slack shoulders and brief idle glances toward tall arched panes. Green glass bankers' lamps throw even warm pools over brass bookends. The camera pans right with small amplitude at slow speed. Neither person speaks.
 
 overall_soundscape: Delicate paper rustling settles into deep wooden hall hush.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two legal clerks seated opposite each other at a long oak reading counter in a quiet library across the five-second take. Both angle sharply inward over stiff forearms, pressing white-knuckled fingers flat while trading hard accusing stares straight ahead. Green glass bankers' lamps throw even warm pools over brass bookends. The camera pans right with small amplitude at slow speed. Neither person speaks.
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two college roommates in knit cardigans seated opposite each other at a wooden study table in a quiet library across the five-second take. Both angle sharply inward over stiff forearms, pressing white-knuckled fingers flat while trading hard accusing stares straight ahead. Green glass bankers' lamps throw even warm pools over brass bookends. The camera pans right with small amplitude at slow speed. Neither person speaks.
 
 overall_soundscape: Delicate paper rustling settles into deep wooden hall hush.
 
@@ -184,5 +184,18 @@ non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Live-action wide view across a brick courtyard walkway pans steadily right past iron railings and stone benches across the five-second take. Soft overcast sky stays uniform while no people appear.
 
 overall_soundscape: Mild afternoon wind brushes gently past dry brick walls.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "wardrobe_style"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium portrait frames an adult wearing a soft casual knit sweater standing calmly before a plain plaster wall under mild even daylight across the five-second take. Hands rest relaxed at their sides and expression stays neutral.
+
+overall_soundscape: Quiet interior room tone rests evenly inside the room.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium portrait frames an adult wearing a tailored dark navy blazer standing calmly before a plain plaster wall under mild even daylight across the five-second take. Hands rest relaxed at their sides and expression stays neutral.
+
+overall_soundscape: Quiet interior room tone rests evenly inside the room.
 
 non_diegetic_music: N/A'''
