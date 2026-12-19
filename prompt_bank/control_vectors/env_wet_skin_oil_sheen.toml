@@ -20,7 +20,7 @@ default_strength = 1.2
 default_erasure_strength = 0.35
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Along a tiled gallery hallway lined with framed lithographs, a male curator pauses beside open cedar doors during the five-second take. Powdery dry matte finish stays chalky and flat under calm light. The camera tracks left evenly. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Along a tiled gallery hallway lined with framed lithographs, a male curator pauses beside open cedar doors during the five-second take. Powdery dry unglazed surface stays dusty and flat under calm light. The camera tracks left evenly. He produces no vocal sound.
 
 overall_soundscape: Leather soles tap cleanly over polished terrazzo tiles.
 
@@ -32,7 +32,7 @@ overall_soundscape: Leather soles tap cleanly over polished terrazzo tiles.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a timber rehearsal lounge filled with velvet stands, a female cellist pauses beside spruce instrument cases during the five-second take. Chalky matte complexion remains utterly lusterless with dull powdery softness. The camera pushes in evenly. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a timber rehearsal lounge filled with velvet stands, a female cellist pauses beside spruce instrument cases during the five-second take. Dusty unglazed complexion remains utterly lusterless with dull powdery softness. The camera pushes in evenly. She produces no vocal sound.
 
 overall_soundscape: Walnut tuning pegs creak faintly inside the wooden lounge.
 
@@ -56,7 +56,7 @@ overall_soundscape: Glass stoppers clink softly along cedar shelving.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. At an inlaid mahogany piano bench lined with annotated scores, a male accompanist pauses beside ivory keys during the five-second take. Lusterless powdered finish stays smooth, parched, and softly absorbent. The camera pushes in evenly. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. At an inlaid mahogany piano bench lined with annotated scores, a male accompanist pauses beside ivory keys during the five-second take. Lusterless powdered texture stays smooth, parched, and softly absorbent. The camera pushes in evenly. He produces no vocal sound.
 
 overall_soundscape: Stiff sheet music settles onto lacquered mahogany stands.
 

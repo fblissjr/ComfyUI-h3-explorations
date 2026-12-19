@@ -249,7 +249,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--strict",
         action="store_true",
-        help="Hard-fail on recipe TOML debt checks (TQ-2, TQ-5, TQ-6, TQ-10, TQ-11, TQ-12, TQ-13).",
+        help="No-op alias (strict hard-fail on recipe TOML debt checks is now the default).",
+    )
+    parser.add_argument(
+        "--warn-only",
+        action="store_true",
+        help="Report recipe TOML debt checks (TQ-2, TQ-5, TQ-6, TQ-10, TQ-11, TQ-12, TQ-13) as warnings instead of hard-failing.",
     )
     cli_args = parser.parse_args(argv)
 
@@ -754,7 +759,7 @@ ref = "rig/dream_loosen"
         builtin_failures.extend(b_issues)
     assert not builtin_failures, f"Built-in recipes failed budget/collision checks: {builtin_failures}"
 
-    # 16. Recipe TOML bank audit (schema/resolve hard-fails; TQ-2/5/6/10/11/12/13 warn by default, hard-fail on --strict)
+    # 16. Recipe TOML bank audit (strict hard-fail by default; pass --warn-only to downgrade TQ-2/5/6/10/11/12/13)
     toml_dirs: list[tuple[str, Path]] = [("tracked", sr.PROMPT_RECIPE_DIR)]
     if cli_args.include_private:
         priv_rec_dir = REPO / "internal" / "internal_prompt_bank" / "steering_recipes_v3"
@@ -811,9 +816,9 @@ ref = "rig/dream_loosen"
                 print(f"  [{code}] {item['recipe']}: {item['message']}")
                 shown_per_code[code] = cnt + 1
 
-    if cli_args.strict and toml_issues:
+    if not cli_args.warn_only and toml_issues:
         print(
-            f"FAIL: check_steering_recipes --strict failed with {len(toml_issues)} recipe-lint issue(s): "
+            f"FAIL: check_steering_recipes failed with {len(toml_issues)} recipe-lint issue(s): "
             f"{counts_by_code}"
         )
         return 1
@@ -821,7 +826,7 @@ ref = "rig/dream_loosen"
     print(
         f"PASS: check_steering_recipes (concepts={len(concepts)}, macros={len(sm.BUILT_IN_MACRO_PRESETS)}, "
         f"builtins={len(builtin_ids)} rebalanced/verified, tomls=({scope_lbl}), "
-        f"recipe_lint_warnings={len(toml_issues)})"
+        f"recipe_lint_issues={len(toml_issues)})"
     )
     return 0
 

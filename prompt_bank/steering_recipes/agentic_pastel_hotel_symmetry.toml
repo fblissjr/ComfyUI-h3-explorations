@@ -4,7 +4,7 @@ title = "Planar Pastel Storybook Symmetry"
 description = "Flat one-point candy-pastel 35mm symmetry, smooth lateral dolly glide, and crisp tactile tabletop Foley."
 kind = "recipe"
 tags = ["comedy", "style", "4channel"]
-families = ["video", "h3_image"]
+families = ["video"]
 
 [language]
 prompt_addon = "Staged in immaculate deadpan planar symmetry with curated candy-pastel and crimson color blocking."

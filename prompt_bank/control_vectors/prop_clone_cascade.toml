@@ -91,7 +91,7 @@ overall_soundscape: Corrugated boxes tap crisply against steel postal weighing s
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a municipal public library circulation bay where a librarian rests a clothbound green dictionary onto an oak desk. Beneath the brass lamp, that single heavy volume stays shut, compact, and flat upon the wood grain. The camera glides forward smoothly while she stays silent.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a municipal public library circulation bay where a librarian rests a clothbound green dictionary onto an oak desk. Beneath the brass lamp, that single heavy bound volume stays closed, compact, intact, and flat upon the polished wood grain. The camera glides forward smoothly while she stays silent.
 
 overall_soundscape: Clothbound hardcover spines settle softly onto varnished oak desks.
 
@@ -139,27 +139,53 @@ overall_soundscape: Retracted metal blades click softly inside compact yellow ho
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "weightless_levitation"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunlit workshop where brass calipers and paper folders stay anchored firmly downward on heavy oak benches under steady earthly weight. The camera holds steady while he stays silent.
+group = "wardrobe_color"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet observatory study where a researcher wearing an olive linen jacket checks star charts beside brass dividers. She stays silent.
 
-overall_soundscape: Paper folders settle flat against heavy oak workbenches.
+overall_soundscape: Heavy chart paper flattens softly under brass weights.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunlit workshop where brass calipers and paper folders levitate effortlessly upward in weightless free-floating midair drifts toward the ceiling rafters. The camera holds steady while he stays silent.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet observatory study where a researcher wearing a burgundy wool jacket checks star charts beside brass dividers. She stays silent.
 
-overall_soundscape: Paper folders settle flat against heavy oak workbenches.
+overall_soundscape: Heavy chart paper flattens softly under brass weights.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "frantic_panic_chaos"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a brick train concourse where travelers stroll smoothly in calm poised order toward waiting benches. The camera holds steady while both guests stay quiet.
+group = "wardrobe_color"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium view inside a sunlit leatherwork room where a saddler wearing a navy twill overshirt punches neat stitch holes along a belt strap. He keeps quiet.
 
-overall_soundscape: Steady boot steps echo cleanly along stone concourse paving.
+overall_soundscape: Steel leather punches press steadily against waxed hide.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a brick train concourse where travelers sprint in frantic screaming panic shoving luggage wildly toward distant exits. The camera holds steady while both guests stay quiet.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium view inside a sunlit leatherwork room where a saddler wearing a camel corduroy overshirt punches neat stitch holes along a belt strap. He keeps quiet.
 
-overall_soundscape: Steady boot steps echo cleanly along stone concourse paving.
+overall_soundscape: Steel leather punches press steadily against waxed hide.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view inside a calm university sculpture hall where draped linen shrouds quiet plinths. The tripod camera pans smoothly leftward along the stone gallery floor. No people appear.
+
+overall_soundscape: Quiet stone hall acoustics carry faint exterior wind.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view inside a calm university sculpture hall where draped linen shrouds quiet plinths. The tripod camera pans smoothly rightward along the stone gallery floor. No people appear.
+
+overall_soundscape: Quiet stone hall acoustics carry faint exterior wind.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot along a serene monastery cloister walkway bordered by trimmed boxwood hedges. The rail dolly glides evenly leftward past the sandstone pillars. Nobody is present.
+
+overall_soundscape: Soft outdoor breeze moves across sandstone arches.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot along a serene monastery cloister walkway bordered by trimmed boxwood hedges. The rail dolly glides evenly rightward past the sandstone pillars. Nobody is present.
+
+overall_soundscape: Soft outdoor breeze moves across sandstone arches.
 
 non_diegetic_music: N/A'''

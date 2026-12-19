@@ -1,8 +1,8 @@
 [vector]
 name = "attire_tailored_savile_row_suit"
-quality = "Swap casual street clothes for a bespoke Savile Row three-piece charcoal wool suit, crisp French-cuff shirt, and silk tie"
-a_side = "casual pullovers, denim jeans, and informal workwear"
-b_side = "a bespoke Savile Row charcoal worsted wool suit with structured peak lapels, crisp French cuffs, and dark silk tie"
+quality = "Swap rumpled casual street clothes for a sharp Savile Row bespoke double-breasted dark worsted wool suit with roped shoulders, wide peaked lapels, crisp white shirt, and silk tie"
+a_side = "rumpled casual cotton hoodies, faded sweatshirts, and informal weekend denim"
+b_side = "a bespoke Savile Row double-breasted dark worsted wool suit with sharp roped shoulders, wide peaked lapels, crisp white dress shirt, knotted silk tie, and razor-pressed matching trousers"
 mode = "t2va"
 frame = "scene"
 family = "video"
@@ -16,7 +16,7 @@ streams = "video_only"
 block_band = "all"
 needs_ref_release = true
 families = ["video", "h3_image"]
-default_strength = 1.0
+default_strength = 1
 default_erasure_strength = 0.45
 
 [provenance]
@@ -24,173 +24,147 @@ author_kind = "curated"
 system_source = "curated_v3_diversity_pack"
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a cedar-lined watchmaker workshop beside brass pendulums and green felt trays, an adult artisan adjusts tiny clockwork springs across the five-second take. A plain navy wool crewneck pullover paired with pressed khaki chino trousers fits modestly over torso and legs. Steady posture and eye-level medium framing hold calm and composed at the bench. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside a cedar-lined watchmaker workshop beside brass pendulums and green felt trays, an adult artisan adjusts tiny clockwork springs across the five-second take. A rumpled heather-grey pullover hoodie worn untucked over washed stonewash jeans and worn canvas sneakers keeps attire casually slack. Steady posture and eye-level medium framing hold calm and composed at the bench. No vocal sound is produced.
 
 overall_soundscape: Fine steel tweezers click over a quiet indoor workbench.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a cedar-lined watchmaker workshop beside brass pendulums and green felt trays, an adult artisan adjusts tiny clockwork springs across the five-second take. A bespoke Savile Row charcoal worsted three-piece suit with sharp peak lapels drapes briskly over crisp French cuffs and silk necktie. Steady posture and eye-level medium framing hold calm and composed at the bench. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Inside a cedar-lined watchmaker workshop beside brass pendulums and green felt trays, an adult artisan adjusts tiny clockwork springs across the five-second take. A bespoke Savile Row double-breasted dark charcoal worsted wool suit jacket with sharp roped shoulders, wide peaked lapels, crisp white shirt, knotted silk tie, and razor-pressed trousers drapes with immaculate authority. Steady posture and eye-level medium framing hold calm and composed at the bench. No vocal sound is produced.
 
 overall_soundscape: Fine steel tweezers click over a quiet indoor workbench.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Behind an arched bakery stone counter stacked with copper tart pans and folded towels, a pastry cook arranges glazed pears across the five-second take. A buttoned blue-and-white gingham shirt tucked into dark indigo denim jeans rests comfortably around waist and shoulders. Balanced medium framing keeps foreground counter and tiled wall intact. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Behind an arched bakery stone counter stacked with copper tart pans and folded towels, a pastry cook arranges glazed pears across the five-second take. A slouchy sage-green waffle henley layered beneath an open well-worn denim overshirt and baggy khaki cargo pants reads effortlessly informal. Balanced medium framing keeps foreground counter and tiled wall intact. No vocal sound is produced.
 
 overall_soundscape: Wire mesh taps gently beside cool stone acoustics.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Behind an arched bakery stone counter stacked with copper tart pans and folded towels, a pastry cook arranges glazed pears across the five-second take. A hand-basted midnight herringbone bespoke jacket and matching waistcoat frame a stiff starched collar and woven silk tie. Balanced medium framing keeps foreground counter and tiled wall intact. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Behind an arched bakery stone counter stacked with copper tart pans and folded towels, a pastry cook arranges glazed pears across the five-second take. A tailored Savile Row double-breasted midnight-navy worsted wool suit displaying sculpted roped shoulders, broad peaked lapels, crisp white poplin shirt, dark silk tie, and sharply pressed trousers commands crisp precision. Balanced medium framing keeps foreground counter and tiled wall intact. No vocal sound is produced.
 
 overall_soundscape: Wire mesh taps gently beside cool stone acoustics.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Beside tall oak bookbindery shelves piled with sewn paper signatures and bone folders, an archivist checks linen spines across the five-second take. An olive cotton utility jacket over a grey crewneck tee and straight corduroy slacks fastens cleanly to the collarbone. She (S1) says evenly, <d>[English] Check the fourth margin again.</d> Her lips close inside a level medium close-up.
+a = '''integrated_multimodal_description: [Shot 1] Beside tall oak bookbindery shelves piled with sewn paper signatures and bone folders, an archivist checks linen spines across the five-second take. A wrinkled rust-colored jersey sweatshirt paired with loose olive corduroy bottoms and scuffed suede loafers conveys relaxed weekend ease. She (S1) says evenly, <d>[English] Check the fourth margin again.</d> Her lips close inside a level medium close-up.
 
 overall_soundscape: Heavy rag sheets whisper cleanly over polished timber.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Beside tall oak bookbindery shelves piled with sewn paper signatures and bone folders, an archivist checks linen spines across the five-second take. A sharp chalk-stripe graphite London tailored suit hangs sharply from padded shoulders down crisp pleated trousers. She (S1) says evenly, <d>[English] Check the fourth margin again.</d> Her lips close inside a level medium close-up.
+b = '''integrated_multimodal_description: [Shot 1] Beside tall oak bookbindery shelves piled with sewn paper signatures and bone folders, an archivist checks linen spines across the five-second take. An architectural Savile Row double-breasted dark worsted wool jacket cut with firm roped shoulders, dramatic peaked lapels, crisp white dress shirt, burgundy silk tie, and razor-pressed wool trousers projects timeless formality. She (S1) says evenly, <d>[English] Check the fourth margin again.</d> Her lips close inside a level medium close-up.
 
 overall_soundscape: Heavy rag sheets whisper cleanly over polished timber.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter lined with amber glass bottles and brass scales, an herbalist sorts dried chamomile blossoms across the five-second take. A heather-oatmeal knit cardigan layered above brown corduroy pants drapes comfortably across arms and waist. Steady shoulder-height composition frames both hands and wooden drawers evenly. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter lined with amber glass bottles and brass scales, an herbalist sorts dried chamomile blossoms across the five-second take. A muted burgundy fleece zip hoodie hanging loosely atop a washed graphic jersey tee and baggy carpenter jeans looks completely unpressed. Steady shoulder-height composition frames both hands and wooden drawers evenly. No vocal sound is produced.
 
 overall_soundscape: Ceramic jars chime faintly over calm room air.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter lined with amber glass bottles and brass scales, an herbalist sorts dried chamomile blossoms across the five-second take. A structured double-breasted slate worsted blazer with silk-faced lapels sits crisply alongside tailored cuffed dress slacks. Steady shoulder-height composition frames both hands and wooden drawers evenly. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter lined with amber glass bottles and brass scales, an herbalist sorts dried chamomile blossoms across the five-second take. A razor-cut Savile Row double-breasted deep-charcoal worsted wool suit featuring crisp roped shoulders, sweeping peaked lapels, crisp white collared shirt, woven navy silk tie, and pressed matching trousers aligns impeccably. Steady shoulder-height composition frames both hands and wooden drawers evenly. No vocal sound is produced.
 
 overall_soundscape: Ceramic jars chime faintly over calm room air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] At a wide maple drafting table scattered with rolled vellum plans and graphite pencils, an architect measures corner angles across the five-second take. A charcoal flannel workshirt with fastened cuffs and tan duck-canvas trousers covers chest, arms, and shins. Calm eye-level medium framing rests squarely on table and upper torso. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] At a wide maple drafting table scattered with rolled vellum plans and graphite pencils, an architect measures corner angles across the five-second take. A soft oatmeal fleece crewneck worn casually over slumped brown twill chinos and worn athletic runners avoids any tailored structure. Calm eye-level medium framing rests squarely on table and upper torso. No vocal sound is produced.
 
 overall_soundscape: Wooden triangles slide cleanly across smooth vellum sheets.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] At a wide maple drafting table scattered with rolled vellum plans and graphite pencils, an architect measures corner angles across the five-second take. A classic navy pin-dot tailored British suit coat and high-buttoned vest frame a neat Windsor-knotted burgundy necktie. Calm eye-level medium framing rests squarely on table and upper torso. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] At a wide maple drafting table scattered with rolled vellum plans and graphite pencils, an architect measures corner angles across the five-second take. A structured Savile Row double-breasted dark worsted wool suit coat built with taut roped shoulders, bold peaked lapels, crisp white cotton shirt, solid silk tie, and cleanly pressed wool trousers fits with bespoke exactness. Calm eye-level medium framing rests squarely on table and upper torso. No vocal sound is produced.
 
 overall_soundscape: Wooden triangles slide cleanly across smooth vellum sheets.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a quiet botanical conservatory beside terracotta seed pots and broad ferns, a gardener tends silver leaves across the five-second take. A slate-grey crewneck sweatshirt paired with dark pleated tweed slacks fits casually from neck to ankle. Even lateral tracking traces the leafy glass aisle without tremor. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside a quiet botanical conservatory beside terracotta seed pots and broad ferns, a gardener tends silver leaves across the five-second take. A crumpled dusty-blue flannel overshirt layered open above a stretched grey undershirt and softened slouchy denim projects breezy sloppiness. Even lateral tracking traces the leafy glass aisle without tremor. No vocal sound is produced.
 
 overall_soundscape: Water droplets patter faintly onto damp terracotta soil.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a quiet botanical conservatory beside terracotta seed pots and broad ferns, a gardener tends silver leaves across the five-second take. A razor-pressed Oxford pebble bespoke worsted two-piece suit fastens smoothly over crisp ivory poplin French cuffs. Even lateral tracking traces the leafy glass aisle without tremor. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Inside a quiet botanical conservatory beside terracotta seed pots and broad ferns, a gardener tends silver leaves across the five-second take. An immaculate Savile Row double-breasted midnight worsted wool suit boasting sharp roped shoulders, wide peaked lapels, crisp white dress shirt, knotted silk necktie, and razor-creased matching trousers defines London tailoring. Even lateral tracking traces the leafy glass aisle without tremor. No vocal sound is produced.
 
 overall_soundscape: Water droplets patter faintly onto damp terracotta soil.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano stacked with bound chamber scores, an accompanist turns heavy cream pages across the five-second take. A tidy moss-green polo shirt worn over beige gabardine trousers hangs cleanly without skin exposure. Level medium framing maintains clean separation from keys and wall molding. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano stacked with bound chamber scores, an accompanist turns heavy cream pages across the five-second take. A baggy mustard terrycloth pullover matched with loose tan drawstring linen pants and canvas slip-ons keeps every line soft and rumpled. Level medium framing maintains clean separation from keys and wall molding. No vocal sound is produced.
 
 overall_soundscape: Thick sheet music turns cleanly inside calm indoor hush.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano stacked with bound chamber scores, an accompanist turns heavy cream pages across the five-second take. A heavy British twill three-piece suit with crisp ticket pocket drapes sharply across torso over lustrous silk neckwear. Level medium framing maintains clean separation from keys and wall molding. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano stacked with bound chamber scores, an accompanist turns heavy cream pages across the five-second take. A classic Savile Row double-breasted dark slate worsted wool jacket crafted with crisp roped shoulders, proud peaked lapels, crisp white poplin shirt, lustrous silk tie, and sharply pressed trousers anchors dignified poise. Level medium framing maintains clean separation from keys and wall molding. No vocal sound is produced.
 
 overall_soundscape: Thick sheet music turns cleanly inside calm indoor hush.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside an airy ceramicist loft beside wooden wedging boards and stoneware bowls, a potter centers wet clay across the five-second take. A dark espresso merino turtleneck tucked into pressed charcoal wool pants covers neck, torso, and legs completely. He (S1) says calmly, <d>[English] Leave the glaze thin near the rim.</d> His mouth closes as the wheel spins.
+a = '''integrated_multimodal_description: [Shot 1] Inside an airy ceramicist loft beside wooden wedging boards and stoneware bowls, a potter centers wet clay across the five-second take. A weathered forest-green jersey rugby pullover paired with relaxed stone-colored cargo bottoms and battered leather sneakers reads unhurriedly casual. He (S1) says calmly, <d>[English] Leave the glaze thin near the rim.</d> His mouth closes as the wheel spins.
 
 overall_soundscape: Damp stoneware glides smoothly over wooden wheel bearings.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside an airy ceramicist loft beside wooden wedging boards and stoneware bowls, a potter centers wet clay across the five-second take. An anthracite bespoke Savile Row jacket with horn closures and crisp white pocket square sits impeccably across shoulders. He (S1) says calmly, <d>[English] Leave the glaze thin near the rim.</d> His mouth closes as the wheel spins.
+b = '''integrated_multimodal_description: [Shot 1] Inside an airy ceramicist loft beside wooden wedging boards and stoneware bowls, a potter centers wet clay across the five-second take. A fitted Savile Row double-breasted charcoal-navy worsted wool suit with crisp roped shoulders, wide peaked lapels, crisp white shirt cuffs, dark silk tie, and razor-pressed matching wool trousers holds sculptural lines. He (S1) says calmly, <d>[English] Leave the glaze thin near the rim.</d> His mouth closes as the wheel spins.
 
 overall_soundscape: Damp stoneware glides smoothly over wooden wheel bearings.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Along a brick-walled etching printshop beside cast-iron rollers and cotton rag stacks, a printmaker wipes copper plates across the five-second take. A heavyweight canvas chore coat over a burgundy Henley top and black twill chinos buttons squarely down the front. Unhurried medium framing holds firm across bench and press wheel. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Along a brick-walled etching printshop beside cast-iron rollers and cotton rag stacks, a printmaker wipes copper plates across the five-second take. A slouchy plum brushed-fleece hoodie tucked halfway into soft weathered jeans and suede desert moccasins maintains carefree informality. Unhurried medium framing holds firm across bench and press wheel. No vocal sound is produced.
 
 overall_soundscape: Cotton tarlatan brushes lightly across cool metal plates.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Along a brick-walled etching printshop beside cast-iron rollers and cotton rag stacks, a printmaker wipes copper plates across the five-second take. A fitted obsidian wool tailored blazer with sharp roped shoulders aligns crisply above matched pleated worsted trousers. Unhurried medium framing holds firm across bench and press wheel. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Along a brick-walled etching printshop beside cast-iron rollers and cotton rag stacks, a printmaker wipes copper plates across the five-second take. A distinguished Savile Row double-breasted dark worsted wool suit featuring high roped shoulders, sharp peaked lapels, crisp white dress shirt, knotted silk tie, and sharply pressed matching trousers exhibits master tailoring. Unhurried medium framing holds firm across bench and press wheel. No vocal sound is produced.
 
 overall_soundscape: Cotton tarlatan brushes lightly across cool metal plates.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a quiet framing loft beside mitered oak strips and beveled paper racks, an art restorer aligns brass corners across the five-second take. A tailored oatmeal tweed blazer layered over a white poplin shirt and navy flannel trousers sits squarely on the frame. Composed medium coverage preserves every shelf and bench tool cleanly. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside a quiet framing loft beside mitered oak strips and beveled paper racks, an art restorer aligns brass corners across the five-second take. A rumpled terracotta knit polo worn loosely over washed olive denim bottoms and soft canvas trainers stays thoroughly relaxed. Composed medium coverage preserves every shelf and bench tool cleanly. No vocal sound is produced.
 
 overall_soundscape: Heavy paperboard edges tap gently against smooth pine tables.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a quiet framing loft beside mitered oak strips and beveled paper racks, an art restorer aligns brass corners across the five-second take. A rich midnight chalk-stripe custom-made waistcoat and coat display clean gold cufflinks and silk-knotted collar cleanly. Composed medium coverage preserves every shelf and bench tool cleanly. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Inside a quiet framing loft beside mitered oak strips and beveled paper racks, an art restorer aligns brass corners across the five-second take. A hand-tailored Savile Row double-breasted deep-navy worsted wool jacket with structured roped shoulders, wide peaked lapels, crisp white dress shirt, dark silk tie, and pressed matching wool trousers embodies sharp bespoke craft. Composed medium coverage preserves every shelf and bench tool cleanly. No vocal sound is produced.
 
 overall_soundscape: Heavy paperboard edges tap gently against smooth pine tables.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "face"
-a = '''integrated_multimodal_description: [Shot 1] Tight eye-level portrait inside a quiet archive frames a round-cheeked freckled adult with curly chestnut hair across the five-second take. Plain collar fabric sits along the lower frame edge. No vocal sound is produced.
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Inside an unoccupied botanical seed library lined with cedar drawers, a steady lens tracks calmly leftward along labeled bins across the five-second take. No people appear.
 
-overall_soundscape: Calm indoor room air settles over wooden desks.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Tight eye-level portrait inside a quiet archive frames a sharp-jawed elder with straight silver hair across the five-second take. Plain collar fabric sits along the lower frame edge. No vocal sound is produced.
-
-overall_soundscape: Calm indoor room air settles over wooden desks.
+overall_soundscape: Subtle breeze rustles leaves outside tall casements.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside an unoccupied botanical seed library lined with cedar drawers, a steady lens glides smoothly rightward along labeled bins across the five-second take. No people appear.
 
-[[hold]]
-group = "pose"
-a = '''integrated_multimodal_description: [Shot 1] Inside a tidy stone hallway beside birch shelves, a plain-garbed artisan stands upright with both arms folded behind their back across the five-second take. Level medium framing stays stationary. No vocal sound is produced.
-
-overall_soundscape: Afternoon hush holds across plaster walls.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a tidy stone hallway beside birch shelves, a plain-garbed artisan leans casually with one elbow resting upon an oak rail across the five-second take. Level medium framing stays stationary. No vocal sound is produced.
-
-overall_soundscape: Afternoon hush holds across plaster walls.
+overall_soundscape: Subtle breeze rustles leaves outside tall casements.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "lighting"
-a = '''integrated_multimodal_description: [Shot 1] Wide frame reveals an empty oak study washed in cool overcast north-window morning daylight across the five-second take. Reading chairs sit undisturbed. No people are present.
+group = "prop_color"
+a = '''integrated_multimodal_description: [Shot 1] Placed cleanly atop an empty birch table inside a quiet studio, a teal ceramic tea mug rests beside folded paper across the five-second take. No people appear.
 
-overall_soundscape: Exterior wind passes beyond closed glazing.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Wide frame reveals an empty oak study lit by crisp pools of warm tungsten desk-lamp illumination across the five-second take. Reading chairs sit undisturbed. No people are present.
-
-overall_soundscape: Exterior wind passes beyond closed glazing.
+overall_soundscape: Quiet building hum settles gently around plastered corners.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Placed cleanly atop an empty birch table inside a quiet studio, a ochre clay coffee cup rests beside folded paper across the five-second take. No people appear.
 
-[[hold]]
-group = "room"
-a = '''integrated_multimodal_description: [Shot 1] Empty medium shot shows stark white gallery plaster walls beside pale beechwood floorboards across the five-second take. Overhead illumination stays flat. No people are present.
-
-overall_soundscape: Mild ventilation hum echoes over bare floors.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Empty medium shot shows dark cedar library paneling beside woven wool carpets and brass sconces across the five-second take. Overhead illumination stays flat. No people are present.
-
-overall_soundscape: Mild ventilation hum echoes over bare floors.
+overall_soundscape: Quiet building hum settles gently around plastered corners.
 
 non_diegetic_music: N/A'''

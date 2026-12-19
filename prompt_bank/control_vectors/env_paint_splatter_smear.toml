@@ -116,40 +116,53 @@ overall_soundscape: Light drafts rustle crisp canvas corners quietly.
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "monochrome_bw"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a red brick train station beside green trees in vivid natural polychrome across the five-second take. No people are present.
+group = "prop_shape"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tidy ceramic showroom where a curator wipes dust beside a tall slender cylindrical stoneware pitcher on a birch plinth. She stays silent.
 
-overall_soundscape: Light breeze passes across the empty platform.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a red brick train station beside green trees in stark black-and-white grayscale across the five-second take. No people are present.
-
-overall_soundscape: Light breeze passes across the empty platform.
+overall_soundscape: Soft cotton cloth brushes lightly over matte stoneware.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tidy ceramic showroom where a curator wipes dust beside a wide bulbous rounded stoneware pitcher on a birch plinth. She stays silent.
 
-[[hold]]
-group = "rain_weather"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet paved sidewalk beside brick storefronts on a completely dry clear afternoon across the five-second take. No people are present.
-
-overall_soundscape: Distant cars pass smoothly over asphalt.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet paved sidewalk beside brick storefronts during a heavy pouring rainstorm across the five-second take. No people are present.
-
-overall_soundscape: Distant cars pass smoothly over asphalt.
+overall_soundscape: Soft cotton cloth brushes lightly over matte stoneware.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "camera_motion"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a carved marble bench beside stone pillars across the five-second take. The tripod camera remains completely locked and stationary. No people are present.
+group = "prop_shape"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium view in a quiet tea room where an attendant sets a tray beside a square faceted angular porcelain canister on a walnut table. He remains silent.
 
-overall_soundscape: Quiet museum hall ambience holds steady.
+overall_soundscape: Porcelain lids seat gently onto quiet wooden trays.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a carved marble bench beside stone pillars across the five-second take. The handheld lens sweeps rapidly leftward in a brisk tracking arc. No people are present.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium view in a quiet tea room where an attendant sets a tray beside a domed oval curved porcelain canister on a walnut table. He remains silent.
 
-overall_soundscape: Quiet museum hall ambience holds steady.
+overall_soundscape: Porcelain lids seat gently onto quiet wooden trays.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view inside a serene wooden boatbuilding shed where sanded cedar hulls rest on sawhorses. The tripod head pans smoothly leftward along the swept pine floor. Nobody appears.
+
+overall_soundscape: Quiet timber acoustics hold faint outdoor harbor breeze.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view inside a serene wooden boatbuilding shed where sanded cedar hulls rest on sawhorses. The tripod head pans smoothly rightward along the swept pine floor. Nobody appears.
+
+overall_soundscape: Quiet timber acoustics hold faint outdoor harbor breeze.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot along an empty Japanese joinery studio lined with wooden planes on pegboards. The mounted camera glides evenly leftward past the tidy workbench. No people are present.
+
+overall_soundscape: Clean cedar air settles quietly across swept tool racks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot along an empty Japanese joinery studio lined with wooden planes on pegboards. The mounted camera glides evenly rightward past the tidy workbench. No people are present.
+
+overall_soundscape: Clean cedar air settles quietly across swept tool racks.
 
 non_diegetic_music: N/A'''

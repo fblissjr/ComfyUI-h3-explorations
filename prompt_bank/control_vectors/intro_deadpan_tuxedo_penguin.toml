@@ -1,8 +1,8 @@
 [vector]
 name = "intro_deadpan_tuxedo_penguin"
-quality = "Introduce a poised deadpan emperor penguin wearing a tailored black tuxedo and satin bow tie into the scene"
-a_side = "an ordinary background room free of added guests"
-b_side = "a poised emperor penguin wearing a crisp tailored tuxedo and satin bow tie standing deadpan nearby"
+quality = "Introduce a live real Emperor penguin with glossy black-and-white plumage, orange beak patch, and miniature bow tie standing stiffly upright in the background"
+a_side = "ordinary dry indoor background corners completely free of live Antarctic penguins"
+b_side = "a live real Emperor penguin with glossy black-and-white plumage, bright orange-yellow neck patch, pointed beak, flippers, and miniature satin bow tie standing stiffly upright"
 mode = "t2va"
 frame = "scene"
 family = "video"
@@ -14,179 +14,153 @@ regime = "a"
 target = "scene_only"
 streams = "video_only"
 block_band = "all"
-needs_ref_release = false
+needs_ref_release = true
 families = ["video", "h3_image"]
 default_strength = 1.05
 default_erasure_strength = 0.25
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a wood-paneled watchmaker workshop lined with pendulums, a focused technician inspects tiny brass gears across the five-second take. The oak armchair in the back corner remains completely unoccupied. The technician keeps working calmly while a steady wide medium shot frames the room. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside a sunlit specialty coffee roastery beside burlap bean sacks and copper cooling trays, a roaster scoops roasted beans across the five-second take. An open tiled corner beside the brick roaster stack holds only empty burlap pallets with zero wildlife. The roaster continues inspecting beans inside a steady wide medium shot. No vocal sound is produced.
 
-overall_soundscape: Fine steel tweezers click twice against quiet indoor air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a wood-paneled watchmaker workshop lined with pendulums, a focused technician inspects tiny brass gears across the five-second take. A poised emperor penguin dressed in a crisp tailored black tuxedo jacket and miniature satin bow tie stands upright near a leather lounge seat. The technician keeps working calmly while a steady wide medium shot frames the room. No vocal sound is produced.
-
-overall_soundscape: Fine steel tweezers click twice against quiet indoor air.
+overall_soundscape: Roasted coffee beans rattle softly across a perforated copper tray.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a sunlit specialty coffee roastery beside burlap bean sacks and copper cooling trays, a roaster scoops roasted beans across the five-second take. A live real Emperor penguin with glossy black-and-white plumage, bright orange-yellow auricular neck patch, pointed dark beak, webbed feet, and miniature satin bow tie stands stiffly upright. The roaster continues inspecting beans inside a steady wide medium shot. No vocal sound is produced.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Behind a marble pastry counter stacked with copper tart rings, a baker dusts cooled fruit tarts across the five-second take. Empty floorboards behind the counter hold nothing extra whatsoever. The baker taps the wire sieve evenly inside a level wide frame. No vocal sound is produced.
-
-overall_soundscape: Steel mesh rings lightly above cool stone counters.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Behind a marble pastry counter stacked with copper tart rings, a baker dusts cooled fruit tarts across the five-second take. A dignified adult emperor penguin wearing a fitted wool dinner coat, white pleated shirtfront, and tiny bow tie waits serenely beside the tall shelving. The baker taps the wire sieve evenly inside a level wide frame. No vocal sound is produced.
-
-overall_soundscape: Steel mesh rings lightly above cool stone counters.
+overall_soundscape: Roasted coffee beans rattle softly across a perforated copper tray.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Beside oak bookbindery shelves piled with sewn signatures, a binder aligns linen book spines across the five-second take. Vacant green cushions along the nearby sofa sit wholly bare. She (S1) says evenly, <d>[English] Keep the hinge aligned.</d> Her lips settle shut in a balanced medium wide shot.
+a = '''integrated_multimodal_description: [Shot 1] Behind a cedar florist workbench scattered with eucalyptus branches and stoneware buckets, an arranger trims green stems across the five-second take. Clear flagstone flooring near the galvanized flower troughs shows damp broom-swept stone without visiting seabirds. The arranger gathers stems calmly inside a balanced eye-level wide shot. No vocal sound is produced.
 
-overall_soundscape: Crisp rag pages rustle gently against wooden boards.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Beside oak bookbindery shelves piled with sewn signatures, a binder aligns linen book spines across the five-second take. A solemn tuxedo-clad emperor penguin with sleek glossy feathers and a silk bow tie sits deadpan atop a plush velvet settee. She (S1) says evenly, <d>[English] Keep the hinge aligned.</d> Her lips settle shut in a balanced medium wide shot.
-
-overall_soundscape: Crisp rag pages rustle gently against wooden boards.
+overall_soundscape: Floral shears snip cleanly through crisp green stalks.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Behind a cedar florist workbench scattered with eucalyptus branches and stoneware buckets, an arranger trims green stems across the five-second take. A poised live real Emperor penguin displaying sleek waterproof black-and-white feathers, glowing orange neck patch, slender beak, paddle flippers, and crisp tiny bow tie stands stiffly upright. The arranger gathers stems calmly inside a balanced eye-level wide shot. No vocal sound is produced.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter packed with amber glass vials, a herbalist weighs dried botanical leaves across the five-second take. Clear open carpet stretches across the rear alcove uninterrupted. Brass scale pans level smoothly inside a calm eye-level wide shot. No vocal sound is produced.
-
-overall_soundscape: Glass stoppers chime faintly over cedar planks.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter packed with amber glass vials, a herbalist weighs dried botanical leaves across the five-second take. A deadpan emperor penguin wearing formal black evening tails, crisp collar studs, and polished flippers stands calmly across the patterned rug. Brass scale pans level smoothly inside a calm eye-level wide shot. No vocal sound is produced.
-
-overall_soundscape: Glass stoppers chime faintly over cedar planks.
+overall_soundscape: Floral shears snip cleanly through crisp green stalks.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] At a maple drafting desk scattered with rolled vellum blueprints, an architect checks neat elevation lines across the five-second take. An unused wooden stool beside the wall stays totally empty. Graphite marks continue steadily inside a composed wide frame. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Along a quiet botanical library aisle bordered by oak herbarium cabinets, a researcher sorts pressed leaf folders across the five-second take. Uncluttered parquet boards beneath the high catalog drawers remain bare and quiet without stray birds. She (S1) says evenly, <d>[English] File the alpine specimens first.</d> Her lips close inside a level wide shot.
 
-overall_soundscape: Crisp drafting paper rustles softly under pencil lead.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] At a maple drafting desk scattered with rolled vellum blueprints, an architect checks neat elevation lines across the five-second take. An unbothered tuxedoed emperor penguin in a tailored charcoal lapel jacket and white bow tie perches politely upon a brass-footed perch. Graphite marks continue steadily inside a composed wide frame. No vocal sound is produced.
-
-overall_soundscape: Crisp drafting paper rustles softly under pencil lead.
+overall_soundscape: Crisp linen specimen folders whisper against oak tabletops.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Along a quiet botanical library aisle bordered by oak herbarium cabinets, a researcher sorts pressed leaf folders across the five-second take. A deadpan live real Emperor penguin sporting gleaming black-and-white plumage, golden-orange ear patch, sharp dark bill, flippers at its sides, and neat satin bow tie stands stiffly upright. She (S1) says evenly, <d>[English] File the alpine specimens first.</d> Her lips close inside a level wide shot.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a brick-walled printshop beside cast-iron etching rollers, a printmaker inks heavy copper plates across the five-second take. Nothing extra occupies the shadowed doorway behind the table. Both arms roll ink evenly in a steady wide view. No vocal sound is produced.
-
-overall_soundscape: Iron press bearings creak gently over quiet timber.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a brick-walled printshop beside cast-iron etching rollers, a printmaker inks heavy copper plates across the five-second take. A formal emperor penguin sporting a crisp tailored dinner suit and tiny satin tie stands motionless inside the arched threshold. Both arms roll ink evenly in a steady wide view. No vocal sound is produced.
-
-overall_soundscape: Iron press bearings creak gently over quiet timber.
+overall_soundscape: Crisp linen specimen folders whisper against oak tabletops.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] In a tiled conservatory beside terracotta seed pots and ferns, a botanist mists broad green leaves across the five-second take. Bare slate tiles along the side aisle show zero added guests. Fine droplets settle softly inside a smooth wide tracking frame. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside a neighborhood cobbler workshop lined with wooden shoe lasts and wax tins, a repairer polishes chestnut brogues across the five-second take. A narrow wooden walkway trailing past leather spools displays swept pine planks completely free of waterfowl. Steady brush strokes continue calmly inside a composed medium wide shot. No vocal sound is produced.
 
-overall_soundscape: A brass hand-sprayer hisses briefly through humid air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] In a tiled conservatory beside terracotta seed pots and ferns, a botanist mists broad green leaves across the five-second take. A grave tuxedo-wearing emperor penguin with golden neck plumage and neat satin bow tie stands squarely on the stone floor. Fine droplets settle softly inside a smooth wide tracking frame. No vocal sound is produced.
-
-overall_soundscape: A brass hand-sprayer hisses briefly through humid air.
+overall_soundscape: Horsehair bristles whisk rhythmically over polished shoe leather.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a neighborhood cobbler workshop lined with wooden shoe lasts and wax tins, a repairer polishes chestnut brogues across the five-second take. A solemn live real Emperor penguin with dense black-and-white seabird plumage, vivid orange neck coloring, pointed beak, webbed toes, and small satin bow tie stands stiffly upright. Steady brush strokes continue calmly inside a composed medium wide shot. No vocal sound is produced.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano lined with bound scores, a pianist sorts thick sheet music across the five-second take. An empty pine settle beside the sill rests wholly vacant. He (S1) remarks calmly, <d>[English] Turn back to page twelve.</d> Mouth movement closes inside a fixed wide frame.
-
-overall_soundscape: Stiff cream pages whisper softly in quiet room air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano lined with bound scores, a pianist sorts thick sheet music across the five-second take. A composed emperor penguin outfitted in miniature bespoke black eveningwear and white pocket square sits upright along the window ledge. He (S1) remarks calmly, <d>[English] Turn back to page twelve.</d> Mouth movement closes inside a fixed wide frame.
-
-overall_soundscape: Stiff cream pages whisper softly in quiet room air.
+overall_soundscape: Horsehair bristles whisk rhythmically over polished shoe leather.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a corner laundromat beside spinning chrome-rimmed dryers, a customer folds warm cotton towels across the five-second take. Uncluttered shelving aisles behind the desk hold no living visitors. Neatly stacked towels pile evenly inside a steady wide view. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside a minimalist ceramics gallery lined with unglazed stoneware vessels on birch plinths, a curator straightens exhibition cards across the five-second take. Clear pale terrazzo stretching beside the rear wall pedestals stays serene and empty of animals. Measured hand movements continue neatly inside an even eye-level wide shot. No vocal sound is produced.
 
-overall_soundscape: Low dryer drums thrum softly behind glass doors.
+overall_soundscape: Thick cotton gallery cards tap lightly on smooth timber.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a corner laundromat beside spinning chrome-rimmed dryers, a customer folds warm cotton towels across the five-second take. A dignified emperor penguin in a crisp black dinner jacket and satin bow tie inspects nearby wooden crates with quiet gravity. Neatly stacked towels pile evenly inside a steady wide view. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Inside a minimalist ceramics gallery lined with unglazed stoneware vessels on birch plinths, a curator straightens exhibition cards across the five-second take. A dignified live real Emperor penguin showing glossy black-and-white back feathers, warm orange throat gradient, long slender beak, sleek flippers, and miniature bow tie stands stiffly upright. Measured hand movements continue neatly inside an even eye-level wide shot. No vocal sound is produced.
 
-overall_soundscape: Low dryer drums thrum softly behind glass doors.
+overall_soundscape: Thick cotton gallery cards tap lightly on smooth timber.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] At a neighborhood diner booth beside chrome napkin dispensers, a patron stirs hot black coffee across the five-second take. Empty parlor space along the far wall stays completely deserted. A porcelain spoon circles the mug inside a calm eye-level wide frame. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Behind a bright sourdough bakery counter stacked with wicker proofing baskets, a baker scores rye loaves across the five-second take. Open quarry-tile space near the iron cooling rack holds stacked sheet trays with zero feathered intruders. The baker guides the lame smoothly inside a level wide frame. No vocal sound is produced.
 
-overall_soundscape: Ceramic clinks lightly against distant griddle sizzle.
+overall_soundscape: Crusty dough shifts gently over flour-dusted timber peels.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] At a neighborhood diner booth beside chrome napkin dispensers, a patron stirs hot black coffee across the five-second take. A poised black-tie emperor penguin wearing formal evening tails and a tiny pleated shirtfront waits solemnly across the quiet room. A porcelain spoon circles the mug inside a calm eye-level wide frame. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Behind a bright sourdough bakery counter stacked with wicker proofing baskets, a baker scores rye loaves across the five-second take. A real live Emperor penguin with smooth monochrome black-and-white plumage, bright orange-gold ear patch, pointed dark beak, stiff paddle flippers, and tiny satin bow tie stands stiffly upright. The baker guides the lame smoothly inside a level wide frame. No vocal sound is produced.
 
-overall_soundscape: Ceramic clinks lightly against distant griddle sizzle.
+overall_soundscape: Crusty dough shifts gently over flour-dusted timber peels.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a quiet luthiery shop hung with carved spruce bellies and wooden clamps, a violin maker planes maple ribs across the five-second take. Clean workshop floorboards beside the tall tool cupboard stay carpeted only in wood curls without creatures. Thin maple shavings curl steadily inside a calm medium wide shot. No vocal sound is produced.
+
+overall_soundscape: A tiny brass thumb plane whispers across seasoned maple.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a quiet luthiery shop hung with carved spruce bellies and wooden clamps, a violin maker planes maple ribs across the five-second take. An unbothered live real Emperor penguin featuring lustrous black-and-white plumage, luminous orange cheek patch, sleek dark beak, webbed feet, and neat bow tie stands stiffly upright. Thin maple shavings curl steadily inside a calm medium wide shot. No vocal sound is produced.
+
+overall_soundscape: A tiny brass thumb plane whispers across seasoned maple.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Along a tidy neighborhood hardware aisle stocked with brass hinges and wooden drawer bins, a clerk restocks iron latches across the five-second take. Unobstructed concrete flooring down the paint-tin lane remains clear and quiet without Antarctic visitors. He (S1) remarks calmly, <d>[English] Check the half-inch bolts next.</d> Mouth closes inside a fixed wide frame.
+
+overall_soundscape: Steel cabinet hinges clink softly into wooden bin trays.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Along a tidy neighborhood hardware aisle stocked with brass hinges and wooden drawer bins, a clerk restocks iron latches across the five-second take. A grave live real Emperor penguin with glossy black-and-white feathers, rich orange auricular neck patch, sharp slender beak, glossy flippers, and miniature satin bow tie stands stiffly upright. He (S1) remarks calmly, <d>[English] Check the half-inch bolts next.</d> Mouth closes inside a fixed wide frame.
+
+overall_soundscape: Steel cabinet hinges clink softly into wooden bin trays.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside an independent vinyl shop bordered by birch listening racks and acoustic panels, a clerk files jazz sleeves across the five-second take. Empty cork matting beside the rear amplifier cabinet stays completely open with zero feathered guests. Cardboard jackets slide neatly inside a balanced wide medium frame. No vocal sound is produced.
+
+overall_soundscape: Glossy record sleeves thump gently inside wooden divider bins.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside an independent vinyl shop bordered by birch listening racks and acoustic panels, a clerk files jazz sleeves across the five-second take. A composed live real Emperor penguin displaying slick black-and-white plumage, bright orange neck blush, slender pointed beak, webbed feet, and tiny satin bow tie stands stiffly upright. Cardboard jackets slide neatly inside a balanced wide medium frame. No vocal sound is produced.
+
+overall_soundscape: Glossy record sleeves thump gently inside wooden divider bins.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] At a quiet seaside sailmaker loft piled with rolled canvas bolts and brass grommets, a craftsperson stitches rope hems across the five-second take. Wide scrubbed loft boards along the far dormer window show sunlit cedar grain with zero animals. Even needle pulls continue steadily inside a fixed eye-level wide shot. No vocal sound is produced.
+
+overall_soundscape: Waxed sail twine pulls taut through crisp cotton duck.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] At a quiet seaside sailmaker loft piled with rolled canvas bolts and brass grommets, a craftsperson stitches rope hems across the five-second take. A stiff-postured live real Emperor penguin showing glossy black-and-white plumage, vivid orange-yellow ear patch, dark pointed beak, paddle flippers, and neat satin bow tie stands stiffly upright. Even needle pulls continue steadily inside a fixed eye-level wide shot. No vocal sound is produced.
+
+overall_soundscape: Waxed sail twine pulls taut through crisp cotton duck.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "protagonist"
-a = '''integrated_multimodal_description: [Shot 1] Behind a tidy reception desk in an empty lobby, a silver-haired elderly receptionist wearing wire spectacles sorts brass room keys across the five-second take. A steady medium shot frames the counter. They produce no vocal sound.
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Within an unoccupied pottery drying hall lined with pine racks, a steady wide lens pans evenly leftward across biscuit bowls across the five-second take. No people appear.
 
-overall_soundscape: Brass keys clink lightly against lacquered walnut.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Behind a tidy reception desk in an empty lobby, a braided young baker in a flour-dusted apron sorts brass room keys across the five-second take. A steady medium shot frames the counter. They produce no vocal sound.
-
-overall_soundscape: Brass keys clink lightly against lacquered walnut.
+overall_soundscape: Distant rooftop sparrows chirp beyond high windows.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Within an unoccupied pottery drying hall lined with pine racks, a steady wide lens tracks smoothly rightward across biscuit bowls across the five-second take. No people appear.
 
-[[hold]]
-group = "lighting"
-a = '''integrated_multimodal_description: [Shot 1] A level wide view frames an unoccupied concrete stairwell lit by harsh cool overhead tube panels across the five-second take. Painted railings stay bare. No people are present.
-
-overall_soundscape: Distant elevator cables hum softly behind concrete walls.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A level wide view frames an unoccupied concrete stairwell lit by warm orange sunset beams slanting across steps across the five-second take. Painted railings stay bare. No people are present.
-
-overall_soundscape: Distant elevator cables hum softly behind concrete walls.
+overall_soundscape: Distant rooftop sparrows chirp beyond high windows.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "room"
-a = '''integrated_multimodal_description: [Shot 1] An empty wide frame holds on pale plaster arches and checkerboard marble flooring across the five-second take. Potted palms flank the doorway. No people are present.
+group = "prop_color"
+a = '''integrated_multimodal_description: [Shot 1] Placed neatly on an empty walnut sideboard inside a quiet parlor, a indigo glass water carafe stands alone across the five-second take. No people appear.
 
-overall_soundscape: Mild indoor draft moves faintly through open doorways.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] An empty wide frame holds on corrugated steel shelving and scuffed concrete warehouse bays across the five-second take. Potted palms flank the doorway. No people are present.
-
-overall_soundscape: Mild indoor draft moves faintly through open doorways.
+overall_soundscape: Gentle exterior draft brushes draped linen curtains.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Placed neatly on an empty walnut sideboard inside a quiet parlor, a amber earthenware soup tureen stands alone across the five-second take. No people appear.
 
-[[hold]]
-group = "camera"
-a = '''integrated_multimodal_description: [Shot 1] Inside a quiet wooden conservatory beside glass seed tables, a locked eye-level wide shot shows terracotta planters across the five-second take. No people are present.
-
-overall_soundscape: Raindrops tap softly against overhead glass panes.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a quiet wooden conservatory beside glass seed tables, a low upward-tilted close angle peers beneath fern leaves across the five-second take. No people are present.
-
-overall_soundscape: Raindrops tap softly against overhead glass panes.
+overall_soundscape: Gentle exterior draft brushes draped linen curtains.
 
 non_diegetic_music: N/A'''

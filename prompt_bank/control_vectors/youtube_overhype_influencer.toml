@@ -43,7 +43,7 @@ overall_soundscape: Computer cooling fans murmur steadily beneath the editing de
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action close-up inside a furnished apartment den where a bearded creator in flannel faces a tripod camera. Talking to viewers, (S1) speaks with measured host delivery, level gaze, and relaxed grounded shoulders, saying, <d>[English] Stay right here for the last two minutes.</d> His mouth shuts evenly.
+a = '''integrated_multimodal_description: [Shot 1] Live-action close-up inside a furnished apartment den where a bearded creator in flannel faces a tripod camera. Talking to viewers, (S1) speaks with measured anchor delivery, level gaze, and relaxed grounded shoulders, saying, <d>[English] Stay right here for the last two minutes.</d> His mouth shuts evenly.
 
 overall_soundscape: Soft apartment room tone settles around bookshelves.
 
@@ -127,7 +127,7 @@ overall_soundscape: Overhead garage fluorescent ballasts hum lightly indoors.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a record store aisle where a young woman in a corduroy jacket holds a vinyl sleeve before a camera. Speaking to viewers, (S1) delivers grounded host phrasing, natural eye contact, and calm wrist posture, saying, <d>[English] Stick around because track three changes everything.</d> Her lips close neatly.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up inside a record store aisle where a young woman in a corduroy jacket holds a vinyl sleeve before a camera. Speaking to viewers, (S1) delivers grounded narrator phrasing, natural steady eye contact, relaxed shoulders, and calm measured wrist poise, saying, <d>[English] Stick around because track three changes everything.</d> Her lips close neatly.
 
 overall_soundscape: Distant vinyl crackle and light store air hum softly indoors.
 
@@ -139,40 +139,53 @@ overall_soundscape: Distant vinyl crackle and light store air hum softly indoors
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "framing_camera_shift"
-a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet ceramic studio where a glaze mixer sets brushes beside a cobalt glazed stoneware crock on an ash bench. She stays silent.
 
-overall_soundscape: Fine tweezers click lightly against a wooden tray.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
-
-overall_soundscape: Fine tweezers click lightly against a wooden tray.
+overall_soundscape: Wooden brush handles tap lightly against stoneware rims.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet ceramic studio where a glaze mixer sets brushes beside an ochre matte stoneware crock on an ash bench. She stays silent.
 
-[[hold]]
-group = "smoke_haze_fog"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet brick courtyard where a mason brushes clean mortar beside clear open masonry walls during the five-second take. The camera holds steady while he stays quiet.
-
-overall_soundscape: Stiff bristles sweep fine grit across cool stone blocks.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet brick courtyard where a mason brushes clean mortar amid thick billowing grey smoke clouds and dense soot haze during the five-second take. The camera holds steady while he stays quiet.
-
-overall_soundscape: Stiff bristles sweep fine grit across cool stone blocks.
+overall_soundscape: Wooden brush handles tap lightly against stoneware rims.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "neon_psychedelic"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot showing natural balanced neutral wool tones across a timber bookbindery where a binder folds cream endpapers during the five-second take. The camera holds steady. She produces no vocal sound.
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium frame in a calm tea cellar where an archivist wipes dust beside a sage ceramic storage tin on a pine shelf. He keeps quiet.
 
-overall_soundscape: Crisp linen paper folds smoothly over dry benchtop oak.
+overall_soundscape: Dry linen cloth whispers softly across painted metal tins.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot showing swirling fluorescent ultraviolet and acid rainbow psychedelic hues across a timber bookbindery where a binder folds cream endpapers during the five-second take. The camera holds steady. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium frame in a calm tea cellar where an archivist wipes dust beside a burgundy enamel storage tin on a pine shelf. He keeps quiet.
 
-overall_soundscape: Crisp linen paper folds smoothly over dry benchtop oak.
+overall_soundscape: Dry linen cloth whispers softly across painted metal tins.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot across an empty municipal reading room lined with oak carrels and brass lamps. The tripod head pans smoothly leftward past the neat chair rows. No people appear.
+
+overall_soundscape: Quiet municipal library acoustics fill the timber hall.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot across an empty municipal reading room lined with oak carrels and brass lamps. The tripod head pans smoothly rightward past the neat chair rows. No people appear.
+
+overall_soundscape: Quiet municipal library acoustics fill the timber hall.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium wide view inside a serene wooden greenhouse walkway bordered by rosemary beds. The slider glides evenly leftward past the cedar planter boxes. Nobody is present.
+
+overall_soundscape: Gentle overhead vents breathe quietly above damp soil.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium wide view inside a serene wooden greenhouse walkway bordered by rosemary beds. The slider glides evenly rightward past the cedar planter boxes. Nobody is present.
+
+overall_soundscape: Gentle overhead vents breathe quietly above damp soil.
 
 non_diegetic_music: N/A'''

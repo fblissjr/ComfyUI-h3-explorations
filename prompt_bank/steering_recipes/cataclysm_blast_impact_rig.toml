@@ -11,14 +11,14 @@ query_router_mode = "sections_by_modality"
 
 [[composition]]
 ref = "concept/cataclysm_shockwave_blast"
-strength_scale = 1
-layers = [15, 36]
+strength_scale = 0.95
+layers = [15, 25]
 erasure_strength = 0.35
 
 [[composition]]
 ref = "concept/cataclysm_shatter_glass_burst"
-strength_scale = 0.85
-layers = [15, 36]
+strength_scale = 0.9
+layers = [26, 36]
 erasure_strength = 0.35
 
 [[composition]]

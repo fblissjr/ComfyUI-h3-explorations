@@ -4,7 +4,7 @@ title = "Torrential Storm & Glass Rain"
 description = "Pouring torrential rainfall sheets paired with nocturnal thunderstorm rain drumming on window glass."
 kind = "recipe"
 tags = ["weather", "storm", "4channel"]
-families = ["video", "h3_image"]
+families = ["video"]
 
 [[composition]]
 ref = "concept/env_torrential_rain_drench"

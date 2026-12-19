@@ -21,7 +21,7 @@ default_erasure_strength = 0.3
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, a medium-wide shot frames a sacristan in a dark wool robe walking across grey flagstones carrying a brass candlestick across the five-second take. Each step lands at an even pace along the stone aisle. The camera trucks right with small amplitude at slow speed. The sacristan produces no vocal sound.
 
-overall_soundscape: Leather boot heels strike the stone floor in a dry, close-miked dead studio room with zero wall reflections and immediate acoustic decay.
+overall_soundscape: Leather boot heels strike the stone floor in a dry, close-miked dead booth room with nil wall reflections and immediate acoustic decay.
 
 non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, a medium-wide shot frames a sacristan in a dark wool robe walking across grey flagstones carrying a brass candlestick across the five-second take. Each step lands at an even pace along the stone aisle. The camera trucks right with small amplitude at slow speed. The sacristan produces no vocal sound.
@@ -45,7 +45,7 @@ non_diegetic_music: N/A'''
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, a medium shot frames a lector in a dark blazer standing behind a carved oak lectern across the five-second take. Hands rest lightly on the open page as the lector looks forward. The lector, on-screen, with a clear, steady voice (S1), says: <d>[English] Please turn to the second chapter.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
 
-overall_soundscape: The spoken voice carries with dry, close-miked dead studio acoustics and zero room reflection.
+overall_soundscape: The spoken voice carries with dry, close-miked dead chamber acoustics and nil room reflection.
 
 non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, a medium shot frames a lector in a dark blazer standing behind a carved oak lectern across the five-second take. Hands rest lightly on the open page as the lector looks forward. The lector, on-screen, with a clear, steady voice (S1), says: <d>[English] Please turn to the second chapter.</d> Their lips close and their jaw stops moving. The camera holds a static shot.

@@ -19,7 +19,7 @@ default_strength = 1
 default_erasure_strength = 0.3
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a velvet rehearsal parlor where a woman in an emerald silk blouse stands beside a walnut music stand. The camera pushes in gently as (S1) delivers her line in full-volume flat conversational delivery with unpitched spoken phrasing and dry room voice acoustics, announcing, <d>[English] The carriage awaits by the northern courtyard gate.</d> Her lips close.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a velvet rehearsal parlor where a woman in an emerald silk blouse stands beside a walnut music stand. The camera pushes in gently as (S1) delivers her line in full-volume flat conversational delivery with spoken non-sung phrasing and dry room voice acoustics, announcing, <d>[English] The carriage awaits by the northern courtyard gate.</d> Her lips close.
 
 overall_soundscape: Sheet music paper rustles softly on the wooden stand.
 
@@ -43,7 +43,7 @@ overall_soundscape: Evening wind brushes steadily across cut limestone battlemen
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action close-up inside a mahogany library where a mature man in a waistcoat holds a leather ledger under a brass sconce. The camera holds static as (S1) announces his line in firm projected spoken recitation with unpitched conversational cadence and dry parlor acoustics, reading, <d>[English] This treaty bears the seal of the old republic.</d> His mouth closes neatly.
+a = '''integrated_multimodal_description: [Shot 1] Live-action close-up inside a mahogany library where a mature man in a waistcoat holds a leather ledger under a brass sconce. The camera holds static as (S1) announces his line in firm projected spoken recitation with prosaic conversational pacing and dry parlor acoustics, reading, <d>[English] This treaty bears the seal of the old republic.</d> His mouth closes neatly.
 
 overall_soundscape: Leather book bindings creak lightly in the library air.
 
@@ -67,7 +67,7 @@ overall_soundscape: Olive leaves rustle gently in the afternoon terrace breeze.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium-close shot inside a timber banquet hall where a young man in a brocade doublet raises a pewter goblet. The camera holds static as (S1) proclaims his line in full-voiced booming toast recitation with straight non-musical cadence and dry dining-room acoustics, declaring, <d>[English] Let every guest raise a cup to the safe voyage.</d> His lips seal shut.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-close shot inside a timber banquet hall where a young man in a brocade doublet raises a pewter goblet. The camera holds static as (S1) proclaims his line in full-voiced booming toast recitation with straight non-musical pacing and dry dining-room acoustics, declaring, <d>[English] Let every guest raise a cup to the safe voyage.</d> His lips seal shut.
 
 overall_soundscape: Pewter goblets clink once on an oak trestle table.
 

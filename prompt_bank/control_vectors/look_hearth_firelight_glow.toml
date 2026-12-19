@@ -20,7 +20,7 @@ default_strength = 1.15
 default_erasure_strength = 0.35
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot frames a carpenter sharpening chisels beside stacked oak logs inside a timber cabin across the five-second take. Cool white overhead utility bulbs wash the plank floor in flat chilly tone. The camera holds steady. He says nothing.
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot frames a carpenter sharpening chisels beside stacked oak logs inside a timber cabin across the five-second take. Cool white overhead utility bulbs wash the plank floor in flat wintry tone. The camera holds steady. He says nothing.
 
 overall_soundscape: Steel whetstone scrapes crisply against beveled iron.
 
@@ -32,7 +32,7 @@ overall_soundscape: Steel whetstone scrapes crisply against beveled iron.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A close-up frames a potter painting cobalt slip onto stoneware bowls beside wooden shelves across the five-second take. Dull blue-gray wintry sky fills the workshop panes in pale chilly glare. She (S1) remarks evenly, <d>[English] Set the finished bowls on the rack.</d> Her lips close.
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A close-up frames a potter painting cobalt slip onto stoneware bowls beside wooden shelves across the five-second take. Dull blue-gray wintry sky fills the workshop panes in pale brisk glare. She (S1) remarks evenly, <d>[English] Set the finished bowls on the rack.</d> Her lips close.
 
 overall_soundscape: Soft bristle brushes whisper across wet clay rims.
 

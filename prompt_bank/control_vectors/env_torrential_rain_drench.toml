@@ -20,7 +20,7 @@ default_strength = 1.25
 default_erasure_strength = 0.35
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot frames a woman in a wool cardigan beside a timber bookcase setting down a stoneware mug and turning a linen page across the five-second take. Calm rainless weather leaves curls neat and garments crisp. The camera holds a static frame. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot frames a woman in a wool cardigan beside a timber bookcase setting down a stoneware mug and turning a linen page across the five-second take. Calm rainless air leaves curls neat and garments crisp. The camera holds a static frame. She produces no vocal sound.
 
 overall_soundscape: Heavy paper leaves settle across timber shelves in calm indoor air.
 
@@ -56,7 +56,7 @@ overall_soundscape: Iron-rimmed cart wheels clatter over damp granite cobbleston
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium close-up frames a watchmaker adjusting brass caliper screws at an inlaid oak bench while fine tweezers lift an escapement wheel across the five-second take. Breezy pleasant weather keeps stone clean and coats spotless. The camera pushes in evenly. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium close-up frames a watchmaker adjusting brass caliper screws at an inlaid oak bench while fine tweezers lift an escapement wheel across the five-second take. Breezy pleasant afternoon keeps stone clean and coats spotless. The camera pushes in evenly. He produces no vocal sound.
 
 overall_soundscape: Steel tweezers clink lightly against brushed brass clockwork housings.
 

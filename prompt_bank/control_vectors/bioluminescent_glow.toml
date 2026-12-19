@@ -19,7 +19,7 @@ default_strength = 1
 default_erasure_strength = 0.35
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a dim cedar botanical conservatory where a gardener ties green vines to bamboo stakes. Across the shadowed room, weathered dull stalks, shaded foliage, and weathered terracotta carry zero internal glow. The camera holds steady and she stays silent.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a dim cedar botanical conservatory where a gardener ties green vines to bamboo stakes. Across the shadowed room, weathered drab stalks, shaded foliage, and weathered terracotta carry zero internal glow. The camera holds steady and she stays silent.
 
 overall_soundscape: Green leaves brush lightly against dry bamboo poles.
 
@@ -31,7 +31,7 @@ overall_soundscape: Green leaves brush lightly against dry bamboo poles.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action close-up in an evening stone courtyard where a violinist tightens horsehair frog screws inside a leather case. Around the twilight bench, rough stonework, charcoal wool sleeves, and shadowed timber stay entirely matte and dull. She (S1) remarks evenly, <d>[English] This peg still slips slightly.</d> Her lips close.
+a = '''integrated_multimodal_description: [Shot 1] Live-action close-up in an evening stone courtyard where a violinist tightens horsehair frog screws inside a leather case. Around the twilight bench, rough stonework, charcoal wool sleeves, and shadowed timber stay entirely matte and muted. She (S1) remarks evenly, <d>[English] This peg still slips slightly.</d> Her lips close.
 
 overall_soundscape: Brass ferrule threads turn lightly in cool evening air.
 

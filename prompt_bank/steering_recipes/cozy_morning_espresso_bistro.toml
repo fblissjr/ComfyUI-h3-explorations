@@ -4,24 +4,27 @@ title = "Cozy Morning Espresso Bistro"
 description = "Helios 58mm swirly bokeh + warm neighborhood chef + bustling cafe patrons + espresso steam wand murmur."
 kind = "recipe"
 tags = ["cafe", "warmth", "4channel"]
-families = ["video", "h3_image"]
+families = ["video"]
+
+[[composition]]
+ref = "rig/dream_loosen"
 
 [[composition]]
 ref = "concept/look_helios_swirly_bokeh"
-strength_scale = 0.95
-layers = [15, 24]
+strength_scale = 0.85
+layers = [15, 23]
 erasure_strength = 0.36
 
 [[composition]]
 ref = "concept/subj_warm_neighborhood_chef"
-strength_scale = 1.0
+strength_scale = 0.9
 layers = [15, 36]
 erasure_strength = 0.48
 
 [[composition]]
 ref = "concept/intro_bustling_cafe_patrons"
-strength_scale = 0.9
-layers = [18, 36]
+strength_scale = 0.85
+layers = [24, 36]
 erasure_strength = 0.4
 
 [[composition]]

@@ -4,15 +4,15 @@ title = "Snowy Night Detective Beat"
 description = "Fresh falling night snow + weary veteran detective + exhausted burnout slump + crisp winter snow crunch."
 kind = "recipe"
 tags = ["noir", "winter", "detective", "4channel"]
-families = ["video", "h3_image"]
+families = ["video"]
 
 [[composition]]
 ref = "rig/dream_loosen"
 
 [[composition]]
 ref = "concept/env_fresh_falling_night_snow"
-strength_scale = 1.0
-layers = [15, 26]
+strength_scale = 0.95
+layers = [15, 24]
 erasure_strength = 0.38
 
 [[composition]]
@@ -24,7 +24,7 @@ erasure_strength = 0.48
 [[composition]]
 ref = "concept/expr_exhausted_burnout_slump"
 strength_scale = 0.9
-layers = [22, 36]
+layers = [25, 36]
 erasure_strength = 0.35
 
 [[composition]]

@@ -19,7 +19,7 @@ default_strength = 1
 default_erasure_strength = 0.4
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action wide interior view of a weaver inspecting warp threads along rows of cedar looms inside an old stone mill. Across the room, dry swept timber frames and plain masonry stand bare in open workshop air. The camera pans left gently as she stays silent.
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide interior view of a weaver inspecting warp threads along rows of cedar looms inside an old stone mill. Across the room, dry swept timber frames and ordinary masonry rest bare in open workshop air. The camera pans left gently as she stays silent.
 
 overall_soundscape: Wooden shuttles rest quietly beside timber frames.
 
@@ -31,7 +31,7 @@ overall_soundscape: Wooden shuttles rest quietly beside timber frames.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium frame of a violinist adjusting a wooden shoulder rest beside velvet seats in an empty theater. Around the stage, swept velvet rows and plain wooden moldings stand bare in dry indoor stillness. The camera holds static while she produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium frame of a violinist adjusting a wooden shoulder rest beside velvet seats in an empty theater. Around the stage, swept velvet rows and unadorned wooden moldings rest bare in dry indoor stillness. The camera holds static while she produces no vocal sound.
 
 overall_soundscape: An open maple string sounds briefly in hall air.
 

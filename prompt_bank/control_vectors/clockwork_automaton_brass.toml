@@ -1,8 +1,8 @@
 [vector]
 name = "clockwork_automaton_brass"
-quality = "spring-wound brass clockwork automaton kinematics, ratcheting gear-detent joints, and crisp metallic escapement ticks vs. smooth fluid organic human motion and natural ambient foley"
-a_side = "smooth fluid organic human motion and natural ambient foley"
-b_side = "spring-wound brass clockwork automaton kinematics, ratcheting gear-detent joints, and crisp metallic escapement ticks"
+quality = "spring-wound brass clockwork automaton kinematics and ratcheting gear-detent joint motion vs. smooth fluid organic human movement"
+a_side = "smooth fluid organic human movement with natural curving limb articulation"
+b_side = "stiff spring-wound brass clockwork automaton kinematics with ratcheting gear-detent joint steps"
 mode = "t2va"
 frame = "scene"
 exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
@@ -10,8 +10,8 @@ exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
 [routing]
 bus = "motion"
 regime = "a"
-target = "scene_only"
-streams = "both"
+target = "description_only"
+streams = "video_only"
 block_band = "all"
 needs_ref_release = false
 families = ["video"]
@@ -35,160 +35,147 @@ output_tokens = 7274
 created_utc = "2026-11-24T00:10:39Z"
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. In a sunlit kitchen, a woman in her 40s (S1) with a warm voice stands by the counter and reaches for a glass with a soft, effortless glide of her arm, saying, <d>[English] The tea is ready.</d> Her lips close as the camera pushes in at slow speed. f/5.6 focus.
+a = '''integrated_multimodal_description: [Shot 1] Live-action. In a sunlit kitchen, a woman in her 40s (S1) with a warm voice stands by the counter and reaches for a glass with a soft, effortless organic glide of her wrist and elbow, saying, <d>[English] The tea is ready.</d> Her lips close as the camera pushes in at slow speed. f/5.6 focus.
 
 overall_soundscape: The soft friction of skin against a glass surface and the distant chirp of birds.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. In a sunlit kitchen, a woman in her 40s (S1) with a warm voice stands by the counter and reaches for a glass with brass clockwork automaton kinematics, saying, <d>[English] The tea is ready.</d> Her lips close as the camera pushes in at slow speed. f/5.6 focus.
+b = '''integrated_multimodal_description: [Shot 1] Live-action. In a sunlit kitchen, a woman in her 40s (S1) with a warm voice stands by the counter and reaches for a glass with stiff ratcheting brass clockwork automaton ticks along her jointed arm, saying, <d>[English] The tea is ready.</d> Her lips close as the camera pushes in at slow speed. f/5.6 focus.
 
-overall_soundscape: The rhythmic clatter of metallic escapement ticks and the distant chirp of birds.
+overall_soundscape: The soft friction of skin against a glass surface and the distant chirp of birds.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic. In a Zen garden during golden hour, a man in his 60s is silent and tilts his head with a gentle, curving motion. His eyes remain fixed on a stone lantern as the camera arcs right at slow speed. f/4 focus.
+a = '''integrated_multimodal_description: [Shot 1] Cinematic. In a Zen garden during golden hour, a man in his 60s is silent and tilts his head with an easy, continuous organic curve of his neck. His eyes remain fixed on a stone lantern as the camera arcs right at slow speed. f/4 focus.
 
 overall_soundscape: The faint rustle of a linen collar and the sound of a trickling water feature.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Cinematic. In a Zen garden during golden hour, a man in his 60s is silent and tilts his head with ratcheting gear-detent joints. His eyes remain fixed on a stone lantern as the camera arcs right at slow speed. f/4 focus.
+b = '''integrated_multimodal_description: [Shot 1] Cinematic. In a Zen garden during golden hour, a man in his 60s is silent and tilts his head with stepped spring-wound clockwork gear-detent increments of his hinged neck. His eyes remain fixed on a stone lantern as the camera arcs right at slow speed. f/4 focus.
 
-overall_soundscape: The sharp click of metallic escapement ticks and the sound of a trickling water feature.
+overall_soundscape: The faint rustle of a linen collar and the sound of a trickling water feature.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. In a dark laboratory lit by blue neon, a man in his 50s (S1) with a raspy voice and a woman in her 30s (S2) with a melodic voice stand over a table. The man lifts a beaker with a firm, fluid grip and says, <d>[English] Check the levels.</d> The woman responds, <d>[English] They are stable.</d> Her face relaxes as the camera trucks left at slow speed. f/5.6 focus.
+a = '''integrated_multimodal_description: [Shot 1] Live-action. In a dark laboratory lit by blue neon, a man in his 50s (S1) with a raspy voice and a woman in her 30s (S2) with a melodic voice stand over a table. The man lifts a beaker with a supple, unhurried human grasp of his fingers and says, <d>[English] Check the levels.</d> The woman responds, <d>[English] They are stable.</d> Her face relaxes as the camera trucks left at slow speed. f/5.6 focus.
 
 overall_soundscape: The subtle slide of a hand on glass and the hum of an electronic centrifuge.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. In a dark laboratory lit by blue neon, a man in his 50s (S1) with a raspy voice and a woman in her 30s (S2) with a melodic voice stand over a table. The man lifts a beaker with brass clockwork automaton kinematics and says, <d>[English] Check the levels.</d> The woman responds, <d>[English] They are stable.</d> Her face relaxes as the camera trucks left at slow speed. f/5.6 focus.
+b = '''integrated_multimodal_description: [Shot 1] Live-action. In a dark laboratory lit by blue neon, a man in his 50s (S1) with a raspy voice and a woman in her 30s (S2) with a melodic voice stand over a table. The man lifts a beaker with rigid mechanical automaton pincer detents along brass knuckle gears and says, <d>[English] Check the levels.</d> The woman responds, <d>[English] They are stable.</d> Her face relaxes as the camera trucks left at slow speed. f/5.6 focus.
 
-overall_soundscape: The mechanical whir of metallic escapement ticks and the hum of an electronic centrifuge.
+overall_soundscape: The subtle slide of a hand on glass and the hum of an electronic centrifuge.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic. On a rainy city street under overcast skies, a man in his 20s (S1) with a nasal voice waves his hand with a loose, swaying gesture, saying, <d>[English] I missed the bus.</d> His mouth closes as the camera pans left at slow speed. f/4 focus.
+a = '''integrated_multimodal_description: [Shot 1] Cinematic. On a rainy city street under overcast skies, a man in his 20s (S1) with a nasal voice waves his hand with a relaxed, loose pendulum wave of his forearm, saying, <d>[English] I missed the bus.</d> His mouth closes as the camera pans left at slow speed. f/4 focus.
 
 overall_soundscape: The muffled thud of a coat sleeve and the sound of tires on wet asphalt.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Cinematic. On a rainy city street under overcast skies, a man in his 20s (S1) with a nasal voice waves his hand with ratcheting gear-detent joints, saying, <d>[English] I missed the bus.</d> His mouth closes as the camera pans left at slow speed. f/4 focus.
+b = '''integrated_multimodal_description: [Shot 1] Cinematic. On a rainy city street under overcast skies, a man in his 20s (S1) with a nasal voice waves his hand with jerky cog-driven clockwork automaton steps locking at each mechanical notch, saying, <d>[English] I missed the bus.</d> His mouth closes as the camera pans left at slow speed. f/4 focus.
 
-overall_soundscape: The metallic snap of metallic escapement ticks and the sound of tires on wet asphalt.
+overall_soundscape: The muffled thud of a coat sleeve and the sound of tires on wet asphalt.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. In a grand ballroom lit by warm tungsten lamps, a woman in her 30s is silent and bows her head with a graceful, sweeping arc. Her gaze drops to the floor as the camera holds a static shot. f/5.6 focus.
+a = '''integrated_multimodal_description: [Shot 1] Live-action. In a grand ballroom lit by warm tungsten lamps, a woman in her 30s is silent and bows her head with an effortless, lyrical human dip of her shoulders. Her gaze drops to the floor as the camera holds a static shot. f/5.6 focus.
 
 overall_soundscape: The soft whisper of silk fabric and the distant echo of a piano.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. In a grand ballroom lit by warm tungsten lamps, a woman in her 30s is silent and bows her head with brass clockwork automaton kinematics. Her gaze drops to the floor as the camera holds a static shot. f/5.6 focus.
+b = '''integrated_multimodal_description: [Shot 1] Live-action. In a grand ballroom lit by warm tungsten lamps, a woman in her 30s is silent and bows her head with indexed spring-wound brass automaton hinges clicking downward in measured gear stops. Her gaze drops to the floor as the camera holds a static shot. f/5.6 focus.
 
-overall_soundscape: The rhythmic clinking of metallic escapement ticks and the distant echo of a piano.
+overall_soundscape: The soft whisper of silk fabric and the distant echo of a piano.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic. On a white sand beach under bright daylight, a woman in her 25s (S1) with a bright voice points to the horizon with a smooth, linear extension, saying, <d>[English] Look at the waves.</d> Her expression softens as the camera zooms in at slow speed. f/4 focus.
+a = '''integrated_multimodal_description: [Shot 1] Cinematic. On a white sand beach under bright daylight, a woman in her 25s (S1) with a bright voice points to the horizon with a natural, limber reach of her outstretched fingers, saying, <d>[English] Look at the waves.</d> Her expression softens as the camera zooms in at slow speed. f/4 focus.
 
 overall_soundscape: The light brush of fingers through air and the crashing of ocean surf.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Cinematic. On a white sand beach under bright daylight, a woman in her 25s (S1) with a bright voice points to the horizon with ratcheting gear-detent joints, saying, <d>[English] Look at the waves.</d> Her expression softens as the camera zooms in at slow speed. f/4 focus.
+b = '''integrated_multimodal_description: [Shot 1] Cinematic. On a white sand beach under bright daylight, a woman in her 25s (S1) with a bright voice points to the horizon with staccato ratcheting brass clockwork lever extensions halting sharply between cogs, saying, <d>[English] Look at the waves.</d> Her expression softens as the camera zooms in at slow speed. f/4 focus.
 
-overall_soundscape: The precise click of metallic escapement ticks and the crashing of ocean surf.
+overall_soundscape: The light brush of fingers through air and the crashing of ocean surf.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. In a dim, dusty attic with a single shaft of light, a man in his 40s is silent and opens a wooden chest with a heavy, weighted pull. His shoulders slump as the camera tilts up at slow speed. f/5.6 focus.
+a = '''integrated_multimodal_description: [Shot 1] Live-action. In a dim, dusty attic with a single shaft of light, a man in his 40s is silent and opens a wooden chest with a weighty, unforced muscular heave of his forearms. His shoulders slump as the camera tilts up at slow speed. f/5.6 focus.
 
 overall_soundscape: The low groan of old wood and the sound of wind against the roof.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. In a dim, dusty attic with a single shaft of light, a man in his 40s is silent and opens a wooden chest with brass clockwork automaton kinematics. His shoulders slump as the camera tilts up at slow speed. f/5.6 focus.
+b = '''integrated_multimodal_description: [Shot 1] Live-action. In a dim, dusty attic with a single shaft of light, a man in his 40s is silent and opens a wooden chest with wound-spring clockwork pulley detents cranking stiffly through mechanical ratchets. His shoulders slump as the camera tilts up at slow speed. f/5.6 focus.
 
-overall_soundscape: The staccato chime of metallic escapement ticks and the sound of wind against the roof.
+overall_soundscape: The low groan of old wood and the sound of wind against the roof.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic. In a wet alleyway at night under a yellow streetlamp, a man in his 60s (S1) with a gravelly voice checks his watch with a quick, agile flick of the wrist, saying, <d>[English] Who goes there?</d> His jaw tightens as the camera pedestals down at slow speed. f/4 focus.
+a = '''integrated_multimodal_description: [Shot 1] Cinematic. In a wet alleyway at night under a yellow streetlamp, a man in his 60s (S1) with a gravelly voice checks his watch with a brisk, limber human twist of his palm, saying, <d>[English] Who goes there?</d> His jaw tightens as the camera pedestals down at slow speed. f/4 focus.
 
 overall_soundscape: The soft rub of a leather strap and the drip of a leaky pipe.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Cinematic. In a wet alleyway at night under a yellow streetlamp, a man in his 60s (S1) with a gravelly voice checks his watch with ratcheting gear-detent joints, saying, <d>[English] Who goes there?</d> His jaw tightens as the camera pedestals down at slow speed. f/4 focus.
+b = '''integrated_multimodal_description: [Shot 1] Cinematic. In a wet alleyway at night under a yellow streetlamp, a man in his 60s (S1) with a gravelly voice checks his watch with notched brass automaton escapement clicks snapping his wrist through rigid gear steps, saying, <d>[English] Who goes there?</d> His jaw tightens as the camera pedestals down at slow speed. f/4 focus.
 
-overall_soundscape: The mechanical tick of metallic escapement ticks and the drip of a leaky pipe.
+overall_soundscape: The soft rub of a leather strap and the drip of a leaky pipe.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. In a marble museum under soft skylight, a woman in her 35s (S1) with a sophisticated voice leans forward with a seamless, weightless shift, saying, <d>[English] The brushwork is divine.</d> Her lips close as the camera tracks at slow speed. f/5.6 focus.
+a = '''integrated_multimodal_description: [Shot 1] Live-action. In a marble museum under soft skylight, a woman in her 35s (S1) with a sophisticated voice leans forward with an airy, continuous human lean from her waist, saying, <d>[English] The brushwork is divine.</d> Her lips close as the camera tracks at slow speed. f/5.6 focus.
 
 overall_soundscape: The quiet shuffle of soft-soled shoes and the ambient murmur of a gallery.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. In a marble museum under soft skylight, a woman in her 35s (S1) with a sophisticated voice leans forward with brass clockwork automaton kinematics, saying, <d>[English] The brushwork is divine.</d> Her lips close as the camera tracks at slow speed. f/5.6 focus.
+b = '''integrated_multimodal_description: [Shot 1] Live-action. In a marble museum under soft skylight, a woman in her 35s (S1) with a sophisticated voice leans forward with indexed mechanical clockwork torso gears ratcheting downward in stiff brass stops, saying, <d>[English] The brushwork is divine.</d> Her lips close as the camera tracks at slow speed. f/5.6 focus.
 
-overall_soundscape: The metallic grinding of metallic escapement ticks and the ambient murmur of a gallery.
+overall_soundscape: The quiet shuffle of soft-soled shoes and the ambient murmur of a gallery.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic. On a rocky cliff at purple twilight, a man in his 40s is silent and raises his binoculars with a coordinated, supple lift. His posture remains rigid as the camera pulls out at slow speed. f/4 focus.
+a = '''integrated_multimodal_description: [Shot 1] Cinematic. On a rocky cliff at purple twilight, a man in his 40s is silent and raises his binoculars with a coordinated, supple biological lift of his elbows. His posture remains rigid as the camera pulls out at slow speed. f/4 focus.
 
 overall_soundscape: The faint creak of a nylon strap and the whistling of mountain wind.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Cinematic. On a rocky cliff at purple twilight, a man in his 40s is silent and raises his binoculars with ratcheting gear-detent joints. His posture remains rigid as the camera pulls out at slow speed. f/4 focus.
+b = '''integrated_multimodal_description: [Shot 1] Cinematic. On a rocky cliff at purple twilight, a man in his 40s is silent and raises his binoculars with stiff spring-wound clockwork actuator hinges elevating in crisp mechanical gear notches. His posture remains rigid as the camera pulls out at slow speed. f/4 focus.
 
-overall_soundscape: The clockwork snap of metallic escapement ticks and the whistling of mountain wind.
-
-non_diegetic_music: N/A'''
-
-[[hold]]
-group = "identity_face_drift"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a middle-aged woman with silver-streaked curls and freckled cheekbones trims cedar stems during the five-second take. Lips stay closed as the camera holds steady.
-
-overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a tall bearded stranger with short dark hair and angular jaw trims cedar stems during the five-second take. Lips stay closed as the camera holds steady.
-
-overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+overall_soundscape: The faint creak of a nylon strap and the whistling of mountain wind.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "framing_camera_shift"
-a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tiled studio frames a cobalt stoneware pitcher beside folded linen towels on an oak counter across the five-second take. Even indoor room illumination holds constant while no people are present.
 
-overall_soundscape: Fine tweezers click lightly against a wooden tray.
+overall_soundscape: Gentle ventilation airflow hums evenly through the quiet studio.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tiled studio frames a terracotta earthenware pitcher beside folded linen towels on an oak counter across the five-second take. Even indoor room illumination holds constant while no people are present.
 
-overall_soundscape: Fine tweezers click lightly against a wooden tray.
+overall_soundscape: Gentle ventilation airflow hums evenly through the quiet studio.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "smoke_haze_fog"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet brick courtyard where a mason brushes clean mortar beside clear open masonry walls during the five-second take. The camera holds steady while he stays quiet.
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a limestone courtyard pans steadily left past wrought-iron benches and trimmed boxwood hedges across the five-second take. Soft afternoon sky holds uniform while no people appear.
 
-overall_soundscape: Stiff bristles sweep fine grit across cool stone blocks.
+overall_soundscape: Light breeze passes across trimmed hedges and flagstone paving.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet brick courtyard where a mason brushes clean mortar amid thick billowing grey smoke clouds and dense soot haze during the five-second take. The camera holds steady while he stays quiet.
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a limestone courtyard pans steadily right past wrought-iron benches and trimmed boxwood hedges across the five-second take. Soft afternoon sky holds uniform while no people appear.
 
-overall_soundscape: Stiff bristles sweep fine grit across cool stone blocks.
+overall_soundscape: Light breeze passes across trimmed hedges and flagstone paving.
 
 non_diegetic_music: N/A'''

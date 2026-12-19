@@ -19,7 +19,7 @@ default_strength = 1
 default_erasure_strength = 0.4
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic. Inside a concrete stairwell landing, a woman in a wool overcoat faces a man beside painted railings. Organic everyday human skin, dull fabric weaves, and plain non-reflective cloth show soft diffused light across both figures. She (S1) says, <d>[English] Keep this strictly between us tonight.</d> before closing her mouth.
+a = '''integrated_multimodal_description: [Shot 1] Cinematic. Inside a concrete stairwell landing, a woman in a wool overcoat faces a man beside painted railings. Organic ordinary human skin, dull fabric weaves, and plain non-reflective cloth show mild diffused light across both figures. She (S1) says, <d>[English] Keep this strictly between us tonight.</d> before closing her mouth.
 
 overall_soundscape: Footsteps settle quietly across hollow concrete stairwell steps.
 
@@ -31,7 +31,7 @@ overall_soundscape: Footsteps settle quietly across hollow concrete stairwell st
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic. Behind a corner coffee counter, a barista in a denim apron wipes stoneware mugs beside timber shelves. Natural warm flesh tones, absorbent cotton twill, and rough unglazed earthenware keep soft everyday surface texture. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Cinematic. Behind a corner coffee counter, a barista in a denim apron wipes stoneware mugs beside timber shelves. Natural warm flesh tones, absorbent cotton twill, and rough unglazed earthenware keep gentle ordinary surface texture. He produces no vocal sound.
 
 overall_soundscape: Stoneware mugs clink lightly across varnished timber counters.
 

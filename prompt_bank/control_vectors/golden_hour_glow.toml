@@ -18,7 +18,7 @@ default_strength = 1
 default_erasure_strength = 0.4
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action wide tracking shot following an archivist walking past stone columns along a coastal cliff path above surf. Flat dreary midday light spreads muted pale diffuse shading evenly across the cliff and grass. The camera glides left evenly as she says nothing.
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide tracking shot following an archivist walking past stone columns along a coastal cliff path above surf. Flat dreary midday light spreads muted cool diffuse shading evenly across the cliff and grass. The camera glides left evenly as she says nothing.
 
 overall_soundscape: Ocean swells surge steadily against granite boulders below cliff grass.
 
@@ -54,7 +54,7 @@ overall_soundscape: Fine tweezers tick against brass watch plates over distant s
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action wide outdoor frame of a lighthouse keeper coiling hemp hawser ropes beside iron bollards on a concrete jetty. Muted afternoon cloud cover casts pale even dull skylight with almost no shadows across the concrete. The camera holds static as she stays silent.
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide outdoor frame of a lighthouse keeper coiling hemp hawser ropes beside iron bollards on a concrete jetty. Muted afternoon cloud cover casts muted even dull skylight with almost no shadows across the concrete. The camera holds static as she stays silent.
 
 overall_soundscape: Hemp rope coils thud gently onto concrete over harbor bell buoys.
 

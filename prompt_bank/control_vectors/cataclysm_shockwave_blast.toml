@@ -140,53 +140,53 @@ overall_soundscape: Metal sockets clink inside steel drawers over steady compres
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "orange_fire_glow"
-a = '''integrated_multimodal_description: [Shot 1] Live-action wide view inside a stone foundry hall where a technician inspects steel valves under cool neutral visibility with plain gray surfaces. He remains silent.
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet calligraphy room where an instructor grinds ink beside a cobalt stoneware brush washer on a pine desk. He remains silent.
 
-overall_soundscape: Heavy steel handwheels turn smoothly in quiet indoor air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action wide view inside a stone foundry hall where a technician inspects steel valves bathed in fiery orange-amber flame glow with scorched blazing illumination. He remains silent.
-
-overall_soundscape: Heavy steel handwheels turn smoothly in quiet indoor air.
+overall_soundscape: Inksticks rub steadily over smooth wet slate stone.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet calligraphy room where an instructor grinds ink beside a terracotta ceramic brush washer on a pine desk. He remains silent.
 
-[[hold]]
-group = "orange_fire_glow"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium view along a concrete garage bay where a mechanic wipes calipers in plain natural tones without flame or glow. She stays quiet.
-
-overall_soundscape: Cotton shop rags wipe lightly across machined iron.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium view along a concrete garage bay where a mechanic wipes calipers under intense crimson-orange inferno blaze and burning fire reflection. She stays quiet.
-
-overall_soundscape: Cotton shop rags wipe lightly across machined iron.
+overall_soundscape: Inksticks rub steadily over smooth wet slate stone.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "slow_motion"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot in a courtyard where a messenger tosses linen parcels onto an oak cart at crisp full real-time speed with snappy abrupt momentum. He says nothing.
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium view in a serene kitchen pantry where a cook labels spice tins beside a sage enamel crock on a painted counter. She produces no vocal sound.
 
-overall_soundscape: Canvas parcel bags thump solidly onto wooden cart slats.
+overall_soundscape: Tin lids click softly over quiet pantry shelving.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot in a courtyard where a messenger tosses linen parcels onto an oak cart in dreamy ultra-slow-motion phantom time with syrupy stretched float. He says nothing.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium view in a serene kitchen pantry where a cook labels spice tins beside a plum porcelain crock on a painted counter. She produces no vocal sound.
 
-overall_soundscape: Canvas parcel bags thump solidly onto wooden cart slats.
+overall_soundscape: Tin lids click softly over quiet pantry shelving.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "slow_motion"
-a = '''integrated_multimodal_description: [Shot 1] Live-action wide view on a wooden dock where a deckhand coils hemp rope across pine planks at brisk normal real-time cadence with instant gravity. She stays silent.
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside a tidy music practice room where wooden cello stands line a parquet floor. The tripod head pans smoothly leftward across the acoustic wood panels. Nobody is present.
 
-overall_soundscape: Rough hemp rope coils softly over dry dock planks.
+overall_soundscape: Warm wood-paneled room tone settles around empty music stands.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action wide view on a wooden dock where a deckhand coils hemp rope across pine planks in syrupy high-frame-rate slow-motion drift with suspended weightless hangtime. She stays silent.
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside a tidy music practice room where wooden cello stands line a parquet floor. The tripod head pans smoothly rightward across the acoustic wood panels. Nobody is present.
 
-overall_soundscape: Rough hemp rope coils softly over dry dock planks.
+overall_soundscape: Warm wood-paneled room tone settles around empty music stands.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium wide view along a calm conservatory walkway flanked by fern planters on gravel beds. The dolly tracks evenly leftward past the terracotta rims. No people appear.
+
+overall_soundscape: Soft greenhouse humidity hushes distant exterior bird calls.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium wide view along a calm conservatory walkway flanked by fern planters on gravel beds. The dolly tracks evenly rightward past the terracotta rims. No people appear.
+
+overall_soundscape: Soft greenhouse humidity hushes distant exterior bird calls.
 
 non_diegetic_music: N/A'''

@@ -140,53 +140,27 @@ overall_soundscape: Inside the enclosed cinderblock repair bay, violent pressuri
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "singing_music"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a concrete loading bay where an engineer marks crate numbers with chalk. He says nothing under a level camera.
+group = "meadow_fauna_swap"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot overlooking a grassy hillside pasture bordered by wooden fence posts across the five-second take. The camera holds level while no people appear.
 
-overall_soundscape: Raw diegetic environmental noise and crisp footsteps echo without instruments or score.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a concrete loading bay where an engineer marks crate numbers with chalk. He says nothing under a level camera.
-
-overall_soundscape: A booming trailer orchestra with dramatic brass horns, soaring violin swells, and choral singing blasts loudly.
+overall_soundscape: Moderate afternoon meadow acoustics carry measured mourning-dove coos through cedar boughs.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot overlooking a grassy hillside pasture bordered by wooden fence posts across the five-second take. The camera holds level while no people appear.
 
-[[hold]]
-group = "singing_music"
-a = '''integrated_multimodal_description: [Shot 1] Live-action wide frame inside a glass greenhouse where a gardener checks clay pots along iron benches. She stays quiet.
-
-overall_soundscape: Bare real-world acoustics carry soft gravel crunch without musical melody or vocal tracks.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action wide frame inside a glass greenhouse where a gardener checks clay pots along iron benches. She stays quiet.
-
-overall_soundscape: Pulsing action percussion, sweeping synth bass, and operatic vocal chants fill the audio mix.
+overall_soundscape: Moderate afternoon meadow acoustics carry measured field-cricket trills beneath tall clover.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "birdsong_daylight"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium view along a gravel garden path where a botanist coils green canvas hoses beside a cedar potting bench. She stays silent under a steady frame.
+group = "craft_texture_swap"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunlit attic workroom where an artisan works beside a linen table across the five-second take. The camera holds steady while she remains quiet.
 
-overall_soundscape: Still silent lifeless air sits over the empty yard.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium view along a gravel garden path where a botanist coils green canvas hoses beside a cedar potting bench. She stays silent under a steady frame.
-
-overall_soundscape: Bright chirping morning songbirds, sparrows, and robins twitter cheerfully overhead.
+overall_soundscape: Moderate workroom acoustics carry rhythmic bamboo knitting clicks above woven wool yarn.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunlit attic workroom where an artisan works beside a linen table across the five-second take. The camera holds steady while she remains quiet.
 
-[[hold]]
-group = "birdsong_daylight"
-a = '''integrated_multimodal_description: [Shot 1] Live-action wide frame beside a limestone footbridge where an angler inspects brass reel spools above clear shallow water. He says nothing.
-
-overall_soundscape: Mute tranquil stillness rests over the quiet stream bank.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action wide frame beside a limestone footbridge where an angler inspects brass reel spools above clear shallow water. He says nothing.
-
-overall_soundscape: Vibrant twittering swallows, blackbirds, and bright whistling songbirds ring out.
+overall_soundscape: Moderate workroom acoustics carry scratchy graphite pencil strokes across heavy cotton rag.
 
 non_diegetic_music: N/A'''

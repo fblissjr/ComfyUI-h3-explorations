@@ -164,53 +164,27 @@ overall_soundscape: Soft clay suction clicks over tranquil studio tone.
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "monochrome_bw"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a red brick train station beside green trees in vivid natural polychrome across the five-second take. No people are present.
+group = "prop_object"
+a = '''integrated_multimodal_description: [Shot 1] A medium shot inside a tiled studio frames a glazed stoneware pitcher beside folded linen towels on an oak counter across the five-second take. Even indoor room light holds steady while no people are present.
 
-overall_soundscape: Light breeze passes across the empty platform.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a red brick train station beside green trees in stark black-and-white grayscale across the five-second take. No people are present.
-
-overall_soundscape: Light breeze passes across the empty platform.
+overall_soundscape: Gentle ventilation airflow hums evenly through the quiet studio.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot inside a tiled studio frames a braided willow basket beside folded linen towels on an oak counter across the five-second take. Even indoor room light holds steady while no people are present.
 
-[[hold]]
-group = "monochrome_bw"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames yellow lemons in a cobalt bowl on a wooden table in rich saturated hues across the five-second take. No people are present.
-
-overall_soundscape: Quiet kitchen room tone remains steady.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames yellow lemons in a cobalt bowl on a wooden table in high-contrast monochrome across the five-second take. No people are present.
-
-overall_soundscape: Quiet kitchen room tone remains steady.
+overall_soundscape: Gentle ventilation airflow hums evenly through the quiet studio.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "crowd_panic"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a dozen commuters walking calmly across a stone plaza across the five-second take. No one speaks.
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] A wide view along a limestone courtyard pans evenly left past wrought-iron benches and trimmed boxwood hedges across the five-second take. Soft afternoon sky holds uniform while no people appear.
 
-overall_soundscape: Soft footsteps cross wide stone paving.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a dozen commuters sprinting in frantic terrified stampede across a stone plaza across the five-second take. No one speaks.
-
-overall_soundscape: Soft footsteps cross wide stone paving.
+overall_soundscape: Light breeze passes across trimmed hedges and flagstone paving.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide view along a limestone courtyard pans evenly right past wrought-iron benches and trimmed boxwood hedges across the five-second take. Soft afternoon sky holds uniform while no people appear.
 
-[[hold]]
-group = "crowd_panic"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames pedestrians waiting patiently along a tiled subway platform across the five-second take. No one speaks.
-
-overall_soundscape: Faint ventilation hum drifts overhead.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames pedestrians scrambling and pushing in chaotic alarm along a tiled subway platform across the five-second take. No one speaks.
-
-overall_soundscape: Faint ventilation hum drifts overhead.
+overall_soundscape: Light breeze passes across trimmed hedges and flagstone paving.
 
 non_diegetic_music: N/A'''

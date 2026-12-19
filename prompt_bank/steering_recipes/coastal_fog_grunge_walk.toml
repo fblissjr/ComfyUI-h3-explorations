@@ -4,7 +4,7 @@ title = "Coastal Fog 90s Grunge Walk"
 description = "Thick coastal morning fog + 1990s plaid grunge flannel + windswept hair & coat billow + warm raspy narrator voice."
 kind = "recipe"
 tags = ["90s", "grunge", "coastal", "4channel"]
-families = ["video", "h3_image"]
+families = ["video"]
 
 [[composition]]
 ref = "concept/env_thick_coastal_morning_fog"

@@ -1,8 +1,8 @@
 [vector]
 name = "look_adult_swim_vector_flat"
-quality = "late-night Adult Swim 2D vector animation with bold black outlines, flat muted fills, and neon energy blooms"
-a_side = "authentic live-action photography with natural volumetric shading and skin texture"
-b_side = "late-night Adult Swim 2D vector animation with bold black ink outlines and flat unshaded fills"
+quality = "late-night Adult Swim Adobe Flash 2D vector animation with thick uniform black ink outlines, stiff deadpan puppet proportions, and snappy flat cel fills"
+a_side = "authentic live-action cinema photography with organic volumetric skin shading, tactile textile weave, and real human anatomy"
+b_side = "late-night Adult Swim Flash 2D vector animation with sharp thick black ink outlines, minimal deadpan cartoon shading, and flat digital vector fills"
 mode = "t2va"
 frame = "scene"
 family = "video"
@@ -19,148 +19,135 @@ default_strength = 1.0
 default_erasure_strength = 0.4
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a watchmaker seated at an oak workbench inspecting brass escapement wheels across the five-second take. Unstyled daytime imaging presents ordinary complexions and plain solid matter. He turns a jewelers loupe over tiny gears. The camera holds a steady angle. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a watchmaker seated at an oak workbench inspecting brass escapement wheels across the five-second take. Authentic live-action photography renders fine facial pores, gentle volumetric cheek roll-off, and tactile woven cloth. He turns a jewelers loupe over tiny gears. The camera holds a steady angle. He produces no vocal sound.
 
 overall_soundscape: Fine steel tweezers click once over quiet indoor air.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a watchmaker seated at an oak workbench inspecting brass escapement wheels across the five-second take. Late-night cable 2D vector cartooning pairs heavy black ink outlines with flat unshaded pastel fills. He turns a jewelers loupe over tiny gears. The camera holds a steady angle. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a watchmaker seated at an oak workbench inspecting brass escapement wheels across the five-second take. Late-night Adult Swim Flash 2D vector cartooning locks thick uniform jet-black outlines around flat unshaded digital fills. He turns a jewelers loupe over tiny gears. The camera holds a steady angle. He produces no vocal sound.
 
 overall_soundscape: Fine steel tweezers click once over quiet indoor air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a courier walking past brick loading docks carrying a waxed canvas satchel across the five-second take. True medium-format exposure captures everyday materials under balanced midday brightness. Boot heels cross damp cobblestones steadily. The camera tracks beside her evenly. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a courier walking past brick loading docks carrying a waxed canvas satchel across the five-second take. Unvarnished real-world cinema captures natural anatomical weight, soft subsurface skin tone, and intricate thread textures. Boot heels cross damp cobblestones steadily. The camera tracks beside her evenly. She produces no vocal sound.
 
 overall_soundscape: Leather straps creak lightly beside distant street murmur.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a courier walking past brick loading docks carrying a waxed canvas satchel across the five-second take. Deadpan adult-cartoon vector graphics draw asymmetric quirky faces in bold black lines and muted tones. Boot heels cross damp cobblestones steadily. The camera tracks beside her evenly. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a courier walking past brick loading docks carrying a waxed canvas satchel across the five-second take. Sharp Adobe Flash adult-animation vectors draw stiff puppet-rigged deadpan limbs with bold black strokes and snappy minimal cel shadows. Boot heels cross damp cobblestones steadily. The camera tracks beside her evenly. She produces no vocal sound.
 
 overall_soundscape: Leather straps creak lightly beside distant street murmur.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a bookbinder pressing gold leaf onto a linen spine inside a tidy bindery across the five-second take. Standard unbroken camera capture produces authentic fabrics and plain room tones. She (S1) says calmly, <d>[English] Keep the hinge aligned.</d> Her lips close. The camera holds still.
+a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a bookbinder pressing gold leaf onto a linen spine inside a tidy bindery across the five-second take. Candid optical filmmaking reveals nuanced flesh gradients, delicate stray hairs, and genuine physical drapery folds. She (S1) says calmly, <d>[English] Keep the hinge aligned.</d> Her lips close. The camera holds still.
 
 overall_soundscape: Parchment leaves rustle softly against wooden boards.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a bookbinder pressing gold leaf onto a linen spine inside a tidy bindery across the five-second take. Sharp 2D digital vector animation combines clean flat color fills with glowing lime-green plasma highlights. She (S1) says calmly, <d>[English] Keep the hinge aligned.</d> Her lips close. The camera holds still.
+b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a bookbinder pressing gold leaf onto a linen spine inside a tidy bindery across the five-second take. Crisp midnight-cable 2D vector animation pairs heavy marker-thick black borders with garish flat fills and electric lime glow bursts. She (S1) says calmly, <d>[English] Keep the hinge aligned.</d> Her lips close. The camera holds still.
 
 overall_soundscape: Parchment leaves rustle softly against wooden boards.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A medium shot shows a botanist misting broad fern fronds inside a glasshouse conservatory across the five-second take. Clear documentary shooting portrays real human features in even ambient illumination. Fine water droplets settle on green leaves. The camera pans right smoothly. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A medium shot shows a botanist misting broad fern fronds inside a glasshouse conservatory across the five-second take. True photographic realism shows dimensional musculature, gradual ambient shadow transitions, and believable human expressions. Fine water droplets settle on green leaves. The camera pans right smoothly. He produces no vocal sound.
 
 overall_soundscape: A brass hand-sprayer hisses briefly over humid air.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium shot shows a botanist misting broad fern fronds inside a glasshouse conservatory across the five-second take. Crude late-night cable-comedy cartooning renders stiff-jointed characters in stark bold outlines and flat hues. Fine water droplets settle on green leaves. The camera pans right smoothly. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A medium shot shows a botanist misting broad fern fronds inside a glasshouse conservatory across the five-second take. Crude late-night Flash comedy cartooning snaps rigid hinged joints inside stark bold ink lines and stark flat colors. Fine water droplets settle on green leaves. The camera pans right smoothly. He produces no vocal sound.
 
 overall_soundscape: A brass hand-sprayer hisses briefly over humid air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A wide establishing shot captures a wooden trawler moored beside granite harbor pilings across the five-second take. Honest location recording presents simple natural grain with muted neutral tonal balance. Coiled hemp ropes rest on weathered planks. The camera holds a level wide view. No people are present.
+a = '''integrated_multimodal_description: [Shot 1] A wide establishing shot captures a wooden trawler moored beside granite harbor pilings across the five-second take. Organic live-action lens capture displays lifelike dermal sheen, rich wool fibers, and continuous natural shading. Coiled hemp ropes rest on weathered planks. The camera holds a level wide view. No people are present.
 
 overall_soundscape: Gentle swells tap against barnacled timber hulls.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A wide establishing shot captures a wooden trawler moored beside granite harbor pilings across the five-second take. Vector-drawn adult animated comedy pops jagged black linework against flat ungraded teal and grey backgrounds. Coiled hemp ropes rest on weathered planks. The camera holds a level wide view. No people are present.
+b = '''integrated_multimodal_description: [Shot 1] A wide establishing shot captures a wooden trawler moored beside granite harbor pilings across the five-second take. Snappy vector-drawn adult animation pops jagged heavy black linework over unshaded sterile grey-teal backgrounds and flat vector props. Coiled hemp ropes rest on weathered planks. The camera holds a level wide view. No people are present.
 
 overall_soundscape: Gentle swells tap against barnacled timber hulls.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a pastry chef dusting powdered sugar over glazed tarts on a marble counter across the five-second take. Direct live camera work records lifelike pores and straightforward colors. She taps a fine wire sieve lightly. The camera pushes inward cleanly. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a pastry chef dusting powdered sugar over glazed tarts on a marble counter across the five-second take. Direct photographic cinematography preserves irregular skin blemishes, subtle eye moisture, and authentic material wear. She taps a fine wire sieve lightly. The camera pushes inward cleanly. She produces no vocal sound.
 
 overall_soundscape: Steel mesh taps softly over tiled counter stone.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a pastry chef dusting powdered sugar over glazed tarts on a marble counter across the five-second take. Boldly outlined 2D cable-animation graphics alternate drab flat fills with electric neon energy glows. She taps a fine wire sieve lightly. The camera pushes inward cleanly. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a pastry chef dusting powdered sugar over glazed tarts on a marble counter across the five-second take. Boldly outlined Adult Swim 2D Flash graphics alternate drab solid vector fills with sharp cyan-magenta plasma arcs. She taps a fine wire sieve lightly. The camera pushes inward cleanly. She produces no vocal sound.
 
 overall_soundscape: Steel mesh taps softly over tiled counter stone.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A two-shot frames two archivists sorting glass lantern slides across a felt-lined table across the five-second take. Unfiltered modern lens work maintains genuine organic shapes and calm clarity. He (S1) says evenly, <d>[English] Check the date stamp underneath.</d> His mouth closes. The camera holds steady.
+a = '''integrated_multimodal_description: [Shot 1] A two-shot frames two archivists sorting glass lantern slides across a felt-lined table across the five-second take. Physical location filmmaking records natural three-dimensional limbs, realistic posture shifts, and soft optical depth. He (S1) says evenly, <d>[English] Check the date stamp underneath.</d> His mouth closes. The camera holds steady.
 
 overall_soundscape: Glass slide frames click gently onto green felt.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A two-shot frames two archivists sorting glass lantern slides across a felt-lined table across the five-second take. Stylized Adult Swim cartoon vector art locks thick ink borders around eccentric deadpan character silhouettes. He (S1) says evenly, <d>[English] Check the date stamp underneath.</d> His mouth closes. The camera holds steady.
+b = '''integrated_multimodal_description: [Shot 1] A two-shot frames two archivists sorting glass lantern slides across a felt-lined table across the five-second take. Stylized cable-comedy Flash vector art wraps eccentric deadpan faces in thick uniform black ink strokes and minimal two-tone shading. He (S1) says evenly, <d>[English] Check the date stamp underneath.</d> His mouth closes. The camera holds steady.
 
 overall_soundscape: Glass slide frames click gently onto green felt.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a ceramicist centering wet stoneware clay on a spinning wheel across the five-second take. Pure observational imaging displays realistic materials under open balanced brightness. Both thumbs press smoothly into the rim. The camera holds steady. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a ceramicist centering wet stoneware clay on a spinning wheel across the five-second take. Grounded live-action cinema renders intricate hand creases, supple woven garments, and smooth continuous illumination. Both thumbs press smoothly into the rim. The camera holds steady. He produces no vocal sound.
 
 overall_soundscape: Wet clay slides beneath rhythmic wheel rotation.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a ceramicist centering wet stoneware clay on a spinning wheel across the five-second take. Clean digital 2D animation applies rigid flat vector fills, uneven pupils, and sharp black outlines. Both thumbs press smoothly into the rim. The camera holds steady. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a ceramicist centering wet stoneware clay on a spinning wheel across the five-second take. Sharp digital Flash 2D animation applies rigid ungraded vector polygons, lopsided dot pupils, and heavy black contour strokes. Both thumbs press smoothly into the rim. The camera holds steady. He produces no vocal sound.
 
 overall_soundscape: Wet clay slides beneath rhythmic wheel rotation.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a cyclist coasting past iron park railings beside mature maple trees across the five-second take. Naturalistic camera optics show true physical scale and ordinary everyday hues. Spokes spin past painted iron bars. The camera pans left evenly. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a cyclist coasting past iron park railings beside mature maple trees across the five-second take. Real-world optical imagery portrays nuanced facial contours, warm living complexions, and tangible domestic fabrics. Spokes spin past painted iron bars. The camera pans left evenly. She produces no vocal sound.
 
 overall_soundscape: Rubber tires hum lightly across dry paved asphalt.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a cyclist coasting past iron park railings beside mature maple trees across the five-second take. Offbeat midnight-block 2D vector cartooning flattens geometry into crisp ink strokes and unshaded color blocks. Spokes spin past painted iron bars. The camera pans left evenly. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a cyclist coasting past iron park railings beside mature maple trees across the five-second take. Offbeat late-night Adult Swim vector cartooning flattens figures into snappy puppet layers, thick black outlines, and harsh digital fills. Spokes spin past painted iron bars. The camera pans left evenly. She produces no vocal sound.
 
 overall_soundscape: Rubber tires hum lightly across dry paved asphalt.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "motion"
-a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a violinist tuning maple pegs in a rehearsal room across the five-second take. Real photography renders warm wood and linen clearly. The camera holds locked on a tripod. She produces no vocal sound.
+group = "prop_object"
+a = '''integrated_multimodal_description: [Shot 1] A medium shot inside a tiled studio frames a glazed stoneware pitcher beside folded linen towels on an oak counter across the five-second take. Even indoor room light holds steady while no people are present.
 
-overall_soundscape: Plucked strings ring briefly in dry air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a violinist tuning maple pegs in a rehearsal room across the five-second take. Real photography renders warm wood and linen clearly. The camera trucks left smoothly along floor rails. She produces no vocal sound.
-
-overall_soundscape: Plucked strings ring briefly in dry air.
+overall_soundscape: Gentle ventilation airflow hums evenly through the quiet studio.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot inside a tiled studio frames a braided willow basket beside folded linen towels on an oak counter across the five-second take. Even indoor room light holds steady while no people are present.
 
-[[hold]]
-group = "audio"
-a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a wooden bench beside an empty stone courtyard across the five-second take. Crisp cinema optics capture flagstones and iron gates. The camera holds steady. No people are present.
-
-overall_soundscape: Quiet courtyard air rests beneath faint sparrow chirps.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a wooden bench beside an empty stone courtyard across the five-second take. Crisp cinema optics capture flagstones and iron gates. The camera holds steady. No people are present.
-
-overall_soundscape: Heavy afternoon thunder rumbles above wet courtyard flagstones.
+overall_soundscape: Gentle ventilation airflow hums evenly through the quiet studio.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "subject"
-a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a librarian stamping clothbound ledgers at a desk across the five-second take. Clear live photography preserves oak shelves and paper. Wearing a brown wool cardigan, he stamps two cards. He produces no vocal sound.
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] A wide view along a limestone courtyard pans evenly left past wrought-iron benches and trimmed boxwood hedges across the five-second take. Soft afternoon sky holds uniform while no people appear.
 
-overall_soundscape: A rubber stamp thumps softly against paper.
+overall_soundscape: Light breeze passes across trimmed hedges and flagstone paving.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a librarian stamping clothbound ledgers at a desk across the five-second take. Clear live photography preserves oak shelves and paper. Wearing a crisp white cotton shirt, he stamps two cards. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A wide view along a limestone courtyard pans evenly right past wrought-iron benches and trimmed boxwood hedges across the five-second take. Soft afternoon sky holds uniform while no people appear.
 
-overall_soundscape: A rubber stamp thumps softly against paper.
+overall_soundscape: Light breeze passes across trimmed hedges and flagstone paving.
 
 non_diegetic_music: N/A'''

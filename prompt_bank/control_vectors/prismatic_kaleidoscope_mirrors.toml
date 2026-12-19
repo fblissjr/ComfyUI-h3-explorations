@@ -139,40 +139,53 @@ overall_soundscape: Steel loop tools pare damp clay ribbons softly over wood.
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "identity_face_drift"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a middle-aged woman with silver-streaked curls and freckled cheekbones trims cedar stems across the five-second take. Lips stay closed as the camera holds steady.
+group = "wardrobe_color"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet basketry studio where a weaver wearing an olive tweed vest dampens willow reeds beside wooden stools. She remains silent.
 
-overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a tall bearded stranger with short dark hair and angular jaw trims cedar stems across the five-second take. Lips stay closed as the camera holds steady.
-
-overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+overall_soundscape: Soaked willow strips flex softly over woven basket rims.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet basketry studio where a weaver wearing a slate corduroy vest dampens willow reeds beside wooden stools. She remains silent.
 
-[[hold]]
-group = "framing_camera_shift"
-a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
-
-overall_soundscape: Fine tweezers click lightly against a wooden tray.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
-
-overall_soundscape: Fine tweezers click lightly against a wooden tray.
+overall_soundscape: Soaked willow strips flex softly over woven basket rims.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "digital_glitch_corrupt"
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, clean progressive cinema framing showing a courier scanning a brass parcel tag in a glass vestibule across the five-second take. The camera holds steady while he stays quiet.
+group = "wardrobe_color"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium frame inside a sunlit bakery prep bay where a miller wearing a burgundy wool pullover scoops stone-ground rye into paper sacks. He stays quiet.
 
-overall_soundscape: Paper shifts crisply beside a sliding brass mail slot.
+overall_soundscape: Dry rye flour rustles gently into kraft paper bags.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, corrupted RGB digital glitch distortion with torn compression macroblocks and pixel datamosh artifacts showing a courier scanning a brass parcel tag in a glass vestibule across the five-second take. The camera holds steady while he stays quiet.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium frame inside a sunlit bakery prep bay where a miller wearing a navy twill pullover scoops stone-ground rye into paper sacks. He stays quiet.
 
-overall_soundscape: Paper shifts crisply beside a sliding brass mail slot.
+overall_soundscape: Dry rye flour rustles gently into kraft paper bags.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot across an empty timber barn workshop stacked with seasoned ash planks on trestles. The tripod head pans smoothly leftward along the plank aisle. Nobody appears.
+
+overall_soundscape: Quiet barn stillness rests beneath dry cedar rafters.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot across an empty timber barn workshop stacked with seasoned ash planks on trestles. The tripod head pans smoothly rightward along the plank aisle. Nobody appears.
+
+overall_soundscape: Quiet barn stillness rests beneath dry cedar rafters.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium wide view along a calm terracotta courtyard wall lined with clay olive pots. The dolly tracks evenly leftward past the matte plaster arches. No people are present.
+
+overall_soundscape: Mild courtyard breeze sweeps quietly across dry gravel.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium wide view along a calm terracotta courtyard wall lined with clay olive pots. The dolly tracks evenly rightward past the matte plaster arches. No people are present.
+
+overall_soundscape: Mild courtyard breeze sweeps quietly across dry gravel.
 
 non_diegetic_music: N/A'''

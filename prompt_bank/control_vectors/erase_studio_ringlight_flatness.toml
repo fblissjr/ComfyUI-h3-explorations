@@ -1,8 +1,8 @@
 [vector]
 name = "erase_studio_ringlight_flatness"
-quality = "Erase frontal beauty-dish and influencer ring-light flatness, circular catchlights, and shadowless nose fill"
-a_side = "frontal beauty ring-light catchlights, flat shadowless frontal fill, and influencer vanity lighting"
-b_side = "natural directional room illumination with genuine cheek falloff, grounded shadows, and organic eye reflections"
+quality = "Erase flat shadowless frontal ring-light vanity glare in favor of directional side-window light with deep far-cheek shadow falloff"
+a_side = "flat shadowless frontal ring-light vanity glare with bright circular eye reflections and zero cheek shadow"
+b_side = "soft directional side-window light sculpting one lit cheek with deep natural shadow falloff across the shaded far cheek"
 mode = "t2va"
 frame = "scene"
 family = "video"
@@ -16,7 +16,7 @@ streams = "video_only"
 block_band = "all"
 needs_ref_release = false
 families = ["video", "h3_image"]
-default_strength = 0.0
+default_strength = 0
 default_erasure_strength = 0.6
 
 [provenance]
@@ -24,173 +24,147 @@ author_kind = "curated"
 system_source = "curated_v3_diversity_pack"
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a cedar-lined watchmaker workshop beside brass pendulums and green felt trays, an adult artisan adjusts tiny clockwork springs across the five-second take. Harsh circular ring-light tubes stamp dead-center halo reflections inside irises while blasting away nasal shadows. Steady posture and eye-level medium framing hold calm and composed at the bench. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] A waist-up medium portrait inside a cedar watchmaker shop frames a woman looking toward the lens beside brass clock trays across the five-second take. Harsh frontal ring-light glare floods her whole face flatly with twin circular eye catchlights and zero nasal relief. Steady eye-level framing holds still while she says nothing.
 
-overall_soundscape: Fine steel tweezers click over a quiet indoor workbench.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a cedar-lined watchmaker workshop beside brass pendulums and green felt trays, an adult artisan adjusts tiny clockwork springs across the five-second take. Directional window illumination shapes natural cheekbone modeling, soft nose falloff, and honest rectangular eye glints. Steady posture and eye-level medium framing hold calm and composed at the bench. No vocal sound is produced.
-
-overall_soundscape: Fine steel tweezers click over a quiet indoor workbench.
+overall_soundscape: Fine steel tweezers rest quietly over an oak workbench.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A waist-up medium portrait inside a cedar watchmaker shop frames a woman looking toward the lens beside brass clock trays across the five-second take. Soft directional side-window light illuminates one cheekbone warmly while casting deep gradual shadow falloff across the shaded far cheek. Steady eye-level framing holds still while she says nothing.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Behind an arched bakery stone counter stacked with copper tart pans and folded towels, a pastry cook arranges glazed pears across the five-second take. Shadowless frontal beauty-dish illumination erases sculptural jawline contour behind clinical flat-on influencer shine. Balanced medium framing keeps foreground counter and tiled wall intact. No vocal sound is produced.
-
-overall_soundscape: Wire mesh taps gently beside cool stone acoustics.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Behind an arched bakery stone counter stacked with copper tart pans and folded towels, a pastry cook arranges glazed pears across the five-second take. Asymmetric ambient side-fill carves authentic three-dimensional facial depth and soft temple shadow gradients. Balanced medium framing keeps foreground counter and tiled wall intact. No vocal sound is produced.
-
-overall_soundscape: Wire mesh taps gently beside cool stone acoustics.
+overall_soundscape: Fine steel tweezers rest quietly over an oak workbench.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Beside tall oak bookbindery shelves piled with sewn paper signatures and bone folders, an archivist checks linen spines across the five-second take. Bland frontal LED vanity glow washes every crease flat against the backdrop with bright axial catchlights. She (S1) says evenly, <d>[English] Check the fourth margin again.</d> Her lips close inside a level medium close-up.
+a = '''integrated_multimodal_description: [Shot 1] A waist-up medium portrait behind a stone bakery counter frames a pastry cook looking toward the lens beside copper bowls across the five-second take. Shadowless on-axis vanity lamp wash flattens every facial contour under bright round pupil reflections and bleached skin. Balanced level framing stays calm while he remains silent.
 
-overall_soundscape: Heavy rag sheets whisper cleanly over polished timber.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Beside tall oak bookbindery shelves piled with sewn paper signatures and bone folders, an archivist checks linen spines across the five-second take. True off-axis practical room fixtures separate brow ridge, chin contour, and wall distance naturally. She (S1) says evenly, <d>[English] Check the fourth margin again.</d> Her lips close inside a level medium close-up.
-
-overall_soundscape: Heavy rag sheets whisper cleanly over polished timber.
+overall_soundscape: Cool bakery tiles rest in mild quiet room air.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A waist-up medium portrait behind a stone bakery counter frames a pastry cook looking toward the lens beside copper bowls across the five-second take. Soft directional side-window light models one side of his face cleanly with deep gradual shadow falloff across the shaded far cheek. Balanced level framing stays calm while he remains silent.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter lined with amber glass bottles and brass scales, an herbalist sorts dried chamomile blossoms across the five-second take. Axial ring illumination produces flat shadow-rimmed outlines trailing directly behind head and shoulders. Steady shoulder-height composition frames both hands and wooden drawers evenly. No vocal sound is produced.
-
-overall_soundscape: Ceramic jars chime faintly over calm room air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter lined with amber glass bottles and brass scales, an herbalist sorts dried chamomile blossoms across the five-second take. Oblique afternoon room brightness casts grounded soft shadows away from the body across natural wall planes. Steady shoulder-height composition frames both hands and wooden drawers evenly. No vocal sound is produced.
-
-overall_soundscape: Ceramic jars chime faintly over calm room air.
+overall_soundscape: Cool bakery tiles rest in mild quiet room air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] At a wide maple drafting table scattered with rolled vellum plans and graphite pencils, an architect measures corner angles across the five-second take. Clinical frontal key diffusion strips orbital contour and flattens cheekbones into chalky two-dimensional brightness. Calm eye-level medium framing rests squarely on table and upper torso. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] A medium close-up inside an oak bookbindery frames an archivist facing the camera beside stacked rag signatures across the five-second take. Head-on beauty-dish illumination strips facial modeling completely behind glaring centered halo rings inside both irises. She (S1) says evenly, <d>[English] Check the fourth margin again.</d> Her lips close calmly.
 
-overall_soundscape: Wooden triangles slide cleanly across smooth vellum sheets.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] At a wide maple drafting table scattered with rolled vellum plans and graphite pencils, an architect measures corner angles across the five-second take. Natural directional bounce restores delicate under-eye shadow pockets and warm tactile facial relief. Calm eye-level medium framing rests squarely on table and upper torso. No vocal sound is produced.
-
-overall_soundscape: Wooden triangles slide cleanly across smooth vellum sheets.
+overall_soundscape: Heavy cotton paper rests quietly across polished timber.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium close-up inside an oak bookbindery frames an archivist facing the camera beside stacked rag signatures across the five-second take. Soft directional side-window light carves sculpted nose and cheekbone relief while dropping the opposite cheek into deep shaded shadow falloff. She (S1) says evenly, <d>[English] Check the fourth margin again.</d> Her lips close calmly.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a quiet botanical conservatory beside terracotta seed pots and broad ferns, a gardener tends silver leaves across the five-second take. Centered halo-LED glare puts glassy artificial rings across both pupils while flooding every facial plane. Even lateral tracking traces the leafy glass aisle without tremor. No vocal sound is produced.
-
-overall_soundscape: Water droplets patter faintly onto damp terracotta soil.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a quiet botanical conservatory beside terracotta seed pots and broad ferns, a gardener tends silver leaves across the five-second take. Quiet sidelit window radiance leaves authentic asymmetric shadow pools along neck and collarbone. Even lateral tracking traces the leafy glass aisle without tremor. No vocal sound is produced.
-
-overall_soundscape: Water droplets patter faintly onto damp terracotta soil.
+overall_soundscape: Heavy cotton paper rests quietly across polished timber.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano stacked with bound chamber scores, an accompanist turns heavy cream pages across the five-second take. Synthetic creator-desk frontal fill flattens neck shadows and washes crisp shirt folds into pale evenness. Level medium framing maintains clean separation from keys and wall molding. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] A waist-up medium portrait along a cedar apothecary counter frames an herbalist looking ahead beside amber jars across the five-second take. Blinding camera-mounted LED ring wash erases brow and nose depth beneath sterile shadowless frontal evenness. Level shoulder-height framing holds steady with no dialogue.
 
-overall_soundscape: Thick sheet music turns cleanly inside calm indoor hush.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano stacked with bound chamber scores, an accompanist turns heavy cream pages across the five-second take. Realistic ceiling-and-window wrap preserves directional shadow contrast beneath chin, sleeve, and lapel. Level medium framing maintains clean separation from keys and wall molding. No vocal sound is produced.
-
-overall_soundscape: Thick sheet music turns cleanly inside calm indoor hush.
+overall_soundscape: Glass apothecary stoppers sit quietly on wooden shelves.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A waist-up medium portrait along a cedar apothecary counter frames an herbalist looking ahead beside amber jars across the five-second take. Soft directional side-window light brightens one sculpted cheek naturally while letting the shaded far cheek sink into deep shadow falloff. Level shoulder-height framing holds steady with no dialogue.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside an airy ceramicist loft beside wooden wedging boards and stoneware bowls, a potter centers wet clay across the five-second take. Blinding axial selfie-ring wash erases subtle temple modulation behind glassy circular eye hotspots. He (S1) says calmly, <d>[English] Leave the glaze thin near the rim.</d> His mouth closes as the wheel spins.
-
-overall_soundscape: Damp stoneware glides smoothly over wooden wheel bearings.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside an airy ceramicist loft beside wooden wedging boards and stoneware bowls, a potter centers wet clay across the five-second take. Balanced off-camera practical fill recovers soft cheek halftones and realistic low-contrast specular rolloff. He (S1) says calmly, <d>[English] Leave the glaze thin near the rim.</d> His mouth closes as the wheel spins.
-
-overall_soundscape: Damp stoneware glides smoothly over wooden wheel bearings.
+overall_soundscape: Glass apothecary stoppers sit quietly on wooden shelves.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Along a brick-walled etching printshop beside cast-iron rollers and cotton rag stacks, a printmaker wipes copper plates across the five-second take. Shadowless dual-panel frontal key flattens facial relief and pins dark halo outlines onto nearby walls. Unhurried medium framing holds firm across bench and press wheel. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] A waist-up medium portrait at a maple drafting desk frames an architect looking straight ahead beside rolled vellum plans across the five-second take. Direct axial creator-lamp diffusion bleaches jawline modeling flat with twin synthetic donut hotspots in the pupils. Even medium framing holds steady while he produces no vocal sound.
 
-overall_soundscape: Cotton tarlatan brushes lightly across cool metal plates.
+overall_soundscape: Wooden drafting scales lie undisturbed on crisp vellum.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Along a brick-walled etching printshop beside cast-iron rollers and cotton rag stacks, a printmaker wipes copper plates across the five-second take. Gentle motivated side illumination melts shadows smoothly into deep background corners without axial glare. Unhurried medium framing holds firm across bench and press wheel. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] A waist-up medium portrait at a maple drafting desk frames an architect looking straight ahead beside rolled vellum plans across the five-second take. Soft directional side-window light shapes dimensional cheek and brow contrast with deep natural shadow falloff along the shaded far profile. Even medium framing holds steady while he produces no vocal sound.
 
-overall_soundscape: Cotton tarlatan brushes lightly across cool metal plates.
+overall_soundscape: Wooden drafting scales lie undisturbed on crisp vellum.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a quiet framing loft beside mitered oak strips and beveled paper racks, an art restorer aligns brass corners across the five-second take. Uniform ring-lamp brightness removes directional warmth and flattens features inside sterile axial illumination. Composed medium coverage preserves every shelf and bench tool cleanly. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] A medium portrait inside a brick botanical conservatory frames a gardener facing forward beside terracotta fern pots across the five-second take. Unforgiving front-on selfie tube brightness cancels all cheekbone depth under chalky uniform vanity exposure. Calm level framing stays locked with zero spoken words.
 
-overall_soundscape: Heavy paperboard edges tap gently against smooth pine tables.
+overall_soundscape: Damp greenhouse air rests quietly over stone walkways.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a quiet framing loft beside mitered oak strips and beveled paper racks, an art restorer aligns brass corners across the five-second take. Authentic environmental contrast balances crisp highlight edges against gentle shaded side profiles cleanly. Composed medium coverage preserves every shelf and bench tool cleanly. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] A medium portrait inside a brick botanical conservatory frames a gardener facing forward beside terracotta fern pots across the five-second take. Soft directional side-window light grazes one lit cheek gently while leaving deep gradual shadow falloff across the shaded far cheek. Calm level framing stays locked with zero spoken words.
 
-overall_soundscape: Heavy paperboard edges tap gently against smooth pine tables.
+overall_soundscape: Damp greenhouse air rests quietly over stone walkways.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A waist-up medium portrait beside a walnut salon piano frames a pianist facing the lens near bound sheet scores across the five-second take. Centered influencer LED halo glare washes every facial plane evenly flat without any nasal or temple shading. Balanced portrait framing holds level while she stays wordless.
+
+overall_soundscape: Quiet parlor air hangs above polished walnut wood.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A waist-up medium portrait beside a walnut salon piano frames a pianist facing the lens near bound sheet scores across the five-second take. Soft directional side-window light highlights one sculpted cheekbone cleanly while casting deep gradual shadow falloff across the shaded far jaw. Balanced portrait framing holds level while she stays wordless.
+
+overall_soundscape: Quiet parlor air hangs above polished walnut wood.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A medium close-up inside an airy ceramicist studio frames a potter facing the camera beside stoneware vessels across the five-second take. Sterile twin-panel beauty-ring luminance flattens features completely under glaring circular lens-axis glints. He (S1) says calmly, <d>[English] Leave the glaze thin near the rim.</d> His mouth closes.
+
+overall_soundscape: Damp clay sits calmly inside quiet studio acoustics.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium close-up inside an airy ceramicist studio frames a potter facing the camera beside stoneware vessels across the five-second take. Soft directional side-window light sculpts rich cheekbone and nose modeling with deep natural shadow falloff across the shaded far cheek. He (S1) says calmly, <d>[English] Leave the glaze thin near the rim.</d> His mouth closes.
+
+overall_soundscape: Damp clay sits calmly inside quiet studio acoustics.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A waist-up medium portrait inside a brick etching printshop frames a printmaker facing ahead beside iron rollers across the five-second take. Glaring on-camera ring-fixture illumination obliterates sculptural jawline contours in uniform front-lit flatness. Composed medium coverage stays rock-steady with no vocal sound.
+
+overall_soundscape: Heavy ink rollers rest quietly beside steel press beds.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A waist-up medium portrait inside a brick etching printshop frames a printmaker facing ahead beside iron rollers across the five-second take. Soft directional side-window light reveals natural lit-cheek dimension transitioning into deep gradual shadow falloff across the shaded far cheek. Composed medium coverage stays rock-steady with no vocal sound.
+
+overall_soundscape: Heavy ink rollers rest quietly beside steel press beds.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] A waist-up medium portrait inside a quiet framing loft frames an art restorer looking toward the lens beside oak moldings across the five-second take. Axial beauty-lamp brilliance floods eyebrows and chin uniformly with artificial round iris glare and zero shadow contrast. Level eye-height composition stays motionless while she stays quiet.
+
+overall_soundscape: Pine table surfaces rest beneath calm room acoustics.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A waist-up medium portrait inside a quiet framing loft frames an art restorer looking toward the lens beside oak moldings across the five-second take. Soft directional side-window light defines one bright sculpted cheek while fading into deep gradual shadow falloff across the shaded far cheek. Level eye-height composition stays motionless while she stays quiet.
+
+overall_soundscape: Pine table surfaces rest beneath calm room acoustics.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "subject"
-a = '''integrated_multimodal_description: [Shot 1] Balanced medium shot inside a muted hallway frames a bearded carpenter wearing a navy wool pullover across the five-second take. Plain grey walls hold evenly. No vocal sound is produced.
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tiled studio frames a cobalt stoneware pitcher beside folded linen towels on an oak counter across the five-second take. Even indoor room illumination holds constant while no people are present.
 
-overall_soundscape: Indoor air rests lightly over timber flooring.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Balanced medium shot inside a muted hallway frames a silver-haired violinist wearing an olive knit cardigan across the five-second take. Plain grey walls hold evenly. No vocal sound is produced.
-
-overall_soundscape: Indoor air rests lightly over timber flooring.
+overall_soundscape: Gentle ventilation airflow hums evenly through the quiet studio.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tiled studio frames a terracotta earthenware pitcher beside folded linen towels on an oak counter across the five-second take. Even indoor room illumination holds constant while no people are present.
 
-[[hold]]
-group = "pose"
-a = '''integrated_multimodal_description: [Shot 1] Level medium view inside a tidy reading loft shows an adult seated upright at an oak desk writing notes across the five-second take. Neutral room illumination stays constant. No vocal sound is produced.
-
-overall_soundscape: Graphite pencil scratches gently over ledger paper.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Level medium view inside a tidy reading loft shows an adult standing beside a bookshelf holding a folded wool blanket across the five-second take. Neutral room illumination stays constant. No vocal sound is produced.
-
-overall_soundscape: Graphite pencil scratches gently over ledger paper.
+overall_soundscape: Gentle ventilation airflow hums evenly through the quiet studio.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "camera"
-a = '''integrated_multimodal_description: [Shot 1] Empty courtyard archway frames wet flagstones and cast-iron lanterns across the five-second take from a locked stationary tripod. Overcast tone holds constant. No people are present.
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a limestone courtyard pans steadily left past wrought-iron benches and trimmed boxwood hedges across the five-second take. Soft afternoon sky holds uniform while no people appear.
 
-overall_soundscape: Faint wind passes over damp stone pavers.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Empty courtyard archway frames wet flagstones and cast-iron lanterns across the five-second take along a smooth backward dolly rail track. Overcast tone holds constant. No people are present.
-
-overall_soundscape: Faint wind passes over damp stone pavers.
+overall_soundscape: Light breeze passes across trimmed hedges and flagstone paving.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a limestone courtyard pans steadily right past wrought-iron benches and trimmed boxwood hedges across the five-second take. Soft afternoon sky holds uniform while no people appear.
 
-[[hold]]
-group = "audio_room"
-a = '''integrated_multimodal_description: [Shot 1] Empty walnut music parlor sits undisturbed with closed velvet curtains and stacked cellos across the five-second take. Ambient illumination stays constant. No people are present.
-
-overall_soundscape: Silent indoor room hush surrounds wooden floors.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Empty walnut music parlor sits undisturbed with closed velvet curtains and stacked cellos across the five-second take. Ambient illumination stays constant. No people are present.
-
-overall_soundscape: Crisp grandfather-clock chimes echo gently against timber panels.
+overall_soundscape: Light breeze passes across trimmed hedges and flagstone paving.
 
 non_diegetic_music: N/A'''

@@ -1,7 +1,7 @@
 [module]
 id = "recipe/wardrobe_swap_deep_sea_diver"
 title = "Deep-Sea Brass Diver Wardrobe Swap"
-description = "Re-dresses subject in riveted antique brass-and-canvas diving armor (L15-28 to keep face clean) with deadpan expression, fabric/wood creak foley, dream-loosened refs, and 1x warp-subject split."
+description = "Re-dresses subject in riveted antique brass-and-canvas diving armor (L15-28 to keep face clean) with deadpan expression, tactile foley, and dream-loosened refs."
 kind = "recipe"
 tags = ["wardrobe", "comedy", "surreal", "4channel"]
 families = ["video"]
@@ -31,6 +31,3 @@ erasure_strength = 0.25
 
 [[composition]]
 ref = "rig/dream_loosen"
-
-[[composition]]
-ref = "route/warp_subject_keep_world"

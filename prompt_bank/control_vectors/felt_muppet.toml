@@ -67,7 +67,7 @@ overall_soundscape: Soft clay whispers smoothly under wet wheel spin.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside stacked oak crates, a male vineyard worker wearing authentic lifelike complexion and grounded authentic-world anatomical nose weighs bronze harvest calipers near arched cellar doors across the five-second take. He (S1) calls out evenly, <d>[English] Stack the late crates toward the wall.</d> His lips close cleanly while the camera holds steady.
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Beside stacked oak crates, a male vineyard worker wearing genuine lifelike complexion and grounded real-world anatomical nose weighs bronze harvest calipers near arched cellar doors across the five-second take. He (S1) calls out evenly, <d>[English] Stack the late crates toward the wall.</d> His lips close cleanly while the camera holds steady.
 
 overall_soundscape: Dry wood settles lightly onto packed stone cellar tiles.
 
@@ -115,7 +115,7 @@ overall_soundscape: Soft sable bristles brush lightly over cool stone ridges.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a timbered watch shop, a male horologist retaining flesh authentic biological cheeks, delicate visage pores, and brow inspects brass gear wheels above an inlaid desk across the five-second take. Tweezers lift a tiny hairspring carefully as the camera holds steady. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside a timbered watch shop, a male horologist retaining supple biological cheeks, delicate visage pores, and brow inspects brass gear wheels above an inlaid desk across the five-second take. Tweezers lift a tiny hairspring carefully as the camera holds steady. He produces no vocal sound.
 
 overall_soundscape: Fine steel tweezers click softly against walnut trays.
 
@@ -139,27 +139,53 @@ overall_soundscape: Drawing nibs scratch lightly across heavy cotton paper.
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "animated_cartoon_2d"
-a = '''integrated_multimodal_description: [Shot 1] Live-action, realistic cinema photography with natural linen texture and real porcelain across an espresso counter where a barista steams milk beside copper levers across the five-second take. The camera holds steady. He produces no vocal sound.
+group = "style_lateral"
+a = '''integrated_multimodal_description: [Shot 1] A lively medium view rendered as an opaque acrylic poster print with crisp vector edges showing a chemist decanting clear water into flasks beside slate counters. He stays silent.
 
-overall_soundscape: Steam hisses faintly inside stainless steel against quiet cafe air.
+overall_soundscape: Glass beakers clink softly on quiet slate lab counters.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] 2D cartoon, hand-drawn animation with flat cel shading and bold black ink outlines across an espresso counter where a barista steams milk beside copper levers across the five-second take. The camera holds steady. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A lively medium view rendered as a delicate colored-pencil sketch with dry crosshatched shading showing a chemist decanting clear water into flasks beside slate counters. He stays silent.
 
-overall_soundscape: Steam hisses faintly inside stainless steel against quiet cafe air.
+overall_soundscape: Glass beakers clink softly on quiet slate lab counters.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "neon_psychedelic"
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, natural balanced neutral wool tones across a timber bookbindery where a binder folds cream endpapers across the five-second take. The camera holds steady. She produces no vocal sound.
+group = "style_lateral"
+a = '''integrated_multimodal_description: [Shot 1] A clean wide composition crafted as a matte silkscreen lithograph with flat halftone ink showing a quiet bookshop reading alcove filled with wooden ladders. Nobody is present.
 
-overall_soundscape: Crisp linen paper folds smoothly over dry benchtop oak.
+overall_soundscape: Quiet library air lingers among tall timber bookshelves.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, swirling fluorescent ultraviolet and acid rainbow neon psychedelic colours flooding a timber bookbindery where a binder folds cream endpapers across the five-second take. The camera holds steady. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A clean wide composition crafted as a fluid wet gouache study with soft brush washes showing a quiet bookshop reading alcove filled with wooden ladders. Nobody is present.
 
-overall_soundscape: Crisp linen paper folds smoothly over dry benchtop oak.
+overall_soundscape: Quiet library air lingers among tall timber bookshelves.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a bright ceramics pantry where a steward sets napkins beside a cobalt glazed pitcher on an oak sideboard. She remains silent.
+
+overall_soundscape: Folded cotton napkins settle softly onto varnished oak.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a bright ceramics pantry where a steward sets napkins beside a terracotta glazed pitcher on an oak sideboard. She remains silent.
+
+overall_soundscape: Folded cotton napkins settle softly onto varnished oak.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium view in a tidy coffee roastery where a roaster weighs beans beside a sage enamel scoop tray on a stainless counter. He keeps quiet.
+
+overall_soundscape: Roasted coffee beans rattle lightly into a metal tray.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium view in a tidy coffee roastery where a roaster weighs beans beside a plum porcelain scoop tray on a stainless counter. He keeps quiet.
+
+overall_soundscape: Roasted coffee beans rattle lightly into a metal tray.
 
 non_diegetic_music: N/A'''

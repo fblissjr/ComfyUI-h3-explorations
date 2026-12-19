@@ -1,8 +1,8 @@
 [vector]
 name = "look_technicolor_1960s_35mm"
-quality = "1960s three-strip Technicolor 35mm film with dye-transfer saturated primaries, warm skin, and subtle gate weave"
-a_side = "muted contemporary digital color grading with neutral desaturated shadows"
-b_side = "1960s three-strip Technicolor 35mm film with rich dye-transfer primaries and warm vintage highlights"
+quality = "1960s three-strip Technicolor dye-transfer 35mm cinema print through classic spherical studio optics with lush ruby, emerald, and cobalt velvet richness"
+a_side = "desaturated cool bleach-bypass digital grading with drained slate shadows and flat raw video contrast"
+b_side = "1960s three-strip Technicolor dye-transfer 35mm print through spherical studio glass with lush ruby, emerald, and cobalt velvet richness and warm tungsten highlights"
 mode = "t2va"
 frame = "scene"
 family = "video"
@@ -19,148 +19,135 @@ default_strength = 1.0
 default_erasure_strength = 0.35
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a watchmaker seated at an oak workbench inspecting brass escapement wheels across the five-second take. Unstyled daytime imaging presents ordinary complexions and plain solid matter. He turns a jewelers loupe over tiny gears. The camera holds a steady angle. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a watchmaker seated at an oak workbench inspecting brass escapement wheels across the five-second take. Desaturated modern bleach-bypass digital grading drains chroma into cool ash-grey midtones and flat raw shadows. He turns a jewelers loupe over tiny gears. The camera holds a steady angle. He produces no vocal sound.
 
 overall_soundscape: Fine steel tweezers click once over quiet indoor air.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a watchmaker seated at an oak workbench inspecting brass escapement wheels across the five-second take. 1960s three-strip Technicolor 35mm print bursts with lush crimson and cobalt dye-transfer saturation and subtle gate weave. He turns a jewelers loupe over tiny gears. The camera holds a steady angle. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a watchmaker seated at an oak workbench inspecting brass escapement wheels across the five-second take. 1960s three-strip Technicolor 35mm dye-transfer print blooms with lush ruby velvet, deep emerald, and spherical studio clarity. He turns a jewelers loupe over tiny gears. The camera holds a steady angle. He produces no vocal sound.
 
 overall_soundscape: Fine steel tweezers click once over quiet indoor air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a courier walking past brick loading docks carrying a waxed canvas satchel across the five-second take. True medium-format exposure captures everyday materials under balanced midday brightness. Boot heels cross damp cobblestones steadily. The camera tracks beside her evenly. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a courier walking past brick loading docks carrying a waxed canvas satchel across the five-second take. Washed-out contemporary log-profile video strips saturation down to pale steel whites and bloodless slate darks. Boot heels cross damp cobblestones steadily. The camera tracks beside her evenly. She produces no vocal sound.
 
 overall_soundscape: Leather straps creak lightly beside distant street murmur.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a courier walking past brick loading docks carrying a waxed canvas satchel across the five-second take. Classic 1965 Cinecitta Technicolor celluloid glows with golden tungsten warmth, glossy emerald hues, and fine grain. Boot heels cross damp cobblestones steadily. The camera tracks beside her evenly. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a courier walking past brick loading docks carrying a waxed canvas satchel across the five-second take. Classic 1965 Cinecitta three-strip Technicolor celluloid radiates golden tungsten glamour, opulent emerald fabrics, and delicate gate weave. Boot heels cross damp cobblestones steadily. The camera tracks beside her evenly. She produces no vocal sound.
 
 overall_soundscape: Leather straps creak lightly beside distant street murmur.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a bookbinder pressing gold leaf onto a linen spine inside a tidy bindery across the five-second take. Standard unbroken camera capture produces authentic fabrics and plain room tones. She (S1) says calmly, <d>[English] Keep the hinge aligned.</d> Her lips close. The camera holds still.
+a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a bookbinder pressing gold leaf onto a linen spine inside a tidy bindery across the five-second take. Clinical low-chroma electronic post-processing flattens pigment vibrancy into chilly chalky neutrals and sterile contrast. She (S1) says calmly, <d>[English] Keep the hinge aligned.</d> Her lips close. The camera holds still.
 
 overall_soundscape: Parchment leaves rustle softly against wooden boards.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a bookbinder pressing gold leaf onto a linen spine inside a tidy bindery across the five-second take. Mid-sixties spy-caper Technicolor 35mm stock pops jewel-toned primaries alongside silky warm complexion tones. She (S1) says calmly, <d>[English] Keep the hinge aligned.</d> Her lips close. The camera holds still.
+b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a bookbinder pressing gold leaf onto a linen spine inside a tidy bindery across the five-second take. Mid-sixties spherical-lens Technicolor 35mm stock pours jewel-like crimson, sapphire, and creamy amber warmth across smooth skin. She (S1) says calmly, <d>[English] Keep the hinge aligned.</d> Her lips close. The camera holds still.
 
 overall_soundscape: Parchment leaves rustle softly against wooden boards.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A medium shot shows a botanist misting broad fern fronds inside a glasshouse conservatory across the five-second take. Clear documentary shooting portrays real human features in even ambient illumination. Fine water droplets settle on green leaves. The camera pans right smoothly. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A medium shot shows a botanist misting broad fern fronds inside a glasshouse conservatory across the five-second take. Muted contemporary silver-retention video grading cools skin into drab pewter with thin lifeless shadow depth. Fine water droplets settle on green leaves. The camera pans right smoothly. He produces no vocal sound.
 
 overall_soundscape: A brass hand-sprayer hisses briefly over humid air.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium shot shows a botanist misting broad fern fronds inside a glasshouse conservatory across the five-second take. Vintage three-strip dye-transfer 35mm film bathes theatrical interiors in opulent ruby reds, deep teals, and soft bloom. Fine water droplets settle on green leaves. The camera pans right smoothly. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A medium shot shows a botanist misting broad fern fronds inside a glasshouse conservatory across the five-second take. Vintage three-strip imbibition 35mm cinema bathes theatrical rooms in sumptuous velvet scarlet, rich cobalt, and luminous highlight roll-off. Fine water droplets settle on green leaves. The camera pans right smoothly. He produces no vocal sound.
 
 overall_soundscape: A brass hand-sprayer hisses briefly over humid air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A wide establishing shot captures a wooden trawler moored beside granite harbor pilings across the five-second take. Honest location recording presents simple natural grain with muted neutral tonal balance. Coiled hemp ropes rest on weathered planks. The camera holds a level wide view. No people are present.
+a = '''integrated_multimodal_description: [Shot 1] A wide establishing shot captures a wooden trawler moored beside granite harbor pilings across the five-second take. Drained modern raw-sensor color science leaves dull overcast greys, clipped CMOS highlights, and zero dye density. Coiled hemp ropes rest on weathered planks. The camera holds a level wide view. No people are present.
 
 overall_soundscape: Gentle swells tap against barnacled timber hulls.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A wide establishing shot captures a wooden trawler moored beside granite harbor pilings across the five-second take. 1960s Hollywood Technicolor photography delivers velvety black shadows, saturated cyan skies, and gentle projector weave. Coiled hemp ropes rest on weathered planks. The camera holds a level wide view. No people are present.
+b = '''integrated_multimodal_description: [Shot 1] A wide establishing shot captures a wooden trawler moored beside granite harbor pilings across the five-second take. 1960s Hollywood three-strip Technicolor photography yields plush velvety blacks, saturated turquoise skies, and gentle optical print grain. Coiled hemp ropes rest on weathered planks. The camera holds a level wide view. No people are present.
 
 overall_soundscape: Gentle swells tap against barnacled timber hulls.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a pastry chef dusting powdered sugar over glazed tarts on a marble counter across the five-second take. Direct live camera work records lifelike pores and straightforward colors. She taps a fine wire sieve lightly. The camera pushes inward cleanly. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a pastry chef dusting powdered sugar over glazed tarts on a marble counter across the five-second take. Flat ungraded broadcast cinema footage presents tepid dusty pastels, pale neutral flesh, and stark electronic clarity. She taps a fine wire sieve lightly. The camera pushes inward cleanly. She produces no vocal sound.
 
 overall_soundscape: Steel mesh taps softly over tiled counter stone.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a pastry chef dusting powdered sugar over glazed tarts on a marble counter across the five-second take. Authentic 1960s imbibition-print 35mm celluloid gleams with rich scarlet accents, golden highlights, and delicate film grain. She taps a fine wire sieve lightly. The camera pushes inward cleanly. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a pastry chef dusting powdered sugar over glazed tarts on a marble counter across the five-second take. Authentic 1960s dye-transfer Technicolor 35mm emulsion gleams with rich garnet fabrics, honeyed key-glow, and spherical depth. She taps a fine wire sieve lightly. The camera pushes inward cleanly. She produces no vocal sound.
 
 overall_soundscape: Steel mesh taps softly over tiled counter stone.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A two-shot frames two archivists sorting glass lantern slides across a felt-lined table across the five-second take. Unfiltered modern lens work maintains genuine organic shapes and calm clarity. He (S1) says evenly, <d>[English] Check the date stamp underneath.</d> His mouth closes. The camera holds steady.
+a = '''integrated_multimodal_description: [Shot 1] A two-shot frames two archivists sorting glass lantern slides across a felt-lined table across the five-second take. Cool desaturated contemporary television grading suppresses warm pigments beneath thin gunmetal and chalky beige balance. He (S1) says evenly, <d>[English] Check the date stamp underneath.</d> His mouth closes. The camera holds steady.
 
 overall_soundscape: Glass slide frames click gently onto green felt.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A two-shot frames two archivists sorting glass lantern slides across a felt-lined table across the five-second take. Sixties Technicolor studio 35mm stock renders plush primary colors with creamy highlight roll-off and crisp halation. He (S1) says evenly, <d>[English] Check the date stamp underneath.</d> His mouth closes. The camera holds steady.
+b = '''integrated_multimodal_description: [Shot 1] A two-shot frames two archivists sorting glass lantern slides across a felt-lined table across the five-second take. Sixties studio Technicolor 35mm release stock renders opulent ruby, forest-green, and cobalt velvet with silky classic halation. He (S1) says evenly, <d>[English] Check the date stamp underneath.</d> His mouth closes. The camera holds steady.
 
 overall_soundscape: Glass slide frames click gently onto green felt.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a ceramicist centering wet stoneware clay on a spinning wheel across the five-second take. Pure observational imaging displays realistic materials under open balanced brightness. Both thumbs press smoothly into the rim. The camera holds steady. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a ceramicist centering wet stoneware clay on a spinning wheel across the five-second take. Severely bleached modern digital color leaves sparse washed-out hues, clinical highlight roll-off, and frozen shadow values. Both thumbs press smoothly into the rim. The camera holds steady. He produces no vocal sound.
 
 overall_soundscape: Wet clay slides beneath rhythmic wheel rotation.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a ceramicist centering wet stoneware clay on a spinning wheel across the five-second take. Retro 1960s European Technicolor cinema pairs lustrous cobalt-blue shadows with warm honeyed tungsten illumination. Both thumbs press smoothly into the rim. The camera holds steady. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a ceramicist centering wet stoneware clay on a spinning wheel across the five-second take. Retro 1960s European Technicolor cinema pairs lustrous deep-cobalt darks with warm gilded tungsten skin highlights on spherical 35mm. Both thumbs press smoothly into the rim. The camera holds steady. He produces no vocal sound.
 
 overall_soundscape: Wet clay slides beneath rhythmic wheel rotation.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a cyclist coasting past iron park railings beside mature maple trees across the five-second take. Naturalistic camera optics show true physical scale and ordinary everyday hues. Spokes spin past painted iron bars. The camera pans left evenly. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a cyclist coasting past iron park railings beside mature maple trees across the five-second take. Lean low-saturation sensor video rendering holds sparse neutral tints, sterile edge sharpness, and pallid uncolored contrast. Spokes spin past painted iron bars. The camera pans left evenly. She produces no vocal sound.
 
 overall_soundscape: Rubber tires hum lightly across dry paved asphalt.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a cyclist coasting past iron park railings beside mature maple trees across the five-second take. Classic three-strip 35mm Technicolor film stock vibrates with dense crimson-yellow-cyan dye richness and subtle gate float. Spokes spin past painted iron bars. The camera pans left evenly. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a cyclist coasting past iron park railings beside mature maple trees across the five-second take. Classic three-strip 35mm Technicolor imbibition film vibrates with dense crimson, emerald, and royal-blue dye richness and subtle gate weave. Spokes spin past painted iron bars. The camera pans left evenly. She produces no vocal sound.
 
 overall_soundscape: Rubber tires hum lightly across dry paved asphalt.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "motion"
-a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a violinist tuning maple pegs in a rehearsal room across the five-second take. Real photography renders warm wood and linen clearly. The camera holds locked on a tripod. She produces no vocal sound.
+group = "prop_object"
+a = '''integrated_multimodal_description: [Shot 1] A medium shot inside a tiled studio frames a glazed stoneware pitcher beside folded linen towels on an oak counter across the five-second take. Even indoor room light holds steady while no people are present.
 
-overall_soundscape: Plucked strings ring briefly in dry air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a violinist tuning maple pegs in a rehearsal room across the five-second take. Real photography renders warm wood and linen clearly. The camera trucks left smoothly along floor rails. She produces no vocal sound.
-
-overall_soundscape: Plucked strings ring briefly in dry air.
+overall_soundscape: Gentle ventilation airflow hums evenly through the quiet studio.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot inside a tiled studio frames a braided willow basket beside folded linen towels on an oak counter across the five-second take. Even indoor room light holds steady while no people are present.
 
-[[hold]]
-group = "audio"
-a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a wooden bench beside an empty stone courtyard across the five-second take. Crisp cinema optics capture flagstones and iron gates. The camera holds steady. No people are present.
-
-overall_soundscape: Quiet courtyard air rests beneath faint sparrow chirps.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a wooden bench beside an empty stone courtyard across the five-second take. Crisp cinema optics capture flagstones and iron gates. The camera holds steady. No people are present.
-
-overall_soundscape: Heavy afternoon thunder rumbles above wet courtyard flagstones.
+overall_soundscape: Gentle ventilation airflow hums evenly through the quiet studio.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "subject"
-a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a librarian stamping clothbound ledgers at a desk across the five-second take. Clear live photography preserves oak shelves and paper. Wearing a brown wool cardigan, he stamps two cards. He produces no vocal sound.
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] A wide view along a limestone courtyard pans evenly left past wrought-iron benches and trimmed boxwood hedges across the five-second take. Soft afternoon sky holds uniform while no people appear.
 
-overall_soundscape: A rubber stamp thumps softly against paper.
+overall_soundscape: Light breeze passes across trimmed hedges and flagstone paving.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a librarian stamping clothbound ledgers at a desk across the five-second take. Clear live photography preserves oak shelves and paper. Wearing a crisp white cotton shirt, he stamps two cards. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A wide view along a limestone courtyard pans evenly right past wrought-iron benches and trimmed boxwood hedges across the five-second take. Soft afternoon sky holds uniform while no people appear.
 
-overall_soundscape: A rubber stamp thumps softly against paper.
+overall_soundscape: Light breeze passes across trimmed hedges and flagstone paving.
 
 non_diegetic_music: N/A'''

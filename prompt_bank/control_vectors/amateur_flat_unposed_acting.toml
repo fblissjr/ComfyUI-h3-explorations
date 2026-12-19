@@ -20,7 +20,7 @@ default_strength = 1.0
 default_erasure_strength = 0.35
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a thirty-year-old woman in a denim jacket standing on a brick porch stoop holding a paper coffee cup across the five-second take. She shows poised camera-ready presence with upright regal posture, animated sparkling gaze, and charismatic rehearsed charm. The camera holds steady. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a thirty-year-old woman in a denim jacket standing on a brick porch stoop holding a paper coffee cup across the five-second take. She shows composed camera-ready presence with stately regal posture, animated sparkling gaze, and charismatic rehearsed charm. The camera holds steady. She produces no vocal sound.
 
 overall_soundscape: Mild street air drifts past the porch railing.
 
@@ -44,7 +44,7 @@ overall_soundscape: Quiet room tone sits beneath a faint wall clock tick.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a store clerk in an olive vest standing behind a laminate hardware counter across the five-second take. She carries radiant movie-star composure showing effortless upright alignment, lively engaging eyes, and fluid practiced grace. She (S1) says, <d>[English] The brass hinges are on aisle four.</d> Her lips close. The camera holds steady.
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a store clerk in an olive vest standing behind a laminate hardware counter across the five-second take. She carries radiant movie-star composure showing effortless tall alignment, lively engaging eyes, and fluid practiced grace. She (S1) says, <d>[English] The brass hinges are on aisle four.</d> Her lips close. The camera holds steady.
 
 overall_soundscape: Faint ceiling vent hum fills the quiet aisle.
 
@@ -80,7 +80,7 @@ overall_soundscape: Distant turnstile clicks echo over quiet ventilation hum.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a graduate student in a navy crewneck seated beside stacked paperback books in a library nook across the five-second take. She brings effortless screen-idol magnetism pairing supple poised stance, captivating emotional warmth, and assured confidence. She (S1) says, <d>[English] That chapter ends halfway down.</d> Her lips close. The camera holds steady.
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a graduate student in a navy crewneck seated beside stacked paperback books in a library nook across the five-second take. She brings effortless screen-idol magnetism pairing supple graceful stance, captivating emotional warmth, and assured confidence. She (S1) says, <d>[English] That chapter ends halfway down.</d> Her lips close. The camera holds steady.
 
 overall_soundscape: Soft room air rests over a faint radiator tick.
 

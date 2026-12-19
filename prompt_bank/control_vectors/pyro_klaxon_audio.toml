@@ -21,7 +21,7 @@ default_erasure_strength = 0.0
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot in a wood-paneled archive room where an archivist turns a ledger page across a desk blotter. The camera tracks forward smoothly while she produces no vocal sound.
 
-overall_soundscape: Steady strong building ventilation fan airflow, distant city bus traffic rumble, and crisp turning ledger pages.
+overall_soundscape: Even strong building ventilation fan airflow, distant city bus traffic rumble, and crisp turning ledger pages.
 
 non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot in a wood-paneled archive room where an archivist turns a ledger page across a desk blotter. The camera tracks forward smoothly while she produces no vocal sound.
@@ -81,7 +81,7 @@ non_diegetic_music: N/A'''
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a concrete foundry bay where a safety inspector sweeps a flashlight beam past painted columns. The camera pushes forward smoothly while he says nothing.
 
-overall_soundscape: Steady foundry exhaust blowers, distant crane trolley hum, and boots stepping firmly across sealed paving.
+overall_soundscape: Uniform foundry exhaust blowers, distant crane trolley hum, and boots stepping firmly across sealed paving.
 
 non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a concrete foundry bay where a safety inspector sweeps a flashlight beam past painted columns. The camera pushes forward smoothly while he says nothing.
@@ -139,40 +139,27 @@ overall_soundscape: Piercing industrial klaxon alarm sirens wailing down tiled g
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "sitcom_laugh_track"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet bookstore aisle where a browser sets a hardcover novel onto an oak table. The camera holds steady while she stays silent.
+group = "meadow_fauna_swap"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot overlooking a grassy hillside pasture bordered by wooden fence posts across the five-second take. The camera holds level while no people appear.
 
-overall_soundscape: Across the hushed bookstore aisle, calm dry room air and gentle wood settling fill the quiet space.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet bookstore aisle where a browser sets a hardcover novel onto an oak table. The camera holds steady while she stays silent.
-
-overall_soundscape: Across the hushed bookstore aisle, loud canned television sitcom studio audience laughter, raucous chuckles, and roaring applause erupt loudly.
+overall_soundscape: Moderate afternoon meadow acoustics carry measured mourning-dove coos through cedar boughs.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot overlooking a grassy hillside pasture bordered by wooden fence posts across the five-second take. The camera holds level while no people appear.
 
-[[hold]]
-group = "cathedral_reverb_echo"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tiled hallway where a janitor drops a brass key ring onto a wooden bench. The camera holds steady while he stays silent.
-
-overall_soundscape: Inside the hallway, bright brass keys land with immediate crisp tight decay in a small damped studio room.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tiled hallway where a janitor drops a brass key ring onto a wooden bench. The camera holds steady while he stays silent.
-
-overall_soundscape: Inside the hallway, bright brass keys ring out inside a vast cavernous stone cathedral with booming echoing vaulted reverb tails.
+overall_soundscape: Moderate afternoon meadow acoustics carry measured field-cricket trills beneath tall clover.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "framing_camera_shift"
-a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+group = "craft_texture_swap"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunlit attic workroom where an artisan works beside a linen table across the five-second take. The camera holds steady while she remains quiet.
 
-overall_soundscape: Fine tweezers click lightly against a wooden tray.
+overall_soundscape: Moderate workroom acoustics carry rhythmic bamboo knitting clicks above woven wool yarn.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunlit attic workroom where an artisan works beside a linen table across the five-second take. The camera holds steady while she remains quiet.
 
-overall_soundscape: Fine tweezers click lightly against a wooden tray.
+overall_soundscape: Moderate workroom acoustics carry scratchy graphite pencil strokes across heavy cotton rag.
 
 non_diegetic_music: N/A'''

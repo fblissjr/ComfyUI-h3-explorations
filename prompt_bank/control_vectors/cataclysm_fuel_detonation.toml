@@ -140,53 +140,53 @@ overall_soundscape: Metal sockets clink inside steel drawers over steady compres
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "slow_motion"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot in a courtyard where a messenger tosses linen parcels onto an oak cart at crisp full real-time speed with snappy abrupt momentum. He says nothing.
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet bookbinding studio where a binder aligns linen signatures beside a sage glazed glue crock on a walnut bench. She stays silent.
 
-overall_soundscape: Canvas parcel bags thump solidly onto wooden cart slats.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot in a courtyard where a messenger tosses linen parcels onto an oak cart in dreamy ultra-slow-motion phantom time with syrupy stretched float. He says nothing.
-
-overall_soundscape: Canvas parcel bags thump solidly onto wooden cart slats.
+overall_soundscape: Bone folders smooth cream endpapers along quiet timber.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet bookbinding studio where a binder aligns linen signatures beside an indigo enameled glue crock on a walnut bench. She stays silent.
 
-[[hold]]
-group = "slow_motion"
-a = '''integrated_multimodal_description: [Shot 1] Live-action wide view on a wooden dock where a deckhand coils hemp rope across pine planks at brisk normal real-time cadence with instant gravity. She stays silent.
-
-overall_soundscape: Rough hemp rope coils softly over dry dock planks.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action wide view on a wooden dock where a deckhand coils hemp rope across pine planks in syrupy high-frame-rate slow-motion drift with suspended weightless hangtime. She stays silent.
-
-overall_soundscape: Rough hemp rope coils softly over dry dock planks.
+overall_soundscape: Bone folders smooth cream endpapers along quiet timber.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "framing_camera_shift"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a wood-paneled bookshop where a clerk stacks linen-bound volumes beside oak ladders. The lens stays locked in a balanced stationary wide composition while he says nothing.
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium view in a printmaking alcove where an artist inks copper plates beside a teal ceramic jar on a slate counter. He stays wordless.
 
-overall_soundscape: Cloth-bound book spines settle gently onto polished oak shelves.
+overall_soundscape: Soft brayer rollers glide across smooth lithograph ink.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a wood-paneled bookshop where a clerk stacks linen-bound volumes beside oak ladders. The lens lurches into an extreme tilted Dutch-angle close-up panning wildly while he says nothing.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium view in a printmaking alcove where an artist inks copper plates beside a lavender stoneware jar on a slate counter. He stays wordless.
 
-overall_soundscape: Cloth-bound book spines settle gently onto polished oak shelves.
+overall_soundscape: Soft brayer rollers glide across smooth lithograph ink.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "framing_camera_shift"
-a = '''integrated_multimodal_description: [Shot 1] Live-action profile frame along a stone colonnade where a courier fastens leather satchel buckles. A steady level tripod holds centered framing while she remains silent.
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view inside a serene sculpture plaster room lined with draped pedestals. The tripod lens pans gently leftward along the whitewashed gallery bay. No people appear.
 
-overall_soundscape: Brass belt buckles clink softly against stiff saddle leather.
+overall_soundscape: Still gallery air echoes faintly across stone flagstones.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action profile frame along a stone colonnade where a courier fastens leather satchel buckles. A plunging overhead crane swoops steeply downward into skewed framing while she remains silent.
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view inside a serene sculpture plaster room lined with draped pedestals. The tripod lens pans gently rightward along the whitewashed gallery bay. No people appear.
 
-overall_soundscape: Brass belt buckles clink softly against stiff saddle leather.
+overall_soundscape: Still gallery air echoes faintly across stone flagstones.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot along an empty wooden apothecary wall filled with labeled herb drawers. The track dolly slides smoothly leftward across the tidy cabinet row. Nobody is visible.
+
+overall_soundscape: Quiet timber floorboards sit beneath faint exterior street hush.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot along an empty wooden apothecary wall filled with labeled herb drawers. The track dolly slides smoothly rightward across the tidy cabinet row. Nobody is visible.
+
+overall_soundscape: Quiet timber floorboards sit beneath faint exterior street hush.
 
 non_diegetic_music: N/A'''

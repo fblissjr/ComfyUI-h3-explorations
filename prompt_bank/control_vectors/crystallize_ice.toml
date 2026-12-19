@@ -19,7 +19,7 @@ default_strength = 1
 default_erasure_strength = 0.4
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot on a stone coastal quay where a harbor pilot checks cargo manifests beside iron bollards. Across his shoulders and sleeves, dry woven navy serge and tanned weathered jaw remain supple and bare. He (S1) states clearly, <d>[English] Berth three takes the steel pallets.</d> His jaw settles.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot on a stone coastal quay where a harbor pilot checks cargo manifests beside iron bollards. Across his shoulders and sleeves, dry woven navy serge and tanned weathered jaw remain supple and uncovered. He (S1) states clearly, <d>[English] Berth three takes the steel pallets.</d> His jaw settles.
 
 overall_soundscape: Rippling tidewater laps quietly beneath wooden pilings.
 
@@ -55,7 +55,7 @@ overall_soundscape: Crisp crust crackles faintly under the steel scoring blade.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a bright botanical herbarium where a researcher labels dried specimens on cedar tables. Across her cardigan and wrists, dry knitted cotton sleeves and open bare palms remain completely clear and dry. She (S1) notes calmly, <d>[English] Store those folders in cabinet six.</d> Her mouth closes.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a bright botanical herbarium where a researcher labels dried specimens on cedar tables. Across her cardigan and wrists, dry knitted cotton sleeves and open warm palms remain completely clear and dry. She (S1) notes calmly, <d>[English] Store those folders in cabinet six.</d> Her mouth closes.
 
 overall_soundscape: Dry parchment shifts softly across dark cedar wood.
 

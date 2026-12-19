@@ -22,7 +22,7 @@ default_erasure_strength = 0.35
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a clerk in a linen apron tying twine around a cardboard pastry box on a laminate bakery counter across the five-second take. She (S1) says, <d>[English] Mind the bottom edge when you lift it.</d> Her mouth closes. The camera holds steady.
 
-overall_soundscape: Recorded with clean close-miked broadcast boom clarity, warm velvety low-mid body, and a spotless dead-quiet noise floor. Twine snaps lightly as the box slides over laminate.
+overall_soundscape: Recorded with clean near-miked broadcast condenser clarity, warm velvety low-mid body, and a spotless dead-quiet noise floor. Twine snaps lightly as the box slides over laminate.
 
 non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a clerk in a linen apron tying twine around a cardboard pastry box on a laminate bakery counter across the five-second take. She (S1) says, <d>[English] Mind the bottom edge when you lift it.</d> Her mouth closes. The camera holds steady.
@@ -46,7 +46,7 @@ non_diegetic_music: N/A'''
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a traveler in a wool jacket holding a painted steel railing on a quiet concrete ferry deck across the five-second take. The camera holds steady. She produces no vocal sound.
 
-overall_soundscape: Delivered with polished close-proximity boom fidelity featuring lush balanced warmth, spotless dry detail, and velvet stillness. Gentle deck breeze passes beside soft hull water.
+overall_soundscape: Delivered with polished tight-proximity shotgun fidelity featuring lush balanced warmth, spotless dry detail, and velvet stillness. Gentle deck breeze passes beside soft hull water.
 
 non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a traveler in a wool jacket holding a painted steel railing on a quiet concrete ferry deck across the five-second take. The camera holds steady. She produces no vocal sound.

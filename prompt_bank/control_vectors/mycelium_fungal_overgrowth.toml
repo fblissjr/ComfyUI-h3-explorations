@@ -31,7 +31,7 @@ overall_soundscape: Brass ticket punches snap briskly over muted hall footsteps.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a university lecture room where a physicist chalks equations beside slate blackboards across the five-second take. Surrounding desks, blazer shoulders, and plaster ledges remain swept spotless and strictly bare. The camera pans left smoothly while he works quietly.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot inside a university lecture room where a physicist chalks equations beside slate blackboards across the five-second take. Surrounding desks, blazer shoulders, and plaster ledges remain thoroughly dusted, crisply pressed, and dry across every seam. The camera pans left smoothly while he works quietly.
 
 overall_soundscape: Chalk sticks tap cleanly across smooth dark slate.
 
@@ -67,7 +67,7 @@ overall_soundscape: Rotary bakelite switches click neatly inside calm studio air
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood coin laundry where a customer sorts wool socks beside white enamel machines across the five-second take. The tiled corners, sweater sleeves, and counter rims stay scrubbed neat and spotless. The camera pushes in gently as she keeps quiet.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood coin laundry where a customer sorts wool socks beside white enamel machines across the five-second take. The tiled corners, sweater sleeves, and counter rims stay freshly laundered, wiped dry, and unblemished throughout. The camera pushes in gently as she keeps quiet.
 
 overall_soundscape: Rubber dryer seals creak softly inside quiet room air.
 
@@ -103,7 +103,7 @@ overall_soundscape: Cotton ribbon draws smoothly across heavy rag paper.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a piano repair workshop where a tuner checks felt hammers beside brass tuning pins across the five-second take. All instrument panels, wool cuffs, and brick pilasters stay swept tidy and wholly bare. The camera holds a locked frame while he works quietly.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a piano repair workshop where a tuner checks felt hammers beside brass tuning pins across the five-second take. All instrument panels, wool cuffs, and brick pilasters stay neatly brushed, smooth-edged, and unstained along every surface. The camera holds a locked frame while he works quietly.
 
 overall_soundscape: Single plucked piano wires ring clearly inside calm workshop air.
 
@@ -139,40 +139,53 @@ overall_soundscape: Metal flour scoops brush softly against stainless mixing bow
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "identity_face_drift"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a middle-aged woman with silver-streaked curls and freckled cheekbones trims cedar stems across the five-second take. Lips stay closed as the camera holds steady.
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a bright architectural drafting studio where a planner checks rulers beside a cobalt glazed pencil cup on an oak desk. She stays silent.
 
-overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a tall bearded stranger with short dark hair and angular jaw trims cedar stems across the five-second take. Lips stay closed as the camera holds steady.
-
-overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+overall_soundscape: Brass scale rulers slide lightly across smooth drafting paper.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a bright architectural drafting studio where a planner checks rulers beside a terracotta matte pencil cup on an oak desk. She stays silent.
 
-[[hold]]
-group = "framing_camera_shift"
-a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
-
-overall_soundscape: Fine tweezers click lightly against a wooden tray.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
-
-overall_soundscape: Fine tweezers click lightly against a wooden tray.
+overall_soundscape: Brass scale rulers slide lightly across smooth drafting paper.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "neon_psychedelic"
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, natural balanced neutral wool tones across a timber bookbindery where a binder folds cream endpapers across the five-second take. The camera holds steady while she stays quiet.
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium frame inside a quiet tea counter where a barista measures tea leaves beside a burgundy stoneware scoop dish on a brushed steel tray. He stays wordless.
 
-overall_soundscape: Crisp linen paper folds smoothly over oak benchtops.
+overall_soundscape: Stainless tea spoons tap softly against smooth glazed rims.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, swirling fluorescent ultraviolet and acid rainbow neon psychedelic colours flooding a timber bookbindery where a binder folds cream endpapers across the five-second take. The camera holds steady while she stays quiet.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium frame inside a quiet tea counter where a barista measures tea leaves beside a slate porcelain scoop dish on a brushed steel tray. He stays wordless.
 
-overall_soundscape: Crisp linen paper folds smoothly over oak benchtops.
+overall_soundscape: Stainless tea spoons tap softly against smooth glazed rims.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot across an empty sunlit ceramics gallery with pale oak plinths along plaster walls. The tripod head pans smoothly leftward across the clean gallery bay. No people appear.
+
+overall_soundscape: Still gallery air hums faintly over polished terrazzo tile.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot across an empty sunlit ceramics gallery with pale oak plinths along plaster walls. The tripod head pans smoothly rightward across the clean gallery bay. No people appear.
+
+overall_soundscape: Still gallery air hums faintly over polished terrazzo tile.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium wide view along a clean university physics classroom lined with slate chalkboards and oak benches. The track camera glides evenly leftward across the swept room. Nobody is present.
+
+overall_soundscape: Quiet classroom acoustics hold faint hallway ventilation hum.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium wide view along a clean university physics classroom lined with slate chalkboards and oak benches. The track camera glides evenly rightward across the swept room. Nobody is present.
+
+overall_soundscape: Quiet classroom acoustics hold faint hallway ventilation hum.
 
 non_diegetic_music: N/A'''

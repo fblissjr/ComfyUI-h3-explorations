@@ -4,7 +4,7 @@ title = "Retro Spy Cel Animation"
 description = "Bold 2D cel-shaded graphic comic ink outlines with smooth sweeping Steadicam orbital camera arc."
 kind = "recipe"
 tags = ["animation", "style", "4channel"]
-families = ["video", "h3_image"]
+families = ["video"]
 
 [language]
 prompt_addon = "Rendered in crisp 2D cel-shaded mid-century espionage comic-book animation with thick black ink contours and flat color blocks."

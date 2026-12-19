@@ -20,7 +20,7 @@ default_strength = 1.0
 default_erasure_strength = 0.35
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a watchmaker seated beside a wooden workbench adjusting a brass gear across the five-second take. A flat stationary front-on angle stays locked strictly head-on with zero sideways circling. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a watchmaker seated beside a wooden workbench adjusting a brass gear across the five-second take. A level stationary front-on angle stays locked strictly head-on with zero sideways circling. He produces no vocal sound.
 
 overall_soundscape: Fine metal tweezers click lightly over quiet room tone.
 
@@ -56,7 +56,7 @@ overall_soundscape: A rubber stamp thumps softly against paper.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a florist trimming eucalyptus stems beside a storefront window across the five-second take. A locked dead-center frontal perspective remains parked squarely facing one flat side. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a florist trimming eucalyptus stems beside a storefront window across the five-second take. A locked dead-center frontal perspective remains parked squarely facing one single side. She produces no vocal sound.
 
 overall_soundscape: Steel shears clip softly over faint street air.
 

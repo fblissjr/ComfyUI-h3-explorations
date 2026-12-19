@@ -11,7 +11,7 @@ exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
 [routing]
 bus = "motion"
 regime = "a"
-target = "scene_only"
+target = "description_only"
 streams = "video_only"
 block_band = "all"
 needs_ref_release = false
@@ -32,7 +32,7 @@ overall_soundscape: Heavy wooden cabinet hinges settle quietly in room air.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A close-up frames a florist tying hemp twine beside ceramic vases across the five-second take. Placid serene ease keeps smooth relaxed eyelids and comfortable unruffled poise. She (S1) whispers briskly, <d>[English] Wait right where you are.</d> Her lips close.
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A close-up frames a florist tying hemp twine beside ceramic vases across the five-second take. Placid serene ease keeps smooth unstrained eyelids and comfortable unruffled poise. She (S1) whispers briskly, <d>[English] Wait right where you are.</d> Her lips close.
 
 overall_soundscape: Dry stems rustle faintly inside glazed stoneware.
 
@@ -116,40 +116,27 @@ overall_soundscape: Heavy book bindings settle softly onto oak planks.
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "monochrome_bw"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a red brick train station beside green trees in vivid natural polychrome across the five-second take. No people are present.
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tiled studio frames a cobalt stoneware pitcher beside folded linen towels on an oak counter across the five-second take. Even indoor room illumination holds constant while no people are present.
 
-overall_soundscape: Light breeze passes across the empty platform.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a red brick train station beside green trees in stark black-and-white grayscale across the five-second take. No people are present.
-
-overall_soundscape: Light breeze passes across the empty platform.
+overall_soundscape: Gentle ventilation airflow hums evenly through the quiet studio.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tiled studio frames a terracotta earthenware pitcher beside folded linen towels on an oak counter across the five-second take. Even indoor room illumination holds constant while no people are present.
 
-[[hold]]
-group = "dim_lighting"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames an empty oak chair in a brightly sunlit room across the five-second take. No people are present.
-
-overall_soundscape: Quiet room tone fills the space.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames an empty oak chair in a dimly shadowed room across the five-second take. No people are present.
-
-overall_soundscape: Quiet room tone fills the space.
+overall_soundscape: Gentle ventilation airflow hums evenly through the quiet studio.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "rain_weather"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet paved sidewalk beside brick storefronts on a completely dry clear afternoon across the five-second take. No people are present.
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a limestone courtyard pans steadily left past wrought-iron benches and trimmed boxwood hedges across the five-second take. Soft afternoon sky holds uniform while no people appear.
 
-overall_soundscape: Distant cars pass smoothly over asphalt.
+overall_soundscape: Light breeze passes across trimmed hedges and flagstone paving.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet paved sidewalk beside brick storefronts during a heavy pouring rainstorm across the five-second take. No people are present.
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a limestone courtyard pans steadily right past wrought-iron benches and trimmed boxwood hedges across the five-second take. Soft afternoon sky holds uniform while no people appear.
 
-overall_soundscape: Distant cars pass smoothly over asphalt.
+overall_soundscape: Light breeze passes across trimmed hedges and flagstone paving.
 
 non_diegetic_music: N/A'''

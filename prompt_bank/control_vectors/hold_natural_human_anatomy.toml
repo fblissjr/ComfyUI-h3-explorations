@@ -15,8 +15,8 @@ streams = "both"
 block_band = "all"
 needs_ref_release = false
 families = ["video", "h3_image"]
-default_strength = 0.40
-default_erasure_strength = 0.60
+default_strength = 0
+default_erasure_strength = 0.6
 
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a watchmaker seated at an oak workbench inspecting brass escapement wheels across the five-second take. Rubber-limbed figures sprout extra melted fingers and warped asymmetric facial structure. He turns a jewelers loupe over tiny gears. The camera holds a steady angle. He produces no vocal sound.
@@ -127,40 +127,27 @@ overall_soundscape: Rubber tires hum lightly across dry paved asphalt.
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "lighting"
-a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a tailor pinning charcoal trousers beside a tall window across the five-second take. Cool overcast morning light fills the room evenly. The camera holds steady. She produces no vocal sound.
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tiled studio frames a cobalt stoneware pitcher beside folded linen towels on an oak counter across the five-second take. Even indoor room illumination holds constant while no people are present.
 
-overall_soundscape: Wool fabric shifts softly over quiet air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a tailor pinning charcoal trousers beside a tall window across the five-second take. Warm late afternoon sunset pours orange beams across the table. The camera holds steady. She produces no vocal sound.
-
-overall_soundscape: Wool fabric shifts softly over quiet air.
+overall_soundscape: Gentle ventilation airflow hums evenly through the quiet studio.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tiled studio frames a terracotta earthenware pitcher beside folded linen towels on an oak counter across the five-second take. Even indoor room illumination holds constant while no people are present.
 
-[[hold]]
-group = "motion"
-a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a violinist tuning maple pegs in a rehearsal room across the five-second take. Real photography renders warm wood and linen clearly. The camera holds locked on a tripod. She produces no vocal sound.
-
-overall_soundscape: Plucked strings ring briefly in dry air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a violinist tuning maple pegs in a rehearsal room across the five-second take. Real photography renders warm wood and linen clearly. The camera trucks left smoothly along floor rails. She produces no vocal sound.
-
-overall_soundscape: Plucked strings ring briefly in dry air.
+overall_soundscape: Gentle ventilation airflow hums evenly through the quiet studio.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "audio"
-a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a wooden bench beside an empty stone courtyard across the five-second take. Crisp cinema optics capture flagstones and iron gates. The camera holds steady. No people are present.
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a limestone courtyard pans steadily left past wrought-iron benches and trimmed boxwood hedges across the five-second take. Soft afternoon sky holds uniform while no people appear.
 
-overall_soundscape: Quiet courtyard air rests beneath faint sparrow chirps.
+overall_soundscape: Light breeze passes across trimmed hedges and flagstone paving.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a wooden bench beside an empty stone courtyard across the five-second take. Crisp cinema optics capture flagstones and iron gates. The camera holds steady. No people are present.
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a limestone courtyard pans steadily right past wrought-iron benches and trimmed boxwood hedges across the five-second take. Soft afternoon sky holds uniform while no people appear.
 
-overall_soundscape: Heavy afternoon thunder rumbles above wet courtyard flagstones.
+overall_soundscape: Light breeze passes across trimmed hedges and flagstone paving.
 
 non_diegetic_music: N/A'''

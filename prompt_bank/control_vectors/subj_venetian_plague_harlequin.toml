@@ -1,8 +1,8 @@
 [vector]
 name = "subj_venetian_plague_harlequin"
-quality = "Transform ordinary humans into ornate Venetian carnival figures wearing long-beaked lacquer masks and diamond-checkered harlequin motley"
-a_side = "an ordinary person with a bare uncovered face and plain everyday clothes"
-b_side = "an ornate Venetian carnival harlequin wearing a gilded long-beaked porcelain mask, ruffled linen collar, jingling brass bells, and diamond-patterned silk motley"
+quality = "Transform ordinary humans into ornate Venetian carnival figures wearing gilded long-beaked lacquer masks and belled harlequin headpieces"
+a_side = "an ordinary person with a bare uncovered human face, natural open gaze, and unadorned head"
+b_side = "an ornate Venetian carnival figure wearing a gilded long-beaked lacquer plague mask with dark glass eye-rings, painted diamond cheek filigree, and brass-belled jester headpoints"
 mode = "t2va"
 frame = "scene"
 family = "video"
@@ -20,173 +20,199 @@ default_strength = 1
 default_erasure_strength = 0.48
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a cedar-walled watchmaker workshop lined with brass pendulums and green felt trays, a figure sits at the bench across the five-second take. An ordinary adult bears real flesh tones, cropped dark curls, and a plain cotton sweater. Both hands turn a tiny jewelers loupe over miniature escapement wheels in a steady medium shot. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside a cedar-walled watchmaker workshop lined with brass pendulums and green felt trays, a figure sits at the bench across the five-second take. An ordinary barefaced citizen shows uncovered human cheeks, cropped dark curls, and open natural gaze. Both hands turn a tiny jewelers loupe over miniature escapement wheels in a steady medium shot. No vocal sound is produced.
 
 overall_soundscape: Fine steel tweezers click twice against quiet indoor air.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a cedar-walled watchmaker workshop lined with brass pendulums and green felt trays, a figure sits at the bench across the five-second take. An ornate Venetian carnival harlequin wears a gilded long-beaked lacquer mask, ruffled ivory collar, jingling brass bells, and diamond-patterned silk motley. Both hands turn a tiny jewelers loupe over miniature escapement wheels in a steady medium shot. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Inside a cedar-walled watchmaker workshop lined with brass pendulums and green felt trays, a figure sits at the bench across the five-second take. An ornate Venetian carnival harlequin wears a gilded long-beaked lacquer plague mask painted with diamond cheek filigree and crowned by jingling brass-belled headpoints. Both hands turn a tiny jewelers loupe over miniature escapement wheels in a steady medium shot. No vocal sound is produced.
 
 overall_soundscape: Fine steel tweezers click twice against quiet indoor air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Behind a marble pastry counter stacked with copper tart rings and linen cloths, a figure arranges cooled brioche across the five-second take. A regular young artisan exhibits warm human skin, tousled chestnut waves, and a rolled chambray shirt. A wire dusting sieve taps lightly over dusted fruit tarts in a level medium frame. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Behind a marble pastry counter stacked with copper tart rings and linen cloths, a figure arranges cooled brioche across the five-second take. A plain unmasked artisan displays clear living brow, tousled chestnut waves, and fully visible eyes. A wire dusting sieve taps lightly over dusted fruit tarts in a level medium frame. No vocal sound is produced.
 
 overall_soundscape: Fine metal mesh rings softly above cool stone.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Behind a marble pastry counter stacked with copper tart rings and linen cloths, a figure arranges cooled brioche across the five-second take. A theatrical masquerade trickster gleams in a curved ivory-and-gold plague-doctor beak mask, pleated neck ruff, crimson-and-black diamond motley, and belled cuffs. A wire dusting sieve taps lightly over dusted fruit tarts in a level medium frame. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Behind a marble pastry counter stacked with copper tart rings and linen cloths, a figure arranges cooled brioche across the five-second take. A theatrical masquerade trickster gleams in a curved ivory-and-gold plague-doctor beak mask with crimson-and-black diamond cheek paint and twin belled jester horns. A wire dusting sieve taps lightly over dusted fruit tarts in a level medium frame. No vocal sound is produced.
 
 overall_soundscape: Fine metal mesh rings softly above cool stone.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Beside wooden pottery shelves crowded with stoneware bowls and bamboo ribs, a figure tends the spinning clay wheel across the five-second take. An everyday seasoned craftsperson holds genuine pores, tidy silvered bangs, and an olive cardigan. Fingers steady the wet clay rim evenly while a locked medium close-up holds firm. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Beside wooden pottery shelves crowded with stoneware bowls and bamboo ribs, a figure tends the spinning clay wheel across the five-second take. An uncovered everyday craftsperson reveals honest unhidden face, tidy silvered bangs, and unadorned crown. Fingers steady the wet clay rim evenly while a locked medium close-up holds firm. No vocal sound is produced.
 
 overall_soundscape: A quiet electric wheel hums beneath wet stoneware.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Beside wooden pottery shelves crowded with stoneware bowls and bamboo ribs, a figure tends the spinning clay wheel across the five-second take. A baroque Venetian carnival figure stands clad in a crazed gilt-trimmed beak mask, starched lace ruff, checkered harlequin brocade, and brass-tipped jester points. Fingers steady the wet clay rim evenly while a locked medium close-up holds firm. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Beside wooden pottery shelves crowded with stoneware bowls and bamboo ribs, a figure tends the spinning clay wheel across the five-second take. A baroque Venetian carnival figure bears a crazed gilt-trimmed beak mask, lacquered checkered brow filigree, and arched brass-tipped jester headpoints. Fingers steady the wet clay rim evenly while a locked medium close-up holds firm. No vocal sound is produced.
 
 overall_soundscape: A quiet electric wheel hums beneath wet stoneware.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Along a narrow apothecary counter packed with stoppered amber vials and dried roots, a figure weighs botanical jars across the five-second take. An average grown worker presents lifelike complexion, parted auburn strands, and a trim navy pullover. One hand balances brass scale pans carefully inside an eye-level medium shot. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Along a narrow apothecary counter packed with stoppered amber vials and dried roots, a figure weighs botanical jars across the five-second take. A candid bareheaded worker presents open natural eyes, unmasked nose, and parted auburn locks. One hand balances brass scale pans carefully inside an eye-level medium shot. No vocal sound is produced.
 
 overall_soundscape: Glass stoppers chime faintly over cedar planks.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Along a narrow apothecary counter packed with stoppered amber vials and dried roots, a figure weighs botanical jars across the five-second take. An elaborate masquerade plague-harlequin sports a sculpted long-nosed porcelain mask with dark glass eye-rings, gathered organza collar, and checkered velvet motley. One hand balances brass scale pans carefully inside an eye-level medium shot. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Along a narrow apothecary counter packed with stoppered amber vials and dried roots, a figure weighs botanical jars across the five-second take. An elaborate masquerade plague-harlequin sports a sculpted long-nosed porcelain mask with dark glass eye-rings, painted diamond cheek tiles, and curled belled horns. One hand balances brass scale pans carefully inside an eye-level medium shot. No vocal sound is produced.
 
 overall_soundscape: Glass stoppers chime faintly over cedar planks.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] At a walnut drafting table scattered with rolled vellum sheets and brass compasses, a figure inspects building plans across the five-second take. A typical human studio hand carries authentic cheekbones, braided ebony tresses, and a flannel top. A graphite pencil traces neat margin ticks while a calm medium frame stays fixed. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] At a walnut drafting table scattered with rolled vellum sheets and brass compasses, a figure inspects building plans across the five-second take. A regular unmasked studio hand carries exposed human cheekbones, braided dark tresses, and clear visible lips. A graphite pencil traces neat margin ticks while a calm medium frame stays fixed. No vocal sound is produced.
 
 overall_soundscape: Crisp drafting paper rustles softly under pencil lead.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] At a walnut drafting table scattered with rolled vellum sheets and brass compasses, a figure inspects building plans across the five-second take. A mysterious Venetian street-masquerader wears an antique gold-leaf beak mask, multi-tiered pleated collar, ruby-and-emerald diamond patchwork, and tiny brass bells. A graphite pencil traces neat margin ticks while a calm medium frame stays fixed. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] At a walnut drafting table scattered with rolled vellum sheets and brass compasses, a figure inspects building plans across the five-second take. A mysterious Venetian street-masquerader wears an antique gold-leaf beak mask adorned with ruby-and-emerald diamond paint and arched headpiece points bearing tiny brass bells. A graphite pencil traces neat margin ticks while a calm medium frame stays fixed. No vocal sound is produced.
 
 overall_soundscape: Crisp drafting paper rustles softly under pencil lead.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a brick-walled printshop beside cast-iron etching rollers and drying racks, a figure inks heavy copper plates across the five-second take. An unremarkable local resident owns genuine hide tone, straight sandy locks, and a grey hoodie. Both arms guide a wooden roller across cotton rag paper in a balanced wide shot. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside a brick-walled printshop beside cast-iron etching rollers and drying racks, a figure inks heavy copper plates across the five-second take. An unadorned local resident shows open clear forehead, straight sandy locks, and uncovered human smile. Both arms guide a wooden roller across cotton rag paper in a balanced wide shot. No vocal sound is produced.
 
 overall_soundscape: Iron press bearings creak gently over quiet timber.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a brick-walled printshop beside cast-iron etching rollers and drying racks, a figure inks heavy copper plates across the five-second take. A gilded carnival harlequin displays a sleek elongated lacquer bird-beak mask, crisp fluted linen ruff, harlequin lozenge tunic, and silver-trimmed silk sleeves. Both arms guide a wooden roller across cotton rag paper in a balanced wide shot. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Inside a brick-walled printshop beside cast-iron etching rollers and drying racks, a figure inks heavy copper plates across the five-second take. A gilded carnival harlequin displays a sleek elongated lacquer bird-beak mask, painted lozenge cheek motifs, and gleaming silver-belled jester headpoints. Both arms guide a wooden roller across cotton rag paper in a balanced wide shot. No vocal sound is produced.
 
 overall_soundscape: Iron press bearings creak gently over quiet timber.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Behind a varnished oak bookbindery bench piled with sewn signatures and bone folders, a figure aligns linen spines across the five-second take. A common flesh-and-blood practitioner shows warm knuckles, wavy brown coils, and a tan utility vest. A voice (S1) says calmly, <d>[English] Keep the hinge aligned.</d> Mouth movement stops in a steady medium close-up.
+a = '''integrated_multimodal_description: [Shot 1] Behind a varnished oak bookbindery bench piled with sewn signatures and bone folders, a figure aligns linen spines across the five-second take. A plain bare-visaged practitioner reveals warm unmasked skin, wavy brown coils, and unobstructed gaze. A voice (S1) says calmly, <d>[English] Keep the hinge aligned.</d> Mouth movement stops in a steady medium close-up.
 
 overall_soundscape: Heavy rag pages rustle softly against wooden boards.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Behind a varnished oak bookbindery bench piled with sewn signatures and bone folders, a figure aligns linen spines across the five-second take. An enigmatic Renaissance masquerade figure wears a long curved ivory plague mask, ruffled neck frill, bold diamond-checkered silk motley, and belled velvet shoes. A voice (S1) says calmly, <d>[English] Keep the hinge aligned.</d> Mouth movement stops in a steady medium close-up.
+b = '''integrated_multimodal_description: [Shot 1] Behind a varnished oak bookbindery bench piled with sewn signatures and bone folders, a figure aligns linen spines across the five-second take. An enigmatic Renaissance masquerade figure wears a long curved ivory plague mask ringed with dark glass eye lenses, diamond-painted cheeks, and belled horn tips. A voice (S1) says calmly, <d>[English] Keep the hinge aligned.</d> Mouth movement stops in a steady medium close-up.
 
 overall_soundscape: Heavy rag pages rustle softly against wooden boards.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside an airy conservatory beside terracotta seed pots and broad fern fronds, a figure mists lush greenery across the five-second take. A standard real-life person reveals live tissue warmth, pinned blonde hair, and a striped knit tee. A brass mister sprays fine droplets across green leaves in a smooth panning medium shot. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside an airy conservatory beside terracotta seed pots and broad fern fronds, a figure mists lush greenery across the five-second take. An unhidden townsfolk adult presents uncovered cheeks, pinned blonde curls, and open natural brow. A brass mister sprays fine droplets across green leaves in a smooth panning medium shot. No vocal sound is produced.
 
 overall_soundscape: A hand-pumped sprayer hisses briefly through humid air.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside an airy conservatory beside terracotta seed pots and broad fern fronds, a figure mists lush greenery across the five-second take. A flamboyant Venetian carnival persona pairs a hand-gilded elongated beak mask and dark eyeholes with a stiff pleated ruff and diamond-quilted brocade motley. A brass mister sprays fine droplets across green leaves in a smooth panning medium shot. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Inside an airy conservatory beside terracotta seed pots and broad fern fronds, a figure mists lush greenery across the five-second take. A flamboyant Venetian carnival persona pairs a hand-gilded elongated beak mask and dark eyeholes with diamond-lacquered temples and chiming brass jester bells. A brass mister sprays fine droplets across green leaves in a smooth panning medium shot. No vocal sound is produced.
 
 overall_soundscape: A hand-pumped sprayer hisses briefly through humid air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano lined with bound sheet music and tall lamps, a figure sorts crisp scores across the five-second take. A familiar live-action individual displays real freckled cheeks, short ginger fringe, and a linen tunic. Fingers turn thick cream pages carefully inside a composed three-quarter medium frame. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano lined with bound sheet music and tall lamps, a figure sorts crisp scores across the five-second take. A barefaced neighbor displays real freckled skin, short ginger fringe, and unadorned natural scalp. Fingers turn thick cream pages carefully inside a composed three-quarter medium frame. No vocal sound is produced.
 
 overall_soundscape: Stiff paper corners whisper softly in warm indoor air.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano lined with bound sheet music and tall lamps, a figure sorts crisp scores across the five-second take. A lavish masquerade jester-physician wears a varnished long-beaked porcelain mask, billowing ruffled collar, diamond-patterned crimson-gold motley, and chiming wrist bells. Fingers turn thick cream pages carefully inside a composed three-quarter medium frame. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano lined with bound sheet music and tall lamps, a figure sorts crisp scores across the five-second take. A lavish masquerade jester-physician wears a varnished long-beaked porcelain mask painted in crimson-gold diamonds and crowned with curved chiming head-bells. Fingers turn thick cream pages carefully inside a composed three-quarter medium frame. No vocal sound is produced.
 
 overall_soundscape: Stiff paper corners whisper softly in warm indoor air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] On a quiet stone museum landing flanked by plaster pedestals and oak benches, a figure pauses beside glass cases across the five-second take. A conventional everyday human exhibits subtle brow wrinkles, swept sable mane, and a russet jacket. A voice (S1) remarks evenly, <d>[English] Check the brass plaque below.</d> Mouth movement ends as the tripod lens holds level.
+a = '''integrated_multimodal_description: [Shot 1] On a quiet stone museum landing flanked by plaster pedestals and oak benches, a figure pauses beside glass cases across the five-second take. A regular barefaced person exhibits visible brow lines, plain bare chin, and swept dark mane. A voice (S1) remarks evenly, <d>[English] Check the brass plaque below.</d> Mouth movement ends as the tripod lens holds level.
 
 overall_soundscape: Soft footsteps settle quietly across limestone tiles.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] On a quiet stone museum landing flanked by plaster pedestals and oak benches, a figure pauses beside glass cases across the five-second take. A dramatic Venetian carnival trickster stands shrouded in a gilded long-snouted mask, starched lace neck ruff, multicolored harlequin lozenges, and polished brass bells. A voice (S1) remarks evenly, <d>[English] Check the brass plaque below.</d> Mouth movement ends as the tripod lens holds level.
+b = '''integrated_multimodal_description: [Shot 1] On a quiet stone museum landing flanked by plaster pedestals and oak benches, a figure pauses beside glass cases across the five-second take. A dramatic Venetian carnival trickster stands concealed in a gilded long-snouted mask with multicolored harlequin diamond filigree and polished brass jester bells. A voice (S1) remarks evenly, <d>[English] Check the brass plaque below.</d> Mouth movement ends as the tripod lens holds level.
 
 overall_soundscape: Soft footsteps settle quietly across limestone tiles.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "room"
-a = '''integrated_multimodal_description: [Shot 1] Inside a quiet empty chamber, bare red-brick masonry and cast-iron radiator pipes frame an oak workbench across the five-second take. A level tripod lens holds steady. No people are present.
+group = "wardrobe"
+a = '''integrated_multimodal_description: [Shot 1] Inside a sunlit timber bookshop beside stacked oak tables, a browser wearing a slate wool cardigan over a crisp white shirt inspects bound folios across the five-second take. Eye-level medium framing holds firm. No vocal sound is produced.
 
-overall_soundscape: Distant traffic murmurs faintly beyond closed window glass.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a quiet empty chamber, pale cedar paneling and clay planters surround a slate potting bench across the five-second take. A level tripod lens holds steady. No people are present.
-
-overall_soundscape: Distant traffic murmurs faintly beyond closed window glass.
+overall_soundscape: Paper leaves turn softly inside quiet timber acoustics.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a sunlit timber bookshop beside stacked oak tables, a browser wearing a camel corduroy overshirt over a soft cream tee inspects bound folios across the five-second take. Eye-level medium framing holds firm. No vocal sound is produced.
 
-[[hold]]
-group = "lighting"
-a = '''integrated_multimodal_description: [Shot 1] A wide view frames an empty tiled hallway where cool north skylight pours across clean linoleum squares across the five-second take. No people are present.
-
-overall_soundscape: Faint building ventilation hums evenly in the rafters.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A wide view frames an empty tiled hallway where warm amber table lamps cast pools across clean linoleum squares across the five-second take. No people are present.
-
-overall_soundscape: Faint building ventilation hums evenly in the rafters.
+overall_soundscape: Paper leaves turn softly inside quiet timber acoustics.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "camera"
-a = '''integrated_multimodal_description: [Shot 1] In an empty music rehearsal room beside stacked wooden chairs, a locked wide angle shows the entire timber floor across the five-second take. No people are present.
+group = "wardrobe"
+a = '''integrated_multimodal_description: [Shot 1] Along a stone conservatory aisle lined with clay pots, a visitor wearing a brown herringbone blazer and tan twill trousers examines brass watering cans across the five-second take. Level medium framing holds firm. No vocal sound is produced.
 
-overall_soundscape: Soft acoustic air hangs undisturbed between pine walls.
+overall_soundscape: Distant fountain water trickles gently past stone walls.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] In an empty music rehearsal room beside stacked wooden chairs, a tight chest-high close-up isolates one brass music stand across the five-second take. No people are present.
+b = '''integrated_multimodal_description: [Shot 1] Along a stone conservatory aisle lined with clay pots, a visitor wearing a navy cotton chore jacket and grey canvas chinos examines brass watering cans across the five-second take. Level medium framing holds firm. No vocal sound is produced.
 
-overall_soundscape: Soft acoustic air hangs undisturbed between pine walls.
+overall_soundscape: Distant fountain water trickles gently past stone walls.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "motion"
-a = '''integrated_multimodal_description: [Shot 1] Across an unoccupied stone gallery hall lined with timber benches, the tripod lens keeps a fixed perspective across the five-second take. No people are present.
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Across an empty cedar library hall lined with brass reading lamps, the tripod head pans smoothly leftward past tall oak shelves across the five-second take. No people are present.
 
-overall_soundscape: Quiet room resonance settles softly over polished limestone.
+overall_soundscape: Quiet air settles between timber bookcases.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Across an unoccupied stone gallery hall lined with timber benches, a smooth tracking dolly glides laterally past arched doorways across the five-second take. No people are present.
+b = '''integrated_multimodal_description: [Shot 1] Across an empty cedar library hall lined with brass reading lamps, the tripod head pans smoothly rightward past tall oak shelves across the five-second take. No people are present.
 
-overall_soundscape: Quiet room resonance settles softly over polished limestone.
+overall_soundscape: Quiet air settles between timber bookcases.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Along an empty tiled gallery corridor bordered by timber benches, the dolly glides evenly leftward past framed botanical prints across the five-second take. No people are present.
+
+overall_soundscape: Soft ventilation air hums evenly overhead.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Along an empty tiled gallery corridor bordered by timber benches, the dolly glides evenly rightward past framed botanical prints across the five-second take. No people are present.
+
+overall_soundscape: Soft ventilation air hums evenly overhead.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "prop_color"
+a = '''integrated_multimodal_description: [Shot 1] On a pine workshop table beside folded linen cloths, a cobalt glazed stoneware pitcher rests under calm indoor daylight across the five-second take. Tripod framing holds fixed. No people are present.
+
+overall_soundscape: Mild indoor air sits undisturbed around pine shelves.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] On a pine workshop table beside folded linen cloths, an ochre glazed stoneware pitcher rests under calm indoor daylight across the five-second take. Tripod framing holds fixed. No people are present.
+
+overall_soundscape: Mild indoor air sits undisturbed around pine shelves.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "prop_color"
+a = '''integrated_multimodal_description: [Shot 1] Beside stacked ledger books on an empty walnut desk, a deep cobalt ceramic bowl sits near brass paperweights across the five-second take. Eye-level framing stays locked. No people are present.
+
+overall_soundscape: A distant hallway clock ticks softly beyond closed doors.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Beside stacked ledger books on an empty walnut desk, a warm ochre ceramic bowl sits near brass paperweights across the five-second take. Eye-level framing stays locked. No people are present.
+
+overall_soundscape: A distant hallway clock ticks softly beyond closed doors.
 
 non_diegetic_music: N/A'''

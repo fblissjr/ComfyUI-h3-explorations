@@ -19,7 +19,7 @@ default_strength = 1.25
 default_erasure_strength = 0.4
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Medium shot inside a neighborhood post office lobby where a counter clerk weighs cardboard shipping parcels beside a brass scale. Every human figure, parcel box, and service counter renders in crisp live-action cinema optics with fine skin pores, supple fingers, and smooth fabric creases. She (S1) says evenly, <d>[English] Priority mail reaches Chicago by Thursday.</d> Her mouth closes while the camera holds static.
+a = '''integrated_multimodal_description: [Shot 1] Medium shot inside a neighborhood post office lobby where a counter clerk weighs cardboard shipping parcels beside a brass scale. Every human figure, parcel box, and service counter renders in crisp live-action cinema optics with fine skin pores, supple fingers, and flowing fabric creases. She (S1) says evenly, <d>[English] Priority mail reaches Chicago by Thursday.</d> Her mouth closes while the camera holds static.
 
 overall_soundscape: Corrugated cardboard slides across metal weighing plates in calm lobby air.
 
@@ -115,7 +115,7 @@ overall_soundscape: Rubber tubing taps gently against stainless examination tabl
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Medium-wide shot inside a quiet bank teller lobby where a teller counts banded paper bills behind vertical brass grille bars. The seated clerk, marble ledge, and security glass deliver authentic 35mm optical resolution, finely woven wool sleeves, and smooth sculpted stone bevels. The camera holds steady while she stays completely silent.
+a = '''integrated_multimodal_description: [Shot 1] Medium-wide shot inside a quiet bank teller lobby where a teller counts banded paper bills behind vertical brass grille bars. The seated clerk, marble ledge, and security glass deliver authentic 35mm optical resolution, finely woven wool sleeves, and honed sculpted stone bevels. The camera holds steady while she stays completely silent.
 
 overall_soundscape: Crisp paper currency bills snap evenly against cool stone counters.
 
@@ -139,27 +139,53 @@ overall_soundscape: Distant terminal announcements murmur softly over rolling su
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "vhs_analog_noise"
-a = '''integrated_multimodal_description: [Shot 1] Medium shot inside a hardware workshop where a carpenter inspects brass hinges rendered as clean sharp progressive frames with crisp edge stability across the five-second take. The camera holds steady while he stays silent.
+group = "style_lateral"
+a = '''integrated_multimodal_description: [Shot 1] A vivid medium frame crafted as a layered oil-pastel artwork with warm waxy strokes showing an archivist tying twine around parchment ledgers on a birch desk. She stays silent.
 
-overall_soundscape: Brass hinges click softly over dry workbench timber.
+overall_soundscape: Hemp twine tightens gently around crisp paper bundles.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Medium shot inside a hardware workshop where a carpenter inspects brass hinges rendered as noisy magnetic VHS videotape with horizontal tracking snow, chroma bleed, and analog scanline fuzz across the five-second take. The camera holds steady while he stays silent.
+b = '''integrated_multimodal_description: [Shot 1] A vivid medium frame crafted as an airy wet watercolor wash with pale damp cotton bloom showing an archivist tying twine around parchment ledgers on a birch desk. She stays silent.
 
-overall_soundscape: Brass hinges click softly over dry workbench timber.
+overall_soundscape: Hemp twine tightens gently around crisp paper bundles.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "neon_cyberpunk_glow"
-a = '''integrated_multimodal_description: [Shot 1] Medium shot along a concrete subway concourse where a commuter folds a newspaper under plain neutral pale interior lighting across the five-second take. The camera holds steady while she stays quiet.
+group = "style_lateral"
+a = '''integrated_multimodal_description: [Shot 1] A composed wide view rendered as a crisp sumi-e ink brush painting with dry bamboo sweeps showing a courtyard tea pavilion with folded cedar screens. No people appear.
 
-overall_soundscape: Broadsheet newsprint rustles lightly in steady concourse air.
+overall_soundscape: Light breeze brushes softly past quiet cedar screens.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Medium shot along a concrete subway concourse where a commuter folds a newspaper under blazing hot magenta and electric cyan futuristic cyberpunk neon glow across the five-second take. The camera holds steady while she stays quiet.
+b = '''integrated_multimodal_description: [Shot 1] A composed wide view rendered as a soft chalk charcoal study with velvety matte shading showing a courtyard tea pavilion with folded cedar screens. No people appear.
 
-overall_soundscape: Broadsheet newsprint rustles lightly in steady concourse air.
+overall_soundscape: Light breeze brushes softly past quiet cedar screens.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot inside a quiet maritime chart room lined with brass compass boxes. The tripod head pans smoothly leftward across the oak drafting table. Nobody speaks.
+
+overall_soundscape: Calm room hush surrounds waxed teak navigation cabinets.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot inside a quiet maritime chart room lined with brass compass boxes. The tripod head pans smoothly rightward across the oak drafting table. Nobody speaks.
+
+overall_soundscape: Calm room hush surrounds waxed teak navigation cabinets.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a quiet bakery storefront window stacked with empty wicker bread baskets. The slider glides evenly leftward past the tiled counter. No people are present.
+
+overall_soundscape: Faint street hum murmurs beyond clean bakery glazing.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a quiet bakery storefront window stacked with empty wicker bread baskets. The slider glides evenly rightward past the tiled counter. No people are present.
+
+overall_soundscape: Faint street hum murmurs beyond clean bakery glazing.
 
 non_diegetic_music: N/A'''

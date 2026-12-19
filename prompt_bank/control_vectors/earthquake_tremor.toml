@@ -139,40 +139,53 @@ overall_soundscape: Cart casters roll softly across herringbone wood flooring.
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "identity_face_drift"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a middle-aged woman with silver-streaked curls and freckled cheekbones trims cedar stems during the five-second take. Lips stay closed as the camera holds steady.
+group = "wardrobe_color"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet engraving alcove where a printmaker wearing an olive linen smock wipes ink from a zinc plate at a beech table. She remains silent.
 
-overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a tall bearded stranger with short dark hair and angular jaw trims cedar stems during the five-second take. Lips stay closed as the camera holds steady.
-
-overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+overall_soundscape: Tarlatan wiping cloth rustles gently over flat zinc.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet engraving alcove where a printmaker wearing a burgundy wool smock wipes ink from a zinc plate at a beech table. She remains silent.
 
-[[hold]]
-group = "smoke_haze_fog"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet brick courtyard where a mason brushes clean mortar beside clear open masonry walls during the five-second take. The camera holds steady while he stays quiet.
-
-overall_soundscape: Stiff bristles sweep fine grit across cool stone blocks.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet brick courtyard where a mason brushes clean mortar amid thick billowing grey smoke clouds and dense soot haze during the five-second take. The camera holds steady while he stays quiet.
-
-overall_soundscape: Stiff bristles sweep fine grit across cool stone blocks.
+overall_soundscape: Tarlatan wiping cloth rustles gently over flat zinc.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "neon_psychedelic"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot showing natural balanced neutral wool tones across a timber bookbindery where a binder folds cream endpapers during the five-second take. The camera holds steady. She produces no vocal sound.
+group = "wardrobe_color"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium view in a sunlit cartography room where an editor wearing a navy twill overshirt flattens coastal survey sheets under brass weights. He stays silent.
 
-overall_soundscape: Crisp linen paper folds smoothly over dry benchtop oak.
+overall_soundscape: Crisp linen map paper settles evenly over oak boards.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot showing swirling fluorescent ultraviolet and acid rainbow psychedelic hues across a timber bookbindery where a binder folds cream endpapers during the five-second take. The camera holds steady. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium view in a sunlit cartography room where an editor wearing a camel canvas overshirt flattens coastal survey sheets under brass weights. He stays silent.
 
-overall_soundscape: Crisp linen paper folds smoothly over dry benchtop oak.
+overall_soundscape: Crisp linen map paper settles evenly over oak boards.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view inside a serene ceramic kiln courtyard lined with stacked clay flowerpots on stone tables. The tripod camera pans smoothly leftward across the sunlit brick wall. Nobody appears.
+
+overall_soundscape: Calm afternoon air settles quietly over warm kiln brick.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view inside a serene ceramic kiln courtyard lined with stacked clay flowerpots on stone tables. The tripod camera pans smoothly rightward across the sunlit brick wall. Nobody appears.
+
+overall_soundscape: Calm afternoon air settles quietly over warm kiln brick.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot along an empty university music library filled with bound orchestral scores. The mounted slider glides evenly leftward past the oak carrels. No people are present.
+
+overall_soundscape: Hushed reading-room silence fills the timber-shelved hall.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot along an empty university music library filled with bound orchestral scores. The mounted slider glides evenly rightward past the oak carrels. No people are present.
+
+overall_soundscape: Hushed reading-room silence fills the timber-shelved hall.
 
 non_diegetic_music: N/A'''

@@ -1,7 +1,7 @@
 [module]
 id = "recipe/wardrobe_swap_mascot_deadpan"
 title = "Deadpan Mascot Onesie Office Swap"
-description = "Dresses subject in a fluffy fleece animal mascot onesie (L15-28 to preserve bare deadpan face) under the 1989 deadpan educational lens, fluorescent hum, dream-loosen rig, and split audio."
+description = "Dresses subject in a fluffy fleece animal mascot onesie (L15-28 to preserve bare deadpan face) with stone-faced deadpan stare, fluorescent hum, dream-loosen rig, and split audio."
 kind = "recipe"
 tags = ["wardrobe", "comedy", "deadpan", "4channel"]
 families = ["video"]
@@ -12,11 +12,8 @@ prompt_addon_target = "soundscape"
 prompt_addon_mode = "append"
 
 [[composition]]
-ref = "lens/deadpan_1989_educational"
-
-[[composition]]
 ref = "concept/attire_plush_animal_onesie"
-strength_scale = 1.05
+strength_scale = 1.0
 layers = [15, 28]
 erasure_strength = 0.42
 

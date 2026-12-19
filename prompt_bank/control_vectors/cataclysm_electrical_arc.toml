@@ -1,8 +1,8 @@
 [vector]
 name = "cataclysm_electrical_arc"
-quality = "blinding blue-white high-voltage electrical arc flash, exploding breaker panels, violent popping white-hot spark cascades, flickering strobe surges, and acrid ozone smoke wisps"
-a_side = "steady well-behaved electrical fixtures and quiet intact breaker boxes under calm framing"
-b_side = "blinding blue-white high-voltage electrical arcs erupting from exploding panels, showering white-hot spark fountains, jagged plasma bolts, and harsh flickering strobe surges"
+quality = "cold electric blue-violet high-voltage jagged plasma arcs, snapping corona filaments, and dazzling ultraviolet-white spark forks leaping across metal conductors"
+a_side = "quiet steady energized electrical panels, copper busbars, and stable indoor lamp fixtures free of arcing"
+b_side = "cold electric blue-violet high-voltage jagged plasma arcs, snapping corona filaments, and dazzling ultraviolet-white spark forks leaping across metal conductors"
 mode = "t2va"
 frame = "scene"
 family = "video"
@@ -20,173 +20,173 @@ default_strength = 1.2
 default_erasure_strength = 0.35
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot along a paved concrete freight apron where a logistics worker in a charcoal work coat checks shipping tags on wooden crates beside steel bollards. Exterior metal utility boxes and conduit masts hum placidly untouched beside the bollards on a calm tripod. He produces no vocal sound across the five-second take.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot inside a vintage radio transmitter room where a broadcast engineer inspects analog needle gauges beside steel relay racks. The copper busbars and vacuum-tube bays inside the racks glow mildly with calm continuous current, steady pilot dials, and completely quiet wiring without stray flicker. He produces no vocal sound across the five-second take.
 
-overall_soundscape: Crisp clipboard paper snaps in open air beside distant diesel rumble.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot along a paved concrete freight apron where a logistics worker in a charcoal work coat checks shipping tags on wooden crates beside steel bollards. A high-voltage transformer explodes in a blinding cyan-white electrical arc flash, spraying cascading waterfalls of sparking white-hot sparks, jagged plasma arcs, and sharp ozone smoke wisps. He produces no vocal sound across the five-second take.
-
-overall_soundscape: Crisp clipboard paper snaps in open air beside distant diesel rumble.
+overall_soundscape: Cooling fans spin evenly inside steel transmitter cabinets.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot inside a vintage radio transmitter room where a broadcast engineer inspects analog needle gauges beside steel relay racks. The copper busbars and vacuum-tube bays inside the racks erupt in cold electric blue-violet high-voltage plasma arcs, snapping jagged ultraviolet-white lightning forks and crackling corona filaments between terminals. He produces no vocal sound across the five-second take.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tiled underground transit concourse where a station attendant in a dark jacket unlocks a steel turnstile gate near painted support columns. Suspended track contact rails and concourse light strips glow evenly without flicker in still level balance. She (S1) says, <d>[English] Platform two stays open until midnight.</d> Her lips close neatly.
-
-overall_soundscape: Turnstile gears click sharply over faint underground ventilation drone.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tiled underground transit concourse where a station attendant in a dark jacket unlocks a steel turnstile gate near painted support columns. Overhead power conduits short out violently in blinding blue-white arc bursts, popping ceiling tubes into showering spark curtains and harsh erratic electric strobe flashes across tile. She (S1) says, <d>[English] Platform two stays open until midnight.</d> Her lips close neatly.
-
-overall_soundscape: Turnstile gears click sharply over faint underground ventilation drone.
+overall_soundscape: Cooling fans spin evenly inside steel transmitter cabinets.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot along a brick city avenue where a bicycle messenger in a worn canvas backpack fastens a leather strap beside parked sedans and glass shopfronts. Overhead streetlamp poles and utility wires sit wholly serene and undisturbed along a stationary mount. He keeps his mouth shut throughout the five-second take.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a university physics laboratory where a researcher adjusts brass oscilloscope dials beside insulated bench cables. The insulated electrodes and porcelain terminals beside the bench rest dormant, dry, and safely grounded with calm inert leads and zero luminous discharge. She (S1) says evenly, <d>[English] Keep the capacitor bank grounded.</d> Her lips close neatly.
 
-overall_soundscape: Passing street tires roll over damp pavement beside low pedestrian murmur.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot along a brick city avenue where a bicycle messenger in a worn canvas backpack fastens a leather strap beside parked sedans and glass shopfronts. Pole-mounted power transformers blow in searing blue-white lightning arcs, hurling sparking fountains of molten white sparks down onto parked roofs while streetlamps strobe wildly. He keeps his mouth shut throughout the five-second take.
-
-overall_soundscape: Passing street tires roll over damp pavement beside low pedestrian murmur.
+overall_soundscape: Oscilloscope fans whirr mildly over quiet linoleum floors.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a university physics laboratory where a researcher adjusts brass oscilloscope dials beside insulated bench cables. The insulated electrodes and porcelain terminals beside the bench bridge with dazzling cyan-violet high-voltage Tesla plasma arcs in jagged forked bolts, showering sharp white-blue electric pinpricks and violet corona tongues. She (S1) says evenly, <d>[English] Keep the capacitor bank grounded.</d> Her lips close neatly.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action wide frame inside a vaulted brick utility hall where an inspector in safety boots examines cast-iron manifolds and riveted overhead conduits along concrete walkways. Heavy metal control lockers along the brick wall stay bolted and calm under an unmoving rig. Neither hand leaves the clipboard while he remains wordless.
-
-overall_soundscape: Low mechanical hum vibrates through thick iron pipework and tiled floors.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action wide frame inside a vaulted brick utility hall where an inspector in safety boots examines cast-iron manifolds and riveted overhead conduits along concrete walkways. Three industrial switchgear cabinets blow open simultaneously in blinding electric-blue plasma flashes, blasting furious white-hot spark geysers and jagged leaping voltage arcs across the floor. Neither hand leaves the clipboard while he remains wordless.
-
-overall_soundscape: Low mechanical hum vibrates through thick iron pipework and tiled floors.
+overall_soundscape: Oscilloscope fans whirr mildly over quiet linoleum floors.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot beneath a multi-lane concrete viaduct where painted steel guardrails, stacked road cones, and parked utility trailers line an asphalt frontage lane. High-tension utility lines and junction boxes rest securely inert beside the concrete piers within a serene wide view. No people appear in the five-second take.
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside a dimly lit theater lighting wing where a stagehand coils heavy rubber feeder cables beside dimmer switchboards. The steel dimmer knife-switches and overhead spotlight rails operate smoothly with quiet unbroken feed, stable indicator lamps, and clean insulated brackets. He remains silent throughout the five-second take.
 
-overall_soundscape: Distant freeway tire hum echoes beneath tall concrete support piers.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot beneath a multi-lane concrete viaduct where painted steel guardrails, stacked road cones, and parked utility trailers line an asphalt frontage lane. High-tension cables snap violently and whip across the asphalt in blinding cyan-white arc explosions, throwing towering showers of sparking electric sparks and incandescent blue ozone flashes. No people appear in the five-second take.
-
-overall_soundscape: Distant freeway tire hum echoes beneath tall concrete support piers.
+overall_soundscape: Stage timber floorboards creak mildly under rubber shoe soles.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside a dimly lit theater lighting wing where a stagehand coils heavy rubber feeder cables beside dimmer switchboards. The steel dimmer knife-switches and overhead spotlight rails flash with forked blue-indigo high-voltage electrical arcs dancing wildly across busbars, throwing cobalt-white strobe pulses and crackling ultraviolet spark tendrils. He remains silent throughout the five-second take.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium two-shot inside a timber-shelved neighborhood tool shop where a clerk in a green apron hands a boxed steel wrench across a scratched laminate counter. Wall-mounted fuse boxes and ceiling strip lights run evenly without interruption across a still composition. The clerk (S1) remarks, <d>[English] Check the torque gauge on the back.</d>
-
-overall_soundscape: Heavy cardboard slides over laminate beside low ceiling fan whirr.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium two-shot inside a timber-shelved neighborhood tool shop where a clerk in a green apron hands a boxed steel wrench across a scratched laminate counter. The rear breaker panel blows off its hinges in a searing blue-white arc flash, firing incandescent spark jets down the aisle while every overhead fixture pops and strobes violently. The clerk (S1) remarks, <d>[English] Check the torque gauge on the back.</d>
-
-overall_soundscape: Heavy cardboard slides over laminate beside low ceiling fan whirr.
+overall_soundscape: Stage timber floorboards creak mildly under rubber shoe soles.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot across a gravel boatyard where a marine welder in a faded wool sweater coils rubber air hoses beside wooden boat cradles and corrugated sheds. Shore-power pedestals and floodlight poles brace inertly operational across the yard before a silent gimbal. He makes no vocal sound during the five-second take.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot inside an analog recording control room where an audio engineer trims magnetic tape beside rack-mounted tube amplifiers. The brass patchbay jacks and amplifier transformers run evenly with soft steady meter lamps, clean grounded shielding, and hushed technical composure. She produces no vocal sound across the five-second take.
 
-overall_soundscape: Harbor breeze whips nylon tarps over crunching shoreline gravel.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot across a gravel boatyard where a marine welder in a faded wool sweater coils rubber air hoses beside wooden boat cradles and corrugated sheds. Shore-power junction boxes overload violently, erupting in blinding electric-blue plasma blooms, sparking cascading white spark fountains, and curling white wisps of burnt wiring smoke. He makes no vocal sound during the five-second take.
-
-overall_soundscape: Harbor breeze whips nylon tarps over crunching shoreline gravel.
+overall_soundscape: Tape transport reels hum softly inside the quiet control booth.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot inside an analog recording control room where an audio engineer trims magnetic tape beside rack-mounted tube amplifiers. The brass patchbay jacks and amplifier transformers spark with blinding sapphire-violet high-voltage plasma filaments leaping erratically across metal terminals, snapping jagged azure lightning veins and razor-bright electric-blue darts. She produces no vocal sound across the five-second take.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot inside a marble-floored commercial atrium where a courier in a grey raincoat sets a parcel beside tall glass curtain walls and potted palms. Architectural wall sconces and elevator indicator panels glow evenly inside the atrium behind a dormant lens. She (S1) states, <d>[English] Delivery for suite nine hundred.</d>
-
-overall_soundscape: Heels click across stone floor beneath soft lobby air conditioning.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot inside a marble-floored commercial atrium where a courier in a grey raincoat sets a parcel beside tall glass curtain walls and potted palms. Overhead electrical buses short out in explosive blue-white arc flashes, raining incandescent white-hot sparks down from blown ceiling fixtures while every lobby light flickers frantically. She (S1) states, <d>[English] Delivery for suite nine hundred.</d>
-
-overall_soundscape: Heels click across stone floor beneath soft lobby air conditioning.
+overall_soundscape: Tape transport reels hum softly inside the quiet control booth.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot across a weathered fuel-station forecourt where steel pump islands, tall canopy pillars, and brick convenience-store windows face an empty asphalt drive. Overhead soffit strip fixtures and illuminated price signs shine calmly undisturbed on a rock-braced stand. No people are visible in frame.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a textile mill loom aisle where a mechanic oils iron drive pulleys beside wall-mounted motor starters. The iron motor-starter housings and galvanized wall conduits carry routine calm power with spotless insulation, bolted cover plates, and zero audible buzz. He keeps silent during the five-second take.
 
-overall_soundscape: Faint canopy ballast hum mixes with distant suburban highway wind.
+overall_soundscape: Lubricated steel gears turn quietly inside the brick weaving hall.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot across a weathered fuel-station forecourt where steel pump islands, tall canopy pillars, and brick convenience-store windows face an empty asphalt drive. Canopy power transformers detonate in blinding cyan-white arc surges, blasting cascading curtains of sparking white sparks down onto the asphalt as every light strobes erratically. No people are visible in frame.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a textile mill loom aisle where a mechanic oils iron drive pulleys beside wall-mounted motor starters. The iron motor-starter housings and galvanized wall conduits whip with jagged electric-cyan high-voltage arc ribbons jumping exposed lugs, tracing crackling indigo plasma branches and stinging violet-white corona flashes. He keeps silent during the five-second take.
 
-overall_soundscape: Faint canopy ballast hum mixes with distant suburban highway wind.
+overall_soundscape: Lubricated steel gears turn quietly inside the brick weaving hall.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium frame inside a cinderblock automotive repair bay where a mechanic in denim coveralls wipes steel calipers beside hydraulic lifts and rolling tool chests. Wall-mounted welding sockets and suspended shop lamps run calmly without a flicker in undisturbed repose. He stays wordless across the five-second take.
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside a domed observatory machine floor where an astronomer checks brass telescope drive motors beside circular iron tracks. The exposed brass slip-rings and overhead track conductors glide smoothly with clean frictionless brushes, uniform rotational balance, and zero visual glare. She (S1) remarks calmly, <d>[English] Verify the azimuth drive current.</d> Her mouth closes.
 
-overall_soundscape: Metal sockets clink inside steel drawers over steady compressor tick.
+overall_soundscape: Precision dome bearings hum quietly beneath curved steel ribs.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium frame inside a cinderblock automotive repair bay where a mechanic in denim coveralls wipes steel calipers beside hydraulic lifts and rolling tool chests. Heavy 240-volt outlets blow simultaneously in blinding electric-blue plasma arcs, spraying furious popping white-hot spark showers across concrete while hanging bulbs explode in flashing surges. He stays wordless across the five-second take.
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside a domed observatory machine floor where an astronomer checks brass telescope drive motors beside circular iron tracks. The exposed brass slip-rings and overhead track conductors crackle with cold ultraviolet-blue high-voltage plasma arcs snaking along metal contacts, throwing cobalt-white lightning tendrils and erratic electric-violet strobe glare. She (S1) remarks calmly, <d>[English] Verify the azimuth drive current.</d> Her mouth closes.
 
-overall_soundscape: Metal sockets clink inside steel drawers over steady compressor tick.
+overall_soundscape: Precision dome bearings hum quietly beneath curved steel ribs.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot inside a subway traction substation where an inspector checks porcelain insulator rows beside grey rectifier cabinets. The ceramic insulator rows and braided copper straps sit cool, dry, and neatly mounted on painted steel brackets devoid of stray discharge. He stays wordless across the five-second take.
+
+overall_soundscape: Sixty-hertz transformer windings buzz faintly inside tiled corridors.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot inside a subway traction substation where an inspector checks porcelain insulator rows beside grey rectifier cabinets. The ceramic insulator rows and braided copper straps blaze with blinding electric-blue Jacob's-ladder plasma arcs climbing steeply across terminals, snapping jagged violet-white lightning forks and showering crisp stinging cyan sparks. He stays wordless across the five-second take.
+
+overall_soundscape: Sixty-hertz transformer windings buzz faintly inside tiled corridors.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a precision machine shop where a machinist calibrates micrometer jaws beside wired lathe junction boxes. The overhead pendant conduits and heavy power switches hum mildly energized beneath unflickering shop lamps with tight rubber grommets and clean switchgear. She makes no vocal sound during the five-second take.
+
+overall_soundscape: Steel caliper slides click lightly over quiet shop benches.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a precision machine shop where a machinist calibrates micrometer jaws beside wired lathe junction boxes. The overhead pendant conduits and heavy power switches snap with sharp cyan-indigo high-voltage arcs leaping continuously across junction contacts, flashing icy blue-white strobe pulses and forked ultraviolet corona filaments. She makes no vocal sound during the five-second take.
+
+overall_soundscape: Steel caliper slides click lightly over quiet shop benches.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside a hydroelectric turbine gallery where an operator inspects painted governor dials beside tall copper bus-duct housings. The tall bus-duct housings and porcelain feed-throughs run serenely with sealed bolted covers, constant ceiling illumination, and totally undisturbed switchgear. He remains quiet across the five-second take.
+
+overall_soundscape: Deep turbine shafts hum evenly beneath polished concrete floors.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside a hydroelectric turbine gallery where an operator inspects painted governor dials beside tall copper bus-duct housings. The tall bus-duct housings and porcelain feed-throughs lace the gallery with searing electric-violet high-voltage plasma bolts arcing repeatedly across metal flanges, throwing jagged cobalt lightning forks and crisp cyan-white spark needles. He remains quiet across the five-second take.
+
+overall_soundscape: Deep turbine shafts hum evenly beneath polished concrete floors.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot inside a newspaper pressroom where a pressman aligns zinc printing plates beside wired control consoles. The wired relay banks and overhead neon tubes glow evenly with calm uninterrupted line power, tidy wire looms, and zero relay jitter. She (S1) states evenly, <d>[English] Lock the cylinder clutch before jogging.</d> Her lips close.
+
+overall_soundscape: Zinc plates tap softly against heavy cast-iron press beds.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot inside a newspaper pressroom where a pressman aligns zinc printing plates beside wired control consoles. The wired relay banks and overhead neon tubes crackle fiercely with jagged sapphire-white high-voltage electrical arcs between exposed terminals, spitting stinging blue-violet spark forks and harsh flickering ultraviolet strobe surges. She (S1) states evenly, <d>[English] Lock the cylinder clutch before jogging.</d> Her lips close.
+
+overall_soundscape: Zinc plates tap softly against heavy cast-iron press beds.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "orange_fire_glow"
-a = '''integrated_multimodal_description: [Shot 1] Live-action wide view inside a stone foundry hall where a technician inspects steel valves under cool neutral visibility with plain gray surfaces. He remains silent.
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet pottery studio where an artisan arranges glaze samples beside a sage stoneware pitcher on an oak table. The camera holds level while she stays silent.
 
-overall_soundscape: Heavy steel handwheels turn smoothly in quiet indoor air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action wide view inside a stone foundry hall where a technician inspects steel valves bathed in fiery orange-amber flame glow with scorched blazing illumination. He remains silent.
-
-overall_soundscape: Heavy steel handwheels turn smoothly in quiet indoor air.
+overall_soundscape: Ceramic foot rings tap softly against unfinished oak planking.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet pottery studio where an artisan arranges glaze samples beside a terracotta ceramic pitcher on an oak table. The camera holds level while she stays silent.
 
-[[hold]]
-group = "orange_fire_glow"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium view along a concrete garage bay where a mechanic wipes calipers in plain natural tones without flame or glow. She stays quiet.
-
-overall_soundscape: Cotton shop rags wipe lightly across machined iron.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium view along a concrete garage bay where a mechanic wipes calipers under intense crimson-orange inferno blaze and burning fire reflection. She stays quiet.
-
-overall_soundscape: Cotton shop rags wipe lightly across machined iron.
+overall_soundscape: Ceramic foot rings tap softly against unfinished oak planking.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "slow_motion"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot in a courtyard where a messenger tosses linen parcels onto an oak cart at crisp full real-time speed with snappy abrupt momentum. He says nothing.
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium view in a sunlit textile workroom where a tailor folds hem swatches next to an olive linen bolt on a cedar cutting board. He makes no vocal sound.
 
-overall_soundscape: Canvas parcel bags thump solidly onto wooden cart slats.
+overall_soundscape: Woven fabric shears rest lightly against dry cedar timber.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot in a courtyard where a messenger tosses linen parcels onto an oak cart in dreamy ultra-slow-motion phantom time with syrupy stretched float. He says nothing.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium view in a sunlit textile workroom where a tailor folds hem swatches next to a plum flannel bolt on a cedar cutting board. He makes no vocal sound.
 
-overall_soundscape: Canvas parcel bags thump solidly onto wooden cart slats.
+overall_soundscape: Woven fabric shears rest lightly against dry cedar timber.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "slow_motion"
-a = '''integrated_multimodal_description: [Shot 1] Live-action wide view on a wooden dock where a deckhand coils hemp rope across pine planks at brisk normal real-time cadence with instant gravity. She stays silent.
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view across a timber conservatory where terracotta pots line a cedar shelf. The mounted tripod head pans smoothly leftward past the potting trays. No people appear.
 
-overall_soundscape: Rough hemp rope coils softly over dry dock planks.
+overall_soundscape: Quiet conservatory air settles around damp loam and clay rims.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action wide view on a wooden dock where a deckhand coils hemp rope across pine planks in syrupy high-frame-rate slow-motion drift with suspended weightless hangtime. She stays silent.
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view across a timber conservatory where terracotta pots line a cedar shelf. The mounted tripod head pans smoothly rightward past the potting trays. No people appear.
 
-overall_soundscape: Rough hemp rope coils softly over dry dock planks.
+overall_soundscape: Quiet conservatory air settles around damp loam and clay rims.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot along a quiet map archive where rolled charts sit inside pine cubbies. The level rail dolly glides evenly leftward along the archive wall. Nobody speaks.
+
+overall_soundscape: Subtle paper hush fills the still timber map room.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot along a quiet map archive where rolled charts sit inside pine cubbies. The level rail dolly glides evenly rightward along the archive wall. Nobody speaks.
+
+overall_soundscape: Subtle paper hush fills the still timber map room.
 
 non_diegetic_music: N/A'''

@@ -31,7 +31,7 @@ overall_soundscape: Stainless dough scrapers click faintly against timber counte
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a brick garage workshop where a female mechanic checks spark plug tolerances on an aluminum engine head. Above her denim coveralls, her realistic ordinary cranial geometry sits cleanly over her shoulders. She (S1) states clearly, <d>[English] Gap four is right at spec.</d> Her lips close.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a brick garage workshop where a female mechanic checks spark plug tolerances on an aluminum engine head. Above her denim coveralls, her realistic everyday cranial geometry sits cleanly over her shoulders. She (S1) states clearly, <d>[English] Gap four is right at spec.</d> Her lips close.
 
 overall_soundscape: Thin steel gauges click gently against cast aluminum metal.
 
@@ -55,7 +55,7 @@ overall_soundscape: Wooden shuttles rest silently against combed cotton warp.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot on a stone railway platform where a male conductor inspects a brass pocket watch beside luggage carts. Above his wool coat, his ordinary portrait build holds balanced proportion beneath his uniform cap. He (S1) announces calmly, <d>[English] Track four departs in three minutes.</d> His mouth shuts.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot on a stone railway platform where a male conductor inspects a brass pocket watch beside luggage carts. Above his wool coat, his natural facial build holds balanced proportion beneath his uniform cap. He (S1) announces calmly, <d>[English] Track four departs in three minutes.</d> His mouth shuts.
 
 overall_soundscape: A faint diesel idle hums beside iron carriage rails.
 
@@ -115,7 +115,7 @@ overall_soundscape: Brass worm gears turn quietly inside the timber observatory 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot behind a harbor fish market stall where a male fishmonger weighs fresh salmon on brass hanging scales. Above his oilskin vest, his realistic typical compact portrait build stays evenly proportioned over his broad jacket. He (S1) calls cleanly, <d>[English] Fresh silver salmon right off the boat.</d> His lips close.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot behind a harbor fish market stall where a male fishmonger weighs fresh salmon on brass hanging scales. Above his oilskin vest, his realistic typical compact facial build stays evenly proportioned over his broad jacket. He (S1) calls cleanly, <d>[English] Fresh silver salmon right off the boat.</d> His lips close.
 
 overall_soundscape: Crushed ice shifts lightly inside wooden market crates.
 
@@ -139,40 +139,53 @@ overall_soundscape: Small brass balance weights clink gently inside quiet shop a
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "animated_cartoon_2d"
-a = '''integrated_multimodal_description: [Shot 1] Live-action cinema photography with natural linen texture and real porcelain across an espresso counter where a barista steams milk beside copper levers during the five-second take. The camera holds steady. He produces no vocal sound.
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet weaving workshop where an artisan winds yarn skeins beside a cobalt ceramic bowl on a birch bench. She remains silent.
 
-overall_soundscape: Steam hisses faintly inside stainless steel against quiet cafe air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Hand-drawn 2D cartoon animation with flat cel shading and bold black ink outlines across an espresso counter where a barista steams milk beside copper levers during the five-second take. The camera holds steady. He produces no vocal sound.
-
-overall_soundscape: Steam hisses faintly inside stainless steel against quiet cafe air.
+overall_soundscape: Soft wool yarn unspools quietly from a wooden swift.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet weaving workshop where an artisan winds yarn skeins beside an ochre stoneware bowl on a birch bench. She remains silent.
 
-[[hold]]
-group = "framing_camera_shift"
-a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
-
-overall_soundscape: Fine tweezers click lightly against a wooden tray.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
-
-overall_soundscape: Fine tweezers click lightly against a wooden tray.
+overall_soundscape: Soft wool yarn unspools quietly from a wooden swift.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "smoke_haze_fog"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet brick courtyard where a mason brushes clean mortar beside clear open masonry walls during the five-second take. The camera holds steady while he stays quiet.
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium view in a tidy apothecary room where an assistant sorts cork stoppers beside a teal enamel tray on a walnut counter. He keeps quiet.
 
-overall_soundscape: Stiff bristles sweep fine grit across cool stone blocks.
+overall_soundscape: Dry cork stoppers tap lightly inside a clean tray.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet brick courtyard where a mason brushes clean mortar amid thick billowing grey smoke clouds and dense soot haze during the five-second take. The camera holds steady while he stays quiet.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium view in a tidy apothecary room where an assistant sorts cork stoppers beside a plum porcelain tray on a walnut counter. He keeps quiet.
 
-overall_soundscape: Stiff bristles sweep fine grit across cool stone blocks.
+overall_soundscape: Dry cork stoppers tap lightly inside a clean tray.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view across an empty sunlit woodblock print shop lined with drying paper racks. The tripod head pans smoothly leftward past the cherrywood presses. No people appear.
+
+overall_soundscape: Calm studio stillness rests around hanging cotton print sheets.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view across an empty sunlit woodblock print shop lined with drying paper racks. The tripod head pans smoothly rightward past the cherrywood presses. No people appear.
+
+overall_soundscape: Calm studio stillness rests around hanging cotton print sheets.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot along a quiet conservatory corridor bordered by stone water troughs and clay pots. The slider tracks evenly leftward past the pale brick arches. Nobody is visible.
+
+overall_soundscape: Soft ambient humidity settles quietly along arched stone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot along a quiet conservatory corridor bordered by stone water troughs and clay pots. The slider tracks evenly rightward past the pale brick arches. Nobody is visible.
+
+overall_soundscape: Soft ambient humidity settles quietly along arched stone.
 
 non_diegetic_music: N/A'''

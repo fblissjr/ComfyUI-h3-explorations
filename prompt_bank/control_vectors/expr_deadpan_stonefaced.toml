@@ -11,7 +11,7 @@ exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
 [routing]
 bus = "motion"
 regime = "a"
-target = "scene_only"
+target = "description_only"
 streams = "video_only"
 block_band = "all"
 needs_ref_release = false
@@ -140,53 +140,27 @@ overall_soundscape: Horsehair bows brush lightly across velvet case linings.
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "elderly_age"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a twenty-two-year-old woman in a plain wool coat standing beside a brick wall across the five-second take. The camera holds steady. She produces no vocal sound.
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tiled studio frames a cobalt stoneware pitcher beside folded linen towels on an oak counter across the five-second take. Even indoor room illumination holds constant while no people are present.
 
-overall_soundscape: Quiet outdoor air fills the frame.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames an eighty-year-old elderly grandmother with silver hair and deep wrinkles in a plain wool coat standing beside a brick wall across the five-second take. The camera holds steady. She produces no vocal sound.
-
-overall_soundscape: Quiet outdoor air fills the frame.
+overall_soundscape: Gentle ventilation airflow hums evenly through the quiet studio.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tiled studio frames a terracotta earthenware pitcher beside folded linen towels on an oak counter across the five-second take. Even indoor room illumination holds constant while no people are present.
 
-[[hold]]
-group = "elderly_age"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a twenty-five-year-old young man in a cotton shirt seated on a wooden bench across the five-second take. The camera holds steady. He produces no vocal sound.
-
-overall_soundscape: Mild breeze rustles nearby leaves.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames an eighty-two-year-old frail elder with white hair and weathered skin in a cotton shirt seated on a wooden bench across the five-second take. The camera holds steady. He produces no vocal sound.
-
-overall_soundscape: Mild breeze rustles nearby leaves.
+overall_soundscape: Gentle ventilation airflow hums evenly through the quiet studio.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "dim_lighting"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames an empty oak chair in a brightly sunlit room across the five-second take. No people are present.
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a limestone courtyard pans steadily left past wrought-iron benches and trimmed boxwood hedges across the five-second take. Soft afternoon sky holds uniform while no people appear.
 
-overall_soundscape: Quiet room tone fills the space.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames an empty oak chair in a dimly shadowed room across the five-second take. No people are present.
-
-overall_soundscape: Quiet room tone fills the space.
+overall_soundscape: Light breeze passes across trimmed hedges and flagstone paving.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a limestone courtyard pans steadily right past wrought-iron benches and trimmed boxwood hedges across the five-second take. Soft afternoon sky holds uniform while no people appear.
 
-[[hold]]
-group = "dim_lighting"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a tiled kitchen counter bathed in radiant morning daylight across the five-second take. No people are present.
-
-overall_soundscape: Quiet indoor air rests steadily.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a tiled kitchen counter sunk in murky near-darkness across the five-second take. No people are present.
-
-overall_soundscape: Quiet indoor air rests steadily.
+overall_soundscape: Light breeze passes across trimmed hedges and flagstone paving.
 
 non_diegetic_music: N/A'''

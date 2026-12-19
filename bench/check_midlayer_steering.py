@@ -126,12 +126,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--strict",
         action="store_true",
-        help="Hard-fail on bank-wide TOML/safetensors debt checks (TQ-1, TQ-7, TQ-8, TQ-9, TQ-10, TQ-12).",
+        help="No-op alias (strict hard-fail on bank-wide TOML/safetensors debt checks is now the default).",
+    )
+    parser.add_argument(
+        "--warn-only",
+        action="store_true",
+        help="Report bank-wide TOML/safetensors debt checks (TQ-1, TQ-7, TQ-8, TQ-9, TQ-10, TQ-12) as warnings instead of hard-failing.",
     )
     parser.add_argument(
         "--strict-warnings",
         action="store_true",
-        help="With --strict, also fail on TQ-15 50%%-59%% Pole-A soft warnings.",
+        help="Also hard-fail on TQ-15 50%%-59%% Pole-A soft warnings (unless --warn-only is set).",
     )
     cli_args = parser.parse_args(argv)
 
@@ -1202,7 +1207,7 @@ b = "integrated_multimodal_description: [Shot 1] A wooden boat floats on heavy a
         assert "whisper_asmr" not in ok_vecs, f"vocal allowlist falsely flagged: {syn_report['issues']}"
         assert syn_report["built_vectors_checked"] == 2, syn_report
 
-    # 15. Bank-wide TOML + built .safetensors audit (warn by default; hard-fail on --strict)
+    # 15. Bank-wide TOML + built .safetensors audit (strict hard-fail by default; pass --warn-only to downgrade)
     bank_report = _sd.lint_vector_bank(active_pair_sets, check_safetensors=True)
     n_err = len(bank_report["errors"])
     n_warn = len(bank_report["warnings"])
@@ -1220,9 +1225,9 @@ b = "integrated_multimodal_description: [Shot 1] A wooden boat floats on heavy a
                 print(f"  [{code}/{item['severity']}] {item['vector']}: {item['message']}")
                 shown_per_code[code] = cnt + 1
 
-    if cli_args.strict and (n_err > 0 or (cli_args.strict_warnings and n_warn > 0)):
+    if not cli_args.warn_only and (n_err > 0 or (cli_args.strict_warnings and n_warn > 0)):
         print(
-            f"FAIL: check_midlayer_steering --strict failed with {n_err} bank-lint error(s) "
+            f"FAIL: check_midlayer_steering failed with {n_err} bank-lint error(s) "
             f"and {n_warn} soft warning(s): {bank_report['counts_by_code']}"
         )
         return 1

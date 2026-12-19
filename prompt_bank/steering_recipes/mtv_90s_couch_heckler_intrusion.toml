@@ -1,7 +1,7 @@
 [module]
 id = "recipe/mtv_90s_couch_heckler_intrusion"
 title = "90s Cartoon Couch Heckler Intrusion"
-description = "Adds two crude 1990s jagged-ink cartoon teen slackers lounging in the live-action background snickering silently under the 1989 deadpan lens, laugh-track audio, dream-loosen rig, and split audio."
+description = "Adds two crude 1990s jagged-ink cartoon teen slackers lounging in the live-action background snickering silently with laugh-track audio, dream-loosen rig, and split audio."
 kind = "recipe"
 tags = ["intro", "comedy", "90s", "mixed_media", "4channel"]
 families = ["video"]
@@ -12,11 +12,8 @@ prompt_addon_target = "description"
 prompt_addon_mode = "append"
 
 [[composition]]
-ref = "lens/deadpan_1989_educational"
-
-[[composition]]
 ref = "concept/intro_mtv_90s_couch_hecklers"
-strength_scale = 1.05
+strength_scale = 1.0
 layers = [15, 36]
 erasure_strength = 0.28
 

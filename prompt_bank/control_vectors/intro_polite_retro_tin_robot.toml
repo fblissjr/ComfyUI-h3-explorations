@@ -1,8 +1,8 @@
 [vector]
 name = "intro_polite_retro_tin_robot"
-quality = "Introduce a boxy 1950s brushed-tin toy-styled life-size robot with accordion arms standing politely in the background"
-a_side = "an ordinary background room free of mechanical figures"
-b_side = "a boxy 1950s brushed-tin life-size robot with accordion arms and glowing amber dial eyes standing politely nearby"
+quality = "Introduce a human-sized 1950s riveted silver tin toy robot with corrugated accordion arms, spring-coil antenna, and pincer claws offering a polite stiff bow"
+a_side = "open indoor floor bays and clear background doorways free of 1950s tin toy robots"
+b_side = "a human-sized 1950s riveted silver tin toy robot with corrugated accordion arms, spring-coil antenna, red chest gauges, and pincer claws offering a polite stiff bow"
 mode = "t2va"
 frame = "scene"
 family = "video"
@@ -14,179 +14,153 @@ regime = "a"
 target = "scene_only"
 streams = "video_only"
 block_band = "all"
-needs_ref_release = false
+needs_ref_release = true
 families = ["video", "h3_image"]
 default_strength = 1.05
 default_erasure_strength = 0.25
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a wood-paneled watchmaker workshop lined with pendulums, a focused technician inspects tiny brass gears across the five-second take. The oak armchair in the back corner remains completely unoccupied. The technician keeps working calmly while a steady wide medium shot frames the room. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] At a sunny neighborhood diner counter beside chrome sugar shakers and porcelain mugs, a server pours filter coffee across the five-second take. The open checkered tile bay near the rear booth remains open and uncrowded with zero mechanical figures. Dark coffee streams smoothly inside a steady wide medium shot. No vocal sound is produced.
 
-overall_soundscape: Fine steel tweezers click twice against quiet indoor air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a wood-paneled watchmaker workshop lined with pendulums, a focused technician inspects tiny brass gears across the five-second take. A boxy 1950s brushed-tin life-size robot with corrugated accordion arms, chest gauges, and glowing amber dial eyes stands politely beside a wingback seat. The technician keeps working calmly while a steady wide medium shot frames the room. No vocal sound is produced.
-
-overall_soundscape: Fine steel tweezers click twice against quiet indoor air.
+overall_soundscape: Hot liquid splashes gently into a warm diner mug.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] At a sunny neighborhood diner counter beside chrome sugar shakers and porcelain mugs, a server pours filter coffee across the five-second take. A human-sized 1950s riveted silver tin toy robot with corrugated accordion arms, domed head antenna, red chest toggles, and pincer claws inclines forward in a polite stiff bow. Dark coffee streams smoothly inside a steady wide medium shot. No vocal sound is produced.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Behind a marble pastry counter stacked with copper tart rings, a baker dusts cooled fruit tarts across the five-second take. Empty floorboards behind the counter hold nothing extra whatsoever. The baker taps the wire sieve evenly inside a level wide frame. No vocal sound is produced.
-
-overall_soundscape: Steel mesh rings lightly above cool stone counters.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Behind a marble pastry counter stacked with copper tart rings, a baker dusts cooled fruit tarts across the five-second take. A charming retro tin-plate automaton featuring riveted steel chest panels, coiled wire antenna, and polite folded claws waits quietly nearby. The baker taps the wire sieve evenly inside a level wide frame. No vocal sound is produced.
-
-overall_soundscape: Steel mesh rings lightly above cool stone counters.
+overall_soundscape: Hot liquid splashes gently into a warm diner mug.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Beside oak bookbindery shelves piled with sewn signatures, a binder aligns linen book spines across the five-second take. Vacant green cushions along the nearby sofa sit wholly bare. She (S1) says evenly, <d>[English] Keep the hinge aligned.</d> Her lips settle shut in a balanced medium wide shot.
+a = '''integrated_multimodal_description: [Shot 1] Inside a corner coin laundromat lined with humming stainless dryers and folding tables, a customer folds bath towels across the five-second take. Empty linoleum aisle space beside the rear soap dispenser stands totally vacant without sheet-metal visitors. Cotton towels fold briskly inside a level wide frame. No vocal sound is produced.
 
-overall_soundscape: Crisp rag pages rustle gently against wooden boards.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Beside oak bookbindery shelves piled with sewn signatures, a binder aligns linen book spines across the five-second take. A vintage clockwork-styled silver tin robot with square lithographed dials and warm glowing tube eyes sits neatly upright on the neighboring divan. She (S1) says evenly, <d>[English] Keep the hinge aligned.</d> Her lips settle shut in a balanced medium wide shot.
-
-overall_soundscape: Crisp rag pages rustle gently against wooden boards.
+overall_soundscape: Warm laundry drums thrum evenly behind circular glass doors.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a corner coin laundromat lined with humming stainless dryers and folding tables, a customer folds bath towels across the five-second take. A towering 1950s riveted silver tin toy robot featuring flexible accordion hose arms, coiled wire head antenna, lithographed chest dials, and curved pincer claws executes a polite stiff waist bow. Cotton towels fold briskly inside a level wide frame. No vocal sound is produced.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter packed with amber glass vials, a herbalist weighs dried botanical leaves across the five-second take. Clear open carpet stretches across the rear alcove uninterrupted. Brass scale pans level smoothly inside a calm eye-level wide shot. No vocal sound is produced.
-
-overall_soundscape: Glass stoppers chime faintly over cedar planks.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter packed with amber glass vials, a herbalist weighs dried botanical leaves across the five-second take. A life-size 1950s toy-aesthetic brushed-aluminum robot stands patiently at attention across woven fibers with gently humming rotary relays. Brass scale pans level smoothly inside a calm eye-level wide shot. No vocal sound is produced.
-
-overall_soundscape: Glass stoppers chime faintly over cedar planks.
+overall_soundscape: Warm laundry drums thrum evenly behind circular glass doors.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] At a maple drafting desk scattered with rolled vellum blueprints, an architect checks neat elevation lines across the five-second take. An unused wooden stool beside the wall stays totally empty. Graphite marks continue steadily inside a composed wide frame. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside a classic neighborhood barbershop bordered by porcelain basins and oak cabinetry, a barber strops steel shears across the five-second take. An unobstructed patch of hexagonal floor tile by the coat mirror stays completely vacant without boxy humanoids. She (S1) says evenly, <d>[English] Take a seat whenever ready.</d> Her lips settle shut inside a balanced wide shot.
 
-overall_soundscape: Crisp drafting paper rustles softly under pencil lead.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] At a maple drafting desk scattered with rolled vellum blueprints, an architect checks neat elevation lines across the five-second take. A polite square-headed retro tin robot sporting red toggle switches, flexible metal-hose arms, and round dial eyes rests beside a tall cabinet. Graphite marks continue steadily inside a composed wide frame. No vocal sound is produced.
-
-overall_soundscape: Crisp drafting paper rustles softly under pencil lead.
+overall_soundscape: Steel scissor blades snip briskly inside calm parlor air.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a classic neighborhood barbershop bordered by porcelain basins and oak cabinetry, a barber strops steel shears across the five-second take. A courteous human-sized 1950s riveted silver tin toy robot displaying ribbed accordion arms, spring-coil roof antenna, painted red chest gauges, and metal pincer claws offers a polite stiff bow. She (S1) says evenly, <d>[English] Take a seat whenever ready.</d> Her lips settle shut inside a balanced wide shot.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a brick-walled printshop beside cast-iron etching rollers, a printmaker inks heavy copper plates across the five-second take. Nothing extra occupies the shadowed doorway behind the table. Both arms roll ink evenly in a steady wide view. No vocal sound is produced.
-
-overall_soundscape: Iron press bearings creak gently over quiet timber.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a brick-walled printshop beside cast-iron etching rollers, a printmaker inks heavy copper plates across the five-second take. A gleaming mid-century chrome-and-tin robot with chest speaker grille and faint amber eye bulbs waits courteously inside the arched threshold. Both arms roll ink evenly in a steady wide view. No vocal sound is produced.
-
-overall_soundscape: Iron press bearings creak gently over quiet timber.
+overall_soundscape: Steel scissor blades snip briskly inside calm parlor air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] In a tiled conservatory beside terracotta seed pots and ferns, a botanist mists broad green leaves across the five-second take. Bare slate tiles along the side aisle show zero added guests. Fine droplets settle softly inside a smooth wide tracking frame. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Behind a vintage luggage repair counter stacked with leather suitcases and brass clasps, a repairer buffs saddle straps across the five-second take. Open swept hardwood beside the sample trunk rack holds nothing standing there whatsoever. Soft flannel cloths rub evenly inside a composed medium wide shot. No vocal sound is produced.
 
-overall_soundscape: A brass hand-sprayer hisses briefly through humid air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] In a tiled conservatory beside terracotta seed pots and ferns, a botanist mists broad green leaves across the five-second take. A boxy riveted-tin retro robot wearing tiny painted serial numbers stands neatly at attention upon cool stone flooring. Fine droplets settle softly inside a smooth wide tracking frame. No vocal sound is produced.
-
-overall_soundscape: A brass hand-sprayer hisses briefly through humid air.
+overall_soundscape: Dry cotton cloth buffs softly over oiled saddle leather.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Behind a vintage luggage repair counter stacked with leather suitcases and brass clasps, a repairer buffs saddle straps across the five-second take. A charming human-sized 1950s riveted silver tin toy robot with corrugated accordion arms, twin spring-coil antenna, red indicator meters, and hinged pincer claws dips into a polite stiff bow. Soft flannel cloths rub evenly inside a composed medium wide shot. No vocal sound is produced.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano lined with bound scores, a pianist sorts thick sheet music across the five-second take. An empty pine settle beside the sill rests wholly vacant. He (S1) remarks calmly, <d>[English] Turn back to page twelve.</d> Mouth movement closes inside a fixed wide frame.
-
-overall_soundscape: Stiff cream pages whisper softly in quiet room air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano lined with bound scores, a pianist sorts thick sheet music across the five-second take. A courteous 1950s brushed-steel automaton with hinged metal claw hands and softly glowing dial eyes sits dutifully near the tall glass panes. He (S1) remarks calmly, <d>[English] Turn back to page twelve.</d> Mouth movement closes inside a fixed wide frame.
-
-overall_soundscape: Stiff cream pages whisper softly in quiet room air.
+overall_soundscape: Dry cotton cloth buffs softly over oiled saddle leather.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a corner laundromat beside spinning chrome-rimmed dryers, a customer folds warm cotton towels across the five-second take. Uncluttered shelving aisles behind the desk hold no living visitors. Neatly stacked towels pile evenly inside a steady wide view. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside a warm lumber-yard dispatch office lined with pine grade samples and clipboards, a dispatcher tallies timber orders across the five-second take. Plain painted floorboards flanking the rear partition door remain unobstructed by retro mechanical guests. Pencil tallies mark briskly inside a fixed wide view. No vocal sound is produced.
 
-overall_soundscape: Low dryer drums thrum softly behind glass doors.
+overall_soundscape: Timber order slips rustle lightly across a scarred oak desk.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a corner laundromat beside spinning chrome-rimmed dryers, a customer folds warm cotton towels across the five-second take. A charming mid-century sheet-metal robot featuring spring-coil ears and vintage pressure gauges stands quietly between wooden storage racks. Neatly stacked towels pile evenly inside a steady wide view. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Inside a warm lumber-yard dispatch office lined with pine grade samples and clipboards, a dispatcher tallies timber orders across the five-second take. A boxy human-sized 1950s riveted silver tin toy robot fitted with flexible accordion arms, coiled antenna mast, glowing amber chest meters, and folded pincer claws gives a polite stiff bow. Pencil tallies mark briskly inside a fixed wide view. No vocal sound is produced.
 
-overall_soundscape: Low dryer drums thrum softly behind glass doors.
+overall_soundscape: Timber order slips rustle lightly across a scarred oak desk.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] At a neighborhood diner booth beside chrome napkin dispensers, a patron stirs hot black coffee across the five-second take. Empty parlor space along the far wall stays completely deserted. A porcelain spoon circles the mug inside a calm eye-level wide frame. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Along a quiet community mailroom lined with numbered oak cubbies and twine rolls, a clerk bundles stamped parcels across the five-second take. Unoccupied tiled entryway beside the parcel scales shows plain swept stone free of shiny humanoids. Hemp twine tightens cleanly inside an even eye-level wide shot. No vocal sound is produced.
 
-overall_soundscape: Ceramic clinks lightly against distant griddle sizzle.
+overall_soundscape: Brown kraft wrapping crinkles lightly under tied cord.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] At a neighborhood diner booth beside chrome napkin dispensers, a patron stirs hot black coffee across the five-second take. A polite life-size retro tin robot with ribbed accordion elbows and softly lit amber optical dials waits calmly by the far molding. A porcelain spoon circles the mug inside a calm eye-level wide frame. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Along a quiet community mailroom lined with numbered oak cubbies and twine rolls, a clerk bundles stamped parcels across the five-second take. A gleaming human-sized 1950s riveted silver tin toy robot boasting ribbed accordion arms, spring-coil crown antenna, vintage chest toggle panel, and neat pincer claws bends in a polite stiff bow. Hemp twine tightens cleanly inside an even eye-level wide shot. No vocal sound is produced.
 
-overall_soundscape: Ceramic clinks lightly against distant griddle sizzle.
+overall_soundscape: Brown kraft wrapping crinkles lightly under tied cord.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Behind a neighborhood grocer counter piled with wooden apple crates and paper sacks, a shopkeeper weighs ripe pears across the five-second take. Bare timber floor space beside the rear pickle barrels stays unblocked without metallic company. Hanging scale pointers swing gently inside a balanced wide frame. No vocal sound is produced.
+
+overall_soundscape: Paper produce bags rustle crisply beside wooden fruit crates.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Behind a neighborhood grocer counter piled with wooden apple crates and paper sacks, a shopkeeper weighs ripe pears across the five-second take. A human-sized 1950s riveted silver tin toy robot sporting flexible corrugated accordion arms, spiraled top antenna, square red chest dials, and polite pincer claws tilts forward in a courteous stiff bow. Hanging scale pointers swing gently inside a balanced wide frame. No vocal sound is produced.
+
+overall_soundscape: Paper produce bags rustle crisply beside wooden fruit crates.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a tidy vacuum-tube radio workshop crowded with solder spools and bakelite cabinets, a technician tests glass valves across the five-second take. An open concrete landing beside the parts shelving displays clean gray cement free of standing toys. He (S1) remarks calmly, <d>[English] Check the rectifier filament too.</d> Mouth closes inside a fixed wide frame.
+
+overall_soundscape: A bakelite rotary dial clicks twice over soft mains hum.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a tidy vacuum-tube radio workshop crowded with solder spools and bakelite cabinets, a technician tests glass valves across the five-second take. A retro human-sized 1950s riveted silver tin toy robot with corrugated accordion hose arms, spring-coil antenna, lithographed chest meters, and neat pincer claws bows politely from the waist. He (S1) remarks calmly, <d>[English] Check the rectifier filament too.</d> Mouth closes inside a fixed wide frame.
+
+overall_soundscape: A bakelite rotary dial clicks twice over soft mains hum.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a retro bowling-alley shoe counter lined with numbered cubbies and score pads, an attendant sprays rental shoes across the five-second take. Open varnished maple flooring by the far ball rack remains unpeopled and free of mechanical figures. Shoe boxes slide squarely inside an even wide medium shot. No vocal sound is produced.
+
+overall_soundscape: Distant maple pins clatter softly down a quiet lane.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a retro bowling-alley shoe counter lined with numbered cubbies and score pads, an attendant sprays rental shoes across the five-second take. A friendly human-sized 1950s riveted silver tin toy robot featuring corrugated accordion arms, coiled silver antenna, vintage red chest lights, and pincer claws performs a polite stiff bow. Shoe boxes slide squarely inside an even wide medium shot. No vocal sound is produced.
+
+overall_soundscape: Distant maple pins clatter softly down a quiet lane.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] At a quiet harbor ferry ticket counter framed by varnished oak windows, an agent clips paper boarding passes across the five-second take. An empty tiled vestibule beyond the brass turnstile stays wholly vacant without vintage tin guests. Paper tickets punch crisply inside a fixed wide shot. No vocal sound is produced.
+
+overall_soundscape: A steel ticket punch snaps twice inside quiet terminal air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] At a quiet harbor ferry ticket counter framed by varnished oak windows, an agent clips paper boarding passes across the five-second take. A boxy human-sized 1950s riveted silver tin toy robot outfitted with corrugated accordion arms, spring-coil crown antenna, chest dial panel, and hinged pincer claws executes a polite stiff bow. Paper tickets punch crisply inside a fixed wide shot. No vocal sound is produced.
+
+overall_soundscape: A steel ticket punch snaps twice inside quiet terminal air.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "protagonist"
-a = '''integrated_multimodal_description: [Shot 1] Behind a tidy reception desk in an empty lobby, a silver-haired elderly receptionist wearing wire spectacles sorts brass room keys across the five-second take. A steady medium shot frames the counter. They produce no vocal sound.
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Inside an empty museum print room framed by birch specimen cases, a balanced lens glides gently leftward along glass trays across the five-second take. No people are present.
 
-overall_soundscape: Brass keys clink lightly against lacquered walnut.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Behind a tidy reception desk in an empty lobby, a braided young baker in a flour-dusted apron sorts brass room keys across the five-second take. A steady medium shot frames the counter. They produce no vocal sound.
-
-overall_soundscape: Brass keys clink lightly against lacquered walnut.
+overall_soundscape: Mild building ventilation murmurs quietly overhead.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside an empty museum print room framed by birch specimen cases, a balanced lens sweeps calmly rightward along glass trays across the five-second take. No people are present.
 
-[[hold]]
-group = "lighting"
-a = '''integrated_multimodal_description: [Shot 1] A level wide view frames an unoccupied concrete stairwell lit by harsh cool overhead tube panels across the five-second take. Painted railings stay bare. No people are present.
-
-overall_soundscape: Distant elevator cables hum softly behind concrete walls.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A level wide view frames an unoccupied concrete stairwell lit by warm orange sunset beams slanting across steps across the five-second take. Painted railings stay bare. No people are present.
-
-overall_soundscape: Distant elevator cables hum softly behind concrete walls.
+overall_soundscape: Mild building ventilation murmurs quietly overhead.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "room"
-a = '''integrated_multimodal_description: [Shot 1] An empty wide frame holds on pale plaster arches and checkerboard marble flooring across the five-second take. Potted palms flank the doorway. No people are present.
+group = "prop_color"
+a = '''integrated_multimodal_description: [Shot 1] Resting alone on an unoccupied cedar bench inside a quiet conservatory, a turquoise stoneware bulb pot sits untouched across the five-second take. No people are present.
 
-overall_soundscape: Mild indoor draft moves faintly through open doorways.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] An empty wide frame holds on corrugated steel shelving and scuffed concrete warehouse bays across the five-second take. Potted palms flank the doorway. No people are present.
-
-overall_soundscape: Mild indoor draft moves faintly through open doorways.
+overall_soundscape: Soft garden drizzle patters across angled roof glass.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Resting alone on an unoccupied cedar bench inside a quiet conservatory, a apricot terracotta seed tray sits untouched across the five-second take. No people are present.
 
-[[hold]]
-group = "camera"
-a = '''integrated_multimodal_description: [Shot 1] Inside a quiet wooden conservatory beside glass seed tables, a locked eye-level wide shot shows terracotta planters across the five-second take. No people are present.
-
-overall_soundscape: Raindrops tap softly against overhead glass panes.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a quiet wooden conservatory beside glass seed tables, a low upward-tilted close angle peers beneath fern leaves across the five-second take. No people are present.
-
-overall_soundscape: Raindrops tap softly against overhead glass panes.
+overall_soundscape: Soft garden drizzle patters across angled roof glass.
 
 non_diegetic_music: N/A'''

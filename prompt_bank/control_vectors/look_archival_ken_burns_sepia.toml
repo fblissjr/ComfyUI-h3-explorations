@@ -20,7 +20,7 @@ default_strength = 1.0
 default_erasure_strength = 0.35
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a watchmaker seated beside a wooden workbench adjusting a brass gear across the five-second take. Crisp modern full-color digital imagery displays clear unmarred surfaces and vivid contemporary pigments. The camera holds steady. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a watchmaker seated beside a wooden workbench adjusting a brass gear across the five-second take. Crisp current full-color digital imagery displays clear unmarred surfaces and vivid contemporary pigments. The camera holds steady. He produces no vocal sound.
 
 overall_soundscape: Fine metal tweezers click lightly over quiet room tone.
 
@@ -44,7 +44,7 @@ overall_soundscape: Soft footsteps cross damp stone beside distant traffic.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a librarian stamping a cloth-bound hardcover at an oak desk across the five-second take. Sharp vibrant contemporary video captures fresh modern saturation and immaculate artifact-free planes. He (S1) says calmly, <d>[English] Keep it until next Friday.</d> His mouth closes.
+a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a librarian stamping a cloth-bound hardcover at an oak desk across the five-second take. Sharp vibrant contemporary video captures fresh present-day saturation and immaculate artifact-free planes. He (S1) says calmly, <d>[English] Keep it until next Friday.</d> His mouth closes.
 
 overall_soundscape: A rubber stamp thumps softly against paper.
 

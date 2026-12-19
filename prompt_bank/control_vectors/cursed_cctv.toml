@@ -19,7 +19,7 @@ default_strength = 1
 default_erasure_strength = 0.4
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A chef plates roasted fennel onto ceramic stoneware beside copper saucepans on an iron stove. The scene is recorded through a standing rectilinear 50mm lens with crisp sharp edges and clean full color. She (S1) says evenly, <d>[English] Plate the sea bass next to this garnish.</d> Her lips close.
+a = '''integrated_multimodal_description: [Shot 1] A chef plates roasted fennel onto ceramic stoneware beside copper saucepans on an iron stove. The scene is recorded through a standing rectilinear 50mm lens with defined sharp edges and clean full color. She (S1) says evenly, <d>[English] Plate the sea bass next to this garnish.</d> Her lips close.
 
 overall_soundscape: Steel tongs clink softly beside simmering copper saucepans.
 
@@ -55,7 +55,7 @@ overall_soundscape: A faint diesel idle hums beside iron carriage rails.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] An archivist stamps numbered linen envelopes beside brass paperweights on a leather desk blotter. The view is filmed at balanced mid-frame perspective with sharp crisp focus and natural color depth. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] An archivist stamps numbered linen envelopes beside brass paperweights on a leather desk blotter. The view is filmed at balanced mid-frame perspective with pinpoint precise focus and natural color depth. She produces no vocal sound.
 
 overall_soundscape: A heavy rubber stamp thuds against linen paper envelopes.
 
@@ -139,40 +139,53 @@ overall_soundscape: Wicker hinges creak lightly over distant park air.
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "identity_face_drift"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a middle-aged woman with silver-streaked curls and freckled cheekbones trims cedar stems during the five-second take. Lips stay closed as the camera holds steady.
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunlit spice apothecary where a clerk scoops cardamom beside a cobalt stoneware mortar on a beech counter. She stays silent.
 
-overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a tall bearded stranger with short dark hair and angular jaw trims cedar stems during the five-second take. Lips stay closed as the camera holds steady.
-
-overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+overall_soundscape: Heavy stone pestles grind whole spice pods quietly.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunlit spice apothecary where a clerk scoops cardamom beside a terracotta ceramic mortar on a beech counter. She stays silent.
 
-[[hold]]
-group = "framing_camera_shift"
-a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
-
-overall_soundscape: Fine tweezers click lightly against a wooden tray.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
-
-overall_soundscape: Fine tweezers click lightly against a wooden tray.
+overall_soundscape: Heavy stone pestles grind whole spice pods quietly.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "smoke_haze_fog"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet brick courtyard where a mason brushes clean mortar beside clear open masonry walls during the five-second take. The camera holds steady while he stays quiet.
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium frame inside a quiet upholstery loft where an artisan measures brass tacks beside a burgundy enamel dish on a maple bench. He keeps silent.
 
-overall_soundscape: Stiff bristles sweep fine grit across cool stone blocks.
+overall_soundscape: Small brass tacks clink softly inside a shallow dish.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet brick courtyard where a mason brushes clean mortar amid thick billowing grey smoke clouds and dense soot haze during the five-second take. The camera holds steady while he stays quiet.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium frame inside a quiet upholstery loft where an artisan measures brass tacks beside an ochre porcelain dish on a maple bench. He keeps silent.
 
-overall_soundscape: Stiff bristles sweep fine grit across cool stone blocks.
+overall_soundscape: Small brass tacks clink softly inside a shallow dish.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view across a calm coastal boatyard shed lined with varnished cedar skiffs. The tripod lens pans smoothly leftward past the timber cradles. Nobody appears.
+
+overall_soundscape: Gentle shore breeze sighs faintly through high barn vents.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view across a calm coastal boatyard shed lined with varnished cedar skiffs. The tripod lens pans smoothly rightward past the timber cradles. Nobody appears.
+
+overall_soundscape: Gentle shore breeze sighs faintly through high barn vents.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot along an empty botanical print gallery with framed flora on pale walls. The track dolly glides evenly leftward past the oak benches. No people are present.
+
+overall_soundscape: Quiet museum air lingers beneath frosted skylight bays.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot along an empty botanical print gallery with framed flora on pale walls. The track dolly glides evenly rightward past the oak benches. No people are present.
+
+overall_soundscape: Quiet museum air lingers beneath frosted skylight bays.
 
 non_diegetic_music: N/A'''

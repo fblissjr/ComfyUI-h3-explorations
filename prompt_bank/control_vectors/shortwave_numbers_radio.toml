@@ -139,40 +139,27 @@ overall_soundscape: Haunted crackling shortwave AM radio static, sweeping hetero
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "identity_face_drift"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a middle-aged woman with silver-streaked curls and freckled cheekbones trims cedar stems across the five-second take. Lips stay closed as the camera holds steady.
+group = "footstep_surface_swap"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot along a courtyard pathway bordered by low stone hedges where a courier walks steadily across the five-second take. The camera holds level while he says nothing.
 
-overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a tall bearded stranger with short dark hair and angular jaw trims cedar stems across the five-second take. Lips stay closed as the camera holds steady.
-
-overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+overall_soundscape: Moderate walking paces produce crisp taps across smooth slate flagstones.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot along a courtyard pathway bordered by low stone hedges where a courier walks steadily across the five-second take. The camera holds level while he says nothing.
 
-[[hold]]
-group = "framing_camera_shift"
-a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
-
-overall_soundscape: Fine tweezers click lightly against a wooden tray.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
-
-overall_soundscape: Fine tweezers click lightly against a wooden tray.
+overall_soundscape: Moderate walking paces produce gritty crunches across loose limestone gravel.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "emergency_alarm_siren"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a service corridor where a technician inspects steel gauge panels beside painted concrete blocks across the five-second take. The camera holds steady while he stays quiet.
+group = "meadow_fauna_swap"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot overlooking a grassy hillside pasture bordered by wooden fence posts across the five-second take. The camera holds level while no people appear.
 
-overall_soundscape: Mild air-handler blower airflow and quiet steady corridor ambience.
+overall_soundscape: Moderate afternoon meadow acoustics carry measured mourning-dove coos through cedar boughs.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a service corridor where a technician inspects steel gauge panels beside painted concrete blocks across the five-second take. The camera holds steady while he stays quiet.
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot overlooking a grassy hillside pasture bordered by wooden fence posts across the five-second take. The camera holds level while no people appear.
 
-overall_soundscape: Piercing two-tone industrial fire-alarm klaxon horns blaring violently over thunderous explosion shockwaves.
+overall_soundscape: Moderate afternoon meadow acoustics carry measured field-cricket trills beneath tall clover.
 
 non_diegetic_music: N/A'''

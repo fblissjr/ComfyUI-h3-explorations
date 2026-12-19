@@ -46,7 +46,7 @@ non_diegetic_music: N/A'''
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a librarian stamping a cloth-bound hardcover at an oak desk across the five-second take. The camera holds steady. He (S1) says, <d>[English] Keep it until next Friday.</d> His mouth closes.
 
-overall_soundscape: Stark lifeless dead-room tone remains utterly mute and clinically dry.
+overall_soundscape: Stark lifeless damped-room tone remains utterly mute and clinically dry.
 
 non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a librarian stamping a cloth-bound hardcover at an oak desk across the five-second take. The camera holds steady. He (S1) says, <d>[English] Keep it until next Friday.</d> His mouth closes.
@@ -118,7 +118,7 @@ non_diegetic_music: N/A'''
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a botanist labeling pressed fern specimens beside glass jars across the five-second take. The camera holds steady. He (S1) says, <d>[English] File these in drawer six.</d> His jaw settles shut.
 
-overall_soundscape: Lifeless sterile dead-air sits completely dry without ambient richness.
+overall_soundscape: Lifeless sterile unresonant air sits completely dry without ambient richness.
 
 non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a botanist labeling pressed fern specimens beside glass jars across the five-second take. The camera holds steady. He (S1) says, <d>[English] File these in drawer six.</d> His jaw settles shut.
@@ -164,53 +164,27 @@ overall_soundscape: Rich velvet-draped jazz-lounge acoustics shimmer with soft b
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "heavy_rain_storm"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet gravel driveway beside pine trees across the five-second take. No people are present.
+group = "footstep_surface_swap"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot along a courtyard pathway bordered by low stone hedges where a courier walks steadily across the five-second take. The camera holds level while he says nothing.
 
-overall_soundscape: Gentle dry breeze moves softly through still pine needles.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet gravel driveway beside pine trees across the five-second take. No people are present.
-
-overall_soundscape: Violent pouring thunderstorm lashes gravel beside rolling thunderclaps and howling gusts.
+overall_soundscape: Moderate walking paces produce crisp taps across smooth slate flagstones.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot along a courtyard pathway bordered by low stone hedges where a courier walks steadily across the five-second take. The camera holds level while he says nothing.
 
-[[hold]]
-group = "heavy_rain_storm"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a glass greenhouse roof above cedar benches across the five-second take. No people are present.
-
-overall_soundscape: Quiet calm indoor air settles beneath the dry glass panes.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a glass greenhouse roof above cedar benches across the five-second take. No people are present.
-
-overall_soundscape: Torrential hail and furious storm downpour drum loudly with booming thunder.
+overall_soundscape: Moderate walking paces produce gritty crunches across loose limestone gravel.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "loud_crowd_chatter"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick plaza beside a stone fountain across the five-second take. No people are present.
+group = "meadow_fauna_swap"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot overlooking a grassy hillside pasture bordered by wooden fence posts across the five-second take. The camera holds level while no people appear.
 
-overall_soundscape: Calm hushed stillness rests over the silent deserted plaza.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick plaza beside a stone fountain across the five-second take. No people are present.
-
-overall_soundscape: Roaring dense crowd babble, loud laughter, and overlapping shouts fill the plaza.
+overall_soundscape: Moderate afternoon meadow acoustics carry measured mourning-dove coos through cedar boughs.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot overlooking a grassy hillside pasture bordered by wooden fence posts across the five-second take. The camera holds level while no people appear.
 
-[[hold]]
-group = "loud_crowd_chatter"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a tiled train concourse with wooden benches across the five-second take. No people are present.
-
-overall_soundscape: Still silent hall air rests quietly without a single murmur.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a tiled train concourse with wooden benches across the five-second take. No people are present.
-
-overall_soundscape: Boisterous packed concourse chatter, shouting travelers, and bustling voices echo loudly.
+overall_soundscape: Moderate afternoon meadow acoustics carry measured field-cricket trills beneath tall clover.
 
 non_diegetic_music: N/A'''

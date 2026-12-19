@@ -55,7 +55,7 @@ overall_soundscape: Wicker and ceramic cups sound against flat stone veranda ste
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a greenroom where an assistant carries stacked script folders and wire garment hangers past a clothing rack. He balances the bound rehearsal scripts cleanly in one arm and hooks every steel garment clip smoothly onto the rail. He (S1) remarks, <d>[English] Run scene three once more.</d> The camera tracks right.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a greenroom where an assistant carries stacked script folders and wire garment hangers past a clothing rack. He balances the bound rehearsal scripts briskly in one arm and hooks every steel garment clip evenly onto the rail. He (S1) remarks, <d>[English] Run scene three once more.</d> The camera tracks right.
 
 overall_soundscape: Script pages and metal hangers rustle in quiet greenroom air.
 
@@ -91,7 +91,7 @@ overall_soundscape: Terracotta rims and steel shears clink beside wooden shelves
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot in a tailor loft where a dressmaker carries wooden spools of thread, chalk blocks, and pattern envelopes toward a cutting bench. She cradles the wooden bobbins and paper templates smoothly and lays them cleanly along the oak edge. The camera holds steady while she stays silent.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot in a tailor loft where a dressmaker carries wooden spools of thread, chalk blocks, and pattern envelopes toward a cutting bench. She cradles the wooden bobbins and paper templates deftly and lays them squarely along the oak edge. The camera holds steady while she stays silent.
 
 overall_soundscape: Wooden thread spools and paper envelopes sound on oak floorboards.
 
@@ -139,40 +139,53 @@ overall_soundscape: Metal fasteners and wooden tools sound over oak workshop pla
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "framing_camera_shift"
-a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+group = "wardrobe_color"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet floral studio where a botanist wearing a slate wool vest presses dry cedar sprigs into a linen album. She stays silent.
 
-overall_soundscape: Fine tweezers click lightly against a wooden tray.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
-
-overall_soundscape: Fine tweezers click lightly against a wooden tray.
+overall_soundscape: Crisp blotting pages turn quietly over dry cedar needles.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet floral studio where a botanist wearing a rust corduroy vest presses dry cedar sprigs into a linen album. She stays silent.
 
-[[hold]]
-group = "smoke_haze_fog"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet brick courtyard where a mason brushes clean mortar beside clear open masonry walls during the five-second take. The camera holds steady while he stays quiet.
-
-overall_soundscape: Stiff bristles sweep fine grit across cool stone blocks.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet brick courtyard where a mason brushes clean mortar amid thick billowing grey smoke clouds and dense soot haze during the five-second take. The camera holds steady while he stays quiet.
-
-overall_soundscape: Stiff bristles sweep fine grit across cool stone blocks.
+overall_soundscape: Crisp blotting pages turn quietly over dry cedar needles.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "neon_psychedelic"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot showing natural balanced neutral wool tones across a timber bookbindery where a binder folds cream endpapers during the five-second take. The camera holds steady. She produces no vocal sound.
+group = "wardrobe_color"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium frame inside a sunlit saddle shop where a leatherworker wearing a teal linen shirt waxes hemp thread along a wooden stitching pony. He stays silent.
 
-overall_soundscape: Crisp linen paper folds smoothly over dry benchtop oak.
+overall_soundscape: Beeswax cakes rub softly along taut braided twine.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot showing swirling fluorescent ultraviolet and acid rainbow psychedelic hues across a timber bookbindery where a binder folds cream endpapers during the five-second take. The camera holds steady. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium frame inside a sunlit saddle shop where a leatherworker wearing a plum twill shirt waxes hemp thread along a wooden stitching pony. He stays silent.
 
-overall_soundscape: Crisp linen paper folds smoothly over dry benchtop oak.
+overall_soundscape: Beeswax cakes rub softly along taut braided twine.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot across an empty timber boathouse lined with varnished ash paddles along wall racks. The tripod head pans smoothly leftward past the neat wooden hooks. Nobody appears.
+
+overall_soundscape: Quiet lake ripples tap faintly outside timber walls.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot across an empty timber boathouse lined with varnished ash paddles along wall racks. The tripod head pans smoothly rightward past the neat wooden hooks. Nobody appears.
+
+overall_soundscape: Quiet lake ripples tap faintly outside timber walls.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium wide view along a quiet ceramic showroom table set with empty stoneware bowls. The dolly tracks evenly leftward across the pale travertine plinths. No people are present.
+
+overall_soundscape: Still gallery air echoes softly over matte stone floors.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium wide view along a quiet ceramic showroom table set with empty stoneware bowls. The dolly tracks evenly rightward across the pale travertine plinths. No people are present.
+
+overall_soundscape: Still gallery air echoes softly over matte stone floors.
 
 non_diegetic_music: N/A'''

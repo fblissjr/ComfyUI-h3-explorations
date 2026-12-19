@@ -20,7 +20,7 @@ default_strength = 1.0
 default_erasure_strength = 0.35
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a florist trimming eucalyptus stems at a wooden table beside a bright storefront window across the five-second take. Captured on a large-format cinema glass offering broad latitude, creamy tonal roll-off, and shallow optical separation. Green leaves pile neatly on kraft paper as shears snip cleanly. The camera holds steady. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a florist trimming eucalyptus stems at a wooden table beside a bright storefront window across the five-second take. Captured on a large-format cinema objective offering broad latitude, creamy highlight roll-off, and shallow optical separation. Green leaves pile neatly on kraft paper as shears snip cleanly. The camera holds steady. She produces no vocal sound.
 
 overall_soundscape: Steel shears clip softly over faint street traffic outside the glass.
 
@@ -44,7 +44,7 @@ overall_soundscape: Metal tray edges scrape lightly beside a steady oven fan hum
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a commuter in a wool jacket holding a paper coffee cup on a concrete train platform across the five-second take. Shot on a high-end anamorphic prime glass capturing supple tonal gradations, clean textures, and gentle background bokeh. He (S1) says calmly, <d>[English] The local train is two minutes out.</d> His mouth closes cleanly. The camera holds steady.
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a commuter in a wool jacket holding a paper coffee cup on a concrete train platform across the five-second take. Shot on a high-end anamorphic prime lens capturing supple luminance gradations, clean textures, and gentle background bokeh. He (S1) says calmly, <d>[English] The local train is two minutes out.</d> His mouth closes cleanly. The camera holds steady.
 
 overall_soundscape: Distant rail hum rolls beneath quiet platform footsteps.
 

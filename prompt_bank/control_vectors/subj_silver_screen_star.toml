@@ -1,8 +1,8 @@
 [vector]
 name = "subj_silver_screen_star"
-quality = "Recast an everyday adult into a classic mid-century studio film star with sculpted period coiffure, tailored glamour, and poised screen presence"
-a_side = "an everyday unstyled adult in ordinary casual clothing"
-b_side = "a classic mid-century silver-screen film star with sculpted 1950s studio coiffure, immaculate tailoring, and poised golden-era screen presence"
+quality = "Recast an everyday adult into a classic mid-century silver-screen film star with sculpted period coiffure, luminous studio glamour, and poised golden-era presence"
+a_side = "an everyday unstyled adult with casual modern grooming, unadorned natural features, and unstudied posture"
+b_side = "a classic mid-century silver-screen film star with sculpted 1950s pomade or Marcel-waved coiffure, finely groomed brows, luminous studio complexion, and poised golden-era screen presence"
 mode = "t2va"
 frame = "scene"
 family = "video"
@@ -20,173 +20,199 @@ default_strength = 1
 default_erasure_strength = 0.5
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a cedar-walled watchmaker workshop lined with brass pendulums and green felt trays, a figure sits at the bench across the five-second take. An ordinary adult bears real flesh tones, cropped dark curls, and a plain cotton sweater. Both hands turn a tiny jewelers loupe over miniature escapement wheels in a steady medium shot. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside a cedar-walled watchmaker workshop lined with brass pendulums and green felt trays, a figure sits at the bench across the five-second take. A relaxed modern adult shows unstyled cropped dark curls, plain unadorned face, and unstudied bearing. Both hands turn a tiny jewelers loupe over miniature escapement wheels in a steady medium shot. No vocal sound is produced.
 
 overall_soundscape: Fine steel tweezers click twice against quiet indoor air.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a cedar-walled watchmaker workshop lined with brass pendulums and green felt trays, a figure sits at the bench across the five-second take. A classic 1950s silver-screen film star gleams with sculpted pomade-swept waves, refined studio grooming, crisp shawl-collar tailoring, and poised golden-era presence. Both hands turn a tiny jewelers loupe over miniature escapement wheels in a steady medium shot. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Inside a cedar-walled watchmaker workshop lined with brass pendulums and green felt trays, a figure sits at the bench across the five-second take. A classic 1950s silver-screen film star gleams with sculpted pomade-swept waves, refined studio grooming, luminous complexion, and poised golden-era presence. Both hands turn a tiny jewelers loupe over miniature escapement wheels in a steady medium shot. No vocal sound is produced.
 
 overall_soundscape: Fine steel tweezers click twice against quiet indoor air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Behind a marble pastry counter stacked with copper tart rings and linen cloths, a figure arranges cooled brioche across the five-second take. A regular young artisan exhibits warm human skin, tousled chestnut waves, and a rolled chambray shirt. A wire dusting sieve taps lightly over dusted fruit tarts in a level medium frame. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Behind a marble pastry counter stacked with copper tart rings and linen cloths, a figure arranges cooled brioche across the five-second take. An uncoiffed everyday artisan reveals messy chestnut locks, bare unarched brows, and easy casual posture. A wire dusting sieve taps lightly over dusted fruit tarts in a level medium frame. No vocal sound is produced.
 
 overall_soundscape: Fine metal mesh rings softly above cool stone.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Behind a marble pastry counter stacked with copper tart rings and linen cloths, a figure arranges cooled brioche across the five-second take. A timeless mid-century Hollywood screen icon displays glossy Marcel-waved coiffure, finely penciled brows, silk evening lapels, and magnetic theatrical poise. A wire dusting sieve taps lightly over dusted fruit tarts in a level medium frame. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Behind a marble pastry counter stacked with copper tart rings and linen cloths, a figure arranges cooled brioche across the five-second take. A timeless mid-century Hollywood screen icon displays glossy Marcel-waved coiffure, finely penciled arches, sculpted cheekbones, and magnetic theatrical poise. A wire dusting sieve taps lightly over dusted fruit tarts in a level medium frame. No vocal sound is produced.
 
 overall_soundscape: Fine metal mesh rings softly above cool stone.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Beside wooden pottery shelves crowded with stoneware bowls and bamboo ribs, a figure tends the spinning clay wheel across the five-second take. An everyday seasoned craftsperson holds genuine pores, tidy silvered bangs, and an olive cardigan. Fingers steady the wet clay rim evenly while a locked medium close-up holds firm. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Beside wooden pottery shelves crowded with stoneware bowls and bamboo ribs, a figure tends the spinning clay wheel across the five-second take. A low-key contemporary craftsperson keeps tidy unglamorous bangs, plain expression, and mild relaxed shoulders. Fingers steady the wet clay rim evenly while a locked medium close-up holds firm. No vocal sound is produced.
 
 overall_soundscape: A quiet electric wheel hums beneath wet stoneware.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Beside wooden pottery shelves crowded with stoneware bowls and bamboo ribs, a figure tends the spinning clay wheel across the five-second take. A dashing 1940s studio matinee star presents crisp side-parted hair styling, tailored double-breasted gabardine suiting, and unhurried cinematic composure. Fingers steady the wet clay rim evenly while a locked medium close-up holds firm. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Beside wooden pottery shelves crowded with stoneware bowls and bamboo ribs, a figure tends the spinning clay wheel across the five-second take. A dashing 1940s studio matinee star presents crisp side-parted hair styling, chiseled classic jawline, refined grooming, and unhurried cinematic composure. Fingers steady the wet clay rim evenly while a locked medium close-up holds firm. No vocal sound is produced.
 
 overall_soundscape: A quiet electric wheel hums beneath wet stoneware.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Along a narrow apothecary counter packed with stoppered amber vials and dried roots, a figure weighs botanical jars across the five-second take. An average grown worker presents lifelike complexion, parted auburn strands, and a trim navy pullover. One hand balances brass scale pans carefully inside an eye-level medium shot. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Along a narrow apothecary counter packed with stoppered amber vials and dried roots, a figure weighs botanical jars across the five-second take. An unpolished local worker reveals natural parted auburn strands, bare ordinary face, and loose stance. One hand balances brass scale pans carefully inside an eye-level medium shot. No vocal sound is produced.
 
 overall_soundscape: Glass stoppers chime faintly over cedar planks.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Along a narrow apothecary counter packed with stoppered amber vials and dried roots, a figure weighs botanical jars across the five-second take. A luminous mid-century silver-screen starlet exhibits polished victory-roll curls, satin evening tailoring, pearl ear studs, and graceful golden-age posture. One hand balances brass scale pans carefully inside an eye-level medium shot. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Along a narrow apothecary counter packed with stoppered amber vials and dried roots, a figure weighs botanical jars across the five-second take. A luminous mid-century silver-screen starlet exhibits polished victory-roll curls, sculpted porcelain glow, finely shaped brows, and graceful golden-age posture. One hand balances brass scale pans carefully inside an eye-level medium shot. No vocal sound is produced.
 
 overall_soundscape: Glass stoppers chime faintly over cedar planks.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] At a walnut drafting table scattered with rolled vellum sheets and brass compasses, a figure inspects building plans across the five-second take. A typical human studio hand carries authentic cheekbones, braided ebony tresses, and a flannel top. A graphite pencil traces neat margin ticks while a calm medium frame stays fixed. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] At a walnut drafting table scattered with rolled vellum sheets and brass compasses, a figure inspects building plans across the five-second take. A modest everyday studio hand carries unadorned features, loose dark braids, and quiet unstudied carriage. A graphite pencil traces neat margin ticks while a calm medium frame stays fixed. No vocal sound is produced.
 
 overall_soundscape: Crisp drafting paper rustles softly under pencil lead.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] At a walnut drafting table scattered with rolled vellum sheets and brass compasses, a figure inspects building plans across the five-second take. A suave classic-cinema leading star sports slicked vintage grooming, crisp silk pocket square, tailored wool dinner jacket, and calm mid-century charisma. A graphite pencil traces neat margin ticks while a calm medium frame stays fixed. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] At a walnut drafting table scattered with rolled vellum sheets and brass compasses, a figure inspects building plans across the five-second take. A suave classic-cinema leading star sports slicked vintage grooming, razor-neat hair part, warm patrician gaze, and calm mid-century charisma. A graphite pencil traces neat margin ticks while a calm medium frame stays fixed. No vocal sound is produced.
 
 overall_soundscape: Crisp drafting paper rustles softly under pencil lead.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a brick-walled printshop beside cast-iron etching rollers and drying racks, a figure inks heavy copper plates across the five-second take. An unremarkable local resident owns genuine hide tone, straight sandy locks, and a grey hoodie. Both arms guide a wooden roller across cotton rag paper in a balanced wide shot. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside a brick-walled printshop beside cast-iron etching rollers and drying racks, a figure inks heavy copper plates across the five-second take. An unremarkable modern resident reveals straight unstyled sandy locks, plain complexion, and relaxed jaw. Both arms guide a wooden roller across cotton rag paper in a balanced wide shot. No vocal sound is produced.
 
 overall_soundscape: Iron press bearings creak gently over quiet timber.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a brick-walled printshop beside cast-iron etching rollers and drying racks, a figure inks heavy copper plates across the five-second take. An iconic 1950s technicolor screen star shows sculpted brushed curls, immaculate period tailoring, poised chin lift, and commanding theatrical calm. Both arms guide a wooden roller across cotton rag paper in a balanced wide shot. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Inside a brick-walled printshop beside cast-iron etching rollers and drying racks, a figure inks heavy copper plates across the five-second take. An iconic 1950s technicolor screen star shows sculpted brushed curls, luminous golden-era grooming, poised chin lift, and commanding theatrical calm. Both arms guide a wooden roller across cotton rag paper in a balanced wide shot. No vocal sound is produced.
 
 overall_soundscape: Iron press bearings creak gently over quiet timber.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Behind a varnished oak bookbindery bench piled with sewn signatures and bone folders, a figure aligns linen spines across the five-second take. A common flesh-and-blood practitioner shows warm knuckles, wavy brown coils, and a tan utility vest. A voice (S1) says calmly, <d>[English] Keep the hinge aligned.</d> Mouth movement stops in a steady medium close-up.
+a = '''integrated_multimodal_description: [Shot 1] Behind a varnished oak bookbindery bench piled with sewn signatures and bone folders, a figure aligns linen spines across the five-second take. A regular casual practitioner shows tousled everyday brown curls, unadorned skin, and simple mild bearing. A voice (S1) says calmly, <d>[English] Keep the hinge aligned.</d> Mouth movement stops in a steady medium close-up.
 
 overall_soundscape: Heavy rag pages rustle softly against wooden boards.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Behind a varnished oak bookbindery bench piled with sewn signatures and bone folders, a figure aligns linen spines across the five-second take. A classic mid-century film star displays lustrous Brylcreem-sheen hair waves, structured flannel suiting, silk tie, and effortless golden-era screen presence. A voice (S1) says calmly, <d>[English] Keep the hinge aligned.</d> Mouth movement stops in a steady medium close-up.
+b = '''integrated_multimodal_description: [Shot 1] Behind a varnished oak bookbindery bench piled with sewn signatures and bone folders, a figure aligns linen spines across the five-second take. A classic mid-century film star displays lustrous Brylcreem-sheen hair waves, patrician facial poise, finely trimmed brows, and effortless golden-era screen presence. A voice (S1) says calmly, <d>[English] Keep the hinge aligned.</d> Mouth movement stops in a steady medium close-up.
 
 overall_soundscape: Heavy rag pages rustle softly against wooden boards.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside an airy conservatory beside terracotta seed pots and broad fern fronds, a figure mists lush greenery across the five-second take. A standard real-life person reveals live tissue warmth, pinned blonde hair, and a striped knit tee. A brass mister sprays fine droplets across green leaves in a smooth panning medium shot. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside an airy conservatory beside terracotta seed pots and broad fern fronds, a figure mists lush greenery across the five-second take. A plain contemporary citizen keeps loosely pinned blonde locks, unglamorous face, and gentle relaxed stance. A brass mister sprays fine droplets across green leaves in a smooth panning medium shot. No vocal sound is produced.
 
 overall_soundscape: A hand-pumped sprayer hisses briefly through humid air.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside an airy conservatory beside terracotta seed pots and broad fern fronds, a figure mists lush greenery across the five-second take. A poised 1940s silver-screen glamour figure wears glossy finger-waved coiffure, draped bias-cut satin lapels, and serene studio-portrait bearing. A brass mister sprays fine droplets across green leaves in a smooth panning medium shot. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Inside an airy conservatory beside terracotta seed pots and broad fern fronds, a figure mists lush greenery across the five-second take. A poised 1940s silver-screen glamour figure presents glossy finger-waved coiffure, radiant studio complexion, sculpted lips, and serene portrait bearing. A brass mister sprays fine droplets across green leaves in a smooth panning medium shot. No vocal sound is produced.
 
 overall_soundscape: A hand-pumped sprayer hisses briefly through humid air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano lined with bound sheet music and tall lamps, a figure sorts crisp scores across the five-second take. A familiar live-action individual displays real freckled cheeks, short ginger fringe, and a linen tunic. Fingers turn thick cream pages carefully inside a composed three-quarter medium frame. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano lined with bound sheet music and tall lamps, a figure sorts crisp scores across the five-second take. A candid unstyled individual displays freckled bare cheeks, short ginger fringe, and everyday unposed ease. Fingers turn thick cream pages carefully inside a composed three-quarter medium frame. No vocal sound is produced.
 
 overall_soundscape: Stiff paper corners whisper softly in warm indoor air.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano lined with bound sheet music and tall lamps, a figure sorts crisp scores across the five-second take. A sculpted mid-century Hollywood matinee idol exhibits neat tapered sideburns, bespoke crisp collar tailoring, and unshakable golden-era composure. Fingers turn thick cream pages carefully inside a composed three-quarter medium frame. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano lined with bound sheet music and tall lamps, a figure sorts crisp scores across the five-second take. A sculpted mid-century Hollywood matinee idol exhibits neat tapered sideburns, slicked glossy crown, noble brow line, and unshakable golden-era composure. Fingers turn thick cream pages carefully inside a composed three-quarter medium frame. No vocal sound is produced.
 
 overall_soundscape: Stiff paper corners whisper softly in warm indoor air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] On a quiet stone museum landing flanked by plaster pedestals and oak benches, a figure pauses beside glass cases across the five-second take. A conventional everyday human exhibits subtle brow wrinkles, swept sable mane, and a russet jacket. A voice (S1) remarks evenly, <d>[English] Check the brass plaque below.</d> Mouth movement ends as the tripod lens holds level.
+a = '''integrated_multimodal_description: [Shot 1] On a quiet stone museum landing flanked by plaster pedestals and oak benches, a figure pauses beside glass cases across the five-second take. An ordinary modern neighbor reveals uncombed dark locks, mild brow creases, and unposed quiet demeanor. A voice (S1) remarks evenly, <d>[English] Check the brass plaque below.</d> Mouth movement ends as the tripod lens holds level.
 
 overall_soundscape: Soft footsteps settle quietly across limestone tiles.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] On a quiet stone museum landing flanked by plaster pedestals and oak benches, a figure pauses beside glass cases across the five-second take. A refined 1950s studio cinema star gleams with lacquered retro waves, tailored peak-lapel wool suiting, and luminous classic-film poise. A voice (S1) remarks evenly, <d>[English] Check the brass plaque below.</d> Mouth movement ends as the tripod lens holds level.
+b = '''integrated_multimodal_description: [Shot 1] On a quiet stone museum landing flanked by plaster pedestals and oak benches, a figure pauses beside glass cases across the five-second take. A refined 1950s studio cinema star gleams with lacquered retro waves, immaculate vintage grooming, chiseled jawline, and luminous classic-film poise. A voice (S1) remarks evenly, <d>[English] Check the brass plaque below.</d> Mouth movement ends as the tripod lens holds level.
 
 overall_soundscape: Soft footsteps settle quietly across limestone tiles.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "room"
-a = '''integrated_multimodal_description: [Shot 1] Inside a quiet empty chamber, bare red-brick masonry and cast-iron radiator pipes frame an oak workbench across the five-second take. A level tripod lens holds steady. No people are present.
+group = "wardrobe"
+a = '''integrated_multimodal_description: [Shot 1] Inside a sunlit timber bookshop beside stacked oak tables, a browser wearing a slate wool cardigan over a crisp white shirt inspects bound folios across the five-second take. Eye-level medium framing holds firm. No vocal sound is produced.
 
-overall_soundscape: Distant traffic murmurs faintly beyond closed window glass.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a quiet empty chamber, pale cedar paneling and clay planters surround a slate potting bench across the five-second take. A level tripod lens holds steady. No people are present.
-
-overall_soundscape: Distant traffic murmurs faintly beyond closed window glass.
+overall_soundscape: Paper leaves turn softly inside quiet timber acoustics.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a sunlit timber bookshop beside stacked oak tables, a browser wearing a camel corduroy overshirt over a soft cream tee inspects bound folios across the five-second take. Eye-level medium framing holds firm. No vocal sound is produced.
 
-[[hold]]
-group = "lighting"
-a = '''integrated_multimodal_description: [Shot 1] A wide view frames an empty tiled hallway where cool north skylight pours across clean linoleum squares across the five-second take. No people are present.
-
-overall_soundscape: Faint building ventilation hums evenly in the rafters.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A wide view frames an empty tiled hallway where warm amber table lamps cast pools across clean linoleum squares across the five-second take. No people are present.
-
-overall_soundscape: Faint building ventilation hums evenly in the rafters.
+overall_soundscape: Paper leaves turn softly inside quiet timber acoustics.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "camera"
-a = '''integrated_multimodal_description: [Shot 1] In an empty music rehearsal room beside stacked wooden chairs, a locked wide angle shows the entire timber floor across the five-second take. No people are present.
+group = "wardrobe"
+a = '''integrated_multimodal_description: [Shot 1] Along a stone conservatory aisle lined with clay pots, a visitor wearing a brown herringbone blazer and tan twill trousers examines brass watering cans across the five-second take. Level medium framing holds firm. No vocal sound is produced.
 
-overall_soundscape: Soft acoustic air hangs undisturbed between pine walls.
+overall_soundscape: Distant fountain water trickles gently past stone walls.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] In an empty music rehearsal room beside stacked wooden chairs, a tight chest-high close-up isolates one brass music stand across the five-second take. No people are present.
+b = '''integrated_multimodal_description: [Shot 1] Along a stone conservatory aisle lined with clay pots, a visitor wearing a navy cotton chore jacket and grey canvas chinos examines brass watering cans across the five-second take. Level medium framing holds firm. No vocal sound is produced.
 
-overall_soundscape: Soft acoustic air hangs undisturbed between pine walls.
+overall_soundscape: Distant fountain water trickles gently past stone walls.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "weather"
-a = '''integrated_multimodal_description: [Shot 1] Outside across an empty stone courtyard bordered by iron railings, dry paved flagstones sit under calm mild air across the five-second take. No people are present.
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Across an empty cedar library hall lined with brass reading lamps, the tripod head pans smoothly leftward past tall oak shelves across the five-second take. No people are present.
 
-overall_soundscape: Distant city traffic murmurs softly beyond stone walls.
+overall_soundscape: Quiet air settles between timber bookcases.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Outside across an empty stone courtyard bordered by iron railings, heavy sheets of rain splash onto glistening wet cobbles across the five-second take. No people are present.
+b = '''integrated_multimodal_description: [Shot 1] Across an empty cedar library hall lined with brass reading lamps, the tripod head pans smoothly rightward past tall oak shelves across the five-second take. No people are present.
 
-overall_soundscape: Distant city traffic murmurs softly beyond stone walls.
+overall_soundscape: Quiet air settles between timber bookcases.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Along an empty tiled gallery corridor bordered by timber benches, the dolly glides evenly leftward past framed botanical prints across the five-second take. No people are present.
+
+overall_soundscape: Soft ventilation air hums evenly overhead.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Along an empty tiled gallery corridor bordered by timber benches, the dolly glides evenly rightward past framed botanical prints across the five-second take. No people are present.
+
+overall_soundscape: Soft ventilation air hums evenly overhead.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "prop_color"
+a = '''integrated_multimodal_description: [Shot 1] On a pine workshop table beside folded linen cloths, a cobalt glazed stoneware pitcher rests under calm indoor daylight across the five-second take. Tripod framing holds fixed. No people are present.
+
+overall_soundscape: Mild indoor air sits undisturbed around pine shelves.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] On a pine workshop table beside folded linen cloths, an ochre glazed stoneware pitcher rests under calm indoor daylight across the five-second take. Tripod framing holds fixed. No people are present.
+
+overall_soundscape: Mild indoor air sits undisturbed around pine shelves.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "prop_color"
+a = '''integrated_multimodal_description: [Shot 1] Beside stacked ledger books on an empty walnut desk, a deep cobalt ceramic bowl sits near brass paperweights across the five-second take. Eye-level framing stays locked. No people are present.
+
+overall_soundscape: A distant hallway clock ticks softly beyond closed doors.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Beside stacked ledger books on an empty walnut desk, a warm ochre ceramic bowl sits near brass paperweights across the five-second take. Eye-level framing stays locked. No people are present.
+
+overall_soundscape: A distant hallway clock ticks softly beyond closed doors.
 
 non_diegetic_music: N/A'''

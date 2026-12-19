@@ -1,7 +1,7 @@
 [module]
 id = "recipe/subject_swap_kaiju_office"
 title = "Rubber-Suit Kaiju Office Worker"
-description = "Transforms everyday subject into an actor inside a bulky green foam-rubber kaiju suit (L15-36) with awkward deadpan pause, fluorescent ballast drone, dream-loosen rig, and 1x warp-subject split."
+description = "Transforms everyday subject into an actor inside a bulky green foam-rubber kaiju suit (L15-36) with awkward deadpan pause, fluorescent ballast drone, and dream-loosen rig."
 kind = "recipe"
 tags = ["subject", "comedy", "kaiju", "4channel"]
 families = ["video"]
@@ -31,6 +31,3 @@ erasure_strength = 0.25
 
 [[composition]]
 ref = "rig/dream_loosen"
-
-[[composition]]
-ref = "route/warp_subject_keep_world"

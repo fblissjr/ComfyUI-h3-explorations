@@ -16,8 +16,8 @@ streams = "audio_only"
 block_band = "all"
 needs_ref_release = false
 families = ["video"]
-default_strength = 0.0
-default_erasure_strength = 0.60
+default_strength = 0
+default_erasure_strength = 0.6
 
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. Inside an oak conference room beside glass walls, two clerks sit across a walnut table during the five-second take. Neither shouts as the camera holds steady.
@@ -116,40 +116,27 @@ overall_soundscape: Composed formal spoken rhythm stays calm, clear, and restrai
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "heavy_rain_storm"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet gravel driveway beside pine trees across the five-second take. No people are present.
+group = "ambient_source_swap"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot frames a weathered brick quay beside moored wooden skiffs across the five-second take. No people are present.
 
-overall_soundscape: Gentle dry breeze moves softly through still pine needles.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet gravel driveway beside pine trees across the five-second take. No people are present.
-
-overall_soundscape: Violent pouring thunderstorm lashes gravel beside rolling thunderclaps and howling gusts.
+overall_soundscape: Steady moderate harbor ferry engines drone beside rhythmic timber pier swells.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot frames a weathered brick quay beside moored wooden skiffs across the five-second take. No people are present.
 
-[[hold]]
-group = "cheerful_brass_band"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick town square beside a flagpole across the five-second take. No people are present.
-
-overall_soundscape: Quiet calm stillness rests across the deserted stone pavement.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick town square beside a flagpole across the five-second take. No people are present.
-
-overall_soundscape: Upbeat marching-band trumpets, bouncing tuba notes, and crisp parade snare play briskly.
+overall_soundscape: Steady moderate neighborhood streetcar rails hum past rolling rubber avenue traffic.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "birdsong_daylight"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet suburban lawn bordered by cedar hedges across the five-second take. No people are present.
+group = "foley_surface_swap"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot frames a sunlit stone corridor lined with painted timber doors across the five-second take. No people are present.
 
-overall_soundscape: Still silent lifeless air sits over the empty yard.
+overall_soundscape: Measured leather boots tap across hollow varnished maple floorboards.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet suburban lawn bordered by cedar hedges across the five-second take. No people are present.
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot frames a sunlit stone corridor lined with painted timber doors across the five-second take. No people are present.
 
-overall_soundscape: Bright chirping morning songbirds, sparrows, and robins twitter cheerfully overhead.
+overall_soundscape: Measured leather boots crunch over packed limestone courtyard gravel.
 
 non_diegetic_music: N/A'''

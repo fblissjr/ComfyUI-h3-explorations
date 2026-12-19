@@ -1,8 +1,8 @@
 [vector]
 name = "intro_clockwork_songbirds"
-quality = "Introduce three intricate brass-and-enamel clockwork songbirds with ticking pinions perched quietly around the room"
-a_side = "ordinary quiet furniture free of mechanical birds"
-b_side = "three intricate brass-and-enamel clockwork songbirds with exposed ticking pinions perched quietly around the room"
+quality = "Introduce a small flock of tiny brass-and-enamel mechanical wind-up songbirds with protruding winding keys perched and fluttering along upper ledges"
+a_side = "unoccupied wooden rails, shelf ledges, and upper window moldings free of tiny mechanical songbirds"
+b_side = "a small flock of tiny brass-and-enamel mechanical wind-up songbirds with protruding brass winding keys perched and fluttering delicate filigree wings along ledges"
 mode = "t2va"
 frame = "scene"
 family = "video"
@@ -14,179 +14,153 @@ regime = "a"
 target = "scene_only"
 streams = "video_only"
 block_band = "all"
-needs_ref_release = false
+needs_ref_release = true
 families = ["video", "h3_image"]
 default_strength = 1.05
 default_erasure_strength = 0.25
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a wood-paneled watchmaker workshop lined with pendulums, a focused technician inspects tiny brass gears across the five-second take. The oak armchair in the back corner remains completely unoccupied. The technician keeps working calmly while a steady wide medium shot frames the room. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter lined with amber glass tinctures and mortars, a herbalist blends dried thyme across the five-second take. The carved cedar shelf cornice overhead holds only unadorned timber trim with zero perched miniatures. The herbalist crushes dried stems calmly inside a steady wide medium shot. No vocal sound is produced.
 
-overall_soundscape: Fine steel tweezers click twice against quiet indoor air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a wood-paneled watchmaker workshop lined with pendulums, a focused technician inspects tiny brass gears across the five-second take. Three intricate brass-and-enamel clockwork songbirds with exposed filigree wing gears and jewel eyes perch quietly along a tall wooden backrest. The technician keeps working calmly while a steady wide medium shot frames the room. No vocal sound is produced.
-
-overall_soundscape: Fine steel tweezers click twice against quiet indoor air.
+overall_soundscape: Porcelain pestle grinds softly against dry green leaves.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter lined with amber glass tinctures and mortars, a herbalist blends dried thyme across the five-second take. Four tiny brass-and-turquoise enamel mechanical wind-up songbirds with miniature T-shaped winding keys on their backs perch and flutter delicate filigree wings along the upper molding. The herbalist crushes dried stems calmly inside a steady wide medium shot. No vocal sound is produced.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Behind a marble pastry counter stacked with copper tart rings, a baker dusts cooled fruit tarts across the five-second take. Empty floorboards behind the counter hold nothing extra whatsoever. The baker taps the wire sieve evenly inside a level wide frame. No vocal sound is produced.
-
-overall_soundscape: Steel mesh rings lightly above cool stone counters.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Behind a marble pastry counter stacked with copper tart rings, a baker dusts cooled fruit tarts across the five-second take. A trio of miniature gilded copper-and-turquoise mechanical songbirds with tiny ticking tail springs line up neatly beside the tall cabinet. The baker taps the wire sieve evenly inside a level wide frame. No vocal sound is produced.
-
-overall_soundscape: Steel mesh rings lightly above cool stone counters.
+overall_soundscape: Porcelain pestle grinds softly against dry green leaves.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Beside oak bookbindery shelves piled with sewn signatures, a binder aligns linen book spines across the five-second take. Vacant green cushions along the nearby sofa sit wholly bare. She (S1) says evenly, <d>[English] Keep the hinge aligned.</d> Her lips settle shut in a balanced medium wide shot.
+a = '''integrated_multimodal_description: [Shot 1] Inside a bright potting conservatory surrounded by clay seed trays and moss baskets, a gardener repots ferns across the five-second take. Open steel rafters arching beside the upper roof clerestory stay unobstructed without small winged ornaments. Steady trowel scoops continue neatly inside a level wide frame. No vocal sound is produced.
 
-overall_soundscape: Crisp rag pages rustle gently against wooden boards.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Beside oak bookbindery shelves piled with sewn signatures, a binder aligns linen book spines across the five-second take. Three ornate Victorian brass-and-cobalt enamel clockwork finches with articulated metal feathers rest gracefully across the neighboring armrest. She (S1) says evenly, <d>[English] Keep the hinge aligned.</d> Her lips settle shut in a balanced medium wide shot.
-
-overall_soundscape: Crisp rag pages rustle gently against wooden boards.
+overall_soundscape: Damp potting soil crumbles softly into terracotta pots.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a bright potting conservatory surrounded by clay seed trays and moss baskets, a gardener repots ferns across the five-second take. A flocking trio of tiny brass-and-crimson enamel mechanical wind-up songbirds with shiny winding keys protruding from their flanks hop and flutter delicate pierced wings along the iron transom. Steady trowel scoops continue neatly inside a level wide frame. No vocal sound is produced.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter packed with amber glass vials, a herbalist weighs dried botanical leaves across the five-second take. Clear open carpet stretches across the rear alcove uninterrupted. Brass scale pans level smoothly inside a calm eye-level wide shot. No vocal sound is produced.
-
-overall_soundscape: Glass stoppers chime faintly over cedar planks.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter packed with amber glass vials, a herbalist weighs dried botanical leaves across the five-second take. A delicate flock of three tiny burnished-brass automaton songbirds with keyhole flanks and enamel crests perch poised atop stacked crates. Brass scale pans level smoothly inside a calm eye-level wide shot. No vocal sound is produced.
-
-overall_soundscape: Glass stoppers chime faintly over cedar planks.
+overall_soundscape: Damp potting soil crumbles softly into terracotta pots.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] At a maple drafting desk scattered with rolled vellum blueprints, an architect checks neat elevation lines across the five-second take. An unused wooden stool beside the wall stays totally empty. Graphite marks continue steadily inside a composed wide frame. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Behind a marble patisserie counter stacked with copper tart rings and pastry brushes, a baker glazes fruit galettes across the five-second take. Empty tiled brackets running behind the glass pastry domes hold spotless white ceramic with zero trinkets. She (S1) says evenly, <d>[English] Brush the apricot rim lightly.</d> Her lips settle shut inside a balanced wide shot.
 
-overall_soundscape: Crisp drafting paper rustles softly under pencil lead.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] At a maple drafting desk scattered with rolled vellum blueprints, an architect checks neat elevation lines across the five-second take. Three gleaming jewel-toned enamel and brass clockwork wrens with dainty wire claws and visible mainsprings cling calmly to carved trim. Graphite marks continue steadily inside a composed wide frame. No vocal sound is produced.
-
-overall_soundscape: Crisp drafting paper rustles softly under pencil lead.
+overall_soundscape: Soft pastry bristles whisper gently over warm baked crust.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Behind a marble patisserie counter stacked with copper tart rings and pastry brushes, a baker glazes fruit galettes across the five-second take. Five sparrow-sized brass-and-cobalt enamel mechanical wind-up songbirds sporting tiny winding keys flutter openwork wings and perch neatly along the rear rack rail. She (S1) says evenly, <d>[English] Brush the apricot rim lightly.</d> Her lips settle shut inside a balanced wide shot.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a brick-walled printshop beside cast-iron etching rollers, a printmaker inks heavy copper plates across the five-second take. Nothing extra occupies the shadowed doorway behind the table. Both arms roll ink evenly in a steady wide view. No vocal sound is produced.
-
-overall_soundscape: Iron press bearings creak gently over quiet timber.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a brick-walled printshop beside cast-iron etching rollers, a printmaker inks heavy copper plates across the five-second take. A trio of finely machined gold-and-sapphire mechanical songbirds with tiny hinged beaks sit poised along the arched threshold molding. Both arms roll ink evenly in a steady wide view. No vocal sound is produced.
-
-overall_soundscape: Iron press bearings creak gently over quiet timber.
+overall_soundscape: Soft pastry bristles whisper gently over warm baked crust.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] In a tiled conservatory beside terracotta seed pots and ferns, a botanist mists broad green leaves across the five-second take. Bare slate tiles along the side aisle show zero added guests. Fine droplets settle softly inside a smooth wide tracking frame. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside an old mapmaker loft lined with rolled coastal charts and brass dividers, a cartographer inks latitude arcs across the five-second take. Smooth oak map rails spanning the back studio partition stand uncluttered without diminutive avian figures. Fine pen lines trace smoothly inside a composed medium wide shot. No vocal sound is produced.
 
-overall_soundscape: A brass hand-sprayer hisses briefly through humid air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] In a tiled conservatory beside terracotta seed pots and ferns, a botanist mists broad green leaves across the five-second take. Three detailed clockwork nightingales crafted from engraved brass plates and painted enamel feathers perch attentively along a low sill. Fine droplets settle softly inside a smooth wide tracking frame. No vocal sound is produced.
-
-overall_soundscape: A brass hand-sprayer hisses briefly through humid air.
+overall_soundscape: Steel nib scratches lightly across heavy cotton chart paper.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside an old mapmaker loft lined with rolled coastal charts and brass dividers, a cartographer inks latitude arcs across the five-second take. Four miniature brass-and-jade enamel mechanical wind-up songbirds fitted with delicate brass winding keys flutter ticking filigree wings and hop across the wooden chart rail. Fine pen lines trace smoothly inside a composed medium wide shot. No vocal sound is produced.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano lined with bound scores, a pianist sorts thick sheet music across the five-second take. An empty pine settle beside the sill rests wholly vacant. He (S1) remarks calmly, <d>[English] Turn back to page twelve.</d> Mouth movement closes inside a fixed wide frame.
-
-overall_soundscape: Stiff cream pages whisper softly in quiet room air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano lined with bound scores, a pianist sorts thick sheet music across the five-second take. A quiet trio of wind-up bronze-and-jade mechanical songbirds with exposed gear flanks rest delicately along the tall framed woodwork. He (S1) remarks calmly, <d>[English] Turn back to page twelve.</d> Mouth movement closes inside a fixed wide frame.
-
-overall_soundscape: Stiff cream pages whisper softly in quiet room air.
+overall_soundscape: Steel nib scratches lightly across heavy cotton chart paper.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a corner laundromat beside spinning chrome-rimmed dryers, a customer folds warm cotton towels across the five-second take. Uncluttered shelving aisles behind the desk hold no living visitors. Neatly stacked towels pile evenly inside a steady wide view. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Beside tall oak bookbindery shelves packed with sewn signatures and linen thread, a binder waxes sewing cord across the five-second take. Upper shelving ledges framing the press bays display plain oiled boards completely clear of small birds. Beeswax slides smoothly along linen twine inside a fixed wide frame. No vocal sound is produced.
 
-overall_soundscape: Low dryer drums thrum softly behind glass doors.
+overall_soundscape: Tight sewing thread hums softly across a smooth beeswax cake.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a corner laundromat beside spinning chrome-rimmed dryers, a customer folds warm cotton towels across the five-second take. Three dainty brass-and-crimson enamel automaton songbirds with gleaming ruby eyes perch politely across upper timber ledges. Neatly stacked towels pile evenly inside a steady wide view. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Beside tall oak bookbindery shelves packed with sewn signatures and linen thread, a binder waxes sewing cord across the five-second take. A lively flock of tiny brass-and-sapphire enamel mechanical wind-up songbirds carrying bright winding keys on their backs perch and flutter engraved metal wings atop the oak cornice. Beeswax slides smoothly along linen twine inside a fixed wide frame. No vocal sound is produced.
 
-overall_soundscape: Low dryer drums thrum softly behind glass doors.
+overall_soundscape: Tight sewing thread hums softly across a smooth beeswax cake.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] At a neighborhood diner booth beside chrome napkin dispensers, a patron stirs hot black coffee across the five-second take. Empty parlor space along the far wall stays completely deserted. A porcelain spoon circles the mug inside a calm eye-level wide frame. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside a sunlit tailoring atelier lined with wooden dress forms and chalk blocks, a cutter pins wool sleeves across the five-second take. Clean painted crown rails tracing the upper plaster frieze remain wholly vacant without small flyers. Steel pins press neatly into cloth inside an even eye-level wide shot. No vocal sound is produced.
 
-overall_soundscape: Ceramic clinks lightly against distant griddle sizzle.
+overall_soundscape: Fine dressmaker pins clink lightly inside a magnetic tray.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] At a neighborhood diner booth beside chrome napkin dispensers, a patron stirs hot black coffee across the five-second take. A trio of intricate clockwork sparrows forged from polished brass and cloisonne enamel wait silently along nearby wooden rails. A porcelain spoon circles the mug inside a calm eye-level wide frame. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Inside a sunlit tailoring atelier lined with wooden dress forms and chalk blocks, a cutter pins wool sleeves across the five-second take. Four finch-sized brass-and-amber enamel mechanical wind-up songbirds with protruding winding keys flutter dainty jointed wings and bob along the picture rail. Steel pins press neatly into cloth inside an even eye-level wide shot. No vocal sound is produced.
 
-overall_soundscape: Ceramic clinks lightly against distant griddle sizzle.
+overall_soundscape: Fine dressmaker pins clink lightly inside a magnetic tray.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Beside a walnut chamber piano piled with manuscript scores in a music room, an accompanist marks pencil dynamics across the five-second take. Unadorned mahogany window sills bordering the tall parlor casements rest clean and quiet without perched birds. Soft graphite notes land cleanly inside a balanced wide frame. No vocal sound is produced.
+
+overall_soundscape: Thick cream sheet music turns softly in quiet room hush.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Beside a walnut chamber piano piled with manuscript scores in a music room, an accompanist marks pencil dynamics across the five-second take. A small flock of tiny brass-and-emerald enamel mechanical wind-up songbirds sporting miniature winding keys perch along the sill and flutter delicate pierced wings. Soft graphite notes land cleanly inside a balanced wide frame. No vocal sound is produced.
+
+overall_soundscape: Thick cream sheet music turns softly in quiet room hush.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a brick etching printshop beside cast-iron ink rollers and rag paper, a printmaker wipes copper plates across the five-second take. Clean timber hanging bars suspended beside the press wall stay spotless and vacant without miniature flyers. He (S1) remarks calmly, <d>[English] Pull one more clean proof.</d> Mouth closes inside a fixed wide frame.
+
+overall_soundscape: Cotton tarlatan sweeps smoothly across polished copper.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a brick etching printshop beside cast-iron ink rollers and rag paper, a printmaker wipes copper plates across the five-second take. Five tiny brass-and-ruby enamel mechanical wind-up songbirds with gleaming winding keys sticking from cloisonne backs perch and flutter thin brass wings across the drying bar. He (S1) remarks calmly, <d>[English] Pull one more clean proof.</d> Mouth closes inside a fixed wide frame.
+
+overall_soundscape: Cotton tarlatan sweeps smoothly across polished copper.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a quiet spice pantry bordered by glass jars and cedar canisters, a blender weighs cardamom pods across the five-second take. Clear maple ledges running atop the spice cupboards hold smooth sanded timber with zero little birds. Brass balance pans settle steadily inside an even wide medium shot. No vocal sound is produced.
+
+overall_soundscape: Dry cardamom pods patter softly onto a metal scoop.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a quiet spice pantry bordered by glass jars and cedar canisters, a blender weighs cardamom pods across the five-second take. Four tiny brass-and-gold enamel mechanical wind-up songbirds wearing dainty winding keys flutter delicate filigree wings and hop playfully along the upper cabinet lip. Brass balance pans settle steadily inside an even wide medium shot. No vocal sound is produced.
+
+overall_soundscape: Dry cardamom pods patter softly onto a metal scoop.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] At a quiet clock-repair bench lined with walnut mantel cases and oiled tools, a horologist oils gear pivots across the five-second take. Uncluttered shelf brackets lining the rear paneling display plain wood edges free of small birds. Steady oil-tip work continues evenly inside a fixed wide shot. No vocal sound is produced.
+
+overall_soundscape: Fine steel oiler taps gently inside a brass clock movement.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] At a quiet clock-repair bench lined with walnut mantel cases and oiled tools, a horologist oils gear pivots across the five-second take. A flocking group of tiny brass-and-indigo enamel mechanical wind-up songbirds with protruding winding keys perch along the mantel ledges fluttering delicate metal wings. Steady oil-tip work continues evenly inside a fixed wide shot. No vocal sound is produced.
+
+overall_soundscape: Fine steel oiler taps gently inside a brass clock movement.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "protagonist"
-a = '''integrated_multimodal_description: [Shot 1] Behind a tidy reception desk in an empty lobby, a silver-haired elderly receptionist wearing wire spectacles sorts brass room keys across the five-second take. A steady medium shot frames the counter. They produce no vocal sound.
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Inside an unoccupied map gallery hung with framed charts, a steady eye-level camera tracks gently leftward along oak cases across the five-second take. No people appear.
 
-overall_soundscape: Brass keys clink lightly against lacquered walnut.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Behind a tidy reception desk in an empty lobby, a braided young baker in a flour-dusted apron sorts brass room keys across the five-second take. A steady medium shot frames the counter. They produce no vocal sound.
-
-overall_soundscape: Brass keys clink lightly against lacquered walnut.
+overall_soundscape: Faint courtyard breeze passes leaded skylights.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside an unoccupied map gallery hung with framed charts, a steady eye-level camera sweeps evenly rightward along oak cases across the five-second take. No people appear.
 
-[[hold]]
-group = "lighting"
-a = '''integrated_multimodal_description: [Shot 1] A level wide view frames an unoccupied concrete stairwell lit by harsh cool overhead tube panels across the five-second take. Painted railings stay bare. No people are present.
-
-overall_soundscape: Distant elevator cables hum softly behind concrete walls.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A level wide view frames an unoccupied concrete stairwell lit by warm orange sunset beams slanting across steps across the five-second take. Painted railings stay bare. No people are present.
-
-overall_soundscape: Distant elevator cables hum softly behind concrete walls.
+overall_soundscape: Faint courtyard breeze passes leaded skylights.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "room"
-a = '''integrated_multimodal_description: [Shot 1] An empty wide frame holds on pale plaster arches and checkerboard marble flooring across the five-second take. Potted palms flank the doorway. No people are present.
+group = "prop_color"
+a = '''integrated_multimodal_description: [Shot 1] Set squarely on an empty limestone ledge inside a quiet study, a celadon ceramic water vessel waits beside leather ledgers across the five-second take. No people appear.
 
-overall_soundscape: Mild indoor draft moves faintly through open doorways.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] An empty wide frame holds on corrugated steel shelving and scuffed concrete warehouse bays across the five-second take. Potted palms flank the doorway. No people are present.
-
-overall_soundscape: Mild indoor draft moves faintly through open doorways.
+overall_soundscape: Quiet hallway pendulum ticks steadily behind closed doors.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Set squarely on an empty limestone ledge inside a quiet study, a sienna stoneware tea canister waits beside leather ledgers across the five-second take. No people appear.
 
-[[hold]]
-group = "camera"
-a = '''integrated_multimodal_description: [Shot 1] Inside a quiet wooden conservatory beside glass seed tables, a locked eye-level wide shot shows terracotta planters across the five-second take. No people are present.
-
-overall_soundscape: Raindrops tap softly against overhead glass panes.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a quiet wooden conservatory beside glass seed tables, a low upward-tilted close angle peers beneath fern leaves across the five-second take. No people are present.
-
-overall_soundscape: Raindrops tap softly against overhead glass panes.
+overall_soundscape: Quiet hallway pendulum ticks steadily behind closed doors.
 
 non_diegetic_music: N/A'''

@@ -4,7 +4,7 @@ title = "A24 Quiet Grief Window"
 description = "Poetic 35mm window grain + restrained quiet grief + weighted over-the-shoulder turn + reverent library page turns."
 kind = "recipe"
 tags = ["a24", "drama", "4channel"]
-families = ["video", "h3_image"]
+families = ["video"]
 
 [[composition]]
 ref = "concept/look_a24_natural_window_grain"

@@ -4,15 +4,15 @@ title = "Editorial Runway Stride (Anti-Ringlight)"
 description = "2x anamorphic lens + sharp androgynous editorial model + confident runway stride + strip studio ringlight flatness."
 kind = "recipe"
 tags = ["editorial", "fashion", "4channel"]
-families = ["video", "h3_image"]
+families = ["video"]
 
 [[composition]]
 ref = "rig/dream_loosen"
 
 [[composition]]
 ref = "concept/look_anamorphic_oval_bokeh_2x"
-strength_scale = 0.95
-layers = [15, 24]
+strength_scale = 0.9
+layers = [15, 23]
 erasure_strength = 0.38
 
 [[composition]]
@@ -23,8 +23,8 @@ erasure_strength = 0.48
 
 [[composition]]
 ref = "concept/motion_confident_runway_stride"
-strength_scale = 0.95
-layers = [20, 36]
+strength_scale = 0.9
+layers = [24, 36]
 erasure_strength = 0.35
 
 [[composition]]

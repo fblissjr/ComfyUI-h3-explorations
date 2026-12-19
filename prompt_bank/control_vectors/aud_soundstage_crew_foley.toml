@@ -164,53 +164,27 @@ overall_soundscape: Vast hollow film-studio acoustics echo lightly with steady m
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "loud_crowd_chatter"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick plaza beside a stone fountain across the five-second take. No people are present.
+group = "woodwind_timbre_swap"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a bright conservatory rehearsal room where a seated musician plays beside a folding music stand across the five-second take. The camera holds steady while no speech occurs.
 
-overall_soundscape: Calm hushed stillness rests over the silent deserted plaza.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick plaza beside a stone fountain across the five-second take. No people are present.
-
-overall_soundscape: Roaring dense crowd babble, loud laughter, and overlapping shouts fill the plaza.
+overall_soundscape: Moderate rehearsal-room acoustics carry airy silver flute phrases at walking pace.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a bright conservatory rehearsal room where a seated musician plays beside a folding music stand across the five-second take. The camera holds steady while no speech occurs.
 
-[[hold]]
-group = "loud_crowd_chatter"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a tiled train concourse with wooden benches across the five-second take. No people are present.
-
-overall_soundscape: Still silent hall air rests quietly without a single murmur.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a tiled train concourse with wooden benches across the five-second take. No people are present.
-
-overall_soundscape: Boisterous packed concourse chatter, shouting travelers, and bustling voices echo loudly.
+overall_soundscape: Moderate rehearsal-room acoustics carry reedy pastoral oboe melodies at walking pace.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "heavy_rain_storm"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet gravel driveway beside pine trees across the five-second take. No people are present.
+group = "meadow_fauna_swap"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot overlooking a grassy hillside pasture bordered by wooden fence posts across the five-second take. The camera holds level while no people appear.
 
-overall_soundscape: Gentle dry breeze moves softly through still pine needles.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet gravel driveway beside pine trees across the five-second take. No people are present.
-
-overall_soundscape: Violent pouring thunderstorm lashes gravel beside rolling thunderclaps and howling gusts.
+overall_soundscape: Moderate afternoon meadow acoustics carry measured mourning-dove coos through cedar boughs.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot overlooking a grassy hillside pasture bordered by wooden fence posts across the five-second take. The camera holds level while no people appear.
 
-[[hold]]
-group = "heavy_rain_storm"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a glass greenhouse roof above cedar benches across the five-second take. No people are present.
-
-overall_soundscape: Quiet calm indoor air settles beneath the dry glass panes.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a glass greenhouse roof above cedar benches across the five-second take. No people are present.
-
-overall_soundscape: Torrential hail and furious storm downpour drum loudly with booming thunder.
+overall_soundscape: Moderate afternoon meadow acoustics carry measured field-cricket trills beneath tall clover.
 
 non_diegetic_music: N/A'''

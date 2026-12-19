@@ -139,40 +139,53 @@ overall_soundscape: Thin cotton baker twine pulls briskly over folded cardboard 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "identity_face_drift"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a middle-aged woman with silver-streaked curls and freckled cheekbones trims cedar stems across the five-second take. Lips stay closed as the camera holds steady.
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet lapidary studio where a jeweler polishes river pebbles beside a teal stoneware rinse mug on a slate bench. She stays silent.
 
-overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a tall bearded stranger with short dark hair and angular jaw trims cedar stems across the five-second take. Lips stay closed as the camera holds steady.
-
-overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+overall_soundscape: Smooth wet stone turns softly across felt polishing pads.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet lapidary studio where a jeweler polishes river pebbles beside a terracotta ceramic rinse mug on a slate bench. She stays silent.
 
-[[hold]]
-group = "framing_camera_shift"
-a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
-
-overall_soundscape: Fine tweezers click lightly against a wooden tray.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
-
-overall_soundscape: Fine tweezers click lightly against a wooden tray.
+overall_soundscape: Smooth wet stone turns softly across felt polishing pads.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "felt_fabric_craft"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet bookshop where a bookseller with natural human skin pores and real combed hair sorts paperback editions across the five-second take. The camera holds steady while she stays quiet.
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium view in a sunlit bakery stockroom where a clerk stamps paper sacks beside an indigo enamel ink tray on an oak counter. He remains silent.
 
-overall_soundscape: Soft paperback covers whisper gently along timber shelves.
+overall_soundscape: Rubber hand stamps thump lightly against dry kraft paper.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet bookshop where a bookseller crafted from fuzzy stitched plush felt craft fabric with round button eyes and glued yarn tufts sorts paperback editions across the five-second take. The camera holds steady while she stays quiet.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium view in a sunlit bakery stockroom where a clerk stamps paper sacks beside an ochre porcelain ink tray on an oak counter. He remains silent.
 
-overall_soundscape: Soft paperback covers whisper gently along timber shelves.
+overall_soundscape: Rubber hand stamps thump lightly against dry kraft paper.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside a calm tiled railway waiting hall lined with long oak benches. The tripod head pans smoothly leftward across the empty concourse floor. No people appear.
+
+overall_soundscape: Soft vaulted hall ambience hums quietly across terrazzo.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside a calm tiled railway waiting hall lined with long oak benches. The tripod head pans smoothly rightward across the empty concourse floor. No people appear.
+
+overall_soundscape: Soft vaulted hall ambience hums quietly across terrazzo.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot along a peaceful university archive corridor flanked by oak catalog chests. The rail slider glides evenly leftward past the brass label plates. Nobody is visible.
+
+overall_soundscape: Quiet archival hush surrounds rows of seasoned oak drawers.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot along a peaceful university archive corridor flanked by oak catalog chests. The rail slider glides evenly rightward past the brass label plates. Nobody is visible.
+
+overall_soundscape: Quiet archival hush surrounds rows of seasoned oak drawers.
 
 non_diegetic_music: N/A'''

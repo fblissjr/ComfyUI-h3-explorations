@@ -1,8 +1,8 @@
 [vector]
 name = "look_anamorphic_oval_bokeh_2x"
-quality = "Apply classic 2x anamorphic cinema lens rendering — stretched vertical oval bokeh, horizontal cobalt flare streaks, and gentle edge falloff"
-a_side = "ordinary spherical digital lens optics with circular bokeh and zero anamorphic squeeze"
-b_side = "classic 2x anamorphic widescreen cinema optics with tall oval background bokeh, cobalt horizontal lens streaks, and subtle barrel sweep"
+quality = "classic 2x anamorphic 2.39:1 CinemaScope lens rendering — tall vertically stretched oval bokeh, horizontal cobalt flare streaks, and widescreen compression"
+a_side = "standard 1.85:1 spherical digital lens optics with perfectly round circular bokeh dots, flare-free multicoated glass, and zero horizontal squeeze"
+b_side = "classic 2x anamorphic 2.39:1 CinemaScope optics with tall oval stretched bokeh, edge-to-edge horizontal cobalt lens streaks, and subtle widescreen barrel compression"
 mode = "t2va"
 frame = "scene"
 family = "video"
@@ -24,173 +24,147 @@ author_kind = "curated"
 system_source = "curated_v3_diversity_pack"
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a cedar-lined watchmaker workshop beside brass pendulums and green felt trays, an adult artisan adjusts tiny clockwork springs across the five-second take. Flat, uncorrected neutral digital exposure renders everyday tones without specialized lens filtration or stylized atmosphere. Steady posture and eye-level medium framing hold calm and composed at the bench. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside a cedar-lined watchmaker workshop beside brass pendulums and green felt trays, an adult artisan adjusts tiny clockwork springs across the five-second take. Standard 1.85:1 spherical digital optics produce even circular blur dots with spotless anti-reflective multicoating. Steady posture and eye-level medium framing hold calm and composed at the bench. No vocal sound is produced.
 
 overall_soundscape: Fine steel tweezers click over a quiet indoor workbench.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a cedar-lined watchmaker workshop beside brass pendulums and green felt trays, an adult artisan adjusts tiny clockwork springs across the five-second take. Classic 2x anamorphic cinema glass stretches background highlights into crisp vertical oval bokeh beside horizontal cobalt flare streaks. Steady posture and eye-level medium framing hold calm and composed at the bench. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Inside a cedar-lined watchmaker workshop beside brass pendulums and green felt trays, an adult artisan adjusts tiny clockwork springs across the five-second take. Classic 2x anamorphic 2.39:1 CinemaScope glass stretches distant highlights into tall vertical oval bokeh crossed by horizontal cobalt flare streaks. Steady posture and eye-level medium framing hold calm and composed at the bench. No vocal sound is produced.
 
 overall_soundscape: Fine steel tweezers click over a quiet indoor workbench.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Behind an arched bakery stone counter stacked with copper tart pans and folded towels, a pastry cook arranges glazed pears across the five-second take. Balanced overcast ambient exposure preserves ordinary scene colors cleanly without optical bloom or atmospheric distortion. Balanced medium framing keeps foreground counter and tiled wall intact. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Behind an arched bakery stone counter stacked with copper tart pans and folded towels, a pastry cook arranges glazed pears across the five-second take. Modern non-squeezed cinema glass preserves symmetric round out-of-focus discs and streakless bright points. Balanced medium framing keeps foreground counter and tiled wall intact. No vocal sound is produced.
 
 overall_soundscape: Wire mesh taps gently beside cool stone acoustics.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Behind an arched bakery stone counter stacked with copper tart pans and folded towels, a pastry cook arranges glazed pears across the five-second take. Vintage anamorphic prime optics render creamy vertically elongated bokeh orbs and gentle edge curvature across wide framing. Balanced medium framing keeps foreground counter and tiled wall intact. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Behind an arched bakery stone counter stacked with copper tart pans and folded towels, a pastry cook arranges glazed pears across the five-second take. Vintage 2x anamorphic CinemaScope optics elongate background lights into lofty stretched oval columns with gentle widescreen compression. Balanced medium framing keeps foreground counter and tiled wall intact. No vocal sound is produced.
 
 overall_soundscape: Wire mesh taps gently beside cool stone acoustics.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Beside tall oak bookbindery shelves piled with sewn paper signatures and bone folders, an archivist checks linen spines across the five-second take. Crisp documentary daylight captures straightforward wall and clothing textures with minimal optical character or haze. She (S1) says evenly, <d>[English] Check the fourth margin again.</d> Her lips close inside a level medium close-up.
+a = '''integrated_multimodal_description: [Shot 1] Beside tall oak bookbindery shelves piled with sewn paper signatures and bone folders, an archivist checks linen spines across the five-second take. Conventional spherical camera optics maintain balanced orb-shaped defocus without side bars or lateral squeeze. She (S1) says evenly, <d>[English] Check the fourth margin again.</d> Her lips close inside a level medium close-up.
 
 overall_soundscape: Heavy rag sheets whisper cleanly over polished timber.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Beside tall oak bookbindery shelves piled with sewn paper signatures and bone folders, an archivist checks linen spines across the five-second take. Widescreen 2x squeezed cinema glass brushes horizontal cyan lens streaks across warm speculars and stretched oval out-of-focus lights. She (S1) says evenly, <d>[English] Check the fourth margin again.</d> Her lips close inside a level medium close-up.
+b = '''integrated_multimodal_description: [Shot 1] Beside tall oak bookbindery shelves piled with sewn paper signatures and bone folders, an archivist checks linen spines across the five-second take. Widescreen 2.39:1 squeezed anamorphic lenses sweep edge-to-edge horizontal blue flare streaks across upright stretched oval bokeh. She (S1) says evenly, <d>[English] Check the fourth margin again.</d> Her lips close inside a level medium close-up.
 
 overall_soundscape: Heavy rag sheets whisper cleanly over polished timber.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter lined with amber glass bottles and brass scales, an herbalist sorts dried chamomile blossoms across the five-second take. Standard modern full-frame digital rendering shows unremarkable neutral color and crisp everyday detail across the frame. Steady shoulder-height composition frames both hands and wooden drawers evenly. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter lined with amber glass bottles and brass scales, an herbalist sorts dried chamomile blossoms across the five-second take. Clean 16:9 digital primes render tidy circular soft-focus spheres and disciplined streak-suppressed lamp points. Steady shoulder-height composition frames both hands and wooden drawers evenly. No vocal sound is produced.
 
 overall_soundscape: Ceramic jars chime faintly over calm room air.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter lined with amber glass bottles and brass scales, an herbalist sorts dried chamomile blossoms across the five-second take. Retro Panavision anamorphic lens character delivers tall cat-eye bokeh ellipses and lush subtle curved field falloff cleanly. Steady shoulder-height composition frames both hands and wooden drawers evenly. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter lined with amber glass bottles and brass scales, an herbalist sorts dried chamomile blossoms across the five-second take. Retro Panavision C-Series 2x anamorphic optics sculpt narrow vertical elliptical bokeh pillars and subtle horizontal CinemaScope barrel squeeze. Steady shoulder-height composition frames both hands and wooden drawers evenly. No vocal sound is produced.
 
 overall_soundscape: Ceramic jars chime faintly over calm room air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] At a wide maple drafting table scattered with rolled vellum plans and graphite pencils, an architect measures corner angles across the five-second take. Plain practical room illumination reveals unadorned domestic surfaces without dramatic contrast or cinematic diffusion. Calm eye-level medium framing rests squarely on table and upper torso. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] At a wide maple drafting table scattered with rolled vellum plans and graphite pencils, an architect measures corner angles across the five-second take. Ordinary coated studio optics hold symmetrical round background discs and crisp unstreaked specular rims. Calm eye-level medium framing rests squarely on table and upper torso. No vocal sound is produced.
 
 overall_soundscape: Wooden triangles slide cleanly across smooth vellum sheets.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] At a wide maple drafting table scattered with rolled vellum plans and graphite pencils, an architect measures corner angles across the five-second take. True 2x anamorphic projection optics bend vertical background points into tall shimmering ovals with delicate horizontal cyan flare. Calm eye-level medium framing rests squarely on table and upper torso. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] At a wide maple drafting table scattered with rolled vellum plans and graphite pencils, an architect measures corner angles across the five-second take. True 2x cylindrical anamorphic glass pulls practical lamps into towering stretched vertical ovals pierced by thin horizontal cyan flare bars. Calm eye-level medium framing rests squarely on table and upper torso. No vocal sound is produced.
 
 overall_soundscape: Wooden triangles slide cleanly across smooth vellum sheets.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a quiet botanical conservatory beside terracotta seed pots and broad ferns, a gardener tends silver leaves across the five-second take. Ordinary midday studio lighting maintains balanced exposure and uncolored neutral whites across the composition. Even lateral tracking traces the leafy glass aisle without tremor. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside a quiet botanical conservatory beside terracotta seed pots and broad ferns, a gardener tends silver leaves across the five-second take. Straight rectilinear cinema optics yield true ball-shaped out-of-focus orbs and flat undistorted aspect proportions. Even lateral tracking traces the leafy glass aisle without tremor. No vocal sound is produced.
 
 overall_soundscape: Water droplets patter faintly onto damp terracotta soil.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a quiet botanical conservatory beside terracotta seed pots and broad ferns, a gardener tends silver leaves across the five-second take. Classic Scope anamorphic lens glass transforms practical lamps into stately vertical elliptical bokeh columns with creamy breathing. Even lateral tracking traces the leafy glass aisle without tremor. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Inside a quiet botanical conservatory beside terracotta seed pots and broad ferns, a gardener tends silver leaves across the five-second take. Classic CinemaScope 2.39:1 anamorphic primes transform specular dots into slender vertical oval silhouettes with creamy horizontal flare trails. Even lateral tracking traces the leafy glass aisle without tremor. No vocal sound is produced.
 
 overall_soundscape: Water droplets patter faintly onto damp terracotta soil.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano stacked with bound chamber scores, an accompanist turns heavy cream pages across the five-second take. Unstyled natural lighting records flat tonal gradation without vintage film dye shifts or lens flare. Level medium framing maintains clean separation from keys and wall molding. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano stacked with bound chamber scores, an accompanist turns heavy cream pages across the five-second take. Standard multicoated prime elements deliver pure round defocused circles with zero side ribbons or curved squeeze. Level medium framing maintains clean separation from keys and wall molding. No vocal sound is produced.
 
 overall_soundscape: Thick sheet music turns cleanly inside calm indoor hush.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano stacked with bound chamber scores, an accompanist turns heavy cream pages across the five-second take. Authentic 2x squeezed cinema glass stretches distant reflections cleanly into upright oval bokeh beside crisp sapphire glow bars. Level medium framing maintains clean separation from keys and wall molding. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano stacked with bound chamber scores, an accompanist turns heavy cream pages across the five-second take. Authentic 2x squeezed widescreen glass lengthens far reflections into tall upright oval bokeh beside blazing cobalt-blue horizontal streaks. Level medium framing maintains clean separation from keys and wall molding. No vocal sound is produced.
 
 overall_soundscape: Thick sheet music turns cleanly inside calm indoor hush.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside an airy ceramicist loft beside wooden wedging boards and stoneware bowls, a potter centers wet clay across the five-second take. Clean objective digital capture reproduces everyday shadow and highlight values without stylized grading or optical mist. He (S1) says calmly, <d>[English] Leave the glaze thin near the rim.</d> His mouth closes as the wheel spins.
+a = '''integrated_multimodal_description: [Shot 1] Inside an airy ceramicist loft beside wooden wedging boards and stoneware bowls, a potter centers wet clay across the five-second take. Contemporary flat-aspect digital lenses form symmetrical circular blur spots and pristine streak-free clarity. He (S1) says calmly, <d>[English] Leave the glaze thin near the rim.</d> His mouth closes as the wheel spins.
 
 overall_soundscape: Damp stoneware glides smoothly over wooden wheel bearings.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside an airy ceramicist loft beside wooden wedging boards and stoneware bowls, a potter centers wet clay across the five-second take. Vintage Scope cinema prime renders lush vertically squeezed bokeh ovals and velvety barrel curvature smoothly. He (S1) says calmly, <d>[English] Leave the glaze thin near the rim.</d> His mouth closes as the wheel spins.
+b = '''integrated_multimodal_description: [Shot 1] Inside an airy ceramicist loft beside wooden wedging boards and stoneware bowls, a potter centers wet clay across the five-second take. Vintage 2.39:1 Scope anamorphic optics render lush vertically stretched bokeh ovals and distinct widescreen cylindrical compression. He (S1) says calmly, <d>[English] Leave the glaze thin near the rim.</d> His mouth closes as the wheel spins.
 
 overall_soundscape: Damp stoneware glides smoothly over wooden wheel bearings.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Along a brick-walled etching printshop beside cast-iron rollers and cotton rag stacks, a printmaker wipes copper plates across the five-second take. Straightforward neutral exposure holds plain indoor tonal fidelity without atmospheric haze, halation, or vignette. Unhurried medium framing holds firm across bench and press wheel. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Along a brick-walled etching printshop beside cast-iron rollers and cotton rag stacks, a printmaker wipes copper plates across the five-second take. Baseline standard camera glass maintains uniform disc-shaped blur points and neutral reflection-controlled coating. Unhurried medium framing holds firm across bench and press wheel. No vocal sound is produced.
 
 overall_soundscape: Cotton tarlatan brushes lightly across cool metal plates.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Along a brick-walled etching printshop beside cast-iron rollers and cotton rag stacks, a printmaker wipes copper plates across the five-second take. True 2x anamorphic optics trace thin luminous cyan horizontal flare ribbons across stretched elliptical specular bokeh cleanly. Unhurried medium framing holds firm across bench and press wheel. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Along a brick-walled etching printshop beside cast-iron rollers and cotton rag stacks, a printmaker wipes copper plates across the five-second take. True 2x anamorphic cinema lenses trace crisp electric-blue horizontal flare lines across towering stretched oval out-of-focus highlights. Unhurried medium framing holds firm across bench and press wheel. No vocal sound is produced.
 
 overall_soundscape: Cotton tarlatan brushes lightly across cool metal plates.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a quiet framing loft beside mitered oak strips and beveled paper racks, an art restorer aligns brass corners across the five-second take. Neutral commercial camera rendering delivers clear unstylized detail without optical softness or chromatic character. Composed medium coverage preserves every shelf and bench tool cleanly. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside a quiet framing loft beside mitered oak strips and beveled paper racks, an art restorer aligns brass corners across the five-second take. Plain spherical 1.85:1 cinema optics project symmetric circular blur discs with uniform geometry and zero blue trails. Composed medium coverage preserves every shelf and bench tool cleanly. No vocal sound is produced.
 
 overall_soundscape: Heavy paperboard edges tap gently against smooth pine tables.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a quiet framing loft beside mitered oak strips and beveled paper racks, an art restorer aligns brass corners across the five-second take. Signature 2x anamorphic cinema glass sculpts tall dreamy oval out-of-focus gems and rich widescreen edge feathering. Composed medium coverage preserves every shelf and bench tool cleanly. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Inside a quiet framing loft beside mitered oak strips and beveled paper racks, an art restorer aligns brass corners across the five-second take. Signature 2.39:1 CinemaScope 2x anamorphic glass forms dramatic vertical oval bokeh and wide horizontal sapphire flare ribbons. Composed medium coverage preserves every shelf and bench tool cleanly. No vocal sound is produced.
 
 overall_soundscape: Heavy paperboard edges tap gently against smooth pine tables.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "subject"
-a = '''integrated_multimodal_description: [Shot 1] Balanced medium shot inside a muted hallway frames a bearded carpenter wearing a navy wool pullover across the five-second take. Plain grey walls hold evenly. No vocal sound is produced.
+group = "prop_object"
+a = '''integrated_multimodal_description: [Shot 1] A medium shot inside a tiled studio frames a glazed stoneware pitcher beside folded linen towels on an oak counter across the five-second take. Even indoor room light holds steady while no people are present.
 
-overall_soundscape: Indoor air rests lightly over timber flooring.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Balanced medium shot inside a muted hallway frames a silver-haired violinist wearing an olive knit cardigan across the five-second take. Plain grey walls hold evenly. No vocal sound is produced.
-
-overall_soundscape: Indoor air rests lightly over timber flooring.
+overall_soundscape: Gentle ventilation airflow hums evenly through the quiet studio.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot inside a tiled studio frames a braided willow basket beside folded linen towels on an oak counter across the five-second take. Even indoor room light holds steady while no people are present.
 
-[[hold]]
-group = "pose"
-a = '''integrated_multimodal_description: [Shot 1] Level medium view inside a tidy reading loft shows an adult seated upright at an oak desk writing notes across the five-second take. Neutral room illumination stays constant. No vocal sound is produced.
-
-overall_soundscape: Graphite pencil scratches gently over ledger paper.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Level medium view inside a tidy reading loft shows an adult standing beside a bookshelf holding a folded wool blanket across the five-second take. Neutral room illumination stays constant. No vocal sound is produced.
-
-overall_soundscape: Graphite pencil scratches gently over ledger paper.
+overall_soundscape: Gentle ventilation airflow hums evenly through the quiet studio.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "camera"
-a = '''integrated_multimodal_description: [Shot 1] Empty courtyard archway frames wet flagstones and cast-iron lanterns across the five-second take from a locked stationary tripod. Overcast tone holds constant. No people are present.
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] A wide view along a limestone courtyard pans evenly left past wrought-iron benches and trimmed boxwood hedges across the five-second take. Soft afternoon sky holds uniform while no people appear.
 
-overall_soundscape: Faint wind passes over damp stone pavers.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Empty courtyard archway frames wet flagstones and cast-iron lanterns across the five-second take along a smooth backward dolly rail track. Overcast tone holds constant. No people are present.
-
-overall_soundscape: Faint wind passes over damp stone pavers.
+overall_soundscape: Light breeze passes across trimmed hedges and flagstone paving.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A wide view along a limestone courtyard pans evenly right past wrought-iron benches and trimmed boxwood hedges across the five-second take. Soft afternoon sky holds uniform while no people appear.
 
-[[hold]]
-group = "audio_room"
-a = '''integrated_multimodal_description: [Shot 1] Empty walnut music parlor sits undisturbed with closed velvet curtains and stacked cellos across the five-second take. Ambient illumination stays constant. No people are present.
-
-overall_soundscape: Silent indoor room hush surrounds wooden floors.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Empty walnut music parlor sits undisturbed with closed velvet curtains and stacked cellos across the five-second take. Ambient illumination stays constant. No people are present.
-
-overall_soundscape: Crisp grandfather-clock chimes echo gently against timber panels.
+overall_soundscape: Light breeze passes across trimmed hedges and flagstone paving.
 
 non_diegetic_music: N/A'''

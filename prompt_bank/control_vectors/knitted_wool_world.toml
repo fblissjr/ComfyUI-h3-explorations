@@ -18,7 +18,7 @@ default_strength = 1
 default_erasure_strength = 0.4
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A medium shot watches a pastry baker shaping dough on a butcher-block counter inside a neighborhood kitchen. Every surface shows natural freckled skin, crisp cotton cloth, brushed stainless bowls, and glazed ceramic tiles. The camera pushes in gently as she stays silent.
+a = '''integrated_multimodal_description: [Shot 1] A medium shot watches a pastry baker shaping dough on a butcher-block counter inside a neighborhood kitchen. Every surface shows natural freckled complexion, crisp cotton cloth, brushed stainless bowls, and glazed ceramic tiles. The camera pushes in gently as she stays silent.
 
 overall_soundscape: Wooden rolling pins turn rhythmically across smooth kitchen counters.
 
@@ -54,7 +54,7 @@ overall_soundscape: Small brass gear teeth click lightly in quiet studio air.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A two-shot shows two station porters hauling bound travel trunks past iron columns on an open rail platform. The scene consists of weathered skin, tailored serge trench coats, riveted steel girders, and scuffed wooden benches. One porter (S1) calls evenly, <d>[English] Platform two clears in five minutes.</d> His mouth closes.
+a = '''integrated_multimodal_description: [Shot 1] A two-shot shows two station porters hauling bound travel trunks past iron columns on an open rail platform. The scene consists of weathered hands, tailored serge trench coats, riveted steel girders, and scuffed wooden benches. One porter (S1) calls evenly, <d>[English] Platform two clears in five minutes.</d> His mouth closes.
 
 overall_soundscape: Leather luggage straps creak alongside footsteps on stone flags.
 

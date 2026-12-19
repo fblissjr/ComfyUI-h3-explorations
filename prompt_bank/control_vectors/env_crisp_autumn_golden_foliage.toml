@@ -144,53 +144,53 @@ overall_soundscape: Heavy paperboard edges tap gently against smooth pine tables
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "subject"
-a = '''integrated_multimodal_description: [Shot 1] Balanced medium shot inside a muted hallway frames a bearded carpenter wearing a navy wool pullover across the five-second take. Plain grey walls hold evenly. No vocal sound is produced.
+group = "wardrobe_color"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet museum conservation lab where an archivist wearing a slate wool cardigan examines parchment seals beneath neutral bench lamps. She stays silent.
 
-overall_soundscape: Indoor air rests lightly over timber flooring.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Balanced medium shot inside a muted hallway frames a silver-haired violinist wearing an olive knit cardigan across the five-second take. Plain grey walls hold evenly. No vocal sound is produced.
-
-overall_soundscape: Indoor air rests lightly over timber flooring.
+overall_soundscape: Soft cotton gloves turn thick parchment pages in quiet air.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet museum conservation lab where an archivist wearing a teal cotton cardigan examines parchment seals beneath neutral bench lamps. She stays silent.
 
-[[hold]]
-group = "pose"
-a = '''integrated_multimodal_description: [Shot 1] Level medium view inside a tidy reading loft shows an adult seated upright at an oak desk writing notes across the five-second take. Neutral room illumination stays constant. No vocal sound is produced.
-
-overall_soundscape: Graphite pencil scratches gently over ledger paper.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Level medium view inside a tidy reading loft shows an adult standing beside a bookshelf holding a folded wool blanket across the five-second take. Neutral room illumination stays constant. No vocal sound is produced.
-
-overall_soundscape: Graphite pencil scratches gently over ledger paper.
+overall_soundscape: Soft cotton gloves turn thick parchment pages in quiet air.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "camera"
-a = '''integrated_multimodal_description: [Shot 1] Empty courtyard archway frames wet flagstones and cast-iron lanterns across the five-second take from a locked stationary tripod. Overcast tone holds constant. No people are present.
+group = "wardrobe_color"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium frame inside a sunlit ceramics kitchen where a potter wearing a navy twill overshirt arranges matte salt dishes on a stone slab. He remains silent.
 
-overall_soundscape: Faint wind passes over damp stone pavers.
+overall_soundscape: Glazed ceramic feet tap faintly against cool honed slate.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Empty courtyard archway frames wet flagstones and cast-iron lanterns across the five-second take along a smooth backward dolly rail track. Overcast tone holds constant. No people are present.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium frame inside a sunlit ceramics kitchen where a potter wearing a plum linen overshirt arranges matte salt dishes on a stone slab. He remains silent.
 
-overall_soundscape: Faint wind passes over damp stone pavers.
+overall_soundscape: Glazed ceramic feet tap faintly against cool honed slate.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "audio_room"
-a = '''integrated_multimodal_description: [Shot 1] Empty walnut music parlor sits undisturbed with closed velvet curtains and stacked cellos across the five-second take. Ambient illumination stays constant. No people are present.
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside a calm tiled municipal natatorium with still turquoise lanes and clean benches. The tripod head pans smoothly leftward across the lane markers. Nobody is present.
 
-overall_soundscape: Silent indoor room hush surrounds wooden floors.
+overall_soundscape: Gentle pool filtration hums steadily in cool tiled acoustics.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Empty walnut music parlor sits undisturbed with closed velvet curtains and stacked cellos across the five-second take. Ambient illumination stays constant. No people are present.
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside a calm tiled municipal natatorium with still turquoise lanes and clean benches. The tripod head pans smoothly rightward across the lane markers. Nobody is present.
 
-overall_soundscape: Crisp grandfather-clock chimes echo gently against timber panels.
+overall_soundscape: Gentle pool filtration hums steadily in cool tiled acoustics.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium wide view across an empty architectural model shop filled with foamcore bridge mockups. The slider glides evenly leftward past the drafting tables. No people appear.
+
+overall_soundscape: Soft fluorescent air-handling hum fills the quiet model studio.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium wide view across an empty architectural model shop filled with foamcore bridge mockups. The slider glides evenly rightward past the drafting tables. No people appear.
+
+overall_soundscape: Soft fluorescent air-handling hum fills the quiet model studio.
 
 non_diegetic_music: N/A'''

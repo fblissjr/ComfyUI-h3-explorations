@@ -19,7 +19,7 @@ default_strength = 1
 default_erasure_strength = 0.4
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside an antique map gallery where a male cartographer unfolds linen sea charts on a walnut desk. Looking at his figure, his face, hands, and tweed vest consist of ordinary living skin and woven cloth. The camera holds steady while he stays silent.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside an antique map gallery where a male cartographer unfolds linen sea charts on a walnut desk. Looking at his figure, his face, hands, and tweed vest consist of ordinary living skin and woven textile. The camera holds steady while he stays silent.
 
 overall_soundscape: Crisp linen map corners flatten quietly over walnut wood.
 
@@ -31,7 +31,7 @@ overall_soundscape: Crisp linen map corners flatten quietly over walnut wood.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot beside a courtyard fountain where a female sketch artist draws ink studies in a cotton sketchbook. Looking at her figure, her cheeks, forearms, and linen blouse are real supple epidermis and soft fabric. She (S1) says evenly, <d>[English] Keep the sketchbook flat on the table.</d> Her lips close.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot beside a courtyard fountain where a female sketch artist draws ink studies in a cotton sketchbook. Looking at her figure, her cheeks, forearms, and linen blouse are genuine supple epidermis and soft fabric. She (S1) says evenly, <d>[English] Keep the sketchbook flat on the table.</d> Her lips close.
 
 overall_soundscape: Drawing nibs scratch lightly across heavy cotton paper.
 
@@ -43,7 +43,7 @@ overall_soundscape: Drawing nibs scratch lightly across heavy cotton paper.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action tracking shot down a tiled museum hallway where a male curator carries two framed lithographs past skylight bays. Looking at his figure, his hands, jawline, and wool blazer show real skin tone and matte tailored cloth. The camera tracks left smoothly while he says nothing.
+a = '''integrated_multimodal_description: [Shot 1] Live-action tracking shot down a tiled museum hallway where a male curator carries two framed lithographs past skylight bays. Looking at his figure, his hands, jawline, and wool blazer show genuine skin tone and matte tailored fabric. The camera tracks left smoothly while he says nothing.
 
 overall_soundscape: Leather shoe heels echo cleanly off ceramic hallway tiles.
 

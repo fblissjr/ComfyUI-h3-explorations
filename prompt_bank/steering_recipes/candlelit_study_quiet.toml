@@ -4,7 +4,7 @@ title = "Candlelit Quiet Study"
 description = "Warm flickering amber beeswax candlelight + subtle creaking wooden joinery & cloth foley + cozy crackling hearth embers."
 kind = "recipe"
 tags = ["candlelight", "quiet", "4channel"]
-families = ["video", "h3_image"]
+families = ["video"]
 
 [[composition]]
 ref = "concept/look_amber_candlelight"
@@ -14,12 +14,12 @@ erasure_strength = 0.35
 
 [[composition]]
 ref = "concept/aud_creaking_wood_fabric"
-strength_scale = 0.9
-layers = [15, 36]
+strength_scale = 0.85
+layers = [26, 36]
 erasure_strength = 0.35
 
 [[composition]]
 ref = "concept/aud_hearth_fire_crackle"
-strength_scale = 0.8
-layers = [15, 36]
+strength_scale = 0.85
+layers = [15, 25]
 erasure_strength = 0.35

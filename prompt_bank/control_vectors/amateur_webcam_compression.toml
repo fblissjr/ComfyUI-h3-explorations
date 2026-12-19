@@ -140,53 +140,53 @@ overall_soundscape: Graphite pencil strokes scratch evenly across thick sketch p
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "monochrome_bw"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunlit botanical conservatory where a florist trims fern fronds with steel shears. The room displays vivid natural polychrome across leaves and terracotta pots. She says nothing.
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet spice mill where a blender inspects cinnamon quills beside a cobalt stoneware jar on an oak counter. She stays silent.
 
-overall_soundscape: Steel blades snip crisp stems inside quiet glass air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunlit botanical conservatory where a florist trims fern fronds with steel shears. The room displays stark black-and-white grayscale across leaves and terracotta pots. She says nothing.
-
-overall_soundscape: Steel blades snip crisp stems inside quiet glass air.
+overall_soundscape: Dry spice bark rustles lightly inside waxed paper trays.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet spice mill where a blender inspects cinnamon quills beside a terracotta ceramic jar on an oak counter. She stays silent.
 
-[[hold]]
-group = "monochrome_bw"
-a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot across an outdoor ceramic tile courtyard where a painter sets down brass buckets. The scene holds rich saturated hues along painted walls. He remains silent.
-
-overall_soundscape: Soft brush bristles tap lightly against metal bucket rims.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot across an outdoor ceramic tile courtyard where a painter sets down brass buckets. The scene holds desaturated charcoal-and-silver tones along painted walls. He remains silent.
-
-overall_soundscape: Soft brush bristles tap lightly against metal bucket rims.
+overall_soundscape: Dry spice bark rustles lightly inside waxed paper trays.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "rain_weather"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot beside a stone tram shelter where a commuter checks a brass watch on a completely dry clear afternoon. She remains silent.
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium view inside a sunlit print bindery where a finisher trims deckle edges beside a sage enamel dish on a maple desk. He remains silent.
 
-overall_soundscape: Distant tram bells ring faintly along quiet avenue rails.
+overall_soundscape: Steel paper shears glide cleanly through heavy rag sheets.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot beside a stone tram shelter where a commuter checks a brass watch during a heavy pouring rainstorm. She remains silent.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium view inside a sunlit print bindery where a finisher trims deckle edges beside a burgundy porcelain dish on a maple desk. He remains silent.
 
-overall_soundscape: Distant tram bells ring faintly along quiet avenue rails.
+overall_soundscape: Steel paper shears glide cleanly through heavy rag sheets.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "rain_weather"
-a = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a limestone quay where a dockworker loops iron mooring cables in calm cloudless air. He says nothing.
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view inside a serene wooden chapel vestibule lined with simple oak benches along stone walls. The tripod lens pans smoothly leftward across the sunlit stone flagstones. Nobody appears.
 
-overall_soundscape: Iron chain links clink evenly against dry stone bollards.
+overall_soundscape: Quiet stone stillness echoes faintly inside the vestibule.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a limestone quay where a dockworker loops iron mooring cables through drenching slanted rainfall. He says nothing.
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view inside a serene wooden chapel vestibule lined with simple oak benches along stone walls. The tripod lens pans smoothly rightward across the sunlit stone flagstones. Nobody appears.
 
-overall_soundscape: Iron chain links clink evenly against dry stone bollards.
+overall_soundscape: Quiet stone stillness echoes faintly inside the vestibule.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot along a clean greenhouse potting lane flanked by stacked clay saucers and cedar flats. The track slider glides evenly leftward past the swept aisle. No people are present.
+
+overall_soundscape: Gentle exterior breeze brushes lightly over glasshouse panes.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot along a clean greenhouse potting lane flanked by stacked clay saucers and cedar flats. The track slider glides evenly rightward past the swept aisle. No people are present.
+
+overall_soundscape: Gentle exterior breeze brushes lightly over glasshouse panes.
 
 non_diegetic_music: N/A'''

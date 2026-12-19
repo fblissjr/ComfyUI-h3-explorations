@@ -1,7 +1,7 @@
 [module]
 id = "recipe/surreal_guest_tuxedo_penguin"
 title = "Deadpan Tuxedo Penguin Houseguest"
-description = "Introduces a dignified tuxedo-clad emperor penguin into the background under the 1989 deadpan educational lens with awkward pause, fluorescent room tone, dream-loosen rig, and split audio."
+description = "Introduces a dignified tuxedo-clad emperor penguin into the background with awkward deadpan pause, fluorescent room tone, dream-loosen rig, and split audio."
 kind = "recipe"
 tags = ["intro", "comedy", "surreal", "4channel"]
 families = ["video"]
@@ -12,11 +12,8 @@ prompt_addon_target = "soundscape"
 prompt_addon_mode = "append"
 
 [[composition]]
-ref = "lens/deadpan_1989_educational"
-
-[[composition]]
 ref = "concept/intro_deadpan_tuxedo_penguin"
-strength_scale = 1.05
+strength_scale = 1.0
 layers = [15, 36]
 erasure_strength = 0.25
 

@@ -4,7 +4,7 @@ title = "After-Hours Neon Club"
 description = "Electric magenta-cyan neon split highlights paired with muffled underground club sub-bass throbbing through thick walls."
 kind = "recipe"
 tags = ["neon", "nightlife", "4channel"]
-families = ["video", "h3_image"]
+families = ["video"]
 
 [[composition]]
 ref = "concept/look_lurid_magenta_neon"

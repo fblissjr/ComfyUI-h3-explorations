@@ -20,7 +20,7 @@ default_strength = 1.15
 default_erasure_strength = 0.35
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot frames a swimmer resting forearms along tiled coping stones beside bamboo stalks across the five-second take. Plain hazy afternoon haze spreads dull uniform whiteness across flat tiles. The camera holds static. She says nothing.
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot frames a swimmer resting forearms along tiled coping stones beside bamboo stalks across the five-second take. Plain hazy afternoon haze spreads dull uniform whiteness across even tiles. The camera holds static. She says nothing.
 
 overall_soundscape: Gentle ripples lap steadily against glazed ceramic edges.
 
@@ -32,7 +32,7 @@ overall_soundscape: Gentle ripples lap steadily against glazed ceramic edges.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A wide frame overlooks terraced stone steps descending toward a tranquil courtyard basin across the five-second take. Ordinary overcast mid-morning sky leaves the basin pale gray and flat. No people appear in frame as the lens pans left.
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A wide frame overlooks terraced stone steps descending toward a tranquil courtyard basin across the five-second take. Ordinary overcast mid-morning sky leaves the basin pale gray and level. No people appear in frame as the lens pans left.
 
 overall_soundscape: Cool basin water laps softly against mossy steps.
 

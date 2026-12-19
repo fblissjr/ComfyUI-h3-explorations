@@ -1,8 +1,8 @@
 [vector]
 name = "attire_deep_sea_brass_diver"
-quality = "Swap casual clothes for an antique canvas-and-brass deep-sea diving suit with bolted bronze collar while keeping natural face and room intact"
-a_side = "ordinary everyday casual shirts, sweaters, and trousers"
-b_side = "an antique heavy canvas-and-brass deep-sea diving suit with riveted copper corselet, pressure gauges, and weighted lead boots below an open neck ring"
+quality = "Swap airy modern studio attire for a heavy antique bolted copper-and-brass Mark V diving helmet with grilled glass portholes, bulky vulcanized canvas suit, and weighted lead boots"
+a_side = "breezy modern everyday linen shirts, casual cotton slacks, soft sweaters, and uncovered head"
+b_side = "a heavy antique bolted copper-and-brass Mark V diving helmet with grilled glass portholes, bolted bronze breastplate, bulky vulcanized canvas suit, and weighted lead boots"
 mode = "t2va"
 frame = "scene"
 family = "video"
@@ -20,173 +20,147 @@ default_strength = 1
 default_erasure_strength = 0.42
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a wood-paneled watchmaker workshop lined with brass pendulums and felt trays, a craftsperson with unchanged natural facial features adjusts tiny gears across the five-second take. A plain navy crewneck sweater and worn beige chino trousers fit neatly over their frame. Their bare hands, posture, and level medium framing hold steady at the bench. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside a wood-paneled watchmaker workshop lined with brass pendulums and felt trays, a craftsperson adjusts delicate gears across the five-second take. A breezy pale-blue linen shirt, light khaki poplin pants, and hatless crown provide airy modern mobility. Level medium framing holds steady across the workbench and tools. No vocal sound is produced.
 
 overall_soundscape: Fine steel tweezers click twice against quiet indoor air.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a wood-paneled watchmaker workshop lined with brass pendulums and felt trays, a craftsperson with unchanged natural facial features adjusts tiny gears across the five-second take. A riveted copper-and-canvas deep-sea diving suit with bolted bronze neck collar, pressure dials, braided hoses, and lead-soled boots encases torso and limbs. Their bare hands, posture, and level medium framing hold steady at the bench. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Inside a wood-paneled watchmaker workshop lined with brass pendulums and felt trays, a craftsperson adjusts delicate gears across the five-second take. A heavy antique bolted copper-and-brass Mark V diving helmet with grilled circular glass portholes, riveted bronze breastplate, bulky ochre vulcanized canvas suit, and weighted lead boots encases the body. Level medium framing holds steady across the workbench and tools. No vocal sound is produced.
 
 overall_soundscape: Fine steel tweezers click twice against quiet indoor air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Behind a marble bakery counter stacked with copper tart rings and linen towels, a baker with an untouched human face arranges cooled pastries across the five-second take. A striped cotton button-down tucked into dark indigo jeans rests casually across torso and hips. A wire dusting sieve taps lightly in a composed medium shot while facial likeness stays intact. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Behind a marble bakery counter stacked with copper tart rings and folded towels, a pastry cook arranges glazed pears across the five-second take. A soft cream knit jumper, loose slate twill trousers, and unmasked face present clean contemporary comfort. Composed medium coverage keeps marble counter and wall shelves intact. No vocal sound is produced.
 
 overall_soundscape: Steel mesh rings softly above cool marble stone.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Behind a marble bakery counter stacked with copper tart rings and linen towels, a baker with an untouched human face arranges cooled pastries across the five-second take. Heavy waterproofed tan rubberized diving armor fitted with a gleaming brass breastplate, winged wingnuts, thick ribbed air tubes, and iron-toed boots wraps shoulders to ankles. A wire dusting sieve taps lightly in a composed medium shot while facial likeness stays intact. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Behind a marble bakery counter stacked with copper tart rings and folded towels, a pastry cook arranges glazed pears across the five-second take. A cumbersome antique bolted copper-and-brass Mark V diving helmet sporting cross-barred grilled glass portholes, wingnut bronze corselet, bulky olive vulcanized canvas suit, and weighted lead boots clothes torso and limbs. Composed medium coverage keeps marble counter and wall shelves intact. No vocal sound is produced.
 
 overall_soundscape: Steel mesh rings softly above cool marble stone.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Beside oak bookbindery shelves piled with sewn signatures and bone folders, an artisan with unaltered skin and hair aligns book spines across the five-second take. An olive twill utility overshirt paired with charcoal wool slacks hangs cleanly in tidy folds. She (S1) says evenly, <d>[English] Keep the hinge aligned.</d> Her lips settle shut inside a steady medium close-up.
+a = '''integrated_multimodal_description: [Shot 1] Beside oak bookbindery shelves piled with sewn signatures and bone folders, an artisan aligns linen spines across the five-second take. A casual faded-olive chambray top, soft sand-colored gabardine slacks, and open brow feel light and unencumbered. She (S1) says evenly, <d>[English] Keep the hinge aligned.</d> Balanced medium framing holds firm beside the oak stacks.
 
 overall_soundscape: Heavy rag pages rustle gently against wooden boards.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Beside oak bookbindery shelves piled with sewn signatures and bone folders, an artisan with unaltered skin and hair aligns book spines across the five-second take. An antique Mark-V style mustard-canvas diving rig crowned by a wide bolted copper shoulder-ring, chest valve knobs, and heavy bronze-buckled boots clothes the body. She (S1) says evenly, <d>[English] Keep the hinge aligned.</d> Her lips settle shut inside a steady medium close-up.
+b = '''integrated_multimodal_description: [Shot 1] Beside oak bookbindery shelves piled with sewn signatures and bone folders, an artisan aligns linen spines across the five-second take. A massive antique bolted copper-and-brass Mark V diving helmet fitted with four grilled glass portholes, flanged bronze shoulder yoke, bulky mustard vulcanized canvas suit, and weighted lead boots dominates the frame. She (S1) says evenly, <d>[English] Keep the hinge aligned.</d> Balanced medium framing holds firm beside the oak stacks.
 
 overall_soundscape: Heavy rag pages rustle gently against wooden boards.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter crowded with amber glass vials and brass scales, a herbalist with natural uncovered features weighs dried leaves across the five-second take. A soft oatmeal knit cardigan over a white tee and khaki pants sits comfortably on the shoulders. A balanced eye-level medium shot holds firm without disturbing the surrounding shelves. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter crowded with amber glass vials and brass scales, a herbalist weighs dried leaves across the five-second take. A lightweight heather-plum merino cardigan, straight tan chinos, and natural hair keep every gesture easygoing. Steady eye-level framing holds calm without disturbing surrounding shelves. No vocal sound is produced.
 
 overall_soundscape: Glass stoppers chime faintly beside brass balance pans.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter crowded with amber glass vials and brass scales, a herbalist with natural uncovered features weighs dried leaves across the five-second take. A bulky deep-ocean salvage suit of reinforced salt-worn canvas with hammered brass chestplate, dangling hose coils, and weighted metal boots replaces everyday tailoring. A balanced eye-level medium shot holds firm without disturbing the surrounding shelves. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter crowded with amber glass vials and brass scales, a herbalist weighs dried leaves across the five-second take. A weathered antique bolted copper-and-brass Mark V diving helmet with protective grilled glass portholes, bolted bronze collar plate, bulky khaki vulcanized canvas suit, and heavy weighted lead boots transforms the wardrobe. Steady eye-level framing holds calm without disturbing surrounding shelves. No vocal sound is produced.
 
 overall_soundscape: Glass stoppers chime faintly beside brass balance pans.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] At a maple drafting desk scattered with rolled vellum blueprints and steel rulers, an architect with an unaltered face checks elevation lines across the five-second take. A classic heather-grey pullover hoodie and pressed dark corduroy pants dress the body simply. A steady medium frame holds on their posture and tabletop tools. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] At a maple drafting desk scattered with rolled vellum blueprints and steel rulers, an architect checks elevation lines across the five-second take. A breathable stone-grey jersey pullover, casual indigo jeans, and exposed features express understated studio ease. Calm medium framing rests squarely on tabletop tools and upright stance. No vocal sound is produced.
 
 overall_soundscape: Graphite pencils tap lightly across crisp drafting paper.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] At a maple drafting desk scattered with rolled vellum blueprints and steel rulers, an architect with an unaltered face checks elevation lines across the five-second take. Stiff vulcanized canvas diving overalls bolted into a heavy burnished-brass neck flange with twin pressure valves and lead-weighted boots cover arms, chest, and legs. A steady medium frame holds on their posture and tabletop tools. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] At a maple drafting desk scattered with rolled vellum blueprints and steel rulers, an architect checks elevation lines across the five-second take. A thick antique bolted copper-and-brass Mark V diving helmet featuring caged grilled glass portholes, riveted bronze chest corselet, bulky tan vulcanized canvas suit, and weighted lead boots armors the entire figure. Calm medium framing rests squarely on tabletop tools and upright stance. No vocal sound is produced.
 
 overall_soundscape: Graphite pencils tap lightly across crisp drafting paper.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside an airy botanical glasshouse beside terracotta seed pots and broad ferns, a gardener with unchanged complexion and hair mists green fronds across the five-second take. A tailored slate-blue linen blazer over an unprinted undershirt and straight trousers drapes evenly. A brass mister sprays mist evenly inside a smooth panning medium shot. No vocal sound is produced.
-
-overall_soundscape: A hand-pumped sprayer hisses briefly through humid air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside an airy botanical glasshouse beside terracotta seed pots and broad ferns, a gardener with unchanged complexion and hair mists green fronds across the five-second take. A vintage nautical deep-sea diver suit featuring riveted verdigris copper corselet plates, thick canvas sleeves, waist weight belt, and iron-clad boots fits snugly. A brass mister sprays mist evenly inside a smooth panning medium shot. No vocal sound is produced.
-
-overall_soundscape: A hand-pumped sprayer hisses briefly through humid air.
-
-non_diegetic_music: N/A'''
-
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano stacked with bound sheet music, a pianist with natural facial features sorts concert scores across the five-second take. A crisp plaid flannel shirt with rolled cuffs and sturdy canvas work pants covers arms and legs. Composed shoulders and steady eye-level framing hold firm beside the keys. No vocal sound is produced.
-
-overall_soundscape: Thick cream paper corners whisper softly in quiet room air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano stacked with bound sheet music, a pianist with natural facial features sorts concert scores across the five-second take. Heavy rubberized-cloth diving coveralls locked to a flanged brass shoulder yoke, braided rubber air umbilicals, and brass-tipped weighted boots clothe the figure. Composed shoulders and steady eye-level framing hold firm beside the keys. No vocal sound is produced.
-
-overall_soundscape: Thick cream paper corners whisper softly in quiet room air.
-
-non_diegetic_music: N/A'''
-
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a brick-walled printshop beside cast-iron etching rollers and rag stacks, a printmaker with an untouched natural face inks copper plates across the five-second take. A relaxed maroon polo knit and neat sand-colored dress slacks fit smoothly without ornament. Both forearms guide the roller evenly in a balanced medium wide frame. No vocal sound is produced.
-
-overall_soundscape: Iron press bearings creak softly over quiet timber.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a brick-walled printshop beside cast-iron etching rollers and rag stacks, a printmaker with an untouched natural face inks copper plates across the five-second take. An authentic antique brass-and-canvas deep-water diving outfit with bolted bronze breastplate, heavy leather harness straps, and lead boots transforms the wardrobe. Both forearms guide the roller evenly in a balanced medium wide frame. No vocal sound is produced.
-
-overall_soundscape: Iron press bearings creak softly over quiet timber.
-
-non_diegetic_music: N/A'''
-
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] In a tiled tailoring workshop beside wooden dress forms and chalk spools, a seamstress with unaltered facial likeness pins sleeve cuffs across the five-second take. A lightweight denim chore coat over a plain black jersey top and olive chinos buttons squarely. He (S1) says calmly, <d>[English] Mark two inches above the cuff.</d> Mouth movement finishes inside a steady medium shot.
-
-overall_soundscape: Steel shears click shut softly over heavy wool.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] In a tiled tailoring workshop beside wooden dress forms and chalk spools, a seamstress with unaltered facial likeness pins sleeve cuffs across the five-second take. Thick ochre diving canvas rigged with polished copper chest armor, circular pressure gauges, coiled hose lines, and weighted lead clogs armors torso and limbs. He (S1) says calmly, <d>[English] Mark two inches above the cuff.</d> Mouth movement finishes inside a steady medium shot.
-
-overall_soundscape: Steel shears click shut softly over heavy wool.
-
-non_diegetic_music: N/A'''
-
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Beside stoneware pottery shelves and wooden wedging boards, a ceramicist with natural bare skin and hair trims clay bowls across the five-second take. A tidy tan vest layered above a light chambray blouse and pleated brown trousers aligns cleanly. An eye-level medium shot stays fixed on their steady hands and wheel. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside an airy ceramicist loft beside wooden wedging boards and stoneware bowls, a potter trims damp bowls across the five-second take. A mild terracotta waffle henley, loose brown corduroy trousers, and unshielded brow keep studio dress light and informal. Fixed eye-level medium framing keeps potter wheel and shelving balanced. No vocal sound is produced.
 
 overall_soundscape: A wooden trimming rib scrapes gently across damp stoneware.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Beside stoneware pottery shelves and wooden wedging boards, a ceramicist with natural bare skin and hair trims clay bowls across the five-second take. A cumbersome maritime deep-sea diving rig of stitched heavy canvas, riveted brass shoulder collar, ballast belt, and clanking metal boots replaces ordinary garments. An eye-level medium shot stays fixed on their steady hands and wheel. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Inside an airy ceramicist loft beside wooden wedging boards and stoneware bowls, a potter trims damp bowls across the five-second take. An authentic antique bolted copper-and-brass Mark V diving helmet crowned with grilled circular glass portholes, leather-strapped bronze breastplate, bulky ochre vulcanized canvas suit, and clanking weighted lead boots replaces casual attire. Fixed eye-level medium framing keeps potter wheel and shelving balanced. No vocal sound is produced.
 
 overall_soundscape: A wooden trimming rib scrapes gently across damp stoneware.
 
 non_diegetic_music: N/A'''
 
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano stacked with bound sheet music, an accompanist sorts concert scores across the five-second take. A smooth navy merino polo, pressed light-taupe broadcloth slacks, and open hairline convey calm everyday poise. Balanced medium framing maintains clean separation from piano keys and paneling. No vocal sound is produced.
+
+overall_soundscape: Thick cream paper corners whisper softly in quiet room air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano stacked with bound sheet music, an accompanist sorts concert scores across the five-second take. A monumental antique bolted copper-and-brass Mark V diving helmet boasting heavy grilled glass portholes, bolted bronze shoulder armor, bulky rubberized vulcanized canvas suit, and weighted lead boots occupies the seat. Balanced medium framing maintains clean separation from piano keys and paneling. No vocal sound is produced.
+
+overall_soundscape: Thick cream paper corners whisper softly in quiet room air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a brick-walled printshop beside cast-iron etching rollers and cotton rag stacks, a printmaker inks copper plates across the five-second take. A simple faded-sage broadcloth button-down, dark grey twill trousers, and unhatted profile lend agile contemporary practicality. Unhurried medium wide framing holds evenly over rollers and posture. No vocal sound is produced.
+
+overall_soundscape: Iron press bearings creak softly over quiet timber.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a brick-walled printshop beside cast-iron etching rollers and cotton rag stacks, a printmaker inks copper plates across the five-second take. A scarred antique bolted copper-and-brass Mark V diving helmet equipped with barred grilled glass portholes, twelve-bolt bronze breastplate, bulky olive-drab vulcanized canvas suit, and weighted lead boots covers every limb. Unhurried medium wide framing holds evenly over rollers and posture. No vocal sound is produced.
+
+overall_soundscape: Iron press bearings creak softly over quiet timber.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] In a tiled tailoring workshop beside wooden dress forms and chalk spools, a seamstress pins sleeve hems across the five-second take. A light dusty-rose oxford blouse, easy charcoal twill chinos, and visible curls leave shoulders nimble. He (S1) says calmly, <d>[English] Mark two inches above the cuff.</d> Steady medium framing stays centered beside the cutting table.
+
+overall_soundscape: Steel shears click shut softly over heavy wool.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] In a tiled tailoring workshop beside wooden dress forms and chalk spools, a seamstress pins sleeve hems across the five-second take. A formidable antique bolted copper-and-brass Mark V diving helmet showing thick grilled glass portholes, burnished bronze corselet wingnuts, bulky mustard vulcanized canvas suit, and weighted lead boots commands the workshop. He (S1) says calmly, <d>[English] Mark two inches above the cuff.</d> Steady medium framing stays centered beside the cutting table.
+
+overall_soundscape: Steel shears click shut softly over heavy wool.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a quiet framing loft beside mitered oak strips and beveled paper racks, a restorer aligns wooden corners across the five-second take. A soft camel viscose crewneck, worn navy twill pants, and casual crown offer effortless everyday flexibility. Composed medium coverage preserves every shelf and bench tool cleanly. No vocal sound is produced.
+
+overall_soundscape: Heavy paperboard edges tap gently against smooth pine tables.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a quiet framing loft beside mitered oak strips and beveled paper racks, a restorer aligns wooden corners across the five-second take. A vintage antique bolted copper-and-brass Mark V diving helmet fitted with cross-grilled circular glass portholes, bolted bronze yoke, bulky tan vulcanized canvas suit, and iron-buckled weighted lead boots replaces studio wear. Composed medium coverage preserves every shelf and bench tool cleanly. No vocal sound is produced.
+
+overall_soundscape: Heavy paperboard edges tap gently against smooth pine tables.
+
+non_diegetic_music: N/A'''
+
 [[hold]]
-group = "face"
-a = '''integrated_multimodal_description: [Shot 1] A tight eye-level portrait inside a calm study frames a freckled round-faced adult with curly dark hair and wide brown eyes across the five-second take. Their neutral collar rests at the lower edge. They produce no vocal sound.
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Inside an empty stone reading room lined with walnut reading tables, a level lens arcs smoothly toward the north doorway across the five-second take. No people appear.
 
-overall_soundscape: Soft indoor air settles around wooden bookshelves.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A tight eye-level portrait inside a calm study frames an angular-jawed elder with straight silver hair and narrow grey eyes across the five-second take. Their neutral collar rests at the lower edge. They produce no vocal sound.
-
-overall_soundscape: Soft indoor air settles around wooden bookshelves.
+overall_soundscape: Quiet outdoor air rustles ivy along exterior masonry.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside an empty stone reading room lined with walnut reading tables, a level lens turns gently toward the south doorway across the five-second take. No people appear.
 
-[[hold]]
-group = "pose"
-a = '''integrated_multimodal_description: [Shot 1] In a tidy ceramic studio beside stacked stoneware shelves, a plain-clothed artisan stands upright with both arms folded neatly across the chest across the five-second take. A steady medium shot holds firm. They produce no vocal sound.
-
-overall_soundscape: Faint breeze rustles paper sketches taped near the kiln.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] In a tidy ceramic studio beside stacked stoneware shelves, a plain-clothed artisan sits hunched forward resting elbows firmly onto wooden knees across the five-second take. A steady medium shot holds firm. They produce no vocal sound.
-
-overall_soundscape: Faint breeze rustles paper sketches taped near the kiln.
+overall_soundscape: Quiet outdoor air rustles ivy along exterior masonry.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "lighting"
-a = '''integrated_multimodal_description: [Shot 1] A wide view captures an empty stone reading room bathed in crisp pale morning window beams across the five-second take. Oak tables sit untouched. No people are present.
+group = "prop_color"
+a = '''integrated_multimodal_description: [Shot 1] Placed upon a clear beechwood sideboard inside an unoccupied dining parlor, a indigo glazed teapot stands alone across the five-second take. No people appear.
 
-overall_soundscape: Mild street hum filters softly through tall casements.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A wide view captures an empty stone reading room drenched in deep crimson darkroom safelight glow across the five-second take. Oak tables sit untouched. No people are present.
-
-overall_soundscape: Mild street hum filters softly through tall casements.
+overall_soundscape: Subtle floorboards creak once in quiet indoor air.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Placed upon a clear beechwood sideboard inside an unoccupied dining parlor, a vermilion lacquered carafe stands alone across the five-second take. No people appear.
 
-[[hold]]
-group = "room"
-a = '''integrated_multimodal_description: [Shot 1] An empty medium frame reveals white subway-tiled walls and stainless steel prep counters across the five-second take. Overhead fixtures stay even. No people are present.
-
-overall_soundscape: Subtle refrigerator motor hums against cool tile.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] An empty medium frame reveals dark walnut wainscoting and velvet-draped parlor windows across the five-second take. Overhead fixtures stay even. No people are present.
-
-overall_soundscape: Subtle refrigerator motor hums against cool tile.
+overall_soundscape: Subtle floorboards creak once in quiet indoor air.
 
 non_diegetic_music: N/A'''

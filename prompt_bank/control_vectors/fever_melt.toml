@@ -19,7 +19,7 @@ default_strength = 1
 default_erasure_strength = 0.35
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot of a florist tying hemp twine around olive stems beside wrought-iron shelves inside a glass conservatory. Across the room, all stout timber benches, vertical metal racks, and true flat masonry hold exact angular geometry. She (S1) says evenly, <d>[English] Bring the pruning shears over here.</d> The camera holds steady.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot of a florist tying hemp twine around olive stems beside wrought-iron shelves inside a glass conservatory. Across the room, all stout timber benches, vertical metal racks, and true planar masonry hold exact geometric angles. She (S1) says evenly, <d>[English] Bring the pruning shears over here.</d> The camera holds steady.
 
 overall_soundscape: Steel shears snip taut twine amid rustling olive leaves.
 
@@ -55,7 +55,7 @@ overall_soundscape: Valves click softly against polished brass tubing in dry roo
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action wide landscape overlooking moored wooden trawlers beside concrete dock pilings and coiled hemp hawsers. Along the pier, hard angular dock piers, flat level decking, and sturdy wooden boats stay firm and unwarped. The camera pans left cleanly with no people visible.
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide landscape overlooking moored wooden trawlers beside concrete dock pilings and coiled hemp hawsers. Along the pier, hard squared dock piers, straight level decking, and sturdy wooden boats stay solid and unwarped. The camera pans left cleanly with no people visible.
 
 overall_soundscape: Harbor water laps evenly against barnacled oak piers.
 
@@ -67,7 +67,7 @@ overall_soundscape: Harbor water laps evenly against barnacled oak piers.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot of a chef plating roasted fennel onto ceramic stoneware beside copper saucepans on an iron stove. Around the kitchen, firm steel range hoods, true tiled backsplashes, and exact planar benches maintain taut angular lines. She (S1) remarks evenly, <d>[English] Plate the sea bass next to this garnish.</d> Her lips close.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot of a chef plating roasted fennel onto ceramic stoneware beside copper saucepans on an iron stove. Around the kitchen, rigid steel range hoods, true tiled backsplashes, and exact planar benches maintain taut angular lines. She (S1) remarks evenly, <d>[English] Plate the sea bass next to this garnish.</d> Her lips close.
 
 overall_soundscape: Steel tongs clink softly beside simmering copper saucepans.
 

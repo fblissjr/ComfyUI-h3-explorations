@@ -11,7 +11,7 @@ exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor"]
 [routing]
 bus = "motion"
 regime = "a"
-target = "scene_only"
+target = "description_only"
 streams = "video_only"
 block_band = "all"
 needs_ref_release = false
@@ -116,40 +116,27 @@ overall_soundscape: Dry leaves brush gently across weathered granite.
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "monochrome_bw"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a red brick train station beside green trees in vivid natural polychrome across the five-second take. No people are present.
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet printshop frames a slate ceramic teapot resting beside rolled rag paper on a maple worktable across the five-second take. Balanced indoor illumination stays constant with no people present.
 
-overall_soundscape: Light breeze passes across the empty platform.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a red brick train station beside green trees in stark black-and-white grayscale across the five-second take. No people are present.
-
-overall_soundscape: Light breeze passes across the empty platform.
+overall_soundscape: Soft ceiling airflow hums mildly over timber floors.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet printshop frames an ochre glazed teapot resting beside rolled rag paper on a maple worktable across the five-second take. Balanced indoor illumination stays constant with no people present.
 
-[[hold]]
-group = "dim_lighting"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames an empty oak chair in a brightly sunlit room across the five-second take. No people are present.
-
-overall_soundscape: Quiet room tone fills the space.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames an empty oak chair in a dimly shadowed room across the five-second take. No people are present.
-
-overall_soundscape: Quiet room tone fills the space.
+overall_soundscape: Soft ceiling airflow hums mildly over timber floors.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "rain_weather"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet paved sidewalk beside brick storefronts on a completely dry clear afternoon across the five-second take. No people are present.
+group = "wardrobe_color"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium view inside a walnut library frames a clerk wearing a mossy olive corduroy jacket sorting bound folios across the five-second take. Steady room framing holds level while she produces no vocal sound.
 
-overall_soundscape: Distant cars pass smoothly over asphalt.
+overall_soundscape: Heavy paper leaves settle neatly across oak shelving.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet paved sidewalk beside brick storefronts during a heavy pouring rainstorm across the five-second take. No people are present.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium view inside a walnut library frames a clerk wearing a deep burgundy wool jacket sorting bound folios across the five-second take. Steady room framing holds level while she produces no vocal sound.
 
-overall_soundscape: Distant cars pass smoothly over asphalt.
+overall_soundscape: Heavy paper leaves settle neatly across oak shelving.
 
 non_diegetic_music: N/A'''

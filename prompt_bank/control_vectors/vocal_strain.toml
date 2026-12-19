@@ -19,7 +19,7 @@ default_strength = 1
 default_erasure_strength = 0.3
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a woodworking shop where a male carpenter in a canvas apron measures a cedar plank on a sawhorse. Calling across the loud shop, (S1) projects a loud, clean, full-bodied baritone with an open unforced airway and effortless strong projection, saying, <d>[English] Check the bevel angle on this miter cut.</d> His lips close.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a woodworking shop where a male carpenter in a canvas apron measures a cedar plank on a sawhorse. Calling across the loud shop, (S1) projects a strong, clear, full-bodied baritone with an open unforced airway and effortless strong projection, saying, <d>[English] Check the bevel angle on this miter cut.</d> His lips close.
 
 overall_soundscape: A workshop dust collector hums steadily across timber sawhorses.
 
@@ -31,7 +31,7 @@ overall_soundscape: A workshop dust collector hums steadily across timber sawhor
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium-close shot inside a tournament hall where a female chess coach in a wool cardigan points toward a wooden rook. Addressing the whole hall, (S1) uses a strong high-volume steady alto with open rich phrasing and loose collar posture, saying, <d>[English] Protect your back rank before advancing the pawn.</d> Her mouth settles shut.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-close shot inside a tournament hall where a female chess coach in a wool cardigan points toward a wooden rook. Addressing the whole hall, (S1) uses a strong high-volume steady alto with open rich phrasing and relaxed collar posture, saying, <d>[English] Protect your back rank before advancing the pawn.</d> Her mouth settles shut.
 
 overall_soundscape: A dual chess clock ticks cleanly on the felt table.
 
@@ -43,7 +43,7 @@ overall_soundscape: A dual chess clock ticks cleanly on the felt table.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot on a windy harbor pier where a male pilot in a pea coat holds binoculars beside a steel bollard. Calling over the surf, (S1) delivers a booming rich tenor with unstrained open airways and pure clean vocal tone, saying, <d>[English] The tugboat is coming around the breakwater now.</d> His jaw rests.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot on a windy harbor pier where a male pilot in a pea coat holds binoculars beside a steel bollard. Calling over the surf, (S1) delivers a booming rich tenor with unstrained open airways and pure clear vocal timbre, saying, <d>[English] The tugboat is coming around the breakwater now.</d> His jaw rests.
 
 overall_soundscape: Harbor waves slap steadily against timber pilings beneath calling gulls.
 
@@ -55,7 +55,7 @@ overall_soundscape: Harbor waves slap steadily against timber pilings beneath ca
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium-close shot inside a busy bakery kitchen where a female pastry chef dusts tarts beside steel ovens. Calling over the ovens, (S1) produces a loud rich mezzo-soprano with unforced vocal-fold tone and loose collar muscles, saying, <d>[English] These tarts are ready for the front display window.</d> Her mouth closes.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-close shot inside a busy bakery kitchen where a female pastry chef dusts tarts beside steel ovens. Calling over the ovens, (S1) produces a full rich mezzo-soprano with unforced vocal-fold timbre and relaxed collar muscles, saying, <d>[English] These tarts are ready for the front display window.</d> Her mouth closes.
 
 overall_soundscape: Oven fans hum steadily beside wire sieves and baking sheets.
 

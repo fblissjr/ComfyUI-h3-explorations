@@ -22,7 +22,7 @@ default_erasure_strength = 0.35
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a watchmaker seated beside a wooden workbench adjusting a brass gear across the five-second take. The camera holds steady. He produces no vocal sound.
 
-overall_soundscape: Casual flat everyday indoor murmur sits blunt and dry inside plain walls.
+overall_soundscape: Casual plain everyday indoor murmur sits blunt and dry inside plain walls.
 
 non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a watchmaker seated beside a wooden workbench adjusting a brass gear across the five-second take. The camera holds steady. He produces no vocal sound.
@@ -58,7 +58,7 @@ non_diegetic_music: N/A'''
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a florist trimming eucalyptus stems beside a storefront window across the five-second take. The camera holds steady. She produces no vocal sound.
 
-overall_soundscape: Plain casual indoor talk lands flat and clipped without airy outdoor space.
+overall_soundscape: Plain casual indoor talk lands dull and clipped without airy outdoor space.
 
 non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a florist trimming eucalyptus stems beside a storefront window across the five-second take. The camera holds steady. She produces no vocal sound.

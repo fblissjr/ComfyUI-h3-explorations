@@ -13,7 +13,7 @@ prompt_addon_mode = "append"
 
 [[composition]]
 ref = "concept/intro_floating_air_koi"
-strength_scale = 1.05
+strength_scale = 1.0
 layers = [15, 36]
 erasure_strength = 0.25
 

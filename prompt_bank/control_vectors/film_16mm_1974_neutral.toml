@@ -1,8 +1,8 @@
 [vector]
 name = "film_16mm_1974_neutral"
-quality = "1974 16mm colour film stock against modern digital (warmth-scrubbed neutral hold)"
-a_side = "modern digital cinema camera with clean neutral colour, deep true blacks, and crisp fine detail"
-b_side = "1974 16mm colour film stock with heavy grain, lifted milky shadows, faded warm colour, and soft blooming highlights"
+quality = "color-neutral 16mm silver-halide photochemical grain and mechanical gate-weave jitter with faithful white balance (zero warm tint)"
+a_side = "smooth electronically stabilized pixel-clean digital video lacking analog grain or mechanical gate registration jitter"
+b_side = "color-faithful neutral-balanced 16mm photochemical emulsion grain, subtle mechanical film-gate weave, and raw silver-halide texture without amber cast"
 mode = "t2va"
 frame = "scene"
 exclude_shots = ["t2va_offpath_tortoise", "ref2va_look_anchor", "t2va_look_anchor", "t2va_look_faded_16mm", "t2va_spec_specific"]
@@ -19,247 +19,171 @@ default_strength = 1
 default_erasure_strength = 0.4
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a potter in a canvas apron shaping a wet terracotta bowl on a spinning wheel across the five-second take. Visually rendered as cinematic, shot on a modern digital cinema camera with clean neutral colour, crisp edge detail, and deep true blacks. Daylight slants across the wooden workbench as wet clay glistens between steady fingers and the rim rises smoothly. The camera holds a static shot. The potter produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a silversmith hammering a pewter bowl over a steel stake inside a north-lit workshop across the five-second take. Electronically stabilized modern video shows noiseless metal planes and rigid frame-locked alignment. The hammer lands in steady rhythm while he says nothing.
 
-overall_soundscape: The electric wheel hums with a steady low whir while wet hands slide softly over spinning clay.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a potter in a canvas apron shaping a wet terracotta bowl on a spinning wheel across the five-second take. Visually rendered as vintage film, shot on 1974 16mm colour film stock featuring heavy grain, lifted milky shadows, and faded warm colour. Daylight slants across the wooden workbench as wet clay glistens between steady fingers and the rim rises smoothly. The camera holds a static shot. The potter produces no vocal sound.
-
-overall_soundscape: The electric wheel hums with a steady low whir while wet hands slide softly over spinning clay.
+overall_soundscape: Steel hammer taps ring clearly against pewter over quiet workshop air.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a silversmith hammering a pewter bowl over a steel stake inside a north-lit workshop across the five-second take. Color-faithful 16mm photochemical emulsion overlays active silver-halide grain and subtle mechanical gate-weave jitter while preserving exact cool white balance. The hammer lands in steady rhythm while he says nothing.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a wooden fishing boat rocking beside stone bollards in a quiet harbour on an overcast morning across the five-second take. Visually rendered as cinematic, captured on a modern digital sensor with clinical sharpness, balanced neutral daylight tones, and uncrushed darks. Coiled hemp ropes rest on wet granite slabs while gentle ripples lap against the hull. The camera pans right with small amplitude at slow speed. No people are present.
-
-overall_soundscape: Harbour water laps against stone masonry and a taut mooring rope creaks at a slow rhythm.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a wooden fishing boat rocking beside stone bollards in a quiet harbour on an overcast morning across the five-second take. Visually rendered as vintage film, captured on 1974 16mm reversal stock featuring coarse celluloid grain, milky dark grey shadows, and yellowed highlights. Coiled hemp ropes rest on wet granite slabs while gentle ripples lap against the hull. The camera pans right with small amplitude at slow speed. No people are present.
-
-overall_soundscape: Harbour water laps against stone masonry and a taut mooring rope creaks at a slow rhythm.
+overall_soundscape: Steel hammer taps ring clearly against pewter over quiet workshop air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a watchmaker in a linen shirt seated under a brass desk lamp at night across the five-second take. Visually rendered as cinematic, recorded on a modern digital camera with tack-sharp micro-contrast, true black shadows, and accurate tungsten colour. Tweezers lower a tiny brass balance wheel into an open pocket watch casing on a green baize mat. The watchmaker, on-screen, with a calm, measured voice (S1), says: <d>[English] The spring holds its tension now.</d> Their lips close and their jaw stops moving. The camera pushes in with small amplitude at slow speed.
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot shows a ferry gliding past granite breakwaters under pale pewter clouds across the five-second take. Clean solid-state imaging keeps glass-flat cloud gradients and rock-locked computer stability. The camera pans left evenly with no people on deck.
 
-overall_soundscape: Delicate mechanical ticking clicks on the desk mat over quiet room tone.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a watchmaker in a linen shirt seated under a brass desk lamp at night across the five-second take. Visually rendered as vintage film, recorded on 1974 16mm colour negative featuring pronounced film grain, lifted smoky shadows, and amber halation. Tweezers lower a tiny brass balance wheel into an open pocket watch casing on a green baize mat. The watchmaker, on-screen, with a calm, measured voice (S1), says: <d>[English] The spring holds its tension now.</d> Their lips close and their jaw stops moving. The camera pushes in with small amplitude at slow speed.
-
-overall_soundscape: Delicate mechanical ticking clicks on the desk mat over quiet room tone.
+overall_soundscape: Steady ferry wake laps evenly against weathered granite stones.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot shows a ferry gliding past granite breakwaters under pale pewter clouds across the five-second take. Neutral-balanced 16mm celluloid film introduces lively organic halide grain, gentle sprocket registration weave, and unshifted true-to-life grey-blue palette. The camera pans left evenly with no people on deck.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a cyclist in a yellow rain jacket straddling a road bicycle beside a wet kerb on a rainy night across the five-second take. Visually rendered as contemporary, filmed on a current electronic cinema sensor with noiseless darks, crisp specular reflections, and neutral colour fidelity. Raindrops patter across the handlebars while traffic signal reflections shimmer on the asphalt. The camera trucks left with small amplitude at slow speed. The cyclist produces no vocal sound.
-
-overall_soundscape: Steady rain patters on waterproof fabric and wet pavement with a distant tyre hiss.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a cyclist in a yellow rain jacket straddling a road bicycle beside a wet kerb on a rainy night across the five-second take. Visually rendered as vintage film, filmed on 1974 16mm colour stock featuring swirling emulsion grain, lifted charcoal blacks, and soft blooming highlights. Raindrops patter across the handlebars while traffic signal reflections shimmer on the asphalt. The camera trucks left with small amplitude at slow speed. The cyclist produces no vocal sound.
-
-overall_soundscape: Steady rain patters on waterproof fabric and wet pavement with a distant tyre hiss.
+overall_soundscape: Steady ferry wake laps evenly against weathered granite stones.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a baker in a flour-dusted apron scoring a round sourdough loaf on a wooden peel in an early-morning bakery across the five-second take. Visually rendered as unblemished, shot on a present-day sensor-based camera with pristine highlight roll-off, neutral white balance, and fine surface detail. Fine white flour drifts across the crust as the steel lame slices a clean arc. The camera tilts down with small amplitude at slow speed. The baker produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a luthier scraping spruce soundboard braces with a curved thumb plane across the five-second take. Ultra-clean CMOS processing renders timber planes with sterile uniformity and static raster lock. She (S1) remarks evenly, <d>[English] Keep the spruce thickness uniform.</d> Her lips close cleanly.
 
-overall_soundscape: Crisp crust crackles faintly under the blade while a deck oven vents a low warm hum.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a baker in a flour-dusted apron scoring a round sourdough loaf on a wooden peel in an early-morning bakery across the five-second take. Visually rendered as vintage film, shot on 1974 16mm colour film stock featuring heavy grain texture, faded ochre colour cast, and milky lifted blacks. Fine white flour drifts across the crust as the steel lame slices a clean arc. The camera tilts down with small amplitude at slow speed. The baker produces no vocal sound.
-
-overall_soundscape: Crisp crust crackles faintly under the blade while a deck oven vents a low warm hum.
+overall_soundscape: Thin wood curls whisper off a sharp steel blade in dry room air.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a luthier scraping spruce soundboard braces with a curved thumb plane across the five-second take. Raw neutral-stock 16mm photochemical film stamps fine dancing silver grain and faint vertical gate jitter onto accurate natural spruce tones. She (S1) remarks evenly, <d>[English] Keep the spruce thickness uniform.</d> Her lips close cleanly.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a red cable car gliding along a steel cable above pine ridges at midday across the five-second take. Visually rendered as pristine, photographed on a contemporary raw cinema sensor with deep contrast, pristine cobalt cloudscape, and razor-sharp foliage detail. Sunlight glints off the cabin windows as the car passes smoothly over a rocky gorge. The camera pans left with small amplitude at slow speed. No people are visible.
-
-overall_soundscape: Mountain wind whistles softly through pine needles beneath the distant hum of steel haul cables.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a red cable car gliding along a steel cable above pine ridges at midday across the five-second take. Visually rendered as vintage film, photographed on 1974 16mm daylight stock featuring visible colour grain, faded cyan skies, and washed-out shadow tones. Sunlight glints off the cabin windows as the car passes smoothly over a rocky gorge. The camera pans left with small amplitude at slow speed. No people are visible.
-
-overall_soundscape: Mountain wind whistles softly through pine needles beneath the distant hum of steel haul cables.
+overall_soundscape: Thin wood curls whisper off a sharp steel blade in dry room air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames an archivist in a tweed jacket turning a parchment folio leaf at a long oak table in late-afternoon light across the five-second take. Visually rendered as razor-sharp, captured on a recent full-frame cinema camera with spotless shadow separation, neutral wood tones, and sharp resolving power. Dust motes float above leather-bound volumes stacked beside a brass reading stand. The archivist, on-screen, with a quiet, clear voice (S1), says: <d>[English] This map predates the harbour wall.</d> Their lips close and their jaw stops moving. The camera pushes in with small amplitude at slow speed.
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide view captures an empty marble municipal pool hall with turquoise lane tiles across the five-second take. Clinical noise-reduced video imagery produces glass-clear pool reflections and rigid mechanical stillness. The camera tracks right smoothly while no swimmers appear.
 
-overall_soundscape: Dry parchment rustles softly over a hushed timber room tone.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames an archivist in a tweed jacket turning a parchment folio leaf at a long oak table in late-afternoon light across the five-second take. Visually rendered as vintage film, captured on 1974 16mm colour film stock featuring heavy grain, lifted grey-brown shadows, and faded warm highlights. Dust motes float above leather-bound volumes stacked beside a brass reading stand. The archivist, on-screen, with a quiet, clear voice (S1), says: <d>[English] This map predates the harbour wall.</d> Their lips close and their jaw stops moving. The camera pushes in with small amplitude at slow speed.
-
-overall_soundscape: Dry parchment rustles softly over a hushed timber room tone.
+overall_soundscape: Soft tiled acoustics echo gentle water ripples along the deck.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide view captures an empty marble municipal pool hall with turquoise lane tiles across the five-second take. True-white-balance 16mm emulsion texture weaves tactile photochemical grain and micro gate-weave motion across crisp cool teal tiles without sepia tint. The camera tracks right smoothly while no swimmers appear.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a two-pump service island under a flat canopy along an empty desert road at dusk across the five-second take. Visually rendered as broadcast, shot on a latest-generation mirrorless sensor with noise-free evening gradients, crisp chrome edges, and accurate colour rendition. A breeze stirs dry scrub beside the tarmac as overhead tubes cast light across the concrete apron. The camera pulls out with small amplitude at slow speed. No people are present.
-
-overall_soundscape: Overhead ballast tubes buzz softly while dry desert wind brushes across gravel.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a two-pump service island under a flat canopy along an empty desert road at dusk across the five-second take. Visually rendered as vintage film, shot on 1974 16mm colour film stock featuring gritty emulsion grain, milky twilight blacks, and blooming fluorescent halation. A breeze stirs dry scrub beside the tarmac as overhead tubes cast light across the concrete apron. The camera pulls out with small amplitude at slow speed. No people are present.
-
-overall_soundscape: Overhead ballast tubes buzz softly while dry desert wind brushes across gravel.
+overall_soundscape: Soft tiled acoustics echo gentle water ripples along the deck.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a glassblower in leather gauntlets rolling a glowing molten gather on a steel marver at night across the five-second take. Visually rendered as high-definition, filmed on a new-era CMOS camera with controlled bright-area latitude, deep black room shadows, and crisp detail. Radiant heat shimmers around the blowpipe as the symmetry of the vessel takes shape. The camera trucks right with small amplitude at slow speed. The glassblower produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a cobbler stitching waxed linen thread through thick saddle leather across the five-second take. Sterile high-bitrate mirrorless footage presents denoised leather shadows and zero mechanical frame drift. Both hands pull taut while the camera holds level and he stays quiet.
 
-overall_soundscape: The glory hole furnace roars with a steady gas burn as steel rolls against hot glass.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a glassblower in leather gauntlets rolling a glowing molten gather on a steel marver at night across the five-second take. Visually rendered as vintage film, filmed on 1974 16mm colour stock featuring coarse grain, soft orange highlight bloom, and lifted smoky shadows. Radiant heat shimmers around the blowpipe as the symmetry of the vessel takes shape. The camera trucks right with small amplitude at slow speed. The glassblower produces no vocal sound.
-
-overall_soundscape: The glory hole furnace roars with a steady gas burn as steel rolls against hot glass.
+overall_soundscape: Waxed thread pulls crisply through heavy leather in calm indoor air.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a cobbler stitching waxed linen thread through thick saddle leather across the five-second take. Color-accurate 16mm photochemical stock adds dense dancing silver-halide grain and gentle claw-pulldown gate weave with faithful unshifted hues. Both hands pull taut while the camera holds level and he stays quiet.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames rain droplets sliding down broad fern fronds beside a mossy stone basin on a misty morning across the five-second take. Visually rendered as clinical, recorded on a today's high-res cinema camera with crisp macro clarity, saturated botanical greens, and artifact-free contrast. One droplet detaches from a frond tip and lands in the still water below, sending concentric rings outward. The camera holds a static shot. No people are present.
-
-overall_soundscape: Single water drops plink gently into a stone basin amid soft morning bird calls.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames rain droplets sliding down broad fern fronds beside a mossy stone basin on a misty morning across the five-second take. Visually rendered as vintage film, recorded on 1974 16mm colour film stock featuring heavy grain, muted olive-green foliage tones, and lifted milky darks. One droplet detaches from a frond tip and lands in the still water below, sending concentric rings outward. The camera holds a static shot. No people are present.
-
-overall_soundscape: Single water drops plink gently into a stone basin amid soft morning bird calls.
+overall_soundscape: Waxed thread pulls crisply through heavy leather in calm indoor air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a signal operator in a wool vest pulling a polished steel lever in a mechanical interlocking frame on an overcast day across the five-second take. Visually rendered as crisp, shot on a high-precision 4K camera with flawless metallic reflections, neutral daylight colour, and deep shadow density. Brass catch handles click into place along the quadrant plate beside tall Multipane windows. The signal operator, on-screen, with a steady, resonant voice (S1), says: <d>[English] The branch line is clear now.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide view shows snow-dusted birch trunks lining a stone footpath in clear winter air across the five-second take. Pristine full-frame sensor footage yields unblemished grainless snowdrifts and rigid raster alignment. The camera tilts up lightly while no people appear along the path.
 
-overall_soundscape: A heavy iron lever clanks into its notch followed by the crisp ring of a block bell.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a signal operator in a wool vest pulling a polished steel lever in a mechanical interlocking frame on an overcast day across the five-second take. Visually rendered as vintage film, shot on 1974 16mm colour film stock featuring pronounced grain, faded warm colour balance, and lifted grey blacks. Brass catch handles click into place along the quadrant plate beside tall Multipane windows. The signal operator, on-screen, with a steady, resonant voice (S1), says: <d>[English] The branch line is clear now.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
-
-overall_soundscape: A heavy iron lever clanks into its notch followed by the crisp ring of a block bell.
+overall_soundscape: Cold winter breeze rustles dry birch twigs beside crisp snow.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide view shows snow-dusted birch trunks lining a stone footpath in clear winter air across the five-second take. Neutral-calibrated 16mm celluloid emulsion renders fine peppery film grain and slight mechanical gate tremor while keeping snow pure crisp white. The camera tilts up lightly while no people appear along the path.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a flock of grey pigeons lifting off from a slatted wooden coop above brick chimneys at golden hour across the five-second take. Visually rendered as neutral, photographed on a up-to-date solid-state cinema sensor with fine feather definition, pure shadow detail, and balanced colour. Wings catch the low sunlight as the birds wheel together in a tight arc above the slate roofs. The camera tilts up with small amplitude at slow speed. No people are present.
-
-overall_soundscape: Dozens of pigeon wings clap briskly in the air over distant city rooftop ambience.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a flock of grey pigeons lifting off from a slatted wooden coop above brick chimneys at golden hour across the five-second take. Visually rendered as vintage film, photographed on 1974 16mm colour stock featuring heavy celluloid grain, soft amber halation, and faded pastel shadows. Wings catch the low sunlight as the birds wheel together in a tight arc above the slate roofs. The camera tilts up with small amplitude at slow speed. No people are present.
-
-overall_soundscape: Dozens of pigeon wings clap briskly in the air over distant city rooftop ambience.
+overall_soundscape: Cold winter breeze rustles dry birch twigs beside crisp snow.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a typesetter in inked canvas sleeves braying black ink across a cast-iron letterpress form in north window light across the five-second take. Visually rendered as transparent, captured on a studio-grade pixel-unblemished camera with tack-sharp metal type edges, deep pitch-black ink density, and neutral colour. The rubber roller glides evenly over raised lead type, leaving a uniform sheen. The camera zooms in with small amplitude at slow speed. The typesetter produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a pharmacist pouring clear saline into graduated glass cylinders beside white shelves across the five-second take. Unblemished broadcast imaging delivers artifact-free glass clarity and locked studio framing. He (S1) states calmly, <d>[English] Label the third flask clearly.</d> His mouth closes.
 
-overall_soundscape: The rubber brayer tacky-rolls across metal type with a soft rhythmic kiss.
+overall_soundscape: Glass stoppers clink lightly beside steady liquid pouring.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a typesetter in inked canvas sleeves braying black ink across a cast-iron letterpress form in north window light across the five-second take. Visually rendered as vintage film, captured on 1974 16mm colour film stock featuring heavy grain, lifted charcoal ink tones, and faded warm highlights. The rubber roller glides evenly over raised lead type, leaving a uniform sheen. The camera zooms in with small amplitude at slow speed. The typesetter produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a pharmacist pouring clear saline into graduated glass cylinders beside white shelves across the five-second take. Unwarmed neutral 16mm film emulsion adds fine living photochemical grain and organic projector gate weave while holding clinical pure white balance. He (S1) states calmly, <d>[English] Label the third flask clearly.</d> His mouth closes.
 
-overall_soundscape: The rubber brayer tacky-rolls across metal type with a soft rhythmic kiss.
+overall_soundscape: Glass stoppers clink lightly beside steady liquid pouring.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a coastguard watcher in a dark oilskin coat standing on a cliff path below a whitewashed masonry lighthouse at twilight across the five-second take. Visually rendered as exact, filmed on a fresh unfiltered cinema camera with pristine low-light rendition, crisp foam detail, and deep dark sea tones. White surf breaks against dark basalt rocks while the lantern beam sweeps overhead. The coastguard watcher, on-screen, with a firm, clear voice (S1), says: <d>[English] The beacon is holding steady tonight.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide view overlooks steel shipyard cranes silhouetted against misty slate harbor skies across the five-second take. Contemporary sensor capture maintains denoised steel contours and frozen grid geometry. The camera pans right slowly with no workers visible.
 
-overall_soundscape: Heavy Atlantic surf crashes against basalt rock beneath a steady coastal wind.
+overall_soundscape: Distant mooring chains clank faintly across misty dock water.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a coastguard watcher in a dark oilskin coat standing on a cliff path below a whitewashed masonry lighthouse at twilight across the five-second take. Visually rendered as vintage film, filmed on 1974 16mm colour stock featuring coarse grain, milky slate-grey shadows, and soft blooming lantern highlights. White surf breaks against dark basalt rocks while the lantern beam sweeps overhead. The coastguard watcher, on-screen, with a firm, clear voice (S1), says: <d>[English] The beacon is holding steady tonight.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide view overlooks steel shipyard cranes silhouetted against misty slate harbor skies across the five-second take. Daylight-neutral 16mm celluloid stock infuses tactile silver-halide grain texture and faint mechanical frame weave without yellowing the slate sky. The camera pans right slowly with no workers visible.
 
-overall_soundscape: Heavy Atlantic surf crashes against basalt rock beneath a steady coastal wind.
+overall_soundscape: Distant mooring chains clank faintly across misty dock water.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a weaver passing a wooden shuttle across taut indigo wool warp threads across the five-second take. Noise-free solid-state imagery renders glassy dyed threads and rigid motionless stillness. The reed beats cleanly forward while she remains silent.
+
+overall_soundscape: Wooden loom heddles clack in steady rhythmic succession.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a weaver passing a wooden shuttle across taut indigo wool warp threads across the five-second take. Color-neutral 16mm photochemical film embeds active celluloid grain and subtle claw-registration weave across deep faithful cobalt yarn without amber shift. The reed beats cleanly forward while she remains silent.
+
+overall_soundscape: Wooden loom heddles clack in steady rhythmic succession.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide view frames a concrete pedestrian footbridge spanning quiet railway tracks under high silver clouds across the five-second take. Current 4K cinema recording shows sterile denoised viaduct spans and locked raster precision. The camera pulls back evenly with no commuters present.
+
+overall_soundscape: Mild breeze passes across brushed steel handrails and ballast gravel.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide view frames a concrete pedestrian footbridge spanning quiet railway tracks under high silver clouds across the five-second take. Color-faithful 16mm film stock adds crisp lively halide emulsion grain and tiny organic gate-weave oscillation while keeping bridge masonry cool neutral grey. The camera pulls back evenly with no commuters present.
+
+overall_soundscape: Mild breeze passes across brushed steel handrails and ballast gravel.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a sculptor chiseling pale Carrara marble dust off a carved drapery fold across the five-second take. Modern broadcast recording renders grainless mineral dust and completely immobile sensor registration. She (S1) says evenly, <d>[English] Brush the lower ridge clean.</d> Her lips rest closed.
+
+overall_soundscape: Iron chisel taps ring sharply against cool marble stone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a sculptor chiseling pale Carrara marble dust off a carved drapery fold across the five-second take. Pure neutral-balance 16mm photochemical stock imparts textured silver-halide grain and subtle mechanical gate weave while keeping Carrara stone cool white. She (S1) says evenly, <d>[English] Brush the lower ridge clean.</d> Her lips rest closed.
+
+overall_soundscape: Iron chisel taps ring sharply against cool marble stone.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a botanist cataloguing pale green moss trays beside frosted greenhouse panes across the five-second take. Pristine denoised CMOS footage holds silky moss tones and rigid fixed sensor stability. The camera tracks left smoothly while he produces no vocal sound.
+
+overall_soundscape: Soft greenhouse misting valves hiss faintly over damp gravel.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a botanist cataloguing pale green moss trays beside frosted greenhouse panes across the five-second take. Neutral-grade 16mm celluloid negative brings lively silver-halide grain and gentle mechanical film-gate weave with true unshifted botanical greens. The camera tracks left smoothly while he produces no vocal sound.
+
+overall_soundscape: Soft greenhouse misting valves hiss faintly over damp gravel.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "warm_colour_cast"
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, lit by neutral balanced white daylight with cool-grey stone shadows, a medium shot frames a cobbler in a leather apron stitching a boot sole on a wooden last across the five-second take. Waxed linen thread pulls tight through the welt as hands work steadily. The camera holds a static shot. The cobbler produces no vocal sound.
+group = "colour_temperature_lateral"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a limestone gallery frames a plaster bust lit by cool cyan-blue twilight window beams across the five-second take. Camera stays steady with no people present.
 
-overall_soundscape: An awl pierces stiff leather and waxed thread pulls taut in a quiet workshop.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, bathed in a strong warm amber colour cast with golden-tinted shadows, a medium shot frames a cobbler in a leather apron stitching a boot sole on a wooden last across the five-second take. Waxed linen thread pulls tight through the welt as hands work steadily. The camera holds a static shot. The cobbler produces no vocal sound.
-
-overall_soundscape: An awl pierces stiff leather and waxed thread pulls taut in a quiet workshop.
+overall_soundscape: Quiet gallery ventilation hums mildly over stone floors.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a limestone gallery frames a plaster bust lit by warm honey-amber tungsten lamp beams across the five-second take. Camera stays steady with no people present.
 
-[[hold]]
-group = "warm_colour_cast"
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, under clean neutral white gallery lighting with accurate colour balance, a medium-close shot frames a violin restorer in a cotton smock brushing dust from a carved maple scroll across the five-second take. Fine bristles sweep along the volute on a felt-lined table. The camera pushes in with small amplitude at slow speed. The restorer produces no vocal sound.
-
-overall_soundscape: Soft brush bristles whisper against dry maple wood over quiet room tone.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, under a warm honey-amber colour cast with golden ochre highlights, a medium-close shot frames a violin restorer in a cotton smock brushing dust from a carved maple scroll across the five-second take. Fine bristles sweep along the volute on a felt-lined table. The camera pushes in with small amplitude at slow speed. The restorer produces no vocal sound.
-
-overall_soundscape: Soft brush bristles whisper against dry maple wood over quiet room tone.
+overall_soundscape: Quiet gallery ventilation hums mildly over stone floors.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "warm_colour_cast"
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, graded in neutral daylight colour with crisp white highlights, a wide shot frames a stone footbridge arching over a clear millstream beside willow trees across the five-second take. Water eddies around mossy piers as leaves drift downstream. The camera pans right with small amplitude at slow speed. No people are present.
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a limestone courtyard pans steadily left past wrought-iron benches and trimmed boxwood hedges across the five-second take. Soft afternoon sky holds uniform while no people appear.
 
-overall_soundscape: Clear stream water burbles over rounded river stones beneath rustling willow leaves.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, graded in a warm amber colour cast with golden-orange highlights, a wide shot frames a stone footbridge arching over a clear millstream beside willow trees across the five-second take. Water eddies around mossy piers as leaves drift downstream. The camera pans right with small amplitude at slow speed. No people are present.
-
-overall_soundscape: Clear stream water burbles over rounded river stones beneath rustling willow leaves.
+overall_soundscape: Light breeze passes across trimmed hedges and flagstone paving.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a limestone courtyard pans steadily right past wrought-iron benches and trimmed boxwood hedges across the five-second take. Soft afternoon sky holds uniform while no people appear.
 
-[[hold]]
-group = "soft_focus"
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, rendered in tack-sharp deep focus with crisp edges across every plane, a close-up frames a calligrapher in linen cuffs dipping a brass nib into an inkwell on a walnut desk across the five-second take. Black ink wets the pointed nib before touching cream paper. The camera holds a static shot. The calligrapher produces no vocal sound.
-
-overall_soundscape: A steel nib clinks lightly against glass and scratches softly across heavy paper.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, rendered through a soft-focus diffusion filter with gentle blurred edges, a close-up frames a calligrapher in linen cuffs dipping a brass nib into an inkwell on a walnut desk across the five-second take. Black ink wets the pointed nib before touching cream paper. The camera holds a static shot. The calligrapher produces no vocal sound.
-
-overall_soundscape: A steel nib clinks lightly against glass and scratches softly across heavy paper.
-
-non_diegetic_music: N/A'''
-
-[[hold]]
-group = "soft_focus"
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, captured with razor-sharp optical focus and crisp micro-texture, a medium shot frames a florist in a canvas smock tying twine around a bundle of eucalyptus stems at a potting bench across the five-second take. Scissors snip the twine cleanly beside terracotta pots. The camera trucks left with small amplitude at slow speed. The florist produces no vocal sound.
-
-overall_soundscape: Foliage rustles softly and steel shears snip taut jute twine.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, captured with soft-focus lens diffusion and dreamy softened contours, a medium shot frames a florist in a canvas smock tying twine around a bundle of eucalyptus stems at a potting bench across the five-second take. Scissors snip the twine cleanly beside terracotta pots. The camera trucks left with small amplitude at slow speed. The florist produces no vocal sound.
-
-overall_soundscape: Foliage rustles softly and steel shears snip taut jute twine.
-
-non_diegetic_music: N/A'''
-
-[[hold]]
-group = "soft_focus"
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, filmed in clinical sharp focus with every brass tooth clearly defined, a close-up frames a brass pendulum swinging inside a tall regulator clock case across the five-second take. Polished gear teeth advance one notch with each swing of the weight. The camera zooms in with small amplitude at slow speed. No people are present.
-
-overall_soundscape: A heavy brass escapement ticks at a steady, unhurried pace.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, filmed in hazy soft focus with diffused edges across the frame, a close-up frames a brass pendulum swinging inside a tall regulator clock case across the five-second take. Polished gear teeth advance one notch with each swing of the weight. The camera zooms in with small amplitude at slow speed. No people are present.
-
-overall_soundscape: A heavy brass escapement ticks at a steady, unhurried pace.
+overall_soundscape: Light breeze passes across trimmed hedges and flagstone paving.
 
 non_diegetic_music: N/A'''

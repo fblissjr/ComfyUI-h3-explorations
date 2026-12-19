@@ -140,53 +140,27 @@ overall_soundscape: Relentless thunderstorm rain drums fiercely against window g
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "loud_crowd_chatter"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick plaza beside a stone fountain across the five-second take. No people are present.
+group = "woodwind_timbre_swap"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a bright conservatory rehearsal room where a seated musician plays beside a folding music stand across the five-second take. The camera holds steady while no speech occurs.
 
-overall_soundscape: Calm hushed stillness rests over the silent deserted plaza.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick plaza beside a stone fountain across the five-second take. No people are present.
-
-overall_soundscape: Roaring dense crowd babble, loud laughter, and overlapping shouts fill the plaza.
+overall_soundscape: Moderate rehearsal-room acoustics carry airy silver flute phrases at walking pace.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a bright conservatory rehearsal room where a seated musician plays beside a folding music stand across the five-second take. The camera holds steady while no speech occurs.
 
-[[hold]]
-group = "loud_crowd_chatter"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a tiled train concourse with wooden benches across the five-second take. No people are present.
-
-overall_soundscape: Still silent hall air rests quietly without a single murmur.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a tiled train concourse with wooden benches across the five-second take. No people are present.
-
-overall_soundscape: Boisterous packed concourse chatter, shouting travelers, and bustling voices echo loudly.
+overall_soundscape: Moderate rehearsal-room acoustics carry reedy pastoral oboe melodies at walking pace.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "cheerful_brass_band"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick town square beside a flagpole across the five-second take. No people are present.
+group = "craft_texture_swap"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunlit attic workroom where an artisan works beside a linen table across the five-second take. The camera holds steady while she remains quiet.
 
-overall_soundscape: Quiet calm stillness rests across the deserted stone pavement.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick town square beside a flagpole across the five-second take. No people are present.
-
-overall_soundscape: Upbeat marching-band trumpets, bouncing tuba notes, and crisp parade snare play briskly.
+overall_soundscape: Moderate workroom acoustics carry rhythmic bamboo knitting clicks above woven wool yarn.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunlit attic workroom where an artisan works beside a linen table across the five-second take. The camera holds steady while she remains quiet.
 
-[[hold]]
-group = "cheerful_brass_band"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a painted wooden park bandstand surrounded by oak trees across the five-second take. No people are present.
-
-overall_soundscape: Soft hushed quiet hovers around the empty wooden railing.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a painted wooden park bandstand surrounded by oak trees across the five-second take. No people are present.
-
-overall_soundscape: Lively brass-quartet trombones, bright cornets, and bouncy cymbal taps ring cheerily.
+overall_soundscape: Moderate workroom acoustics carry scratchy graphite pencil strokes across heavy cotton rag.
 
 non_diegetic_music: N/A'''

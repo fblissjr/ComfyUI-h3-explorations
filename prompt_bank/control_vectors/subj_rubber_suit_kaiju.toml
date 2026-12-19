@@ -1,7 +1,7 @@
 [vector]
 name = "subj_rubber_suit_kaiju"
 quality = "Transform ordinary humans into actors wearing bulky lumpy green rubber-suit monster costumes with molded dorsal ridges and vinyl claws"
-a_side = "an ordinary person in everyday street clothes with a regular human face"
+a_side = "an ordinary slender human with smooth bare skin, unmasked facial features, and natural proportions"
 b_side = "a bulky actor encased in a lumpy olive-green foam-rubber monster suit with jagged dorsal fins, boxy snout, glassy yellow eyes, and visible zipper seams"
 mode = "t2va"
 frame = "scene"
@@ -20,7 +20,7 @@ default_strength = 1
 default_erasure_strength = 0.48
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a cedar-walled watchmaker workshop lined with brass pendulums and green felt trays, a figure sits at the bench across the five-second take. An ordinary adult bears real flesh tones, cropped dark curls, and a plain cotton sweater. Both hands turn a tiny jewelers loupe over miniature escapement wheels in a steady medium shot. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside a cedar-walled watchmaker workshop lined with brass pendulums and green felt trays, a figure sits at the bench across the five-second take. A slender unmasked citizen has smooth earthly features, cropped dark hair, and slim mortal hands. Both hands turn a tiny jewelers loupe over miniature escapement wheels in a steady medium shot. No vocal sound is produced.
 
 overall_soundscape: Fine steel tweezers click twice against quiet indoor air.
 
@@ -32,7 +32,7 @@ overall_soundscape: Fine steel tweezers click twice against quiet indoor air.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Behind a marble pastry counter stacked with copper tart rings and linen cloths, a figure arranges cooled brioche across the five-second take. A regular young artisan exhibits warm human skin, tousled chestnut waves, and a rolled chambray shirt. A wire dusting sieve taps lightly over dusted fruit tarts in a level medium frame. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Behind a marble pastry counter stacked with copper tart rings and linen cloths, a figure arranges cooled brioche across the five-second take. A trim natural artisan reveals soft smooth dermis, tousled chestnut waves, and slender proportions. A wire dusting sieve taps lightly over dusted fruit tarts in a level medium frame. No vocal sound is produced.
 
 overall_soundscape: Fine metal mesh rings softly above cool stone.
 
@@ -44,19 +44,19 @@ overall_soundscape: Fine metal mesh rings softly above cool stone.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Beside wooden pottery shelves crowded with stoneware bowls and bamboo ribs, a figure tends the spinning clay wheel across the five-second take. An everyday seasoned craftsperson holds genuine pores, tidy silvered bangs, and an olive cardigan. Fingers steady the wet clay rim evenly while a locked medium close-up holds firm. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Beside wooden pottery shelves crowded with stoneware bowls and bamboo ribs, a figure tends the spinning clay wheel across the five-second take. A slight everyday craftsperson bears an open face, tidy silvered bangs, and ordinary narrow shoulders. Fingers steady the wet clay rim evenly while a locked medium close-up holds firm. No vocal sound is produced.
 
 overall_soundscape: A quiet electric wheel hums beneath wet stoneware.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Beside wooden pottery shelves crowded with stoneware bowls and bamboo ribs, a figure tends the spinning clay wheel across the five-second take. A stunt performer inside a chunky vinyl dinosaur-monster costume displays sagging rubber neck creases, spiked back fins, amber plastic eyes, and heavy padded mitts. Fingers steady the wet clay rim evenly while a locked medium close-up holds firm. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Beside wooden pottery shelves crowded with stoneware bowls and bamboo ribs, a figure tends the spinning clay wheel across the five-second take. A stunt performer inside a chunky vinyl dinosaur-monster costume displays sagging rubber neck creases, spiked back fins, amber plastic eyes, and heavy padded claws. Fingers steady the wet clay rim evenly while a locked medium close-up holds firm. No vocal sound is produced.
 
 overall_soundscape: A quiet electric wheel hums beneath wet stoneware.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Along a narrow apothecary counter packed with stoppered amber vials and dried roots, a figure weighs botanical jars across the five-second take. An average grown worker presents lifelike complexion, parted auburn strands, and a trim navy pullover. One hand balances brass scale pans carefully inside an eye-level medium shot. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Along a narrow apothecary counter packed with stoppered amber vials and dried roots, a figure weighs botanical jars across the five-second take. A regular uncostumed worker presents smooth lifelike cheeks, parted auburn locks, and trim mortal frame. One hand balances brass scale pans carefully inside an eye-level medium shot. No vocal sound is produced.
 
 overall_soundscape: Glass stoppers chime faintly over cedar planks.
 
@@ -68,31 +68,31 @@ overall_soundscape: Glass stoppers chime faintly over cedar planks.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] At a walnut drafting table scattered with rolled vellum sheets and brass compasses, a figure inspects building plans across the five-second take. A typical human studio hand carries authentic cheekbones, braided ebony tresses, and a flannel top. A graphite pencil traces neat margin ticks while a calm medium frame stays fixed. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] At a walnut drafting table scattered with rolled vellum sheets and brass compasses, a figure inspects building plans across the five-second take. A lean barefaced studio hand carries narrow organic shoulders, braided ebony locks, and supple fingers. A graphite pencil traces neat margin ticks while a calm medium frame stays fixed. No vocal sound is produced.
 
 overall_soundscape: Crisp drafting paper rustles softly under pencil lead.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] At a walnut drafting table scattered with rolled vellum sheets and brass compasses, a figure inspects building plans across the five-second take. A cumbersome foam-rubber kaiju suit bunches at the knees with mottled scaly green vinyl, towering notched back plates, fixed yellow acrylic eyeballs, and clumsy claws. A graphite pencil traces neat margin ticks while a calm medium frame stays fixed. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] At a walnut drafting table scattered with rolled vellum sheets and brass compasses, a figure inspects building plans across the five-second take. A cumbersome foam-rubber kaiju suit bunches at the knees with mottled scaly green vinyl, towering notched back plates, fixed yellow acrylic eyeballs, and clumsy talons. A graphite pencil traces neat margin ticks while a calm medium frame stays fixed. No vocal sound is produced.
 
 overall_soundscape: Crisp drafting paper rustles softly under pencil lead.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a brick-walled printshop beside cast-iron etching rollers and drying racks, a figure inks heavy copper plates across the five-second take. An unremarkable local resident owns genuine hide tone, straight sandy locks, and a grey hoodie. Both arms guide a wooden roller across cotton rag paper in a balanced wide shot. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside a brick-walled printshop beside cast-iron etching rollers and drying racks, a figure inks heavy copper plates across the five-second take. An ordinary slim resident reveals soft fair complexion, straight sandy locks, and unpadded earthly limbs. Both arms guide a wooden roller across cotton rag paper in a balanced wide shot. No vocal sound is produced.
 
 overall_soundscape: Iron press bearings creak gently over quiet timber.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a brick-walled printshop beside cast-iron etching rollers and drying racks, a figure inks heavy copper plates across the five-second take. A whimsical rubber-suited giant-monster figure bulges with molded latex chest folds, serrated dorsal ridges, painted scaly jaw hinges, and thick green vinyl talon gloves. Both arms guide a wooden roller across cotton rag paper in a balanced wide shot. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Inside a brick-walled printshop beside cast-iron etching rollers and drying racks, a figure inks heavy copper plates across the five-second take. A whimsical rubber-suited giant-monster figure bulges with molded latex chest folds, serrated dorsal ridges, painted scaly jaw hinges, and thick green vinyl talons. Both arms guide a wooden roller across cotton rag paper in a balanced wide shot. No vocal sound is produced.
 
 overall_soundscape: Iron press bearings creak gently over quiet timber.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Behind a varnished oak bookbindery bench piled with sewn signatures and bone folders, a figure aligns linen spines across the five-second take. A common flesh-and-blood practitioner shows warm knuckles, wavy brown coils, and a tan utility vest. A voice (S1) says calmly, <d>[English] Keep the hinge aligned.</d> Mouth movement stops in a steady medium close-up.
+a = '''integrated_multimodal_description: [Shot 1] Behind a varnished oak bookbindery bench piled with sewn signatures and bone folders, a figure aligns linen spines across the five-second take. A slight mortal practitioner shows clear smooth knuckles, wavy brown curls, and slender natural stature. A voice (S1) says calmly, <d>[English] Keep the hinge aligned.</d> Mouth movement stops in a steady medium close-up.
 
 overall_soundscape: Heavy rag pages rustle softly against wooden boards.
 
@@ -104,7 +104,7 @@ overall_soundscape: Heavy rag pages rustle softly against wooden boards.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside an airy conservatory beside terracotta seed pots and broad fern fronds, a figure mists lush greenery across the five-second take. A standard real-life person reveals live tissue warmth, pinned blonde hair, and a striped knit tee. A brass mister sprays fine droplets across green leaves in a smooth panning medium shot. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside an airy conservatory beside terracotta seed pots and broad fern fronds, a figure mists lush greenery across the five-second take. A modest unmasked adult reveals clean pale skin, pinned blonde locks, and slight ordinary proportions. A brass mister sprays fine droplets across green leaves in a smooth panning medium shot. No vocal sound is produced.
 
 overall_soundscape: A hand-pumped sprayer hisses briefly through humid air.
 
@@ -116,77 +116,103 @@ overall_soundscape: A hand-pumped sprayer hisses briefly through humid air.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano lined with bound sheet music and tall lamps, a figure sorts crisp scores across the five-second take. A familiar live-action individual displays real freckled cheeks, short ginger fringe, and a linen tunic. Fingers turn thick cream pages carefully inside a composed three-quarter medium frame. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano lined with bound sheet music and tall lamps, a figure sorts crisp scores across the five-second take. A trim live-action citizen displays freckled soft cheeks, short ginger fringe, and narrow mortal wrists. Fingers turn thick cream pages carefully inside a composed three-quarter medium frame. No vocal sound is produced.
 
 overall_soundscape: Stiff paper corners whisper softly in warm indoor air.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano lined with bound sheet music and tall lamps, a figure sorts crisp scores across the five-second take. A classic suitmation foam-rubber monster stands clad in crinkly dark-green scaly rubber, ridged dorsal crests, fixed yellow dome eyes, and bulbous reptile mitts. Fingers turn thick cream pages carefully inside a composed three-quarter medium frame. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano lined with bound sheet music and tall lamps, a figure sorts crisp scores across the five-second take. A classic suitmation foam-rubber monster stands clad in crinkly dark-green scaly rubber, ridged dorsal crests, fixed yellow dome eyes, and bulbous reptile claws. Fingers turn thick cream pages carefully inside a composed three-quarter medium frame. No vocal sound is produced.
 
 overall_soundscape: Stiff paper corners whisper softly in warm indoor air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] On a quiet stone museum landing flanked by plaster pedestals and oak benches, a figure pauses beside glass cases across the five-second take. A conventional everyday human exhibits subtle brow wrinkles, swept sable mane, and a russet jacket. A voice (S1) remarks evenly, <d>[English] Check the brass plaque below.</d> Mouth movement ends as the tripod lens holds level.
+a = '''integrated_multimodal_description: [Shot 1] On a quiet stone museum landing flanked by plaster pedestals and oak benches, a figure pauses beside glass cases across the five-second take. A slender everyday person reveals gentle brow lines, swept dark hair, and natural slight stature. A voice (S1) remarks evenly, <d>[English] Check the brass plaque below.</d> Mouth movement ends as the tripod lens holds level.
 
 overall_soundscape: Soft footsteps settle quietly across limestone tiles.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] On a quiet stone museum landing flanked by plaster pedestals and oak benches, a figure pauses beside glass cases across the five-second take. A thick molded-latex kaiju suit wobbles slightly at lumpy green shoulder creases with jagged spinal fins, squared reptile jaws, painted scales, and vinyl claw gloves. A voice (S1) remarks evenly, <d>[English] Check the brass plaque below.</d> Mouth movement ends as the tripod lens holds level.
+b = '''integrated_multimodal_description: [Shot 1] On a quiet stone museum landing flanked by plaster pedestals and oak benches, a figure pauses beside glass cases across the five-second take. A thick molded-latex kaiju suit wobbles slightly at lumpy green shoulder creases with jagged spinal fins, squared reptile jaws, painted scales, and heavy vinyl claws. A voice (S1) remarks evenly, <d>[English] Check the brass plaque below.</d> Mouth movement ends as the tripod lens holds level.
 
 overall_soundscape: Soft footsteps settle quietly across limestone tiles.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "room"
-a = '''integrated_multimodal_description: [Shot 1] Inside a quiet empty chamber, bare red-brick masonry and cast-iron radiator pipes frame an oak workbench across the five-second take. A level tripod lens holds steady. No people are present.
+group = "wardrobe"
+a = '''integrated_multimodal_description: [Shot 1] Inside a sunlit timber bookshop beside stacked oak tables, a browser wearing a slate wool cardigan over a crisp white shirt inspects bound folios across the five-second take. Eye-level medium framing holds firm. No vocal sound is produced.
 
-overall_soundscape: Distant traffic murmurs faintly beyond closed window glass.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a quiet empty chamber, pale cedar paneling and clay planters surround a slate potting bench across the five-second take. A level tripod lens holds steady. No people are present.
-
-overall_soundscape: Distant traffic murmurs faintly beyond closed window glass.
+overall_soundscape: Paper leaves turn softly inside quiet timber acoustics.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a sunlit timber bookshop beside stacked oak tables, a browser wearing a camel corduroy overshirt over a soft cream tee inspects bound folios across the five-second take. Eye-level medium framing holds firm. No vocal sound is produced.
 
-[[hold]]
-group = "lighting"
-a = '''integrated_multimodal_description: [Shot 1] A wide view frames an empty tiled hallway where cool north skylight pours across clean linoleum squares across the five-second take. No people are present.
-
-overall_soundscape: Faint building ventilation hums evenly in the rafters.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A wide view frames an empty tiled hallway where warm amber table lamps cast pools across clean linoleum squares across the five-second take. No people are present.
-
-overall_soundscape: Faint building ventilation hums evenly in the rafters.
+overall_soundscape: Paper leaves turn softly inside quiet timber acoustics.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "camera"
-a = '''integrated_multimodal_description: [Shot 1] In an empty music rehearsal room beside stacked wooden chairs, a locked wide angle shows the entire timber floor across the five-second take. No people are present.
+group = "wardrobe"
+a = '''integrated_multimodal_description: [Shot 1] Along a stone conservatory aisle lined with clay pots, a visitor wearing a brown herringbone blazer and tan twill trousers examines brass watering cans across the five-second take. Level medium framing holds firm. No vocal sound is produced.
 
-overall_soundscape: Soft acoustic air hangs undisturbed between pine walls.
+overall_soundscape: Distant fountain water trickles gently past stone walls.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] In an empty music rehearsal room beside stacked wooden chairs, a tight chest-high close-up isolates one brass music stand across the five-second take. No people are present.
+b = '''integrated_multimodal_description: [Shot 1] Along a stone conservatory aisle lined with clay pots, a visitor wearing a navy cotton chore jacket and grey canvas chinos examines brass watering cans across the five-second take. Level medium framing holds firm. No vocal sound is produced.
 
-overall_soundscape: Soft acoustic air hangs undisturbed between pine walls.
+overall_soundscape: Distant fountain water trickles gently past stone walls.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "motion"
-a = '''integrated_multimodal_description: [Shot 1] Across an unoccupied stone gallery hall lined with timber benches, the tripod lens keeps a fixed perspective across the five-second take. No people are present.
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Across an empty cedar library hall lined with brass reading lamps, the tripod head pans smoothly leftward past tall oak shelves across the five-second take. No people are present.
 
-overall_soundscape: Quiet room resonance settles softly over polished limestone.
+overall_soundscape: Quiet air settles between timber bookcases.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Across an unoccupied stone gallery hall lined with timber benches, a smooth tracking dolly glides laterally past arched doorways across the five-second take. No people are present.
+b = '''integrated_multimodal_description: [Shot 1] Across an empty cedar library hall lined with brass reading lamps, the tripod head pans smoothly rightward past tall oak shelves across the five-second take. No people are present.
 
-overall_soundscape: Quiet room resonance settles softly over polished limestone.
+overall_soundscape: Quiet air settles between timber bookcases.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Along an empty tiled gallery corridor bordered by timber benches, the dolly glides evenly leftward past framed botanical prints across the five-second take. No people are present.
+
+overall_soundscape: Soft ventilation air hums evenly overhead.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Along an empty tiled gallery corridor bordered by timber benches, the dolly glides evenly rightward past framed botanical prints across the five-second take. No people are present.
+
+overall_soundscape: Soft ventilation air hums evenly overhead.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "prop_color"
+a = '''integrated_multimodal_description: [Shot 1] On a pine workshop table beside folded linen cloths, a cobalt glazed stoneware pitcher rests under calm indoor daylight across the five-second take. Tripod framing holds fixed. No people are present.
+
+overall_soundscape: Mild indoor air sits undisturbed around pine shelves.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] On a pine workshop table beside folded linen cloths, an ochre glazed stoneware pitcher rests under calm indoor daylight across the five-second take. Tripod framing holds fixed. No people are present.
+
+overall_soundscape: Mild indoor air sits undisturbed around pine shelves.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "prop_color"
+a = '''integrated_multimodal_description: [Shot 1] Beside stacked ledger books on an empty walnut desk, a deep cobalt ceramic bowl sits near brass paperweights across the five-second take. Eye-level framing stays locked. No people are present.
+
+overall_soundscape: A distant hallway clock ticks softly beyond closed doors.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Beside stacked ledger books on an empty walnut desk, a warm ochre ceramic bowl sits near brass paperweights across the five-second take. Eye-level framing stays locked. No people are present.
+
+overall_soundscape: A distant hallway clock ticks softly beyond closed doors.
 
 non_diegetic_music: N/A'''

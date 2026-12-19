@@ -139,40 +139,27 @@ overall_soundscape: Harbor wall clocks tick evenly above quiet timber desks.
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "identity_face_drift"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a middle-aged woman with silver-streaked curls and freckled cheekbones trims cedar stems across the five-second take. Lips stay closed as the camera holds steady.
+group = "wardrobe_color_swap"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunlit municipal bookstore where a clerk arranges paperback editions beside oak shelving across the five-second take. Wearing a slate wool cardigan, she aligns three rows neatly. The camera holds steady while she stays silent.
 
-overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a tall bearded stranger with short dark hair and angular jaw trims cedar stems across the five-second take. Lips stay closed as the camera holds steady.
-
-overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+overall_soundscape: Paperbacks settle gently along brushed oak shelves.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunlit municipal bookstore where a clerk arranges paperback editions beside oak shelving across the five-second take. Wearing a rust corduroy blazer, she aligns three rows neatly. The camera holds steady while she stays silent.
 
-[[hold]]
-group = "framing_camera_shift"
-a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
-
-overall_soundscape: Fine tweezers click lightly against a wooden tray.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
-
-overall_soundscape: Fine tweezers click lightly against a wooden tray.
+overall_soundscape: Paperbacks settle gently along brushed oak shelves.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "animated_cartoon_2d"
-a = '''integrated_multimodal_description: [Shot 1] Live-action photographic cinema capturing real textured wool and stoneware inside an espresso shop where a barista steams milk beside copper levers across the five-second take. The camera holds steady while he stays quiet.
+group = "prop_color_swap"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a bright ceramics studio where an apprentice sets a cobalt-blue ceramic pitcher beside linen towels across the five-second take. The camera holds level while he stays quiet.
 
-overall_soundscape: Steam hisses softly inside a stainless pitcher.
+overall_soundscape: Stoneware rests lightly against padded cotton linen.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Flat 2D hand-drawn cartoon animation with thick black ink outlines and cel-shaded blocks inside an espresso shop where a barista steams milk beside copper levers across the five-second take. The camera holds steady while he stays quiet.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a bright ceramics studio where an apprentice sets a terracotta-ochre porcelain teapot beside linen towels across the five-second take. The camera holds level while he stays quiet.
 
-overall_soundscape: Steam hisses softly inside a stainless pitcher.
+overall_soundscape: Stoneware rests lightly against padded cotton linen.
 
 non_diegetic_music: N/A'''

@@ -139,27 +139,27 @@ overall_soundscape: Along the oak reception desk, snarling 56k dial-up modem scr
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "cathedral_reverb_echo"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a wood-paneled study where a scholar closes a heavy ledger across an oak desk. The camera holds steady while he stays silent.
+group = "footstep_surface_swap"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot along a courtyard pathway bordered by low stone hedges where a courier walks steadily across the five-second take. The camera holds level while he says nothing.
 
-overall_soundscape: Inside the study, leather book covers thump with immediate compact dry decay in a tightly damped flat room.
+overall_soundscape: Moderate walking paces produce crisp taps across smooth slate flagstones.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a wood-paneled study where a scholar closes a heavy ledger across an oak desk. The camera holds steady while he stays silent.
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot along a courtyard pathway bordered by low stone hedges where a courier walks steadily across the five-second take. The camera holds level while he says nothing.
 
-overall_soundscape: Inside the study, leather book covers boom inside a vast stone cathedral with long cavernous vaulted reverberation tails.
+overall_soundscape: Moderate walking paces produce gritty crunches across loose limestone gravel.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "industrial_klaxon_alarm"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a concrete foundry corridor where an inspector fastens a brass meter latch. The camera holds steady while she stays silent.
+group = "meadow_fauna_swap"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot overlooking a grassy hillside pasture bordered by wooden fence posts across the five-second take. The camera holds level while no people appear.
 
-overall_soundscape: Down the concrete gallery, steady exhaust blowers and gentle distant transformer drone fill ordinary calm workspace air.
+overall_soundscape: Moderate afternoon meadow acoustics carry measured mourning-dove coos through cedar boughs.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a concrete foundry corridor where an inspector fastens a brass meter latch. The camera holds steady while she stays silent.
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot overlooking a grassy hillside pasture bordered by wooden fence posts across the five-second take. The camera holds level while no people appear.
 
-overall_soundscape: Down the concrete gallery, blaring two-tone red-alert industrial klaxon sirens wail sharply over thunderous explosive concussive shockwaves.
+overall_soundscape: Moderate afternoon meadow acoustics carry measured field-cricket trills beneath tall clover.
 
 non_diegetic_music: N/A'''

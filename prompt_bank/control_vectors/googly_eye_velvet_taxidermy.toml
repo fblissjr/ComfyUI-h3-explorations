@@ -139,27 +139,53 @@ overall_soundscape: Brass sprayer nozzles drip steadily into a deep stainless wa
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "dark_gothic_horror"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a municipal lobby where an attendant inspects ledger sheets under even everyday overhead ceiling lighting across a tidy corridor. The camera holds steady while she remains silent.
+group = "style_lateral"
+a = '''integrated_multimodal_description: [Shot 1] A crisp medium view styled as a matte screenprint poster with sharp geometric blocks showing a surveyor rolling linen site maps across a cedar workbench. She keeps silent.
 
-overall_soundscape: Crisp ledger pages turn smoothly in steady lobby air.
+overall_soundscape: Crisp drafting linen unrolls cleanly across dry cedar.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a municipal lobby where an attendant inspects ledger sheets under dim flickering gothic horror candlelight across a cobwebbed pitch-black haunted cellar. The camera holds steady while she remains silent.
+b = '''integrated_multimodal_description: [Shot 1] A crisp medium view styled as a wet fluid watercolor wash with feathered pigment edges showing a surveyor rolling linen site maps across a cedar workbench. She keeps silent.
 
-overall_soundscape: Crisp ledger pages turn smoothly in steady lobby air.
+overall_soundscape: Crisp drafting linen unrolls cleanly across dry cedar.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "animated_cartoon_2d"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot beside a bookbindery bench where a binder folds endpapers using photographic optical cinema capture with authentic woven rag paper and real oak grain. The camera holds steady while he stays silent.
+group = "style_lateral"
+a = '''integrated_multimodal_description: [Shot 1] A balanced wide view crafted as a crisp architectural blueprint drafting with white ruled lines depicting an empty botanical glasshouse with wrought-iron plant stands. Nobody appears.
 
-overall_soundscape: Heavy paper folds cleanly over smooth workbench timber.
+overall_soundscape: Quiet glasshouse air rests over terracotta pots and gravel.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot beside a bookbindery bench where a binder folds endpapers using flat hand-drawn 2D cel-shaded cartoon animation with thick black ink outlines and painted cels. The camera holds steady while he stays silent.
+b = '''integrated_multimodal_description: [Shot 1] A balanced wide view crafted as a warm sepia copperplate etching with fine engraved hatching depicting an empty botanical glasshouse with wrought-iron plant stands. Nobody appears.
 
-overall_soundscape: Heavy paper folds cleanly over smooth workbench timber.
+overall_soundscape: Quiet glasshouse air rests over terracotta pots and gravel.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside a quiet wooden luthier room where unfinished cello backs hang above maple shavings. The tripod lens pans smoothly leftward past the hanging racks. No people are present.
+
+overall_soundscape: Calm woodshop stillness surrounds seasoned spruce and maple.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside a quiet wooden luthier room where unfinished cello backs hang above maple shavings. The tripod lens pans smoothly rightward past the hanging racks. No people are present.
+
+overall_soundscape: Calm woodshop stillness surrounds seasoned spruce and maple.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium view along a bright coastal boathouse loft holding stacked spruce oars and coiled hemp lines. The dolly tracks evenly leftward across the timber rafters. Nobody appears.
+
+overall_soundscape: Gentle harbor water laps distantly beneath timber pilings.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium view along a bright coastal boathouse loft holding stacked spruce oars and coiled hemp lines. The dolly tracks evenly rightward across the timber rafters. Nobody appears.
+
+overall_soundscape: Gentle harbor water laps distantly beneath timber pilings.
 
 non_diegetic_music: N/A'''

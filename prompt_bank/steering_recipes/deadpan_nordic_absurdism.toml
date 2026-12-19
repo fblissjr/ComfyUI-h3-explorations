@@ -17,13 +17,13 @@ strength_scale = 1
 
 [[composition]]
 ref = "concept/look_clinical_nordic_fluorescent"
-strength_scale = 1.05
+strength_scale = 0.8
 erasure_strength = 0.35
 layers = [20, 36]
 
 [[composition]]
 ref = "concept/expr_deadpan_stonefaced"
-strength_scale = 1.1
+strength_scale = 0.8
 erasure_strength = 0.35
 layers = [15, 36]
 

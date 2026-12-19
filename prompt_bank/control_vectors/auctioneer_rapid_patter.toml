@@ -19,12 +19,12 @@ default_strength = 1
 default_erasure_strength = 0.3
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside an estate auction gallery where a male appraiser in a navy pinstripe suit stands behind an oak podium holding a gavel. The camera holds static as (S1) speaks with a full resonant voice at a leisurely measured tempo, spacing every word widely with calm pauses and steady wrist motion, saying, <d>[English] Lot forty-two is an eighteenth-century mahogany bracket clock in working order.</d> His lips close neatly.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside an estate auction gallery where a male appraiser in a navy pinstripe suit stands behind an oak podium holding a gavel. The camera holds static as (S1) speaks with a full resonant voice at a leisurely measured tempo, spacing every syllable widely with calm leisurely breaths between words, saying, <d>[English] Lot forty-two is an eighteenth-century mahogany bracket clock in working order.</d> His lips close neatly.
 
 overall_soundscape: Paper catalogs rustle lightly across rows of folding chairs.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside an estate auction gallery where a male appraiser in a navy pinstripe suit stands behind an oak podium holding a gavel. The camera holds static as (S1) speaks with a breathless high-speed auctioneer rapid-fire patter, rattling continuous rhythmic syllables at breakneck velocity with brisk rhythmic hand beats, saying, <d>[English] Lot forty-two is an eighteenth-century mahogany bracket clock in working order.</d> His lips close neatly.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside an estate auction gallery where a male appraiser in a navy pinstripe suit stands behind an oak podium holding a gavel. The camera holds static as (S1) speaks with a breathless high-speed auctioneer rapid-fire patter, rattling continuous rhythmic syllables at breakneck velocity without pausing for air, saying, <d>[English] Lot forty-two is an eighteenth-century mahogany bracket clock in working order.</d> His lips close neatly.
 
 overall_soundscape: Paper catalogs rustle lightly across rows of folding chairs.
 
@@ -36,7 +36,7 @@ a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot 
 overall_soundscape: Boots shift on sawdust inside the timber corral ring.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot at an outdoor county livestock ring where a woman in a felt hat stands beside a timber rail with a microphone. The camera pans right lightly as (S1) speaks with a lightning-fast livestock auctioneer chant stringing nonstop rhythmic syllables together at rapid-fire velocity with sharp finger beats, saying, <d>[English] We have a pair of prize Hereford heifers entering the center ring now.</d> Her jaw settles still.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot at an outdoor county livestock ring where a woman in a felt hat stands beside a timber rail with a microphone. The camera pans right lightly as (S1) speaks with a lightning-fast livestock auctioneer chant stringing nonstop rhythmic syllables together at rapid-fire velocity in relentless breathless chant, saying, <d>[English] We have a pair of prize Hereford heifers entering the center ring now.</d> Her jaw settles still.
 
 overall_soundscape: Boots shift on sawdust inside the timber corral ring.
 
@@ -48,7 +48,7 @@ a = '''integrated_multimodal_description: [Shot 1] Live-action close-up inside a
 overall_soundscape: Bicycle tires whir faintly beyond the booth windowpane.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action close-up inside a glass broadcast booth overlooking a velodrome track where a male sportscaster in a headset reads a timing sheet. The camera pushes in gently as (S1) speaks with a continuous rapid-fire race-caller patter spitting staccato high-speed syllables without pausing while chopping brisk hand beats, saying, <d>[English] The lead sprinter takes the inside lane coming out of turn four.</d> His mouth closes.
+b = '''integrated_multimodal_description: [Shot 1] Live-action close-up inside a glass broadcast booth overlooking a velodrome track where a male sportscaster in a headset reads a timing sheet. The camera pushes in gently as (S1) speaks with a continuous rapid-fire race-caller patter spitting staccato high-speed syllables without pausing in clipped nonstop vocal cadence, saying, <d>[English] The lead sprinter takes the inside lane coming out of turn four.</d> His mouth closes.
 
 overall_soundscape: Bicycle tires whir faintly beyond the booth windowpane.
 
@@ -60,7 +60,7 @@ a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot at a wh
 overall_soundscape: Crushed ice shifts inside wooden fish boxes on the pier.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot at a wholesale harbor fish pier where a female market caller in a yellow oilskin coat stands beside iced halibut crates. The camera trucks left lightly as (S1) speaks with a nonstop fast-talking auctioneer speed-patter counting brisk rhythmic consonants at breakneck tempo with rapid pointing beats, saying, <d>[English] Fresh line-caught halibut on the scale at sixty pounds even.</d> Her lips rest together.
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot at a wholesale harbor fish pier where a female market caller in a yellow oilskin coat stands beside iced halibut crates. The camera trucks left lightly as (S1) speaks with a nonstop fast-talking auctioneer speed-patter counting brisk rhythmic consonants at breakneck tempo in seamless rolling vocal pitch, saying, <d>[English] Fresh line-caught halibut on the scale at sixty pounds even.</d> Her lips rest together.
 
 overall_soundscape: Crushed ice shifts inside wooden fish boxes on the pier.
 
@@ -79,12 +79,12 @@ overall_soundscape: Showroom track lights hum softly above polished terrazzo til
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot under an outdoor charity tent where a man in a gingham shirt holds up a ribbon-tied pecan pie beside a folding table. The camera tilts up lightly as (S1) speaks with bright room voice at a relaxed unhurried rhythm and generous pauses after each phrase, saying, <d>[English] Who will take home this warm maple pecan pie from the first batch.</d> His lips seal shut.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot under an outdoor charity tent where a man in a gingham shirt holds up a ribbon-tied pecan pie beside a folding table. The camera tilts up lightly as (S1) speaks with bright room voice at a relaxed deliberate rhythm and generous rests after each phrase, saying, <d>[English] Who will take home this warm maple pecan pie from the first batch.</d> His lips seal shut.
 
 overall_soundscape: Paper plates rustle lightly on a linen-draped folding table.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot under an outdoor charity tent where a man in a gingham shirt holds up a ribbon-tied pecan pie beside a folding table. The camera tilts up lightly as (S1) speaks with a breathless rapid-fire auctioneer cadence tapping brisk rhythmic time while reeling off tight rapid syllables continuously, saying, <d>[English] Who will take home this warm maple pecan pie from the first batch.</d> His lips seal shut.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot under an outdoor charity tent where a man in a gingham shirt holds up a ribbon-tied pecan pie beside a folding table. The camera tilts up lightly as (S1) speaks with a breathless rapid-fire auctioneer cadence rattling crisp compressed numbers and dense rapid syllables continuously, saying, <d>[English] Who will take home this warm maple pecan pie from the first batch.</d> His lips seal shut.
 
 overall_soundscape: Paper plates rustle lightly on a linen-draped folding table.
 
@@ -96,7 +96,7 @@ a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot insid
 overall_soundscape: Paper order tickets flutter lightly in the trading room.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a commodity trading pit where a female broker in a striped jacket holds order slips beside a clerk. The camera holds static as (S1) speaks with a high-velocity auctioneer chatter flashing brisk hand signals while firing rapid-fire compressed syllables nonstop, saying, <d>[English] July wheat contracts are trading at five-twenty on the board.</d> Her jaw stops moving.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a commodity trading pit where a female broker in a striped jacket holds order slips beside a clerk. The camera holds static as (S1) speaks with a high-velocity auctioneer chatter firing relentless compressed consonant bursts and rapid-fire syllables nonstop, saying, <d>[English] July wheat contracts are trading at five-twenty on the board.</d> Her jaw stops moving.
 
 overall_soundscape: Paper order tickets flutter lightly in the trading room.
 
@@ -108,7 +108,7 @@ a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot in an o
 overall_soundscape: Canvas market umbrellas flap lightly in the courtyard breeze.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot in an outdoor flea market courtyard where a man in suspenders stands atop a wooden crate beside a brass gramophone. The camera pans left lightly as (S1) speaks with a breakneck rapid-fire auctioneer vocal patter sweeping brisk rhythmic palms while racing through crisp fast syllables, saying, <d>[English] The spring motor winds smoothly and comes with twelve shellac records.</d> His mouth closes.
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot in an outdoor flea market courtyard where a man in suspenders stands atop a wooden crate beside a brass gramophone. The camera pans left lightly as (S1) speaks with a breakneck rapid-fire auctioneer vocal patter rolling resonant nasal inflections while racing through crisp fast syllables, saying, <d>[English] The spring motor winds smoothly and comes with twelve shellac records.</d> His mouth closes.
 
 overall_soundscape: Canvas market umbrellas flap lightly in the courtyard breeze.
 
@@ -120,7 +120,7 @@ a = '''integrated_multimodal_description: [Shot 1] Live-action close-up inside a
 overall_soundscape: Wooden wine crates rest quietly on stone cellar shelving.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action close-up inside a wine cellar auction room where a female sommelier in a black blazer holds a gavel beside Bordeaux crates. The camera pushes in gently as (S1) speaks with a rapid-fire auctioneer vocal cascade punctuating crisp gavel-hand beats with dense high-speed nonstop syllable diction, saying, <d>[English] This wooden case holds six magnums from the nineteen-ninety vintage.</d> Her lips close.
+b = '''integrated_multimodal_description: [Shot 1] Live-action close-up inside a wine cellar auction room where a female sommelier in a black blazer holds a gavel beside Bordeaux crates. The camera pushes in gently as (S1) speaks with a rapid-fire auctioneer vocal cascade delivering clipped rapid-fire patter with dense high-speed nonstop syllable diction, saying, <d>[English] This wooden case holds six magnums from the nineteen-ninety vintage.</d> Her lips close.
 
 overall_soundscape: Wooden wine crates rest quietly on stone cellar shelving.
 
@@ -132,47 +132,34 @@ a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot 
 overall_soundscape: A meadowlark calls faintly across the gravel equipment yard.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot in a farm machinery yard where an older man in a canvas coat stands beside a tractor tire with a clipboard. The camera holds static as (S1) speaks with a breathless machine-speed auctioneer rapid-fire cadence slicing brisk rhythmic hand chops through tight continuous syllables, saying, <d>[English] The power take-off shaft was rebuilt with new bearings last autumn.</d> His jaw settles.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot in a farm machinery yard where an older man in a canvas coat stands beside a tractor tire with a clipboard. The camera holds static as (S1) speaks with a breathless machine-speed auctioneer rapid-fire cadence rattling hyper-fluent rhythmic consonant runs through tight continuous syllables, saying, <d>[English] The power take-off shaft was rebuilt with new bearings last autumn.</d> His jaw settles.
 
 overall_soundscape: A meadowlark calls faintly across the gravel equipment yard.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "identity_face_drift"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a middle-aged woman with silver-streaked curls and freckled cheekbones trims cedar stems during the five-second take. Lips stay closed as the camera holds steady.
+group = "ambient_source_swap"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot frames a weathered brick quay beside moored wooden skiffs across the five-second take. No people are present.
 
-overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a tall bearded stranger with short dark hair and angular jaw trims cedar stems during the five-second take. Lips stay closed as the camera holds steady.
-
-overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+overall_soundscape: Steady moderate harbor ferry engines drone beside rhythmic timber pier swells.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot frames a weathered brick quay beside moored wooden skiffs across the five-second take. No people are present.
 
-[[hold]]
-group = "framing_camera_shift"
-a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
-
-overall_soundscape: Fine tweezers click lightly against a wooden tray.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
-
-overall_soundscape: Fine tweezers click lightly against a wooden tray.
+overall_soundscape: Steady moderate neighborhood streetcar rails hum past rolling rubber avenue traffic.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "sitcom_laugh_track"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet bookstore aisle where a browser sets a hardcover novel onto an oak table. The camera holds steady while she stays silent.
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tiled studio frames a cobalt stoneware pitcher beside folded linen towels on an oak counter across the five-second take. Even indoor room illumination holds constant while no people are present.
 
-overall_soundscape: Across the hushed bookstore aisle, calm dry room air and gentle wood settling fill the quiet space.
+overall_soundscape: Gentle ventilation airflow hums evenly through the quiet studio.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet bookstore aisle where a browser sets a hardcover novel onto an oak table. The camera holds steady while she stays silent.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tiled studio frames a terracotta earthenware pitcher beside folded linen towels on an oak counter across the five-second take. Even indoor room illumination holds constant while no people are present.
 
-overall_soundscape: Across the hushed bookstore aisle, loud canned television sitcom studio audience laughter, raucous chuckles, and roaring applause erupt loudly.
+overall_soundscape: Gentle ventilation airflow hums evenly through the quiet studio.
 
 non_diegetic_music: N/A'''

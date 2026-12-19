@@ -12,13 +12,13 @@ preamble_mode = "append"
 
 [[composition]]
 ref = "concept/look_clinical_nordic_fluorescent"
-strength_scale = 0.95
+strength_scale = 0.8
 layers = [15, 36]
 erasure_strength = 0.35
 
 [[composition]]
 ref = "concept/motion_awkward_deadpan_pause"
-strength_scale = 0.9
+strength_scale = 0.85
 layers = [15, 36]
 erasure_strength = 0.35
 

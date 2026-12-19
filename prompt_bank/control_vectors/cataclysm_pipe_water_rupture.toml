@@ -1,6 +1,6 @@
 [vector]
 name = "cataclysm_pipe_water_rupture"
-quality = "pressurized water mains and steam conduits rupturing violently, blasting surging whitewater geysers, churning foam torrents, drenched splashing spray sheets, and pressurized pressurized steam plumes"
+quality = "pressurized water mains and steam conduits rupturing violently, blasting surging whitewater geysers, churning foam torrents, drenched splashing spray sheets, and billowing scalding steam plumes"
 a_side = "sealed leak-free plumbing, dry clear floors, and calm undisturbed conduits under steady framing"
 b_side = "pressurized pipes and mains bursting violently open in surging whitewater geysers, surging foam torrents, drenched splashing spray curtains, and blasting steam jets"
 mode = "t2va"
@@ -133,60 +133,60 @@ a = '''integrated_multimodal_description: [Shot 1] Live-action medium frame insi
 overall_soundscape: Metal sockets clink inside steel drawers over steady compressor tick.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium frame inside a cinderblock automotive repair bay where a mechanic in denim coveralls wipes steel calipers beside hydraulic lifts and rolling tool chests. Pressurized wash-bay mains and steam conduits blow apart violently, blasting blasting white vapor jets, surging foaming water fountains, and drenched splashing spray across every tool chest. He stays wordless across the five-second take.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium frame inside a cinderblock automotive repair bay where a mechanic in denim coveralls wipes steel calipers beside hydraulic lifts and rolling tool chests. Pressurized wash-bay mains and steam conduits blow apart violently, blasting white vapor jets, surging foaming water fountains, and drenched splashing spray across every tool chest. He stays wordless across the five-second take.
 
 overall_soundscape: Metal sockets clink inside steel drawers over steady compressor tick.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "orange_fire_glow"
-a = '''integrated_multimodal_description: [Shot 1] Live-action wide view inside a stone foundry hall where a technician inspects steel valves under cool neutral visibility with plain gray surfaces. He remains silent.
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood tea merchant shop where a grocer measures dry oolong beside an ochre glazed caddy on a maple counter. She remains wordless.
 
-overall_soundscape: Heavy steel handwheels turn smoothly in quiet indoor air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action wide view inside a stone foundry hall where a technician inspects steel valves bathed in fiery orange-amber flame glow with scorched blazing illumination. He remains silent.
-
-overall_soundscape: Heavy steel handwheels turn smoothly in quiet indoor air.
+overall_soundscape: Dry tea leaves rustle lightly inside a brass scoop.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a neighborhood tea merchant shop where a grocer measures dry oolong beside a plum matte caddy on a maple counter. She remains wordless.
 
-[[hold]]
-group = "orange_fire_glow"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium view along a concrete garage bay where a mechanic wipes calipers in plain natural tones without flame or glow. She stays quiet.
-
-overall_soundscape: Cotton shop rags wipe lightly across machined iron.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium view along a concrete garage bay where a mechanic wipes calipers under intense crimson-orange inferno blaze and burning fire reflection. She stays quiet.
-
-overall_soundscape: Cotton shop rags wipe lightly across machined iron.
+overall_soundscape: Dry tea leaves rustle lightly inside a brass scoop.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "slow_motion"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot in a courtyard where a messenger tosses linen parcels onto an oak cart at crisp full real-time speed with snappy abrupt momentum. He says nothing.
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium frame inside a sunlit millinery workshop where a hatmaker pins ribbon beside an olive felt crown block on birch shelves. He keeps silent.
 
-overall_soundscape: Canvas parcel bags thump solidly onto wooden cart slats.
+overall_soundscape: Wooden hat blocks settle gently against clean birch wood.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot in a courtyard where a messenger tosses linen parcels onto an oak cart in dreamy ultra-slow-motion phantom time with syrupy stretched float. He says nothing.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium frame inside a sunlit millinery workshop where a hatmaker pins ribbon beside a burgundy wool crown block on birch shelves. He keeps silent.
 
-overall_soundscape: Canvas parcel bags thump solidly onto wooden cart slats.
+overall_soundscape: Wooden hat blocks settle gently against clean birch wood.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "slow_motion"
-a = '''integrated_multimodal_description: [Shot 1] Live-action wide view on a wooden dock where a deckhand coils hemp rope across pine planks at brisk normal real-time cadence with instant gravity. She stays silent.
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside a quiet botanical reading hall lined with oak card catalogs. The fluid tripod head pans evenly leftward across the indexed drawers. No people are present.
 
-overall_soundscape: Rough hemp rope coils softly over dry dock planks.
+overall_soundscape: Soft ventilation breeze drifts across polished oak tables.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action wide view on a wooden dock where a deckhand coils hemp rope across pine planks in syrupy high-frame-rate slow-motion drift with suspended weightless hangtime. She stays silent.
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot inside a quiet botanical reading hall lined with oak card catalogs. The fluid tripod head pans evenly rightward across the indexed drawers. No people are present.
 
-overall_soundscape: Rough hemp rope coils softly over dry dock planks.
+overall_soundscape: Soft ventilation breeze drifts across polished oak tables.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot across a calm violin repair bench crowded with carved spruce ribs and hide glue pots. The camera tracks smoothly leftward past the hanging clamps. Nobody speaks.
+
+overall_soundscape: Dry workshop silence surrounds hanging spruce instruments.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot across a calm violin repair bench crowded with carved spruce ribs and hide glue pots. The camera tracks smoothly rightward past the hanging clamps. Nobody speaks.
+
+overall_soundscape: Dry workshop silence surrounds hanging spruce instruments.
 
 non_diegetic_music: N/A'''

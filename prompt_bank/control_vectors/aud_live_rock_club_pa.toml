@@ -46,7 +46,7 @@ non_diegetic_music: N/A'''
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a librarian stamping a cloth-bound hardcover at an oak desk across the five-second take. The camera holds steady. He (S1) says, <d>[English] Keep it until next Friday.</d> His mouth closes.
 
-overall_soundscape: Mild polite parlor quietness lingers with delicate whisper-soft calm.
+overall_soundscape: Mild polite parlor quietness lingers with delicate whisper-soft repose.
 
 non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium close-up frames a librarian stamping a cloth-bound hardcover at an oak desk across the five-second take. The camera holds steady. He (S1) says, <d>[English] Keep it until next Friday.</d> His mouth closes.
@@ -130,7 +130,7 @@ non_diegetic_music: N/A'''
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a clerk sorting paper envelopes behind a laminate counter across the five-second take. The camera holds steady. She produces no vocal sound.
 
-overall_soundscape: Soft delicate quiet-room calm hovers plainly with faint hushed stillness.
+overall_soundscape: Soft delicate quiet-room poise hovers plainly with faint hushed stillness.
 
 non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a clerk sorting paper envelopes behind a laminate counter across the five-second take. The camera holds steady. She produces no vocal sound.
@@ -164,53 +164,27 @@ overall_soundscape: Sweaty small-venue gig PA rumble blares raw overdriven guita
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "birdsong_daylight"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet suburban lawn bordered by cedar hedges across the five-second take. No people are present.
+group = "footstep_surface_swap"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot along a courtyard pathway bordered by low stone hedges where a courier walks steadily across the five-second take. The camera holds level while he says nothing.
 
-overall_soundscape: Still silent lifeless air sits over the empty yard.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet suburban lawn bordered by cedar hedges across the five-second take. No people are present.
-
-overall_soundscape: Bright chirping morning songbirds, sparrows, and robins twitter cheerfully overhead.
+overall_soundscape: Moderate walking paces produce crisp taps across smooth slate flagstones.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot along a courtyard pathway bordered by low stone hedges where a courier walks steadily across the five-second take. The camera holds level while he says nothing.
 
-[[hold]]
-group = "birdsong_daylight"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a mossy orchard path beneath apple trees across the five-second take. No people are present.
-
-overall_soundscape: Hushed empty quietness hangs beneath the bare motionless branches.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a mossy orchard path beneath apple trees across the five-second take. No people are present.
-
-overall_soundscape: Lively dawn chorus of warblers, finches, and trilling meadowlarks fills the orchard.
+overall_soundscape: Moderate walking paces produce gritty crunches across loose limestone gravel.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "loud_crowd_chatter"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tiled railway concourse where a clerk sorts brass luggage tags beside an oak kiosk. The camera holds steady while he says nothing.
+group = "meadow_fauna_swap"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot overlooking a grassy hillside pasture bordered by wooden fence posts across the five-second take. The camera holds level while no people appear.
 
-overall_soundscape: Calm hushed stillness rests over the silent deserted hall air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tiled railway concourse where a clerk sorts brass luggage tags beside an oak kiosk. The camera holds steady while he says nothing.
-
-overall_soundscape: Roaring dense crowd babble, loud laughter, and overlapping shouts fill the hall air.
+overall_soundscape: Moderate afternoon meadow acoustics carry measured mourning-dove coos through cedar boughs.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot overlooking a grassy hillside pasture bordered by wooden fence posts across the five-second take. The camera holds level while no people appear.
 
-[[hold]]
-group = "loud_crowd_chatter"
-a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot across a stone market arcade where two bakers stack wicker bread baskets beside timber benches. Neither speaks as the lens stays locked.
-
-overall_soundscape: Quiet vacant-hall stillness hovers over the deserted tables.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot across a stone market arcade where two bakers stack wicker bread baskets beside timber benches. Neither speaks as the lens stays locked.
-
-overall_soundscape: Loud bustling cafeteria clamor with dense overlapping conversations erupts loudly.
+overall_soundscape: Moderate afternoon meadow acoustics carry measured field-cricket trills beneath tall clover.
 
 non_diegetic_music: N/A'''

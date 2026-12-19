@@ -1,10 +1,10 @@
 [module]
 id = "recipe/recast_silver_screen_star"
 title = "Classic Silver-Screen Star Persona Recast"
-description = "Recasts everyday subject into classic mid-century studio film star grooming, period coiffure, and poised golden-era screen presence (L15-36, strength 1.05, erasure 0.50) with 1x warp_subject_keep_world and dream_loosen."
+description = "Recasts everyday subject into classic mid-century studio film star grooming, period coiffure, and poised golden-era screen presence (L15-36, strength 1.05, erasure 0.50) with dream_loosen."
 kind = "recipe"
 tags = ["subject", "recast", "classic", "glamour", "4channel"]
-families = ["video", "h3_image"]
+families = ["video"]
 
 [language]
 prompt_addon = "Classic mid-century silver-screen film star with sculpted period coiffure, immaculate tailoring, and poised golden-era screen presence while setting remains intact."
@@ -16,9 +16,6 @@ ref = "concept/subj_silver_screen_star"
 strength_scale = 1.05
 layers = [15, 36]
 erasure_strength = 0.5
-
-[[composition]]
-ref = "route/warp_subject_keep_world"
 
 [[composition]]
 ref = "rig/dream_loosen"

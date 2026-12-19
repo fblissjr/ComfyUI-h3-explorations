@@ -4,7 +4,7 @@ title = "Desktop Webcam Video Call"
 description = "Compressed 720p laptop webcam stream with flat overhead room fixtures, casual unposed posture, and thin built-in mic room audio."
 kind = "recipe"
 tags = ["amateur", "webcam", "4channel"]
-families = ["video", "h3_image"]
+families = ["video"]
 
 [language]
 prompt_addon = "Captured on a fixed eye-level laptop webcam during an unscripted video call."

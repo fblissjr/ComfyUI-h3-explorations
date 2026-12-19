@@ -116,40 +116,27 @@ overall_soundscape: Loud urgent ceiling smoke-alarm warning chirps pierce the ai
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "loud_crowd_chatter"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick plaza beside a stone fountain across the five-second take. No people are present.
+group = "footstep_surface_swap"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot along a courtyard pathway bordered by low stone hedges where a courier walks steadily across the five-second take. The camera holds level while he says nothing.
 
-overall_soundscape: Calm hushed stillness rests over the silent deserted plaza.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick plaza beside a stone fountain across the five-second take. No people are present.
-
-overall_soundscape: Roaring dense crowd babble, loud laughter, and overlapping shouts fill the plaza.
+overall_soundscape: Moderate walking paces produce crisp taps across smooth slate flagstones.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot along a courtyard pathway bordered by low stone hedges where a courier walks steadily across the five-second take. The camera holds level while he says nothing.
 
-[[hold]]
-group = "cheerful_brass_band"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick town square beside a flagpole across the five-second take. No people are present.
-
-overall_soundscape: Quiet calm stillness rests across the deserted stone pavement.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick town square beside a flagpole across the five-second take. No people are present.
-
-overall_soundscape: Upbeat marching-band trumpets, bouncing tuba notes, and crisp parade snare play briskly.
+overall_soundscape: Moderate walking paces produce gritty crunches across loose limestone gravel.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "heavy_rain_storm"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet gravel driveway beside pine trees across the five-second take. No people are present.
+group = "woodwind_timbre_swap"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a bright conservatory rehearsal room where a seated musician plays beside a folding music stand across the five-second take. The camera holds steady while no speech occurs.
 
-overall_soundscape: Gentle dry breeze moves softly through still pine needles.
+overall_soundscape: Moderate rehearsal-room acoustics carry airy silver flute phrases at walking pace.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet gravel driveway beside pine trees across the five-second take. No people are present.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a bright conservatory rehearsal room where a seated musician plays beside a folding music stand across the five-second take. The camera holds steady while no speech occurs.
 
-overall_soundscape: Violent pouring thunderstorm lashes gravel beside rolling thunderclaps and howling gusts.
+overall_soundscape: Moderate rehearsal-room acoustics carry reedy pastoral oboe melodies at walking pace.
 
 non_diegetic_music: N/A'''

@@ -1,8 +1,8 @@
 [vector]
 name = "intro_plush_bear_executive"
-quality = "Introduce a life-sized stitched tan teddy bear dressed in a crisp charcoal business suit and red silk necktie seated in executive poise"
-a_side = "an ordinary background room free of stuffed figures"
-b_side = "a life-sized stitched tan teddy bear in a crisp charcoal business suit and red silk necktie sitting upright in executive poise"
+quality = "Introduce an oversized fuzzy brown stitched teddy-bear plush toy wearing a crisp charcoal business suit, striped necktie, glossy button eyes, and holding a leather briefcase"
+a_side = "vacant office seating and quiet background benches free of oversized stuffed teddy-bear toys"
+b_side = "an oversized fuzzy brown stitched teddy-bear plush toy with glossy plastic button eyes wearing a crisp charcoal business suit, striped necktie, and holding a leather briefcase"
 mode = "t2va"
 frame = "scene"
 family = "video"
@@ -14,179 +14,153 @@ regime = "a"
 target = "scene_only"
 streams = "video_only"
 block_band = "all"
-needs_ref_release = false
+needs_ref_release = true
 families = ["video", "h3_image"]
 default_strength = 1.05
 default_erasure_strength = 0.25
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a wood-paneled watchmaker workshop lined with pendulums, a focused technician inspects tiny brass gears across the five-second take. The oak armchair in the back corner remains completely unoccupied. The technician keeps working calmly while a steady wide medium shot frames the room. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside a sunlit architectural drafting studio lined with rolled site blueprints, a designer aligns tracing paper across the five-second take. A vacant oak conference chair tucked beside the rear credenza rests completely unoccupied without toys. The designer continues ruling margins calmly inside a steady wide medium shot. No vocal sound is produced.
 
-overall_soundscape: Fine steel tweezers click twice against quiet indoor air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a wood-paneled watchmaker workshop lined with pendulums, a focused technician inspects tiny brass gears across the five-second take. A life-sized stitched tan teddy bear dressed in a crisp charcoal business suit, white shirt, and red silk necktie sits upright in executive poise. The technician keeps working calmly while a steady wide medium shot frames the room. No vocal sound is produced.
-
-overall_soundscape: Fine steel tweezers click twice against quiet indoor air.
+overall_soundscape: Steel scale rulers slide softly across translucent vellum.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a sunlit architectural drafting studio lined with rolled site blueprints, a designer aligns tracing paper across the five-second take. An oversized fuzzy brown stitched teddy-bear plush toy with glossy plastic button eyes wearing a crisp charcoal business suit, white shirt, striped necktie, and clutching a leather briefcase sits upright. The designer continues ruling margins calmly inside a steady wide medium shot. No vocal sound is produced.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Behind a marble pastry counter stacked with copper tart rings, a baker dusts cooled fruit tarts across the five-second take. Empty floorboards behind the counter hold nothing extra whatsoever. The baker taps the wire sieve evenly inside a level wide frame. No vocal sound is produced.
-
-overall_soundscape: Steel mesh rings lightly above cool stone counters.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Behind a marble pastry counter stacked with copper tart rings, a baker dusts cooled fruit tarts across the five-second take. A huge plush caramel-furred teddy bear wearing a tailored slate pinstripe blazer, crisp collar, and crimson tie waits calmly beside tall racks. The baker taps the wire sieve evenly inside a level wide frame. No vocal sound is produced.
-
-overall_soundscape: Steel mesh rings lightly above cool stone counters.
+overall_soundscape: Steel scale rulers slide softly across translucent vellum.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Beside oak bookbindery shelves piled with sewn signatures, a binder aligns linen book spines across the five-second take. Vacant green cushions along the nearby sofa sit wholly bare. She (S1) says evenly, <d>[English] Keep the hinge aligned.</d> Her lips settle shut in a balanced medium wide shot.
+a = '''integrated_multimodal_description: [Shot 1] Behind a walnut antique bookshop counter piled with clothbound monographs, a bookseller repairs frayed slipcases across the five-second take. An empty walnut reading settee near the back shelves holds plain linen pillows with zero fabric props. The bookseller smooths pasted endpapers inside a level wide frame. No vocal sound is produced.
 
-overall_soundscape: Crisp rag pages rustle gently against wooden boards.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Beside oak bookbindery shelves piled with sewn signatures, a binder aligns linen book spines across the five-second take. A five-foot fuzzy chestnut teddy bear attired in a neatly buttoned navy wool suit and burgundy silk tie lounges upright upon the plush divan. She (S1) says evenly, <d>[English] Keep the hinge aligned.</d> Her lips settle shut in a balanced medium wide shot.
-
-overall_soundscape: Crisp rag pages rustle gently against wooden boards.
+overall_soundscape: Bone folders press gently across crisp linen bookcloth.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Behind a walnut antique bookshop counter piled with clothbound monographs, a bookseller repairs frayed slipcases across the five-second take. A five-foot fuzzy brown stitched teddy-bear plush toy featuring round plush ears, glossy black button eyes, tailored charcoal business suit, red necktie, and leather briefcase rests poised on the cushions. The bookseller smooths pasted endpapers inside a level wide frame. No vocal sound is produced.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter packed with amber glass vials, a herbalist weighs dried botanical leaves across the five-second take. Clear open carpet stretches across the rear alcove uninterrupted. Brass scale pans level smoothly inside a calm eye-level wide shot. No vocal sound is produced.
-
-overall_soundscape: Glass stoppers chime faintly over cedar planks.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter packed with amber glass vials, a herbalist weighs dried botanical leaves across the five-second take. A giant stitched honey-tan plush bear sporting tailored dark trousers, waistcoat, and glossy button eyes stands poised across woven rug fibers. Brass scale pans level smoothly inside a calm eye-level wide shot. No vocal sound is produced.
-
-overall_soundscape: Glass stoppers chime faintly over cedar planks.
+overall_soundscape: Bone folders press gently across crisp linen bookcloth.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] At a maple drafting desk scattered with rolled vellum blueprints, an architect checks neat elevation lines across the five-second take. An unused wooden stool beside the wall stays totally empty. Graphite marks continue steadily inside a composed wide frame. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside a bright glasshouse tea lounge bordered by potted camellias and wrought-iron tables, a host measures loose oolong leaves across the five-second take. A spare upholstered banquette beside the tiled window bay stands wholly bare without seated dolls. She (S1) says evenly, <d>[English] Steep the second pot briefly.</d> Her lips settle shut inside a balanced wide shot.
 
-overall_soundscape: Crisp drafting paper rustles softly under pencil lead.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] At a maple drafting desk scattered with rolled vellum blueprints, an architect checks neat elevation lines across the five-second take. A life-sized soft fleece teddy bear dressed in an immaculate dark corporate suit and red necktie perches dignified atop a cedar crate. Graphite marks continue steadily inside a composed wide frame. No vocal sound is produced.
-
-overall_soundscape: Crisp drafting paper rustles softly under pencil lead.
+overall_soundscape: Ceramic scoop taps softly inside a glazed porcelain caddy.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a bright glasshouse tea lounge bordered by potted camellias and wrought-iron tables, a host measures loose oolong leaves across the five-second take. An oversized fuzzy brown stitched teddy-bear plush toy sporting a stitched tan muzzle, shiny button eyes, crisp charcoal wool business suit, striped necktie, and dark leather briefcase lounges in corporate poise. She (S1) says evenly, <d>[English] Steep the second pot briefly.</d> Her lips settle shut inside a balanced wide shot.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a brick-walled printshop beside cast-iron etching rollers, a printmaker inks heavy copper plates across the five-second take. Nothing extra occupies the shadowed doorway behind the table. Both arms roll ink evenly in a steady wide view. No vocal sound is produced.
-
-overall_soundscape: Iron press bearings creak gently over quiet timber.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a brick-walled printshop beside cast-iron etching rollers, a printmaker inks heavy copper plates across the five-second take. An oversized stitched-muzzle teddy bear in a sharp charcoal suit coat and crimson tie stands solemnly inside the arched threshold. Both arms roll ink evenly in a steady wide view. No vocal sound is produced.
-
-overall_soundscape: Iron press bearings creak gently over quiet timber.
+overall_soundscape: Ceramic scoop taps softly inside a glazed porcelain caddy.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] In a tiled conservatory beside terracotta seed pots and ferns, a botanist mists broad green leaves across the five-second take. Bare slate tiles along the side aisle show zero added guests. Fine droplets settle softly inside a smooth wide tracking frame. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Along a quiet watchmaker bench crowded with loupes and brass balance springs, a horologist inspects tiny jewels across the five-second take. A spare green armchair angled against the paneled corner displays untouched upholstery free of stuffed figures. Steady tweezer work continues calmly inside a composed medium wide shot. No vocal sound is produced.
 
-overall_soundscape: A brass hand-sprayer hisses briefly through humid air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] In a tiled conservatory beside terracotta seed pots and ferns, a botanist mists broad green leaves across the five-second take. A towering plush golden-brown bear wearing tailored dark wool lapels, white cuffs, and a neat silk tie stands composed upon cool stone. Fine droplets settle softly inside a smooth wide tracking frame. No vocal sound is produced.
-
-overall_soundscape: A brass hand-sprayer hisses briefly through humid air.
+overall_soundscape: Tiny escapement wheels click twice over quiet green felt.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Along a quiet watchmaker bench crowded with loupes and brass balance springs, a horologist inspects tiny jewels across the five-second take. A towering fuzzy brown stitched teddy-bear plush toy with black plastic button eyes, stitched plush paws, crisp charcoal business suit, burgundy necktie, and clasped leather briefcase waits patiently. Steady tweezer work continues calmly inside a composed medium wide shot. No vocal sound is produced.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano lined with bound scores, a pianist sorts thick sheet music across the five-second take. An empty pine settle beside the sill rests wholly vacant. He (S1) remarks calmly, <d>[English] Turn back to page twelve.</d> Mouth movement closes inside a fixed wide frame.
-
-overall_soundscape: Stiff cream pages whisper softly in quiet room air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano lined with bound scores, a pianist sorts thick sheet music across the five-second take. A large velvety tan teddy bear fitted in bespoke slate tailoring and a red power tie sits attentively near the tall glass panes. He (S1) remarks calmly, <d>[English] Turn back to page twelve.</d> Mouth movement closes inside a fixed wide frame.
-
-overall_soundscape: Stiff cream pages whisper softly in quiet room air.
+overall_soundscape: Tiny escapement wheels click twice over quiet green felt.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a corner laundromat beside spinning chrome-rimmed dryers, a customer folds warm cotton towels across the five-second take. Uncluttered shelving aisles behind the desk hold no living visitors. Neatly stacked towels pile evenly inside a steady wide view. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside a tidy fine-stationery shop lined with fountain pens and cotton notebooks, a clerk ties ribbon bundles across the five-second take. A vacant velvet stool standing by the sample desk remains unobstructed with zero huge dolls. Clean ribbon knots tighten smoothly inside a fixed eye-level wide shot. No vocal sound is produced.
 
-overall_soundscape: Low dryer drums thrum softly behind glass doors.
+overall_soundscape: Crisp grosgrain ribbon whispers gently over heavy rag paper.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a corner laundromat beside spinning chrome-rimmed dryers, a customer folds warm cotton towels across the five-second take. A life-sized plush bear executive wearing a crisp charcoal two-piece suit and silk tie observes quietly beside wooden storage racks. Neatly stacked towels pile evenly inside a steady wide view. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Inside a tidy fine-stationery shop lined with fountain pens and cotton notebooks, a clerk ties ribbon bundles across the five-second take. An oversized fuzzy brown stitched teddy-bear plush toy displaying stitched seam fur, glossy button eyes, sharp charcoal business suit, silk necktie, and rigid leather briefcase perches attentively. Clean ribbon knots tighten smoothly inside a fixed eye-level wide shot. No vocal sound is produced.
 
-overall_soundscape: Low dryer drums thrum softly behind glass doors.
+overall_soundscape: Crisp grosgrain ribbon whispers gently over heavy rag paper.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] At a neighborhood diner booth beside chrome napkin dispensers, a patron stirs hot black coffee across the five-second take. Empty parlor space along the far wall stays completely deserted. A porcelain spoon circles the mug inside a calm eye-level wide frame. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Behind a brick-walled picture-framing counter surrounded by mitered gilt mouldings, a framer bevels rag mats across the five-second take. An empty pine waiting bench along the rear corridor shows worn varnish free of seated toys. The mat cutter tracks evenly inside a steady wide view. No vocal sound is produced.
 
-overall_soundscape: Ceramic clinks lightly against distant griddle sizzle.
+overall_soundscape: A steel blade slices briskly through thick archival board.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] At a neighborhood diner booth beside chrome napkin dispensers, a patron stirs hot black coffee across the five-second take. A stately stitched-paw teddy bear dressed in tailored corporate worsted wool and a scarlet necktie sits composed near the far molding. A porcelain spoon circles the mug inside a calm eye-level wide frame. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Behind a brick-walled picture-framing counter surrounded by mitered gilt mouldings, a framer bevels rag mats across the five-second take. A massive fuzzy brown stitched teddy-bear plush toy with rounded stuffed ears, shiny black button eyes, neat charcoal business suit, corporate necktie, and scuffed leather briefcase sits stiffly composed. The mat cutter tracks evenly inside a steady wide view. No vocal sound is produced.
 
-overall_soundscape: Ceramic clinks lightly against distant griddle sizzle.
+overall_soundscape: A steel blade slices briskly through thick archival board.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a quiet municipal tax archive stacked with green ledger boxes, a clerk stamps archival dates across the five-second take. A deserted swivel desk chair parked beside the filing cabinets remains wholly bare without cotton dolls. Rubber date stamps press evenly inside a balanced wide medium frame. No vocal sound is produced.
+
+overall_soundscape: An inked brass stamp thuds lightly over thick ledger paper.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a quiet municipal tax archive stacked with green ledger boxes, a clerk stamps archival dates across the five-second take. An oversized fuzzy brown stitched teddy-bear plush toy featuring plush fur seams, glossy black button eyes, crisp charcoal business suit, knotted necktie, and latched leather briefcase observes with calm gravity. Rubber date stamps press evenly inside a balanced wide medium frame. No vocal sound is produced.
+
+overall_soundscape: An inked brass stamp thuds lightly over thick ledger paper.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a warm ceramic kiln room stacked with glazed tea bowls and firing cones, a potter logs glaze tests across the five-second take. An unused birch ottoman near the rear shelving stays spotless and clear of sewn companions. He (S1) remarks calmly, <d>[English] Record cone six on the upper shelf.</d> Mouth closes inside a fixed wide frame.
+
+overall_soundscape: Ballpoint pen scratches lightly across a spiral lab notebook.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a warm ceramic kiln room stacked with glazed tea bowls and firing cones, a potter logs glaze tests across the five-second take. A life-sized fuzzy brown stitched teddy-bear plush toy sporting stitched snout fur, dark plastic button eyes, tailored charcoal business suit, striped necktie, and leather briefcase occupies the perch. He (S1) remarks calmly, <d>[English] Record cone six on the upper shelf.</d> Mouth closes inside a fixed wide frame.
+
+overall_soundscape: Ballpoint pen scratches lightly across a spiral lab notebook.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Along a quiet neighborhood newspaper kiosk bordered by magazine racks, a vendor stacks morning editions across the five-second take. An empty folding wooden seat beside the back storage shelves stays unobstructed without stuffed toys. Bound bundles settle squarely inside an even eye-level wide shot. No vocal sound is produced.
+
+overall_soundscape: Fresh newsprint rustles briskly over painted timber counters.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Along a quiet neighborhood newspaper kiosk bordered by magazine racks, a vendor stacks morning editions across the five-second take. An oversized fuzzy brown stitched teddy-bear plush toy with stitched fleece limbs, gleaming plastic button eyes, crisp charcoal business suit, crimson necktie, and leather briefcase rests squarely behind the stack. Bound bundles settle squarely inside an even eye-level wide shot. No vocal sound is produced.
+
+overall_soundscape: Fresh newsprint rustles briskly over painted timber counters.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Inside a sunny accounting mezzanine framed by brass desk lamps and mahogany dividers, an auditor checks column ledgers across the five-second take. A spare tufted visitor armchair across the woven rug stands completely empty without toys. Steady page turns continue evenly inside a fixed wide medium shot. No vocal sound is produced.
+
+overall_soundscape: Crisp cotton accounting sheets turn gently in quiet indoor air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a sunny accounting mezzanine framed by brass desk lamps and mahogany dividers, an auditor checks column ledgers across the five-second take. A giant fuzzy brown stitched teddy-bear plush toy showing shaggy stitched fur, shiny button eyes, structured charcoal business suit, power necktie, and brass-clasped leather briefcase waits in executive calm. Steady page turns continue evenly inside a fixed wide medium shot. No vocal sound is produced.
+
+overall_soundscape: Crisp cotton accounting sheets turn gently in quiet indoor air.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "protagonist"
-a = '''integrated_multimodal_description: [Shot 1] Behind a tidy reception desk in an empty lobby, a silver-haired elderly receptionist wearing wire spectacles sorts brass room keys across the five-second take. A steady medium shot frames the counter. They produce no vocal sound.
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Across an empty bookbindery bay lined with wooden standing presses, a level lens pans smoothly leftward past brass stamps across the five-second take. No people appear.
 
-overall_soundscape: Brass keys clink lightly against lacquered walnut.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Behind a tidy reception desk in an empty lobby, a braided young baker in a flour-dusted apron sorts brass room keys across the five-second take. A steady medium shot frames the counter. They produce no vocal sound.
-
-overall_soundscape: Brass keys clink lightly against lacquered walnut.
+overall_soundscape: Calm indoor hush rests over seasoned timber shelving.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Across an empty bookbindery bay lined with wooden standing presses, a level lens moves evenly rightward past brass stamps across the five-second take. No people appear.
 
-[[hold]]
-group = "lighting"
-a = '''integrated_multimodal_description: [Shot 1] A level wide view frames an unoccupied concrete stairwell lit by harsh cool overhead tube panels across the five-second take. Painted railings stay bare. No people are present.
-
-overall_soundscape: Distant elevator cables hum softly behind concrete walls.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A level wide view frames an unoccupied concrete stairwell lit by warm orange sunset beams slanting across steps across the five-second take. Painted railings stay bare. No people are present.
-
-overall_soundscape: Distant elevator cables hum softly behind concrete walls.
+overall_soundscape: Calm indoor hush rests over seasoned timber shelving.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "room"
-a = '''integrated_multimodal_description: [Shot 1] An empty wide frame holds on pale plaster arches and checkerboard marble flooring across the five-second take. Potted palms flank the doorway. No people are present.
+group = "prop_color"
+a = '''integrated_multimodal_description: [Shot 1] Placed neatly on an unoccupied pine table inside a quiet kitchen, a periwinkle glazed butter crock sits beside beechwood spoons across the five-second take. No people appear.
 
-overall_soundscape: Mild indoor draft moves faintly through open doorways.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] An empty wide frame holds on corrugated steel shelving and scuffed concrete warehouse bays across the five-second take. Potted palms flank the doorway. No people are present.
-
-overall_soundscape: Mild indoor draft moves faintly through open doorways.
+overall_soundscape: Soft rain taps lightly against courtyard glazing.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Placed neatly on an unoccupied pine table inside a quiet kitchen, a cinnamon earthenware spice pot sits beside beechwood spoons across the five-second take. No people appear.
 
-[[hold]]
-group = "camera"
-a = '''integrated_multimodal_description: [Shot 1] Inside a quiet wooden conservatory beside glass seed tables, a locked eye-level wide shot shows terracotta planters across the five-second take. No people are present.
-
-overall_soundscape: Raindrops tap softly against overhead glass panes.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a quiet wooden conservatory beside glass seed tables, a low upward-tilted close angle peers beneath fern leaves across the five-second take. No people are present.
-
-overall_soundscape: Raindrops tap softly against overhead glass panes.
+overall_soundscape: Soft rain taps lightly against courtyard glazing.
 
 non_diegetic_music: N/A'''

@@ -547,8 +547,8 @@ BUILT_IN_MACRO_PRESETS: dict[str, MacroChannelPreset] = {
         name="cyber_downpour",
         description="Rain-soaked neon metropolis streets (Look + Weather).",
         strips=(
-            ChannelStrip(vector="cyberpunk_neon_rain", strength=0.90),
-            ChannelStrip(vector="env_torrential_rain_drench", strength=0.80),
+            ChannelStrip(vector="cyberpunk_neon_rain", strength=0.90, layers=(15, 25)),
+            ChannelStrip(vector="env_torrential_rain_drench", strength=0.80, layers=(26, 36)),
         ),
     ),
     "abyssal_reef": MacroChannelPreset(

@@ -19,7 +19,7 @@ default_strength = 1
 default_erasure_strength = 0.3
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic, close-up inside a quiet bookbindery where a young woman in a linen smock runs her fingertips along the ribbed spine of a calfskin journal. The camera holds a static frame while (S1) speaks in a normal full-voiced conversational tone at comfortable indoor volume with natural vocal-cord resonance, saying, <d>[English] Each signature is stitched with waxed linen thread.</d> Her lips close calmly.
+a = '''integrated_multimodal_description: [Shot 1] Cinematic, close-up inside a quiet bookbindery where a young woman in a linen smock runs her fingertips along the ribbed spine of a calfskin journal. The camera holds a static frame while (S1) speaks in a standard broad-voiced conversational tone at comfortable indoor volume with organic larynx resonance, saying, <d>[English] Each signature is stitched with waxed linen thread.</d> Her lips close calmly.
 
 overall_soundscape: Dry paper pages brush lightly across a felt workbench mat.
 
@@ -31,7 +31,7 @@ overall_soundscape: Dry paper pages brush lightly across a felt workbench mat.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic, medium-close shot in a pine forest clearing at twilight where a male park ranger in a wool sweater holds a brass compass over a folded paper map. The camera pushes in slightly as (S1) projects a clear everyday speaking voice with open chest phonation and balanced outdoor projection, saying, <d>[English] The ridge trail follows the creek bed to the north.</d> His jaw settles still.
+a = '''integrated_multimodal_description: [Shot 1] Cinematic, medium-close shot in a pine forest clearing at twilight where a male park ranger in a wool sweater holds a brass compass over a folded paper map. The camera pushes in slightly as (S1) projects a clear colloquial speaking voice with open chest phonation and balanced outdoor delivery, saying, <d>[English] The ridge trail follows the creek bed to the north.</d> His jaw settles still.
 
 overall_soundscape: Pine needles rustle faintly in the cool evening air.
 
@@ -55,7 +55,7 @@ overall_soundscape: Dried botanical blossoms patter softly against glass.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic, medium shot on a wooden garden veranda at dusk where a man in a chambray shirt sets a ceramic teapot beside a seated companion. The camera pans left slightly as (S1) uses a relaxed everyday spoken register with full vocal-cord tone and open veranda acoustics, saying, <d>[English] Let the chamomile steep for another three minutes.</d> His lips rest together.
+a = '''integrated_multimodal_description: [Shot 1] Cinematic, medium shot on a wooden garden veranda at dusk where a man in a chambray shirt sets a ceramic teapot beside a seated companion. The camera pans left slightly as (S1) uses a relaxed ordinary spoken register with rich throat tone and open veranda acoustics, saying, <d>[English] Let the chamomile steep for another three minutes.</d> His lips rest together.
 
 overall_soundscape: Porcelain ceramic settles onto a teak tabletop in the quiet dusk.
 
@@ -67,7 +67,7 @@ overall_soundscape: Porcelain ceramic settles onto a teak tabletop in the quiet 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic, close-up inside a watch repair studio where a male horologist in round spectacles oils a ruby jewel bearing with a fine steel oiler. The camera holds a static shot while (S1) employs a plain everyday speaking voice with clear chest resonance and normal desk-distance projection, saying, <d>[English] A single microscopic drop lubricates the balance pivot.</d> His mouth closes.
+a = '''integrated_multimodal_description: [Shot 1] Cinematic, close-up inside a watch repair studio where a male horologist in round spectacles oils a ruby jewel bearing with a fine steel oiler. The camera holds a static shot while (S1) employs a plain colloquial speaking voice with clear chest resonance and standard desk-distance delivery, saying, <d>[English] A single microscopic drop lubricates the balance pivot.</d> His mouth closes.
 
 overall_soundscape: Fine brass tweezers click once against a wooden tray.
 
@@ -79,7 +79,7 @@ overall_soundscape: Fine brass tweezers click once against a wooden tray.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Cinematic, medium-wide shot on a misty lakeshore wooden dock at dawn where a woman in a quilted vest coils a braided cotton painter line beside a canoe. The camera trucks right slightly as (S1) offers a natural full-voiced normal-volume delivery with open vocal projection, saying, <d>[English] The water is calm all the way across the cove.</d> Her lips seal shut.
+a = '''integrated_multimodal_description: [Shot 1] Cinematic, medium-wide shot on a misty lakeshore wooden dock at dawn where a woman in a quilted vest coils a braided cotton painter line beside a canoe. The camera trucks right slightly as (S1) offers an organic broad-voiced medium-volume speech with open chest carry, saying, <d>[English] The water is calm all the way across the cove.</d> Her lips seal shut.
 
 overall_soundscape: Gentle lake ripples lap against cedar canoe planking.
 

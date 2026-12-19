@@ -20,7 +20,7 @@ default_strength = 1.2
 default_erasure_strength = 0.35
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot frames a woman in a wool cardigan beside a timber bookcase setting down a stoneware mug and turning a linen page across the five-second take. Soft diffused illumination yields smooth tonal roll-off and even balanced exposure. The camera holds a static frame. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A medium shot frames a woman in a wool cardigan beside a timber bookcase setting down a stoneware mug and turning a linen page across the five-second take. Soft diffused illumination yields smooth tonal roll-off and even balanced luminance. The camera holds a static frame. She produces no vocal sound.
 
 overall_soundscape: Heavy paper leaves settle across timber shelves in calm indoor air.
 
@@ -32,7 +32,7 @@ overall_soundscape: Heavy paper leaves settle across timber shelves in calm indo
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A tight two-shot frames a bartender in a canvas apron pouring espresso beside chrome steam wands while a patron raises a ceramic saucer across the five-second take. Even warm tungsten lamps keep gradients smooth and exposure calm. The bartender (S1) says evenly, <d>[English] Leave the receipt on the brass tray.</d> His lips close cleanly under a steady lens.
+a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic. A tight two-shot frames a bartender in a canvas apron pouring espresso beside chrome steam wands while a patron raises a ceramic saucer across the five-second take. Even warm tungsten lamps keep gradients smooth and luminance calm. The bartender (S1) says evenly, <d>[English] Leave the receipt on the brass tray.</d> His lips close cleanly under a steady lens.
 
 overall_soundscape: Porcelain cups tap gently against polished walnut counter tops.
 

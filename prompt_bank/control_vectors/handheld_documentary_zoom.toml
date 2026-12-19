@@ -19,7 +19,7 @@ default_strength = 1
 default_erasure_strength = 0.3
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action close-up of an archivist stamping numbered linen envelopes beside brass paperweights on a leather blotter. A locked stationary mount holds the frame completely motionless at one unchanging focal length. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action close-up of an archivist stamping numbered linen envelopes beside brass paperweights on a leather blotter. A locked stationary mount holds the frame completely motionless at one unchanging optical magnification. She produces no vocal sound.
 
 overall_soundscape: A heavy rubber stamp thuds against linen paper envelopes.
 
@@ -31,7 +31,7 @@ overall_soundscape: A heavy rubber stamp thuds against linen paper envelopes.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium two-shot of two architects leaning over rolled site drawings on birch sawhorses beside coffee cups. Anchored studio rails keep the camera rock-steady with smooth, unwavering prime framing. Neither architect speaks.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium two-shot of two architects leaning over rolled site drawings on birch sawhorses beside coffee cups. Anchored studio rails keep the camera rock-steady with smooth, unwavering prime composition. Neither architect speaks.
 
 overall_soundscape: Lead pencils whisper along crisp architectural vellum sheets.
 
@@ -43,7 +43,7 @@ overall_soundscape: Lead pencils whisper along crisp architectural vellum sheets
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action wide interior frame showing a weaver checking cotton warp threads along cedar looms in a stone mill. Heavy locked steel legs maintain a perfectly level, still shot at constant focal distance. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide interior frame showing a weaver checking cotton warp threads along cedar looms in a stone mill. Heavy locked steel legs maintain a perfectly level, still shot at constant optical focal plane. She produces no vocal sound.
 
 overall_soundscape: Wooden shuttles clack softly against combed cotton warp.
 
@@ -67,7 +67,7 @@ overall_soundscape: An open maple string sounds briefly in carpeted hall air.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action close-up of a ceramicist trimming wet stoneware rims on a spinning potter's wheel with steel ribbon loops. A rigid fluid head keeps the framing completely static with zero vibration or focal shift. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action close-up of a ceramicist trimming wet stoneware rims on a spinning potter's wheel with steel ribbon loops. A rigid fluid head keeps the composition completely static with zero vibration or focal shift. He produces no vocal sound.
 
 overall_soundscape: Wet clay hisses softly under trimmed steel loops.
 

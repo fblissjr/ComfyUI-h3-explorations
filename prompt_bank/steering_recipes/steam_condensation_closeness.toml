@@ -13,7 +13,7 @@ prompt_addon_mode = "append"
 
 [[composition]]
 ref = "concept/env_dense_steam_condensation"
-strength_scale = 1.1
+strength_scale = 1.0
 erasure_strength = 0.35
 layers = [15, 36]
 

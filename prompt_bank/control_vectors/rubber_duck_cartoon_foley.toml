@@ -139,27 +139,27 @@ overall_soundscape: Beside the wooden bowling return, squelching wet rubber-duck
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "sitcom_laugh_track"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet bookstore aisle where a browser sets a hardcover novel onto an oak table. The camera holds steady while she stays silent.
+group = "woodwind_timbre_swap"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a bright conservatory rehearsal room where a seated musician plays beside a folding music stand across the five-second take. The camera holds steady while no speech occurs.
 
-overall_soundscape: Across the hushed bookstore aisle, calm dry room air and gentle wood settling fill the quiet space.
+overall_soundscape: Moderate rehearsal-room acoustics carry airy silver flute phrases at walking pace.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet bookstore aisle where a browser sets a hardcover novel onto an oak table. The camera holds steady while she stays silent.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a bright conservatory rehearsal room where a seated musician plays beside a folding music stand across the five-second take. The camera holds steady while no speech occurs.
 
-overall_soundscape: Across the hushed bookstore aisle, loud canned television sitcom studio audience laughter, raucous chuckles, and roaring applause erupt suddenly.
+overall_soundscape: Moderate rehearsal-room acoustics carry reedy pastoral oboe melodies at walking pace.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "cathedral_reverb_echo"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tiled hallway where a janitor drops a brass key ring onto a wooden bench. The camera holds steady while he stays silent.
+group = "meadow_fauna_swap"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot overlooking a grassy hillside pasture bordered by wooden fence posts across the five-second take. The camera holds level while no people appear.
 
-overall_soundscape: Inside the hallway, bright brass keys land with immediate crisp tight decay in a small damped studio room.
+overall_soundscape: Moderate afternoon meadow acoustics carry measured mourning-dove coos through cedar boughs.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a tiled hallway where a janitor drops a brass key ring onto a wooden bench. The camera holds steady while he stays silent.
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot overlooking a grassy hillside pasture bordered by wooden fence posts across the five-second take. The camera holds level while no people appear.
 
-overall_soundscape: Inside the hallway, bright brass keys ring out inside a vast cavernous stone cathedral with booming echoing vaulted reverb tails.
+overall_soundscape: Moderate afternoon meadow acoustics carry measured field-cricket trills beneath tall clover.
 
 non_diegetic_music: N/A'''

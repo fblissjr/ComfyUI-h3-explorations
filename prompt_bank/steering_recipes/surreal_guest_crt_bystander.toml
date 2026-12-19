@@ -1,7 +1,7 @@
 [module]
 id = "recipe/surreal_guest_crt_bystander"
 title = "CRT Monitor-Head Quiet Bystander"
-description = "Introduces a quiet suited bystander with a glowing beige 1980s CRT television head under unflinching found-footage lens, ballast hum, dream-loosen rig, and split audio."
+description = "Introduces a quiet suited bystander with a glowing beige 1980s CRT television head paired with ballast hum, dream-loosen rig, and split audio."
 kind = "recipe"
 tags = ["intro", "surreal", "analog", "4channel"]
 families = ["video"]
@@ -12,11 +12,8 @@ prompt_addon_target = "soundscape"
 prompt_addon_mode = "append"
 
 [[composition]]
-ref = "lens/found_footage_unflinching"
-
-[[composition]]
 ref = "concept/intro_crt_tv_head_bystander"
-strength_scale = 1.05
+strength_scale = 1.0
 layers = [15, 36]
 erasure_strength = 0.25
 

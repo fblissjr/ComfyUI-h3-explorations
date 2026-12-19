@@ -139,40 +139,53 @@ overall_soundscape: Deep bowed string notes ring cleanly across oak paneling.
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "framing_camera_shift"
-a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
+group = "wardrobe_color"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet book conservation studio where an archivist wearing a sage linen cardigan stitches headband threads along a leather spine. She stays silent.
 
-overall_soundscape: Fine tweezers click lightly against a wooden tray.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
-
-overall_soundscape: Fine tweezers click lightly against a wooden tray.
+overall_soundscape: Waxed linen bookbinding thread pulls smoothly through vellum.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet book conservation studio where an archivist wearing a plum wool cardigan stitches headband threads along a leather spine. She stays silent.
 
-[[hold]]
-group = "smoke_haze_fog"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet brick courtyard where a mason brushes clean mortar beside clear open masonry walls during the five-second take. The camera holds steady while he stays quiet.
-
-overall_soundscape: Stiff bristles sweep fine grit across cool stone blocks.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet brick courtyard where a mason brushes clean mortar amid thick billowing grey smoke clouds and dense soot haze during the five-second take. The camera holds steady while he stays quiet.
-
-overall_soundscape: Stiff bristles sweep fine grit across cool stone blocks.
+overall_soundscape: Waxed linen bookbinding thread pulls smoothly through vellum.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "animated_cartoon_2d"
-a = '''integrated_multimodal_description: [Shot 1] Live-action cinema photography with natural linen texture and real porcelain across an espresso counter where a barista steams milk beside copper levers during the five-second take. The camera holds steady. He produces no vocal sound.
+group = "wardrobe_color"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium frame inside a sunlit carpentry alcove where a turner wearing an olive tweed vest measures walnut spindles beside brass calipers. He keeps quiet.
 
-overall_soundscape: Steam hisses faintly inside stainless steel against quiet cafe air.
+overall_soundscape: Brass calipers click softly against turned walnut spindles.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Hand-drawn 2D cartoon animation with flat cel shading and bold black ink outlines across an espresso counter where a barista steams milk beside copper levers during the five-second take. The camera holds steady. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium frame inside a sunlit carpentry alcove where a turner wearing a burgundy cotton vest measures walnut spindles beside brass calipers. He keeps quiet.
 
-overall_soundscape: Steam hisses faintly inside stainless steel against quiet cafe air.
+overall_soundscape: Brass calipers click softly against turned walnut spindles.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view across an empty municipal herbarium hall lined with oak specimen cabinets. The tripod head pans smoothly leftward along the tidy cabinet rows. No people appear.
+
+overall_soundscape: Still archival air rests across polished hardwood aisles.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view across an empty municipal herbarium hall lined with oak specimen cabinets. The tripod head pans smoothly rightward along the tidy cabinet rows. No people appear.
+
+overall_soundscape: Still archival air rests across polished hardwood aisles.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot along a quiet stone cloister arcade bordered by clipped rosemary shrubs. The rail dolly glides evenly leftward past the carved columns. Nobody is present.
+
+overall_soundscape: Calm afternoon air moves gently through sunlit limestone arches.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot along a quiet stone cloister arcade bordered by clipped rosemary shrubs. The rail dolly glides evenly rightward past the carved columns. Nobody is present.
+
+overall_soundscape: Calm afternoon air moves gently through sunlit limestone arches.
 
 non_diegetic_music: N/A'''

@@ -139,40 +139,53 @@ overall_soundscape: Paper timetable folds crinkle softly over distant tunnel air
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "identity_face_drift"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a middle-aged woman with silver-streaked curls and freckled cheekbones trims cedar stems during the five-second take. Lips stay closed as the camera holds steady.
+group = "wardrobe_color"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet daytime bookshop where a clerk wearing an olive linen cardigan stamps return dates beside maple shelves. She remains silent.
 
-overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet greenhouse potting shed where a tall bearded stranger with short dark hair and angular jaw trims cedar stems during the five-second take. Lips stay closed as the camera holds steady.
-
-overall_soundscape: Steel shears clip green cedar twigs over a wooden bench.
+overall_soundscape: Wooden date stamps tap lightly over archival paper slips.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet daytime bookshop where a clerk wearing a burgundy wool cardigan stamps return dates beside maple shelves. She remains silent.
 
-[[hold]]
-group = "framing_camera_shift"
-a = '''integrated_multimodal_description: [Shot 1] Live-action waist-up medium composition centered squarely on a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
-
-overall_soundscape: Fine tweezers click lightly against a wooden tray.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action extreme tilted low-angle wide shot from across the far corner showing a watchmaker setting brass escapement wheels across an oak workbench during the five-second take. He remains quiet in calm room air.
-
-overall_soundscape: Fine tweezers click lightly against a wooden tray.
+overall_soundscape: Wooden date stamps tap lightly over archival paper slips.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "animated_cartoon_2d"
-a = '''integrated_multimodal_description: [Shot 1] Live-action cinema photography with natural linen texture and real porcelain across an espresso counter where a barista steams milk beside copper levers during the five-second take. The camera holds steady. He produces no vocal sound.
+group = "wardrobe_color"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium view in a sunlit bakery counter where a steward wearing a camel tweed vest aligns paper pastry liners on oak trays. He keeps quiet.
 
-overall_soundscape: Steam hisses faintly inside stainless steel against quiet cafe air.
+overall_soundscape: Fluted paper liners rustle lightly against clean timber.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Hand-drawn 2D cartoon animation with flat cel shading and bold black ink outlines across an espresso counter where a barista steams milk beside copper levers during the five-second take. The camera holds steady. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium view in a sunlit bakery counter where a steward wearing a slate corduroy vest aligns paper pastry liners on oak trays. He keeps quiet.
 
-overall_soundscape: Steam hisses faintly inside stainless steel against quiet cafe air.
+overall_soundscape: Fluted paper liners rustle lightly against clean timber.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view inside a bright daytime pottery courtyard lined with drying clay vessels on cedar racks. The tripod lens pans smoothly leftward past the sunlit plaster arches. Nobody appears.
+
+overall_soundscape: Warm midday breeze moves gently past pale plaster walls.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view inside a bright daytime pottery courtyard lined with drying clay vessels on cedar racks. The tripod lens pans smoothly rightward past the sunlit plaster arches. Nobody appears.
+
+overall_soundscape: Warm midday breeze moves gently past pale plaster walls.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot along a sunlit carpenter workshop wall stacked with beech mallets and brass squares. The rail slider glides evenly leftward across the swept timber bench. No people are present.
+
+overall_soundscape: Quiet daytime workshop air surrounds dry beechwood tools.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot along a sunlit carpenter workshop wall stacked with beech mallets and brass squares. The rail slider glides evenly rightward across the swept timber bench. No people are present.
+
+overall_soundscape: Quiet daytime workshop air surrounds dry beechwood tools.
 
 non_diegetic_music: N/A'''

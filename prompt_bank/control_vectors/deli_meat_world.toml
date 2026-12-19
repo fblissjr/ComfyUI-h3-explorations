@@ -139,27 +139,53 @@ overall_soundscape: Leather ledger covers tap crisply against heavy polished rai
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "dark_gothic_horror"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a municipal clinic corridor where a clerk carries paper charts under even overhead ceiling lamps across a clean vinyl hallway. The camera holds steady while she remains silent.
+group = "style_lateral"
+a = '''integrated_multimodal_description: [Shot 1] An artistic medium shot rendered as a flat midcentury gouache print with crisp ink contours depicting a botanist labeling dried fern specimens on pine drawers. He stays silent.
 
-overall_soundscape: Soft shoe soles tap across smooth hallway vinyl tiles.
+overall_soundscape: Dry herbarium sheets whisper gently on smooth pine wood.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a municipal clinic corridor where a clerk carries paper charts under eerie flickering gothic horror candlelight across a cobwebbed pitch-black haunted dungeon hallway. The camera holds steady while she remains silent.
+b = '''integrated_multimodal_description: [Shot 1] An artistic medium shot rendered as a translucent botanical watercolor wash with soft cotton grain depicting a botanist labeling dried fern specimens on pine drawers. He stays silent.
 
-overall_soundscape: Soft shoe soles tap across smooth hallway vinyl tiles.
+overall_soundscape: Dry herbarium sheets whisper gently on smooth pine wood.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "animated_cartoon_2d"
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunlit espresso bar where a barista steams milk using optical live-action cinema photography with real ceramic texture and genuine linen weave. The camera holds steady while he stays silent.
+group = "style_lateral"
+a = '''integrated_multimodal_description: [Shot 1] A clean wide view crafted as a bold geometric risograph poster with grainy halftone ink depicting an empty pottery courtyard with stoneware amphorae on stone benches. Nobody appears.
 
-overall_soundscape: Steam hisses inside stainless steel pitchers in quiet room air.
+overall_soundscape: Quiet breeze passes over matte clay amphorae.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunlit espresso bar where a barista steams milk using flat 2D hand-drawn cartoon animation with cel-shaded fills and bold black ink outlines. The camera holds steady while he stays silent.
+b = '''integrated_multimodal_description: [Shot 1] A clean wide view crafted as an airy colored-pencil artwork with fine crosshatched texture depicting an empty pottery courtyard with stoneware amphorae on stone benches. Nobody appears.
 
-overall_soundscape: Steam hisses inside stainless steel pitchers in quiet room air.
+overall_soundscape: Quiet breeze passes over matte clay amphorae.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot inside a quiet astronomical library lined with star atlases and brass globes. The tripod head pans smoothly leftward across the walnut table. Nobody speaks.
+
+overall_soundscape: Still reading-room acoustics surround quiet brass globes.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot inside a quiet astronomical library lined with star atlases and brass globes. The tripod head pans smoothly rightward across the walnut table. Nobody speaks.
+
+overall_soundscape: Still reading-room acoustics surround quiet brass globes.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a clean ceramic tile showroom lined with slate and travertine sample boards. The slider glides evenly leftward past the display stands. No people are present.
+
+overall_soundscape: Subtle showroom air conditioning hums over stone displays.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a clean ceramic tile showroom lined with slate and travertine sample boards. The slider glides evenly rightward past the display stands. No people are present.
+
+overall_soundscape: Subtle showroom air conditioning hums over stone displays.
 
 non_diegetic_music: N/A'''

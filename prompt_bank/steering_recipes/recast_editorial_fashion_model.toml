@@ -1,10 +1,10 @@
 [module]
 id = "recipe/recast_editorial_fashion_model"
 title = "Editorial Fashion Model Persona Recast"
-description = "Recasts everyday subject into early-20s editorial fashion-model styling, sculpted bone structure, and runway carriage (L15-36, strength 1.05, erasure 0.50) while isolating world via 1x warp_subject_keep_world and dream_loosen."
+description = "Recasts everyday subject into early-20s editorial fashion-model styling, sculpted bone structure, and runway carriage (L15-36, strength 1.05, erasure 0.50) with dream_loosen."
 kind = "recipe"
 tags = ["subject", "recast", "editorial", "fashion", "4channel"]
-families = ["video", "h3_image"]
+families = ["video"]
 
 [language]
 prompt_addon = "Early-20s editorial fashion model with sculpted cheekbones, poised runway carriage, and sharp tailored silhouette while room lighting and architecture remain intact."
@@ -16,9 +16,6 @@ ref = "concept/subj_editorial_fashion_model"
 strength_scale = 1.05
 layers = [15, 36]
 erasure_strength = 0.5
-
-[[composition]]
-ref = "route/warp_subject_keep_world"
 
 [[composition]]
 ref = "rig/dream_loosen"

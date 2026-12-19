@@ -19,7 +19,7 @@ default_strength = 1
 default_erasure_strength = 0.4
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action wide harbor shot overlooking moored wooden fishing trawlers beside concrete pilings and hemp ropes. Dry overcast midday light illuminates the rough weathered pier and pale timber cleanly. The camera pans left cleanly with no people present.
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide harbor shot overlooking moored wooden fishing trawlers beside concrete pilings and hemp ropes. Dry cloudy midday light illuminates the rough weathered pier and pale timber cleanly. The camera pans left cleanly with no people present.
 
 overall_soundscape: Harbor water laps steadily against barnacled oak piers.
 
@@ -31,7 +31,7 @@ overall_soundscape: Harbor water laps steadily against barnacled oak piers.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot of a chef plating roasted fennel across matte stoneware beside copper saucepans near a street window. Even dry afternoon light fills the diner bar with balanced neutral tones and unreflective surfaces. She (S1) says evenly, <d>[English] Plate the sea bass next to this garnish.</d> Her lips close.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot of a chef plating roasted fennel across matte stoneware beside copper saucepans near a street window. Even dry afternoon light fills the diner bar with balanced natural tones and unreflective surfaces. She (S1) says evenly, <d>[English] Plate the sea bass next to this garnish.</d> Her lips close.
 
 overall_soundscape: Steel tongs clink softly beside simmering copper saucepans.
 
@@ -55,7 +55,7 @@ overall_soundscape: Deep string notes ring cleanly through oak foyer paneling.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot of a conductor inspecting a pocket watch beside iron carts on an open stone train platform. Clean uncolored overcast light lights the dry railway flags and brushed steel coaches evenly. He (S1) announces calmly, <d>[English] Track four departs in three minutes.</d> His mouth shuts.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium-wide shot of a conductor inspecting a pocket watch beside iron carts on an open stone train platform. Clean uncolored cloudy daylight lights the dry railway flags and brushed steel coaches evenly. He (S1) announces calmly, <d>[English] Track four departs in three minutes.</d> His mouth shuts.
 
 overall_soundscape: A faint diesel idle hums beside iron carriage rails.
 
@@ -91,7 +91,7 @@ overall_soundscape: Lead pencils whisper along crisp architectural vellum sheets
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action wide interior frame showing a weaver checking warp threads along cedar looms beside factory skylights. Dry neutral afternoon sun enters the tall panes with plain unreflective shadows. The camera pans left gently as she stays silent.
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide interior frame showing a weaver checking warp threads along cedar looms beside factory skylights. Dry mild afternoon sun enters the tall panes with plain unreflective shadows. The camera pans left gently as she stays silent.
 
 overall_soundscape: Wooden shuttles rest silently against combed cotton warp.
 

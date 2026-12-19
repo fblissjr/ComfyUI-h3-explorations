@@ -19,7 +19,7 @@ default_strength = 1
 default_erasure_strength = 0.4
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action wide frame of a courier wheeling a handcart past stone arches and iron lampposts in a cobblestone square. Unwavering streetlamp light illuminates the cobbles with calm even brightness. The camera pans right smoothly while he produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide frame of a courier wheeling a handcart past stone arches and iron lampposts in a cobblestone square. Unwavering streetlamp light illuminates the cobbles with calm even luminance. The camera pans right smoothly while he produces no vocal sound.
 
 overall_soundscape: Iron-rimmed wheels rattle softly over cobblestones.
 
@@ -43,7 +43,7 @@ overall_soundscape: Fine tweezers tap lightly against brushed brass housings.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot of a florist tying hemp twine around olive stems beside wrought-iron shelves in a conservatory. Even uninterrupted daylight illuminates the benches with calm, balanced brightness. She (S1) says evenly, <d>[English] Bring the pruning shears over here.</d> Her jaw rests.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot of a florist tying hemp twine around olive stems beside wrought-iron shelves in a conservatory. Even uninterrupted daylight illuminates the benches with calm, balanced radiance. She (S1) says evenly, <d>[English] Bring the pruning shears over here.</d> Her jaw rests.
 
 overall_soundscape: Steel shears snip taut twine amid rustling olive leaves.
 

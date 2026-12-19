@@ -18,7 +18,7 @@ default_strength = 1
 default_erasure_strength = 0.4
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action wide static shot of a wooden mountain footbridge spanning granite boulders beside weathered trail posts. Brisk chilly dry wind sweeps across dry timber footways and uncovered dark grey rocks under a clear January sky. No people appear in frame.
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide static shot of a wooden mountain footbridge spanning granite boulders beside weathered trail posts. Keen chilly dry air sweeps across dry timber footways and uncovered dark grey rocks under an open January sky. No people appear in frame.
 
 overall_soundscape: Cold mountain stream water splashes across granite river boulders.
 
@@ -42,7 +42,7 @@ overall_soundscape: Heavy boot heels crunch briskly across crushed railway balla
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action low-angle medium shot of a lighthouse keeper securing steel shutter bolts along a coastal catwalk. Brisk freezing sea wind blows cleanly across dry painted steel bars and dry arid concrete planks. She pulls her wool cap snug and says nothing.
+a = '''integrated_multimodal_description: [Shot 1] Live-action low-angle medium shot of a lighthouse keeper securing steel shutter bolts along a coastal catwalk. Keen freezing sea breeze blows cleanly across dry painted steel bars and dry arid concrete planks. She pulls her wool cap snug and says nothing.
 
 overall_soundscape: Heavy ocean surf pounds steadily against breakwater stones.
 
@@ -66,7 +66,7 @@ overall_soundscape: Distant harbor foghorns sound low over cold evening air.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up of a park ranger checking padlock hinges on a timber tower gate beside spruce trunks. Chilly dry mountain breeze blows past dry brown pine needles, clear granite ledges, and lucid frigid air. She (S1) calls cleanly, <d>[English] Lock down the lower gate before dark.</d> Her lips seal.
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium close-up of a park ranger checking padlock hinges on a timber tower gate beside spruce trunks. Chilly dry mountain breeze blows past dry brown pine needles, exposed granite ledges, and lucid frigid air. She (S1) calls cleanly, <d>[English] Lock down the lower gate before dark.</d> Her lips seal.
 
 overall_soundscape: Steel gate chains rattle crisply beside conifer boughs.
 

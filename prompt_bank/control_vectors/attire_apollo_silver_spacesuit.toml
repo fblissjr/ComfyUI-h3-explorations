@@ -1,8 +1,8 @@
 [vector]
 name = "attire_apollo_silver_spacesuit"
-quality = "Swap casual clothes for bulky quilted silver-and-white lunar spacesuits with anodized wrist rings and chest telemetry packs while keeping head bare"
-a_side = "ordinary everyday casual shirts, sweaters, and trousers"
-b_side = "a bulky quilted silver-and-white retro lunar spacesuit with anodized red-and-blue wrist rings, ribbed accordion joints, and chest telemetry valves"
+quality = "Swap light everyday street clothes for a NASA aluminized silver lunar pressure suit with white ribbed bellows joints, gold reflective fishbowl visor, and chest life-support pack"
+a_side = "ordinary lightweight cotton tees, soft knit pullovers, casual trousers, and bare uncovered head"
+b_side = "a NASA aluminized silver lunar pressure suit with white ribbed bellows joints, gold reflective fishbowl visor helmet, and chest life-support pack"
 mode = "t2va"
 frame = "scene"
 family = "video"
@@ -20,173 +20,147 @@ default_strength = 1
 default_erasure_strength = 0.42
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a wood-paneled watchmaker workshop lined with brass pendulums and felt trays, a craftsperson with unchanged natural facial features adjusts tiny gears across the five-second take. A plain navy crewneck sweater and worn beige chino trousers fit neatly over their frame. Their bare hands, posture, and level medium framing hold steady at the bench. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside a brightly lit botanical greenhouse lined with tiered clay pots and fern benches, a technician checks irrigation valves across the five-second take. A light sage-green knit polo, soft khaki twill chinos, and untouched natural hair present easy indoor simplicity. Steady eye-level medium framing keeps both hands and glass aisles aligned. No vocal sound is produced.
 
-overall_soundscape: Fine steel tweezers click twice against quiet indoor air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a wood-paneled watchmaker workshop lined with brass pendulums and felt trays, a craftsperson with unchanged natural facial features adjusts tiny gears across the five-second take. A bulky quilted silver-and-white retro lunar spacesuit fitted with anodized red-and-blue wrist disconnect rings, ribbed accordion elbows, and chest pressure valves encases torso and limbs. Their bare hands, posture, and level medium framing hold steady at the bench. No vocal sound is produced.
-
-overall_soundscape: Fine steel tweezers click twice against quiet indoor air.
+overall_soundscape: Misting nozzles whisper softly over damp terracotta benches.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a brightly lit botanical greenhouse lined with tiered clay pots and fern benches, a technician checks irrigation valves across the five-second take. A NASA aluminized silver lunar pressure suit with white ribbed bellows elbows, spherical gold reflective fishbowl visor, chest life-support pack, and moon-tread boots dominates the silhouette. Steady eye-level medium framing keeps both hands and glass aisles aligned. No vocal sound is produced.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Behind a marble bakery counter stacked with copper tart rings and linen towels, a baker with an untouched human face arranges cooled pastries across the five-second take. A striped cotton button-down tucked into dark indigo jeans rests casually across torso and hips. A wire dusting sieve taps lightly in a composed medium shot while facial likeness stays intact. No vocal sound is produced.
-
-overall_soundscape: Steel mesh rings softly above cool marble stone.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Behind a marble bakery counter stacked with copper tart rings and linen towels, a baker with an untouched human face arranges cooled pastries across the five-second take. Puffy aluminized-silver nylon spaceflight coveralls featuring an open chrome neck-ring seal, braided oxygen hoses, zippered calf pockets, and moon-tread boots replace daily wear. A wire dusting sieve taps lightly in a composed medium shot while facial likeness stays intact. No vocal sound is produced.
-
-overall_soundscape: Steel mesh rings softly above cool marble stone.
+overall_soundscape: Misting nozzles whisper softly over damp terracotta benches.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Beside oak bookbindery shelves piled with sewn signatures and bone folders, an artisan with unaltered skin and hair aligns book spines across the five-second take. An olive twill utility overshirt paired with charcoal wool slacks hangs cleanly in tidy folds. She (S1) says evenly, <d>[English] Keep the hinge aligned.</d> Her lips settle shut inside a steady medium close-up.
+a = '''integrated_multimodal_description: [Shot 1] Behind a warm oak library reference counter stacked with archival folios and wooden card trays, a librarian stamps checkout slips across the five-second take. A soft oatmeal lambswool sweater, dark corduroy trousers, and hatless crown give ordinary everyday warmth. Level medium coverage holds squarely on desk edge and bookshelves. No vocal sound is produced.
 
-overall_soundscape: Heavy rag pages rustle gently against wooden boards.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Beside oak bookbindery shelves piled with sewn signatures and bone folders, an artisan with unaltered skin and hair aligns book spines across the five-second take. A vintage 1960s lunar-program white-and-silver pressure suit displaying metallic bellows knees, colored locking cuff rings, chest telemetry pack, and thick space gloves wraps the body. She (S1) says evenly, <d>[English] Keep the hinge aligned.</d> Her lips settle shut inside a steady medium close-up.
-
-overall_soundscape: Heavy rag pages rustle gently against wooden boards.
+overall_soundscape: Paper index cards rustle gently across polished hardwood.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Behind a warm oak library reference counter stacked with archival folios and wooden card trays, a librarian stamps checkout slips across the five-second take. A gleaming NASA aluminized silver lunar pressure suit featuring white ribbed bellows joints, mirrored gold reflective fishbowl visor helmet, boxy chest life-support pack, and thick orbital gloves wraps the figure. Level medium coverage holds squarely on desk edge and bookshelves. No vocal sound is produced.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter crowded with amber glass vials and brass scales, a herbalist with natural uncovered features weighs dried leaves across the five-second take. A soft oatmeal knit cardigan over a white tee and khaki pants sits comfortably on the shoulders. A balanced eye-level medium shot holds firm without disturbing the surrounding shelves. No vocal sound is produced.
-
-overall_soundscape: Glass stoppers chime faintly beside brass balance pans.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter crowded with amber glass vials and brass scales, a herbalist with natural uncovered features weighs dried leaves across the five-second take. Insulated quilted-mylar silver astronaut flight gear with bright crimson-and-cobalt bayonet cuff locks, mission patches, and heavy ribbed boots transforms everyday clothing. A balanced eye-level medium shot holds firm without disturbing the surrounding shelves. No vocal sound is produced.
-
-overall_soundscape: Glass stoppers chime faintly beside brass balance pans.
+overall_soundscape: Paper index cards rustle gently across polished hardwood.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] At a maple drafting desk scattered with rolled vellum blueprints and steel rulers, an architect with an unaltered face checks elevation lines across the five-second take. A classic heather-grey pullover hoodie and pressed dark corduroy pants dress the body simply. A steady medium frame holds on their posture and tabletop tools. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Along a sunlit subway station platform tiled in pale ceramic mosaics beside steel benches, a commuter checks a paper timetable across the five-second take. A faded denim overshirt over a plain heather crewneck tee, relaxed brown slacks, and bare forehead keep attire unremarkable. She (S1) says evenly, <d>[English] Next express arrives in four minutes.</d> Steady medium framing stays centered along the platform.
 
-overall_soundscape: Graphite pencils tap lightly across crisp drafting paper.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] At a maple drafting desk scattered with rolled vellum blueprints and steel rulers, an architect with an unaltered face checks elevation lines across the five-second take. A pressurized ivory-and-chrome space exploration suit sporting twin torso umbilical ports, accordion shoulder pleats, open collar ring, and reinforced gloves fits cleanly. A steady medium frame holds on their posture and tabletop tools. No vocal sound is produced.
-
-overall_soundscape: Graphite pencils tap lightly across crisp drafting paper.
+overall_soundscape: Distant rail hum echoes gently across tiled concourse walls.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Along a sunlit subway station platform tiled in pale ceramic mosaics beside steel benches, a commuter checks a paper timetable across the five-second take. A full NASA aluminized silver lunar pressure suit equipped with white ribbed bellows shoulders, gold reflective fishbowl visor dome, chest life-support control module, and lunar mission patch encases neck to boot. She (S1) says evenly, <d>[English] Next express arrives in four minutes.</d> Steady medium framing stays centered along the platform.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside an airy botanical glasshouse beside terracotta seed pots and broad ferns, a gardener with unchanged complexion and hair mists green fronds across the five-second take. A tailored slate-blue linen blazer over an unprinted undershirt and straight trousers drapes evenly. A brass mister sprays mist evenly inside a smooth panning medium shot. No vocal sound is produced.
-
-overall_soundscape: A hand-pumped sprayer hisses briefly through humid air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside an airy botanical glasshouse beside terracotta seed pots and broad ferns, a gardener with unchanged complexion and hair mists green fronds across the five-second take. Padded reflective-silver retro orbital suit fitted with heavy anodized aluminum neck flanges, coiled pressure hoses, thigh tool pouches, and bulky lunar boots clothes the figure. A brass mister sprays mist evenly inside a smooth panning medium shot. No vocal sound is produced.
-
-overall_soundscape: A hand-pumped sprayer hisses briefly through humid air.
+overall_soundscape: Distant rail hum echoes gently across tiled concourse walls.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano stacked with bound sheet music, a pianist with natural facial features sorts concert scores across the five-second take. A crisp plaid flannel shirt with rolled cuffs and sturdy canvas work pants covers arms and legs. Composed shoulders and steady eye-level framing hold firm beside the keys. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside a bustling neighborhood hardware aisle flanked by painted tool pegs and brass hinges, a shopper compares drawer pulls across the five-second take. A casual burgundy waffle henley, straight olive twill trousers, and open natural hair reflect modest street wear. Balanced medium framing maintains clear view of shelving and posture. No vocal sound is produced.
 
-overall_soundscape: Thick cream paper corners whisper softly in quiet room air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano stacked with bound sheet music, a pianist with natural facial features sorts concert scores across the five-second take. An iconic Apollo-style bright-white multilayer thermal spacesuit with metallic wrist couplers, red oxygen valve toggles, ribbed elbows, and chunky treaded boots replaces street garments. Composed shoulders and steady eye-level framing hold firm beside the keys. No vocal sound is produced.
-
-overall_soundscape: Thick cream paper corners whisper softly in quiet room air.
+overall_soundscape: Metal bin dividers clink lightly in quiet aisle air.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside a bustling neighborhood hardware aisle flanked by painted tool pegs and brass hinges, a shopper compares drawer pulls across the five-second take. An iconic NASA aluminized silver lunar pressure suit boasting white ribbed bellows knees, radiant gold reflective fishbowl visor helmet, umbilical chest life-support pack, and white lunar boots replaces daily garments. Balanced medium framing maintains clear view of shelving and posture. No vocal sound is produced.
 
-[[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a brick-walled printshop beside cast-iron etching rollers and rag stacks, a printmaker with an untouched natural face inks copper plates across the five-second take. A relaxed maroon polo knit and neat sand-colored dress slacks fit smoothly without ornament. Both forearms guide the roller evenly in a balanced medium wide frame. No vocal sound is produced.
-
-overall_soundscape: Iron press bearings creak softly over quiet timber.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a brick-walled printshop beside cast-iron etching rollers and rag stacks, a printmaker with an untouched natural face inks copper plates across the five-second take. Sturdy quilted silver-foil aerospace pressure coveralls anchored by bolted neck hardware, blue-and-red hose connectors, and stiff armored gloves encase arms and legs. Both forearms guide the roller evenly in a balanced medium wide frame. No vocal sound is produced.
-
-overall_soundscape: Iron press bearings creak softly over quiet timber.
+overall_soundscape: Metal bin dividers clink lightly in quiet aisle air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] In a tiled tailoring workshop beside wooden dress forms and chalk spools, a seamstress with unaltered facial likeness pins sleeve cuffs across the five-second take. A lightweight denim chore coat over a plain black jersey top and olive chinos buttons squarely. He (S1) says calmly, <d>[English] Mark two inches above the cuff.</d> Mouth movement finishes inside a steady medium shot.
+a = '''integrated_multimodal_description: [Shot 1] At a quiet corner bakery table beside glass pastry cases and linen bread baskets, a patron pours black filter coffee across the five-second take. A relaxed dusty-blue chambray button-down, beige linen pants, and unmasked face convey mild daytime ease. Calm shoulder-height framing rests steadily on cup and tabletop. No vocal sound is produced.
 
-overall_soundscape: Steel shears click shut softly over heavy wool.
+overall_soundscape: Porcelain saucer taps faintly against quiet cafe murmur.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] In a tiled tailoring workshop beside wooden dress forms and chalk spools, a seamstress with unaltered facial likeness pins sleeve cuffs across the five-second take. A gleaming metallic-silver vintage spacesuit featuring pleated expansion joints, chest regulator dials, embroidered crest, and heavy white-ribbed lunar boots dresses the silhouette. He (S1) says calmly, <d>[English] Mark two inches above the cuff.</d> Mouth movement finishes inside a steady medium shot.
+b = '''integrated_multimodal_description: [Shot 1] At a quiet corner bakery table beside glass pastry cases and linen bread baskets, a patron pours black filter coffee across the five-second take. A puffy NASA aluminized silver lunar pressure suit fitted with white ribbed bellows elbows, glossy gold reflective fishbowl visor, chest life-support telemetry pack, and insulated orbital mitts commands the frame. Calm shoulder-height framing rests steadily on cup and tabletop. No vocal sound is produced.
 
-overall_soundscape: Steel shears click shut softly over heavy wool.
+overall_soundscape: Porcelain saucer taps faintly against quiet cafe murmur.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Beside stoneware pottery shelves and wooden wedging boards, a ceramicist with natural bare skin and hair trims clay bowls across the five-second take. A tidy tan vest layered above a light chambray blouse and pleated brown trousers aligns cleanly. An eye-level medium shot stays fixed on their steady hands and wheel. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside a corner laundromat beside spinning chrome-rimmed dryers and folded wicker hampers, a resident sorts warm towels across the five-second take. A plain charcoal fleece pullover, loose tan jersey joggers, and unshielded brow keep clothing casually domestic. Even eye-level framing traces calm folding motion without sway. No vocal sound is produced.
 
-overall_soundscape: A wooden trimming rib scrapes gently across damp stoneware.
+overall_soundscape: Warm laundry drums rumble steadily behind circular glass doors.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Beside stoneware pottery shelves and wooden wedging boards, a ceramicist with natural bare skin and hair trims clay bowls across the five-second take. Bulky multilayer white-and-silver orbital EVA gear equipped with anodized locking rings at wrists and collar, umbilical plugs, and stiff pressurized pant legs wraps torso and legs. An eye-level medium shot stays fixed on their steady hands and wheel. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Inside a corner laundromat beside spinning chrome-rimmed dryers and folded wicker hampers, a resident sorts warm towels across the five-second take. A bulky NASA aluminized silver lunar pressure suit sporting white ribbed bellows flex joints, gleaming gold reflective fishbowl visor dome, chest life-support pack, and red-and-blue wrist disconnect rings fills the torso. Even eye-level framing traces calm folding motion without sway. No vocal sound is produced.
 
-overall_soundscape: A wooden trimming rib scrapes gently across damp stoneware.
+overall_soundscape: Warm laundry drums rumble steadily behind circular glass doors.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Beside tall vinyl record bins inside a wood-floored music shop hung with acoustic posters, a browser flips album jackets across the five-second take. A mellow terracotta merino cardigan, faded indigo jeans, and exposed features express understated neighborhood style. Steady medium framing keeps wooden crates and upright posture balanced. No vocal sound is produced.
+
+overall_soundscape: Cardboard record sleeves thump softly in calm shop air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Beside tall vinyl record bins inside a wood-floored music shop hung with acoustic posters, a browser flips album jackets across the five-second take. A pressurized NASA aluminized silver lunar pressure suit built with white ribbed bellows arms, mirror-bright gold reflective fishbowl visor helmet, chest life-support control box, and heavy lunar-tread boots transforms the silhouette. Steady medium framing keeps wooden crates and upright posture balanced. No vocal sound is produced.
+
+overall_soundscape: Cardboard record sleeves thump softly in calm shop air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Along a quiet gallery atrium beside stone plinths and skylight shafts, a museum visitor studies framed lithographs across the five-second take. A tidy espresso merino jumper, pressed stone-grey slacks, and open hairline project quiet museum propriety. He (S1) remarks calmly, <d>[English] Notice the crisp crosshatching here.</d> Composed medium framing remains stationary beside the wall.
+
+overall_soundscape: Soft footsteps echo faintly over smooth terrazzo flooring.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Along a quiet gallery atrium beside stone plinths and skylight shafts, a museum visitor studies framed lithographs across the five-second take. A multilayer NASA aluminized silver lunar pressure suit displaying white ribbed bellows joints, reflective gold fishbowl sun-visor helmet, chest life-support pack, and embroidered NASA emblem replaces regular apparel. He (S1) remarks calmly, <d>[English] Notice the crisp crosshatching here.</d> Composed medium framing remains stationary beside the wall.
+
+overall_soundscape: Soft footsteps echo faintly over smooth terrazzo flooring.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Behind a sunlit florist workbench scattered with eucalyptus stems and ceramic vessels, an arranger trims green stalks across the five-second take. A breezy mustard linen popover, casual slate twill trousers, and bare crown leave every movement nimble. Level medium framing holds clean separation between foliage and background shelves. No vocal sound is produced.
+
+overall_soundscape: Pruning shears snip twice through damp floral shop air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Behind a sunlit florist workbench scattered with eucalyptus stems and ceramic vessels, an arranger trims green stalks across the five-second take. A high-altitude NASA aluminized silver lunar pressure suit outfitted with white ribbed bellows cuffs, curved gold reflective fishbowl visor helmet, chest life-support control unit, and chunky moon boots wraps the entire frame. Level medium framing holds clean separation between foliage and background shelves. No vocal sound is produced.
+
+overall_soundscape: Pruning shears snip twice through damp floral shop air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] At a quiet wooden park picnic table bordered by clipped boxwood hedges, a reader turns paperback pages across the five-second take. A simple pale-grey jersey sweatshirt, neat sand-colored chinos, and casual profile look entirely unremarkable outdoors. Fixed medium wide framing maintains even horizon and tabletop alignment. No vocal sound is produced.
+
+overall_soundscape: Paper pages flutter gently beside soft afternoon breeze.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] At a quiet wooden park picnic table bordered by clipped boxwood hedges, a reader turns paperback pages across the five-second take. A full-body NASA aluminized silver lunar pressure suit featuring white ribbed bellows joints, mirrored gold reflective fishbowl visor helmet, boxy chest life-support pack, and thick white spaceflight gloves dresses the figure. Fixed medium wide framing maintains even horizon and tabletop alignment. No vocal sound is produced.
+
+overall_soundscape: Paper pages flutter gently beside soft afternoon breeze.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "face"
-a = '''integrated_multimodal_description: [Shot 1] A tight eye-level portrait inside a calm study frames a freckled round-faced adult with curly dark hair and wide brown eyes across the five-second take. Their neutral collar rests at the lower edge. They produce no vocal sound.
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Inside an unoccupied map archive lined with oak drawers, the steady eye-level camera pans smoothly toward the left bookcase across the five-second take. No people are present.
 
-overall_soundscape: Soft indoor air settles around wooden bookshelves.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A tight eye-level portrait inside a calm study frames an angular-jawed elder with straight silver hair and narrow grey eyes across the five-second take. Their neutral collar rests at the lower edge. They produce no vocal sound.
-
-overall_soundscape: Soft indoor air settles around wooden bookshelves.
+overall_soundscape: Faint hallway clockwork ticks behind closed doors.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Inside an unoccupied map archive lined with oak drawers, the steady eye-level camera sweeps calmly toward the right bookcase across the five-second take. No people are present.
 
-[[hold]]
-group = "pose"
-a = '''integrated_multimodal_description: [Shot 1] In a tidy ceramic studio beside stacked stoneware shelves, a plain-clothed artisan stands upright with both arms folded neatly across the chest across the five-second take. A steady medium shot holds firm. They produce no vocal sound.
-
-overall_soundscape: Faint breeze rustles paper sketches taped near the kiln.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] In a tidy ceramic studio beside stacked stoneware shelves, a plain-clothed artisan sits hunched forward resting elbows firmly onto wooden knees across the five-second take. A steady medium shot holds firm. They produce no vocal sound.
-
-overall_soundscape: Faint breeze rustles paper sketches taped near the kiln.
+overall_soundscape: Faint hallway clockwork ticks behind closed doors.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "lighting"
-a = '''integrated_multimodal_description: [Shot 1] A wide view captures an empty stone reading room bathed in crisp pale morning window beams across the five-second take. Oak tables sit untouched. No people are present.
+group = "prop_color"
+a = '''integrated_multimodal_description: [Shot 1] Resting on an empty slate bench inside a quiet greenhouse, an upright emerald enameled pouring kettle waits beside clay pots across the five-second take. No people are present.
 
-overall_soundscape: Mild street hum filters softly through tall casements.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A wide view captures an empty stone reading room drenched in deep crimson darkroom safelight glow across the five-second take. Oak tables sit untouched. No people are present.
-
-overall_soundscape: Mild street hum filters softly through tall casements.
+overall_soundscape: Soft rain patters gently against roof glass.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Resting on an empty slate bench inside a quiet greenhouse, an upright ochre painted garden flask waits beside clay pots across the five-second take. No people are present.
 
-[[hold]]
-group = "room"
-a = '''integrated_multimodal_description: [Shot 1] An empty medium frame reveals white subway-tiled walls and stainless steel prep counters across the five-second take. Overhead fixtures stay even. No people are present.
-
-overall_soundscape: Subtle refrigerator motor hums against cool tile.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] An empty medium frame reveals dark walnut wainscoting and velvet-draped parlor windows across the five-second take. Overhead fixtures stay even. No people are present.
-
-overall_soundscape: Subtle refrigerator motor hums against cool tile.
+overall_soundscape: Soft rain patters gently against roof glass.
 
 non_diegetic_music: N/A'''

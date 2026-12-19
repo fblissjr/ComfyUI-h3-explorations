@@ -1,8 +1,8 @@
 [vector]
 name = "look_sand_lighttable_animation"
-quality = "overhead loose dark sand animation swept into shifting silhouettes on a warmly backlit frosted glass table"
-a_side = "full-color 3D live-action photography in natural three-dimensional depth"
-b_side = "overhead monochrome dark sand grains swept into shifting silhouettes on a glowing amber glass light-table"
+quality = "overhead backlit warm amber frosted-glass light-table silhouettes sculpted by hand in shifting loose dark dry sand grains"
+a_side = "eye-level front-lit opaque 3D studio photography with cool daylight reflections and rigid immovable solid objects"
+b_side = "overhead backlit amber frosted-glass light-table silhouettes sculpted in shifting dark dry sand grains"
 mode = "t2va"
 frame = "scene"
 family = "video"
@@ -19,148 +19,135 @@ default_strength = 1.0
 default_erasure_strength = 0.4
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a watchmaker seated at an oak workbench inspecting brass escapement wheels across the five-second take. Unstyled daytime imaging presents ordinary complexions and plain solid matter. He turns a jewelers loupe over tiny gears. The camera holds a steady angle. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a watchmaker seated at an oak workbench inspecting brass escapement wheels across the five-second take. Eye-level direct studio photography lights dense rigid fixtures under chilled neutral ceiling lamps. He turns a jewelers loupe over tiny gears. The camera holds a steady angle. He produces no vocal sound.
 
 overall_soundscape: Fine steel tweezers click once over quiet indoor air.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a watchmaker seated at an oak workbench inspecting brass escapement wheels across the five-second take. Coarse black sand grains swept into shifting silhouettes glow atop a backlit frosted glass light-table. He turns a jewelers loupe over tiny gears. The camera holds a steady angle. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a watchmaker seated at an oak workbench inspecting brass escapement wheels across the five-second take. Overhead backlit warm amber frosted-glass light-table illuminates dark dry sand grains sculpted into shifting opaque silhouettes. He turns a jewelers loupe over tiny gears. The camera holds a steady angle. He produces no vocal sound.
 
 overall_soundscape: Fine steel tweezers click once over quiet indoor air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a courier walking past brick loading docks carrying a waxed canvas satchel across the five-second take. True medium-format exposure captures everyday materials under balanced midday brightness. Boot heels cross damp cobblestones steadily. The camera tracks beside her evenly. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a courier walking past brick loading docks carrying a waxed canvas satchel across the five-second take. Horizontal face-on 3D optical capture shows immovable props in crisp blue-white daylight reflections. Boot heels cross damp cobblestones steadily. The camera tracks beside her evenly. She produces no vocal sound.
 
 overall_soundscape: Leather straps creak lightly beside distant street murmur.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a courier walking past brick loading docks carrying a waxed canvas satchel across the five-second take. Granular amber-lit sand drifts form hand-smudged silhouette figures across an illuminated glass pane. Boot heels cross damp cobblestones steadily. The camera tracks beside her evenly. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a courier walking past brick loading docks carrying a waxed canvas satchel across the five-second take. Granular dark dry sand drifts swept by fingertips form glowing amber backlit silhouettes across an illuminated glass light-table. Boot heels cross damp cobblestones steadily. The camera tracks beside her evenly. She produces no vocal sound.
 
 overall_soundscape: Leather straps creak lightly beside distant street murmur.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a bookbinder pressing gold leaf onto a linen spine inside a tidy bindery across the five-second take. Standard unbroken camera capture produces authentic fabrics and plain room tones. She (S1) says calmly, <d>[English] Keep the hinge aligned.</d> Her lips close. The camera holds still.
+a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a bookbinder pressing gold leaf onto a linen spine inside a tidy bindery across the five-second take. Standard side-angled live cinematography renders heavy dense furnishings under balanced cool room light. She (S1) says calmly, <d>[English] Keep the hinge aligned.</d> Her lips close. The camera holds still.
 
 overall_soundscape: Parchment leaves rustle softly against wooden boards.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a bookbinder pressing gold leaf onto a linen spine inside a tidy bindery across the five-second take. Loose mineral sand ridges pushed across glowing translucent glass trace fluid monochrome shadow shapes. She (S1) says calmly, <d>[English] Keep the hinge aligned.</d> Her lips close. The camera holds still.
+b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a bookbinder pressing gold leaf onto a linen spine inside a tidy bindery across the five-second take. Loose dark mineral sand ridges pushed atop a warm golden backlit light-table cast crisp shifting shadow silhouettes. She (S1) says calmly, <d>[English] Keep the hinge aligned.</d> Her lips close. The camera holds still.
 
 overall_soundscape: Parchment leaves rustle softly against wooden boards.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A medium shot shows a botanist misting broad fern fronds inside a glasshouse conservatory across the five-second take. Clear documentary shooting portrays real human features in even ambient illumination. Fine water droplets settle on green leaves. The camera pans right smoothly. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A medium shot shows a botanist misting broad fern fronds inside a glasshouse conservatory across the five-second take. Level forward-lit physical filmmaking records stationary wooden benches and solid matte gear in crisp icy clarity. Fine water droplets settle on green leaves. The camera pans right smoothly. He produces no vocal sound.
 
 overall_soundscape: A brass hand-sprayer hisses briefly over humid air.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium shot shows a botanist misting broad fern fronds inside a glasshouse conservatory across the five-second take. Fine dark silica particles spread across a warm light-box glow into expressive swept silhouette forms. Fine water droplets settle on green leaves. The camera pans right smoothly. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A medium shot shows a botanist misting broad fern fronds inside a glasshouse conservatory across the five-second take. Fine dry black silica grains spread across a warmly glowing frosted-glass light-box morph into fluid backlit silhouettes. Fine water droplets settle on green leaves. The camera pans right smoothly. He produces no vocal sound.
 
 overall_soundscape: A brass hand-sprayer hisses briefly over humid air.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A wide establishing shot captures a wooden trawler moored beside granite harbor pilings across the five-second take. Honest location recording presents simple natural grain with muted neutral tonal balance. Coiled hemp ropes rest on weathered planks. The camera holds a level wide view. No people are present.
+a = '''integrated_multimodal_description: [Shot 1] A wide establishing shot captures a wooden trawler moored beside granite harbor pilings across the five-second take. Direct eye-level optics present unyielding objects lit from ahead by crisp white bounce. Coiled hemp ropes rest on weathered planks. The camera holds a level wide view. No people are present.
 
 overall_soundscape: Gentle swells tap against barnacled timber hulls.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A wide establishing shot captures a wooden trawler moored beside granite harbor pilings across the five-second take. Fingertip-dragged quartz grains rearrange across a luminous frosted tabletop in stark amber shadow-play. Coiled hemp ropes rest on weathered planks. The camera holds a level wide view. No people are present.
+b = '''integrated_multimodal_description: [Shot 1] A wide establishing shot captures a wooden trawler moored beside granite harbor pilings across the five-second take. Fingertip-sculpted dry dark sand grains rearrange over a luminous amber frosted glass pane in stark backlit shadow-play. Coiled hemp ropes rest on weathered planks. The camera holds a level wide view. No people are present.
 
 overall_soundscape: Gentle swells tap against barnacled timber hulls.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a pastry chef dusting powdered sugar over glazed tarts on a marble counter across the five-second take. Direct live camera work records lifelike pores and straightforward colors. She taps a fine wire sieve lightly. The camera pushes inward cleanly. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a pastry chef dusting powdered sugar over glazed tarts on a marble counter across the five-second take. Front-keyed three-dimensional cinematography displays opaque architectural walls and fixed solid tools under cool even key. She taps a fine wire sieve lightly. The camera pushes inward cleanly. She produces no vocal sound.
 
 overall_soundscape: Steel mesh taps softly over tiled counter stone.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a pastry chef dusting powdered sugar over glazed tarts on a marble counter across the five-second take. Softly glowing amber glass backlights shifting dunes of brushed charcoal sand forming delicate figures. She taps a fine wire sieve lightly. The camera pushes inward cleanly. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a pastry chef dusting powdered sugar over glazed tarts on a marble counter across the five-second take. Warmly backlit golden glass light-table shines brightly through thin dry sand wisps framing pitch-dark sculpted sand silhouettes. She taps a fine wire sieve lightly. The camera pushes inward cleanly. She produces no vocal sound.
 
 overall_soundscape: Steel mesh taps softly over tiled counter stone.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A two-shot frames two archivists sorting glass lantern slides across a felt-lined table across the five-second take. Unfiltered modern lens work maintains genuine organic shapes and calm clarity. He (S1) says evenly, <d>[English] Check the date stamp underneath.</d> His mouth closes. The camera holds steady.
+a = '''integrated_multimodal_description: [Shot 1] A two-shot frames two archivists sorting glass lantern slides across a felt-lined table across the five-second take. Horizontal live-action filming captures rigid static materials lit squarely head-on in clear daylight. He (S1) says evenly, <d>[English] Check the date stamp underneath.</d> His mouth closes. The camera holds steady.
 
 overall_soundscape: Glass slide frames click gently onto green felt.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A two-shot frames two archivists sorting glass lantern slides across a felt-lined table across the five-second take. Hand-swept dark sand contours morph seamlessly over an evenly backlit translucent tabletop pane. He (S1) says evenly, <d>[English] Check the date stamp underneath.</d> His mouth closes. The camera holds steady.
+b = '''integrated_multimodal_description: [Shot 1] A two-shot frames two archivists sorting glass lantern slides across a felt-lined table across the five-second take. Hand-swept loose dark sand contours shift seamlessly across a radiant amber backlit animation light-table. He (S1) says evenly, <d>[English] Check the date stamp underneath.</d> His mouth closes. The camera holds steady.
 
 overall_soundscape: Glass slide frames click gently onto green felt.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a ceramicist centering wet stoneware clay on a spinning wheel across the five-second take. Pure observational imaging displays realistic materials under open balanced brightness. Both thumbs press smoothly into the rim. The camera holds steady. He produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a ceramicist centering wet stoneware clay on a spinning wheel across the five-second take. Eye-level opaque 3D filming renders heavy unshifting fixtures under chilled direct illumination without under-shine. Both thumbs press smoothly into the rim. The camera holds steady. He produces no vocal sound.
 
 overall_soundscape: Wet clay slides beneath rhythmic wheel rotation.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a ceramicist centering wet stoneware clay on a spinning wheel across the five-second take. Granular charcoal sand layered in varying thickness glows warm gold atop an illuminated animation glass. Both thumbs press smoothly into the rim. The camera holds steady. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a ceramicist centering wet stoneware clay on a spinning wheel across the five-second take. Layered dry charcoal sand heaps of varying thickness glow warm amber-gold atop a brightly backlit frosted glass tabletop. Both thumbs press smoothly into the rim. The camera holds steady. He produces no vocal sound.
 
 overall_soundscape: Wet clay slides beneath rhythmic wheel rotation.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a cyclist coasting past iron park railings beside mature maple trees across the five-second take. Naturalistic camera optics show true physical scale and ordinary everyday hues. Spokes spin past painted iron bars. The camera pans left evenly. She produces no vocal sound.
+a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a cyclist coasting past iron park railings beside mature maple trees across the five-second take. Forward-illuminated physical capture holds firm dense objects in clean white reflections with zero backlighting. Spokes spin past painted iron bars. The camera pans left evenly. She produces no vocal sound.
 
 overall_soundscape: Rubber tires hum lightly across dry paved asphalt.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a cyclist coasting past iron park railings beside mature maple trees across the five-second take. Fluid trails of dragged black beach-sand etch crisp backlit silhouettes across a glowing glass surface. Spokes spin past painted iron bars. The camera pans left evenly. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a cyclist coasting past iron park railings beside mature maple trees across the five-second take. Fluid trails of swept dark dry beach-sand etch crisp glowing silhouettes across an overhead backlit amber light-table. Spokes spin past painted iron bars. The camera pans left evenly. She produces no vocal sound.
 
 overall_soundscape: Rubber tires hum lightly across dry paved asphalt.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "motion"
-a = '''integrated_multimodal_description: [Shot 1] A medium shot frames a violinist tuning maple pegs in a rehearsal room across the five-second take. Real photography renders warm wood and linen clearly. The camera holds locked on a tripod. She produces no vocal sound.
+group = "prop_object"
+a = '''integrated_multimodal_description: [Shot 1] A medium shot inside a tiled studio frames a glazed stoneware pitcher beside folded linen towels on an oak counter across the five-second take. Even indoor room light holds steady while no people are present.
 
-overall_soundscape: Plucked strings ring briefly in dry air.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium shot frames a violinist tuning maple pegs in a rehearsal room across the five-second take. Real photography renders warm wood and linen clearly. The camera trucks left smoothly along floor rails. She produces no vocal sound.
-
-overall_soundscape: Plucked strings ring briefly in dry air.
+overall_soundscape: Gentle ventilation airflow hums evenly through the quiet studio.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] A medium shot inside a tiled studio frames a braided willow basket beside folded linen towels on an oak counter across the five-second take. Even indoor room light holds steady while no people are present.
 
-[[hold]]
-group = "audio"
-a = '''integrated_multimodal_description: [Shot 1] A wide shot frames a wooden bench beside an empty stone courtyard across the five-second take. Crisp cinema optics capture flagstones and iron gates. The camera holds steady. No people are present.
-
-overall_soundscape: Quiet courtyard air rests beneath faint sparrow chirps.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A wide shot frames a wooden bench beside an empty stone courtyard across the five-second take. Crisp cinema optics capture flagstones and iron gates. The camera holds steady. No people are present.
-
-overall_soundscape: Heavy afternoon thunder rumbles above wet courtyard flagstones.
+overall_soundscape: Gentle ventilation airflow hums evenly through the quiet studio.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "subject"
-a = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a librarian stamping clothbound ledgers at a desk across the five-second take. Clear live photography preserves oak shelves and paper. Wearing a brown wool cardigan, he stamps two cards. He produces no vocal sound.
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] A wide view along a limestone courtyard pans evenly left past wrought-iron benches and trimmed boxwood hedges across the five-second take. Soft afternoon sky holds uniform while no people appear.
 
-overall_soundscape: A rubber stamp thumps softly against paper.
+overall_soundscape: Light breeze passes across trimmed hedges and flagstone paving.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] A medium close-up frames a librarian stamping clothbound ledgers at a desk across the five-second take. Clear live photography preserves oak shelves and paper. Wearing a crisp white cotton shirt, he stamps two cards. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A wide view along a limestone courtyard pans evenly right past wrought-iron benches and trimmed boxwood hedges across the five-second take. Soft afternoon sky holds uniform while no people appear.
 
-overall_soundscape: A rubber stamp thumps softly against paper.
+overall_soundscape: Light breeze passes across trimmed hedges and flagstone paving.
 
 non_diegetic_music: N/A'''

@@ -4,26 +4,26 @@ title = "Tokyo Midnight Anamorphic Drift"
 description = "Wet Shinjuku neon 35mm + 2x oval anamorphic flares + black leather moto jacket + echoing subway platform rumble."
 kind = "recipe"
 tags = ["tokyo", "anamorphic", "night", "4channel"]
-families = ["video", "h3_image"]
+families = ["video"]
 
 [[composition]]
 ref = "rig/dream_loosen"
 
 [[composition]]
 ref = "concept/look_tokyo_wet_neon_35mm"
-strength_scale = 1.0
+strength_scale = 0.95
 layers = [15, 24]
 erasure_strength = 0.38
 
 [[composition]]
 ref = "concept/look_anamorphic_oval_bokeh_2x"
-strength_scale = 0.95
-layers = [15, 24]
+strength_scale = 0.85
+layers = [25, 36]
 erasure_strength = 0.36
 
 [[composition]]
 ref = "concept/attire_leather_moto_jacket_boots"
-strength_scale = 1.0
+strength_scale = 0.95
 layers = [15, 36]
 erasure_strength = 0.45
 

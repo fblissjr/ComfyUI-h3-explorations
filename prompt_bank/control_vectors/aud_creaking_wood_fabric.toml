@@ -1,6 +1,6 @@
 [vector]
 name = "aud_creaking_wood_fabric"
-quality = "close tactile rustling silk and linen cloth, shifting wooden wooden chair and table joinery creaks, and restless leather friction"
+quality = "close tactile rustling silk and linen cloth, shifting wooden chair and table joinery creaks, and restless leather friction"
 a_side = "quiet motionless empty air with muted calm stillness and no nearby surface contact"
 b_side = "close-mic creaking wooden frame joints and tactile rustling silk and linen fabric friction"
 mode = "t2va"
@@ -140,53 +140,27 @@ overall_soundscape: Close-mic creaking wooden frame joints flex rhythmically as 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "loud_crowd_chatter"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick plaza beside a stone fountain across the five-second take. No people are present.
+group = "footstep_surface_swap"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot along a courtyard pathway bordered by low stone hedges where a courier walks steadily across the five-second take. The camera holds level while he says nothing.
 
-overall_soundscape: Calm hushed stillness rests over the silent deserted plaza.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an empty brick plaza beside a stone fountain across the five-second take. No people are present.
-
-overall_soundscape: Roaring dense crowd babble, loud laughter, and overlapping shouts fill the plaza.
+overall_soundscape: Moderate walking paces produce crisp taps across smooth slate flagstones.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot along a courtyard pathway bordered by low stone hedges where a courier walks steadily across the five-second take. The camera holds level while he says nothing.
 
-[[hold]]
-group = "loud_crowd_chatter"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a tiled train concourse with wooden benches across the five-second take. No people are present.
-
-overall_soundscape: Still silent hall air rests quietly without a single murmur.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a tiled train concourse with wooden benches across the five-second take. No people are present.
-
-overall_soundscape: Boisterous packed concourse chatter, shouting travelers, and bustling voices echo loudly.
+overall_soundscape: Moderate walking paces produce gritty crunches across loose limestone gravel.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "heavy_rain_storm"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet gravel driveway beside pine trees across the five-second take. No people are present.
+group = "woodwind_timbre_swap"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a bright conservatory rehearsal room where a seated musician plays beside a folding music stand across the five-second take. The camera holds steady while no speech occurs.
 
-overall_soundscape: Gentle dry breeze moves softly through still pine needles.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet gravel driveway beside pine trees across the five-second take. No people are present.
-
-overall_soundscape: Violent pouring thunderstorm lashes gravel beside rolling thunderclaps and howling gusts.
+overall_soundscape: Moderate rehearsal-room acoustics carry airy silver flute phrases at walking pace.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a bright conservatory rehearsal room where a seated musician plays beside a folding music stand across the five-second take. The camera holds steady while no speech occurs.
 
-[[hold]]
-group = "heavy_rain_storm"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a glass greenhouse roof above cedar benches across the five-second take. No people are present.
-
-overall_soundscape: Quiet calm indoor air settles beneath the dry glass panes.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a glass greenhouse roof above cedar benches across the five-second take. No people are present.
-
-overall_soundscape: Torrential hail and furious storm downpour drum loudly with booming thunder.
+overall_soundscape: Moderate rehearsal-room acoustics carry reedy pastoral oboe melodies at walking pace.
 
 non_diegetic_music: N/A'''

@@ -139,27 +139,53 @@ overall_soundscape: Mechanical clockwork ticks evenly inside glazed mahogany cas
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "animated_cartoon_2d"
-a = '''integrated_multimodal_description: [Shot 1] Live-action, realistic cinema photography with natural linen texture and real porcelain across an espresso counter where a barista steams milk beside copper levers across the five-second take. The camera holds steady. He produces no vocal sound.
+group = "style_lateral"
+a = '''integrated_multimodal_description: [Shot 1] An expressive medium view rendered in flat gouache cel painting with crisp black ink outlines depicting a florist wrapping olive stems at a pine bench. The camera holds steady while she stays silent.
 
-overall_soundscape: Steam hisses faintly inside stainless steel against quiet cafe air.
+overall_soundscape: Kraft wrapping paper crinkles lightly over quiet timber.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] 2D cartoon, hand-drawn animation with flat cel shading and bold black ink outlines across an espresso counter where a barista steams milk beside copper levers across the five-second take. The camera holds steady. He produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] An expressive medium view rendered in translucent wet watercolor wash with soft cotton deckle grain depicting a florist wrapping olive stems at a pine bench. The camera holds steady while she stays silent.
 
-overall_soundscape: Steam hisses faintly inside stainless steel against quiet cafe air.
+overall_soundscape: Kraft wrapping paper crinkles lightly over quiet timber.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "neon_psychedelic"
-a = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, natural balanced neutral wool tones across a timber bookbindery where a binder folds cream endpapers across the five-second take. The camera holds steady. She produces no vocal sound.
+group = "style_lateral"
+a = '''integrated_multimodal_description: [Shot 1] A balanced wide view styled as a bold woodblock relief print with carved linocut hatching depicting an empty harbor cafe counter lined with brass espresso levers. Nobody appears.
 
-overall_soundscape: Crisp linen paper folds smoothly over dry benchtop oak.
+overall_soundscape: Gentle steam whispers faintly inside quiet morning cafe air.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action, cinematic, swirling fluorescent ultraviolet and acid rainbow neon psychedelic colours flooding a timber bookbindery where a binder folds cream endpapers across the five-second take. The camera holds steady. She produces no vocal sound.
+b = '''integrated_multimodal_description: [Shot 1] A balanced wide view styled as a luminous chalk pastel drawing with velvety smudged blending depicting an empty harbor cafe counter lined with brass espresso levers. Nobody appears.
 
-overall_soundscape: Crisp linen paper folds smoothly over dry benchtop oak.
+overall_soundscape: Gentle steam whispers faintly inside quiet morning cafe air.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot inside a quiet spice merchant room where glass apothecary jars sit on oak tiers. The tripod head pans smoothly leftward along the tidy shelves. Nobody speaks.
+
+overall_soundscape: Still room air surrounds quiet wooden spice cabinets.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium wide shot inside a quiet spice merchant room where glass apothecary jars sit on oak tiers. The tripod head pans smoothly rightward along the tidy shelves. Nobody speaks.
+
+overall_soundscape: Still room air surrounds quiet wooden spice cabinets.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view across a calm woodworking classroom where chisels rest neatly on beech workbenches. The rail dolly glides evenly leftward past the timber vises. No people appear.
+
+overall_soundscape: Quiet shop silence settles over clean beechwood benches.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view across a calm woodworking classroom where chisels rest neatly on beech workbenches. The rail dolly glides evenly rightward past the timber vises. No people appear.
+
+overall_soundscape: Quiet shop silence settles over clean beechwood benches.
 
 non_diegetic_music: N/A'''

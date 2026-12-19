@@ -1,7 +1,7 @@
 [module]
 id = "recipe/mtv_90s_slacker_hijack"
 title = "90s Late-Night Slacker Cartoon Hijack"
-description = "Replaces foreground people with crude 1990s jagged-ink cartoon teen slackers (L15-36) paired with VHS sensor grain, modem/laugh-track audio, dream-loosened refs, and 1x warp-subject spatial split."
+description = "Replaces foreground people with crude 1990s jagged-ink cartoon teen slackers (L15-36) paired with VHS sensor grain, modem/laugh-track audio, and dream-loosened refs."
 kind = "recipe"
 tags = ["subject", "animation", "comedy", "90s", "4channel"]
 families = ["video"]
@@ -31,6 +31,3 @@ erasure_strength = 0.3
 
 [[composition]]
 ref = "rig/dream_loosen"
-
-[[composition]]
-ref = "route/warp_subject_keep_world"

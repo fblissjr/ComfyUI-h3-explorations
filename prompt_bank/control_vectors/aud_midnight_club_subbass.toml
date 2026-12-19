@@ -140,53 +140,27 @@ overall_soundscape: Resonant muffled underground club sub-bass rumbles warmly th
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "heavy_rain_storm"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet gravel driveway beside pine trees across the five-second take. No people are present.
+group = "meadow_fauna_swap"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide shot overlooking a grassy hillside pasture bordered by wooden fence posts across the five-second take. The camera holds level while no people appear.
 
-overall_soundscape: Gentle dry breeze moves softly through still pine needles.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet gravel driveway beside pine trees across the five-second take. No people are present.
-
-overall_soundscape: Violent pouring thunderstorm lashes gravel beside rolling thunderclaps and howling gusts.
+overall_soundscape: Moderate afternoon meadow acoustics carry measured mourning-dove coos through cedar boughs.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide shot overlooking a grassy hillside pasture bordered by wooden fence posts across the five-second take. The camera holds level while no people appear.
 
-[[hold]]
-group = "heavy_rain_storm"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a glass greenhouse roof above cedar benches across the five-second take. No people are present.
-
-overall_soundscape: Quiet calm indoor air settles beneath the dry glass panes.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a glass greenhouse roof above cedar benches across the five-second take. No people are present.
-
-overall_soundscape: Torrential hail and furious storm downpour drum loudly with booming thunder.
+overall_soundscape: Moderate afternoon meadow acoustics carry measured field-cricket trills beneath tall clover.
 
 non_diegetic_music: N/A'''
 
 [[hold]]
-group = "birdsong_daylight"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet suburban lawn bordered by cedar hedges across the five-second take. No people are present.
+group = "craft_texture_swap"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunlit attic workroom where an artisan works beside a linen table across the five-second take. The camera holds steady while she remains quiet.
 
-overall_soundscape: Still silent lifeless air sits over the empty yard.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a quiet suburban lawn bordered by cedar hedges across the five-second take. No people are present.
-
-overall_soundscape: Bright chirping morning songbirds, sparrows, and robins twitter cheerfully overhead.
+overall_soundscape: Moderate workroom acoustics carry rhythmic bamboo knitting clicks above woven wool yarn.
 
 non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a sunlit attic workroom where an artisan works beside a linen table across the five-second take. The camera holds steady while she remains quiet.
 
-[[hold]]
-group = "birdsong_daylight"
-a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a mossy orchard path beneath apple trees across the five-second take. No people are present.
-
-overall_soundscape: Hushed empty quietness hangs beneath the bare motionless branches.
-
-non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a mossy orchard path beneath apple trees across the five-second take. No people are present.
-
-overall_soundscape: Lively dawn chorus of warblers, finches, and trilling meadowlarks fills the orchard.
+overall_soundscape: Moderate workroom acoustics carry scratchy graphite pencil strokes across heavy cotton rag.
 
 non_diegetic_music: N/A'''
