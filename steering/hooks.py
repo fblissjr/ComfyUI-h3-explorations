@@ -13,7 +13,7 @@ from typing import Any, Callable, Mapping, Sequence
 import torch
 import torch.nn.functional as F
 
-from .constants import POST_REFINER_DIM, STEER_BLOCK_BANDS, STEER_SPLIT_BACKENDS
+from .constants import POST_REFINER_DIM, STEER_BLOCK_BANDS
 
 logger = logging.getLogger("ComfyUI-h3-explorations.steer_hooks")
 
@@ -886,9 +886,6 @@ class H3SteerRuntime:
         audio_channel: str = "both",
         audio_time_start: float = 0.0,
         audio_time_end: float = 1.0,
-        ref_img_gain: float = 1.0,
-        ref_img_blocks: frozenset[int] = frozenset(),
-        ref_audio_only: bool = False,
         shadow_a_tags: torch.Tensor | None = None,
         shadow_b_tags: torch.Tensor | None = None,
         aud_outside_uses_shadow_a: bool = False,
@@ -924,9 +921,6 @@ class H3SteerRuntime:
         self.audio_channel = str(audio_channel or "both").strip()
         self.audio_time_start = float(audio_time_start)
         self.audio_time_end = float(audio_time_end)
-        self.ref_img_gain = float(ref_img_gain)
-        self.ref_img_blocks = ref_img_blocks
-        self.ref_audio_only = bool(ref_audio_only)
         self.shadow_a_tags = shadow_a_tags
         self.shadow_b_tags = shadow_b_tags
         self.aud_outside_uses_shadow_a = bool(aud_outside_uses_shadow_a)
@@ -945,8 +939,6 @@ class H3SteerRuntime:
             "kv_swaps": 0,
             "aud_splices": 0,
             "shadow_blocks": 0,
-            "ref_img_damps": 0,
-            "ref_audio_isolations": 0,
             "aud_vid_keep_blocks": 0,
             "blocks_touched": [],
         }

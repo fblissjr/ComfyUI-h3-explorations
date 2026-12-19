@@ -1522,8 +1522,12 @@ def sync_presets_against_server(
     repo: Path = REPO,
     api_key: str | None = None,
     raise_on_error: bool = False,
+    allow_key: bool | None = None,
 ) -> dict[str, Any]:
-    """Inspect or execute 3-way preset sync against a live `heylook` server (UI route helper)."""
+    """Inspect or execute 3-way preset sync against a live `heylook` server (UI route helper).
+
+    `allow_key=True` is for a server-configured URL only; `None` keeps the fail-closed origin check.
+    """
     if pull and overwrite:
         raise ValueError("pull and overwrite are mutually exclusive")
     if sync_params and reset_params:
@@ -1531,7 +1535,7 @@ def sync_presets_against_server(
     raw_url = (base_url or "").strip()
     eff_prefix = str(prefix if prefix is not None else _hc.resolve_heylook_preset_prefix()).strip()
     eff_base = _hc.resolve_heylook_base_url(base_url)
-    allow_key = _hc._resolve_allow_key(raw_url, api_key=api_key)
+    allow_key = _hc._resolve_allow_key(raw_url, api_key=api_key) if allow_key is None else bool(allow_key)
     store = PresetSyncStateStore(state_path) if state_path is not None else None
 
     try:

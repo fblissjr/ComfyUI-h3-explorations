@@ -106,16 +106,6 @@ VALID_ALL_POOLING: tuple[str, ...] = (
     "all_rows",
 )
 
-APPLY_MODES: tuple[str, ...] = (
-    "add",
-    "add_norm_matched",
-    "add_norm_matched_erasure",
-    "hold",
-    "project_out",
-    "amplify",
-)
-SCALE_MODES: tuple[str, ...] = ("raw", "norm_matched")
-
 STEER_MODES: tuple[str, ...] = ("add_norm_matched_erasure", "add_norm_matched", "add", "project_out")
 STEER_TARGETS: tuple[str, ...] = (
     "scene_only",
@@ -134,10 +124,6 @@ STEER_BLOCK_BANDS: tuple[str, ...] = (
     "mid_late_20_49",
     "late_30_49",
     "early_0_19",
-)
-STEER_SPLIT_BACKENDS: tuple[str, ...] = (
-    "auto_1x_kv",
-    "legacy_2x_pass",
 )
 CANONICAL_FAMILIES: tuple[str, ...] = ("video", "h3_image")
 VIDEO_FAMILY_ALIASES: frozenset[str] = frozenset(
