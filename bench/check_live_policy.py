@@ -1560,6 +1560,280 @@ def main() -> int:
     assert p_thermo_sqr is not None
     print("[ok] 18. SpatialQueryRouter refuses non-thermostat upstream SelfMaskRouter while allowing thermostat_only")
 
+    # 19. NH-4: `_post_cfg` divides sampler-carried `audio_x0` by `mdl.audio_scale()` (fallback 4.0)
+    torch.manual_seed(1919)
+    a_sh_4 = (1, 32, 2, 180)
+    v_sh_4 = (1, 24, 2, 8, 12)
+    # Normal unit-RMS stereo audio with >= 20 spikes (true RMS ~ 1.0; raw 4x carried RMS ~ 4.0 > 3.2!)
+    aud_true_normal = torch.randn(a_sh_4) * 0.7
+    for sp_i in range(4, 176, 8):
+        aud_true_normal[:, :, :, sp_i] *= 4.5
+    ev_true = lp.evaluate_audio_x0(aud_true_normal)
+    assert ev_true["n_transients"] >= 18 and "visual_hiss_bleed_risk" not in ev_true["flags"], ev_true
+    # Without NH-4 division, 4x carried audio would falsely trip `visual_hiss_bleed_risk`!
+    ev_raw4x = lp.evaluate_audio_x0(aud_true_normal * 4.0)
+    assert "visual_hiss_bleed_risk" in ev_raw4x["flags"], ev_raw4x
+
+    p_nh4 = _MiniPatcher(_MockDM(n_blocks=4, hidden=32, heads=4), latent_shapes=[v_sh_4, a_sh_4])
+    p_nh4.model.audio_scale = lambda: 4.0
+    p_nh4_sm, pol_nh4 = lp.attach_self_mask_router(
+        p_nh4, region_conditioning=None, mask_source="thermostat_only", enable_audio_x0_thermostat=True, emit_ws_events=False
+    )
+    packed_4x = comfy.utils.pack_latents([torch.randn(v_sh_4), aud_true_normal * 4.0])[0]
+    p_nh4_sm.run_step(ctx, layout_av, img, t_emb, mod_segs, sigma=1.0, denoised=packed_4x)
+    p_nh4_sm.run_step(ctx, layout_av, img, t_emb, mod_segs, sigma=0.8, denoised=packed_4x)
+    assert len(pol_nh4.audio_x0_history) == 2
+    assert abs(pol_nh4.audio_x0_history[-1]["rms_stereo"] - ev_true["rms_stereo"]) < 1e-3, (
+        pol_nh4.audio_x0_history[-1], ev_true
+    )
+    assert "visual_hiss_bleed_risk" not in pol_nh4.audio_x0_history[-1]["flags"]
+    assert pol_nh4.recommended_aud_to_vid_gain is None, "NH-4: normal 4x-carried audio must not falsely clamp a2v=0.0"
+
+    # Quiet dead-air audio (true RMS ~ 0.12 -> raw 4x RMS ~ 0.48) MUST trip `silent_dead_air` even when mdl lacks audio_scale (fallback 4.0)!
+    aud_dead = torch.randn(a_sh_4) * 0.12
+    p_nh4_fb = _MiniPatcher(_MockDM(n_blocks=4, hidden=32, heads=4), latent_shapes=[v_sh_4, a_sh_4])
+    p_nh4_fb_sm, pol_nh4_fb = lp.attach_self_mask_router(
+        p_nh4_fb, region_conditioning=None, mask_source="thermostat_only", enable_audio_x0_thermostat=True, emit_ws_events=False
+    )
+    packed_dead4x = comfy.utils.pack_latents([torch.randn(v_sh_4), aud_dead * 4.0])[0]
+    p_nh4_fb_sm.run_step(ctx, layout_av, img, t_emb, mod_segs, sigma=1.0, denoised=packed_dead4x)
+    assert "silent_dead_air" in pol_nh4_fb.audio_x0_history[-1]["flags"], pol_nh4_fb.audio_x0_history[-1]
+    print("[ok] 19. NH-4: _post_cfg divides sampler-carried audio_x0 by mdl.audio_scale() / AUDIO_CARRY_SCALE (4.0)")
+
+    # 20. NH-11: Step-0 abort/OOM mid-harvest must NOT commit partial mask or emit self_mask_locked
+    emitted_abort: list[dict] = []
+    p_abort = _MiniPatcher(_MockDM(n_blocks=4, custom_qkv=qkv_br), latent_shapes=[v_shape, a_shape])
+    p_abort_sm, pol_abort = lp.attach_self_mask_router(
+        p_abort,
+        region_conditioning=reg_cond,
+        mask_source="text_phrase",
+        target_phrase="bread",
+        token_pieces=tok_pieces,
+        harvest_blocks=(2, 3),
+        emit_ws_events=False,
+    )
+    pol_abort.emit_event = lambda ev: (emitted_abort.append(dict(ev)) or True)
+    dm_w_abort = p_abort_sm.wrappers[WrappersMP.DIFFUSION_MODEL][lp.SELF_MASK_WRAPPER_KEY][0]
+    to_ab = dict(p_abort_sm.model_options["transformer_options"])
+    to_ab["sigmas"] = torch.tensor([1.0])
+    to_ab["sample_sigmas"] = torch.tensor([1.0, 0.8, 0.0])
+
+    def _abort_after_block2(x_, t_, c_, to_, **kw_):
+        # Register layout and probe block 2, then simulate OOM/Interrupt before step finishes!
+        h_st = to_.get("_h3_self_mask_harvest")
+        assert h_st is not None
+        h_st.register_layout(layout_av)
+        q_b, k_b, _v_b = qkv_br(img, {"block_index": 2})
+        h_st.probe_block(2, q_b, k_b, scale=None)
+        assert len(h_st.maps_thw) == 1
+        raise RuntimeError("Simulated CUDA OOM mid-Step-0")
+
+    try:
+        dm_w_abort(
+            _abort_after_block2,
+            [torch.zeros(1), torch.zeros(1)],
+            torch.tensor([1000.0]),
+            ctx,
+            to_ab,
+            minimax_payload={},
+        )
+        raise AssertionError("Expected simulated OOM to propagate")
+    except RuntimeError as exc:
+        assert "Simulated CUDA OOM" in str(exc)
+    assert pol_abort.harvested_mask_thw is None and pol_abort.harvested_mask_frames is None, (
+        "NH-11: aborted Step 0 committed a partial mask!"
+    )
+    assert not pol_abort.step_history, f"NH-11: aborted Step 0 mutated step_history: {pol_abort.step_history}"
+    assert not any(ev.get("kind") == "self_mask_locked" for ev in emitted_abort), (
+        f"NH-11: aborted Step 0 emitted self_mask_locked: {emitted_abort}"
+    )
+    print("[ok] 20. NH-11: Aborted Step-0 harvest commits no partial mask and emits no self_mask_locked event")
+
+    # 21. HL-1 & HL-9: run_heylook_step0_critic origin-pins allow_key, encodes JPEG via image planner, uses non-zero temp
+    import heylook_client as _hc
+
+    captured_critic_calls: list[dict] = []
+    orig_make = _hc.make_heylook_client
+    orig_disc = _hc.discover_heylook_model
+    orig_plan = _hc.plan_heylook_images
+    orig_stream = _hc.stream_heylook_message
+    orig_backoff = _hc.with_heylook_backoff
+
+    class _FakeClient:
+        def __init__(self, allow_key_val):
+            self._h3_allow_key = allow_key_val
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def _fake_make(base, *, timeout=None, api_key=None, allow_key=True, **kw):
+        captured_critic_calls.append({"fn": "make", "base": base, "allow_key": allow_key})
+        return _FakeClient(allow_key)
+
+    def _fake_disc(client, base, model, **kw):
+        return {"id": "test-vlm", "engine": {"vision": {"patch_align_px": 28}}}
+
+    def _fake_plan(base_url, model_id, images_dims, **kw):
+        captured_critic_calls.append({"fn": "plan", "dims": list(images_dims)})
+        return {"resident": True, "images": [{"target": [224, 224]}]}
+
+    def _fake_stream(base, body, **kw):
+        captured_critic_calls.append({"fn": "stream", "body": body})
+        return SimpleNamespace(
+            text='{"has_border_seam": false, "has_color_bleed": false, "has_watermark_text": false, "scrub_words": [], "reason": "clean"}',
+            model="test-vlm",
+        )
+
+    _hc.make_heylook_client = _fake_make
+    _hc.discover_heylook_model = _fake_disc
+    _hc.plan_heylook_images = _fake_plan
+    _hc.stream_heylook_message = _fake_stream
+    _hc.with_heylook_backoff = lambda fn, **kw: fn()
+    try:
+        sample_rgb = np.full((64, 64, 3), 120, dtype=np.uint8)
+        # Untrusted remote host without explicit api_key -> allow_key MUST be False
+        captured_critic_calls.clear()
+        res_untrusted = lp.run_heylook_step0_critic(sample_rgb, base_url="http://untrusted-host.invalid:9999")
+        assert res_untrusted["ok"] is True, res_untrusted
+        make_rec = next(c for c in captured_critic_calls if c["fn"] == "make")
+        plan_rec = next(c for c in captured_critic_calls if c["fn"] == "plan")
+        stream_rec = next(c for c in captured_critic_calls if c["fn"] == "stream")
+        assert make_rec["allow_key"] is False, f"HL-1: untrusted remote base_url leaked allow_key={make_rec}"
+        assert plan_rec["dims"] == [(64, 64)], f"HL-9: image planner was bypassed: {plan_rec}"
+        user_blocks = stream_rec["body"]["messages"][0]["content"]
+        img_block = next(b for b in user_blocks if b.get("type") == "image")
+        assert img_block["source"]["media_type"] == "image/jpeg", f"HL-9: expected image/jpeg, got {img_block['source']['media_type']}"
+        temp_sent = stream_rec["body"].get("temperature")
+        assert temp_sent is None or float(temp_sent) > 0.0, f"HL-9: greedy temperature={temp_sent} sent!"
+
+        # Loopback host -> allow_key MUST be True
+        captured_critic_calls.clear()
+        res_local = lp.run_heylook_step0_critic(sample_rgb, base_url="http://127.0.0.1:8080")
+        assert res_local["ok"] is True
+        make_local = next(c for c in captured_critic_calls if c["fn"] == "make")
+        assert make_local["allow_key"] is True, make_local
+    finally:
+        _hc.make_heylook_client = orig_make
+        _hc.discover_heylook_model = orig_disc
+        _hc.plan_heylook_images = orig_plan
+        _hc.stream_heylook_message = orig_stream
+        _hc.with_heylook_backoff = orig_backoff
+    print("[ok] 21. HL-1 & HL-9: run_heylook_step0_critic origin-pins allow_key, uses JPEG via image planner, and avoids temperature=0.0")
+
+    # 22. WN-9: steering/midlayer.py CPU-cached mask + branchless torch.where multi-vector cap & erasure equivalence
+    from steering import midlayer as _ml
+
+    torch.manual_seed(2209)
+    h_dim = 64
+    seq_ml = 12
+    # Build two orthogonal synthetic midlayer vectors with strong deltas (triggering multi_mask cap) and Pole-A erasure
+    u1 = F.normalize(torch.randn(h_dim), dim=0)
+    u2 = torch.randn(h_dim)
+    u2 = F.normalize(u2 - torch.dot(u2, u1) * u1, dim=0)
+    q_er, _ = torch.linalg.qr(torch.randn(h_dim, 4, dtype=torch.float64))
+    vr1 = q_er[:, :2].T.contiguous().to(torch.float32)
+    vr2 = q_er[:, 2:4].T.contiguous().to(torch.float32)
+    diag1 = torch.tensor([0.7, 0.4], dtype=torch.float32)
+    diag2 = torch.tensor([0.6, 0.3], dtype=torch.float32)
+
+    vec1 = _ml.MidLayerVector(
+        name="wn9_v1",
+        layers=(1,),
+        u_hat=u1.unsqueeze(0),
+        body_norm=torch.tensor([10.0], dtype=torch.float32),
+        raw_norm=torch.tensor([10.0], dtype=torch.float32),
+        mu50=None,
+        body_frac_per_layer=0.10,
+        metadata={"routing": {"target": "all_text"}},
+        path=Path("/tmp/wn9_v1.safetensors"),
+        layer_weight=torch.tensor([1.0], dtype=torch.float32),
+        erasure_layers=(1,),
+        erasure_vr=vr1.unsqueeze(0),
+        erasure_diag=diag1.unsqueeze(0),
+    )
+    vec2 = _ml.MidLayerVector(
+        name="wn9_v2",
+        layers=(1,),
+        u_hat=u2.unsqueeze(0),
+        body_norm=torch.tensor([10.0], dtype=torch.float32),
+        raw_norm=torch.tensor([10.0], dtype=torch.float32),
+        mu50=None,
+        body_frac_per_layer=0.10,
+        metadata={"routing": {"target": "all_text"}},
+        path=Path("/tmp/wn9_v2.safetensors"),
+        layer_weight=torch.tensor([1.0], dtype=torch.float32),
+        erasure_layers=(1,),
+        erasure_vr=vr2.unsqueeze(0),
+        erasure_diag=diag2.unsqueeze(0),
+    )
+
+    class _FakeLayer(nn.Module):
+        def forward(self, x_in):
+            return x_in
+
+    fake_layer = _FakeLayer()
+    fake_clip = SimpleNamespace(_layers=[fake_layer])
+    orig_enc_layers = _ml._lens.encoder_layers
+    orig_hook_idx = _ml._lens.hook_index
+    orig_load_vec = _ml.load_midlayer_vector
+    vec_map = {"wn9_v1": vec1, "wn9_v2": vec2}
+    _ml._lens.encoder_layers = lambda _c: [fake_layer]
+    _ml._lens.hook_index = lambda layer_num, depth: layer_num - 1
+    _ml.load_midlayer_vector = lambda name: vec_map[name]
+    try:
+        m1 = torch.tensor([False, False, True, True, True, True, True, False, False, False, False, False])
+        m2 = torch.tensor([False, False, False, True, True, True, False, True, True, False, False, False])
+        # High strength (3.0) so overlapping rows [3, 4, 5] exceed MIDLAYER_STACK_KNEE_MULT and hit branchless torch.where cap!
+        sp1 = _ml.MidLayerSteerSpec(vector="wn9_v1", strength=3.0, erasure_strength=0.8, target="all_text", start_layer=1, end_layer=1)
+        sp2 = _ml.MidLayerSteerSpec(vector="wn9_v2", strength=3.0, erasure_strength=0.6, target="all_text", start_layer=1, end_layer=1)
+        x_ml_in = torch.randn(1, seq_ml, h_dim, dtype=torch.bfloat16)
+
+        with _ml.midlayer_steer_context(fake_clip, [sp1, sp2], precomputed_masks=[m1, m2], start_offset=0):
+            x_ml_out = fake_layer(x_ml_in)
+
+        # Verify against independent reference formula
+        x32_ref = x_ml_in.to(torch.float32)
+        d1_ref = vec1.layer_deltas(3.0, start_layer=1, end_layer=1)[1]
+        d2_ref = vec2.layer_deltas(3.0, start_layer=1, end_layer=1)[1]
+        add_ref = torch.zeros_like(x32_ref)
+        add_ref[0, m1] += d1_ref
+        add_ref[0, m2] += d2_ref
+        ov = m1 & m2
+        knee_ref = _ml.MIDLAYER_STACK_KNEE_MULT * 0.10 * 10.0
+        ceil_ref = _ml.MIDLAYER_STACK_CEIL_MULT * 0.10 * 10.0
+        n_ov = torch.linalg.vector_norm(add_ref[0, ov], dim=-1)
+        assert bool((n_ov > knee_ref).all()), "Expected overlapping rows to exceed soft-cap knee"
+        span_ref = max(ceil_ref - knee_ref, 1e-6)
+        capped_ref = knee_ref + span_ref * torch.tanh((n_ov - knee_ref) / span_ref)
+        add_ref[0, ov] = add_ref[0, ov] * (capped_ref / n_ov).unsqueeze(-1)
+
+        # Untouched rows (0, 1, 9, 10, 11) must be BITWISE identical to input
+        untouched_idx = [0, 1, 9, 10, 11]
+        assert torch.equal(x_ml_out[0, untouched_idx], x_ml_in[0, untouched_idx]), (
+            "WN-9: untouched rows not bitwise preserved!"
+        )
+        # Verify additive-only path matches reference within bfloat16 rounding (0 ulp!)
+        sp1_add = _ml.MidLayerSteerSpec(vector="wn9_v1", strength=3.0, erasure_strength=0.0, target="all_text", start_layer=1, end_layer=1)
+        sp2_add = _ml.MidLayerSteerSpec(vector="wn9_v2", strength=3.0, erasure_strength=0.0, target="all_text", start_layer=1, end_layer=1)
+        with _ml.midlayer_steer_context(fake_clip, [sp1_add, sp2_add], precomputed_masks=[m1, m2], start_offset=0):
+            x_add_out = fake_layer(x_ml_in)
+        expected_add = (x32_ref + add_ref).to(torch.bfloat16)
+        expected_add[0, untouched_idx] = x_ml_in[0, untouched_idx]
+        assert torch.equal(x_add_out, expected_add), (
+            f"WN-9: branchless multi_mask cap diverged from reference: max_diff={(x_add_out.float() - expected_add.float()).abs().max().item()}"
+        )
+        # Verify erasure-active output differs cleanly from additive-only and stays finite
+        assert torch.isfinite(x_ml_out).all()
+        assert float((x_ml_out.float() - x_add_out.float()).abs().max().item()) > 1e-3
+    finally:
+        _ml._lens.encoder_layers = orig_enc_layers
+        _ml._lens.hook_index = orig_hook_idx
+        _ml.load_midlayer_vector = orig_load_vec
+    print("[ok] 22. WN-9: steering/midlayer.py CPU-cached mask + branchless torch.where cap & erasure verified bit-exact")
+
     print("ALL H3 LivePolicy & SelfMaskRouter CPU checks passed!")
     return 0
 

@@ -72,6 +72,17 @@ def _is_quantized(module) -> bool:
     return any(type(p.data).__name__ == "QuantizedTensor" for p in module.parameters())
 
 
+def _sync_archived_dtypes(module, dtype):
+    """Update ComfyUI's `*_comfy_model_dtype` markers so dynamic-VRAM reloads preserve our cast."""
+    for sub in module.modules():
+        for param_name, param in sub.named_parameters(recurse=False):
+            if param.is_floating_point():
+                setattr(sub, f"{param_name}_comfy_model_dtype", dtype)
+        for buf_name, buf in sub.named_buffers(recurse=False):
+            if buf.is_floating_point():
+                setattr(sub, f"{buf_name}_comfy_model_dtype", dtype)
+
+
 def _wrap_boundaries(first_stage_model):
     """Cast at both module boundaries to whatever that half actually holds.
 
@@ -183,13 +194,19 @@ class MiniMaxH3VAEPrecision(io.ComfyNode):
 
         out = copy.copy(vae)
         if encoder != "unchanged":
-            model.encoder.to(DTYPES[encoder])
+            enc_dt = DTYPES[encoder]
+            model.encoder.to(enc_dt)
+            _sync_archived_dtypes(model.encoder, enc_dt)
             if hasattr(model, "quant_conv"):
-                model.quant_conv.to(DTYPES[encoder])
+                model.quant_conv.to(enc_dt)
+                _sync_archived_dtypes(model.quant_conv, enc_dt)
         if decoder != "unchanged":
-            model.decoder.to(DTYPES[decoder])
+            dec_dt = DTYPES[decoder]
+            model.decoder.to(dec_dt)
+            _sync_archived_dtypes(model.decoder, dec_dt)
             if hasattr(model, "post_quant_conv"):
-                model.post_quant_conv.to(DTYPES[decoder])
+                model.post_quant_conv.to(dec_dt)
+                _sync_archived_dtypes(model.post_quant_conv, dec_dt)
         if encoder != "unchanged" or decoder != "unchanged":
             # comfy/sd.py::VAE.get_sd_size caches `self.size` on first call and
             # copies `n.size = self.size` on clone. Promoting the encoder to
@@ -204,6 +221,18 @@ class MiniMaxH3VAEPrecision(io.ComfyNode):
             # VAE.encode casts pixels to vae_dtype, so it has to be the
             # encoder's. The decode side is handled by the wrapper instead.
             out.vae_dtype = enc_dtype
+        if dec_dtype is not None and callable(getattr(vae, "memory_used_decode", None)):
+            # `comfy/sd.py` calls `self.memory_used_decode(shape, self.vae_dtype)`.
+            # Without overriding it, `vae_dtype=fp32` causes fp16 decodes to
+            # reserve 2x VRAM and trigger unnecessary evictions / tiled fallback.
+            orig_mem_dec = vae.memory_used_decode
+            base_mem_dec = getattr(orig_mem_dec, "_h3_orig_mem_dec", orig_mem_dec)
+
+            def _mem_dec(shape, _dtype, _base=base_mem_dec, _dt=dec_dtype):
+                return _base(shape, _dt)
+
+            _mem_dec._h3_orig_mem_dec = base_mem_dec
+            out.memory_used_decode = _mem_dec
         _wrap_boundaries(model)
 
         logger.info(

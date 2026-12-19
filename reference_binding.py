@@ -399,6 +399,7 @@ def make_wrapper(specs):
         rt = _Runtime(active, payload.get("text_token_tags"), said)
         call_to = dict(transformer_options)
         call_to[RT_KEY] = rt
+        call_to["_h3_force_optimized_attention"] = True
         previous = call_to.get("optimized_attention_override")
         if not getattr(previous, "h3_reference_binding_override", False):
             call_to["optimized_attention_override"] = make_override(previous)

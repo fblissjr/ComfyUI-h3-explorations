@@ -391,6 +391,89 @@ def test_node_on_core_forward():
     return f"node against the masked model {err:.3g}; masking moves the output {moved:.3g}; {seen['blocks']} blocks"
 
 
+def test_forces_optimized_attention_under_sage():
+    """NH-10: active ReferenceBinding sets `_h3_force_optimized_attention=True` so Sage delegates to it."""
+    import attention as att
+
+    spec = {"reference": "Picture", "index": 1, "binding": 0.0, "body": "both", "start": 0.0, "end": 0.5}
+    wrapper = rb.make_wrapper((spec,))
+    sched = torch.tensor([1.0, 0.7, 0.3, 0.0], dtype=torch.float32)
+
+    seen_active = {}
+    wrapper(
+        lambda x, t, c, to, **kw: (seen_active.update(to), None)[1],
+        None,
+        torch.tensor([1000.0]),
+        None,
+        {"sample_sigmas": sched, "sigmas": sched[0:1]},
+        minimax_payload={},
+    )
+    assert seen_active.get("_h3_force_optimized_attention") is True, (
+        "NH-10: active ReferenceBinding must set _h3_force_optimized_attention=True"
+    )
+    assert getattr(seen_active.get("optimized_attention_override"), "h3_reference_binding_override", False) is True
+
+    # Outside step window: must NOT set _h3_force_optimized_attention.
+    seen_inactive = {}
+    wrapper(
+        lambda x, t, c, to, **kw: (seen_inactive.update(to), None)[1],
+        None,
+        torch.tensor([300.0]),
+        None,
+        {"sample_sigmas": sched, "sigmas": sched[2:3]},
+        minimax_payload={},
+    )
+    assert "_h3_force_optimized_attention" not in seen_inactive, (
+        "inactive ReferenceBinding must not force optimized_attention"
+    )
+
+    # End-to-end check with `attention.make_minimax_attn_forward` (Sage forward patch):
+    # direct Sage kernel must be bypassed via `_h3_force_optimized_attention=True` so the
+    # ReferenceBinding override runs on every DiT block!
+    dm = e2e_model()
+    plain, layout, tags = e2e_run(dm, {})
+    sage_direct_calls = {"n": 0}
+    sage_override_calls = {"n": 0}
+
+    def _fake_sage_direct(qkv, **kw):
+        sage_direct_calls["n"] += 1
+        q_, k_, v_ = qkv
+        qkv.clear()
+        return attention(q_.transpose(1, 2), k_.transpose(1, 2), v_.transpose(1, 2)).transpose(1, 2)
+
+    def _fake_sage_override(func, q, k, v, heads, mask=None, skip_reshape=False, skip_output_reshape=False, **kw):
+        sage_override_calls["n"] += 1
+        out = attention(q, k, v)
+        return out if skip_output_reshape else out.transpose(1, 2).reshape(q.shape[0], q.shape[2], -1)
+
+    saved_fwds = []
+    fwd = att.make_minimax_attn_forward(_fake_sage_direct, {}, head_chunks=1, clone_v=False, via_optimized_attention=False)
+    for blk in dm.blocks:
+        saved_fwds.append((blk.attn, blk.attn.__dict__.get("forward")))
+        blk.attn.forward = fwd.__get__(blk.attn, blk.attn.__class__)
+    try:
+        full_spec = dict(spec, end=1.0)
+        wrappers = {comfy.patcher_extension.WrappersMP.DIFFUSION_MODEL: {rb.WRAPPER_KEY: [rb.make_wrapper((full_spec,))]}}
+        out_sage_rb, _, _ = e2e_run(
+            dm,
+            {"wrappers": wrappers, "optimized_attention_override": _fake_sage_override},
+        )
+    finally:
+        for attn_mod, old in saved_fwds:
+            if old is None:
+                attn_mod.__dict__.pop("forward", None)
+            else:
+                attn_mod.forward = old
+
+    assert sage_direct_calls["n"] == 0, f"Sage direct path bypassed ReferenceBinding ({sage_direct_calls['n']} calls)"
+    assert sage_override_calls["n"] == len(dm.blocks), (
+        f"expected {len(dm.blocks)} delegated calls through ReferenceBinding->Sage override, got {sage_override_calls['n']}"
+    )
+    moved = float((out_sage_rb - plain).abs().max())
+    assert moved > 1e-3, f"ReferenceBinding under Sage did not move output (max diff {moved:.3g})"
+    return f"0 direct Sage bypasses, {sage_override_calls['n']} delegated blocks, max diff {moved:.3g}"
+
+
 def main() -> int:
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):

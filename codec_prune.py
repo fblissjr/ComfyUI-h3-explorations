@@ -16,6 +16,7 @@ Two signal backends sit behind one interface:
 from __future__ import annotations
 
 import contextlib
+import copy
 import importlib.util
 import logging
 import math
@@ -658,7 +659,7 @@ _LAYOUT_CACHE: weakref.WeakKeyDictionary[PruneRefEntry, dict[Any, _PrunedLayout]
 
 def _extract_prune_info(payload: dict[str, Any]) -> tuple[torch.Tensor | None, list[PruneRefEntry | None]] | None:
     refs = payload.get("refs") or ()
-    text_rows = None
+    text_rows = payload.get("codec_prune_text_rows")
     entries: list[PruneRefEntry | None] = []
     any_keep = False
     for r in refs:
@@ -682,6 +683,56 @@ def _extract_prune_info(payload: dict[str, Any]) -> tuple[torch.Tensor | None, l
     return text_rows, entries
 
 
+def rebase_layout_text(layout: Any, new_text_len: int) -> Any:
+    """Re-base a `PackedLayout` or `_PrunedLayout` to a new leading text length, preserving 3D RoPE.
+
+    Refuses layouts whose `vlm_drop=True` `text_rows` were already applied when `new_text_len`
+    differs from the kept text span, because rewritten context tokens cannot map to the original
+    dropped Qwen vision positions.
+    """
+    if layout is None or not (
+        hasattr(layout, "segments")
+        and hasattr(layout, "position_ids")
+        and hasattr(layout, "img_pos")
+        and hasattr(layout, "audio_pos")
+        and hasattr(layout, "signature")
+    ):
+        return layout
+    segs = list(layout.segments)
+    if not segs or segs[0][2] != "text":
+        return layout
+    old_start, old_end, _ = segs[0]
+    old_text_len = int(old_end) - int(old_start)
+    target_len = int(new_text_len)
+    if target_len == old_text_len:
+        return layout
+    if getattr(layout, "_codec_prune_text_applied", False) or getattr(layout, "text_rows", None) is not None:
+        raise ValueError(
+            f"Cannot re-base vlm_drop layout text span ({old_text_len} -> {target_len}): "
+            "vlm_drop=True text_rows conflict with a rewritten DiT context of different length."
+        )
+    delta = target_len - old_text_len
+    pos_ids = layout.position_ids
+    text_pos = torch.zeros((target_len, pos_ids.shape[1]), dtype=pos_ids.dtype, device=pos_ids.device)
+    text_pos[:, 0] = torch.arange(target_len, dtype=pos_ids.dtype, device=pos_ids.device)
+    tail_pos = pos_ids[int(old_end) :].clone()
+    if tail_pos.numel() > 0:
+        tail_pos[:, 0] += float(delta)
+
+    out = copy.copy(layout)
+    out.seq_len = int(layout.seq_len) + delta
+    out.position_ids = torch.cat([text_pos, tail_pos], dim=0)
+    out.img_pos = layout.img_pos + delta
+    out.audio_pos = layout.audio_pos + delta
+    out.segments = [(0, target_len, "text")] + [
+        (int(a) + delta, int(b) + delta, str(k)) for a, b, k in segs[1:]
+    ]
+    out.signature = (target_len,) + tuple(layout.signature[1:])
+    if hasattr(layout, "full_seq_len"):
+        out.full_seq_len = int(layout.full_seq_len) + delta
+    return out
+
+
 def pruned_layout(
     text_len_kept: int,
     latent_t: int,
@@ -695,6 +746,8 @@ def pruned_layout(
     base_layout: Any = None,
 ) -> _PrunedLayout:
     """Build a `_PrunedLayout` keeping only unpruned ref rows at their original 3D RoPE positions."""
+    target_sig = (int(text_len_kept), int(latent_t), int(lat_h), int(lat_w), int(audio_t))
+    base_sig = getattr(base_layout, "signature", None) if base_layout is not None else None
     if (
         base_layout is not None
         and not isinstance(base_layout, _PrunedLayout)
@@ -702,6 +755,7 @@ def pruned_layout(
         and hasattr(base_layout, "position_ids")
         and hasattr(base_layout, "img_pos")
         and hasattr(base_layout, "audio_pos")
+        and (base_sig is None or tuple(base_sig) == target_sig)
     ):
         base = base_layout
     else:
@@ -710,7 +764,8 @@ def pruned_layout(
         )
 
     pos_ids = base.position_ids
-    if text_rows is not None:
+    already_applied = bool(getattr(base, "_codec_prune_text_applied", False))
+    if text_rows is not None and not already_applied:
         full_text = int(text_rows.numel())
         kept_text = int(text_rows.sum().item())
         if kept_text != int(text_len_kept):
@@ -750,7 +805,7 @@ def pruned_layout(
     lay.img_update = base.img_update[img_keep]
     lay.audio_pos = new_index[base.audio_pos[aud_keep]]
     lay.audio_update = base.audio_update[aud_keep]
-    lay.signature = (int(text_len_kept), int(latent_t), int(lat_h), int(lat_w), int(audio_t))
+    lay.signature = target_sig
     off = 0
     seg_abs: list[tuple[int, int, str]] = []
     for kind, n in segments:
@@ -759,6 +814,8 @@ def pruned_layout(
     lay.segments = seg_abs
     lay.full_seq_len = int(base.seq_len)
     lay.cond_keep = img_keep[~base.img_update]
+    lay.text_rows = text_rows
+    lay._codec_prune_text_applied = bool(already_applied or text_rows is not None)
     return lay
 
 
@@ -806,6 +863,8 @@ class DropWrapper:
 
         base_layout = payload.get("layout")
         base_segs = tuple(getattr(base_layout, "segments", ())) if base_layout is not None else ()
+        base_pos = getattr(base_layout, "position_ids", None) if base_layout is not None else None
+        base_tail_t = float(base_pos[-1, 0]) if (torch.is_tensor(base_pos) and base_pos.numel() > 0) else 0.0
         cache_owner = next((e for e in entries if e is not None), None)
         cache_key = (
             text_len_kept,
@@ -814,6 +873,7 @@ class DropWrapper:
             lat_w,
             audio_t,
             base_segs,
+            base_tail_t,
             tuple(id(e) for e in entries),
             id(text_rows) if text_rows is not None else 0,
         )
@@ -842,6 +902,8 @@ class DropWrapper:
 
         new_payload = dict(payload)
         new_payload["layout"] = lay
+        if text_rows is not None:
+            new_payload["codec_prune_text_rows"] = text_rows
 
         with _pause_malloc_graph():
             cond_keep = lay.cond_keep.to(video_x.device)

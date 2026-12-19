@@ -200,38 +200,38 @@ def check_guider_arithmetic() -> None:
         ok("scale 0 is the original pass, alone", run(_guider(0.0)) == 1.0 and seen == [["original"]])
         ok("scale 1 is the edited pass, alone", run(_guider(1.0)) == 3.0 and seen == [["edited"]])
         ok("scale 1.5 is original + 1.5 * (edited - original), in two passes",
-           run(_guider(1.5)) == 4.0 and seen == [["original", "edited"]])
+           run(_guider(1.5)) == 4.0 and seen == [["edited", "original"]])
         g = _guider(2.0, first_step=2)
         ok("before first_step only the original runs", run(g, 0) == 1.0 and seen == [["original"]]
            and run(g, 1) == 1.0 and seen == [["original"]])
-        ok("from first_step on, both run", run(g, 2) == 5.0 and seen == [["original", "edited"]])
+        ok("from first_step on, both run", run(g, 2) == 5.0 and seen == [["edited", "original"]])
         g_win = _guider(2.0, first_step=1, last_step=2)
         ok("windowed guider runs [original] before first_step, 2-pass inside [1..2], and 1-pass [edited] after last_step",
            run(g_win, 0) == 1.0 and seen == [["original"]]
-           and run(g_win, 1) == 5.0 and seen == [["original", "edited"]]
-           and run(g_win, 2) == 5.0 and seen == [["original", "edited"]]
+           and run(g_win, 1) == 5.0 and seen == [["edited", "original"]]
+           and run(g_win, 2) == 5.0 and seen == [["edited", "original"]]
            and run(g_win, 3) == 3.0 and seen == [["edited"]])
         ok("NestedTensor streams='both' steers video and audio identically in 2 passes",
-           run_av(_guider(1.5, streams="both")) == (4.0, 25.0) and seen == [["original", "edited"]])
+           run_av(_guider(1.5, streams="both")) == (4.0, 25.0) and seen == [["edited", "original"]])
         g_ao = _guider(1.8, first_step=1, last_step=2, streams="audio_only")
         ok("NestedTensor streams='audio_only' locks video to original across all steps and steers audio only",
            run_av(g_ao, 0) == (1.0, 10.0) and seen == [["original"]]
-           and run_av(g_ao, 1) == (1.0, 28.0) and seen == [["original", "edited"]]
-           and run_av(g_ao, 3) == (1.0, 20.0) and seen == [["original", "edited"]])
+           and run_av(g_ao, 1) == (1.0, 28.0) and seen == [["edited", "original"]]
+           and run_av(g_ao, 3) == (1.0, 20.0) and seen == [["edited", "original"]])
         g_vo = _guider(1.8, first_step=1, last_step=2, streams="video_only")
         ok("NestedTensor streams='video_only' steers video and locks audio to original across all steps",
            run_av(g_vo, 0) == (1.0, 10.0) and seen == [["original"]]
-           and run_av(g_vo, 1) == (4.6, 10.0) and seen == [["original", "edited"]]
-           and run_av(g_vo, 3) == (3.0, 10.0) and seen == [["original", "edited"]])
+           and run_av(g_vo, 1) == (4.6, 10.0) and seen == [["edited", "original"]]
+           and run_av(g_vo, 3) == (3.0, 10.0) and seen == [["edited", "original"]])
         g_ind = _guider(1.85, first_step=1, last_step=2, streams="independent", audio_scale=1.0)
         ok("NestedTensor streams='independent' (scale=1.85, audio_scale=1.0) caps audio at edited in 2 passes and drops to 1-pass [edited] after last_step",
            run_av(g_ind, 0) == (1.0, 10.0) and seen == [["original"]]
-           and run_av(g_ind, 1) == (4.7, 20.0) and seen == [["original", "edited"]]
+           and run_av(g_ind, 1) == (4.7, 20.0) and seen == [["edited", "original"]]
            and run_av(g_ind, 3) == (3.0, 20.0) and seen == [["edited"]])
         g_kf_vo = _guider(1.6, first_step=0, last_step=2, streams="video_only")
         g_kf_vo._release_to_original_after = True
         ok("pure guide-differential (identical text, 0 vs K keyframes) hands over to 1-pass [original] after last_step even under streams='video_only'",
-           run_av(g_kf_vo, 1) == (4.2, 10.0) and seen == [["original", "edited"]]
+           run_av(g_kf_vo, 1) == (4.2, 10.0) and seen == [["edited", "original"]]
            and run_av(g_kf_vo, 3) == (1.0, 10.0) and seen == [["original"]])
 
         # Real EditGuider.set_conds prefix keyframe detection:
@@ -253,7 +253,7 @@ def check_guider_arithmetic() -> None:
         g_pfx.conds = {"negative": [{"which": "original", "model_conds": {}}], "positive": [{"which": "edited", "model_conds": {}}]}
         ok("EditGuider.set_conds enables _release_to_original_after when edited appends mid-clip guides onto identical [first, last] keyframes",
            g_pfx_rel_flag
-           and run_av(g_pfx, 1) == (4.0, 10.0) and seen == [["original", "edited"]]
+           and run_av(g_pfx, 1) == (4.0, 10.0) and seen == [["edited", "original"]]
            and run_av(g_pfx, 3) == (1.0, 10.0) and seen == [["original"]])
         cond_edit_mismatch = [[toks_eq.clone(), {"minimax_token_tags": tags_eq, "minimax_keyframes": [{"resolved_frame_index": 0, "latent": kf_mid["latent"]}, kf_last, kf_mid]}]]
         g_mismatch = eg.EditGuider(_Patcher())
@@ -276,9 +276,9 @@ def check_guider_arithmetic() -> None:
         g_p_ao = _guider(1.8, first_step=0, last_step=2, streams="audio_only")
         g_p_ind = _guider(1.85, first_step=0, last_step=2, streams="independent", audio_scale=1.0)
         ok("packed CFGGuider.sample latents (inner_model.latent_shapes) isolate video_only, audio_only, and independent",
-           run_packed_av(g_p_vo, 1) == (4.2, 10.0) and seen == [["original", "edited"]]
-           and run_packed_av(g_p_ao, 1) == (1.0, 28.0) and seen == [["original", "edited"]]
-           and run_packed_av(g_p_ind, 1) == (4.7, 20.0) and seen == [["original", "edited"]])
+           run_packed_av(g_p_vo, 1) == (4.2, 10.0) and seen == [["edited", "original"]]
+           and run_packed_av(g_p_ao, 1) == (1.0, 28.0) and seen == [["edited", "original"]]
+           and run_packed_av(g_p_ind, 1) == (4.7, 20.0) and seen == [["edited", "original"]])
         ok("NestedTensor streams='independent' with scale=1.0, audio_scale=1.0 short-circuits to 1-pass [edited]",
            run_av(_guider(1.0, streams="independent", audio_scale=1.0)) == (3.0, 20.0) and seen == [["edited"]])
         ok("single-stream tensor with streams='audio_only' short-circuits to 1-pass [original]",
@@ -502,7 +502,7 @@ def check_guider_mask() -> None:
         x_nest = comfy.nested_tensor.NestedTensor((torch.zeros((1, 24, 7, 4, 4)), torch.zeros((1, 32, 2, 37))))
         v_n, a_n = g_nest.predict_noise(x_nest, sig[0:1], opts).unbind()
         ok("NestedTensor spatial mask preserves 0.0/0.5/1.0 video weights and leaves audio unmasked at scalar 1.8",
-           seen == [["original", "edited"]]
+           seen == [["edited", "original"]]
            and bool((v_n[:, :, :, :2, :2] == 1.0).all())
            and approx(float(v_n[0, 0, 0, 0, 2]), 2.8)
            and approx(float(v_n[0, 0, -1, 3, 3]), 4.6)
@@ -516,7 +516,7 @@ def check_guider_mask() -> None:
         res_p = g_pack.predict_noise(x_p, sig[0:1], opts)
         v_p, a_p = comfy.utils.unpack_latents(res_p, lshapes)
         ok("packed_split 3D spatial mask reshapes to latent_shapes[0] cleanly and leaves audio scalar",
-           seen == [["original", "edited"]]
+           seen == [["edited", "original"]]
            and v_p.shape == _PackedAVModel.latent_shapes[0]
            and a_p.shape == _PackedAVModel.latent_shapes[1]
            and bool((v_p[:, :, :, :2, :2] == 1.0).all())
@@ -530,7 +530,7 @@ def check_guider_mask() -> None:
         g_img.inner_model = _Image5DModel()
         v_img = g_img.predict_noise(torch.zeros((1, 24, 1, 4, 4)), sig[0:1], opts)
         ok("plain 5D image tensor spatial mask keeps continuous weights on T_lat=1",
-           seen == [["original", "edited"]]
+           seen == [["edited", "original"]]
            and v_img.shape == (1, 24, 1, 4, 4)
            and bool((v_img[:, :, :, :2, :2] == 1.0).all())
            and approx(float(v_img[0, 0, 0, 0, 2]), 2.8)
@@ -542,7 +542,7 @@ def check_guider_mask() -> None:
         g_one.inner_model = _PackedAVModel()
         v_one, a_one = comfy.utils.unpack_latents(g_one.predict_noise(x_p, sig[0:1], opts), lshapes)
         ok("scale=1.0 with mask runs 2 passes and protects m=0 at original",
-           seen == [["original", "edited"]]
+           seen == [["edited", "original"]]
            and bool((v_one[:, :, :, :2, :2] == 1.0).all())
            and bool(torch.allclose(v_one[:, :, :, 2:, :], torch.full_like(v_one[:, :, :, 2:, :], 3.0)))
            and bool(torch.allclose(a_one, torch.full_like(a_one, 20.0))))
@@ -557,7 +557,7 @@ def check_guider_mask() -> None:
         s_a = list(seen)
         ok("step < first_step runs 1-pass [original] and step > last_step (same_text=False) runs 2 passes pinning m=0 to [original]",
            s_b == [["original"]] and bool((v_b == 1.0).all()) and bool((a_b == 10.0).all())
-           and s_a == [["original", "edited"]]
+           and s_a == [["edited", "original"]]
            and bool((v_a[:, :, :, :2, :2] == 1.0).all())
            and bool(torch.allclose(v_a[:, :, :, 2:, :], torch.full_like(v_a[:, :, :, 2:, :], 3.0)))
            and bool(torch.allclose(a_a, torch.full_like(a_a, 20.0))))
@@ -645,7 +645,7 @@ def check_guider_mask() -> None:
         g_ramp.inner_model = _PackedAVModel()
         v_rmp, a_rmp = comfy.utils.unpack_latents(g_ramp.predict_noise(x_p, sig[0:1], opts), lshapes)
         ok("temporal_curve='ramp_in' runs 2 passes and ramps video causally & audio continuously from 0 to scale",
-           seen == [["original", "edited"]]
+           seen == [["edited", "original"]]
            and approx(float(v_rmp[0, 0, 0, 0, 0]), 1.0)
            and float(v_rmp[0, 0, 0, 0, 0]) < float(v_rmp[0, 0, 3, 0, 0]) < float(v_rmp[0, 0, -1, 0, 0])
            and approx(float(v_rmp[0, 0, -1, 0, 0]), 4.7143, tol=0.05)
@@ -657,7 +657,7 @@ def check_guider_mask() -> None:
         g_combo.inner_model = _PackedAVModel()
         v_cmb, a_cmb = comfy.utils.unpack_latents(g_combo.predict_noise(x_p, sig[0:1], opts), lshapes)
         ok("spatial_64 * temporal_curve='sudden_midclip' holds protected region & step-0 at 1.0 and applies 5.0 late",
-           seen == [["original", "edited"]]
+           seen == [["edited", "original"]]
            and bool((v_cmb[:, :, :, :2, :2] == 1.0).all())
            and approx(float(v_cmb[0, 0, 0, 3, 3]), 1.0)
            and approx(float(v_cmb[0, 0, -1, 3, 3]), 5.0)
@@ -944,12 +944,100 @@ def check_guider_mask() -> None:
         eg.logger.removeHandler(capture)
 
 
+def check_nh3_polarity_cfg_hooks_and_thermostat_only() -> None:
+    """NH-3: CFGGuider polarity (`[edited, original]`), pre/post CFG hooks on 1x & 2x, and thermostat_only 1x shortcut."""
+    seen_conds: list[list[str]] = []
+    pre_calls: list[dict] = []
+    post_calls: list[dict] = []
+    real = comfy.samplers.calc_cond_batch
+
+    def fake(model, conds, x, timestep, model_options):
+        seen_conds.append([c[0]["which"] for c in conds])
+        return [torch.full((2,), 3.0 if c[0]["which"] == "edited" else 1.0) for c in conds]
+
+    def _pre_hook(args):
+        pre_calls.append(dict(args))
+        # Add +0.5 to edited (index 0) when present so we prove pre_cfg transforms feed the blend!
+        outs = list(args["conds_out"])
+        outs[0] = outs[0] + 0.5
+        return outs
+
+    def _post_hook(args):
+        post_calls.append(dict(args))
+        return args["denoised"] * 2.0
+
+    comfy.samplers.calc_cond_batch = fake
+    try:
+        sig = torch.tensor([1.0, 0.8, 0.5, 0.0])
+        base_opts = {
+            "transformer_options": {"sample_sigmas": sig},
+            "sampler_pre_cfg_function": [_pre_hook],
+            "sampler_post_cfg_function": [_post_hook],
+        }
+
+        # 1. 2-pass step: [edited, original] order, pre_cfg shifts edited 3.0 -> 3.5, blend = 1 + 2*(3.5 - 1) = 6.0, post_cfg -> 12.0
+        g2 = _guider(2.0)
+        res2 = g2.predict_noise(torch.zeros((2,)), sig[0:1], base_opts)
+        ok(
+            "NH-3: 2-pass passes [edited, original] and runs pre_cfg + post_cfg with exact polarity",
+            seen_conds == [["edited", "original"]]
+            and len(pre_calls) == 1
+            and len(post_calls) == 1
+            and post_calls[0]["cond"] is g2.conds["positive"]
+            and post_calls[0]["uncond"] is g2.conds["negative"]
+            and float(post_calls[0]["cond_denoised"][0]) == 3.5
+            and float(post_calls[0]["uncond_denoised"][0]) == 1.0
+            and abs(float(res2[0]) - 12.0) < 1e-5,
+        )
+
+        # 2. 1-pass [original] and 1-pass [edited] also run pre_cfg & post_cfg
+        seen_conds.clear()
+        pre_calls.clear()
+        post_calls.clear()
+        res0 = _guider(0.0).predict_noise(torch.zeros((2,)), sig[0:1], base_opts)
+        res1 = _guider(1.0).predict_noise(torch.zeros((2,)), sig[0:1], base_opts)
+        ok(
+            "NH-3: 1-pass [original] and 1-pass [edited] shortcuts invoke sampler_pre_cfg_function & sampler_post_cfg_function",
+            seen_conds == [["original"], ["edited"]]
+            and len(pre_calls) == 2
+            and len(post_calls) == 2
+            and abs(float(res0[0]) - 3.0) < 1e-5  # (1.0 + 0.5) * 2.0
+            and abs(float(res1[0]) - 7.0) < 1e-5,  # (3.0 + 0.5) * 2.0
+        )
+
+        # 3. thermostat_only live policy does NOT defeat 1-pass fast_1x (scale=1.0), whereas audio_transients keeps 2-pass until harvested
+        seen_conds.clear()
+        g_th = _guider(1.0)
+        g_th.model_patcher._h3_live_policy = types.SimpleNamespace(
+            mask_source="thermostat_only", harvested_mask_frames=None
+        )
+        g_th.predict_noise(torch.zeros((2,)), sig[0:1], {"transformer_options": {"sample_sigmas": sig}})
+        ok(
+            "NH-3: thermostat_only live policy preserves 1-pass [edited] shortcut at scale=1.0",
+            seen_conds == [["edited"]],
+        )
+
+        seen_conds.clear()
+        g_at = _guider(1.0)
+        g_at.model_patcher._h3_live_policy = types.SimpleNamespace(
+            mask_source="audio_transients", harvested_mask_frames=None
+        )
+        g_at.predict_noise(torch.zeros((2,)), sig[0:1], {"transformer_options": {"sample_sigmas": sig}})
+        ok(
+            "NH-3: audio_transients live policy retains pending live-mask 2-pass until harvested",
+            seen_conds == [["edited", "original"]],
+        )
+    finally:
+        comfy.samplers.calc_cond_batch = real
+
+
 def main() -> int:
     print("edit guidance: the prompt edit, the guider's arithmetic, pass marking and position alignment")
     check_prompt_edit()
     check_static_reader()
     check_guider_arithmetic()
     check_guider_mask()
+    check_nh3_polarity_cfg_hooks_and_thermostat_only()
     check_prepare()
     check_inputs()
     if failures:

@@ -1478,6 +1478,211 @@ def _test_preserve_lip_sync_head_selective_firewall() -> None:
     )
 
 
+def _test_nh1_nh6_nh9_regressions() -> None:
+    """Regressions for NH-1 (layout re-base + vlm_drop refusal), NH-6 (CFG uncond pass-through), and NH-9 (Case C audio routing)."""
+    import codec_prune
+    import h3_layout
+    from comfy.ldm.minimax.model import PackedLayout
+
+    # --- NH-1a: Re-base _PrunedLayout (vlm_drop=False) preserving pruned ref_img segments & shifted RoPE ---
+    ref_blk = {"kind": "image", "latent_h": 4, "latent_w": 4}
+    base_lay = PackedLayout(text_len=10, latent_t=2, latent_h=4, latent_w=4, audio_t=6, refs=[ref_blk])
+    keep_mask = torch.tensor([True, False, True, False], dtype=torch.bool)
+    entry = codec_prune.PruneRefEntry(keep=keep_mask, text_rows=None)
+    pruned = codec_prune.pruned_layout(10, 2, 4, 4, 6, None, [ref_blk], None, [entry], base_layout=base_lay)
+    ctx_base = torch.randn(1, 10, 8)
+    ctx_vid_longer = torch.randn(1, 14, 8)
+    synced = qr._sync_call_kwargs_for_main(
+        {"minimax_payload": {"layout": pruned, "refs": [{"kind": "image", "codec_prune": entry}]}},
+        main_ctx=ctx_vid_longer,
+        ctx_base=ctx_base,
+        video_cond_raw=ctx_vid_longer,
+        video_cond_tags=None,
+        keep_vid_mask=None,
+    )
+    rebased = synced["minimax_payload"].get("layout")
+    assert rebased is not None and isinstance(rebased, codec_prune._PrunedLayout), "NH-1: _PrunedLayout was popped!"
+    assert rebased.signature == (14, 2, 4, 4, 6), rebased.signature
+    assert rebased.seq_len == pruned.seq_len + 4
+    assert rebased.segments[0] == (0, 14, "text")
+    assert rebased.segments[1] == (14, 16, "ref_img")  # 2 pruned ref rows preserved!
+    assert torch.equal(rebased.cond_keep, pruned.cond_keep)
+    assert torch.equal(rebased.img_update, pruned.img_update)
+    assert torch.equal(rebased.position_ids[:14, 0], torch.arange(14, dtype=rebased.position_ids.dtype))
+    assert torch.equal(rebased.position_ids[14:, 0], pruned.position_ids[10:, 0] + 4.0)
+    assert torch.equal(rebased.position_ids[14:, 1:], pruned.position_ids[10:, 1:])
+    assert torch.equal(rebased.img_pos, pruned.img_pos + 4)
+    assert torch.equal(rebased.audio_pos, pruned.audio_pos + 4)
+
+    # --- NH-1b: Re-base released layout (drop_layout_segments) preserving dropped-ref RoPE offset ---
+    released, dropped = h3_layout.drop_layout_segments(base_lay, {1})  # drop ref_img at seg 1
+    assert dropped == 4
+    ctx_vid_shorter = torch.randn(1, 7, 8)
+    synced_rel = qr._sync_call_kwargs_for_main(
+        {"minimax_payload": {"layout": released}},
+        main_ctx=ctx_vid_shorter,
+        ctx_base=ctx_base,
+        video_cond_raw=ctx_vid_shorter,
+        video_cond_tags=None,
+        keep_vid_mask=None,
+    )
+    rel_rebased = synced_rel["minimax_payload"].get("layout")
+    assert rel_rebased is not None and rel_rebased.signature == (7, 2, 4, 4, 6)
+    # Original ref_img consumed t-span 1.0 (target audio started at t=11.0); after -3 shift it MUST sit at t=8.0, not 7.0!
+    aud_a = rel_rebased.segments[1][0]
+    assert float(rel_rebased.position_ids[aud_a, 0].item()) == 8.0, rel_rebased.position_ids[aud_a]
+
+    # --- NH-1c: Fail loud on vlm_drop text_rows conflict (both ref-nested and top-level) ---
+    vlm_tr = torch.tensor([True] * 10 + [False] * 4, dtype=torch.bool)
+    for bad_payload in (
+        {"layout": pruned, "refs": [{"kind": "image", "codec_prune": codec_prune.PruneRefEntry(keep=keep_mask, text_rows=vlm_tr)}]},
+        {"layout": pruned, "codec_prune_text_rows": vlm_tr},
+    ):
+        try:
+            qr._sync_call_kwargs_for_main(
+                {"minimax_payload": bad_payload},
+                main_ctx=ctx_vid_shorter,
+                ctx_base=ctx_base,
+                video_cond_raw=ctx_vid_shorter,
+                video_cond_tags=None,
+                keep_vid_mask=None,
+            )
+            raise AssertionError("NH-1: expected ValueError on vlm_drop text_rows rewrite conflict")
+        except ValueError as exc:
+            assert "vlm_drop" in str(exc), str(exc)
+
+    # --- NH-6: cond_or_uncond=[1] passes through without crash (partial band length mismatch) or CFG cancellation ---
+    dm4 = _TinyH3Model(n_blocks=4, n_aud=8, n_vid=6, seed=91)
+    torch.manual_seed(91)
+    ctx_pos = torch.randn(1, 10, sc.ENCODER_DIM)
+    ctx_neg_short = torch.randn(1, 4, sc.ENCODER_DIM)  # shorter uncond (would crash Case C without NH-6!)
+    ctx_vid_eq = torch.randn(1, 10, sc.ENCODER_DIM)
+    p_base4 = _ToyPatcher(dm4)
+    v_neg_ref, a_neg_ref = p_base4.run(ctx_neg_short)
+
+    for band in ("1-3", "all"):
+        p_cfg = qr.attach_query_router(
+            p_base4.clone(),
+            video_conditioning=_make_cond(ctx_vid_eq),
+            video_block_band=band,
+        )
+        p_cfg.model_options["transformer_options"]["cond_or_uncond"] = [1]
+        v_neg_qr, a_neg_qr = p_cfg.run(ctx_neg_short)
+        assert float((v_neg_qr - v_neg_ref).abs().max().item()) == 0.0, f"NH-6 uncond video mutated on band={band}"
+        assert float((a_neg_qr - a_neg_ref).abs().max().item()) == 0.0, f"NH-6 uncond audio mutated on band={band}"
+    # Also confirm that with cond_or_uncond=[0] the same unequal-length partial band DOES raise ValueError (Case C reached)
+    p_cfg_pos = qr.attach_query_router(
+        p_base4.clone(),
+        video_conditioning=_make_cond(ctx_vid_eq),
+        video_block_band="1-3",
+    )
+    p_cfg_pos.model_options["transformer_options"]["cond_or_uncond"] = [0]
+    try:
+        p_cfg_pos.run(ctx_neg_short)
+        raise AssertionError("NH-6: expected Case C ValueError when cond_or_uncond=[0] has unequal length")
+    except ValueError as exc:
+        assert "equal token length" in str(exc), str(exc)
+
+    # --- NH-9: Case C (partial video_block_band + audio_conditioning=None / audio_block_band="none") ---
+    dm_c1 = _TinyH3Model(n_blocks=4, n_aud=8, n_vid=6, seed=92)
+    dm_c2 = _TinyH3Model(n_blocks=4, n_aud=8, n_vid=6, seed=92)
+    with torch.no_grad():
+        dm_c2._vid_seed.add_(3.0)  # perturb video stream strongly to measure Q_aud -> K_vid sensitivity
+    ctx_b = torch.randn(1, 10, sc.ENCODER_DIM)
+    ctx_v = torch.randn(1, 10, sc.ENCODER_DIM)
+
+    # 9a. partial vid_band ("0-1") and disjoint aud_band ("2-3") on 4-block model
+    vid_partial = sh.parse_block_band("0-1", 4)
+    aud_late = sh.parse_block_band("2-3", 4)
+    assert vid_partial == frozenset({0, 1}) and aud_late == frozenset({2, 3}), (vid_partial, aud_late)
+
+    # With audio_block_band="none" and aud_to_vid_gain=0.0, audio gain MUST be forced to 1.0 (not 0.0 on vid_band!)
+    _, a_none_g0 = qr.attach_query_router(
+        _ToyPatcher(dm_c1),
+        video_conditioning=_make_cond(ctx_v),
+        video_block_band="0-1",
+        audio_block_band="none",
+        aud_to_vid_gain=0.0,
+    ).run(ctx_b)
+    _, a_none_g1 = qr.attach_query_router(
+        _ToyPatcher(dm_c1),
+        video_conditioning=_make_cond(ctx_v),
+        video_block_band="0-1",
+        audio_block_band="none",
+        aud_to_vid_gain=1.0,
+    ).run(ctx_b)
+    assert float((a_none_g0 - a_none_g1).abs().max().item()) == 0.0, (
+        "NH-9: audio_block_band='none' must force aud_to_vid_gain=1.0 in Case C"
+    )
+
+    # With audio_conditioning=None, audio_block_band="all", aud_to_vid_gain=0.0: Q_aud must seal K_vid across ALL blocks
+    # (exact parity with explicitly wiring audio_conditioning=base!)
+    _, a_all_none_1 = qr.attach_query_router(
+        _ToyPatcher(dm_c1),
+        video_conditioning=_make_cond(ctx_v),
+        video_block_band="0-1",
+        audio_block_band="all",
+        aud_to_vid_gain=0.0,
+    ).run(ctx_b)
+    _, a_all_none_2 = qr.attach_query_router(
+        _ToyPatcher(dm_c2),
+        video_conditioning=_make_cond(ctx_v),
+        video_block_band="0-1",
+        audio_block_band="all",
+        aud_to_vid_gain=0.0,
+    ).run(ctx_b)
+    _, a_all_explicit_1 = qr.attach_query_router(
+        _ToyPatcher(dm_c1),
+        video_conditioning=_make_cond(ctx_v),
+        audio_conditioning=_make_cond(ctx_b),
+        video_block_band="0-1",
+        audio_block_band="all",
+        aud_to_vid_gain=0.0,
+    ).run(ctx_b)
+    assert float((a_all_none_1 - a_all_none_2).abs().max().item()) < 1e-5, (
+        "NH-9: Case C audio_conditioning=None + audio_block_band='all' + a2v=0.0 leaked K_vid outside vid_band!"
+    )
+    assert float((a_all_none_1 - a_all_explicit_1).abs().max().item()) < 1e-5, (
+        "NH-9: Case C audio_conditioning=None must read ctx_base (identical to audio_conditioning=base), not ctx_vid!"
+    )
+
+    # Disjoint vid_band="0-1" & aud_band="2-3" with aud_to_vid_gain=0.0 must differ from a2v=1.0 AND match explicit base audio_conditioning
+    _, a_disj_none = qr.attach_query_router(
+        _ToyPatcher(dm_c1),
+        video_conditioning=_make_cond(ctx_v),
+        video_block_band="0-1",
+        audio_block_band="2-3",
+        aud_to_vid_gain=0.0,
+    ).run(ctx_b)
+    _, a_disj_explicit = qr.attach_query_router(
+        _ToyPatcher(dm_c1),
+        video_conditioning=_make_cond(ctx_v),
+        audio_conditioning=_make_cond(ctx_b),
+        video_block_band="0-1",
+        audio_block_band="2-3",
+        aud_to_vid_gain=0.0,
+    ).run(ctx_b)
+    assert float((a_disj_none - a_disj_explicit).abs().max().item()) < 1e-5, (
+        "NH-9: Case C disjoint audio_block_band with audio_conditioning=None must match explicit base audio_conditioning"
+    )
+    assert float((a_disj_none - a_none_g1).abs().max().item()) > 1e-3, (
+        "NH-9: Case C audio_block_band='2-3' + a2v=0.0 had no effect!"
+    )
+
+    # audio_channel="left" in Case C with audio_conditioning=None must actually slice spans (differ from "both")
+    _, a_left = qr.attach_query_router(
+        _ToyPatcher(dm_c1),
+        video_conditioning=_make_cond(ctx_v),
+        video_block_band="0-1",
+        audio_block_band="all",
+        audio_channel="left",
+    ).run(ctx_b)
+    assert float((a_left - a_none_g1).abs().max().item()) > 1e-3, (
+        "NH-9: Case C audio_channel='left' with audio_conditioning=None was silently ignored!"
+    )
+    print("[ok] Test 15: NH-1 (layout re-base & vlm_drop refusal), NH-6 (CFG uncond), NH-9 (Case C audio routing) passed")
+
+
 def main() -> int:
     _test_audio_only_block_band_routing()
     _test_arbitrary_length_dual_prompt()
@@ -1492,6 +1697,7 @@ def main() -> int:
     _test_shadow_multi_run_tag_runs()
     _test_section_split_partial_aud_and_ref_cache()
     _test_preserve_lip_sync_head_selective_firewall()
+    _test_nh1_nh6_nh9_regressions()
     print("check_query_router: ALL TESTS PASSED")
     return 0
 

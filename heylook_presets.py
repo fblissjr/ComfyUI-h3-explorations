@@ -680,17 +680,18 @@ def fetch_remote_presets(
     base_url: str,
     *,
     api_key: str | None = None,
-    allow_key: bool = True,
+    allow_key: bool | None = None,
 ) -> list[dict[str, Any]]:
+    eff_allow = _hc._client_allow_key(base_url, client=client, api_key=api_key, allow_key=allow_key)
     hdrs = _hc._req_headers(
         {"Accept": "application/json", "X-Request-ID": str(uuid.uuid4())},
         client=client,
         api_key=api_key,
-        allow_key=allow_key,
+        allow_key=eff_allow,
     )
     r = client.get(f"{base_url}/v1/presets", headers=hdrs, timeout=10.0)
     if r.status_code >= 400:
-        raise _hc._http_error(r, base_url, "/v1/presets", sent_auth=None)
+        raise _hc._http_error(r, base_url, "/v1/presets", sent_auth=_hc._did_send_auth(r, hdrs, client))
     payload = r.json()
     return [p for p in (payload.get("presets") or []) if isinstance(p, dict)]
 
@@ -974,16 +975,19 @@ def apply_sync(
     actions: list[SyncAction],
     *,
     prefix: str | None = None,
+    namespace: str = "h3",
     state: PresetSyncStateStore | None = None,
     sync_params: bool = False,
     reset_params: bool = False,
     repo: Path = REPO,
     api_key: str | None = None,
-    allow_key: bool = True,
+    allow_key: bool | None = None,
 ) -> list[dict[str, Any]]:
     """Execute planned sync actions against `heylook` and update `PresetSyncStateStore`."""
     eff_prefix = str(prefix if prefix is not None else _hc.resolve_heylook_preset_prefix()).strip()
+    eff_allow = _hc._client_allow_key(base, client=client, api_key=api_key, allow_key=allow_key)
     results: list[dict[str, Any]] = []
+    mutated = False
 
     def _record_seed(act: SyncAction, pid: str | None, rname: str, sha: str) -> None:
         if state is None:
@@ -1009,7 +1013,7 @@ def apply_sync(
             },
             client=client,
             api_key=api_key,
-            allow_key=allow_key,
+            allow_key=eff_allow,
         )
         outcome = act.action
         pid = act.remote_id
@@ -1017,19 +1021,25 @@ def apply_sync(
         warn = act.warning
 
         if act.action == "create":
+            ext_key = format_external_key(act.spec.name, namespace=namespace, prefix=eff_prefix)
+            ext_mode, _clean_body = _hc.parse_extend_directive(act.new_system_prompt)
+            prompt_mode = ext_mode if ext_mode in ("prepend", "append") else "replace"
             create_body: dict[str, Any] = {
                 "name": act.target_name,
+                "external_key": ext_key,
+                "prompt_mode": prompt_mode,
                 "system_prompt": act.new_system_prompt,
                 "params": dict(act.new_params),
+                "tags": list(act.spec.tags),
             }
             if act.new_system_media:
                 create_body["system_media"] = act.new_system_media
             r = client.post(f"{base}/v1/presets", json=create_body, headers=write_hdrs, timeout=15.0)
             if r.status_code == 409:
-                latest = fetch_remote_presets(client, base, api_key=api_key, allow_key=allow_key)
+                latest = fetch_remote_presets(client, base, api_key=api_key, allow_key=eff_allow)
                 matched = _find_remote_preset(latest, act.target_name)
                 if matched is None:
-                    err = _hc._http_error(r, base, "/v1/presets", sent_auth=None)
+                    err = _hc._http_error(r, base, "/v1/presets", sent_auth=_hc._did_send_auth(r, write_hdrs, client))
                     raise RuntimeError(
                         f"failed creating preset {act.target_name!r} (after {applied_idx} prior action(s)): {err}"
                     ) from err
@@ -1052,8 +1062,9 @@ def apply_sync(
                     )
                 act.action = outcome
                 act.warning = warn
+                mutated = True
             elif r.status_code >= 400:
-                err = _hc._http_error(r, base, "/v1/presets", sent_auth=None)
+                err = _hc._http_error(r, base, "/v1/presets", sent_auth=_hc._did_send_auth(r, write_hdrs, client))
                 raise RuntimeError(
                     f"failed creating preset {act.target_name!r} (after {applied_idx} prior action(s)): {err}"
                 ) from err
@@ -1066,13 +1077,20 @@ def apply_sync(
                         act.remote_id = pid
                 _record_seed(act, pid, rname, act.local_sha256)
                 outcome = "created"
+                mutated = True
 
         elif act.action == "update":
             if not act.remote_id:
                 raise RuntimeError(f"cannot PUT preset {act.target_name!r}: missing remote id")
+            ext_key = format_external_key(act.spec.name, namespace=namespace, prefix=eff_prefix)
+            ext_mode, _clean_body = _hc.parse_extend_directive(act.new_system_prompt)
+            prompt_mode = ext_mode if ext_mode in ("prepend", "append") else "replace"
             put_body: dict[str, Any] = {
                 "name": rname,
+                "external_key": ext_key,
+                "prompt_mode": prompt_mode,
                 "system_prompt": act.new_system_prompt,
+                "tags": list(act.spec.tags),
             }
             if reset_params or (sync_params and act.spec.params is not None):
                 put_body["params"] = dict(act.new_params)
@@ -1082,7 +1100,7 @@ def apply_sync(
             path = f"/v1/presets/{quoted_id}"
             r = client.put(f"{base}{path}", json=put_body, headers=write_hdrs, timeout=15.0)
             if r.status_code >= 400:
-                err = _hc._http_error(r, base, path, sent_auth=None)
+                err = _hc._http_error(r, base, path, sent_auth=_hc._did_send_auth(r, write_hdrs, client))
                 raise RuntimeError(
                     f"failed updating preset {act.target_name!r} (id={act.remote_id!r}, after {applied_idx} prior action(s)): {err}"
                 ) from err
@@ -1092,6 +1110,7 @@ def apply_sync(
                 rname = str(updated.get("name") or rname).strip()
             _record_seed(act, pid, rname, act.local_sha256)
             outcome = "updated"
+            mutated = True
 
         elif act.action == "pull":
             write_preset_prompt(act.spec, act.old_system_prompt, repo=repo)
@@ -1128,6 +1147,8 @@ def apply_sync(
             }
         )
 
+    if mutated:
+        _hc.invalidate_heylook_discovery_cache(base)
     if state is not None:
         state.save()
     return results
@@ -1271,12 +1292,13 @@ def sync_via_server_endpoint(
     repo: Path = REPO,
     state: PresetSyncStateStore | None = None,
     api_key: str | None = None,
-    allow_key: bool = True,
+    allow_key: bool | None = None,
 ) -> dict[str, Any] | None:
     """Call Track 1 `POST /v1/presets/sync`; return `None` on `404`/`405` (pre-Track-1 server)."""
     selected = filter_catalog(only, repo=repo, catalog=specs) if only else list(specs)
+    eff_allow = _hc._client_allow_key(base_url, client=client, api_key=api_key, allow_key=allow_key)
     srv_ver = _hc.fetch_heylook_server_version(
-        client, base_url, api_key=api_key, allow_key=allow_key
+        client, base_url, api_key=api_key, allow_key=eff_allow, use_cache=False
     )
     include_tags = _hc.heylook_version_at_least(srv_ver, _hc.HEYLOOK_MIN_V2458_VERSION)
     items: list[dict[str, Any]] = []
@@ -1331,13 +1353,13 @@ def sync_via_server_endpoint(
         },
         client=client,
         api_key=api_key,
-        allow_key=allow_key,
+        allow_key=eff_allow,
     )
     r = client.post(f"{base_url.rstrip('/')}/v1/presets/sync", headers=headers, json=payload, timeout=30.0)
     if r.status_code in (404, 405):
         return None
     if r.status_code >= 400:
-        raise _hc._http_error(r, base_url, "/v1/presets/sync")
+        raise _hc._http_error(r, base_url, "/v1/presets/sync", sent_auth=_hc._did_send_auth(r, headers, client))
     data = r.json()
     raw_actions = data.get("actions") if isinstance(data, dict) else []
     if not isinstance(raw_actions, list):
@@ -1460,13 +1482,15 @@ def sync_via_server_endpoint(
                     },
                     client=client,
                     api_key=api_key,
-                    allow_key=allow_key,
+                    allow_key=eff_allow,
                 ),
                 json={**payload, "mode": "apply", "overwrite": False, "auto_update": False, "presets": refresh_items},
                 timeout=30.0,
             )
         except Exception:
             pass
+    if apply:
+        _hc.invalidate_heylook_discovery_cache(base_url)
     if apply and state is not None:
         state.save()
 

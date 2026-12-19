@@ -596,6 +596,83 @@ def row_scope_and_diffusers_cases(check):
         f"vs_base={rel(scoped_unsplit, base_ref_out):.3g}",
     )
 
+    # NH-2: row_scope='ref_img' wired UPSTREAM of a downstream router that shallow-copies
+    # transformer_options must capture the inner post-copy minimax_h3_layout via blocks[0] pre-hook
+    # AND cleanly remove the temporary pre-hook on both normal return and exception.
+    pre_hooks_before = len(dm.blocks[0]._forward_pre_hooks)
+
+    class _CopyingRouterExec:
+        def __init__(self, model_obj):
+            self.class_obj = model_obj
+
+        def __call__(self, x, timestep, context, transformer_options={}, **kw):
+            copied_to = dict(transformer_options)
+            return self.class_obj.forward(x, timestep, context, transformer_options=copied_to, **kw)
+
+    def _run_upstream_of_copying_router(model_obj, m_patch, payload):
+        g_in = torch.Generator().manual_seed(19)
+        vid_in = torch.randn((1, 24) + LATENT, generator=g_in)
+        aud_in = torch.randn((1, 32, 2, AUDIO_T), generator=g_in)
+        ctx_in = torch.randn((1, TEXT_LEN, TEXT_DIM), generator=g_in)
+        saved_patches = {}
+        for k, fn in m_patch.object_patches.items():
+            path = k.removeprefix("diffusion_model.")
+            owner, attr = path.rsplit(".", 1)
+            mod = model_obj.get_submodule(owner)
+            saved_patches[(owner, attr)] = mod.__dict__.get(attr)
+            setattr(mod, attr, fn)
+        try:
+            with torch.inference_mode():
+                outer_to = {}
+                out = wrap_active(
+                    _CopyingRouterExec(model_obj),
+                    [vid_in, aud_in],
+                    torch.tensor([500.0]),
+                    ctx_in,
+                    transformer_options=outer_to,
+                    minimax_payload=dict(payload),
+                )
+                return torch.cat([t.flatten() for t in out]).double().clone(), outer_to
+        finally:
+            for (owner, attr), old in saved_patches.items():
+                mod = model_obj.get_submodule(owner)
+                if old is None:
+                    delattr(mod, attr)
+                else:
+                    setattr(mod, attr, old)
+
+    scoped_copy_out, outer_to_after = _run_upstream_of_copying_router(dm, m_scoped, ref_payload)
+    pre_hooks_after = len(dm.blocks[0]._forward_pre_hooks)
+
+    class _BoomExec:
+        def __init__(self, model_obj):
+            self.class_obj = model_obj
+
+        def __call__(self, *a, **kw):
+            raise RuntimeError("boom")
+
+    try:
+        wrap_active(
+            _BoomExec(dm),
+            [torch.zeros((1, 24) + LATENT), torch.zeros((1, 32, 2, AUDIO_T))],
+            torch.tensor([500.0]),
+            torch.zeros((1, TEXT_LEN, TEXT_DIM)),
+            transformer_options={},
+        )
+    except RuntimeError:
+        pass
+    pre_hooks_after_err = len(dm.blocks[0]._forward_pre_hooks)
+    check(
+        "NH-2: row_scope='ref_img' survives downstream transformer_options shallow copy & cleans up hook",
+        "minimax_h3_layout" not in outer_to_after
+        and rel(scoped_copy_out, oracle_out) < 1e-5
+        and rel(scoped_copy_out, base_ref_out) > 1e-4
+        and pre_hooks_after == pre_hooks_before
+        and pre_hooks_after_err == pre_hooks_before,
+        f"rel_oracle={rel(scoped_copy_out, oracle_out):.3g}, vs_base={rel(scoped_copy_out, base_ref_out):.3g}, "
+        f"hooks={pre_hooks_before}/{pre_hooks_after}/{pre_hooks_after_err}",
+    )
+
     # Direct module check: non-ref_img rows in linear & MLP outputs are BITWISE identical to base.
     x_full = torch.randn(ref_payload["layout"].seq_len, HIDDEN)
     qkv_base_mod = dm.get_submodule("blocks.0.attn.qkv_proj")

@@ -909,18 +909,15 @@ class MiniMaxH3AudioRefRouter(io.ComfyNode):
                 io.Combo.Input(
                     "melody_source",
                     options=list(MELODY_SOURCES),
-                    default="cond_audio",
+                    default="ref_audio_2",
                     tooltip=(
                         "Which audio conditioning segment supplies the Song X melody scaffold: "
-                        "'cond_audio' (timeline-aligned audio from MiniMaxH3GuideLatent) or "
-                        "'ref_audio_2' (<Audio 2>, second ref_audio segment). 'ref_audio_1' swaps "
-                        "the slots: <Audio 1> is the melody and <Audio 2> the timbre. With one "
-                        "reference audio in the graph (a single <Audio 1>, or a <Video 1> with its "
-                        "soundtrack) 'ref_audio_1' names that one, so melody_end_percent releases the "
-                        "only reference audio and keeps the video rows; 'ref_audio_2' then has "
-                        "nothing to act on. Rendered once that way (2026-12-15, a reused spoken track "
-                        "released at 0.5): the owner heard the result as broken. Keep a track you "
-                        "want reused on every step."
+                        "'ref_audio_2' (default; <Audio 2>, second ref_audio segment — verified "
+                        "Regime A 3-ref cover default), 'cond_audio' (timeline-aligned audio from "
+                        "MiniMaxH3GuideLatent), or 'ref_audio_1' (<Audio 1> as melody, <Audio 2> "
+                        "as timbre). With only one reference audio in the graph, 'ref_audio_2' "
+                        "has nothing to act on and 'ref_audio_1' releases that sole track "
+                        "(keep a track you want reused on every step)."
                     ),
                 ),
                 io.Int.Input(
@@ -948,13 +945,14 @@ class MiniMaxH3AudioRefRouter(io.ComfyNode):
                 ),
                 io.Float.Input(
                     "melody_gain_late",
-                    default=0.0,
+                    default=1.0,
                     min=0.0,
                     max=4.0,
                     step=0.05,
                     tooltip=(
                         "Linear attention gain on Q_aud -> K_melody in late blocks [split_block, 50). "
-                        "Default 0.0 blocks original-singer vocal timbre from leaking into late blocks."
+                        "Default 1.0 (Regime A release-only identity); 0.0 blocks melody-scaffold "
+                        "leakage in late blocks."
                     ),
                 ),
                 io.Float.Input(
@@ -971,27 +969,28 @@ class MiniMaxH3AudioRefRouter(io.ComfyNode):
                 ),
                 io.Float.Input(
                     "timbre_gain_late",
-                    default=2.0,
+                    default=1.0,
                     min=0.0,
                     max=4.0,
                     step=0.05,
                     tooltip=(
                         "Linear attention gain on Q_aud -> K_ref_audio[0] (<Audio 1>, Target B) in "
-                        "late blocks [split_block, 50). Default 2.0 (+log(2)) reinforces Target B's "
-                        "vocal timbre and acoustic instrumentation."
+                        "late blocks [split_block, 50). Default 1.0 (Regime A release-only identity "
+                        "without late-block side-SDPA boosting)."
                     ),
                 ),
                 io.Float.Input(
                     "melody_end_percent",
-                    default=0.50,
+                    default=0.40,
                     min=0.0,
                     max=1.0,
                     step=0.01,
                     optional=True,
                     tooltip=(
                         "Step fraction [0.0, melody_end_percent) where the melody scaffold remains "
-                        "packed in the sequence (1.0 keeps it on all steps; 0.50 on 6-step Pika "
-                        "releases it after step 2 while preserving <Audio 1> and exact 3D RoPE)."
+                        "packed in the sequence (1.0 keeps it on all steps; default 0.40 releases "
+                        "<Audio 2> at flow midpoint while preserving <Audio 1>, optional <Audio 3>, "
+                        "and exact 3D RoPE)."
                     ),
                 ),
                 io.Float.Input(
@@ -1018,12 +1017,15 @@ class MiniMaxH3AudioRefRouter(io.ComfyNode):
                 ),
                 io.Float.Input(
                     "end_percent",
-                    default=1.0,
+                    default=0.40,
                     min=0.0,
                     max=1.0,
                     step=0.01,
                     optional=True,
-                    tooltip="Step-fraction end of Q_aud block-depth attention routing.",
+                    tooltip=(
+                        "Step-fraction end of Q_aud block-depth attention routing "
+                        "(default 0.40 matching melody_end_percent)."
+                    ),
                 ),
             ],
             outputs=[io.Model.Output(display_name="model")],
@@ -1032,16 +1034,16 @@ class MiniMaxH3AudioRefRouter(io.ComfyNode):
     @classmethod
     def validate_inputs(
         cls,
-        melody_source="cond_audio",
+        melody_source="ref_audio_2",
         split_block=24,
         melody_gain_early=1.0,
-        melody_gain_late=0.0,
+        melody_gain_late=1.0,
         timbre_gain_early=1.0,
-        timbre_gain_late=2.0,
-        melody_end_percent=0.50,
+        timbre_gain_late=1.0,
+        melody_end_percent=0.40,
         melody_clean_level=1.0,
         start_percent=0.0,
-        end_percent=1.0,
+        end_percent=0.40,
         **kwargs,
     ) -> bool | str:
         try:
@@ -1066,16 +1068,16 @@ class MiniMaxH3AudioRefRouter(io.ComfyNode):
     def execute(
         cls,
         model,
-        melody_source="cond_audio",
+        melody_source="ref_audio_2",
         split_block=24,
         melody_gain_early=1.0,
-        melody_gain_late=0.0,
+        melody_gain_late=1.0,
         timbre_gain_early=1.0,
-        timbre_gain_late=2.0,
-        melody_end_percent=0.50,
+        timbre_gain_late=1.0,
+        melody_end_percent=0.40,
         melody_clean_level=1.0,
         start_percent=0.0,
-        end_percent=1.0,
+        end_percent=0.40,
     ) -> io.NodeOutput:
         dm = model.get_model_object("diffusion_model")
         if not _is_av_minimax_h3(dm):

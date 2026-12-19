@@ -486,12 +486,163 @@ def check_cuda_flash_and_sage_fork_parity() -> None:
     assert not torch.equal(out_active, out_inactive), "active and inactive LSE outputs were equal"
 
 
+def check_audio_gain_override_and_sol_fallback():
+    """NH-5 + WN-9: MiniMaxH3AudioAttentionGain installs audio_gain override on stock/CK & beneath Sol;
+    Sol falls back to dense when resolve_audio_gain_plan is active; step_sigma & row_plan caches work."""
+    import comfy.model_patcher as mp
+    from comfy.patcher_extension import CallbacksMP
+
+    af = importlib.import_module(f"{_PKG_NAME}.audio_freeze")
+
+    class _DummySampling:
+        @staticmethod
+        def percent_to_sigma(p):
+            return 1.0 - float(p)
+
+    class _DummyModel(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.diffusion_model = torch.nn.Identity()
+            self.diffusion_model.blocks = [object() for _ in range(50)]
+            self.model_sampling = _DummySampling()
+
+    mp_base = mp.ModelPatcher(_DummyModel(), load_device=torch.device("cpu"), offload_device=torch.device("cpu"))
+
+    # 1. Stock attention + MiniMaxH3AudioAttentionGain(mode="kv_scale") MUST install audio_gain override & scale audio K/V.
+    (m_kv,) = af.MiniMaxH3AudioAttentionGain.execute(
+        mp_base, 2.0, 1.5, 0.0, 1.0, blocks="0-10", include_reference_rows=False, mode="kv_scale"
+    )
+    to_kv = m_kv.model_options["transformer_options"]
+    ov_kv = to_kv.get("optimized_attention_override")
+    assert getattr(ov_kv, "h3_kernel", None) == "audio_gain", f"expected audio_gain override, got {ov_kv!r}"
+
+    layout = types.SimpleNamespace(seq_len=10, segments=[(0, 4, "text"), (4, 6, "audio"), (6, 10, "video")])
+    seen = {}
+
+    def _stock_func(q_, k_, v_, heads_, **kw_):
+        seen["k_aud"] = float(k_[0, 0, 4, 0])
+        seen["v_aud"] = float(v_[0, 0, 4, 0])
+        seen["k_vid"] = float(k_[0, 0, 6, 0])
+        seen["v_vid"] = float(v_[0, 0, 6, 0])
+        seen["flag_inside"] = bool((kw_.get("transformer_options") or {}).get("_h3_audio_gain_applied"))
+        return v_
+
+    opts_run = {
+        **to_kv,
+        "minimax_h3_layout": layout,
+        "block_index": 5,
+        "sigmas": torch.tensor([0.5]),
+    }
+    q = torch.ones((1, 2, 10, 4), dtype=torch.float32)
+    k = torch.ones((1, 2, 10, 4), dtype=torch.float32)
+    v = torch.ones((1, 2, 10, 4), dtype=torch.float32)
+    ov_kv(_stock_func, q, k, v, 2, skip_reshape=True, skip_output_reshape=True, transformer_options=opts_run)
+    assert seen == {"k_aud": 2.0, "v_aud": 1.5, "k_vid": 1.0, "v_vid": 1.0, "flag_inside": True}, seen
+    assert "_h3_audio_gain_applied" not in opts_run, "_h3_audio_gain_applied leaked out"
+
+    # 2. mode="lse_balance" with key_gain=1.0, value_gain=1.4 MUST install audio_gain override (previously silent no-op).
+    (m_vg_only,) = af.MiniMaxH3AudioAttentionGain.execute(
+        mp_base, 1.0, 1.4, 0.0, 1.0, blocks="0-10", include_reference_rows=False, mode="lse_balance"
+    )
+    ov_vg = m_vg_only.model_options["transformer_options"].get("optimized_attention_override")
+    assert getattr(ov_vg, "h3_kernel", None) == "audio_gain", f"expected audio_gain override for vg-only lse_balance, got {ov_vg!r}"
+
+    # 3. Bidirectional stacking with Sol:
+    #    Order A: AudioGain -> Sol (Sol wraps audio_gain)
+    #    Order B: Sol -> AudioGain (install_audio_gain_override inserts audio_gain beneath Sol via ON_PREPARE_STATE)
+    sol_routes = []
+    saved_run = sol._run
+    sol._run = lambda *a, **kw: (sol_routes.append("sol_kernel"), a[0])[1]
+    try:
+        # Order A: AudioGain -> Sol
+        sol_a = sol.make_override(
+            min_tokens=1, dense_blocks=frozenset(), previous=ov_kv,
+        )
+        opts_a = {
+            **to_kv,
+            "minimax_h3_layout": layout,
+            "block_index": 5,
+            "sigmas": torch.tensor([0.5]),
+        }
+        seen.clear()
+        sol_a(
+            _stock_func,
+            torch.ones((1, 2, 10, 4)),
+            torch.ones((1, 2, 10, 4)),
+            torch.ones((1, 2, 10, 4)),
+            2,
+            skip_reshape=True,
+            skip_output_reshape=True,
+            transformer_options=opts_a,
+        )
+        assert opts_a.get("h3_attn_route") == "audio_gain", f"Sol did not fall back on audio_gain: {opts_a.get('h3_attn_route')}"
+        assert seen["k_aud"] == 2.0 and seen["v_aud"] == 1.5, f"audio_gain not applied once under Sol: {seen}"
+        assert len(sol_routes) == 0, "Sol kernel should not have executed on active audio_gain block"
+
+        # Inactive block (block 35 outside "0-10") MUST stay eligible for Sol.
+        opts_off = {**opts_a, "block_index": 35}
+        sol_a(
+            _stock_func,
+            torch.ones((1, 2, 10, 4)),
+            torch.ones((1, 2, 10, 4)),
+            torch.ones((1, 2, 10, 4)),
+            2,
+            skip_reshape=True,
+            skip_output_reshape=True,
+            transformer_options=opts_off,
+        )
+        assert opts_off.get("h3_attn_route") == "sol" and len(sol_routes) == 1
+
+        # Order B: Sol -> AudioGain (mock Sol registered on patcher with ON_PREPARE_STATE cb)
+        mp_sol = mp_base.clone()
+        mp_sol.model_options["transformer_options"] = dict(mp_sol.model_options.get("transformer_options") or {})
+
+        def _install_sol(_mp, _ts, mo):
+            to = mo["transformer_options"]
+            to["optimized_attention_override"] = sol.make_override(
+                min_tokens=1, dense_blocks=frozenset(), previous=to.get("optimized_attention_override")
+            )
+            to["sol_compose"] = {"sigma_start": 1.0, "sigma_end": 0.0, "min_tokens": 1}
+
+        _install_sol(mp_sol, None, mp_sol.model_options)
+        mp_sol.add_callback_with_key(CallbacksMP.ON_PREPARE_STATE, "h3_sol", _install_sol)
+        (mp_sol_gain,) = af.MiniMaxH3AudioAttentionGain.execute(
+            mp_sol, 2.0, 1.5, 0.0, 1.0, blocks="0-10", include_reference_rows=False, mode="kv_scale"
+        )
+        to_b = mp_sol_gain.model_options["transformer_options"]
+        ov_b = to_b["optimized_attention_override"]
+        assert getattr(ov_b, "_h3_is_kernel_override", False) is True
+        assert getattr(getattr(ov_b, "h3_previous", None), "h3_kernel", None) == "audio_gain"
+        opts_b = {**to_b, "minimax_h3_layout": layout, "block_index": 5, "sigmas": torch.tensor([0.5])}
+        seen.clear()
+        ov_b(
+            _stock_func,
+            torch.ones((1, 2, 10, 4)),
+            torch.ones((1, 2, 10, 4)),
+            torch.ones((1, 2, 10, 4)),
+            2,
+            skip_reshape=True,
+            skip_output_reshape=True,
+            transformer_options=opts_b,
+        )
+        assert opts_b.get("h3_attn_route") == "audio_gain"
+        assert seen["k_aud"] == 2.0 and seen["v_aud"] == 1.5
+    finally:
+        sol._run = saved_run
+
+    # 4. WN-9: step_sigma handles tensors & lists cleanly without stale aliasing.
+    assert att.step_sigma({"sigmas": [0.75]}) == 0.75
+    assert att.step_sigma({"sigmas": torch.tensor([0.25])}) == 0.25
+    assert att.step_sigma({}) is None
+
+
 def main() -> int:
     case("identity_at_weight_one", check_identity_at_weight_one)
     case("two_subset_mass_conservation_float64", check_two_subset_mass_conservation_float64)
     case("complement_mode_float64", check_complement_mode_float64)
     case("guards_and_refiner_exclusion", check_guards_and_refiner_exclusion)
     case("override_composition_containers_and_sol_observe", check_override_composition_containers_and_sol_observe)
+    case("audio_gain_override_and_sol_fallback", check_audio_gain_override_and_sol_fallback)
     if card_visible() and not os.environ.get("H3_CHECK_SWEEP"):
         case("cuda_flash_and_sage_fork_parity", check_cuda_flash_and_sage_fork_parity)
     return finish()

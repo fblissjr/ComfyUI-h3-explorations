@@ -14,6 +14,7 @@ import json
 import math
 import os
 import random
+import re
 from pathlib import Path
 from typing import Any
 
@@ -173,6 +174,10 @@ def _h3_rules() -> Any:
 
 def _h3_prompt_edit() -> Any:
     return import_pack_module("h3_prompt_edit")
+
+
+def _h3_prompt_contract() -> Any:
+    return import_pack_module("h3_prompt_contract")
 
 
 def _spatial_director() -> Any:
@@ -701,8 +706,28 @@ def _aspect_shape_for_size(width: int | None, height: int | None, *, default: st
 
 
 def _has_h3_video_sections(text: str) -> bool:
-    low = (text or "").lower()
-    return "integrated_multimodal_description:" in low and "overall_soundscape:" in low
+    contract = _h3_prompt_contract()
+    sections = contract._extract_sections(text or "")
+    has_base = all(bool(sections.get(s)) for s in contract.BASE_SECTIONS[:2])
+    has_ref2va = all(bool(sections.get(s)) for s in contract.REF2VA_SECTIONS)
+    return has_base or has_ref2va
+
+
+def _splice_reaction_clauses(prompt_text: str, clause_suffix: str) -> str:
+    """Insert visual halo reaction clauses into the visual description section before ``overall_soundscape:``."""
+    base = str(prompt_text or "").strip()
+    suffix = str(clause_suffix or "").strip()
+    if not suffix or suffix in base:
+        return base
+    m = re.search(r"(?im)^[ \t]*(?:overall_soundscape|non_diegetic_music):", base)
+    if m is not None:
+        head = base[: m.start()].rstrip()
+        tail = base[m.start() :].lstrip("\r\n")
+        if head and head[-1] not in ".!?":
+            head = f"{head}."
+        suffix_clean = suffix if suffix[-1] in ".!?" else f"{suffix}."
+        return f"{head} {suffix_clean}\n\n{tail}"
+    return f"{base} {suffix}".strip()
 
 
 def _has_h3_image_sections(text: str) -> bool:
@@ -1011,9 +1036,13 @@ def synthesize_spatial_prompts(
     has_sprite: bool = False,
     sprite_label: str = "",
     reaction_clauses: list[str] | None = None,
+    has_last_frame: bool = False,
 ) -> tuple[str, str, str]:
-    """Build clean, zero-hardcoded ``(original_prompt, edited_prompt, region_summary)``."""
-    use_pic1 = bool(has_source_ref and mode in ("i2v_portal", "r2v_portal", "world_targets"))
+    """Build clean, contract-valid ``(original_prompt, edited_prompt, region_summary)``."""
+    contract = _h3_prompt_contract()
+    is_r2v = bool(has_source_ref and mode in ("r2v_portal", "world_targets"))
+    is_fl2va = bool(has_source_ref and mode == "i2v_portal" and has_last_frame)
+    is_i2va = bool(has_source_ref and mode == "i2v_portal" and not has_last_frame)
     dur_s = f"{float(length) / 24.0:.3f}".rstrip("0").rstrip(".")
     raw_target_check = (target_prompt or "").strip()
     prefer_dpad_focus = bool(
@@ -1030,14 +1059,72 @@ def synthesize_spatial_prompts(
     )
     onset_s = f"{float(onset) / 24.0:.2f}"
     offset_s = f"{float(offset) / 24.0:.2f}"
+    clean_lbl = _clean_sprite_label(sprite_label)
+    sprite_name_short = clean_lbl or "moving cutout subject"
+    subject_phrase = f"the {clean_lbl} (<Video 1>)" if clean_lbl else "the segmented cutout object (<Video 1>)"
 
     raw_orig = (original_prompt or "").strip()
-    if raw_orig:
-        if _has_h3_video_sections(raw_orig) or edit_lines.strip():
-            orig_out = raw_orig
-        elif use_pic1:
+    if raw_orig and (_has_h3_video_sections(raw_orig) or edit_lines.strip()):
+        orig_out = raw_orig
+        if (
+            not edit_lines.strip()
+            and is_fl2va
+            and contract.detect_part_one_mode(orig_out) is None
+            and not re.search(r"(?im)^[ \t]*subject_definitions:", orig_out)
+        ):
+            orig_out = contract.stamp_part_one(orig_out, mode="fl2va", length=length)
+    elif is_r2v:
+        orig_desc = (
+            f"[Shot 1] Live-action, cinematic, holding the exact framing, lighting, layout, and composition "
+            f"established in <Picture 1>, a steady {dur_s}-second shot of {raw_orig}. "
+            f"Subtle natural micro-motion, light play, and environmental poise continue calmly while camera framing, "
+            f"surfaces, and surrounding structure match <Picture 1> faithfully from first frame to last."
+            if raw_orig
+            else (
+                f"[Shot 1] Live-action, cinematic, holding the exact framing, lighting, palette, layout, and camera "
+                f"perspective established in <Picture 1>, a calm, steady {dur_s}-second shot unfolds while the scene "
+                f"in <Picture 1> remains intact with gentle natural ambient micro-motion, subtle air and surface light "
+                f"continuity, and zero unexpected visual disruptions. The camera holds completely steady so every "
+                f"spatial edge aligns accurately with <Picture 1>."
+            )
+        )
+        orig_subj_defs = "<Picture 1> is the source scene anchor establishing framing, lighting, palette, and surroundings."
+        orig_ret = (
+            "<Picture 1> (appears in [Shot 1]): fully_preserved - exact framing, lighting, palette, surfaces, "
+            "and surrounding layout remain intact."
+        )
+        if same_prompt and has_sprite:
+            orig_subj_defs += f"\n<Video 1> is the guided motion reference for {sprite_name_short}."
+            orig_ret += (
+                f"\n<Video 1> (appears in [Shot 1]): partially_preserved - guides {sprite_name_short} "
+                "along its authored trajectory, scale, and facing."
+            )
+            orig_desc += f" {subject_phrase[0].upper() + subject_phrase[1:]} moves along its guided trajectory."
+        orig_out = (
+            f"subject_definitions:\n{orig_subj_defs}\n\n"
+            f"summary:\n[reference generation + video editing] Hold the scene in <Picture 1> steady and intact across the {dur_s}-second shot.\n\n"
+            f"retention_analysis:\n{orig_ret}\n\n"
+            f"detailed_description:\n{orig_desc}\n\n"
+            f"overall_soundscape:\nQuiet natural ambient room tone matching the visual environment of <Picture 1>.\n\n"
+            f"non_diegetic_music:\nN/A"
+        )
+    elif is_fl2va:
+        fl_part_one = contract.format_part_one("fl2va", final_shot=1, length=length)
+        orig_detail = f" of {raw_orig}" if raw_orig else ""
+        orig_out = (
+            f"{fl_part_one}\n\n"
+            f"integrated_multimodal_description: [Shot 1] Live-action, cinematic, bridging smoothly from the opening "
+            f"composition of Picture 1 to the closing composition of Picture 2 across a steady {dur_s}-second shot{orig_detail}. "
+            f"Balanced directional lighting, consistent architectural and natural textures, and natural motion continuity "
+            f"connect Picture 1 cleanly into Picture 2.\n\n"
+            f"overall_soundscape:\nQuiet natural ambient room tone matching the visual space from Picture 1 to Picture 2.\n\n"
+            f"non_diegetic_music:\nN/A"
+        )
+    elif is_i2va:
+        i2v_part_one = contract.format_part_one("i2va", final_shot=1, length=length)
+        if raw_orig:
             orig_out = (
-                f"For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.\n\n"
+                f"{i2v_part_one}\n\n"
                 f"integrated_multimodal_description: [Shot 1] Live-action, cinematic, holding the exact framing, lighting, "
                 f"layout, and composition established in <Picture 1>, a steady {dur_s}-second shot of {raw_orig}. "
                 f"Subtle natural micro-motion, light play, and environmental poise continue calmly while camera framing, "
@@ -1047,21 +1134,21 @@ def synthesize_spatial_prompts(
             )
         else:
             orig_out = (
-                f"integrated_multimodal_description: [Shot 1] Live-action, cinematic, steady {dur_s}-second static shot showing "
-                f"{raw_orig}. Balanced directional lighting, consistent architectural and natural textures, and calm ambient motion "
-                f"hold cleanly across the full frame without sudden changes.\n\n"
-                f"overall_soundscape:\nQuiet ambient room tone matching the visual space.\n\n"
-                f"non_diegetic_music:\nN/A"
-            )
-    else:
-        if use_pic1:
-            orig_out = (
-                f"For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.\n\n"
+                f"{i2v_part_one}\n\n"
                 f"integrated_multimodal_description: [Shot 1] Live-action, cinematic, holding the exact framing, lighting, palette, "
                 f"layout, and camera perspective established in <Picture 1>, a calm, steady {dur_s}-second shot unfolds while the scene "
                 f"in <Picture 1> remains intact with gentle natural ambient micro-motion, subtle air and surface light continuity, "
                 f"and zero unexpected visual disruptions. The camera holds completely steady so every spatial edge aligns accurately with <Picture 1>.\n\n"
                 f"overall_soundscape:\nQuiet natural ambient room tone matching the visual environment of <Picture 1>.\n\n"
+                f"non_diegetic_music:\nN/A"
+            )
+    else:
+        if raw_orig:
+            orig_out = (
+                f"integrated_multimodal_description: [Shot 1] Live-action, cinematic, steady {dur_s}-second static shot showing "
+                f"{raw_orig}. Balanced directional lighting, consistent architectural and natural textures, and calm ambient motion "
+                f"hold cleanly across the full frame without sudden changes.\n\n"
+                f"overall_soundscape:\nQuiet ambient room tone matching the visual space.\n\n"
                 f"non_diegetic_music:\nN/A"
             )
         else:
@@ -1078,6 +1165,12 @@ def synthesize_spatial_prompts(
     raw_target = (target_prompt or "").strip()
     if raw_target and _has_h3_video_sections(raw_target):
         edited_out = raw_target
+        if (
+            is_fl2va
+            and contract.detect_part_one_mode(edited_out) is None
+            and not re.search(r"(?im)^[ \t]*subject_definitions:", edited_out)
+        ):
+            edited_out = contract.stamp_part_one(edited_out, mode="fl2va", length=length)
     else:
         beats, trajectory_note = _collect_spatial_beats(
             events_doc,
@@ -1085,12 +1178,20 @@ def synthesize_spatial_prompts(
             length=length,
             fallback_prompt=raw_target,
         )
-        sprite_react = (
-            " Nearby surfaces reflect light, cast contact shadows, and react naturally to the moving subject."
-            if has_sprite
-            else ""
-        )
         cue_audio_parts = [c.replace("_", " ") for c in cues]
+        dp_info = _dpad_motion_summary(events_doc, length=length) if has_sprite else None
+        sp_traj_clause = f" ({dp_info[3]})" if (dp_info and dp_info[3]) else ""
+
+        def _build_sprite_react(action_text: str) -> str:
+            if not has_sprite:
+                return ""
+            if "<Video 1>" in action_text:
+                return " Nearby surfaces reflect light, cast contact shadows, and react naturally to the moving subject."
+            cap_subj = subject_phrase[0].upper() + subject_phrase[1:]
+            return (
+                f" {cap_subj} moves along its guided trajectory{sp_traj_clause}, casting realistic contact shadows "
+                "while nearby surfaces reflect light and react naturally."
+            )
 
         if len(beats) >= 2:
             visual_clauses: list[str] = []
@@ -1108,14 +1209,53 @@ def synthesize_spatial_prompts(
             motion_note = f" The focal effect follows a path {trajectory_note}." if trajectory_note else ""
             audio_desc = f"Staggered localized acoustic events erupt {', and '.join(audio_clauses)} atop consistent natural scene ambience."
             region_summary = f"{len(beats)} beats @ f{beats[0]['start']}..{beats[-1]['end']}"
+            sprite_react = _build_sprite_react(timeline_visual)
 
-            if use_pic1:
+            if is_r2v:
+                subj_defs = "<Picture 1> is the source scene anchor establishing framing, lighting, palette, and surroundings."
+                ret_lines = (
+                    "<Picture 1> (appears in [Shot 1]): partially_preserved - camera framing, perspective, lighting, "
+                    "and surrounding scenery outside the active regions remain intact."
+                )
+                if has_sprite:
+                    subj_defs += f"\n<Video 1> is the guided motion reference for {sprite_name_short}."
+                    ret_lines += (
+                        f"\n<Video 1> (appears in [Shot 1]): partially_preserved - guides {sprite_name_short} "
+                        "along its authored trajectory, scale, and facing."
+                    )
                 edited_out = (
-                    f"For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.\n\n"
-                    f"integrated_multimodal_description: [Shot 1] Live-action, cinematic, holding the exact framing, camera angle, "
+                    f"subject_definitions:\n{subj_defs}\n\n"
+                    f"summary:\n[reference generation + video editing] Keep <Picture 1> anchored while staging {len(beats)} timed localized spatial events"
+                    f"{(' alongside ' + subject_phrase) if has_sprite else ''}.\n\n"
+                    f"retention_analysis:\n{ret_lines}\n\n"
+                    f"detailed_description:\n[Shot 1] Live-action, cinematic, holding the exact framing, camera angle, "
                     f"palette, and spatial layout established in <Picture 1> across the {dur_s}-second take. "
                     f"In chronological sequence, {timeline_visual}, each interacting naturally with nearby surfaces, lighting, and reflections."
                     f"{motion_note}{sprite_react} Outside the active regions, all architecture, horizon, lighting, and surrounding scenery "
+                    f"from <Picture 1> remain faithfully preserved.\n\n"
+                    f"overall_soundscape:\n{audio_desc}\n\n"
+                    f"non_diegetic_music:\nN/A"
+                )
+            elif is_fl2va:
+                fl_part_one = contract.format_part_one("fl2va", final_shot=1, length=length)
+                edited_out = (
+                    f"{fl_part_one}\n\n"
+                    f"integrated_multimodal_description: [Shot 1] Live-action, cinematic, transitioning smoothly from "
+                    f"Picture 1 to Picture 2 across the {dur_s}-second take while holding coherent framing, lighting, and spatial layout. "
+                    f"In chronological sequence, {timeline_visual}, each interacting naturally with nearby surfaces, lighting, and reflections."
+                    f"{motion_note} Outside the active regions, architecture, horizon, lighting, and surrounding scenery "
+                    f"stay coherent between Picture 1 and Picture 2.\n\n"
+                    f"overall_soundscape:\n{audio_desc}\n\n"
+                    f"non_diegetic_music:\nN/A"
+                )
+            elif is_i2va:
+                i2v_part_one = contract.format_part_one("i2va", final_shot=1, length=length)
+                edited_out = (
+                    f"{i2v_part_one}\n\n"
+                    f"integrated_multimodal_description: [Shot 1] Live-action, cinematic, holding the exact framing, camera angle, "
+                    f"palette, and spatial layout established in <Picture 1> across the {dur_s}-second take. "
+                    f"In chronological sequence, {timeline_visual}, each interacting naturally with nearby surfaces, lighting, and reflections."
+                    f"{motion_note} Outside the active regions, all architecture, horizon, lighting, and surrounding scenery "
                     f"from <Picture 1> remain faithfully preserved.\n\n"
                     f"overall_soundscape:\n{audio_desc}\n\n"
                     f"non_diegetic_music:\nN/A"
@@ -1130,8 +1270,6 @@ def synthesize_spatial_prompts(
                 )
         else:
             single_prompt = str(beats[0].get("prompt") or "").strip() if beats else ""
-            clean_lbl = _clean_sprite_label(sprite_label)
-            subject_phrase = f"the {clean_lbl} (<Video 1>)" if clean_lbl else "the segmented cutout object (<Video 1>)"
             sprite_default = (
                 f"{subject_phrase} gliding smoothly along its authored path with realistic scale and cast shadows"
                 if has_sprite
@@ -1139,23 +1277,60 @@ def synthesize_spatial_prompts(
             )
             action_desc = single_prompt or raw_target or sprite_default
             eff_traj = trajectory_note
-            if not eff_traj and has_sprite:
-                dp_info = _dpad_motion_summary(events_doc, length=length)
-                if dp_info and dp_info[3]:
-                    eff_traj = dp_info[3]
+            if not eff_traj and has_sprite and dp_info and dp_info[3]:
+                eff_traj = dp_info[3]
             motion_note = f" while {eff_traj}" if eff_traj else ""
+            sprite_react = _build_sprite_react(action_desc)
             audio_desc = (
                 f"Crisp localized acoustic event matching {action_desc} ({', '.join(cue_audio_parts)}) erupting around {onset_s} seconds atop consistent scene ambience."
                 if cue_audio_parts
                 else f"Localized sound effects matching {action_desc} arriving around {onset_s} seconds over subtle natural scene ambience."
             )
-            if use_pic1:
+            if is_r2v:
+                subj_defs = "<Picture 1> is the source scene anchor establishing framing, lighting, palette, and surroundings."
+                ret_lines = (
+                    "<Picture 1> (appears in [Shot 1]): partially_preserved - camera framing, perspective, lighting, "
+                    "and surrounding scenery outside the active region remain intact."
+                )
+                if has_sprite:
+                    subj_defs += f"\n<Video 1> is the guided motion reference for {sprite_name_short}."
+                    ret_lines += (
+                        f"\n<Video 1> (appears in [Shot 1]): partially_preserved - guides {sprite_name_short} "
+                        "along its authored trajectory, scale, and facing."
+                    )
                 edited_out = (
-                    f"For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.\n\n"
-                    f"integrated_multimodal_description: [Shot 1] Live-action, cinematic, holding the exact framing, camera angle, "
+                    f"subject_definitions:\n{subj_defs}\n\n"
+                    f"summary:\n[reference generation + video editing] Keep <Picture 1> anchored while staging a localized spatial edit in {region_phrase}"
+                    f"{(' with ' + subject_phrase) if has_sprite else ''}.\n\n"
+                    f"retention_analysis:\n{ret_lines}\n\n"
+                    f"detailed_description:\n[Shot 1] Live-action, cinematic, holding the exact framing, camera angle, "
                     f"palette, and spatial layout established in <Picture 1> across the {dur_s}-second take. "
                     f"Focused inside {region_phrase} from {onset_s}s to {offset_s}s{motion_note}, {action_desc}, interacting naturally with nearby surfaces, "
                     f"lighting, and reflections.{sprite_react} Outside the active region, all architecture, horizon, lighting, and surrounding scenery "
+                    f"from <Picture 1> remain faithfully preserved.\n\n"
+                    f"overall_soundscape:\n{audio_desc}\n\n"
+                    f"non_diegetic_music:\nN/A"
+                )
+            elif is_fl2va:
+                fl_part_one = contract.format_part_one("fl2va", final_shot=1, length=length)
+                edited_out = (
+                    f"{fl_part_one}\n\n"
+                    f"integrated_multimodal_description: [Shot 1] Live-action, cinematic, transitioning smoothly from "
+                    f"Picture 1 to Picture 2 across the {dur_s}-second take while holding coherent framing, lighting, and spatial layout. "
+                    f"Focused inside {region_phrase} from {onset_s}s to {offset_s}s{motion_note}, {action_desc}, interacting naturally with nearby surfaces, "
+                    f"lighting, and reflections. Outside the active region, architecture, horizon, lighting, and surrounding scenery "
+                    f"stay coherent between Picture 1 and Picture 2.\n\n"
+                    f"overall_soundscape:\n{audio_desc}\n\n"
+                    f"non_diegetic_music:\nN/A"
+                )
+            elif is_i2va:
+                i2v_part_one = contract.format_part_one("i2va", final_shot=1, length=length)
+                edited_out = (
+                    f"{i2v_part_one}\n\n"
+                    f"integrated_multimodal_description: [Shot 1] Live-action, cinematic, holding the exact framing, camera angle, "
+                    f"palette, and spatial layout established in <Picture 1> across the {dur_s}-second take. "
+                    f"Focused inside {region_phrase} from {onset_s}s to {offset_s}s{motion_note}, {action_desc}, interacting naturally with nearby surfaces, "
+                    f"lighting, and reflections. Outside the active region, all architecture, horizon, lighting, and surrounding scenery "
                     f"from <Picture 1> remain faithfully preserved.\n\n"
                     f"overall_soundscape:\n{audio_desc}\n\n"
                     f"non_diegetic_music:\nN/A"
@@ -1171,9 +1346,7 @@ def synthesize_spatial_prompts(
 
     clauses = [str(c).strip() for c in (reaction_clauses or []) if str(c).strip()]
     if clauses:
-        suffix = " ".join(clauses)
-        if suffix not in edited_out:
-            edited_out = f"{edited_out.strip()} {suffix}".strip()
+        edited_out = _splice_reaction_clauses(edited_out, " ".join(clauses))
 
     return orig_out, edited_out, region_summary
 
@@ -1420,7 +1593,7 @@ def compile_masked_still_edit(
         }
         graph["10"]["inputs"]["latent_image"] = ["26", 1]
         orig_cond_ref: list[Any] = ["26", 0]
-        edited_cond_ref: list[Any] = ["26", 2]
+        edited_cond_ref: list[Any] = ["131", 0]
     else:  # h3_image (default MiniMax-H3-Image)
         n4 = graph.get("4", {}).get("inputs", {})
         if isinstance(n4, dict):
@@ -1527,31 +1700,128 @@ def _feather_value(params: dict[str, Any], width: int, height: int, default_feat
         base = max(0.0, min(0.35, float(params["feather_px"]) / float(short_side)))
     else:
         base = float(default_feather)
-    if params.get("halo_radius") is not None:
-        halo_val = max(0.0, min(0.35, float(params["halo_radius"])))
-        if halo_val > 0.0:
-            base = max(base, halo_val)
     return base
 
 
-def _merge_dpad_inputs(events_doc: dict[str, Any], params: dict[str, Any]) -> bool:
+_DPAD_HOP_LINE_RE = re.compile(
+    r"^\s*hop\s+([+-]?\d+(?:\.\d+)?s?)\s*\.\.\s*([+-]?\d+(?:\.\d+)?s?)\s*:\s*(.+?)\s*$",
+    re.IGNORECASE,
+)
+_DPAD_WAYPOINT_LINE_RE = re.compile(r"^\s*([+-]?\d+(?:\.\d+)?s?)\s*:\s*(.+?)\s*$")
+
+
+def _parse_dpad_frame_tok(tok: str, *, length: int | None = None) -> int:
+    s = tok.strip()
+    if s.endswith("s"):
+        return int(round(float(s[:-1]) * 24.0))
+    val = int(s)
+    if val < 0 and length is not None:
+        return int(length) + val
+    return val
+
+
+def _parse_dpad_keyframes_str(raw_text: str, *, length: int | None = None) -> dict[str, Any]:
+    """Parse formatted ``dpad_keyframes`` text (or JSON string) into ``{'waypoints': [...], 'hops': [...]}``."""
+    stripped = str(raw_text or "").strip()
+    if not stripped:
+        return {}
+    if stripped.startswith("{") or stripped.startswith("["):
+        parsed = json.loads(stripped)
+        if isinstance(parsed, dict):
+            return {
+                "waypoints": list(parsed.get("waypoints") or []),
+                "hops": list(parsed.get("hops") or []),
+            }
+        if isinstance(parsed, list):
+            return {"waypoints": list(parsed), "hops": []}
+        raise ValueError("dpad_keyframes JSON must be an object or list")
+
+    waypoints: list[dict[str, Any]] = []
+    hops: list[dict[str, Any]] = []
+    for line_no, raw_line in enumerate(stripped.splitlines(), 1):
+        line = raw_line.split("#", 1)[0].strip()
+        if not line:
+            continue
+        m_hop = _DPAD_HOP_LINE_RE.match(line)
+        if m_hop is not None:
+            f0 = _parse_dpad_frame_tok(m_hop.group(1), length=length)
+            f1 = _parse_dpad_frame_tok(m_hop.group(2), length=length)
+            kv: dict[str, str] = {}
+            for chunk in re.split(r"[,\s]+", m_hop.group(3).strip()):
+                if not chunk:
+                    continue
+                if "=" not in chunk:
+                    raise ValueError(f"dpad_keyframes line {line_no}: expected key=value, got {chunk!r}")
+                k, v = chunk.split("=", 1)
+                kv[k.strip().lower()] = v.strip().lower()
+            hops.append({"start": f0, "end": f1, "lift": float(kv.get("lift", 0.25))})
+            continue
+        m_wp = _DPAD_WAYPOINT_LINE_RE.match(line)
+        if m_wp is None:
+            raise ValueError(f"dpad_keyframes line {line_no}: could not parse {raw_line!r}")
+        f_idx = _parse_dpad_frame_tok(m_wp.group(1), length=length)
+        kv = {}
+        for chunk in re.split(r"[,\s]+", m_wp.group(2).strip()):
+            if not chunk:
+                continue
+            if "=" not in chunk:
+                raise ValueError(f"dpad_keyframes line {line_no}: expected key=value, got {chunk!r}")
+            k, v = chunk.split("=", 1)
+            kv[k.strip().lower()] = v.strip().lower()
+        if "x" not in kv or "y" not in kv:
+            raise ValueError(f"dpad_keyframes line {line_no}: waypoint requires x= and y=")
+        if "flip" in kv and "face" not in kv:
+            face = "left" if kv["flip"] in ("true", "1", "yes") else "right"
+        else:
+            face = kv.get("face", "right")
+        waypoints.append(
+            {
+                "frame": f_idx,
+                "x": float(kv["x"]),
+                "y": float(kv["y"]),
+                "face": face,
+                "scale": float(kv.get("scale", 1.0)),
+            }
+        )
+    if not waypoints and not hops:
+        return {}
+    waypoints.sort(key=lambda w: int(w["frame"]))
+    return {"waypoints": waypoints, "hops": hops}
+
+
+def _merge_dpad_inputs(
+    events_doc: dict[str, Any],
+    params: dict[str, Any],
+    *,
+    length: int | None = None,
+) -> bool:
     """Normalize optional ``dpad`` / ``dpad_keyframes`` into ``events_doc['dpad']``."""
     raw_dpad = params.get("dpad")
     raw_kf = params.get("dpad_keyframes")
-    if isinstance(raw_dpad, dict):
+    if isinstance(raw_dpad, dict) and (raw_dpad.get("waypoints") or raw_dpad.get("hops")):
         events_doc["dpad"] = copy.deepcopy(raw_dpad)
     if isinstance(raw_kf, dict):
-        dpad_obj = events_doc.setdefault("dpad", {})
-        if "waypoints" in raw_kf:
-            dpad_obj["waypoints"] = copy.deepcopy(raw_kf["waypoints"])
-        if "hops" in raw_kf:
-            dpad_obj["hops"] = copy.deepcopy(raw_kf["hops"])
+        if raw_kf.get("waypoints") or raw_kf.get("hops"):
+            dpad_obj = events_doc.setdefault("dpad", {})
+            if "waypoints" in raw_kf:
+                dpad_obj["waypoints"] = copy.deepcopy(raw_kf["waypoints"])
+            if "hops" in raw_kf:
+                dpad_obj["hops"] = copy.deepcopy(raw_kf["hops"])
     elif isinstance(raw_kf, list):
-        dpad_obj = events_doc.setdefault("dpad", {})
-        dpad_obj["waypoints"] = copy.deepcopy(raw_kf)
+        if raw_kf:
+            dpad_obj = events_doc.setdefault("dpad", {})
+            dpad_obj["waypoints"] = copy.deepcopy(raw_kf)
+    elif isinstance(raw_kf, str) and raw_kf.strip():
+        parsed_dpad = _parse_dpad_keyframes_str(raw_kf, length=length)
+        if parsed_dpad.get("waypoints") or parsed_dpad.get("hops"):
+            dpad_obj = events_doc.setdefault("dpad", {})
+            if parsed_dpad.get("waypoints"):
+                dpad_obj["waypoints"] = parsed_dpad["waypoints"]
+            if parsed_dpad.get("hops"):
+                dpad_obj["hops"] = parsed_dpad["hops"]
     dpad_doc = events_doc.get("dpad")
     has_wps = isinstance(dpad_doc, dict) and bool(dpad_doc.get("waypoints") or dpad_doc.get("hops"))
-    return bool(has_wps or raw_dpad is not None or raw_kf is not None)
+    return bool(has_wps)
 
 
 def _apply_halo_couplings(
@@ -1941,7 +2211,7 @@ def _compile_single_spatial(
     # Merge explicit portal_cues / dpad / halo couplings before validation, prompt synthesis & HUD wiring.
     if params.get("portal_cues"):
         events_doc["portal_cues"] = list(params["portal_cues"])
-    has_dpad_inputs = _merge_dpad_inputs(events_doc, params)
+    has_dpad_inputs = _merge_dpad_inputs(events_doc, params, length=length)
     has_sprite = bool(sprite_ref) and is_r2v
     couplings_applied, reaction_clauses = _apply_halo_couplings(
         events_doc,
@@ -1976,6 +2246,7 @@ def _compile_single_spatial(
         has_sprite=has_sprite,
         sprite_label=str(params.get("sprite_label") or params.get("stamp_prompt") or ""),
         reaction_clauses=None,
+        has_last_frame=bool(last_frame),
     )
     graph["133"] = {"class_type": "PrimitiveStringMultiline", "inputs": {"value": orig_prompt}}
     graph["5"]["inputs"]["prompt"] = ["133", 0]
@@ -2008,19 +2279,18 @@ def _compile_single_spatial(
         clause_suffix = " ".join(reaction_clauses)
         if "134" in graph:
             cur_val = str(graph["134"]["inputs"]["value"]).strip()
-            if clause_suffix not in cur_val:
-                graph["134"]["inputs"]["value"] = f"{cur_val} {clause_suffix}".strip()
+            graph["134"]["inputs"]["value"] = _splice_reaction_clauses(cur_val, clause_suffix)
         elif "130" in graph:
             edits_val = str(graph["130"]["inputs"].get("edits") or "")
             try:
-                base_edited = _h3_prompt_edit().apply_edits(orig_prompt, edits_val)
+                base_edited, _ = _h3_prompt_edit().apply_edits(orig_prompt, edits_val)
             except Exception:
                 base_edited = orig_prompt
             graph.pop("130", None)
             graph["134"] = {
                 "class_type": "PrimitiveStringMultiline",
                 "inputs": {
-                    "value": f"{base_edited.strip()} {clause_suffix}".strip() if clause_suffix not in base_edited else base_edited,
+                    "value": _splice_reaction_clauses(base_edited, clause_suffix),
                 },
             }
             graph["131"]["inputs"]["prompt"] = ["134", 0]
@@ -2029,6 +2299,8 @@ def _compile_single_spatial(
     want_invert = bool(params.get("invert_mask", n160.get("invert_mask", False)))
     include_mask_ref = str(params.get("include_mask_ref") or "").strip()
     exclude_mask_ref = str(params.get("exclude_mask_ref") or "").strip()
+    snap_to_include = bool(params.get("snap_to_include_mask", False))
+    snap_to_include_active = bool(snap_to_include and include_mask_ref)
     sprite_mask_ref = str(params.get("sprite_mask_ref") or "").strip()
     native_combined = has_spatial_combined_support(object_info)
     native_sprite_env = has_sprite_envelope_support(object_info)
@@ -2114,7 +2386,79 @@ def _compile_single_spatial(
     )
     sprite_env_applied = bool(want_sprite_env and native_combined and native_sprite_env)
     sprite_env_radius = max(0.05, min(0.60, float(params.get("sprite_envelope_radius", 0.18))))
-    if native_combined:
+    if snap_to_include_active:
+        # Restrict EditGuider mask strictly to the segmented include_mask silhouette (matching Preview in Circle),
+        # while keeping node 160 active for cues, sprite keyframes, and HUD metadata.
+        if native_combined:
+            n160["mode"] = director_mode
+            n160["invert_mask"] = want_invert
+        else:
+            has_portals = bool(events_doc.get("portal"))
+            has_targets = bool(events_doc.get("targets"))
+            if director_mode == "combined" and has_portals and has_targets:
+                n160["mode"] = "portal_path"
+                n160["invert_mask"] = False
+                deduped_cues = str(
+                    _spatial_director().MiniMaxH3SpatialDirector.execute(
+                        mode="combined",
+                        width=64,
+                        height=64,
+                        length=length,
+                        feather=feather_val,
+                        invert_mask=False,
+                        events_json=events_str,
+                    )[1]
+                )
+                graph["168"] = {"class_type": "PrimitiveStringMultiline", "inputs": {"value": deduped_cues}}
+                fallback_cues_ref = ["168", 0]
+            elif director_mode == "combined" and has_targets:
+                n160["mode"] = "point_targets"
+                n160["invert_mask"] = want_invert
+            else:
+                n160["mode"] = "portal_path" if director_mode == "combined" else director_mode
+                n160["invert_mask"] = want_invert
+        graph["170"] = {"class_type": "LoadImage", "inputs": {"image": include_mask_ref}}
+        graph["171"] = {
+            "class_type": "ImageScale",
+            "inputs": {
+                "image": ["170", 0],
+                "upscale_method": "bilinear",
+                "width": ["27", 0],
+                "height": ["27", 1],
+                "crop": "disabled",
+            },
+        }
+        graph["172"] = {"class_type": "ImageToMask", "inputs": {"image": ["171", 0], "channel": "red"}}
+        final_mask_ref: list[Any] = ["172", 0]
+        if want_invert:
+            graph["174"] = {"class_type": "InvertMask", "inputs": {"mask": final_mask_ref}}
+            final_mask_ref = ["174", 0]
+        if exclude_mask_ref:
+            graph["175"] = {"class_type": "LoadImage", "inputs": {"image": exclude_mask_ref}}
+            graph["176"] = {
+                "class_type": "ImageScale",
+                "inputs": {
+                    "image": ["175", 0],
+                    "upscale_method": "bilinear",
+                    "width": ["27", 0],
+                    "height": ["27", 1],
+                    "crop": "disabled",
+                },
+            }
+            graph["177"] = {"class_type": "ImageToMask", "inputs": {"image": ["176", 0], "channel": "red"}}
+            graph["178"] = {"class_type": "InvertMask", "inputs": {"mask": ["177", 0]}}
+            graph["179"] = {
+                "class_type": "MaskComposite",
+                "inputs": {
+                    "destination": final_mask_ref,
+                    "source": ["178", 0],
+                    "x": 0,
+                    "y": 0,
+                    "operation": "multiply",
+                },
+            }
+            final_mask_ref = ["179", 0]
+    elif native_combined:
         n160["mode"] = director_mode
         n160["invert_mask"] = want_invert
         if sprite_env_applied:
@@ -2128,7 +2472,7 @@ def _compile_single_spatial(
             graph["172"] = {"class_type": "LoadImage", "inputs": {"image": exclude_mask_ref}}
             graph["173"] = {"class_type": "ImageToMask", "inputs": {"image": ["172", 0], "channel": "red"}}
             n160["exclude_mask"] = ["173", 0]
-        final_mask_ref: list[Any] = ["160", 0]
+        final_mask_ref = ["160", 0]
     else:
         has_portals = bool(events_doc.get("portal"))
         has_targets = bool(events_doc.get("targets"))
@@ -2398,7 +2742,8 @@ def _compile_single_spatial(
             "guide_latent_pinned": pin_guide_f0,
             "has_include_mask": bool(include_mask_ref),
             "has_exclude_mask": bool(exclude_mask_ref),
-            "has_sprite_envelope": sprite_env_applied,
+            "snap_to_include_mask": snap_to_include_active,
+            "has_sprite_envelope": sprite_env_applied and not snap_to_include_active,
             "spatial_combined_native": native_combined,
             "has_sound_cues": has_cues,
             "has_audio_refine": audio_refine,
@@ -2496,7 +2841,7 @@ def compute_preflight_summary(params: dict[str, Any] | None = None) -> dict[str,
         audio_tokens = 0
     else:
         latent_steps = 5 * ((length - 5) // 17) + 2
-        audio_tokens = (length * 5) // 3
+        audio_tokens = ((length * 5) // 3) * 2
 
     tokens_per_frame = max(1, (width // 32) * (height // 32))
     video_tokens = latent_steps * tokens_per_frame
@@ -2512,9 +2857,11 @@ def compute_preflight_summary(params: dict[str, Any] | None = None) -> dict[str,
         if cfg.get("sprite_ref") or cfg.get("sprite_cutout") or cfg.get("sprite_image"):
             sw = int(cfg.get("sprite_canvas_width", 384))
             sh = int(cfg.get("sprite_canvas_height", 224))
-            ref_tokens += max(1, (sw // 32) * (sh // 32))
+            ref_tokens += latent_steps * max(1, (sw // 32) * (sh // 32))
     elif mode == "i2v_portal":
         ref_tokens += tokens_per_frame
+        if str(cfg.get("last_frame") or "").strip():
+            ref_tokens += tokens_per_frame
 
     per_event_text = ""
     raw_ev = cfg.get("events_json")
@@ -2587,6 +2934,28 @@ def compute_preflight_summary(params: dict[str, Any] | None = None) -> dict[str,
 
 def _scale_events_doc(doc: dict[str, Any], src_len: int, dst_len: int) -> dict[str, Any]:
     """Scale spatial portal, target, dpad, and 3f cue timings in-place from ``src_len`` to ``dst_len``."""
+    raw_ps = doc.get("portal_start")
+    raw_pe = doc.get("portal_end")
+    if raw_ps is not None and raw_pe is not None:
+        ps = _scale_frame(raw_ps, src_len, dst_len)
+        pe = _scale_frame(raw_pe, src_len, dst_len)
+        if pe <= ps:
+            pe = min(dst_len - 1, ps + 1)
+            if pe <= ps and ps > 0:
+                ps = max(0, pe - 1)
+        doc["portal_start"] = ps
+        doc["portal_end"] = pe
+    elif raw_ps is not None:
+        ps = _scale_frame(raw_ps, src_len, dst_len)
+        if dst_len > 1 and ps >= dst_len - 1:
+            ps = dst_len - 2
+        doc["portal_start"] = ps
+    elif raw_pe is not None:
+        pe = _scale_frame(raw_pe, src_len, dst_len)
+        if dst_len > 1 and pe <= 0:
+            pe = 1
+        doc["portal_end"] = pe
+
     for p in doc.get("portal") or ():
         if isinstance(p, dict) and "frame" in p:
             p["frame"] = _scale_frame(p["frame"], src_len, dst_len)
@@ -2638,13 +3007,26 @@ def escalate_plan(params: dict[str, Any]) -> dict[str, Any]:
     doc, _ = _parse_events_doc(cfg.get("events_json"), _h3_rules().DEFAULT_DIRECTOR_EVENTS_JSON)
     _scale_events_doc(doc, src_len, dst_len)
 
-    extra_portal_cues = copy.deepcopy(cfg.get("portal_cues") or doc.get("portal_cues") or [])
-    for c in extra_portal_cues:
-        if isinstance(c, dict) and "frame" in c:
-            c["frame"] = _snap_cue_frame_3f(_scale_frame(c["frame"], src_len, dst_len), dst_len)
+    raw_cfg_cues = cfg.get("portal_cues")
+    if isinstance(raw_cfg_cues, list) and raw_cfg_cues:
+        extra_portal_cues = copy.deepcopy(raw_cfg_cues)
+        for c in extra_portal_cues:
+            if isinstance(c, dict) and "frame" in c:
+                c["frame"] = _snap_cue_frame_3f(_scale_frame(c["frame"], src_len, dst_len), dst_len)
+    else:
+        extra_portal_cues = copy.deepcopy(doc.get("portal_cues") or [])
 
-    extra_dpad = copy.deepcopy(cfg.get("dpad_keyframes") or doc.get("dpad") or {})
-    if isinstance(extra_dpad, dict):
+    raw_cfg_dpad = cfg.get("dpad_keyframes")
+    explicit_dpad: dict[str, Any] | None = None
+    if isinstance(raw_cfg_dpad, str) and raw_cfg_dpad.strip():
+        parsed = _parse_dpad_keyframes_str(raw_cfg_dpad, length=src_len)
+        if parsed.get("waypoints") or parsed.get("hops"):
+            explicit_dpad = parsed
+    elif isinstance(raw_cfg_dpad, dict) and (raw_cfg_dpad.get("waypoints") or raw_cfg_dpad.get("hops")):
+        explicit_dpad = copy.deepcopy(raw_cfg_dpad)
+
+    if explicit_dpad is not None:
+        extra_dpad = explicit_dpad
         for wp in extra_dpad.get("waypoints") or ():
             if isinstance(wp, dict) and "frame" in wp:
                 wp["frame"] = _scale_frame(wp["frame"], src_len, dst_len)
@@ -2657,6 +3039,8 @@ def escalate_plan(params: dict[str, Any]) -> dict[str, Any]:
                 he = min(dst_len - 1, hs + 3)
             hp["start"] = hs
             hp["end"] = he
+    else:
+        extra_dpad = copy.deepcopy(doc.get("dpad") or {})
 
     preflight_cfg = dict(cfg)
     preflight_cfg["length"] = dst_len
@@ -2817,6 +3201,9 @@ def compile_audio_redub(
         events_doc, _ = _parse_events_doc(cfg.get("events_json"), minimal_fallback)
         if cfg.get("events_json") is not None:
             raw_frames: list[int] = [0]
+            for fk in ("portal_start", "portal_end"):
+                if events_doc.get(fk) is not None:
+                    raw_frames.append(int(float(events_doc[fk])))
             for p in events_doc.get("portal") or ():
                 if isinstance(p, dict) and p.get("frame") is not None:
                     raw_frames.append(int(float(p["frame"])))

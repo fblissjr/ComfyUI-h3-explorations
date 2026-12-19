@@ -50,25 +50,32 @@ def parse_view_descriptor(spec: Any, *, default_type: str = "temp") -> dict[str,
         if s.startswith("/api/view?"):
             qs = urlsplit(s).query
             q = parse_qs(qs)
-            return {
-                "filename": safe_rel_name((q.get("filename") or [""])[0]),
-                "subfolder": str((q.get("subfolder") or [""])[0]).strip("/\\"),
-                "type": str((q.get("type") or [default_type])[0]),
-            }
-        if "/" in s:
-            sub, fn = s.rsplit("/", 1)
-            return {"filename": safe_rel_name(fn), "subfolder": sub.strip("/\\"), "type": default_type}
-        return {"filename": safe_rel_name(s), "subfolder": "", "type": default_type}
-    if isinstance(spec, dict):
-        fn = safe_rel_name(str(spec.get("filename") or ""))
-        sub = str(spec.get("subfolder") or "").strip("/\\")
-        ftype = str(spec.get("type") or default_type).strip() or default_type
-        if ".." in Path(sub).parts:
-            raise ValueError(f"Invalid subfolder {sub!r}")
-        if ftype not in ("temp", "input", "output"):
-            raise ValueError(f"Invalid media type {ftype!r}")
-        return {"filename": fn, "subfolder": sub, "type": ftype}
-    raise ValueError("Media descriptor must be a filename string or {filename, subfolder, type} object")
+            raw_fn = (q.get("filename") or [""])[0]
+            raw_sub = str((q.get("subfolder") or [""])[0])
+            raw_type = str((q.get("type") or [default_type])[0])
+        elif "/" in s or "\\" in s:
+            norm = s.replace("\\", "/")
+            raw_sub, raw_fn = norm.rsplit("/", 1)
+            raw_type = default_type
+        else:
+            raw_fn = s
+            raw_sub = ""
+            raw_type = default_type
+    elif isinstance(spec, dict):
+        raw_fn = str(spec.get("filename") or "")
+        raw_sub = str(spec.get("subfolder") or "")
+        raw_type = str(spec.get("type") or default_type)
+    else:
+        raise ValueError("Media descriptor must be a filename string or {filename, subfolder, type} object")
+
+    fn = safe_rel_name(raw_fn)
+    sub = raw_sub.replace("\\", "/").strip("/")
+    if sub and (".." in Path(sub).parts or "\x00" in sub):
+        raise ValueError(f"Invalid subfolder {sub!r}")
+    ftype = raw_type.strip() or default_type
+    if ftype not in ("temp", "input", "output"):
+        raise ValueError(f"Invalid media type {ftype!r}")
+    return {"filename": fn, "subfolder": sub, "type": ftype}
 
 
 def safe_ref_view_url(ref: str, *, default_type: str = "input") -> str:

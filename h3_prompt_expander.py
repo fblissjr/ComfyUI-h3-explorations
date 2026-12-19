@@ -24,7 +24,12 @@ try:
     from .auto_edit_prompt import (
         REWRITE_MODES,
         SAMPLER_MODES,
+        THINKING_LOOP_GUARD_OPTIONS,
         THINKING_MODES,
+        _IMAGE_SYSTEM_PROMPTS_DIR,
+        _SYSTEM_PROMPTS_DIR,
+        _VIDEO_SYSTEM_PROMPTS_DIR,
+        compute_expander_fingerprint,
         list_concept_options,
         run_auto_edit_rewrite,
     )
@@ -34,7 +39,12 @@ except ImportError:  # pragma: no cover - direct repo-root import
     from auto_edit_prompt import (  # type: ignore[no-redef]
         REWRITE_MODES,
         SAMPLER_MODES,
+        THINKING_LOOP_GUARD_OPTIONS,
         THINKING_MODES,
+        _IMAGE_SYSTEM_PROMPTS_DIR,
+        _SYSTEM_PROMPTS_DIR,
+        _VIDEO_SYSTEM_PROMPTS_DIR,
+        compute_expander_fingerprint,
         list_concept_options,
         run_auto_edit_rewrite,
     )
@@ -88,6 +98,8 @@ def expand_video_prompt(
     temperature: float = 0.7,
     max_tokens: int = 4096,
     custom_system_prompt: str = "",
+    thinking_budget: int | str | None = None,
+    thinking_loop_guard: str = "model default",
     use_cache: bool = True,
 ) -> dict[str, Any]:
     """Expand a short video idea + wired media into a guide-verified H3 prompt."""
@@ -157,6 +169,8 @@ def expand_video_prompt(
         temperature=temperature,
         max_tokens=max_tokens,
         custom_system_prompt=custom_system_prompt,
+        thinking_budget=thinking_budget,
+        thinking_loop_guard=thinking_loop_guard,
         use_cache=use_cache,
         references=references,
         length=eff_length,
@@ -275,8 +289,10 @@ class MiniMaxH3PromptExpander(io.ComfyNode):
                     "reasoning_effort",
                     default="",
                     tooltip=(
-                        "Reasoning depth vocabulary word (e.g. 'medium'). Capability-gated and "
-                        "omitted on models without depth support (e.g. Gemma-4)."
+                        "Optional model-specific reasoning depth word (from the model's engine.thinking.depth.values). "
+                        "Sent whenever non-blank and thinking is not 'off' (independent of sampler_mode), "
+                        "capability-gated and omitted on models without depth support (e.g. Gemma-4). "
+                        "Leave blank for model/preset default."
                     ),
                 ),
                 io.Int.Input(
@@ -284,6 +300,7 @@ class MiniMaxH3PromptExpander(io.ComfyNode):
                     default=0,
                     min=0,
                     max=0xFFFFFFFFFFFFFFFF,
+                    control_after_generate=True,
                     tooltip="Seed forwarded to heylook (when supported) and ComfyUI node caching.",
                 ),
                 H3References.Input(
@@ -343,6 +360,22 @@ class MiniMaxH3PromptExpander(io.ComfyNode):
                     optional=True,
                     tooltip="Optional editable override for the expander system prompt.",
                 ),
+                io.String.Input(
+                    "thinking_budget",
+                    default="",
+                    optional=True,
+                    tooltip=(
+                        "Blank = model/preset default; 'uncapped' (or '0') = clear server token cap; "
+                        "positive integer = token cap."
+                    ),
+                ),
+                io.Combo.Input(
+                    "thinking_loop_guard",
+                    options=list(THINKING_LOOP_GUARD_OPTIONS),
+                    default="model default",
+                    optional=True,
+                    tooltip="Loop guard for MLX thinking loops ('model default' inherits server/preset).",
+                ),
             ],
             outputs=[
                 io.String.Output(display_name="prompt"),
@@ -351,6 +384,57 @@ class MiniMaxH3PromptExpander(io.ComfyNode):
                 io.String.Output(display_name="report"),
                 io.Float.Output(display_name="ref_end_percent"),
             ],
+        )
+
+    @classmethod
+    def fingerprint_inputs(
+        cls,
+        prompt: str = "",
+        concept: str = "none",
+        mode: str = "auto",
+        length: int = 192,
+        enabled: bool = True,
+        base_url: str = "",
+        model: str = "",
+        thinking: str = "model default",
+        reasoning_effort: str = "",
+        seed: int = 0,
+        references: Any = None,
+        first_frame: Any = None,
+        last_frame: Any = None,
+        preset: str = "",
+        sampler_mode: str = "heylook / preset default",
+        temperature: float = 0.7,
+        max_tokens: int = 4096,
+        custom_system_prompt: str = "",
+        thinking_budget: str = "",
+        thinking_loop_guard: str = "model default",
+        **kwargs: Any,
+    ) -> str:
+        return compute_expander_fingerprint(
+            node_id="MiniMaxH3PromptExpander",
+            enabled=bool(enabled),
+            base_url=base_url,
+            model=model,
+            preset=preset,
+            concept=concept,
+            custom_system_prompt=custom_system_prompt,
+            local_prompt_dirs=(_VIDEO_SYSTEM_PROMPTS_DIR, _IMAGE_SYSTEM_PROMPTS_DIR, _SYSTEM_PROMPTS_DIR),
+            settings={
+                "concept": concept,
+                "mode": mode,
+                "length": length,
+                "model": model,
+                "thinking": thinking,
+                "reasoning_effort": reasoning_effort,
+                "seed": seed,
+                "preset": preset,
+                "sampler_mode": sampler_mode,
+                "temperature": temperature,
+                "max_tokens": max_tokens,
+                "thinking_budget": thinking_budget,
+                "thinking_loop_guard": thinking_loop_guard,
+            },
         )
 
     @classmethod
@@ -374,6 +458,8 @@ class MiniMaxH3PromptExpander(io.ComfyNode):
         temperature: float = 0.7,
         max_tokens: int = 4096,
         custom_system_prompt: str = "",
+        thinking_budget: str = "",
+        thinking_loop_guard: str = "model default",
     ) -> io.NodeOutput:
         res = expand_video_prompt(
             prompt=prompt,
@@ -394,6 +480,8 @@ class MiniMaxH3PromptExpander(io.ComfyNode):
             temperature=temperature,
             max_tokens=max_tokens,
             custom_system_prompt=custom_system_prompt,
+            thinking_budget=thinking_budget,
+            thinking_loop_guard=thinking_loop_guard,
         )
         return io.NodeOutput(
             res["prompt"],

@@ -89,7 +89,8 @@ export function createTakesController({
 
     const kind = primaryActive ? String(take.kind || "render") : "baseline";
     const wf = String(take.mode || take.params?.workflow || "");
-    let total = Number(take.params?.steps || 6);
+    const defaultSteps = kind === "redub" && take.params?.redub_mode === "polish" ? 16 : 6;
+    let total = Number(take.params?.steps || defaultSteps);
     let phase = `Generating ${take.length || state.length}f World Clip (${wf || "i2v_portal"})…`;
     let meta = null;
 
@@ -292,7 +293,6 @@ export function createTakesController({
       const payload = {
         take_id: take.take_id,
         redub_mode: redubMode,
-        steps: 6,
         source_length: Number(state.length),
         events_json: JSON.stringify(state.doc),
         client_id: wsClient.clientId,
@@ -306,12 +306,15 @@ export function createTakesController({
         body: JSON.stringify(payload),
       });
       state.activeRenderPromptId = res.prompt_id || "";
+      const totalSteps = Number(
+        res.steps ?? res.nodes_summary?.steps ?? (res.redub_mode === "fresh" ? 6 : 16)
+      );
       setActiveRender({
         kind: "redub",
         pid: res.prompt_id || "",
         phase: "Re-Dubbing Audio…",
         step: 0,
-        total: Number(payload.steps || 6),
+        total: totalSteps,
       });
       const modeTag = res.redub_mode === "fresh" ? "Fresh 1.0x" : "Polish 0.5x";
       showToast(`Queued ${modeTag} audio re-dub (${res.take_id || "queued"})`, "ok");

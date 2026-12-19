@@ -151,16 +151,34 @@ def check_forward(problems):
             seen["preferred_during"] = getattr(pref, "function", "absent")
             return "out"
 
+    import torch
     import types
+
+    att_mod = __import__(f"{pkg}.attention", fromlist=["make_sage_override", "make_audio_gain_override"])
+    sol_mod = __import__(f"{pkg}.sol_attn_h3", fromlist=["make_override"])
+    rb_mod = __import__(f"{pkg}.reference_binding", fromlist=["make_override"])
+    arr_mod = __import__(f"{pkg}.audio_ref_router", fromlist=["make_audio_ref_router_override"])
+    sh_mod = __import__(f"{pkg}.steering.hooks", fromlist=["make_steer_attention_override"])
+
     fake_comfy = types.ModuleType("comfy.ldm.minimax.model")
     fake_comfy.Attention = _Stub
     saved = sys.modules.get("comfy.ldm.minimax.model")
+
+    # 1. Kernel overrides (Sol -> Sage) MUST be stripped from top and leave caller dict untouched.
+    kernel_calls = {"sage": 0}
+    sage_ov = att_mod.make_sage_override(
+        lambda qkv, **kw: (kernel_calls.__setitem__("sage", kernel_calls["sage"] + 1), qkv[0])[1],
+        {},
+        previous=None,
+    )
+    sol_ov = sol_mod.make_override(previous=sage_ov)
+    assert getattr(sage_ov, "_h3_is_kernel_override", False) is True
+    assert getattr(sol_ov, "_h3_is_kernel_override", False) is True
+
     sys.modules["comfy.ldm.minimax.model"] = fake_comfy
     try:
-        # What core puts beside the override for a DiT block call: the block
-        # index and the packed layout Sol reads it through (`h3_layout`).
         layout = types.SimpleNamespace(seq_len=4096, segments=[(0, 4096, "video")])
-        caller_options = {"optimized_attention_override": "SENTINEL",
+        caller_options = {"optimized_attention_override": sol_ov,
                           "sigmas": [1.0], "block_index": 49,
                           "minimax_h3_layout": layout}
         fwd(object(), "X", rope_freqs=None, transformer_options=caller_options)
@@ -176,12 +194,12 @@ def check_forward(problems):
         return
     if "optimized_attention_override" in passed:
         problems.append(
-            "_exact_forward passed the attention override down, so a named "
+            "_exact_forward passed the Sol/Sage kernel override down, so a named "
             "block still reaches sage or Sol -- the node does nothing")
     else:
-        print("  ok    strips        the override is gone from what it passes down")
+        print("  ok    strips kernel Sol->Sage kernel overrides are stripped from what it passes down")
 
-    if "optimized_attention_override" not in caller_options:
+    if caller_options.get("optimized_attention_override") is not sol_ov:
         problems.append(
             "_exact_forward MUTATED the caller's transformer_options. That dict "
             "is threaded through every remaining block, so this would disable "
@@ -189,6 +207,130 @@ def check_forward(problems):
             "two-block change.")
     else:
         print("  ok    no mutation   the caller's transformer_options is intact")
+
+    # 2. NH-7 bidirectional stacking: non-kernel overrides (SpatialQueryRouter-like, AudioRefRouter,
+    #    ReferenceBinding, AudioAttentionGain, QueryRouter) MUST be preserved while kernel overrides
+    #    above OR below them are stripped/bypassed so neither Sage nor Sol runs.
+    router_ran = {"spatial": 0, "exact_func": 0}
+
+    def _spatial_like(func, q, k, v, heads, **kw):
+        router_ran["spatial"] += 1
+        return sol_ov(func, q, k, v, heads, **kw)
+
+    _spatial_like.h3_previous = sol_ov
+
+    # Case A: Semantic override ABOVE kernel overrides (Spatial -> Sol -> Sage).
+    sys.modules["comfy.ldm.minimax.model"] = fake_comfy
+    try:
+        layout_s = types.SimpleNamespace(seq_len=8, segments=[(0, 4, "video"), (4, 8, "audio")])
+        caller_a = {
+            "optimized_attention_override": _spatial_like,
+            "sigmas": [0.5],
+            "block_index": 49,
+            "minimax_h3_layout": layout_s,
+        }
+        fwd(object(), "X", rope_freqs=None, transformer_options=caller_a)
+    finally:
+        if saved is None:
+            del sys.modules["comfy.ldm.minimax.model"]
+        else:
+            sys.modules["comfy.ldm.minimax.model"] = saved
+
+    passed_a = seen.get("options") or {}
+    kept_a = passed_a.get("optimized_attention_override")
+    if kept_a is not _spatial_like:
+        problems.append(f"NH-7: _exact_forward dropped non-kernel semantic override above Sol/Sage ({kept_a!r})")
+    else:
+        q = torch.ones((1, 2, 8, 4), dtype=torch.bfloat16)
+        k = torch.ones((1, 2, 8, 4), dtype=torch.bfloat16)
+        v = torch.ones((1, 2, 8, 4), dtype=torch.bfloat16)
+
+        def _exact_func(q_, k_, v_, heads_, **kw_):
+            router_ran["exact_func"] += 1
+            return v_
+
+        kept_a(_exact_func, q, k, v, 2, skip_reshape=True, skip_output_reshape=True, transformer_options=passed_a)
+        if router_ran["spatial"] != 1 or router_ran["exact_func"] != 1 or kernel_calls["sage"] != 0:
+            problems.append(
+                f"NH-7: semantic->Sol->Sage execution failed: spatial={router_ran['spatial']}, "
+                f"exact_func={router_ran['exact_func']}, sage_calls={kernel_calls['sage']}"
+            )
+        else:
+            print("  ok    NH-7 above    non-kernel override preserved above Sol->Sage; both kernels bypassed")
+
+    # Case B: Kernel override ABOVE non-kernel override (Sol -> AudioGain -> Sage).
+    gain_ov = att_mod.make_audio_gain_override(previous=sage_ov)
+    sol_over_gain = sol_mod.make_override(previous=gain_ov)
+    sys.modules["comfy.ldm.minimax.model"] = fake_comfy
+    try:
+        layout_b = types.SimpleNamespace(seq_len=8, segments=[(0, 4, "video"), (4, 8, "audio")])
+        caller_b = {
+            "optimized_attention_override": sol_over_gain,
+            "minimax_h3_audio_gain": {
+                "key_gain": 1.0, "value_gain": 2.0,
+                "sigma_start": 1.0, "sigma_end": 0.0,
+                "blocks": None, "include_reference_rows": False,
+            },
+            "sigmas": [0.5],
+            "block_index": 49,
+            "minimax_h3_layout": layout_b,
+        }
+        fwd(object(), "X", rope_freqs=None, transformer_options=caller_b)
+    finally:
+        if saved is None:
+            del sys.modules["comfy.ldm.minimax.model"]
+        else:
+            sys.modules["comfy.ldm.minimax.model"] = saved
+
+    passed_b = seen.get("options") or {}
+    kept_b = passed_b.get("optimized_attention_override")
+    if kept_b is not gain_ov:
+        problems.append(f"NH-7: _exact_forward failed to unwrap Sol to reveal AudioGain ({kept_b!r})")
+    else:
+        q = torch.ones((1, 2, 8, 4), dtype=torch.bfloat16)
+        k = torch.ones((1, 2, 8, 4), dtype=torch.bfloat16)
+        v = torch.ones((1, 2, 8, 4), dtype=torch.bfloat16)
+        seen_v = {}
+
+        def _exact_func_b(q_, k_, v_, heads_, **kw_):
+            seen_v["aud"] = float(v_[0, 0, 4, 0])
+            seen_v["vid"] = float(v_[0, 0, 0, 0])
+            return v_
+
+        kept_b(_exact_func_b, q, k, v, 2, skip_reshape=True, skip_output_reshape=True, transformer_options=passed_b)
+        if seen_v.get("aud") != 2.0 or seen_v.get("vid") != 1.0 or kernel_calls["sage"] != 0:
+            problems.append(
+                f"NH-7: Sol->AudioGain->Sage failed: seen_v={seen_v}, sage_calls={kernel_calls['sage']}"
+            )
+        else:
+            print("  ok    NH-7 below    Sol stripped above AudioGain; AudioGain ran & Sage bypassed")
+
+    # Case C: AudioRefRouter, ReferenceBinding, and QueryRouter(steer_active) are all preserved without double-wrap.
+    for label, ov_obj in (
+        ("AudioRefRouter", arr_mod.make_audio_ref_router_override(sol_ov)),
+        ("ReferenceBinding", rb_mod.make_override(sol_ov)),
+        ("QueryRouter", sh_mod.make_steer_attention_override(sol_ov)),
+    ):
+        sys.modules["comfy.ldm.minimax.model"] = fake_comfy
+        try:
+            caller_c = {
+                "optimized_attention_override": ov_obj,
+                "sigmas": [0.5],
+                "block_index": 49,
+                "minimax_h3_layout": layout,
+            }
+            if label == "QueryRouter":
+                caller_c["_h3_steer_runtime"] = types.SimpleNamespace(active=True)
+            fwd(object(), "X", rope_freqs=None, transformer_options=caller_c)
+        finally:
+            if saved is None:
+                del sys.modules["comfy.ldm.minimax.model"]
+            else:
+                sys.modules["comfy.ldm.minimax.model"] = saved
+        kept_c = (seen.get("options") or {}).get("optimized_attention_override")
+        if kept_c is not ov_obj:
+            problems.append(f"NH-7: {label} override was dropped or double-wrapped ({kept_c!r})")
+    print("  ok    NH-7 routers  AudioRefRouter, ReferenceBinding, and QueryRouter preserved intact")
 
     # A checkpoint-named kernel (Comfy-Org/ComfyUI#16419) is reached exactly
     # when no override is set, which is the state this forward creates. It
@@ -218,9 +360,9 @@ def check_forward(problems):
                if passed.get(k) is not caller_options[k]]
     for key in dropped:
         problems.append(f"_exact_forward dropped {key!r} on the way down; "
-                        f"it must remove ONLY the override")
+                        f"it must remove ONLY kernel overrides")
     if not dropped:
-        print("  ok    passes rest   everything but the override is forwarded")
+        print("  ok    passes rest   everything but kernel overrides is forwarded")
 
 
 def main() -> int:

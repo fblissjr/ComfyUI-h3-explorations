@@ -569,11 +569,16 @@ def _resolve_clause_volume_for_audio(
     if cleaned_phrases and isinstance(sm, Mapping):
         ck = (id(sm), tx_len)
         if isinstance(span_cache, dict):
-            if ck not in span_cache:
-                span_cache[ck] = _lse.resolve_clause_indices_from_span_masks(
+            cached_entry = span_cache.get(ck)
+            if isinstance(cached_entry, tuple) and len(cached_entry) == 2 and cached_entry[0] is sm:
+                exact_rel = cached_entry[1]
+            else:
+                exact_rel = _lse.resolve_clause_indices_from_span_masks(
                     sm, cleaned_phrases, tx_len, clip=cfg.get("clip")
                 )
-            exact_rel = span_cache[ck]
+                if len(span_cache) >= 16:
+                    span_cache.clear()
+                span_cache[ck] = (sm, exact_rel)
         else:
             exact_rel = _lse.resolve_clause_indices_from_span_masks(
                 sm, cleaned_phrases, tx_len, clip=cfg.get("clip")
@@ -1744,6 +1749,7 @@ _RUNTIME_LABELS: dict[str, str] = {
     "_h3_clause_volume_cfg": "MiniMaxH3ClauseVolume",
     "_h3_artic_router_active": "MiniMaxH3ArticulationRouter",
     "_h3_audio_ref_router_rt": "MiniMaxH3AudioRefRouter",
+    "_h3_reference_binding_rt": "MiniMaxH3ReferenceBinding",
 }
 
 _RUNTIME_CONFLICTS: dict[str, tuple[str, ...]] = {
@@ -1753,10 +1759,24 @@ _RUNTIME_CONFLICTS: dict[str, tuple[str, ...]] = {
         "_h3_clause_volume_cfg",
         "_h3_artic_router_active",
         "_h3_audio_ref_router_rt",
+        "_h3_reference_binding_rt",
     ),
-    "_h3_clause_volume_cfg": ("_h3_spatial_qr_rt", "_h3_artic_router_active"),
-    "_h3_artic_router_active": ("_h3_spatial_qr_rt", "_h3_clause_volume_cfg"),
+    "_h3_clause_volume_cfg": (
+        "_h3_spatial_qr_rt",
+        "_h3_artic_router_active",
+        "_h3_reference_binding_rt",
+    ),
+    "_h3_artic_router_active": (
+        "_h3_spatial_qr_rt",
+        "_h3_clause_volume_cfg",
+        "_h3_reference_binding_rt",
+    ),
     "_h3_audio_ref_router_rt": ("_h3_spatial_qr_rt",),
+    "_h3_reference_binding_rt": (
+        "_h3_spatial_qr_rt",
+        "_h3_clause_volume_cfg",
+        "_h3_artic_router_active",
+    ),
 }
 
 

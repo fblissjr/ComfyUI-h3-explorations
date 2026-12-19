@@ -563,6 +563,7 @@ def check_downstream_auto_preset_inheritance() -> str:
 
         # Unsynced /v1/presets + stale H3_HEYLOOK_MODEL cleanly falls back to sys=local & resident-vlm
         remote_presets.clear()
+        _hc.invalidate_heylook_discovery_cache(base)
         os.environ["H3_HEYLOOK_MODEL"] = "stale-removed-mac-model"
         v_fb = _vexp.expand_video_prompt(
             prompt="Commuter on rainy brick platform.",
@@ -1218,7 +1219,51 @@ def check_track1_server_sync_and_external_key() -> str:
         assert "tags" not in gate_payloads[1]["presets"][0], gate_payloads[1]
         assert gate_payloads[2]["presets"][0].get("tags") == ["h3-image", "t2i", "aspect-ratio"], gate_payloads[2]
 
-    return "Track 1 POST /v1/presets/sync, tags gating, prompt_mode, pull safety, & external_key canonical mapping verified"
+        # 6. Legacy CRUD apply_sync includes external_key, prompt_mode, and tags on POST & PUT (HL-13)
+        crud_posts: list[dict] = []
+        crud_puts: list[dict] = []
+
+        def _crud_handler(request: httpx.Request) -> httpx.Response:
+            if request.method == "POST" and request.url.path == "/v1/presets":
+                b = json.loads(request.content.decode("utf-8"))
+                crud_posts.append(b)
+                return httpx.Response(201, json={"id": "c-1", "name": b["name"]})
+            if request.method == "PUT" and request.url.path.startswith("/v1/presets/"):
+                b = json.loads(request.content.decode("utf-8"))
+                crud_puts.append(b)
+                return httpx.Response(200, json={"id": "u-1", "name": b["name"]})
+            return httpx.Response(404)
+
+        crud_specs = [
+            shp.PresetSpec(
+                name="h3-demo-addon",
+                group="demo",
+                rel_path="prompts/addon.md",
+                description="Addon",
+                tags=("addon", "photo"),
+            ),
+            shp.PresetSpec(
+                name="h3-image-edit",
+                group="image",
+                rel_path="prompts/base.md",
+                description="Base",
+                tags=("h3-image",),
+            ),
+        ]
+        crud_acts = hp.plan_sync(
+            crud_specs,
+            [{"id": "u-1", "name": "h3-image-edit", "system_prompt": "Old prompt.", "params": {}}],
+            overwrite=True,
+            repo=td_p,
+        )
+        with httpx.Client(transport=httpx.MockTransport(_crud_handler), trust_env=False) as ccli:
+            hp.apply_sync(ccli, base, crud_acts, repo=td_p)
+        assert len(crud_posts) == 1 and crud_posts[0]["external_key"] == "h3:h3-demo-addon"
+        assert crud_posts[0]["prompt_mode"] == "append" and crud_posts[0]["tags"] == ["addon", "photo"]
+        assert len(crud_puts) == 1 and crud_puts[0]["external_key"] == "h3:h3-image-edit"
+        assert crud_puts[0]["prompt_mode"] == "replace" and crud_puts[0]["tags"] == ["h3-image"]
+
+    return "Track 1 POST /v1/presets/sync, tags gating, prompt_mode, pull safety, legacy CRUD metadata, & external_key canonical mapping verified"
 
 
 def main() -> int:

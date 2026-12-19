@@ -54,6 +54,7 @@ log and settings record.
 
 import logging
 import re
+import weakref
 from functools import partial
 
 import torch
@@ -713,6 +714,7 @@ def make_override(tau=1.0, min_tokens=12288,
     settings = dict(settings or {})
     topk_ratio = float(topk_ratio)
     tail, dtypes = _TAIL, _SOL_ACCEPTED_DTYPES
+    _row_plan_cache = [None, -1, None]
 
     def override(func, q, k, v, heads, mask=None, attn_precision=None,
                  skip_reshape=False, skip_output_reshape=False, **kwargs):
@@ -765,9 +767,22 @@ def make_override(tau=1.0, min_tokens=12288,
         # Absent from the profile means zero, which is the kernel's default and
         # the shipped state: token routing is opt-in per block, never global.
         block_aug = token_aug_profile.get(block, 0) if token_aug_profile else 0
-        sink, sink_q, dense_cols = row_plan(
-            _h3layout.segments(options, tokens), tokens, sink_conditioning, row_segments,
-            _h3layout.video_reference_spans(options, tokens) if row_segments else frozenset())
+        layout = _h3layout.layout_for(options, tokens)
+        cached_ref, cached_tok, cached_rp = _row_plan_cache
+        cached_lay = cached_ref() if isinstance(cached_ref, weakref.ReferenceType) else cached_ref
+        if layout is not None and cached_lay is layout and cached_tok == tokens and cached_rp is not None:
+            sink, sink_q, dense_cols = cached_rp
+        else:
+            sink, sink_q, dense_cols = row_plan(
+                _h3layout.segments(options, tokens), tokens, sink_conditioning, row_segments,
+                _h3layout.video_reference_spans(options, tokens) if row_segments else frozenset())
+            if layout is not None:
+                try:
+                    _row_plan_cache[0] = weakref.ref(layout)
+                except TypeError:
+                    _row_plan_cache[0] = layout
+                _row_plan_cache[1] = tokens
+                _row_plan_cache[2] = (sink, sink_q, dense_cols)
         head_taus = table_blocks.get(block) if table_blocks else None
         counts = None
         key_order_from = None
@@ -827,9 +842,8 @@ def make_override(tau=1.0, min_tokens=12288,
 
         def _timed(route_name):
             # H3_SOL_TIME only; see sol_call_timer.py. No sync is added.
-            sig = (options or {}).get("sigmas")
             return _timer.span(route_name, block=block,
-                               sigma=float(sig[0]) if sig is not None else None,
+                               sigma=_h3attn.step_sigma(options),
                                tokens=tokens, batch=batch, heads=heads)
 
         def dense():
@@ -845,6 +859,11 @@ def make_override(tau=1.0, min_tokens=12288,
             return target(q, k, v, heads, mask=mask, attn_precision=attn_precision,
                           skip_reshape=skip_reshape,
                           skip_output_reshape=skip_output_reshape, **kwargs)
+
+        if isinstance(options, dict) and options.get("_h3_bypass_kernel_overrides"):
+            _stats["dense_fallback"] += 1
+            route("exact_block", f"block {block} bypassed by MiniMaxH3ExactBlocks")
+            return dense()
 
         if mask is not None:
             # **Loud, and not gated on `verbose`.** Declining here is a real
@@ -911,6 +930,17 @@ def make_override(tau=1.0, min_tokens=12288,
             route("lse_balance", f"block {block} in lse_balance (w={lse_plan['weight']:.3g})")
             return dense()
 
+        # Audio KV gain gate (`attention.py::resolve_audio_gain_plan`):
+        # when active and not already applied upstream (e.g. stock/CK without Sage forward),
+        # run dense through the chained `audio_gain` override beneath Sol.
+        audio_gain_plan = _h3attn.resolve_audio_gain_plan(options, tokens)
+        if audio_gain_plan is not None:
+            _stats["dense_fallback"] += 1
+            route("audio_gain",
+                  f"block {block} in audio_gain (kg={audio_gain_plan['key_gain']:.3g}, "
+                  f"vg={audio_gain_plan['value_gain']:.3g})")
+            return dense()
+
         # Depth gate: a block in dense_blocks runs on the fallback.
         if block in dense_blocks:
             _stats["dense_block"] += 1
@@ -919,9 +949,8 @@ def make_override(tau=1.0, min_tokens=12288,
 
         # Sampling-percentage gate, so the paper's dense warm-up steps work.
         if sigma_start is not None or sigma_end is not None:
-            sigmas = kwargs.get("transformer_options", {}).get("sigmas")
-            if sigmas is not None:
-                sigma = float(sigmas[0])
+            sigma = _h3attn.step_sigma(options)
+            if sigma is not None:
                 if (sigma_start is not None and sigma > sigma_start) or \
                    (sigma_end is not None and sigma < sigma_end):
                     _stats["outside_range"] += 1
@@ -1035,6 +1064,8 @@ def make_override(tau=1.0, min_tokens=12288,
     # tests for the attribute, not its value.
     if getattr(previous, "container_function", None) is not None:
         override.container_function = partial(override, None)
+    override._h3_is_kernel_override = True
+    override.h3_previous = previous
     return override
 
 
@@ -1105,9 +1136,8 @@ def _compose_module_patch(module, patched_forward):
                 take = False
                 declined = f"ineligible: seq {tokens} < {gate['min_tokens']}"
         if take:
-            sigmas = options.get("sigmas")
-            if sigmas is not None:
-                sigma = float(sigmas[0])
+            sigma = _h3attn.step_sigma(options)
+            if sigma is not None:
                 if sigma > gate["sigma_start"] or sigma < gate["sigma_end"]:
                     take = False
                     declined = (f"outside_range: sigma {sigma:.4g} outside "
@@ -1290,9 +1320,10 @@ def _describe_override(override):
         except (KeyError, ValueError):
             kwargs = None
         return f"sage, MiniMaxH3SageAttention ({kwargs})" if kwargs else "sage, MiniMaxH3SageAttention"
-    if getattr(override, "h3_kernel", None) == "lse_balance":
+    if getattr(override, "h3_kernel", None) in ("lse_balance", "audio_gain"):
+        name = override.h3_kernel
         prev = getattr(override, "h3_previous", None)
-        return "lse_balance" if prev is None else f"lse_balance -> {_describe_override(prev)}"
+        return name if prev is None else f"{name} -> {_describe_override(prev)}"
     cells = dict(zip(getattr(getattr(override, "__code__", None), "co_freevars", ()) or (),
                      getattr(override, "__closure__", None) or ()))
     try:
@@ -1605,10 +1636,9 @@ class MiniMaxH3Sol(io.ComfyNode):
                                tooltip="Dense after this point. A sigma band, not a step "
                                        "fraction."),
                 io.Int.Input("min_tokens", default=12288, min=0, max=1 << 20, step=512,
-                             advanced=True,
                              tooltip="Shorter calls stay dense: on H3 that is the two "
                                      "text-only token-refiner calls."),
-                io.Boolean.Input("verbose", default=True, advanced=True,
+                io.Boolean.Input("verbose", default=True,
                                  tooltip="Log once per call shape whether it ran on Sol or "
                                          "dense, and why."),
                 io.Combo.Input("tau_table", options=[_table.NONE] + _table.list_tables(),

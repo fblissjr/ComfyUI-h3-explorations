@@ -16,6 +16,7 @@ region, arbitrary token lengths) to disjoint spatial regions of H3's video token
 from __future__ import annotations
 
 from collections import OrderedDict
+from collections.abc import Mapping
 import functools
 import logging
 import math
@@ -1325,6 +1326,11 @@ def attach_spatial_query_router(
     )
 
     def _wrapper(executor, x, timestep, context, transformer_options={}, **kwargs):
+        cond_or_uncond = (
+            transformer_options.get("cond_or_uncond") if isinstance(transformer_options, Mapping) else None
+        )
+        if isinstance(cond_or_uncond, (list, tuple)) and cond_or_uncond and 0 not in cond_or_uncond:
+            return executor(x, timestep, context, transformer_options, **kwargs)
         if not _steer_hooks.step_in_window(transformer_options, timestep, s_pct, e_pct):
             return executor(x, timestep, context, transformer_options, **kwargs)
         _steer_hooks.check_runtime_conflicts(

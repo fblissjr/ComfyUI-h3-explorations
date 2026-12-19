@@ -209,7 +209,9 @@
       "sampler_mode",
       "temperature",
       "max_tokens",
-      "custom_system_prompt"
+      "custom_system_prompt",
+      "thinking_budget",
+      "thinking_loop_guard"
     ],
     "node_id": "MiniMaxH3AutoEditPrompt",
     "outputs": [
@@ -654,7 +656,9 @@
       "repetition_penalty",
       "presence_penalty",
       "reasoning_effort",
-      "concept"
+      "concept",
+      "thinking_budget",
+      "thinking_loop_guard"
     ],
     "node_id": "MiniMaxH3ImagePromptExpander",
     "outputs": [
@@ -810,7 +814,9 @@
       "sampler_mode",
       "temperature",
       "max_tokens",
-      "custom_system_prompt"
+      "custom_system_prompt",
+      "thinking_budget",
+      "thinking_loop_guard"
     ],
     "node_id": "MiniMaxH3PromptExpander",
     "outputs": [

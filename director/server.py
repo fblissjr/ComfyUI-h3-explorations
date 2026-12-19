@@ -390,27 +390,70 @@ async def _materialize_input_image_ref(
     return in_ref, raw_bytes, {"filename": up_name, "subfolder": up_sub, "type": "input"}
 
 
-def _heylook_auth_headers() -> dict[str, str]:
-    import heylook_client
+_HEYLOOK_PROBE_TTL_S = 30.0
 
-    return heylook_client.heylook_auth_headers()
+
+def _configured_heylook_base_url() -> str | None:
+    """Return normalized Heylook base URL when configured via ``H3_HEYLOOK_URL`` or ``HEYLOOK_URL``."""
+    raw = (os.environ.get("H3_HEYLOOK_URL") or os.environ.get("HEYLOOK_URL") or "").strip()
+    if not raw:
+        return None
+    import heylook_client as _hlc
+
+    try:
+        return _hlc.resolve_heylook_base_url(raw)
+    except ValueError:
+        return None
+
+
+def _heylook_allow_key(base_url: str) -> bool:
+    """Return True only when ``base_url`` targets loopback or the configured Heylook origin."""
+    import heylook_client as _hlc
+
+    configured = _configured_heylook_base_url()
+    try:
+        return bool(_hlc.is_trusted_heylook_url(base_url, configured_base_url=configured))
+    except ValueError:
+        return False
+
+
+def _heylook_auth_headers(base_url: str | None = None) -> dict[str, str]:
+    import heylook_client as _hlc
+
+    if base_url is not None and not _heylook_allow_key(base_url):
+        return {}
+    return _hlc.heylook_auth_headers()
 
 
 async def _probe_heylook_url(app: web.Application) -> str | None:
-    raw_url = (os.environ.get("H3_HEYLOOK_URL") or "").strip().rstrip("/")
-    if not raw_url:
+    base_url = _configured_heylook_base_url()
+    if not base_url:
         return None
+    headers = _heylook_auth_headers(base_url)
+    cache_key = (base_url, bool(headers))
+    runtime = app.setdefault("runtime", {})
+    cache = runtime.get("heylook_probe_cache")
+    now = time.monotonic()
+    if (
+        isinstance(cache, dict)
+        and cache.get("key") == cache_key
+        and (now - float(cache.get("ts") or 0.0)) < _HEYLOOK_PROBE_TTL_S
+    ):
+        return cache.get("result")
     session: ClientSession = app["http_client"]
+    result: str | None = None
     try:
         async with session.get(
-            f"{raw_url}/v1/models",
-            headers=_heylook_auth_headers(),
+            f"{base_url}/v1/models",
+            headers=headers,
             allow_redirects=False,
             timeout=ClientTimeout(total=0.8),
         ) as resp:
-            return raw_url if resp.status == 200 else None
+            result = base_url if resp.status == 200 else None
     except Exception:
-        return None
+        result = None
+    runtime["heylook_probe_cache"] = {"key": cache_key, "ts": now, "result": result}
+    return result
 
 
 def _get_session_id(request: web.Request) -> tuple[str, bool]:
@@ -1050,8 +1093,10 @@ async def handle_preview_in_mask(request: web.Request) -> web.Response:
             return None
 
     mask_f32: Any | None = None
+    snapped_loaded = False
     if snap_to_include and include_mask_spec:
         mask_f32 = await _fetch_mask_array(include_mask_spec)
+        snapped_loaded = mask_f32 is not None
 
     if mask_f32 is None:
         try:
@@ -1084,13 +1129,14 @@ async def handle_preview_in_mask(request: web.Request) -> web.Response:
                     },
                 ]
             }
+            # Match spatial_director.py order: portal union include -> invert -> exclude.
             out_t = spatial_director.MiniMaxH3SpatialDirector.execute(
                 mode="portal_path",
                 width=w,
                 height=h,
                 length=5,
                 feather=feather,
-                invert_mask=invert_mask,
+                invert_mask=False,
                 events_json=json.dumps(ev5),
             )[0]
             mask_f32 = out_t[0].detach().cpu().numpy().astype(np.float32)
@@ -1105,13 +1151,14 @@ async def handle_preview_in_mask(request: web.Request) -> web.Response:
                 rad = max(4.0, rx * short_side)
                 d = (np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2) - rad) / max(2.0, feather * short_side)
                 mask_f32 = np.clip(0.5 - d, 0.0, 1.0)
-            if invert_mask:
-                mask_f32 = 1.0 - mask_f32
 
-    if include_mask_spec and not snap_to_include:
+    if include_mask_spec and not snapped_loaded:
         inc_arr = await _fetch_mask_array(include_mask_spec)
         if inc_arr is not None:
             mask_f32 = np.maximum(mask_f32, inc_arr)
+
+    if invert_mask:
+        mask_f32 = 1.0 - mask_f32
 
     excl_arr = await _fetch_mask_array(exclude_mask_spec)
     if excl_arr is not None:
@@ -1851,8 +1898,9 @@ async def handle_redub(request: web.Request) -> web.Response:
         "length": body.get("length") or (take or {}).get("length") or take_params.get("length") or 90,
         "width": body.get("width") or (take or {}).get("width") or take_params.get("width") or 1344,
         "height": body.get("height") or (take or {}).get("height") or take_params.get("height") or 768,
-        "steps": body.get("steps", 6),
     }
+    if body.get("steps") not in (None, ""):
+        compile_params["steps"] = body["steps"]
     if body.get("redub_mode"):
         compile_params["redub_mode"] = str(body["redub_mode"])
     if "denoise" in body and body["denoise"] is not None:
@@ -1861,10 +1909,16 @@ async def handle_redub(request: web.Request) -> web.Response:
         compile_params["audio_mask"] = float(body["audio_mask"])
     if "use_distill" in body and body["use_distill"] is not None:
         compile_params["use_distill"] = bool(body["use_distill"])
+    if "isolate_visuals" in body and body["isolate_visuals"] is not None:
+        compile_params["isolate_visuals"] = bool(body["isolate_visuals"])
     if body.get("aud_to_vid_gain") not in (None, ""):
         compile_params["aud_to_vid_gain"] = body["aud_to_vid_gain"]
     if body.get("aud_to_vid_mode") not in (None, ""):
         compile_params["aud_to_vid_mode"] = str(body["aud_to_vid_mode"])
+    if body.get("floor_dbfs") not in (None, ""):
+        compile_params["floor_dbfs"] = float(body["floor_dbfs"])
+    if body.get("audio_seed") not in (None, ""):
+        compile_params["audio_seed"] = int(body["audio_seed"])
     if body.get("sigmas"):
         compile_params["sigmas"] = str(body["sigmas"])
     if src_has_audio is False:
@@ -1964,6 +2018,7 @@ async def handle_redub(request: web.Request) -> web.Response:
             "width": compiled["width"],
             "height": compiled["height"],
             "seed": compiled["seed"],
+            "steps": compiled["steps"],
             "denoise": compiled["denoise"],
             "audio_mask": compiled["audio_mask"],
             "nodes_summary": compiled["nodes_summary"],
@@ -1978,6 +2033,22 @@ async def handle_escalate(request: web.Request) -> web.Response:
         return web.json_response(res)
     except Exception as exc:
         return web.json_response({"ok": False, "error": str(exc)}, status=400)
+
+
+_DEFAULT_SUGGEST_PRESET = "click"
+
+
+def _sound_cue_presets() -> dict[str, float]:
+    return dict(compiler.import_pack_module("sound_cues").SOUND_CUE_PRESETS)
+
+
+def _normalize_suggest_preset(raw: Any) -> str:
+    valid = _sound_cue_presets()
+    default_preset = _DEFAULT_SUGGEST_PRESET if _DEFAULT_SUGGEST_PRESET in valid else next(iter(valid))
+    cand = str(raw or "").strip().lower()
+    if cand == "none" or cand in valid:
+        return cand
+    return default_preset
 
 
 def _parse_context_suggest_reply(raw_content: str) -> tuple[str, str, list[dict[str, str]]]:
@@ -2012,7 +2083,7 @@ def _parse_context_suggest_reply(raw_content: str) -> tuple[str, str, list[dict[
             {
                 "title": str(s.get("title") or "").strip(),
                 "target_prompt": str(s.get("target_prompt") or "").strip(),
-                "preset": str(s.get("preset") or "sparkle_burst").strip() or "sparkle_burst",
+                "preset": _normalize_suggest_preset(s.get("preset")),
             }
             for s in raw_items
             if isinstance(s, dict) and (s.get("target_prompt") or s.get("title"))
@@ -2028,7 +2099,7 @@ def _parse_context_suggest_reply(raw_content: str) -> tuple[str, str, list[dict[
     def _flush_item() -> None:
         nonlocal cur_item
         if cur_item and (cur_item.get("target_prompt") or cur_item.get("title")):
-            cur_item.setdefault("preset", "sparkle_burst")
+            cur_item["preset"] = _normalize_suggest_preset(cur_item.get("preset"))
             suggestions.append(cur_item)
         cur_item = None
 
@@ -2068,7 +2139,7 @@ def _parse_context_suggest_reply(raw_content: str) -> tuple[str, str, list[dict[
                 if sk_l in ("title", "target_prompt", "preset") and sv_s:
                     item[sk_l] = sv_s
             if item.get("target_prompt") or item.get("title"):
-                item.setdefault("preset", "sparkle_burst")
+                item["preset"] = _normalize_suggest_preset(item.get("preset"))
                 suggestions.append(item)
             continue
         kv_item = re.match(r"^(title|target_prompt|preset)\s*:\s*(.+)$", body_line, re.I)
@@ -2082,7 +2153,9 @@ def _parse_context_suggest_reply(raw_content: str) -> tuple[str, str, list[dict[
             continue
         if in_suggestions and bullet_m:
             _flush_item()
-            suggestions.append({"title": body_line[:40], "target_prompt": body_line, "preset": "sparkle_burst"})
+            suggestions.append(
+                {"title": body_line[:40], "target_prompt": body_line, "preset": _normalize_suggest_preset(None)}
+            )
 
     _flush_item()
     return scene_caption, subject_label, suggestions[:4]
@@ -2125,8 +2198,8 @@ async def handle_context_suggest(request: web.Request) -> web.Response:
     except Exception as exc:
         return web.json_response({"ok": False, "error": str(exc)}, status=400)
 
-    raw_hl_url = (os.environ.get("H3_HEYLOOK_URL") or "").strip().rstrip("/")
-    if not raw_hl_url:
+    base_hl_url = _configured_heylook_base_url()
+    if not base_hl_url:
         return web.json_response({"ok": True, "enabled": False, "suggestions": []})
 
     import httpx
@@ -2160,9 +2233,10 @@ async def handle_context_suggest(request: web.Request) -> web.Response:
     token = _hlc.HeylookCancelToken()
 
     def _run_suggest_sync() -> dict[str, Any]:
-        base = _hlc.normalize_heylook_base_url(raw_hl_url)
+        base = base_hl_url
+        allow_key = _heylook_allow_key(base)
         timeout = httpx.Timeout(connect=3.0, read=45.0, write=10.0, pool=5.0)
-        with _hlc.make_heylook_client(base, timeout=timeout) as client:
+        with _hlc.make_heylook_client(base, timeout=timeout, allow_key=allow_key) as client:
             token.attach_client(client)
             try:
                 chosen: dict[str, Any] | None = None
@@ -2178,9 +2252,9 @@ async def handle_context_suggest(request: web.Request) -> web.Response:
                 use_vision = bool(raw_img is not None and "vision" in caps)
                 vision_meta = (chosen.get("engine") or {}).get("vision") if isinstance(chosen.get("engine"), dict) else None
 
-                content_blocks: list[dict[str, Any]] = []
+                image_blocks: list[dict[str, Any]] = []
                 if use_vision and raw_img is not None:
-                    content_blocks.extend(
+                    image_blocks.extend(
                         prepare_vlm_reticle_images(
                             raw_img,
                             has_reticle=has_reticle,
@@ -2192,6 +2266,7 @@ async def handle_context_suggest(request: web.Request) -> web.Response:
                         )
                     )
 
+                preset_choices = "|".join((*sorted(_sound_cue_presets()), "none"))
                 parts = list(user_text_parts)
                 if use_vision and has_reticle:
                     parts.append(
@@ -2200,7 +2275,7 @@ async def handle_context_suggest(request: web.Request) -> web.Response:
                         "scene_caption: <one concise visual sentence describing the whole scene>\n"
                         "subject_label: <short noun phrase naming the subject inside the reticle>\n\n"
                         "## suggestions\n"
-                        "- title: <2-4 word label> | target_prompt: <concise action inside reticle (under 12 words)> | preset: <click|step|snap|yank|hop|thud|slam|impact|yank_slam|none>"
+                        f"- title: <2-4 word label> | target_prompt: <concise action inside reticle (under 12 words)> | preset: <{preset_choices}>"
                     )
                     local_system_msg = _load_director_system_prompt("reticle_suggest_system_prompt.md", _RETICLE_SUGGEST_FALLBACK)
                     canon_key = "director_reticle_suggest"
@@ -2209,63 +2284,27 @@ async def handle_context_suggest(request: web.Request) -> web.Response:
                         "Reply in plain Markdown ONLY (no JSON, no code fences) with up to 3 concise world-event / "
                         "localized edit actions (under 12 words each) suited to this scene:\n"
                         "## suggestions\n"
-                        "- title: <short 2-4 word label> | target_prompt: <concise action or localized edit> | preset: <click|step|snap|yank|hop|thud|slam|impact|yank_slam|none>"
+                        f"- title: <short 2-4 word label> | target_prompt: <concise action or localized edit> | preset: <{preset_choices}>"
                     )
                     local_system_msg = _load_director_system_prompt("scene_suggest_system_prompt.md", _SCENE_SUGGEST_FALLBACK)
                     canon_key = "director_scene_suggest"
-                content_blocks.append({"type": "text", "text": "\n\n".join(parts)})
 
+                user_prompt_text = "\n\n".join(parts)
                 canon_slug = _hlc.CANONICAL_PRESET_SLUGS.get(canon_key, "")
-                preset_fields, matched_preset_name = _hlc.try_inherit_heylook_preset(
-                    client, base, canon_slug, chosen
+                opts = _hlc.HeylookChatOptions(
+                    base_url=base,
+                    model=str(chosen.get("id") or ""),
+                    canonical_slug=canon_slug,
+                    local_system_prompt=local_system_msg,
+                    user_prompt=user_prompt_text,
+                    extra_user_content=image_blocks or None,
+                    need_caps=frozenset({"chat", "vision"}) if use_vision else frozenset({"chat"}),
+                    thinking="off",
                 )
-                psys = str((preset_fields or {}).get("system") or "").strip()
-                pmode = str((preset_fields or {}).get("_prompt_mode") or "").strip()
-                system_msg, sys_source, extend_mode = _hlc.compose_preset_system_prompt(
-                    local_system_msg,
-                    psys,
-                    preset_name=matched_preset_name,
-                    prompt_mode=pmode,
-                )
-                eff_preset_fields = (
-                    {k: v for k, v in preset_fields.items() if k != "system"}
-                    if (preset_fields and extend_mode is not None)
-                    else preset_fields
-                )
-                req_payload = _hlc.build_heylook_request_body(
-                    model_row=chosen,
-                    system_prompt=system_msg,
-                    user_prompt="",
-                    prepared_images=[],
-                    preset_fields=eff_preset_fields,
-                    sampler_mode="heylook / preset default",
-                    extra_user_content=content_blocks[:-1],
-                )
-                req_payload["messages"] = [{"role": "user", "content": content_blocks}]
-
-                res = _hlc.with_heylook_backoff(
-                    lambda: _hlc.stream_heylook_message(
-                        base,
-                        req_payload,
-                        client=client,
-                        cancel_token=token,
-                    ),
-                    cancel_token=token,
-                )
-                scene_caption, subject_label, suggestions = _parse_context_suggest_reply(res.text)
+                outcome = _hlc.run_heylook_chat(opts, client=client, cancel_token=token)
+                scene_caption, subject_label, suggestions = _parse_context_suggest_reply(outcome.res.text)
                 if not suggestions and not scene_caption and not subject_label:
                     raise ValueError("empty context_suggest reply")
-                req_model, _ = _hlc.resolve_heylook_model("")
-                provenance = _hlc.build_heylook_provenance(
-                    requested_model=req_model,
-                    res=res,
-                    model_row=chosen,
-                    preset=matched_preset_name,
-                    system_source=sys_source,
-                    system_prompt=system_msg,
-                    request_body=req_payload,
-                    repair_used=False,
-                )
                 return {
                     "ok": True,
                     "enabled": True,
@@ -2273,7 +2312,7 @@ async def handle_context_suggest(request: web.Request) -> web.Response:
                     "scene_caption": scene_caption,
                     "subject_label": subject_label,
                     "reticle_grounded": bool(use_vision and has_reticle),
-                    "provenance": provenance,
+                    "provenance": outcome.provenance,
                 }
             finally:
                 token.detach_client(client)

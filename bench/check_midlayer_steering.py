@@ -14,6 +14,7 @@ Checks:
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 import tempfile
@@ -115,7 +116,25 @@ def _make_dummy_vec(name: str, hidden_dim: int = 16, fill_idx: int = 0, target: 
     )
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Offline CPU verification for mid-layer Qwen3-VL steering & vector bank lint.")
+    parser.add_argument(
+        "--include-private",
+        action="store_true",
+        help="Also scan local untracked private control-vector TOMLs if present on disk.",
+    )
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="Hard-fail on bank-wide TOML/safetensors debt checks (TQ-1, TQ-7, TQ-8, TQ-9, TQ-10, TQ-12).",
+    )
+    parser.add_argument(
+        "--strict-warnings",
+        action="store_true",
+        help="With --strict, also fail on TQ-15 50%%-59%% Pole-A soft warnings.",
+    )
+    cli_args = parser.parse_args(argv)
+
     import comfy.text_encoders.minimax as mm
 
     tok = mm.MiniMaxH3Tokenizer()
@@ -501,6 +520,7 @@ def main() -> int:
         if retired_dir.is_dir():
             overlap = sorted({p.stem for p in active_tomls} & {p.stem for p in retired_dir.glob("*.toml")})
             assert not overlap, f"overlap between active TOMLs and _retired/: {overlap}"
+        active_pair_sets: list[_sd.PairSet] = []
         for tp in active_tomls:
             ps = _sd.load_pairs(tp, bank_dir=bank_dir)
             warns = _sd.lint_pair_set(ps)
@@ -510,9 +530,26 @@ def main() -> int:
             assert set(ps.routing.families) <= set(_sc.CANONICAL_FAMILIES), f"{tp.name}: bad families {ps.routing.families!r}"
             rt_resolved = _sd.resolve_vector_routing(ps.name, toml_dirs=(toml_dir,))
             assert rt_resolved.bus == ps.routing.bus and rt_resolved.target == ps.routing.target
+            active_pair_sets.append(ps)
+
+        private_toml_count = 0
+        if cli_args.include_private:
+            priv_cv_dir = REPO / "internal" / "internal_prompt_bank" / "control_vectors_v3"
+            if priv_cv_dir.is_dir():
+                priv_tomls = sorted(p for p in priv_cv_dir.glob("*.toml") if not p.name.startswith((".", "_")))
+                seen_stems = {ps.name for ps in active_pair_sets}
+                for tp in priv_tomls:
+                    ps = _sd.load_pairs(tp, bank_dir=bank_dir)
+                    assert ps.name not in seen_stems, f"duplicate stem across tracked/private banks: {ps.name!r}"
+                    seen_stems.add(ps.name)
+                    warns = _sd.lint_pair_set(ps)
+                    assert not warns, f"{tp.name} lint warnings: {warns}"
+                    assert ps.routing is not None, f"{tp.name}: missing [routing]"
+                    assert ps.routing.bus in _sc.STEER_BUSES, f"{tp.name}: bad bus {ps.routing.bus!r}"
+                    active_pair_sets.append(ps)
+                    private_toml_count += 1
 
         # 13. Regression checks for Steering v3 engine, data, CLI, X-Ray, workflow builder, and edit_guidance_arms
-        import argparse
         import contextlib
         import io
         import os
@@ -952,7 +989,248 @@ b = "integrated_multimodal_description: [Shot 1] A wooden boat floats on heavy a
         assert ega_g["220"]["inputs"]["layer_weighting"] == "flat"
         assert ega_g["220"]["inputs"]["erasure_strength"] == 0.25
 
-    print(f"PASS: check_midlayer_steering (all 13 checks passed; {len(active_tomls)} tracked TOMLs verified)")
+        # 14. Synthetic unit tests for `steering.data.lint_vector_bank()` (TQ-1/7/8/9/10/12/15)
+        def _mk_ps(
+            name: str,
+            *,
+            pairs_ab: list[tuple[str, str]],
+            routing: _sd.RoutingSpec,
+            quality: str = "synthetic concept test",
+            a_side: str = "plain baseline",
+            b_side: str = "target effect",
+        ) -> _sd.PairSet:
+            p_items = []
+            for i_p, (pa, pb) in enumerate(pairs_ab):
+                a_sp, b_sp = _sd.differing_span(pa, pb, frame="scene", label=f"{name}[{i_p}]")
+                p_items.append(_sd.PairItem(index=i_p, weight=1.0, a=pa, b=pb, a_span=a_sp, b_span=b_sp))
+            return _sd.PairSet(
+                path=td_path / f"{name}.toml",
+                sha256="0" * 64,
+                name=name,
+                quality=quality,
+                a_side=a_side,
+                b_side=b_side,
+                mode="t2va",
+                frame="scene",
+                exclude_shots=(),
+                pairs=tuple(p_items),
+                holds=(),
+                routing=routing,
+                provenance=None,
+            )
+
+        def _sc_prompt(prefix: str, clause: str, snd: str = "Quiet dry room acoustics.") -> str:
+            return (
+                f"integrated_multimodal_description: [Shot 1] {prefix} {clause}\n\n"
+                f"overall_soundscape: {snd}\n\n"
+                "non_diegetic_music: N/A"
+            )
+
+        syn_cloned_a = _mk_ps(
+            "look_clone_alpha",
+            pairs_ab=[
+                (
+                    _sc_prompt("Inside a brick kiln studio beside wet clay jars,", "unstyled neutral daylight illuminates plain cotton fabric."),
+                    _sc_prompt("Inside a brick kiln studio beside wet clay jars,", "vivid cobalt phosphor bathes metallic ceramic glaze."),
+                ),
+            ],
+            routing=_sd.RoutingSpec(bus="look", target="scene_only", families=("video", "h3_image")),
+        )
+        syn_cloned_b = _mk_ps(
+            "look_clone_beta",
+            pairs_ab=[
+                (
+                    _sc_prompt("Beside a timber loom bench near woven flax spools,", "unstyled neutral daylight illuminates plain cotton fabric."),
+                    _sc_prompt("Beside a timber loom bench near woven flax spools,", "heavy amber tungsten carves warm velvet shadows."),
+                ),
+            ],
+            routing=_sd.RoutingSpec(bus="look", target="scene_only", families=("video", "h3_image")),
+        )
+        syn_multisec = _mk_ps(
+            "motion_multisec_bad",
+            pairs_ab=[
+                (
+                    _sc_prompt("At a stone harbour jetty beside coiled rope,", "calm steady walking posture.", snd="Quiet lapping harbour tide."),
+                    _sc_prompt("At a stone harbour jetty beside coiled rope,", "sweeping sweeping spiral stride.", snd="Clanking iron winch chains."),
+                ),
+            ],
+            routing=_sd.RoutingSpec(bus="motion", target="scene_only", families=("video", "h3_image")),
+        )
+        syn_wardrobe_bad = _mk_ps(
+            "wardrobe_bad_bus",
+            pairs_ab=[
+                (
+                    _sc_prompt("In a quiet glass conservatory beside fern pots,", "plain grey canvas coat."),
+                    _sc_prompt("In a quiet glass conservatory beside fern pots,", "embroidered crimson brocade cloak."),
+                ),
+            ],
+            routing=_sd.RoutingSpec(bus="motion", target="description_only", families=("video", "h3_image")),
+        )
+        syn_audio_bad = _mk_ps(
+            "aud_bad_target",
+            pairs_ab=[
+                (
+                    _sc_prompt("Near an oak stairwell beside copper handrails,", "flat matte plaster wall."),
+                    _sc_prompt("Near an oak stairwell beside copper handrails,", "resonant cavernous brass chime."),
+                ),
+            ],
+            routing=_sd.RoutingSpec(bus="audio", target="description_only", streams="both", families=("video", "h3_image")),
+        )
+        syn_intro_bad = _mk_ps(
+            "intro_missing_release",
+            pairs_ab=[
+                (
+                    _sc_prompt("Beside a pine study desk piled with maps,", "the empty wicker chair stands vacant."),
+                    _sc_prompt("Beside a pine study desk piled with maps,", "a brass owl perches atop the backrest."),
+                ),
+            ],
+            routing=_sd.RoutingSpec(bus="look", target="scene_only", needs_ref_release=False, families=("video", "h3_image")),
+        )
+        syn_hold_bad = _mk_ps(
+            "hold_nonzero_strength",
+            pairs_ab=[
+                (
+                    _sc_prompt("Inside a sunlit bakery beside proofing trays,", "warped bent distorted joints."),
+                    _sc_prompt("Inside a sunlit bakery beside proofing trays,", "clean balanced natural posture."),
+                ),
+            ],
+            routing=_sd.RoutingSpec(bus="look", target="scene_only", default_strength=0.4, families=("video", "h3_image")),
+        )
+        syn_soft_rep = _mk_ps(
+            "look_soft_rep_band",
+            pairs_ab=[
+                (
+                    _sc_prompt("Inside a tiled bathhouse beside cedar buckets,", "ordinary crisp ceramic wall."),
+                    _sc_prompt("Inside a tiled bathhouse beside cedar buckets,", "molten obsidian mirror sheen."),
+                ),
+                (
+                    _sc_prompt("Along a slate courtyard beside iron benches,", "ordinary matte granite plinth."),
+                    _sc_prompt("Along a slate courtyard beside iron benches,", "frosted emerald crystal sheen."),
+                ),
+                (
+                    _sc_prompt("Near a brick kiln bench beside glazed bowls,", "ordinary sanded plaster arch."),
+                    _sc_prompt("Near a brick kiln bench beside glazed bowls,", "iridescent cobalt prism glaze."),
+                ),
+                (
+                    _sc_prompt("At a quiet boatyard beside oak planks,", "plain weathered timber hull."),
+                    _sc_prompt("At a quiet boatyard beside oak planks,", "gilded hammered bronze plates."),
+                ),
+                (
+                    _sc_prompt("Inside an empty printshop beside zinc trays,", "dull smooth brushed aluminum."),
+                    _sc_prompt("Inside an empty printshop beside zinc trays,", "rippled liquid mercury foil."),
+                ),
+                (
+                    _sc_prompt("Beside a stone cellar arch near oak casks,", "neutral rough limestone ledge."),
+                    _sc_prompt("Beside a stone cellar arch near oak casks,", "translucent amber quartz facets."),
+                ),
+            ],
+            routing=_sd.RoutingSpec(bus="look", target="scene_only", families=("video", "h3_image")),
+        )
+        syn_expr_ok = _mk_ps(
+            "expr_static_ok",
+            pairs_ab=[
+                (
+                    _sc_prompt("Near a marble atrium column beside olive planters,", "relaxed neutral facial expression."),
+                    _sc_prompt("Near a marble atrium column beside olive planters,", "wide astonished raised eyebrows."),
+                ),
+            ],
+            routing=_sd.RoutingSpec(bus="motion", target="description_only", families=("video", "h3_image")),
+        )
+        syn_vocal_ok = _mk_ps(
+            "whisper_asmr",
+            pairs_ab=[
+                (
+                    _sc_prompt("Beside a wool tapestry in a quiet gallery,", "conversational medium projection."),
+                    _sc_prompt("Beside a wool tapestry in a quiet gallery,", "breathy close-mic sibilant hush."),
+                ),
+            ],
+            routing=_sd.RoutingSpec(bus="audio", target="description_only", streams="both", families=("video",)),
+        )
+
+        # Synthetic .safetensors for built-vector checks (TQ-1 mu50>=0.85, TQ-7 hold>5%, TQ-8 pair<0.28 & split<0.68)
+        def _save_syn_st(vec_name: str, mu_vec: torch.Tensor, metrics: dict[str, float]) -> Path:
+            v_syn = ml.MidLayerVector(
+                name=vec_name,
+                layers=ml.MIDLAYER_DEFAULT_LAYERS,
+                u_hat=torch.ones((22, 16), dtype=torch.float32) / 4.0,
+                body_norm=torch.full((22,), 10.0, dtype=torch.float32),
+                raw_norm=torch.full((22,), 2.0, dtype=torch.float32),
+                mu50=mu_vec.clone(),
+                body_frac_per_layer=0.039,
+                metadata={"name": vec_name, "metrics": metrics},
+            )
+            out_s = td_path / f"syn_{vec_name}{ml.MIDLAYER_SUFFIX}"
+            ml.save_midlayer_vector(out_s, v_syn)
+            return out_s
+
+        mu_dup = torch.zeros((16,), dtype=torch.float32)
+        mu_dup[0] = 1.0
+        syn_st_paths = {
+            "look_clone_alpha": _save_syn_st(
+                "look_clone_alpha",
+                mu_dup,
+                {"hold_max_norm_loss_pct": 8.5, "mean_pair_cos_mid": 0.21, "split_half_cos_mid": 0.61},
+            ),
+            "look_clone_beta": _save_syn_st(
+                "look_clone_beta",
+                mu_dup,
+                {"hold_max_norm_loss_pct": 1.2, "mean_pair_cos_mid": 0.55, "split_half_cos_mid": 0.84},
+            ),
+        }
+        syn_report = _sd.lint_vector_bank(
+            [
+                syn_cloned_a,
+                syn_cloned_b,
+                syn_multisec,
+                syn_wardrobe_bad,
+                syn_audio_bad,
+                syn_intro_bad,
+                syn_hold_bad,
+                syn_soft_rep,
+                syn_expr_ok,
+                syn_vocal_ok,
+            ],
+            check_safetensors=True,
+            safetensors_paths=syn_st_paths,
+        )
+        syn_codes = set(syn_report["counts_by_code"].keys())
+        for req_code in ("TQ-1", "TQ-7", "TQ-8", "TQ-9", "TQ-10", "TQ-12", "TQ-15"):
+            assert req_code in syn_codes, f"lint_vector_bank missed {req_code}: {syn_report}"
+        # expr_static_ok and vocal allowlist (whisper_asmr) must produce zero issues
+        ok_vecs = {item["vector"] for item in syn_report["issues"]}
+        assert "expr_static_ok" not in ok_vecs, f"expr_static_ok falsely flagged: {syn_report['issues']}"
+        assert "whisper_asmr" not in ok_vecs, f"vocal allowlist falsely flagged: {syn_report['issues']}"
+        assert syn_report["built_vectors_checked"] == 2, syn_report
+
+    # 15. Bank-wide TOML + built .safetensors audit (warn by default; hard-fail on --strict)
+    bank_report = _sd.lint_vector_bank(active_pair_sets, check_safetensors=True)
+    n_err = len(bank_report["errors"])
+    n_warn = len(bank_report["warnings"])
+    scope_lbl = f"{len(active_tomls)} tracked" + (f" + {private_toml_count} private" if private_toml_count else "")
+    if n_err or n_warn:
+        print(
+            f"WARN [bank-lint] scope=({scope_lbl}) built={bank_report['built_vectors_checked']} "
+            f"errors={n_err} soft_warnings={n_warn} by_code={bank_report['counts_by_code']}"
+        )
+        shown_per_code: dict[str, int] = {}
+        for item in bank_report["issues"]:
+            code = str(item["code"])
+            cnt = shown_per_code.get(code, 0)
+            if cnt < 3:
+                print(f"  [{code}/{item['severity']}] {item['vector']}: {item['message']}")
+                shown_per_code[code] = cnt + 1
+
+    if cli_args.strict and (n_err > 0 or (cli_args.strict_warnings and n_warn > 0)):
+        print(
+            f"FAIL: check_midlayer_steering --strict failed with {n_err} bank-lint error(s) "
+            f"and {n_warn} soft warning(s): {bank_report['counts_by_code']}"
+        )
+        return 1
+
+    print(
+        f"PASS: check_midlayer_steering (all 14 checks passed; {scope_lbl} TOMLs verified, "
+        f"bank_lint_errors={n_err}, bank_lint_soft_warnings={n_warn})"
+    )
     return 0
 
 

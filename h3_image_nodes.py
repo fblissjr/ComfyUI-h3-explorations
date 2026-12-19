@@ -83,6 +83,7 @@ try:
         HeylookOverloadedError,
         HeylookStreamResult,
         _comfy_interrupt_check,
+        _resolve_allow_key,
         _extract_inline_thinking,
         _extract_system_text,
         _fact_value,
@@ -123,9 +124,15 @@ try:
         with_heylook_backoff,
     )
     from .auto_edit_prompt import (  # noqa: E402
+        THINKING_LOOP_GUARD_OPTIONS,
+        _filter_custom_sampler_widgets,
+        _tensor_to_heylook_bytes,
+        compute_expander_fingerprint,
         format_concept_brief_block,
         list_concept_options,
         load_concept_brief,
+        parse_thinking_budget_input,
+        parse_thinking_loop_guard_input,
     )
 except ImportError:  # run from the repo root by a check
     from heylook_client import (  # noqa: E402
@@ -139,6 +146,7 @@ except ImportError:  # run from the repo root by a check
         HeylookOverloadedError,
         HeylookStreamResult,
         _comfy_interrupt_check,
+        _resolve_allow_key,
         _extract_inline_thinking,
         _extract_system_text,
         _fact_value,
@@ -179,9 +187,15 @@ except ImportError:  # run from the repo root by a check
         with_heylook_backoff,
     )
     from auto_edit_prompt import (  # noqa: E402
+        THINKING_LOOP_GUARD_OPTIONS,
+        _filter_custom_sampler_widgets,
+        _tensor_to_heylook_bytes,
+        compute_expander_fingerprint,
         format_concept_brief_block,
         list_concept_options,
         load_concept_brief,
+        parse_thinking_budget_input,
+        parse_thinking_loop_guard_input,
     )
 
 
@@ -423,8 +437,31 @@ ASPECT_RATIO_FOOTER_EDIT = (
 )
 
 
+_IMAGE_SAMPLER_WIDGET_DEFAULTS: dict[str, int | float] = {
+    "temperature": 0.7,
+    "top_p": 0.95,
+    "top_k": 20,
+    "min_p": 0.0,
+    "max_tokens": 4096,
+    "repetition_penalty": 1.0,
+    "presence_penalty": 0.0,
+}
+
+
 def _read_local_prompt(name: str) -> str:
     return (_SYSTEM_PROMPTS_DIR / EXPANDER_PROMPT_FILES[name]).read_text(encoding="utf-8").strip()
+
+
+def _all_known_local_prompts() -> frozenset[str]:
+    out: set[str] = set()
+    for name in EXPANDER_PROMPT_FILES:
+        try:
+            txt = _read_local_prompt(name).replace("\r\n", "\n").replace("\r", "\n").strip()
+            if txt:
+                out.add(txt)
+        except OSError:
+            continue
+    return frozenset(out)
 
 
 def append_aspect_ratio_footer(
@@ -525,7 +562,8 @@ def expand_image_prompt(
     repetition_penalty: float = 1.0,
     presence_penalty: float = 0.0,
     reasoning_effort: str = "",
-    thinking_budget: int | None = None,
+    thinking_budget: int | str | None = None,
+    thinking_loop_guard: str = "model default",
     fallback_models: tuple[str, ...] = (),
     on_event: Callable[[dict[str, Any]], None] | None = None,
     repair: bool = False,
@@ -622,7 +660,16 @@ def expand_image_prompt(
     else:
         eff_user_text = user_text
     uses_server_preset = mode in ("heylook preset", "heylook preset + aspect_ratio")
-    custom_clean = (custom_system_prompt or "").strip()
+    custom_clean = (custom_system_prompt or "").replace("\r\n", "\n").replace("\r", "\n").strip()
+    custom_extend_dir = parse_extend_directive(custom_clean)[0] if custom_clean else None
+    is_untouched_local_autofill = bool(
+        custom_clean
+        and mode != "custom"
+        and custom_clean in _all_known_local_prompts()
+    )
+    effective_custom_clean = "" if is_untouched_local_autofill else custom_clean
+    parsed_budget = parse_thinking_budget_input(thinking_budget)
+    eff_loop_guard = parse_thinking_loop_guard_input(thinking_loop_guard)
     fallback_clean = (fallback_system_prompt or "").strip()
     if fallback_clean and not custom_clean and not uses_server_preset:
         resolved_mode = (resolved_mode_override or mode or "auto").strip()
@@ -631,7 +678,7 @@ def expand_image_prompt(
         resolved_mode, sys_prompt = resolve_expander_system_prompt(
             mode,
             has_images=has_images,
-            custom_system_prompt=custom_system_prompt,
+            custom_system_prompt="" if is_untouched_local_autofill else custom_system_prompt,
             has_preset=bool(preset_name) or uses_server_preset,
         )
     base = resolve_heylook_base_url(base_url)
@@ -677,7 +724,6 @@ def expand_image_prompt(
             model_fallback_warning = (
                 f"Saved model '{model}' is unavailable on Heylook — fell back to Auto ({resolved_row_id})."
             )
-        vision_meta = (model_row.get("engine") or {}).get("vision") if isinstance(model_row.get("engine"), Mapping) else None
         img_meta: list[dict[str, Any]] = []
         if prepared_images is not None:
             prepared = list(prepared_images)
@@ -688,20 +734,35 @@ def expand_image_prompt(
                 model_row=model_row,
                 client=http_client,
             )
+        elif img_tensors:
+            tensor_blobs = [
+                _tensor_to_heylook_bytes(t, index=i)
+                for i, t in enumerate(img_tensors, start=1)
+            ]
+            prepared, img_meta = prepare_heylook_images_with_meta(
+                tensor_blobs,
+                base_url=base,
+                model_row=model_row,
+                client=http_client,
+            )
         else:
             prepared = []
-            for i, t in enumerate(img_tensors, start=1):
-                enc, (tw, th) = _prepare_heylook_tensor_with_size(t, index=i, vision_meta=vision_meta)
-                prepared.append(enc)
-                img_meta.append({"width": tw, "height": th, "media_type": enc[1], "planned": False})
 
         auto_slug = ""
-        if not preset_name and not (uses_server_preset and not sys_prompt) and not custom_clean:
+        if not preset_name and not (uses_server_preset and not sys_prompt) and not effective_custom_clean:
             lookup_key = (resolved_mode_override or resolved_mode or "").strip()
             auto_slug = CANONICAL_PRESET_SLUGS.get(lookup_key, "")
         inherited_name = ""
         resolved_stack = None
-        if not custom_clean and (preset_name or uses_server_preset or auto_slug or (addon_template or "").strip()):
+        can_try_resolve_stack = (
+            not effective_custom_clean
+            and (preset_name or uses_server_preset or auto_slug or (addon_template or "").strip())
+        ) or (
+            bool(preset_name)
+            and custom_extend_dir is None
+            and mode != "custom"
+        )
+        if can_try_resolve_stack:
             resolved_stack = resolve_heylook_preset_stack_for_request(
                 http_client,
                 base,
@@ -735,26 +796,49 @@ def expand_image_prompt(
             active_preset_fields, resolved_base_name, resolved_sys, sys_source, _ext_mode = resolved_stack
             eff_preset_name = preset_name or resolved_base_name
             eff_resolved_mode = resolved_mode
-            if uses_server_preset and not resolved_sys:
-                raise ValueError(
-                    f"mode is {mode!r}, but the resolved heylook preset has an empty system_prompt"
-                )
             preset_tags = active_preset_fields.get("_resolved_tags") or ()
-            eff_sys_prompt = resolved_sys
-            preset_won = bool(sys_source.startswith("preset:") and (preset_name or uses_server_preset))
-            if resolved_mode == "heylook preset + aspect_ratio" and eff_sys_prompt:
-                eff_sys_prompt = append_aspect_ratio_footer(
-                    eff_sys_prompt, has_images=has_images, resolved_tags=preset_tags
+            norm_resolved_sys = (resolved_sys or "").replace("\r\n", "\n").replace("\r", "\n").strip()
+            norm_resolved_ar = (
+                append_aspect_ratio_footer(
+                    norm_resolved_sys,
+                    has_images=has_images,
+                    resolved_tags=preset_tags,
                 )
-            elif prefer_preset_system and sys_source.startswith("preset:"):
-                if preset_name:
-                    preset_won = True
-                    if mode == "auto":
-                        eff_resolved_mode = f"preset:{preset_name}"
-                elif "aspect_ratio" in resolved_mode and eff_sys_prompt:
+                .replace("\r\n", "\n")
+                .replace("\r", "\n")
+                .strip()
+                if norm_resolved_sys
+                else ""
+            )
+            is_untouched_preset_autofill = bool(
+                effective_custom_clean
+                and effective_custom_clean in (norm_resolved_sys, norm_resolved_ar)
+            )
+            if effective_custom_clean and not is_untouched_preset_autofill:
+                eff_sys_prompt = effective_custom_clean
+                sys_source = "custom"
+                preset_won = False
+                active_preset_fields = {k: v for k, v in active_preset_fields.items() if k != "system"}
+            else:
+                if uses_server_preset and not resolved_sys:
+                    raise ValueError(
+                        f"mode is {mode!r}, but the resolved heylook preset has an empty system_prompt"
+                    )
+                eff_sys_prompt = resolved_sys
+                preset_won = bool(sys_source.startswith("preset:") and (preset_name or uses_server_preset))
+                if resolved_mode == "heylook preset + aspect_ratio" and eff_sys_prompt:
                     eff_sys_prompt = append_aspect_ratio_footer(
                         eff_sys_prompt, has_images=has_images, resolved_tags=preset_tags
                     )
+                elif prefer_preset_system and sys_source.startswith("preset:"):
+                    if preset_name:
+                        preset_won = True
+                        if mode == "auto":
+                            eff_resolved_mode = f"preset:{preset_name}"
+                    elif "aspect_ratio" in resolved_mode and eff_sys_prompt:
+                        eff_sys_prompt = append_aspect_ratio_footer(
+                            eff_sys_prompt, has_images=has_images, resolved_tags=preset_tags
+                        )
             int_cb()
             if cancel_token is not None:
                 cancel_token.check()
@@ -773,7 +857,7 @@ def expand_image_prompt(
                 cancel_token.check()
             eff_sys_prompt = sys_prompt
             eff_resolved_mode = resolved_mode
-            sys_source = "custom" if custom_clean else "local"
+            sys_source = "custom" if effective_custom_clean else "local"
             preset_won = False
             active_preset_fields = preset_fields
             preset_tags = (preset_fields or {}).get("_resolved_tags") or ()
@@ -784,7 +868,7 @@ def expand_image_prompt(
                 if preset_mode in ("prepend", "append")
                 else (parse_extend_directive(preset_sys)[0] if preset_sys else None)
             )
-            custom_extend_mode, _custom_extend_body = parse_extend_directive(custom_clean) if custom_clean else (None, "")
+            custom_extend_mode = custom_extend_dir
             if custom_clean and custom_extend_mode is not None:
                 local_mode = (
                     mode
@@ -810,7 +894,7 @@ def expand_image_prompt(
                     )
                 if preset_fields:
                     active_preset_fields = {k: v for k, v in preset_fields.items() if k != "system"}
-            elif not custom_clean and preset_fields and preset_sys and extend_mode is not None:
+            elif not effective_custom_clean and preset_fields and preset_sys and extend_mode is not None:
                 local_base = eff_sys_prompt
                 if not local_base:
                     _, local_base = resolve_expander_system_prompt(
@@ -844,7 +928,7 @@ def expand_image_prompt(
                 if preset_sys:
                     sys_source = f"preset:{eff_preset_name}" if eff_preset_name else "preset"
                     preset_won = True
-            elif prefer_preset_system and not custom_clean and preset_fields:
+            elif prefer_preset_system and not effective_custom_clean and preset_fields:
                 if preset_sys:
                     eff_sys_prompt = ""
                     sys_source = f"preset:{eff_preset_name}" if eff_preset_name else "preset"
@@ -869,25 +953,33 @@ def expand_image_prompt(
                     sys_source,
                 )
 
-        sampler_overrides = (
-            dict(custom_sampler_overrides)
-            if custom_sampler_overrides is not None
-            else (
-                {
-                    "temperature": float(temperature),
-                    "top_p": float(top_p),
-                    "top_k": int(top_k),
-                    "min_p": float(min_p),
-                    "max_tokens": int(max_tokens),
-                    "repetition_penalty": float(repetition_penalty),
-                    "presence_penalty": float(presence_penalty),
-                }
-                if sampler_mode == "custom"
-                else None
+        if custom_sampler_overrides is not None:
+            sampler_overrides: dict[str, Any] | None = dict(custom_sampler_overrides)
+        elif sampler_mode == "custom":
+            sampler_overrides = (
+                _filter_custom_sampler_widgets(
+                    {
+                        "temperature": float(temperature),
+                        "top_p": float(top_p),
+                        "top_k": int(top_k),
+                        "min_p": float(min_p),
+                        "max_tokens": int(max_tokens),
+                        "repetition_penalty": float(repetition_penalty),
+                        "presence_penalty": float(presence_penalty),
+                    },
+                    widget_defaults=_IMAGE_SAMPLER_WIDGET_DEFAULTS,
+                    model_row=model_row,
+                    preset_fields=active_preset_fields,
+                )
+                or None
             )
-        )
+        else:
+            sampler_overrides = None
+        req_preset_fields = dict(active_preset_fields) if isinstance(active_preset_fields, Mapping) else None
+        if eff_loop_guard is not None and not (sampler_overrides and "thinking_loop_guard" in sampler_overrides):
+            req_preset_fields = {**(req_preset_fields or {}), "thinking_loop_guard": eff_loop_guard}
         req_effort = "" if thinking == "off" else (reasoning_effort or "").strip()
-        eff_budget = thinking_budget if (thinking_budget is not None and thinking != "off") else None
+        eff_budget = parsed_budget if (parsed_budget is not None and thinking != "off") else None
         allow_plain = bool(allow_plain_fallback or preset_won)
         msg_kind = "producing a prompt" if allow_plain else "completing a valid caption"
         res, final_body, thinking_parts, prior_usages, repair_used, repair_reason, validated_pair = stream_heylook_with_repair(
@@ -899,7 +991,7 @@ def expand_image_prompt(
             prepared_images=prepared,
             thinking=thinking,
             request_seed=int(seed) & 0x7FFFFFFF,
-            preset_fields=active_preset_fields,
+            preset_fields=req_preset_fields,
             sampler_mode=sampler_mode,
             sampler_overrides=sampler_overrides,
             reasoning_effort_override=req_effort,
@@ -926,6 +1018,14 @@ def expand_image_prompt(
 
         eff_sys_txt, _ = _extract_system_text(final_body.get("system"))
         eff_sys_for_hash = eff_sys_txt or eff_sys_prompt or ""
+        prov_settings = settings_set_fields(
+            sampler_overrides,
+            thinking=thinking,
+            reasoning_effort=req_effort,
+            thinking_budget=eff_budget,
+        )
+        if eff_loop_guard is not None:
+            prov_settings["thinking_loop_guard"] = True
         provenance = build_heylook_provenance(
             requested_model=model,
             res=res,
@@ -939,12 +1039,7 @@ def expand_image_prompt(
             repair_used=repair_used,
             extra_usage=prior_usages,
             template_fields=active_preset_fields,
-            settings_fields=settings_set_fields(
-                sampler_overrides,
-                thinking=thinking,
-                reasoning_effort=req_effort,
-                thinking_budget=eff_budget,
-            ),
+            settings_fields=prov_settings,
             repair_reason=repair_reason,
             thinking_text="\n\n---\n\n".join(thinking_parts),
             image_meta=img_meta or None,
@@ -968,7 +1063,7 @@ def expand_image_prompt(
         if client is not None:
             res, model_row, eff_resolved_mode, sys_source, clean_prompt, ratio, think_trace, repair_used, provenance, model_fallback_warning = _run_with_client(client)
         else:
-            with make_heylook_client(base) as own_client:
+            with make_heylook_client(base, allow_key=_resolve_allow_key(base)) as own_client:
                 attached_own = cancel_token.attach_client(own_client) if cancel_token is not None else False
                 try:
                     res, model_row, eff_resolved_mode, sys_source, clean_prompt, ratio, think_trace, repair_used, provenance, model_fallback_warning = _run_with_client(own_client)
@@ -1085,6 +1180,7 @@ class MiniMaxH3ImagePromptExpander(io.ComfyNode):
                     default=0,
                     min=0,
                     max=0xFFFFFFFFFFFFFFFF,
+                    control_after_generate=True,
                     tooltip="Seed forwarded to heylook (and used by ComfyUI's cache/randomize control).",
                 ),
                 io.String.Input(
@@ -1191,8 +1287,10 @@ class MiniMaxH3ImagePromptExpander(io.ComfyNode):
                     "reasoning_effort",
                     default="",
                     tooltip=(
-                        "Optional model-specific reasoning depth word (from engine.thinking.depth.values) "
-                        "sent when sampler_mode is 'custom'. Leave blank for template default."
+                        "Optional model-specific reasoning depth word (from the model's engine.thinking.depth.values). "
+                        "Sent whenever non-blank and thinking is not 'off' (independent of sampler_mode), "
+                        "capability-gated and omitted on models without depth support. "
+                        "Leave blank for model/preset default."
                     ),
                 ),
                 # Appended 2026-11-21: optional concept preset dropdown (positional widget compatibility).
@@ -1206,6 +1304,22 @@ class MiniMaxH3ImagePromptExpander(io.ComfyNode):
                         "or prompt_bank/control_vectors/) woven into the still-image request. Leave 'none' "
                         "to expand purely from 'prompt'."
                     ),
+                ),
+                io.String.Input(
+                    "thinking_budget",
+                    default="",
+                    optional=True,
+                    tooltip=(
+                        "Blank = model/preset default; 'uncapped' (or '0') = clear server token cap; "
+                        "positive integer = token cap."
+                    ),
+                ),
+                io.Combo.Input(
+                    "thinking_loop_guard",
+                    options=list(THINKING_LOOP_GUARD_OPTIONS),
+                    default="model default",
+                    optional=True,
+                    tooltip="Loop guard for MLX thinking loops ('model default' inherits server/preset).",
                 ),
             ],
             outputs=[
@@ -1226,6 +1340,72 @@ class MiniMaxH3ImagePromptExpander(io.ComfyNode):
                     tooltip="Resolved model id, mode, shape, token counts, and throughput.",
                 ),
             ],
+        )
+
+    @classmethod
+    def fingerprint_inputs(
+        cls,
+        prompt: str = "",
+        enabled: bool = True,
+        base_url: str = "",
+        mode: str = "auto",
+        model: str = "",
+        thinking: str = "model default",
+        seed: int = 0,
+        preset: str = "",
+        custom_system_prompt: str = "",
+        images: Any = None,
+        sampler_mode: str = "heylook / preset default",
+        temperature: float = 0.7,
+        top_p: float = 0.95,
+        top_k: int = 20,
+        min_p: float = 0.0,
+        max_tokens: int = 4096,
+        repetition_penalty: float = 1.0,
+        presence_penalty: float = 0.0,
+        reasoning_effort: str = "",
+        concept: str = "none",
+        thinking_budget: str = "",
+        thinking_loop_guard: str = "model default",
+        **kwargs: Any,
+    ) -> str:
+        custom_clean = (custom_system_prompt or "").replace("\r\n", "\n").replace("\r", "\n").strip()
+        is_untouched_local = bool(custom_clean and mode != "custom" and custom_clean in _all_known_local_prompts())
+        need_presets = bool(
+            (preset or "").strip()
+            or mode in ("heylook preset", "heylook preset + aspect_ratio")
+            or not custom_clean
+            or is_untouched_local
+        )
+        return compute_expander_fingerprint(
+            node_id="MiniMaxH3ImagePromptExpander",
+            enabled=bool(enabled),
+            base_url=base_url,
+            model=model,
+            preset=preset,
+            concept=concept,
+            custom_system_prompt=custom_system_prompt,
+            need_presets=need_presets,
+            local_prompt_dirs=(_SYSTEM_PROMPTS_DIR,),
+            settings={
+                "mode": mode,
+                "model": model,
+                "thinking": thinking,
+                "seed": seed,
+                "preset": preset,
+                "sampler_mode": sampler_mode,
+                "temperature": temperature,
+                "top_p": top_p,
+                "top_k": top_k,
+                "min_p": min_p,
+                "max_tokens": max_tokens,
+                "repetition_penalty": repetition_penalty,
+                "presence_penalty": presence_penalty,
+                "reasoning_effort": reasoning_effort,
+                "concept": concept,
+                "thinking_budget": thinking_budget,
+                "thinking_loop_guard": thinking_loop_guard,
+            },
         )
 
     @classmethod
@@ -1251,6 +1431,8 @@ class MiniMaxH3ImagePromptExpander(io.ComfyNode):
         presence_penalty: float = 0.0,
         reasoning_effort: str = "",
         concept: str = "none",
+        thinking_budget: str = "",
+        thinking_loop_guard: str = "model default",
     ) -> io.NodeOutput:
         names = sorted(images or {}, key=lambda name: int(name.rsplit("_", 1)[-1]))
         raw_images = [images[name] for name in names if images[name] is not None]
@@ -1275,6 +1457,8 @@ class MiniMaxH3ImagePromptExpander(io.ComfyNode):
             presence_penalty=presence_penalty,
             reasoning_effort=reasoning_effort,
             concept=concept,
+            thinking_budget=thinking_budget,
+            thinking_loop_guard=thinking_loop_guard,
         )
         return io.NodeOutput(res["prompt"], res["shape"], res["thinking"], res["report"])
 

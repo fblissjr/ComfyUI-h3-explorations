@@ -546,8 +546,9 @@ class EditGuider(comfy.samplers.CFGGuider):
 
     def predict_noise(self, x, timestep, model_options={}, seed=None):
         self._prepare()
+        opts = model_options or {}
         original, edited = self.conds.get("negative"), self.conds.get("positive")
-        step = step_index(model_options, timestep)
+        step = step_index(opts, timestep)
         before = step is not None and step < self.first_step
         after = step is not None and step > self.last_step
         if before or (after and getattr(self, "_release_to_original_after", False)):
@@ -570,83 +571,172 @@ class EditGuider(comfy.samplers.CFGGuider):
         has_mask = (self._effective_raw_mask() is not None) or self._has_active_temporal_curve(
             x, is_nested, latent_shapes
         )
-        has_pending_live_mask = (not has_mask) and (self._live_policy_obj() is not None)
+        live_pol = self._live_policy_obj()
+        has_pending_live_mask = (
+            (not has_mask)
+            and (live_pol is not None)
+            and (getattr(live_pol, "mask_source", None) != "thermostat_only")
+        )
+
+        def _run_pre_cfg(conds_list, conds_out, scale_val):
+            out_cur = conds_out
+            for fn in opts.get("sampler_pre_cfg_function", ()):
+                out_cur = fn(
+                    {
+                        "conds": conds_list,
+                        "conds_out": out_cur,
+                        "cond_scale": scale_val,
+                        "timestep": timestep,
+                        "input": x,
+                        "sigma": timestep,
+                        "model": self.inner_model,
+                        "model_options": opts,
+                    }
+                )
+            return out_cur
+
+        def _run_post_cfg(result_val, *, cond_c, uncond_c, cond_pred, uncond_pred, scale_val):
+            cur = result_val
+            for fn in opts.get("sampler_post_cfg_function", ()):
+                cur = fn(
+                    {
+                        "denoised": cur,
+                        "cond": cond_c,
+                        "uncond": uncond_c,
+                        "cond_scale": scale_val,
+                        "model": self.inner_model,
+                        "uncond_denoised": uncond_pred,
+                        "cond_denoised": cond_pred,
+                        "sigma": timestep,
+                        "model_options": opts,
+                        "input": x,
+                    }
+                )
+            return cur
+
         if eff_v == 0.0 and eff_a == 0.0:
-            return comfy.samplers.calc_cond_batch(self.inner_model, [original], x, timestep, model_options)[0]
+            conds = [original]
+            out = _run_pre_cfg(
+                conds,
+                comfy.samplers.calc_cond_batch(self.inner_model, conds, x, timestep, opts),
+                0.0,
+            )
+            return _run_post_cfg(
+                out[0],
+                cond_c=None,
+                uncond_c=original,
+                cond_pred=None,
+                uncond_pred=out[0],
+                scale_val=0.0,
+            )
         if eff_v == 1.0 and eff_a == 1.0 and not has_mask and not has_pending_live_mask:
-            return comfy.samplers.calc_cond_batch(self.inner_model, [edited], x, timestep, model_options)[0]
-        out = comfy.samplers.calc_cond_batch(self.inner_model, [original, edited], x, timestep, model_options)
+            conds = [edited]
+            out = _run_pre_cfg(
+                conds,
+                comfy.samplers.calc_cond_batch(self.inner_model, conds, x, timestep, opts),
+                1.0,
+            )
+            return _run_post_cfg(
+                out[0],
+                cond_c=edited,
+                uncond_c=None,
+                cond_pred=out[0],
+                uncond_pred=None,
+                scale_val=1.0,
+            )
+        # Match CFGGuider polarity: index 0 (`cond_or_uncond=[0]`) is `edited` ("positive") and
+        # index 1 (`cond_or_uncond=[1]`) is `original` ("negative") so ClauseVolume, SelfMaskRouter,
+        # and QueryRouter steer the edited pass rather than the baseline pass.
+        conds = [edited, original]
+        out = _run_pre_cfg(
+            conds,
+            comfy.samplers.calc_cond_batch(self.inner_model, conds, x, timestep, opts),
+            eff_v,
+        )
+        edit_out, orig_out = out[0], out[1]
         if has_pending_live_mask:
             has_mask = self._effective_raw_mask() is not None
-        if (eff_v != eff_a or has_mask) and getattr(out[0], "is_nested", False) and len(out[0].unbind()) == 2:
-            v0, a0 = out[0].unbind()
-            v1, a1 = out[1].unbind()
+        if (eff_v != eff_a or has_mask) and getattr(orig_out, "is_nested", False) and len(orig_out.unbind()) == 2:
+            v_orig, a_orig = orig_out.unbind()
+            v_edit, a_edit = edit_out.unbind()
             v_m, a_m = (
-                self._prepare_masks_for_step(tuple(v0.shape), tuple(a0.shape), v0.device, v0.dtype)
+                self._prepare_masks_for_step(tuple(v_orig.shape), tuple(a_orig.shape), v_orig.device, v_orig.dtype)
                 if has_mask
                 else (None, None)
             )
             if eff_v == 0.0:
-                v_out = v0
+                v_out = v_orig
             elif v_m is None:
-                v_out = v1 if eff_v == 1.0 else v0 + (v1 - v0) * eff_v
+                v_out = v_edit if eff_v == 1.0 else v_orig + (v_edit - v_orig) * eff_v
             else:
-                v_out = v0 + (v1 - v0) * (eff_v * v_m)
+                v_out = v_orig + (v_edit - v_orig) * (eff_v * v_m)
             if eff_a == 0.0:
-                a_out = a0
+                a_out = a_orig
             elif a_m is None:
-                a_out = a1 if eff_a == 1.0 else a0 + (a1 - a0) * eff_a
+                a_out = a_edit if eff_a == 1.0 else a_orig + (a_edit - a_orig) * eff_a
             else:
-                a_out = a0 + (a1 - a0) * (eff_a * a_m)
-            return comfy.nested_tensor.NestedTensor((v_out, a_out))
-        if (
+                a_out = a_orig + (a_edit - a_orig) * (eff_a * a_m)
+            combined = comfy.nested_tensor.NestedTensor((v_out, a_out))
+        elif (
             (eff_v != eff_a or has_mask)
             and packed_split is not None
-            and torch.is_tensor(out[0])
-            and out[0].shape[-1] > packed_split
+            and torch.is_tensor(orig_out)
+            and orig_out.shape[-1] > packed_split
         ):
-            v0, a0 = out[0][..., :packed_split], out[0][..., packed_split:]
-            v1, a1 = out[1][..., :packed_split], out[1][..., packed_split:]
+            v_orig, a_orig = orig_out[..., :packed_split], orig_out[..., packed_split:]
+            v_edit, a_edit = edit_out[..., :packed_split], edit_out[..., packed_split:]
             v_m, a_m = (
                 self._prepare_masks_for_step(
-                    (int(v0.shape[0]), *latent_shapes[0][1:]),
+                    (int(v_orig.shape[0]), *latent_shapes[0][1:]),
                     tuple(int(d) for d in latent_shapes[1]),
-                    out[0].device,
-                    out[0].dtype,
+                    orig_out.device,
+                    orig_out.dtype,
                 )
                 if has_mask
                 else (None, None)
             )
             if eff_v == 0.0:
-                v_out = v0
+                v_out = v_orig
             elif v_m is None:
-                v_out = v1 if eff_v == 1.0 else v0 + (v1 - v0) * eff_v
+                v_out = v_edit if eff_v == 1.0 else v_orig + (v_edit - v_orig) * eff_v
             else:
-                v_shape_5d = (int(v0.shape[0]), *latent_shapes[0][1:])
-                v0_5d = v0.reshape(v_shape_5d)
-                v1_5d = v1.reshape(v_shape_5d)
-                v_out = (v0_5d + (v1_5d - v0_5d) * (eff_v * v_m)).reshape(v0.shape)
+                v_shape_5d = (int(v_orig.shape[0]), *latent_shapes[0][1:])
+                v_orig_5d = v_orig.reshape(v_shape_5d)
+                v_edit_5d = v_edit.reshape(v_shape_5d)
+                v_out = (v_orig_5d + (v_edit_5d - v_orig_5d) * (eff_v * v_m)).reshape(v_orig.shape)
             if eff_a == 0.0:
-                a_out = a0
+                a_out = a_orig
             elif a_m is None:
-                a_out = a1 if eff_a == 1.0 else a0 + (a1 - a0) * eff_a
+                a_out = a_edit if eff_a == 1.0 else a_orig + (a_edit - a_orig) * eff_a
             else:
-                a_shape_nd = (int(a0.shape[0]), *latent_shapes[1][1:])
-                a0_nd = a0.reshape(a_shape_nd)
-                a1_nd = a1.reshape(a_shape_nd)
-                a_out = (a0_nd + (a1_nd - a0_nd) * (eff_a * a_m)).reshape(a0.shape)
-            return torch.cat((v_out, a_out), dim=-1)
-        if has_mask:
-            if not (torch.is_tensor(out[0]) and out[0].ndim == 5):
+                a_shape_nd = (int(a_orig.shape[0]), *latent_shapes[1][1:])
+                a_orig_nd = a_orig.reshape(a_shape_nd)
+                a_edit_nd = a_edit.reshape(a_shape_nd)
+                a_out = (a_orig_nd + (a_edit_nd - a_orig_nd) * (eff_a * a_m)).reshape(a_orig.shape)
+            combined = torch.cat((v_out, a_out), dim=-1)
+        elif has_mask:
+            if not (torch.is_tensor(orig_out) and orig_out.ndim == 5):
                 raise ValueError(
                     "MiniMaxH3EditGuider: masked edit requires a 5D video tensor or AV latent, "
-                    f"got {tuple(getattr(out[0], 'shape', ()))}"
+                    f"got {tuple(getattr(orig_out, 'shape', ()))}"
                 )
             if eff_v == 0.0:
-                return out[0]
-            v_m, _ = self._prepare_masks_for_step(tuple(out[0].shape), None, out[0].device, out[0].dtype)
-            return out[0] + (out[1] - out[0]) * (eff_v * v_m)
-        return out[0] + (out[1] - out[0]) * eff_v
+                combined = orig_out
+            else:
+                v_m, _ = self._prepare_masks_for_step(
+                    tuple(orig_out.shape), None, orig_out.device, orig_out.dtype
+                )
+                combined = orig_out + (edit_out - orig_out) * (eff_v * v_m)
+        else:
+            combined = orig_out + (edit_out - orig_out) * eff_v
+        return _run_post_cfg(
+            combined,
+            cond_c=edited,
+            uncond_c=original,
+            cond_pred=edit_out,
+            uncond_pred=orig_out,
+            scale_val=eff_v,
+        )
 
 
 class MiniMaxH3PromptEdit(io.ComfyNode):

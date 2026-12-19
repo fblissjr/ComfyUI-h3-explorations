@@ -3,9 +3,11 @@
 
 from __future__ import annotations
 
+import argparse
 import sys
 import tempfile
 from pathlib import Path
+from typing import Any, Mapping, Sequence
 
 REPO = Path(__file__).resolve().parent.parent
 if str(REPO / "bench") not in sys.path:
@@ -18,13 +20,239 @@ bootstrap(cpu=True)
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
+import torch  # noqa: E402
+
+from steering import constants as sc  # noqa: E402
 from steering import data as sd  # noqa: E402
 from steering import midlayer as ml  # noqa: E402
 from steering import recipes as sm  # noqa: E402
 from steering import recipes as sr  # noqa: E402
 
+RECIPE_MAX_KNEE_LAYERS: int = 10
+RECIPE_SUBJ_ATTIRE_OVERLAP_LAYERS: int = 12
+RECIPE_BUILTIN_TARGET_PEAK_MULT: float = 2.0
 
-def main() -> int:
+
+def _load_vec_cached(vref: str, cache: dict[str, ml.MidLayerVector | None]) -> ml.MidLayerVector | None:
+    stem = sr._norm_vec_key(vref)
+    if stem not in cache:
+        try:
+            p = ml.resolve_midlayer_vector_path(vref)
+            cache[stem] = ml.load_midlayer_vector(p) if p.is_file() else None
+        except Exception:
+            cache[stem] = None
+    return cache[stem]
+
+
+def _eval_stack_budget(
+    steers: Sequence[sr.EncoderSteerItem],
+    vec_cache: dict[str, ml.MidLayerVector | None],
+) -> dict[str, dict[str, float | int]]:
+    """Evaluate exact per-layer `||sum_i delta_i[l]|| / (mean_w_frac * mean_bn)` across target buckets."""
+    out: dict[str, dict[str, float | int]] = {}
+    for bucket_name, pred in (
+        ("visual", lambda tgt: tgt != "soundscape_only"),
+        ("audio", lambda tgt: tgt in ("soundscape_only", "all_text")),
+    ):
+        bucket: list[tuple[sr.EncoderSteerItem, ml.MidLayerVector]] = []
+        for st in steers:
+            if abs(float(st.strength)) < 1e-6:
+                continue
+            v = _load_vec_cached(st.vector, vec_cache)
+            if v is None:
+                continue
+            eff_tgt = v.default_target() if st.target in ("auto", "", None) else str(st.target).strip().lower()
+            if pred(eff_tgt):
+                bucket.append((st, v))
+        if len(bucket) < 2:
+            continue
+        ratios: list[float] = []
+        for lnum in ml.MIDLAYER_DEFAULT_LAYERS:
+            deltas = []
+            bns: list[float] = []
+            wfracs: list[float] = []
+            for st, v in bucket:
+                lo, hi = st.layers if st.layers is not None else (min(v.layers), max(v.layers))
+                if not (lo <= lnum <= hi) or lnum not in v.layers:
+                    continue
+                idx = v.layers.index(lnum)
+                lw = (
+                    float(v.layer_weight[idx].item())
+                    if (st.layer_weighting == "snr" and v.layer_weight is not None)
+                    else 1.0
+                )
+                bn = float(v.body_norm[idx].item())
+                wf = float(v.body_frac_per_layer) * lw
+                deltas.append(v.u_hat[idx].float() * (float(st.strength) * wf * bn))
+                bns.append(bn)
+                wfracs.append(wf)
+            if len(deltas) >= 2:
+                norm = float(torch.linalg.vector_norm(torch.stack(deltas, dim=0).sum(dim=0)).item())
+                ref = max((sum(wfracs) / len(wfracs)) * (sum(bns) / len(bns)), 1e-9)
+                ratios.append(norm / ref)
+        if ratios:
+            out[bucket_name] = {
+                "peak": max(ratios),
+                "over_knee": sum(1 for r in ratios if r > ml.MIDLAYER_STACK_KNEE_MULT),
+                "over_ceil": sum(1 for r in ratios if r > ml.MIDLAYER_STACK_CEIL_MULT),
+                "layers_checked": len(ratios),
+            }
+    return out
+
+
+def lint_recipe_module(
+    mod: sr.H3Module,
+    *,
+    registry: Mapping[str, sr.H3Module],
+    vec_cache: dict[str, ml.MidLayerVector | None],
+    max_stack_peak: float = ml.MIDLAYER_STACK_CEIL_MULT,
+    max_knee_layers: int = RECIPE_MAX_KNEE_LAYERS,
+    max_same_bus_cos: float = sc.BANK_ORTHO_WARN_COS,
+    check_h3_image_drops: bool = True,
+    check_preamble_rig: bool = True,
+) -> list[dict[str, Any]]:
+    """Audit one recipe module against `TQ-2, TQ-5, TQ-6, TQ-10, TQ-11, TQ-12, TQ-13`."""
+    issues: list[dict[str, Any]] = []
+
+    def _add(code: str, msg: str) -> None:
+        issues.append({"code": code, "recipe": mod.id, "message": msg})
+
+    # TQ-2: quadratic strength_scale misuse on composition steps
+    for step in mod.composition:
+        if not step.enabled:
+            continue
+        ref_mod = registry.get(step.ref)
+        if ref_mod is None or ref_mod.kind != "concept" or not ref_mod.encoder_steers:
+            continue
+        ds = float(ref_mod.encoder_steers[0].strength)
+        sc_val = float(step.strength_scale)
+        vkey = sr._norm_vec_key(ref_mod.encoder_steers[0].vector)
+        eff = ds * sc_val
+        if sd._stem_has_prefix(vkey, ("clean",)) and 0.0 < eff < 0.25:
+            _add(
+                "TQ-2",
+                f"quadratic crush on {step.ref}: default_strength={ds:g} * strength_scale={sc_val:g} = {eff:.4f} (< 0.25)",
+            )
+        if ds > 1.0 and sc_val > 1.0:
+            _add(
+                "TQ-2",
+                f"strength inflation on {step.ref}: default_strength={ds:g} * strength_scale={sc_val:g} = {eff:.4f}",
+            )
+
+    res_vid = sr.resolve_modules([mod.id], family="video", registry=registry)
+
+    # TQ-12: hold_* vector with non-zero effective strength
+    for st in res_vid.encoder_steers:
+        vkey = sr._norm_vec_key(st.vector)
+        if sd._stem_has_prefix(vkey, ("hold",)) and abs(float(st.strength)) > 1e-6:
+            _add(
+                "TQ-12",
+                f"hold_* vector {vkey!r} resolved to non-zero strength={float(st.strength):g} (expected 0.0)",
+            )
+
+    # TQ-6: un-sliced subj_* + attire_*/wardrobe_* overlapping >= 12 layers
+    subjs: list[tuple[str, int, int]] = []
+    clothes: list[tuple[str, int, int]] = []
+    for st in res_vid.encoder_steers:
+        vkey = sr._norm_vec_key(st.vector)
+        lo, hi = st.layers if st.layers is not None else (ml.MIDLAYER_DEFAULT_START_LAYER, ml.MIDLAYER_DEFAULT_END_LAYER)
+        if sd._stem_has_prefix(vkey, ("subj",)):
+            subjs.append((vkey, lo, hi))
+        if sd._stem_has_prefix(vkey, ("attire", "wardrobe")):
+            clothes.append((vkey, lo, hi))
+    for sk, slo, shi in subjs:
+        for ck, clo, chi in clothes:
+            ov = max(0, min(shi, chi) - max(slo, clo) + 1)
+            if ov >= RECIPE_SUBJ_ATTIRE_OVERLAP_LAYERS:
+                _add(
+                    "TQ-6",
+                    f"un-sliced {sk}[{slo}..{shi}] + {ck}[{clo}..{chi}] overlap {ov} layers (>= {RECIPE_SUBJ_ATTIRE_OVERLAP_LAYERS})",
+                )
+
+    # TQ-10: intro_* vector used without rig reference release
+    has_intro = any(sd._stem_has_prefix(sr._norm_vec_key(st.vector), ("intro",)) for st in res_vid.encoder_steers)
+    if has_intro and res_vid.rig.release_end_percent is None and res_vid.rig.release_video_end_percent is None:
+        _add("TQ-10", "intro_* vector composed without [rig] release_end_percent / release_video_end_percent")
+
+    # TQ-11: mutually exclusive hidden_preamble + [rig]
+    if check_preamble_rig and any(n.get("code") == "preamble_rig_mutual_exclusion" for n in res_vid.notes):
+        _add("TQ-11", "combines mutually exclusive language.hidden_preamble and [rig] channels")
+
+    # TQ-13: h3_image-declared recipe dropping defining channels
+    if check_h3_image_drops and "h3_image" in mod.families:
+        res_img = sr.resolve_modules([mod.id], family="h3_image", registry=registry)
+        if res_img.dropped:
+            ch_list = [f"{d.get('channel')} ({d.get('reason')})" for d in res_img.dropped[:3]]
+            _add("TQ-13", f"declares 'h3_image' family but drops {len(res_img.dropped)} channel(s): {'; '.join(ch_list)}")
+
+    # TQ-5 & TQ-6 (built .safetensors): stack norm ceiling/knee + same-bus overlapping |mu50 cos|
+    sb = _eval_stack_budget(res_vid.encoder_steers, vec_cache)
+    for bucket_name, stats in sb.items():
+        peak = float(stats["peak"])
+        over_knee = int(stats["over_knee"])
+        if peak > max_stack_peak or over_knee >= max_knee_layers:
+            _add(
+                "TQ-5",
+                f"{bucket_name} stack over budget: peak={peak:.3f}x (limit {max_stack_peak:.2f}x), "
+                f"layers>{ml.MIDLAYER_STACK_KNEE_MULT:.1f}x={over_knee}/22 (limit <{max_knee_layers})",
+            )
+
+    steers_list = list(res_vid.encoder_steers)
+    for i in range(len(steers_list)):
+        s1 = steers_list[i]
+        if abs(float(s1.strength)) < 1e-6:
+            continue
+        v1 = _load_vec_cached(s1.vector, vec_cache)
+        if v1 is None or v1.mu50 is None:
+            continue
+        b1 = str(v1.routing.get("bus") or "look").strip().lower()
+        lo1, hi1 = s1.layers if s1.layers is not None else (min(v1.layers), max(v1.layers))
+        m1 = v1.mu50.float()
+        n1 = float(m1.norm().item())
+        if n1 <= 1e-6:
+            continue
+        for j in range(i + 1, len(steers_list)):
+            s2 = steers_list[j]
+            if abs(float(s2.strength)) < 1e-6:
+                continue
+            v2 = _load_vec_cached(s2.vector, vec_cache)
+            if v2 is None or v2.mu50 is None:
+                continue
+            b2 = str(v2.routing.get("bus") or "look").strip().lower()
+            if b1 != b2:
+                continue
+            lo2, hi2 = s2.layers if s2.layers is not None else (min(v2.layers), max(v2.layers))
+            if min(hi1, hi2) < max(lo1, lo2):
+                continue
+            m2 = v2.mu50.float()
+            n2 = float(m2.norm().item())
+            if n2 <= 1e-6:
+                continue
+            cos = float((torch.dot(m1, m2) / (n1 * n2)).item())
+            if abs(cos) > max_same_bus_cos:
+                _add(
+                    "TQ-6",
+                    f"same-bus ({b1}) overlapping steers {v1.name}[{lo1}..{hi1}] <-> {v2.name}[{lo2}..{hi2}] "
+                    f"|mu50 cos|={cos:+.4f} > {max_same_bus_cos:.2f}",
+                )
+
+    return issues
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Offline CPU verification for steering/recipes.py and recipe TOMLs.")
+    parser.add_argument(
+        "--include-private",
+        action="store_true",
+        help="Also scan local untracked private steering-recipe TOMLs if present on disk.",
+    )
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="Hard-fail on recipe TOML debt checks (TQ-2, TQ-5, TQ-6, TQ-10, TQ-11, TQ-12, TQ-13).",
+    )
+    cli_args = parser.parse_args(argv)
+
     reg = sr.load_module_registry()
 
     # 1. Registry auto-populates midlayer/ concepts and all 24 BUILT_IN_MACRO_PRESETS
@@ -401,9 +629,199 @@ ref = "rig/dream_loosen"
 
     assert rr.MiniMaxH3ReleaseReferences.define_schema().node_id == "MiniMaxH3ReleaseReferences"
 
+    # 12. TQ-13: split drop reasons on h3_image (audio vs video-only motion/camera vectors)
+    mot_mod = sr.H3Module(
+        id="recipe/_test_motion_drop",
+        title="Test Motion Drop",
+        description="Inline video-only motion vector on h3_image",
+        kind="recipe",
+        families=sr.RECIPE_FAMILIES,
+        encoder_steers=(
+            sr.EncoderSteerItem(vector="handheld_documentary_zoom", strength=0.9),
+            sr.EncoderSteerItem(vector="shortwave_numbers_radio", strength=1.0),
+        ),
+    )
+    mot_reg = {**reg, mot_mod.id: mot_mod}
+    mot_img = sr.resolve_modules([mot_mod.id], family="h3_image", registry=mot_reg)
+    drop_by_ch = {d["channel"]: d["reason"] for d in mot_img.dropped}
+    assert drop_by_ch.get("encoder_steers[handheld_documentary_zoom]") == "video-only motion/camera vector incompatible with h3_image", drop_by_ch
+    assert drop_by_ch.get("encoder_steers[shortwave_numbers_radio]") == "audio/soundscape vector incompatible with h3_image", drop_by_ch
+
+    # 13. TQ-11: structured warning/note when hidden_preamble + [rig] combine on video
+    pre_rig_t2v = sr.resolve_modules(["recipe/deli_fever_broadcast"], family="video", registry=reg, has_picture_ref=False)
+    assert any(
+        n.get("code") == "preamble_rig_mutual_exclusion" and n.get("severity") == "warning"
+        for n in pre_rig_t2v.notes
+    ), pre_rig_t2v.notes
+    pre_rig_r2v = sr.resolve_modules(["recipe/deli_fever_broadcast"], family="ref2va", registry=reg, has_picture_ref=True)
+    assert any(
+        n.get("code") == "preamble_rig_mutual_exclusion" and n.get("severity") == "warning"
+        for n in pre_rig_r2v.notes
+    ), pre_rig_r2v.notes
+
+    # 14. Synthetic unit tests for offline recipe linter (TQ-2, TQ-5, TQ-6, TQ-10, TQ-11, TQ-12, TQ-13)
+    syn_vec_u = torch.zeros((22, 16), dtype=torch.float32)
+    syn_vec_u[:, 0] = 1.0
+    syn_mu = torch.zeros((16,), dtype=torch.float32)
+    syn_mu[0] = 1.0
+
+    def _syn_v(name: str, bus: str = "look") -> ml.MidLayerVector:
+        return ml.MidLayerVector(
+            name=name,
+            layers=ml.MIDLAYER_DEFAULT_LAYERS,
+            u_hat=syn_vec_u.clone(),
+            body_norm=torch.full((22,), 10.0, dtype=torch.float32),
+            raw_norm=torch.full((22,), 2.0, dtype=torch.float32),
+            mu50=syn_mu.clone(),
+            body_frac_per_layer=0.039,
+            metadata={"name": name, "routing": {"bus": bus, "target": "scene_only", "families": ["video", "h3_image"]}},
+        )
+
+    syn_cache: dict[str, ml.MidLayerVector | None] = {
+        "clean_syn_test": _syn_v("clean_syn_test", bus="look"),
+        "look_syn_high": _syn_v("look_syn_high", bus="look"),
+        "subj_syn_person": _syn_v("subj_syn_person", bus="look"),
+        "attire_syn_coat": _syn_v("attire_syn_coat", bus="look"),
+        "hold_syn_guard": _syn_v("hold_syn_guard", bus="look"),
+        "intro_syn_guest": _syn_v("intro_syn_guest", bus="look"),
+    }
+    syn_reg = dict(reg)
+    for cname, ds_v in (
+        ("clean_syn_test", 0.4),
+        ("look_syn_high", 1.3),
+        ("subj_syn_person", 1.0),
+        ("attire_syn_coat", 1.0),
+        ("hold_syn_guard", 0.4),
+        ("intro_syn_guest", 1.0),
+    ):
+        syn_reg[f"concept/{cname}"] = sr.H3Module(
+            id=f"concept/{cname}",
+            title=cname,
+            description="",
+            kind="concept",
+            tags=("look", "midlayer"),
+            families=sr.RECIPE_FAMILIES,
+            encoder_steers=(sr.EncoderSteerItem(vector=cname, strength=ds_v),),
+        )
+    syn_bad_rec = sr.H3Module(
+        id="recipe/_syn_all_bad",
+        title="Syn All Bad",
+        description="",
+        kind="recipe",
+        families=sr.RECIPE_FAMILIES,
+        language=sr.LanguageChannel(hidden_preamble="Deadpan test preamble."),
+        rig=sr.RigChannel(release_end_percent=0.33),
+        composition=(
+            sr.CompositionStep(ref="concept/clean_syn_test", strength_scale=0.4),  # TQ-2 crush (0.16)
+            sr.CompositionStep(ref="concept/look_syn_high", strength_scale=1.2),   # TQ-2 inflate (1.56)
+            sr.CompositionStep(ref="concept/subj_syn_person", strength_scale=1.0), # TQ-6 + TQ-5
+            sr.CompositionStep(ref="concept/attire_syn_coat", strength_scale=1.0), # TQ-6 + TQ-5
+            sr.CompositionStep(ref="concept/hold_syn_guard", strength_scale=1.0),  # TQ-12 nonzero
+        ),
+    )
+    syn_intro_rec = sr.H3Module(
+        id="recipe/_syn_intro_no_rig",
+        title="Syn Intro No Rig",
+        description="",
+        kind="recipe",
+        families=sr.RECIPE_FAMILIES,
+        composition=(sr.CompositionStep(ref="concept/intro_syn_guest", strength_scale=1.0),),
+    )
+    syn_reg[syn_bad_rec.id] = syn_bad_rec
+    syn_reg[syn_intro_rec.id] = syn_intro_rec
+    syn_issues = lint_recipe_module(syn_bad_rec, registry=syn_reg, vec_cache=syn_cache) + lint_recipe_module(
+        syn_intro_rec, registry=syn_reg, vec_cache=syn_cache
+    )
+    syn_codes = {i["code"] for i in syn_issues}
+    for req_code in ("TQ-2", "TQ-5", "TQ-6", "TQ-10", "TQ-11", "TQ-12", "TQ-13"):
+        assert req_code in syn_codes, f"lint_recipe_module missed {req_code}: {syn_issues}"
+
+    # 15. Built-in recipes & macro presets MUST pass stack-norm (<=2.0x, <10/22 >1.6x), TQ-2, TQ-6, TQ-12 (hard-fail!)
+    vec_cache: dict[str, ml.MidLayerVector | None] = {}
+    builtin_ids = list(sr.BUILT_IN_RECIPES.keys()) + [f"recipe/{slug}" for slug in sr.BUILT_IN_MACRO_PRESETS]
+    builtin_failures: list[dict[str, Any]] = []
+    for bid in builtin_ids:
+        bmod = reg[bid]
+        b_issues = lint_recipe_module(
+            bmod,
+            registry=reg,
+            vec_cache=vec_cache,
+            max_stack_peak=RECIPE_BUILTIN_TARGET_PEAK_MULT,
+            max_knee_layers=RECIPE_MAX_KNEE_LAYERS,
+            check_h3_image_drops=False,
+            check_preamble_rig=False,
+        )
+        builtin_failures.extend(b_issues)
+    assert not builtin_failures, f"Built-in recipes failed budget/collision checks: {builtin_failures}"
+
+    # 16. Recipe TOML bank audit (schema/resolve hard-fails; TQ-2/5/6/10/11/12/13 warn by default, hard-fail on --strict)
+    toml_dirs: list[tuple[str, Path]] = [("tracked", sr.PROMPT_RECIPE_DIR)]
+    if cli_args.include_private:
+        priv_rec_dir = REPO / "internal" / "internal_prompt_bank" / "steering_recipes_v3"
+        if priv_rec_dir.is_dir():
+            toml_dirs.append(("private", priv_rec_dir))
+
+    audit_reg = (
+        sr.load_module_registry(extra_dirs=[d for _, d in toml_dirs[1:]])
+        if len(toml_dirs) > 1
+        else reg
+    )
+    toml_checked = 0
+    priv_toml_checked = 0
+    toml_issues: list[dict[str, Any]] = []
+    for tag, rdir in toml_dirs:
+        if not rdir.is_dir():
+            continue
+        for tp in sorted(rdir.glob("*.toml")):
+            if tp.name.startswith((".", "_")):
+                continue
+            mod = sr._parse_module_toml(tp)
+            # Schema + video resolution integrity always hard-fails
+            sr.resolve_modules([mod.id], family="video", registry=audit_reg)
+            toml_checked += 1
+            if tag == "private":
+                priv_toml_checked += 1
+            toml_issues.extend(
+                lint_recipe_module(
+                    mod,
+                    registry=audit_reg,
+                    vec_cache=vec_cache,
+                    max_stack_peak=ml.MIDLAYER_STACK_CEIL_MULT,
+                    max_knee_layers=RECIPE_MAX_KNEE_LAYERS,
+                )
+            )
+
+    counts_by_code: dict[str, int] = {}
+    for item in toml_issues:
+        code = str(item["code"])
+        counts_by_code[code] = counts_by_code.get(code, 0) + 1
+    counts_by_code = dict(sorted(counts_by_code.items()))
+
+    tracked_cnt = toml_checked - priv_toml_checked
+    scope_lbl = f"{tracked_cnt} tracked" + (f" + {priv_toml_checked} private" if priv_toml_checked else "")
+    if toml_issues:
+        print(
+            f"WARN [recipe-lint] scope=({scope_lbl}) issues={len(toml_issues)} by_code={counts_by_code}"
+        )
+        shown_per_code: dict[str, int] = {}
+        for item in toml_issues:
+            code = str(item["code"])
+            cnt = shown_per_code.get(code, 0)
+            if cnt < 3:
+                print(f"  [{code}] {item['recipe']}: {item['message']}")
+                shown_per_code[code] = cnt + 1
+
+    if cli_args.strict and toml_issues:
+        print(
+            f"FAIL: check_steering_recipes --strict failed with {len(toml_issues)} recipe-lint issue(s): "
+            f"{counts_by_code}"
+        )
+        return 1
+
     print(
         f"PASS: check_steering_recipes (concepts={len(concepts)}, macros={len(sm.BUILT_IN_MACRO_PRESETS)}, "
-        "unified video/h3_image resolution, H3_EXTRA_RECIPE_DIRS, 2-slider round-trip, and TOML save/delete verified)"
+        f"builtins={len(builtin_ids)} rebalanced/verified, tomls=({scope_lbl}), "
+        f"recipe_lint_warnings={len(toml_issues)})"
     )
     return 0
 

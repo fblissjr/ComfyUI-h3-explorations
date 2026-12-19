@@ -906,7 +906,7 @@ class MiniMaxH3BodyPose(io.ComfyNode):
                                 tooltip=("Where the table is also written as a file: this prefix under the output "
                                          "folder, with `_pose_table.json` added. Empty writes no file; the table "
                                          "is on the second output either way.")),
-                io.Int.Input("batch_size", default=BATCH_DEFAULT, min=1, max=BATCH_MAX, advanced=True,
+                io.Int.Input("batch_size", default=BATCH_DEFAULT, min=1, max=BATCH_MAX,
                              tooltip="How many crops go through the model at once. Lower it if memory runs out."),
                 # appended 2026-10-12: which person in the box is meant (the module's note on `subject_mask`)
                 io.Mask.Input("subject_mask", optional=True,

@@ -39,6 +39,46 @@ export function notifyToast(app, severity, summary, detail) {
     });
 }
 
+function replaceWidget(node, widgetName, widgetType, initialValue, callback, options) {
+    const existing = findWidget(node, widgetName);
+    if (!existing) return null;
+    const idx = node.widgets.indexOf(existing);
+    if (idx < 0) return existing;
+    const label = existing.label || widgetName;
+    const tooltip = existing.tooltip;
+    const origInp = node.inputs?.find(
+        (i) => i && (i._widget === existing || i.widget?.name === widgetName || i.name === widgetName),
+    );
+    const savedWidgetMeta = origInp?.widget ? { ...origInp.widget } : { name: widgetName };
+
+    if (typeof node.removeWidget === "function") {
+        // Delete the old Vue/LiteGraph widget state before addWidget so ensureUniqueWidgetNames does not append '#1'.
+        node.removeWidget(existing);
+    } else {
+        existing.name = `__h3_replacing_${widgetName}`;
+        node.widgets.splice(idx, 1);
+    }
+
+    const nextW = options
+        ? node.addWidget(widgetType, widgetName, initialValue, callback, options)
+        : node.addWidget(widgetType, widgetName, initialValue, callback);
+    if (!nextW) return null;
+    nextW.name = widgetName;
+    nextW.label = label;
+    if (tooltip !== undefined) nextW.tooltip = tooltip;
+
+    const addedIdx = node.widgets.indexOf(nextW);
+    if (addedIdx >= 0 && addedIdx !== idx) {
+        node.widgets.splice(addedIdx, 1);
+        node.widgets.splice(idx, 0, nextW);
+    }
+    if (origInp && !origInp.widget) {
+        origInp.widget = savedWidgetMeta;
+    }
+    node.setDirtyCanvas(true, true);
+    return nextW;
+}
+
 export function upgradeToCombo(node, widgetName, rawValues, onUserChange) {
     const existing = findWidget(node, widgetName);
     if (!existing) return null;
@@ -69,40 +109,63 @@ export function upgradeToCombo(node, widgetName, rawValues, onUserChange) {
         return existing;
     }
 
-    const idx = node.widgets.indexOf(existing);
-    if (idx < 0) return existing;
-    const label = existing.label || widgetName;
-    existing.name = `__h3_replacing_${widgetName}`;
-    let combo;
-    try {
-        combo = node.addWidget(
-            "combo",
-            widgetName,
-            values.includes(current) ? current : "",
-            function (val) {
-                node.setDirtyCanvas(true, true);
-                if (!node.__h3SuppressAutofill && onUserChange) {
-                    onUserChange(val);
-                }
-            },
-            { values },
-        );
-    } catch (err) {
-        existing.name = widgetName;
-        throw err;
+    return replaceWidget(
+        node,
+        widgetName,
+        "combo",
+        values.includes(current) ? current : "",
+        function (val) {
+            node.setDirtyCanvas(true, true);
+            if (!node.__h3SuppressAutofill && onUserChange) {
+                return onUserChange(val);
+            }
+        },
+        { values },
+    );
+}
+
+export function downgradeToText(node, widgetName, initialValue = "", onUserChange = null) {
+    const existing = findWidget(node, widgetName);
+    if (!existing) return null;
+    if (existing.type !== "combo") return existing;
+    return replaceWidget(
+        node,
+        widgetName,
+        "text",
+        initialValue,
+        function (val) {
+            node.setDirtyCanvas(true, true);
+            if (!node.__h3SuppressAutofill && onUserChange) {
+                return onUserChange(val);
+            }
+        },
+    );
+}
+
+export function isAcceptedReasoningEffort(rawEffort, modelRow, effortW) {
+    const effort = typeof rawEffort === "string" ? rawEffort.trim() : "";
+    if (!effort) return false;
+    const depth = modelRow?.thinking_depth;
+    if (!depth || typeof depth !== "object") return false;
+    const unknownMode = String(depth.unknown || "").toLowerCase();
+    if (unknownMode === "verbatim") return true;
+    const values = Array.isArray(depth.values)
+        ? depth.values
+        : Array.isArray(modelRow?.depth_values)
+          ? modelRow.depth_values
+          : [];
+    const offSet = new Set((depth.off || []).map((v) => String(v).toLowerCase()));
+    const filtered = values.filter((v) => !offSet.has(String(v).toLowerCase()));
+    const aliases = depth.aliases && typeof depth.aliases === "object" ? depth.aliases : {};
+    if (filtered.includes(effort) || Object.prototype.hasOwnProperty.call(aliases, effort)) {
+        return true;
     }
-    combo.name = widgetName;
-    combo.label = label;
-    if (existing.tooltip && !combo.tooltip) {
-        combo.tooltip = existing.tooltip;
-    }
-    node.widgets[idx] = combo;
-    const tailIdx = node.widgets.lastIndexOf(combo);
-    if (tailIdx > idx) {
-        node.widgets.splice(tailIdx, 1);
-    }
-    node.setDirtyCanvas(true, true);
-    return combo;
+    return Boolean(
+        effortW &&
+            effortW.type === "combo" &&
+            Array.isArray(effortW.options?.values) &&
+            effortW.options.values.includes(effort),
+    );
 }
 
 export function updateConceptCombo(node, concepts) {
@@ -193,6 +256,9 @@ export function resolveCanonicalPrompt(mode, catalog) {
 export function syncDepthWidget(node, modelRow, onUserChange) {
     const effortW = findWidget(node, "reasoning_effort");
     if (!effortW) return;
+    if (node.__h3EffortBaseTooltip === undefined) {
+        node.__h3EffortBaseTooltip = effortW.tooltip || "";
+    }
     const depth = modelRow?.thinking_depth || {};
     const values = Array.isArray(depth.values)
         ? depth.values
@@ -201,24 +267,62 @@ export function syncDepthWidget(node, modelRow, onUserChange) {
           : [];
     const offSet = new Set((depth.off || []).map((v) => String(v).toLowerCase()));
     const filtered = values.filter((v) => !offSet.has(String(v).toLowerCase()));
-    if (filtered.length > 0 && depth.unknown !== "verbatim") {
+    const aliases = depth.aliases && typeof depth.aliases === "object" ? depth.aliases : {};
+    const unknownMode = String(depth.unknown || "").toLowerCase();
+
+    if (unknownMode === "verbatim") {
+        const wasCombo = effortW.type === "combo";
+        const prevVal = String(effortW.value || "");
+        const nextVal =
+            wasCombo &&
+            prevVal &&
+            !filtered.includes(prevVal) &&
+            !Object.prototype.hasOwnProperty.call(aliases, prevVal)
+                ? ""
+                : prevVal;
+        const textW = downgradeToText(node, "reasoning_effort", nextVal, onUserChange);
+        if (textW) {
+            if (textW.value !== nextVal) {
+                withSuppressedAutofill(node, () => {
+                    textW.value = nextVal;
+                });
+            }
+            const suffix = filtered.length
+                ? ` (verbatim; suggested: ${filtered.join(", ")})`
+                : " (verbatim)";
+            textW.tooltip = `${node.__h3EffortBaseTooltip}${suffix}`;
+        }
+        node.setDirtyCanvas(true, true);
+    } else if (filtered.length > 0) {
         const cur = typeof effortW.value === "string" ? effortW.value.trim() : "";
-        const aliases = depth.aliases && typeof depth.aliases === "object" ? depth.aliases : {};
         if (cur && !filtered.includes(cur) && !Object.prototype.hasOwnProperty.call(aliases, cur)) {
             withSuppressedAutofill(node, () => {
                 effortW.value = "";
             });
         }
-        upgradeToCombo(node, "reasoning_effort", filtered, onUserChange);
-    } else if (effortW.type === "combo") {
-        if (filtered.length === 0) {
+        const combo = upgradeToCombo(node, "reasoning_effort", filtered, onUserChange);
+        if (combo) {
+            const cleanValues = ["", ...filtered];
+            combo.options = { ...(combo.options || {}), values: cleanValues };
+            if (!cleanValues.includes(combo.value) && !Object.prototype.hasOwnProperty.call(aliases, combo.value)) {
+                withSuppressedAutofill(node, () => {
+                    combo.value = "";
+                });
+            }
+            combo.tooltip = node.__h3EffortBaseTooltip;
+            node.setDirtyCanvas(true, true);
+        }
+    } else {
+        if (effortW.type === "combo") {
+            effortW.options = { ...(effortW.options || {}), values: [""] };
+        }
+        if (effortW.value !== "") {
             withSuppressedAutofill(node, () => {
                 effortW.value = "";
             });
-            upgradeToCombo(node, "reasoning_effort", [], onUserChange);
-        } else {
-            upgradeToCombo(node, "reasoning_effort", filtered, onUserChange);
         }
+        effortW.tooltip = node.__h3EffortBaseTooltip;
+        node.setDirtyCanvas(true, true);
     }
 }
 

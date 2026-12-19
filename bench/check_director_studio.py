@@ -456,7 +456,7 @@ def check_compiler_contracts() -> str:
     g_edits, _ = _extract_graphs(res_edits)
     assert "130" in g_edits and g_edits["130"]["class_type"] == "MiniMaxH3PromptEdit"
 
-    # 4. Cross-Entity Spatial Halo Coupling: halo_radius widens feather, couplings shift sprite waypoints & append reaction_clause
+    # 4. Cross-Entity Spatial Halo Coupling: halo_radius preserves tight core feather (DS-11), couplings shift sprite waypoints & splice reaction_clause before overall_soundscape (DS-6)
     coupling_events = {
         "portal": [
             {"frame": 0, "x": 0.40, "y": 0.50, "rx": 0.20, "ry": 0.20, "shape": "circle", "label": "PORTAL"},
@@ -492,18 +492,18 @@ def check_compiler_contracts() -> str:
     )
     res_couple = _call_with_adaptive_sig(compiler_mod.compile_spatial_take, coupling_payload, MOCK_OBJECT_INFO_WITH_KJ)
     g_couple, _ = _extract_graphs(res_couple)
-    assert float(g_couple["160"]["inputs"]["feather"]) >= 0.25, (
-        f"halo_radius=0.25 must widen feather >= 0.25, got {g_couple['160']['inputs']['feather']}"
+    assert abs(float(g_couple["160"]["inputs"]["feather"]) - 0.08) < 1e-6, (
+        f"DS-11: halo_radius=0.25 must NOT clobber core feather=0.08, got {g_couple['160']['inputs']['feather']}"
     )
-    # Prompt receives reaction_clause when same_prompt=False
-    prompt_texts = [
-        str(n.get("inputs", {}).get("value", "")) + str(n.get("inputs", {}).get("prompt", ""))
-        for n in g_couple.values()
-        if isinstance(n, dict)
-    ]
-    assert any("bioluminescent mist sweeps the tortoise rightward" in t for t in prompt_texts), (
-        "reaction_clause must be appended into edited prompt when coupling is active and same_prompt=False"
+    assert abs(float(res_couple["nodes_summary"]["halo_radius"]) - 0.25) < 1e-6
+    # Prompt receives reaction_clause BEFORE overall_soundscape when same_prompt=False (DS-6)
+    edited_couple_prompt = str(g_couple["134"]["inputs"]["value"])
+    rc_idx = edited_couple_prompt.find("bioluminescent mist sweeps the tortoise rightward")
+    os_idx = edited_couple_prompt.lower().find("overall_soundscape:")
+    assert rc_idx != -1 and os_idx != -1 and rc_idx < os_idx, (
+        f"DS-6: reaction_clause must be spliced before overall_soundscape:, got {edited_couple_prompt!r}"
     )
+    assert edited_couple_prompt.rstrip().endswith("non_diegetic_music:\nN/A"), edited_couple_prompt
     # Post-onset sprite waypoint pushed away from portal (x_p=0.40 -> x_s=0.60 shifts +0.12 to ~0.72)
     coupled_ev = json.loads(g_couple["160"]["inputs"]["events_json"])
     coupled_wps = (coupled_ev.get("dpad") or {}).get("waypoints") or []
@@ -890,6 +890,10 @@ def check_compiler_contracts() -> str:
         if prev_wf == "pika_image":
             assert mg["132"]["class_type"] == "MiniMaxH3EncodeReferences" and mg["132"]["inputs"]["single_frame"] is True
             assert mg["26"]["class_type"] == "MiniMaxH3Preflight"
+            assert mg["9"]["inputs"]["original"] == ["26", 0]
+            assert mg["9"]["inputs"]["edited"] == ["131", 0], (
+                f"DS-1: pika_image EditGuider.edited must wire ['131', 0] (CONDITIONING), not {mg['9']['inputs']['edited']!r}"
+            )
             assert "overall_soundscape:" in m_prev["edited_prompt"].lower()
         else:
             assert "overall_soundscape:" not in m_prev["edited_prompt"].lower()
@@ -1043,7 +1047,270 @@ def check_compiler_contracts() -> str:
     assert cv_dir_res["graph"]["221"]["inputs"]["clip"] == ["220", 0]
     assert cv_dir_res["graph"]["131"]["inputs"]["clip"] == ["221", 0]
 
-    return "all 4 spatial modes, R2V GuideLatent F0 lock, multi-beat prompts, 141f default + I2V <124f guard, warm auto pre-viz, zero-tortoise synthesis, masked image previews, dual VHS save_output=False, dynamic '165', audio_refine + redub, baseline opt-in + sprite prune, sprite_envelope, director erasure default, and image stills verified"
+    # 13. Cluster C7 regression suite (DS-1, DS-2, DS-5, DS-6, DS-7, DS-8, DS-11, DS-15, DS-16, HL-9)
+    import h3_prompt_contract as _hpc
+
+    # DS-1: warm auto pika_image also wires ['131', 0]
+    assert auto_pika["graph"]["9"]["inputs"]["edited"] == ["131", 0]
+
+    # DS-2 + DS-6: edit_lines combined with active halo couplings unpacks apply_edits (str, list) and splices before overall_soundscape
+    ds2_res = compiler_mod.compile_spatial_take(
+        {
+            **coupling_payload,
+            "edit_lines": "sunlit flagstones -> frost-glazed cobblestones",
+            "original_prompt": (
+                "subject_definitions:\n<Picture 1> is the stone courtyard.\n\n"
+                "summary:\n[reference generation + video editing] Courtyard edit.\n\n"
+                "retention_analysis:\n<Picture 1> (appears in [Shot 1]): partially_preserved - framing intact.\n\n"
+                "detailed_description:\n[Shot 1] Wide shot of sunlit flagstones in a calm stone courtyard.\n\n"
+                "overall_soundscape:\nQuiet stone courtyard ambience.\n\n"
+                "non_diegetic_music:\nN/A"
+            ),
+        },
+        object_info=MOCK_OBJECT_INFO_WITH_KJ,
+    )
+    g_ds2 = ds2_res["graph"]
+    assert "130" not in g_ds2 and "134" in g_ds2, "DS-2: coupling + edit_lines must materialize node 134"
+    ds2_val = str(g_ds2["134"]["inputs"]["value"])
+    assert "frost-glazed cobblestones" in ds2_val, ds2_val
+    assert ds2_val.find("bioluminescent mist sweeps") < ds2_val.lower().find("overall_soundscape:"), ds2_val
+    assert ds2_val.rstrip().endswith("non_diegetic_music:\nN/A"), ds2_val
+
+    # DS-5: snap_to_include_mask restricts EditGuider mask to include_mask silhouette (plus optional invert & exclude)
+    snap_res = compiler_mod.compile_spatial_take(
+        {
+            **common_base,
+            "mode": "r2v_portal",
+            "include_mask_ref": "h3_spatial_director/seg_include.png",
+            "snap_to_include_mask": True,
+            "invert_mask": False,
+        },
+        object_info=MOCK_OBJECT_INFO_WITH_KJ,
+    )
+    g_snap = snap_res["graph"]
+    assert snap_res["nodes_summary"]["snap_to_include_mask"] is True
+    assert g_snap["170"]["class_type"] == "LoadImage" and g_snap["170"]["inputs"]["image"] == "h3_spatial_director/seg_include.png"
+    assert g_snap["171"]["class_type"] == "ImageScale" and g_snap["172"]["class_type"] == "ImageToMask"
+    assert g_snap["9"]["inputs"]["mask"] == ["172", 0], f"DS-5: snap mask must bypass portal circle, got {g_snap['9']['inputs']['mask']}"
+    assert "include_mask" not in g_snap["160"]["inputs"]
+
+    snap_inv_exc = compiler_mod.compile_spatial_take(
+        {
+            **common_base,
+            "mode": "r2v_portal",
+            "include_mask_ref": "h3_spatial_director/seg_include.png",
+            "exclude_mask_ref": "h3_spatial_director/seg_exclude.png",
+            "snap_to_include_mask": True,
+            "invert_mask": True,
+        },
+        object_info=MOCK_OBJECT_INFO_WITH_KJ,
+    )
+    g_sie = snap_inv_exc["graph"]
+    assert g_sie["174"]["class_type"] == "InvertMask" and g_sie["174"]["inputs"]["mask"] == ["172", 0]
+    assert g_sie["179"]["class_type"] == "MaskComposite" and g_sie["179"]["inputs"]["operation"] == "multiply"
+    assert g_sie["9"]["inputs"]["mask"] == ["179", 0]
+
+    # DS-6: 6-section ref2va preserved verbatim, auto r2v/world_targets emit valid ref2va, fl2va emits Picture 2 Part One, sprite keeps <Video 1>
+    ref6_prompt = (
+        "subject_definitions:\n<Picture 1> is the harbor pier at dusk.\n\n"
+        "summary:\n[reference generation + video editing] Preserve <Picture 1> with warm lantern glow.\n\n"
+        "retention_analysis:\n<Picture 1> (appears in [Shot 1]): partially_preserved - camera framing kept.\n\n"
+        "detailed_description:\n[Shot 1] Wide shot of the wooden pier under twilight mist.\n\n"
+        "overall_soundscape:\nGentle harbor lapping water.\n\n"
+        "non_diegetic_music:\nN/A"
+    )
+    orig_ref6, edit_ref6, _ = compiler_mod.synthesize_spatial_prompts(
+        mode="r2v_portal",
+        length=90,
+        has_source_ref=True,
+        director_mode="portal_path",
+        events_doc=SAMPLE_EVENTS_90,
+        original_prompt=ref6_prompt,
+        target_prompt=ref6_prompt,
+    )
+    assert orig_ref6 == ref6_prompt and edit_ref6 == ref6_prompt, "DS-6: valid 6-section ref2va prompt must not be wrapped"
+    assert not orig_ref6.startswith("For the target video"), orig_ref6
+
+    for r2v_mode in ("r2v_portal", "world_targets"):
+        o_r2v, e_r2v, _ = compiler_mod.synthesize_spatial_prompts(
+            mode=r2v_mode,
+            length=90,
+            has_source_ref=True,
+            director_mode="point_targets" if r2v_mode == "world_targets" else "portal_path",
+            events_doc=multi_ev,
+            target_prompt="shimmering aurora mist rises",
+            has_sprite=True,
+            sprite_label="brass owl",
+        )
+        assert not o_r2v.startswith("For the target video"), f"{r2v_mode}: orig must not use BASE i2va header"
+        assert not e_r2v.startswith("For the target video"), f"{r2v_mode}: edited must not use BASE i2va header"
+        o_fails, _ = _hpc.validate_h3_prompt_mechanics(o_r2v, mode="ref2va", length=90)
+        e_fails, _ = _hpc.validate_h3_prompt_mechanics(e_r2v, mode="ref2va", length=90)
+        assert not o_fails, f"DS-6 {r2v_mode} orig fails: {o_fails}"
+        assert not e_fails, f"DS-6 {r2v_mode} edit fails: {e_fails}"
+        assert "<Video 1>" not in o_r2v, "orig_prompt should stay free of <Video 1> for baseline sprite pruning"
+        assert "<Video 1>" in e_r2v, f"DS-6 {r2v_mode}: <Video 1> must stay present with target_prompt/multi-beat"
+
+    # Also verify single-beat + non-empty target_prompt + has_sprite preserves <Video 1>
+    _, e_sp_single, _ = compiler_mod.synthesize_spatial_prompts(
+        mode="r2v_portal",
+        length=90,
+        has_source_ref=True,
+        director_mode="portal_path",
+        events_doc={"portal": [{"frame": 0, "x": 0.5, "y": 0.5, "rx": 0.2, "ry": 0.2}], "targets": []},
+        target_prompt="sparks crackle in midair",
+        has_sprite=True,
+        sprite_label="clockwork fox",
+    )
+    assert "<Video 1>" in e_sp_single and "sparks crackle in midair" in e_sp_single, e_sp_single
+
+    # fl2va (i2v_portal + last_frame) emits Picture 2 Part One & passes contract
+    fl_orig = str(g_lf["133"]["inputs"]["value"])
+    fl_edit = str(g_lf["134"]["inputs"]["value"])
+    assert "Picture 2" in fl_orig.splitlines()[0] and "Picture 2" in fl_edit.splitlines()[0], (fl_orig, fl_edit)
+    fl_o_fails, _ = _hpc.validate_h3_prompt_mechanics(fl_orig, mode="fl2va", length=90)
+    fl_e_fails, _ = _hpc.validate_h3_prompt_mechanics(fl_edit, mode="fl2va", length=90)
+    assert not fl_o_fails, f"DS-6 fl2va orig fails: {fl_o_fails}"
+    assert not fl_e_fails, f"DS-6 fl2va edit fails: {fl_e_fails}"
+
+    # DS-7: _scale_events_doc scales portal_start/portal_end (safe shortening) & escalate_plan never double-scales
+    short_ev = {
+        "portal_start": 10,
+        "portal_end": 120,
+        "portal": [
+            {"frame": 0, "x": 0.2, "y": 0.5, "rx": 0.2, "ry": 0.2, "shape": "circle"},
+            {"frame": 140, "x": 0.8, "y": 0.5, "rx": 0.2, "ry": 0.2, "shape": "circle"},
+        ],
+    }
+    esc_short = compiler_mod.escalate_plan({"length": 141, "target_length": 90, "events_json": short_ev})
+    s_doc = esc_short["events_json"]
+    assert 0 <= s_doc["portal_start"] < s_doc["portal_end"] <= 89, s_doc
+    compiler_mod._spatial_director().parse_director_events(json.dumps(s_doc), mode="portal_path", length=90)
+
+    esc_nodbl = compiler_mod.escalate_plan(
+        {
+            "length": 90,
+            "target_length": 141,
+            "events_json": {
+                "portal": SAMPLE_EVENTS_90["portal"],
+                "portal_cues": [{"frame": 45, "preset": "snap", "gain": 1.0}],
+                "dpad": {
+                    "waypoints": [
+                        {"frame": 0, "x": 0.2, "y": 0.7, "face": "right", "scale": 1.0},
+                        {"frame": 45, "x": 0.6, "y": 0.7, "face": "right", "scale": 1.0},
+                    ],
+                    "hops": [{"start": 30, "end": 45, "lift": 0.25}],
+                },
+            },
+        }
+    )
+    assert esc_nodbl["portal_cues"][0]["frame"] == esc_nodbl["events_json"]["portal_cues"][0]["frame"] == 72, esc_nodbl
+    assert esc_nodbl["dpad_keyframes"]["waypoints"][1]["frame"] == esc_nodbl["events_json"]["dpad"]["waypoints"][1]["frame"] == 71, esc_nodbl
+    assert esc_nodbl["dpad_keyframes"]["hops"][0]["start"] == esc_nodbl["events_json"]["dpad"]["hops"][0]["start"], esc_nodbl
+
+    # DS-8: blank dpad_keyframes="" returns False (no false sprite_envelope/coupling); formatted string parses cleanly
+    blank_dpad_res = compiler_mod.compile_spatial_take(
+        {
+            **common_base,
+            "mode": "r2v_portal",
+            "sprite_ref": "",
+            "dpad_keyframes": "",
+            "events_json": json.dumps({"portal": SAMPLE_EVENTS_90["portal"], "targets": []}),
+            "couplings": [
+                {"portal_index": 0, "target_kind": "sprite", "strength": 1.0, "mode": "push", "reaction_clause": "should not fire"}
+            ],
+        },
+        object_info=MOCK_OBJECT_INFO_WITH_KJ,
+    )
+    assert blank_dpad_res["nodes_summary"]["has_sprite_envelope"] is False, blank_dpad_res["nodes_summary"]
+    assert blank_dpad_res["nodes_summary"]["couplings_applied"] == [], blank_dpad_res["nodes_summary"]
+
+    str_dpad_res = compiler_mod.compile_spatial_take(
+        {
+            **common_base,
+            "mode": "r2v_portal",
+            "sprite_ref": "h3_spatial_director/cutout_1.png",
+            "dpad_keyframes": "0: x=0.200, y=0.720, face=right, scale=1.00\n45: x=0.750, y=0.720, face=left, scale=1.10\nhop 15..30: lift=0.25",
+            "events_json": json.dumps({"portal": SAMPLE_EVENTS_90["portal"], "targets": []}),
+        },
+        object_info=MOCK_OBJECT_INFO_WITH_KJ,
+    )
+    str_ev = json.loads(str_dpad_res["graph"]["160"]["inputs"]["events_json"])
+    assert len(str_ev["dpad"]["waypoints"]) == 2 and str_ev["dpad"]["waypoints"][1]["face"] == "left", str_ev["dpad"]
+    assert len(str_ev["dpad"]["hops"]) == 1 and str_ev["dpad"]["hops"][0]["start"] == 15, str_ev["dpad"]
+
+    # DS-15: parse_view_descriptor enforces .. traversal & type allowlist on BOTH string and dict inputs
+    store_mod = importlib.import_module("director.store")
+    for bad_spec in (
+        "/api/view?filename=a.png&subfolder=../../etc&type=temp",
+        "/api/view?filename=a.png&subfolder=&type=invalid",
+        "../../dir/a.png",
+        "..\\..\\dir\\a.png",
+        "safe/../escape/a.png",
+        {"filename": "a.png", "subfolder": "../escape", "type": "temp"},
+        {"filename": "a.png", "subfolder": "", "type": "bogus"},
+    ):
+        got_err = False
+        try:
+            store_mod.parse_view_descriptor(bad_spec)
+        except ValueError:
+            got_err = True
+        assert got_err, f"DS-15: parse_view_descriptor must reject {bad_spec!r}"
+
+    # DS-16: compute_preflight_summary counts stereo audio (2x), sprite ref video (latent_steps*tiles), and i2v last_frame
+    pf_base = compiler_mod.compute_preflight_summary(
+        {"mode": "r2v_portal", "length": 192, "width": 1344, "height": 768, "source_ref": "a.png"}
+    )
+    pf_sprite = compiler_mod.compute_preflight_summary(
+        {
+            "mode": "r2v_portal",
+            "length": 192,
+            "width": 1344,
+            "height": 768,
+            "source_ref": "a.png",
+            "sprite_ref": "cutout.png",
+            "sprite_canvas_width": 384,
+            "sprite_canvas_height": 224,
+        }
+    )
+    assert pf_base["audio_tokens"] == ((192 * 5) // 3) * 2 == 640, pf_base
+    expected_sp_toks = pf_sprite["latent_steps"] * (384 // 32) * (224 // 32)
+    assert pf_sprite["ref_tokens"] - pf_base["ref_tokens"] == expected_sp_toks, (pf_sprite, pf_base, expected_sp_toks)
+    pf_i2v_no_lf = compiler_mod.compute_preflight_summary({"mode": "i2v_portal", "length": 141, "width": 1344, "height": 768})
+    pf_i2v_lf = compiler_mod.compute_preflight_summary(
+        {"mode": "i2v_portal", "length": 141, "width": 1344, "height": 768, "last_frame": "end.png"}
+    )
+    assert pf_i2v_lf["ref_tokens"] - pf_i2v_no_lf["ref_tokens"] == pf_i2v_lf["tokens_per_frame"], (pf_i2v_lf, pf_i2v_no_lf)
+
+    # HL-9: prepare_vlm_reticle_images encodes once from PIL via _encode_pil_under_limits (zero double-JPEG)
+    import heylook_client as _hlc_test
+    media_mod = importlib.import_module("director.media")
+    orig_prep_img = _hlc_test.prepare_heylook_image
+
+    def _forbid_double_jpeg(*_a, **_kw):
+        raise AssertionError("HL-9: prepare_vlm_reticle_images must not re-encode JPEG via prepare_heylook_image")
+
+    _hlc_test.prepare_heylook_image = _forbid_double_jpeg
+    try:
+        vlm_blocks = media_mod.prepare_vlm_reticle_images(
+            _encode_test_png_bytes(336, 192),
+            has_reticle=True,
+            x_n=0.5,
+            y_n=0.5,
+            rx_n=0.2,
+            ry_n=0.2,
+            vision_meta={"patch_align_px": 28},
+        )
+    finally:
+        _hlc_test.prepare_heylook_image = orig_prep_img
+    assert len(vlm_blocks) == 2
+    from PIL import Image as _PilCheck
+    for blk in vlm_blocks:
+        assert blk["source"]["media_type"] == "image/jpeg"
+        with _PilCheck.open(io.BytesIO(base64.b64decode(blk["source"]["data"]))) as dec_im:
+            assert dec_im.width % 28 == 0 and dec_im.height % 28 == 0, dec_im.size
+
+    return "all 4 spatial modes, R2V GuideLatent F0 lock, multi-beat prompts, 141f default + I2V <124f guard, warm auto pre-viz, zero-tortoise synthesis, masked image previews, dual VHS save_output=False, dynamic '165', audio_refine + redub, baseline opt-in + sprite prune, sprite_envelope, director erasure default, Cluster C7 regressions (DS-1..16, HL-9), and image stills verified"
 
 
 def check_forget_plan_and_isolation() -> str:
@@ -1253,8 +1520,9 @@ def check_server_routes_and_escalate() -> str:
                     assert schema["capabilities"]["audio_refine"] is True
                     assert all(h3_rules.on_both_clocks(n) for n in schema["lengths"]), schema["lengths"]
 
-                    # 3. Context suggest disabled cleanly without H3_HEYLOOK_URL
+                    # 3. Context suggest disabled cleanly without H3_HEYLOOK_URL / HEYLOOK_URL
                     keep_heylook = os.environ.pop("H3_HEYLOOK_URL", None)
+                    keep_heylook_generic = os.environ.pop("HEYLOOK_URL", None)
                     try:
                         r_sug = await client.post("/api/context_suggest", json={"prompt": "archway"})
                         assert r_sug.status == 200
@@ -1263,6 +1531,8 @@ def check_server_routes_and_escalate() -> str:
                     finally:
                         if keep_heylook is not None:
                             os.environ["H3_HEYLOOK_URL"] = keep_heylook
+                        if keep_heylook_generic is not None:
+                            os.environ["HEYLOOK_URL"] = keep_heylook_generic
 
                     # 4. Escalate scaling across on_both_clocks + 3f sound cues
                     for src_len, dst_len in ((90, 141), (141, 192), (141, 90)):
@@ -1338,7 +1608,8 @@ def check_server_routes_and_escalate() -> str:
                     assert cmp_data["ok"] is True and cmp_data["preview_override_injected"] is True
                     assert cmp_data["graph"]["165"]["inputs"]["preview_frames"] == 27
                     assert cmp_data["graph"]["165"]["inputs"]["preview_fps"] == 5
-                    assert float(cmp_data["graph"]["160"]["inputs"]["feather"]) >= 0.22
+                    assert abs(float(cmp_data["graph"]["160"]["inputs"]["feather"]) - 0.08) < 1e-6
+                    assert abs(float(cmp_data["nodes_summary"]["halo_radius"]) - 0.22) < 1e-6
                     assert len(cmp_data["nodes_summary"].get("couplings_applied") or []) >= 1, cmp_data["nodes_summary"]
                     assert isinstance(cmp_data.get("edited_prompt"), str) and "bioluminescent" in cmp_data["edited_prompt"], cmp_data
                     assert isinstance(cmp_data.get("region_summary"), str) and cmp_data["region_summary"].strip(), cmp_data
@@ -1436,6 +1707,33 @@ def check_server_routes_and_escalate() -> str:
                     assert "88" not in rd_dry["graph"]
                     assert rd_dry["graph"]["84"]["inputs"]["model"] == ["82", 0]
                     assert rd_dry["graph"]["84"]["class_type"] == "BasicScheduler"
+                    # DS-4: omitted steps on undistilled Base polish defaults to 16 (not hardcoded 6)
+                    assert int(rd_dry["steps"]) == 16 and int(rd_dry["graph"]["84"]["inputs"]["steps"]) == 16, rd_dry
+
+                    # DS-4: handle_redub forwards isolate_visuals, floor_dbfs, audio_seed & respects Base 16-step default on fresh use_distill=False
+                    r_rd_iso = await client.post(
+                        "/api/redub",
+                        json={
+                            "video_ref": "h3_spatial_director/shot_src.mp4",
+                            "length": 90,
+                            "redub_mode": "fresh",
+                            "use_distill": False,
+                            "isolate_visuals": True,
+                            "aud_to_vid_gain": 0.0,
+                            "aud_to_vid_mode": "preserve_lip_sync",
+                            "floor_dbfs": -31.0,
+                            "audio_seed": 98765,
+                            "cues_text": "12: slam @1.0",
+                            "dry_run": True,
+                        },
+                    )
+                    assert r_rd_iso.status == 200, await r_rd_iso.text()
+                    rd_iso = await r_rd_iso.json()
+                    assert rd_iso["isolate_visuals"] is True and int(rd_iso["steps"]) == 16, rd_iso
+                    assert rd_iso["graph"]["89"]["class_type"] == "MiniMaxH3QueryRouter"
+                    assert rd_iso["graph"]["89"]["inputs"]["aud_to_vid_mode"] == "preserve_lip_sync"
+                    assert abs(float(rd_iso["graph"]["70"]["inputs"]["floor_dbfs"]) - (-31.0)) < 1e-6
+                    assert int(rd_iso["graph"]["70"]["inputs"]["seed"]) == 98765
 
                     r_rd_live = await client.post(
                         "/api/redub",
@@ -1511,6 +1809,33 @@ def check_server_routes_and_escalate() -> str:
                     assert mpv_temp.get("resolved_source_ref", "").startswith("h3_spatial_director/"), mpv_temp
                     assert mpv_temp["resolved_source_ref"] in stored_uploads, mpv_temp
                     assert len(submitted_prompts) == n_sub_before + 2
+
+                    # DS-10: handle_preview_in_mask applies portal union include BEFORE invert -> exclude
+                    inc_arr = _np.zeros((192, 336), dtype=_np.uint8)
+                    inc_arr[0:48, 0:48] = 255
+                    inc_buf = io.BytesIO()
+                    _SegImage.fromarray(inc_arr, mode="L").save(inc_buf, format="PNG")
+                    stored_uploads["inc_corner.png"] = inc_buf.getvalue()
+                    r_mpv_inv = await client.post(
+                        "/api/preview_in_mask",
+                        json={
+                            "source_ref": "test_anchor.png",
+                            "target_prompt": "invert outside portal and entity",
+                            "region": {"x": 0.5, "y": 0.5, "rx": 0.15, "ry": 0.15, "shape": "circle"},
+                            "include_mask_ref": "inc_corner.png",
+                            "snap_to_include_mask": False,
+                            "invert_mask": True,
+                            "feather": 0.02,
+                            "seed": 57,
+                        },
+                    )
+                    assert r_mpv_inv.status == 200, await r_mpv_inv.text()
+                    mpv_inv = await r_mpv_inv.json()
+                    with _SegImage.open(io.BytesIO(stored_uploads[mpv_inv["mask_ref"]])) as inv_m_im:
+                        inv_m = _np.asarray(inv_m_im.convert("L"), dtype=_np.uint8)
+                    assert int(inv_m[10, 10]) == 0, f"DS-10: include_mask corner must invert to 0 (frozen), got {inv_m[10, 10]}"
+                    assert int(inv_m[96, 168]) == 0, f"DS-10: portal center must invert to 0 (frozen), got {inv_m[96, 168]}"
+                    assert int(inv_m[180, 320]) == 255, f"DS-10: background corner must invert to 255 (edited), got {inv_m[180, 320]}"
 
                     # 10. POST /api/stamp_cutout with BOTH source_ref AND prompt triggers T2I for_cutout=True,
                     # and image_output extraction strips white studio backdrop + emits cutout_mask_ref
@@ -1632,6 +1957,8 @@ def check_server_routes_and_escalate() -> str:
                             assert seen_heylook.get("models_key") == dir_secret
                             assert seen_heylook.get("messages_key") == dir_secret
                             assert hl_doc["suggestions"] and hl_doc["suggestions"][0]["title"] == "Frost Bloom", hl_doc
+                            # DS-12: invalid preset ("sparkle_burst") normalized to valid sound_cues preset ("click")
+                            assert hl_doc["suggestions"][0]["preset"] == "click", hl_doc["suggestions"]
                             assert seen_heylook.get("req_id"), "Expected X-Request-ID on /v1/messages"
                             blocks = seen_heylook["body"]["messages"][0]["content"]
                             assert any(isinstance(b, dict) and b.get("type") == "image" for b in blocks), blocks
@@ -1887,6 +2214,106 @@ def check_server_routes_and_escalate() -> str:
                             else:
                                 os.environ["H3_HEYLOOK_URL"] = prev_hl2
 
+                    # 14. Cluster C7 Heylook regressions: DS-12, DS-14, HL-1 (origin-pinned key), HL-10 (HEYLOOK_URL + 30s probe TTL + /v1/presets/resolve + thinking="off")
+                    import sound_cues as _sc_test
+                    _, _, parsed_missing = server_mod._parse_context_suggest_reply(
+                        "## suggestions\n- title: Gust | target_prompt: crisp wind sweeps leaves\n- plain bullet edit\n- title: Drop | target_prompt: stone lands | preset: slam\n- title: Quiet | target_prompt: silent glow | preset: none"
+                    )
+                    assert [p["preset"] for p in parsed_missing] == ["click", "click", "slam", "none"], parsed_missing
+                    for p in parsed_missing:
+                        if p["preset"] != "none":
+                            assert p["preset"] in _sc_test.SOUND_CUE_PRESETS
+
+                    seen_c7: dict[str, Any] = {"models_hits": 0, "resolve_hits": 0}
+                    hoisted_img_b64 = _encode_solid_jpeg_b64((10, 120, 240), 32, 32)
+
+                    async def _hl_c7_models(_req: web.Request) -> web.Response:
+                        seen_c7["models_hits"] += 1
+                        return web.json_response(
+                            {
+                                "data": [
+                                    {
+                                        "id": "gemma-thinker",
+                                        "capabilities": ["chat", "vision", "thinking"],
+                                        "engine": {"thinking": {"switch": True}},
+                                    }
+                                ]
+                            }
+                        )
+
+                    async def _hl_c7_caps(_req: web.Request) -> web.Response:
+                        return web.json_response({"server_version": "2.0.494", "presets": {"resolve": True}})
+
+                    async def _hl_c7_resolve(req: web.Request) -> web.Response:
+                        seen_c7["resolve_hits"] += 1
+                        return web.json_response(
+                            {
+                                "resolved_system_prompt": "Use plain Markdown suggestions.",
+                                "resolved_system_media": [
+                                    {
+                                        "type": "image",
+                                        "source": {"type": "base64", "media_type": "image/jpeg", "data": hoisted_img_b64},
+                                    }
+                                ],
+                                "system_media_placement": "first_user",
+                                "resolved_presets": [{"id": "h3-director-scene-suggest", "name": "h3-director-scene-suggest", "kind": "base"}],
+                                "messages_payload": {},
+                            }
+                        )
+
+                    async def _hl_c7_messages(req: web.Request) -> web.Response:
+                        seen_c7["body"] = await req.json()
+                        txt = "## suggestions\n- title: Fog Roll | target_prompt: cool mist drifts across courtyard | preset: click\n"
+                        return web.Response(body=_sse_bytes(txt, model_id="gemma-thinker"), status=200, content_type="text/event-stream")
+
+                    hl_c7_stub = web.Application()
+                    hl_c7_stub.router.add_get("/v1/models", _hl_c7_models)
+                    hl_c7_stub.router.add_get("/v1/capabilities", _hl_c7_caps)
+                    hl_c7_stub.router.add_post("/v1/presets/resolve", _hl_c7_resolve)
+                    hl_c7_stub.router.add_post("/v1/messages", _hl_c7_messages)
+                    async with TestServer(hl_c7_stub) as hl_c7_srv:
+                        prev_h3_hl = os.environ.pop("H3_HEYLOOK_URL", None)
+                        prev_gen_hl = os.environ.get("HEYLOOK_URL")
+                        prev_key_c7 = os.environ.get("HEYLOOK_API_KEY")
+                        os.environ["HEYLOOK_URL"] = f"http://127.0.0.1:{hl_c7_srv.port}"
+                        os.environ["HEYLOOK_API_KEY"] = "hlk_c7_secret"
+                        try:
+                            # HL-1: untrusted non-loopback host never receives ambient HEYLOOK_API_KEY
+                            assert server_mod._heylook_auth_headers("https://untrusted.example.com") == {}
+                            assert server_mod._heylook_auth_headers(f"http://127.0.0.1:{hl_c7_srv.port}").get("x-api-key") == "hlk_c7_secret"
+
+                            # HL-10: HEYLOOK_URL honored + _probe_heylook_url 30s TTL cache avoids duplicate /v1/models probes
+                            r_sc1 = await client.get("/api/schema")
+                            assert r_sc1.status == 200 and (await r_sc1.json())["capabilities"]["heylook_suggestions"] is True
+                            hits_after_first = seen_c7["models_hits"]
+                            r_sc2 = await client.get("/api/schema")
+                            assert r_sc2.status == 200 and (await r_sc2.json())["capabilities"]["heylook_suggestions"] is True
+                            assert seen_c7["models_hits"] == hits_after_first, "HL-10: 30s probe TTL cache must prevent repeat /v1/models hit"
+
+                            # DS-14 + HL-10: run_heylook_chat uses /v1/presets/resolve, sets thinking=False, and preserves hoisted first_user system_media
+                            r_c7 = await client.post("/api/context_suggest", json={"original_prompt": "quiet stone courtyard"})
+                            assert r_c7.status == 200, await r_c7.text()
+                            c7_doc = await r_c7.json()
+                            assert c7_doc["ok"] is True and c7_doc["enabled"] is True, c7_doc
+                            assert seen_c7["resolve_hits"] >= 1, "HL-10: expected POST /v1/presets/resolve via run_heylook_chat"
+                            assert seen_c7["body"].get("thinking") is False, f"HL-10: expected thinking=False, got {seen_c7['body']}"
+                            c7_blocks = seen_c7["body"]["messages"][0]["content"]
+                            assert any(
+                                isinstance(b, dict) and b.get("type") == "image" and b.get("source", {}).get("data") == hoisted_img_b64
+                                for b in c7_blocks
+                            ), f"DS-14: hoisted first_user system_media must not be clobbered: {c7_blocks}"
+                        finally:
+                            if prev_h3_hl is not None:
+                                os.environ["H3_HEYLOOK_URL"] = prev_h3_hl
+                            if prev_gen_hl is None:
+                                os.environ.pop("HEYLOOK_URL", None)
+                            else:
+                                os.environ["HEYLOOK_URL"] = prev_gen_hl
+                            if prev_key_c7 is None:
+                                os.environ.pop("HEYLOOK_API_KEY", None)
+                            else:
+                                os.environ["HEYLOOK_API_KEY"] = prev_key_c7
+
     asyncio.run(_run())
     return "server CSP/Host guard, schema, /docs hub, lineage, warm auto pre-viz, .director.json export+import, reticle 2-block VLM, /api/preview_in_mask, T2I /api/stamp_cutout, /api/segment, /api/extract_frame, /api/redub, /api/escalate, and /api/compile verified"
 
@@ -1997,6 +2424,12 @@ def check_static_and_route_audit() -> str:
 
         for api_m in re.finditer(r"['\"`](/api/[A-Za-z0-9_/\-]+)", code):
             called_api_routes.add(api_m.group(1))
+
+    # DS-4: takes_ui.js must not hardcode steps: 6 in redubTakeAudio payload
+    takes_ui_src = (static_dir / "js" / "takes_ui.js").read_text(encoding="utf-8")
+    redub_fn_m = re.search(r"async function redubTakeAudio[\s\S]*?^\s*\}", takes_ui_src, re.M)
+    if redub_fn_m and re.search(r"\bsteps\s*:\s*6\b", redub_fn_m.group(0)):
+        errors.append("director/static/js/takes_ui.js: DS-4 redubTakeAudio must not hardcode steps: 6")
 
     assert called_api_routes, "expected JS files to call /api/... endpoints"
 

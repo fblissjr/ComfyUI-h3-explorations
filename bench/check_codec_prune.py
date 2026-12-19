@@ -920,6 +920,116 @@ def case_preflight_edit_sage_and_surfel_integration() -> None:
     assert "SKIPPED (use_vae=False" in vid_rep, vid_rep
 
 
+def case_release_upstream_with_vlm_drop_and_rebase() -> None:
+    """Verify NH-8 (`ReleaseReferences -> PruneReferences` preserves `vlm_drop` 3D MM-RoPE)
+    and NH-1 (`rebase_layout_text` works cleanly on `_PrunedLayout` and refuses `vlm_drop` mismatch)."""
+    av_dm = _build_av_dm()
+    g = torch.Generator().manual_seed(47)
+    vid = torch.randn((1, 24) + LATENT_AV, generator=g)
+    aud = torch.randn((1, 32, 2, AUDIO_T), generator=g)
+    ctx_full = torch.randn(1, TEXT_LEN, TEXT_DIM, generator=g)
+    text_rows = torch.tensor([True, False, True, True, False, True, True, True, True, True], dtype=torch.bool)
+    ctx_kept = ctx_full[:, text_rows]
+    sched = torch.tensor([1.0, 0.6, 0.3, 0.0], dtype=torch.float32)
+
+    pic_lat = torch.randn(1, 24, 1, 4, 4, generator=g)
+    vid_lat = torch.randn(1, 24, 2, 4, 4, generator=g)
+    pic_keep = torch.tensor([True, False, True, False])
+    vid_keep = torch.tensor([True, True, False, False, False, True, False, True])
+    # Put `text_rows` ONLY on the visual ref block (the exact NH-8 trigger when Release strips visual refs).
+    pic_blk = {"kind": "image", "latent_h": 4, "latent_w": 4, "latent": pic_lat, "codec_prune": cp.PruneRefEntry(pic_keep)}
+    vid_blk = {"kind": "video", "latent_t": 2, "latent_h": 4, "latent_w": 4, "ref_audio_t": 0,
+               "latent": vid_lat, "codec_prune": cp.PruneRefEntry(vid_keep)}
+    refs_vlm = cp.attach_text_rows_to_refs([pic_blk, vid_blk], text_rows)
+    payload = {"refs": refs_vlm, "cond_video_latents": [pic_lat, vid_lat]}
+
+    p_base = comfy.model_patcher.ModelPatcher(_AvWrap(av_dm), torch.device("cpu"), torch.device("cpu"))
+    prune_fn = cp.DropWrapper(0.0, 1.0)
+    av_exec = _as_executor(av_dm.forward, av_dm)
+
+    # Test BOTH full visual release (drops ALL refs -> refs popped) and video-only release (keeps <Picture 1>).
+    for end_pct, vid_end_pct, want_ref_segs in ((0.5, 1.0, []), (1.0, 0.5, [("ref_img", 2)])):
+        (p_rel,) = rel_refs.MiniMaxH3ReleaseReferences.execute(p_base, end_percent=end_pct, video_end_percent=vid_end_pct)
+        rel_fn = next(iter(p_rel.wrappers[_pe.WrappersMP.DIFFUSION_MODEL].values()))[0]
+        to_a = {"sample_sigmas": sched, "sigmas": sched[2].reshape(1)}  # release -> prune
+        to_b = {"sample_sigmas": sched, "sigmas": sched[2].reshape(1)}  # prune -> release
+        to_pre = {"sample_sigmas": sched, "sigmas": sched[0].reshape(1)}  # step 0 before release
+
+        def call_a(to_d, step_idx):
+            return rel_fn(
+                _as_executor(lambda x2, t2, c2, to2, **kw2: prune_fn(av_exec, x2, t2, c2, to2, **kw2), av_dm),
+                [vid, aud], torch.tensor([float(sched[step_idx]) * 1000.0]), ctx_kept, to_d, minimax_payload=payload,
+            )
+
+        def call_b(to_d, step_idx):
+            return prune_fn(
+                _as_executor(lambda x2, t2, c2, to2, **kw2: rel_fn(av_exec, x2, t2, c2, to2, **kw2), av_dm),
+                [vid, aud], torch.tensor([float(sched[step_idx]) * 1000.0]), ctx_kept, to_d, minimax_payload=payload,
+            )
+
+        with torch.inference_mode():
+            call_a(to_pre, 0)
+            ya = call_a(to_a, 2)
+            yb = call_b(to_b, 2)
+
+        lay_pre = to_pre["minimax_h3_layout"]
+        lay_a = to_a["minimax_h3_layout"]
+        lay_b = to_b["minimax_h3_layout"]
+        assert torch.equal(lay_a.position_ids, lay_b.position_ids), (
+            f"NH-8 RoPE mismatch between Release->Prune and Prune->Release (end={end_pct}, vid_end={vid_end_pct})"
+        )
+        # Target audio/video `t` coordinates MUST NOT jump backward on release!
+        t_vid_pre = lay_pre.position_ids[lay_pre.segments[-1][0], 0]
+        t_vid_a = lay_a.position_ids[lay_a.segments[-1][0], 0]
+        assert float(t_vid_a) == float(t_vid_pre), (
+            f"NH-8: target video t shifted from {float(t_vid_pre)} to {float(t_vid_a)} after release"
+        )
+        assert torch.allclose(ya[0], yb[0], atol=1e-5) and torch.allclose(ya[1], yb[1], atol=1e-5)
+        segs_a = h3_layout.segments(to_a, lay_a.seq_len)
+        assert [(k, b - a) for a, b, k in segs_a if k == "ref_img"] == want_ref_segs, segs_a
+
+    # NH-1 prune compatibility: rebase_layout_text works cleanly on _PrunedLayout (vlm_drop=False)
+    # and runs through av_dm.forward with DropWrapper's _cond_video_rows without shape crash.
+    lay_pruned_no_vlm = cp.pruned_layout(
+        TEXT_LEN, *LATENT_AV, AUDIO_T, None, [pic_blk], None, [pic_blk["codec_prune"]]
+    )
+    new_text_len = TEXT_LEN - 3
+    rebased = cp.rebase_layout_text(lay_pruned_no_vlm, new_text_len)
+    assert rebased.signature[0] == new_text_len
+    assert rebased.seq_len == lay_pruned_no_vlm.seq_len - 3
+    assert torch.equal(rebased.cond_keep, lay_pruned_no_vlm.cond_keep)
+    assert torch.equal(rebased.img_update, lay_pruned_no_vlm.img_update)
+    assert float(rebased.position_ids[rebased.segments[-1][0], 0]) == float(
+        lay_pruned_no_vlm.position_ids[lay_pruned_no_vlm.segments[-1][0], 0]
+    ) - 3.0
+
+    # End-to-end PruneReferences (outer) -> simulated QueryRouter text-rebase (inner):
+    ctx_short = ctx_full[:, :new_text_len]
+    payload_no_vlm = {"refs": [pic_blk], "cond_video_latents": [pic_lat]}
+
+    def inner_qr_rebase(x2, t2, c2, to2, minimax_payload=None, **kw2):
+        p2 = dict(minimax_payload or {})
+        p2["layout"] = cp.rebase_layout_text(p2["layout"], int(ctx_short.shape[1]))
+        return av_dm.forward(x2, t2, ctx_short, to2, minimax_payload=p2, **kw2)
+
+    with torch.inference_mode():
+        y_rebased = prune_fn(
+            _as_executor(inner_qr_rebase, av_dm),
+            [vid, aud], torch.tensor([500.0]), ctx_full, {}, minimax_payload=payload_no_vlm,
+        )
+    assert len(y_rebased) == 2 and y_rebased[0].shape == vid.shape
+
+    # vlm_drop=True layout MUST refuse re-basing to a different text length.
+    lay_vlm = cp.pruned_layout(
+        int(text_rows.sum().item()), *LATENT_AV, AUDIO_T, None, [pic_blk], text_rows, [pic_blk["codec_prune"]]
+    )
+    try:
+        cp.rebase_layout_text(lay_vlm, int(text_rows.sum().item()) - 1)
+        raise AssertionError("rebase_layout_text should refuse vlm_drop=True length change")
+    except ValueError as exc:
+        assert "vlm_drop" in str(exc), str(exc)
+
+
 def main() -> int:
     case("signals & keep masks (image/video/keep_mask/keep_slots)", case_signals_and_masks)
     case("vision_tokens_for_item retains >= 1 token per block", case_vision_tokens_non_empty)
@@ -931,6 +1041,7 @@ def main() -> int:
     case("valid_mask intersection & MiniMaxH3Preflight pruned token pricing", case_valid_mask_and_preflight)
     case("valid_mask priority budget, valid fallback, 4D masks & video mask alignment", case_valid_mask_budget_fallback_and_4d)
     case("Preflight edit/Sage unpruned ceiling & SurfelStage preflight/order integration", case_preflight_edit_sage_and_surfel_integration)
+    case("NH-8 Release->Prune vlm_drop RoPE preservation & NH-1 _PrunedLayout rebase", case_release_upstream_with_vlm_drop_and_rebase)
     return finish()
 
 

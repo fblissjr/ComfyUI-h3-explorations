@@ -930,6 +930,25 @@ def main() -> int:
     assert err_fm50 > 1e-1, f"follow_mask at w_aud=0.50 starved audio self-attention ({err_fm50})"
 
     print("[ok] 8. mid_20_49, 1-way *_shield, binaural visual firewall, cond exclusion & follow_mask verified")
+
+    # 9. NH-6 (CFG uncond pass-through) & NH-10 (_h3_reference_binding_rt conflict refusal)
+    p_cfg_base = base_p.clone()
+    out_unc_ref = p_cfg_base.run(ctx_main, layout, img, t_emb, mod_segments)
+    p_cfg_sr = sqr.attach_spatial_query_router(base_p.clone(), region_conditioning=cond_reg)
+    p_cfg_sr.model_options["transformer_options"]["cond_or_uncond"] = [1]
+    out_unc_sr = p_cfg_sr.run(ctx_main, layout, img, t_emb, mod_segments)
+    assert float((out_unc_sr[0] - out_unc_ref[0]).abs().max().item()) == 0.0, (
+        "NH-6: MiniMaxH3SpatialQueryRouter mutated pure uncond ([1]) CFG pass!"
+    )
+
+    p_rb_conflict = sqr.attach_spatial_query_router(base_p.clone(), region_conditioning=cond_reg)
+    p_rb_conflict.model_options["transformer_options"]["_h3_reference_binding_rt"] = object()
+    _expect_val_err(
+        lambda: p_rb_conflict.run(ctx_main, layout, img, t_emb, mod_segments),
+        "MiniMaxH3ReferenceBinding",
+        "NH-10 ReferenceBinding -> SpatialQueryRouter",
+    )
+    print("[ok] 9. NH-6 (CFG uncond pass-through) & NH-10 (ReferenceBinding runtime conflict) verified")
     print("ALL MiniMaxH3SpatialQueryRouter CPU checks passed!")
     return 0
 

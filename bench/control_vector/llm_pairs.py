@@ -382,6 +382,7 @@ def _generate_pairs_with_llm(
         stream_res = None
         with hlc.make_heylook_client(
             base,
+            allow_key=hlc._resolve_allow_key(base),
             event_hooks=hooks,
         ) as client:
             attached_client = cancel_token.attach_client(client) if cancel_token is not None else False

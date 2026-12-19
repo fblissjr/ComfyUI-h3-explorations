@@ -2810,11 +2810,11 @@ class MiniMaxH3SubjectTrack(io.ComfyNode):
                     tooltip=("How different two consecutive frames have to be to count as a cut. `automatic` "
                              "sets it from the clip's own scores. `at a value` uses yours.")),
                 io.Float.Input("detection_threshold", default=DETECTION_THRESHOLD, min=0.0, max=1.0, step=0.01,
-                               advanced=True, tooltip="SAM 3's score threshold for a detection of the phrase."),
-                io.Int.Input("max_people", default=MAX_PEOPLE, min=1, max=64, advanced=True,
+                               tooltip="SAM 3's score threshold for a detection of the phrase."),
+                io.Int.Input("max_people", default=MAX_PEOPLE, min=1, max=64,
                              tooltip="The most matches of the phrase taken from one frame."),
                 # appended 2026-10-04
-                io.String.Input("head_phrase", default=HEAD_PHRASE, advanced=True,
+                io.String.Input("head_phrase", default=HEAD_PHRASE,
                                 tooltip=("What SAM 3 is asked to find on each person so they can be told apart. "
                                          "A person in another shot has to match the subject there as well.")),
                 # appended 2026-10-05

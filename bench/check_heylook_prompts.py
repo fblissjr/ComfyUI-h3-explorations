@@ -952,12 +952,335 @@ def check_provenance_and_llm_pairs_contracts() -> str:
     return "HeylookProvenance (14 keys + SSE message_start + repair token sum + [provenance] TOML) & all 5 callers verified"
 
 
+def check_heylook_client_protocol_hardening() -> str:
+    """Regression checks for HL-1/2/3/4/6/7/10/13, DS-3, and SL-15 on root `heylook_client.py`."""
+    import httpx
+    import heylook_client as hlc
+
+    prev_key = os.environ.get("HEYLOOK_API_KEY")
+    prev_url = os.environ.get("H3_HEYLOOK_URL")
+    prev_hl_url = os.environ.get("HEYLOOK_URL")
+    prev_env_file = os.environ.get("H3_ENV_FILE")
+    try:
+        os.environ["H3_ENV_FILE"] = os.devnull
+        os.environ["H3_HEYLOOK_URL"] = "http://10.20.30.40:8000"
+        os.environ["HEYLOOK_URL"] = "http://10.20.30.41:8000"
+        os.environ["HEYLOOK_API_KEY"] = "secret-hl1-key"
+
+        # 1. HL-1: fail-closed origin pinning on make_heylook_client, cancel token, abort path, and utility endpoints
+        assert hlc._resolve_allow_key("http://127.0.0.1:8000") is True
+        assert hlc._resolve_allow_key("http://10.20.30.40:8000") is True
+        assert hlc._resolve_allow_key("http://10.20.30.41:8000") is True
+        assert hlc._resolve_allow_key("http://evil.example:9000") is False
+        assert hlc._resolve_allow_key("http://evil.example:9000", api_key="explicit-ok") is True
+
+        seen_reqs: list[tuple[str, str, str | None, str | None]] = []
+
+        def _hl1_handler(req: httpx.Request) -> httpx.Response:
+            seen_reqs.append(
+                (
+                    req.method,
+                    f"{req.url.host}:{req.url.port}{req.url.path}",
+                    req.headers.get("x-api-key"),
+                    req.headers.get("x-request-id"),
+                )
+            )
+            if req.url.path.endswith("/reasoning-end"):
+                if "zero-sig" in req.url.path:
+                    return httpx.Response(200, json={"signalled": 0})
+                return httpx.Response(200, json={"signalled": 1})
+            if req.url.path.endswith("/image-plan"):
+                return httpx.Response(200, json={"images": []})
+            if req.url.path.endswith("/load"):
+                return httpx.Response(200, json={"ok": True})
+            if req.url.path.endswith("/warm"):
+                return httpx.Response(200, json={"ok": True})
+            if req.method == "DELETE":
+                return httpx.Response(200, json={"cancelled": 1})
+            if req.url.path == "/v1/messages":
+                return httpx.Response(
+                    200,
+                    content=b"event: message_start\ndata: {\"message\":{\"model\":\"m1\"}}\n\n",
+                    headers={"content-type": "text/event-stream", "X-Request-ID": "req-abort-1"},
+                )
+            return httpx.Response(200, json={})
+
+        real_httpx_client = httpx.Client
+        transport = httpx.MockTransport(_hl1_handler)
+        orig_cls = hlc.httpx.Client
+        captured_timeouts: list[Any] = []
+
+        def _patched_client(**kw: Any) -> httpx.Client:
+            captured_timeouts.append(kw.get("timeout"))
+            return real_httpx_client(transport=transport, **kw)
+
+        hlc.httpx.Client = _patched_client  # type: ignore[assignment]
+        try:
+            # Default allow_key=None refuses ambient key on foreign host
+            with hlc.make_heylook_client("http://evil.example:9000") as c_bad:
+                assert getattr(c_bad, "_h3_allow_key", None) is False
+                c_bad.get("http://evil.example:9000/v1/models")
+            assert seen_reqs[-1][2] is None, seen_reqs[-1]
+
+            # Cancel token propagates allow_key=False so DELETE never leaks ambient key
+            seen_reqs.clear()
+            tok = hlc.HeylookCancelToken()
+            tok.begin_request("http://evil.example:9000", "rid-foreign", allow_key=False)
+            tok.cancel()
+            assert len(seen_reqs) == 1 and seen_reqs[0][0] == "DELETE" and seen_reqs[0][2] is None, seen_reqs
+
+            # Stream abort path (truncated stream missing message_stop) sends DELETE without leaking key
+            seen_reqs.clear()
+            try:
+                hlc.stream_heylook_message(
+                    "http://evil.example:9000",
+                    {"model": "m1", "messages": [{"role": "user", "content": "hi"}]},
+                )
+                raise AssertionError("expected RuntimeError on truncated stream")
+            except RuntimeError:
+                pass
+            assert all(k is None for _m, _u, k, _rid in seen_reqs), seen_reqs
+
+            # Utility endpoints refuse ambient key on foreign host, and load_heylook_model uses read=None timeout
+            seen_reqs.clear()
+            captured_timeouts.clear()
+            hlc.load_heylook_model("http://evil.example:9000", "m1")
+            assert isinstance(captured_timeouts[-1], httpx.Timeout) and captured_timeouts[-1].read is None
+            hlc.warm_heylook_cache("http://evil.example:9000", {"model": "m1", "messages": []})
+            er0 = hlc.end_reasoning_heylook_request("http://evil.example:9000", "zero-sig")
+            er1 = hlc.end_reasoning_heylook_request("http://evil.example:9000", "one-sig")
+            hlc.plan_heylook_images("http://evil.example:9000", "m1", [(512, 512)])
+            assert all(k is None for _m, _u, k, _rid in seen_reqs), seen_reqs
+            assert all(bool(rid) for _m, _u, _k, rid in seen_reqs), seen_reqs
+            assert er0["ended"] is False and er1["ended"] is True, (er0, er1)
+
+            # Configured HEYLOOK_URL origin receives x-api-key
+            seen_reqs.clear()
+            hlc.warm_heylook_cache("http://10.20.30.41:8000", {"model": "m1", "messages": []})
+            assert seen_reqs[-1][2] == "secret-hl1-key", seen_reqs[-1]
+        finally:
+            hlc.httpx.Client = orig_cls  # type: ignore[assignment]
+
+        # 2. HL-2: budget_tokens == 0 uncap does NOT force type="enabled" unless thinking="on" + switch
+        sw_row = {
+            "id": "m-sw",
+            "capabilities": ["chat", "thinking", "thinking_budget"],
+            "engine": {"thinking": {"switch": True}},
+        }
+        nosw_row = {
+            "id": "m-nosw",
+            "capabilities": ["chat", "thinking_budget"],
+            "engine": {"thinking": {"switch": False, "depth": {"values": ["low", "high"]}}},
+        }
+        ov_default = hlc.build_sampler_overrides(
+            {"thinking_budget_tokens": 0}, thinking="model default", model_row=sw_row
+        )
+        assert ov_default["thinking"] == {"budget_tokens": 0}, ov_default
+        ov_on = hlc.build_sampler_overrides(
+            {"thinking_budget_tokens": 0}, thinking="on", model_row=sw_row
+        )
+        assert ov_on["thinking"] == {"budget_tokens": 0, "type": "enabled"}, ov_on
+        ov_nosw = hlc.build_sampler_overrides(
+            {"thinking_budget_tokens": 0}, thinking="on", model_row=nosw_row
+        )
+        assert ov_nosw["thinking"] == {"budget_tokens": 0}, ov_nosw
+
+        comp_uncap = hlc._compile_preset_body_fields(
+            {"name": "p", "params": {"thinking_budget_tokens": 0}}, sw_row
+        )
+        assert comp_uncap["thinking"] == {"budget_tokens": 0}, comp_uncap
+        body_uncap = hlc.build_heylook_request_body(
+            model_row=sw_row,
+            system_prompt="sys",
+            user_prompt="hi",
+            prepared_images=[],
+            thinking="model default",
+            thinking_budget=0,
+        )
+        assert body_uncap["thinking"] == {"budget_tokens": 0}, body_uncap
+        body_uncap_on = hlc.build_heylook_request_body(
+            model_row=sw_row,
+            system_prompt="sys",
+            user_prompt="hi",
+            prepared_images=[],
+            thinking="on",
+            thinking_budget=0,
+        )
+        assert body_uncap_on["thinking"] == {"budget_tokens": 0, "type": "enabled"}, body_uncap_on
+
+        # 3. HL-3: video blocks gated on "video" in capabilities and capped <= 64 before/after t_patch
+        row_no_cap = {"id": "v1", "capabilities": ["chat", "vision"], "engine": {"vision": {"supports_video": True}}}
+        vb_no_cap = hlc.build_heylook_video_blocks([("AA==", "image/jpeg")], model_row=row_no_cap)
+        assert vb_no_cap[1]["type"] == "image", vb_no_cap
+        row_vid_t3 = {
+            "id": "v2",
+            "capabilities": ["chat", "vision", "video"],
+            "engine": {"vision": {"supports_video": True, "temporal_patch_size": 3}},
+        }
+        vb_64 = hlc.build_heylook_video_blocks([("AA==", "image/jpeg")] * 70, model_row=row_vid_t3)
+        assert vb_64[1]["type"] == "video"
+        n_sent = len(vb_64[1]["source"]["frames"])
+        assert n_sent <= 64 and n_sent % 3 == 0, n_sent
+
+        # 4. HL-4: short-TTL /v1/capabilities & /v1/presets cache + no cross-pack probe for h3-* slug
+        hits: dict[str, int] = {"cap": 0, "presets": 0, "resolve": 0}
+        seen_resolve_presets: list[list[str]] = []
+
+        def _cache_handler(req: httpx.Request) -> httpx.Response:
+            if req.url.path == "/v1/capabilities":
+                hits["cap"] += 1
+                return httpx.Response(200, json={"server_version": "2.0.464"})
+            if req.url.path == "/v1/presets":
+                hits["presets"] += 1
+                return httpx.Response(200, json={"presets": []})
+            if req.url.path == "/v1/presets/resolve":
+                hits["resolve"] += 1
+                body = json.loads(req.content.decode("utf-8"))
+                seen_resolve_presets.append(body.get("presets") or [])
+                return httpx.Response(404)
+            return httpx.Response(404)
+
+        with httpx.Client(transport=httpx.MockTransport(_cache_handler), trust_env=False) as c_cache:
+            c_base = "http://127.0.0.1:18991"
+            assert hlc.fetch_heylook_server_version(c_cache, c_base) == "2.0.464"
+            assert hlc.fetch_heylook_server_version(c_cache, c_base) == "2.0.464"
+            assert hits["cap"] == 1, hits
+            hlc.resolve_heylook_preset_stack_for_request(
+                c_cache, c_base, sw_row, canonical_slug="h3-image-t2i"
+            )
+            assert all(not p.startswith("shrugtools:") for stack in seen_resolve_presets for p in stack), seen_resolve_presets
+            hlc.try_inherit_heylook_preset(c_cache, c_base, "h3-image-t2i", sw_row)
+            hlc.try_inherit_heylook_preset(c_cache, c_base, "h3-image-t2i", sw_row)
+            assert hits["presets"] == 1, hits
+            # Warm empty preset index skips redundant 404 probes on subsequent resolve
+            before_res = hits["resolve"]
+            hlc.resolve_heylook_preset_stack_for_request(
+                c_cache, c_base, sw_row, canonical_slug="h3-image-t2i"
+            )
+            assert hits["resolve"] == before_res, hits
+            hlc.invalidate_heylook_discovery_cache(c_base)
+            assert hlc.fetch_heylook_server_version(c_cache, c_base) == "2.0.464"
+            assert hits["cap"] == 2, hits
+
+        # 5. HL-7: 503 classification
+        err_ov = hlc._http_error(
+            httpx.Response(503, json={"error": {"code": "model_overloaded", "message": "busy"}}),
+            "http://127.0.0.1:8000",
+            "/v1/messages",
+        )
+        assert isinstance(err_ov, hlc.HeylookOverloadedError), type(err_ov)
+        err_ra = hlc._http_error(
+            httpx.Response(503, headers={"Retry-After": "2"}, json={"detail": "queue"}),
+            "http://127.0.0.1:8000",
+            "/v1/messages",
+        )
+        assert isinstance(err_ra, hlc.HeylookOverloadedError) and err_ra.retry_after == 2.0
+        err_generic_503 = hlc._http_error(
+            httpx.Response(503, json={"detail": "engine crashed"}),
+            "http://127.0.0.1:8000",
+            "/v1/messages",
+        )
+        assert type(err_generic_503) is RuntimeError, type(err_generic_503)
+
+        # 6. HL-10 & DS-3: legacy system_media hoist + {idx}/{index} template parity + repair seed increment
+        body_hoist = hlc.build_heylook_request_body(
+            model_row={"id": "vis-only", "capabilities": ["chat", "vision"]},
+            system_prompt="sys",
+            user_prompt="hi",
+            prepared_images=[],
+            preset_fields={"_system_media": [{"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": "AA=="}}]},
+        )
+        assert body_hoist["system"] == "sys"
+        assert isinstance(body_hoist["messages"][0]["content"], list)
+        assert body_hoist["messages"][0]["content"][0]["type"] == "image"
+
+        body_idx = hlc.build_heylook_request_body(
+            model_row=sw_row,
+            system_prompt="sys",
+            user_prompt="hi",
+            prepared_images=[("AA==", "image/jpeg")],
+            image_label_template="Image {index}:",
+        )
+        assert body_idx["messages"][0]["content"][0]["text"] == "Image 1:"
+
+        seen_repair_seeds: list[int | None] = []
+
+        def _repair_seed_handler(req: httpx.Request) -> httpx.Response:
+            b = json.loads(req.content.decode("utf-8"))
+            seen_repair_seeds.append(b.get("seed"))
+            reply = "bad" if len(seen_repair_seeds) == 1 else "good"
+            sse = (
+                f"event: message_start\ndata: {json.dumps({'message': {'model': 'm-sw'}})}\n\n"
+                f"event: content_block_delta\ndata: {json.dumps({'delta': {'type': 'text_delta', 'text': reply}})}\n\n"
+                f"event: message_delta\ndata: {json.dumps({'delta': {'stop_reason': 'end_turn'}})}\n\n"
+                f"event: message_stop\ndata: {{}}\n\n"
+            ).encode("utf-8")
+            return httpx.Response(200, content=sse, headers={"content-type": "text/event-stream"})
+
+        with httpx.Client(transport=httpx.MockTransport(_repair_seed_handler), trust_env=False) as c_rep:
+            hlc.stream_heylook_with_repair(
+                base_url="http://127.0.0.1:8000",
+                client=c_rep,
+                model_row=sw_row,
+                system_prompt="sys",
+                user_prompt="hi",
+                prepared_images=[],
+                request_seed=100,
+                validator=lambda txt: txt if txt == "good" else (_ for _ in ()).throw(ValueError("bad")),
+                repair_prompt_builder=lambda _e, _r: "fix it",
+                repair_on_error=True,
+            )
+        assert seen_repair_seeds == [100, 101], seen_repair_seeds
+
+        # 7. SL-15: hardened _iter_sse (no-space, multi-line data, comments, non-JSON keepalive, [DONE])
+        sse_lines = [
+            ": keepalive comment",
+            "event:ping",
+            "data:keepalive",
+            "",
+            "event:message_start",
+            'data:{"message":{"model":"m1"}}',
+            "",
+            "event: content_block_delta",
+            'data: {"delta": {',
+            'data: "type": "text_delta", "text": "ok"}}',
+            "",
+            "data: [DONE]",
+            "",
+            "event: message_stop",
+            "data: {}",
+        ]
+        parsed_events = list(hlc._iter_sse(sse_lines))
+        assert [ev for ev, _ in parsed_events] == ["message_start", "content_block_delta", "message_stop"], parsed_events
+        assert parsed_events[1][1]["delta"]["text"] == "ok"
+    finally:
+        if prev_key is None:
+            os.environ.pop("HEYLOOK_API_KEY", None)
+        else:
+            os.environ["HEYLOOK_API_KEY"] = prev_key
+        if prev_url is None:
+            os.environ.pop("H3_HEYLOOK_URL", None)
+        else:
+            os.environ["H3_HEYLOOK_URL"] = prev_url
+        if prev_hl_url is None:
+            os.environ.pop("HEYLOOK_URL", None)
+        else:
+            os.environ["HEYLOOK_URL"] = prev_hl_url
+        if prev_env_file is None:
+            os.environ.pop("H3_ENV_FILE", None)
+        else:
+            os.environ["H3_ENV_FILE"] = prev_env_file
+
+    return "HL-1/2/3/4/6/7/10/13, DS-3, and SL-15 protocol regressions verified"
+
+
 def main() -> int:
     case("zero_lore_prompts_and_envelopes", check_zero_lore_prompts_and_envelopes)
     case("exemplar_diversity_and_optical_restraint", check_exemplar_diversity_and_optical_restraint)
     case("closed_vendor_vocabularies", check_closed_vendor_vocabularies)
     case("preset_prefix_resolution", check_preset_prefix_resolution)
     case("provenance_and_llm_pairs_contracts", check_provenance_and_llm_pairs_contracts)
+    case("heylook_client_protocol_hardening", check_heylook_client_protocol_hardening)
     return finish()
 
 

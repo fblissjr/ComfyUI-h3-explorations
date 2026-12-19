@@ -86,7 +86,7 @@ from collections.abc import Mapping
 import torch
 from comfy_api.latest import io
 
-from .attention import install_lse_balance_override
+from .attention import install_audio_gain_override, install_lse_balance_override
 from .audio_resample import RESAMPLER, resample
 from .h3_audio_rules import AUDIO_SAMPLE_RATE
 from .h3_audio_vae import condition_audio_level, right_pad_to_hop
@@ -338,11 +338,51 @@ FROZEN_MASK_BELOW = 1e-3
 NOISED_ROWS_SEED = 56362
 
 
+_NOISED_ROWS_NOISE_CACHE: dict[tuple[tuple[int, ...], torch.dtype, torch.device], torch.Tensor] = {}
+_NOISED_ROWS_NOISE_CACHE_MAX = 8
+
+
 def noised_rows_noise(audio: torch.Tensor) -> torch.Tensor:
     """The fixed draw for an audio latent `[B, C, 2, T]`, the same for every batch row."""
-    generator = torch.Generator(device="cpu").manual_seed(NOISED_ROWS_SEED)
-    noise = torch.randn(tuple(audio.shape[1:]), generator=generator, dtype=torch.float32)
-    return noise.to(device=audio.device, dtype=audio.dtype).unsqueeze(0).expand_as(audio)
+    key = (tuple(audio.shape[1:]), audio.dtype, audio.device)
+    cached = _NOISED_ROWS_NOISE_CACHE.get(key)
+    if cached is None:
+        generator = torch.Generator(device="cpu").manual_seed(NOISED_ROWS_SEED)
+        noise = torch.randn(key[0], generator=generator, dtype=torch.float32)
+        cached = noise.to(device=audio.device, dtype=audio.dtype)
+        if len(_NOISED_ROWS_NOISE_CACHE) >= _NOISED_ROWS_NOISE_CACHE_MAX:
+            _NOISED_ROWS_NOISE_CACHE.pop(next(iter(_NOISED_ROWS_NOISE_CACHE)))
+        _NOISED_ROWS_NOISE_CACHE[key] = cached
+    return cached.unsqueeze(0).expand_as(audio)
+
+
+def _analyze_frozen_mask(mask: torch.Tensor, device: torch.device, dtype: torch.dtype):
+    """Classify hard-frozen mask entries with at most one device->host sync (zero if CPU)."""
+    if mask.device.type == "cpu":
+        m_cpu = mask[:1]
+        frozen_cpu = m_cpu <= FROZEN_MASK_BELOW
+        rows = int(frozen_cpu.sum().item())
+        if rows == 0:
+            return None, m_cpu.to(device=device, dtype=dtype), 0
+        label_cpu = torch.where(frozen_cpu, torch.ones_like(m_cpu), m_cpu)
+        all_open = bool((label_cpu >= 1.0 - FROZEN_MASK_BELOW).all().item())
+        frozen_dev = frozen_cpu.to(device=device)
+        label_dev = None if all_open else label_cpu.to(device=device, dtype=dtype)
+        return frozen_dev, label_dev, rows
+
+    m_dev = mask[:1].to(device=device, dtype=dtype)
+    frozen_dev = m_dev <= FROZEN_MASK_BELOW
+    label_dev = torch.where(frozen_dev, torch.ones_like(m_dev), m_dev)
+    stats = torch.stack((
+        frozen_dev.sum(),
+        (label_dev < 1.0 - FROZEN_MASK_BELOW).sum(),
+    )).tolist()
+    rows = int(stats[0])
+    if rows == 0:
+        return None, m_dev, 0
+    if int(stats[1]) == 0:
+        label_dev = None
+    return frozen_dev, label_dev, rows
 
 
 def noise_frozen_rows(audio: torch.Tensor, mask: torch.Tensor, sigma_a: float, noise: torch.Tensor):
@@ -355,15 +395,11 @@ def noise_frozen_rows(audio: torch.Tensor, mask: torch.Tensor, sigma_a: float, n
     other row and mask value is returned as it came. The mask comes back as
     `None` when nothing is left under one, as core itself drops such a mask.
     """
-    mask = mask[:1].to(device=audio.device, dtype=audio.dtype)
-    frozen = mask <= FROZEN_MASK_BELOW
-    if not bool(frozen.any()):
-        return audio, mask, 0
+    frozen, label_mask, rows = _analyze_frozen_mask(mask, audio.device, audio.dtype)
+    if rows == 0 or frozen is None:
+        return audio, label_mask, 0
     shown = torch.where(frozen, torch.lerp(audio, noise, float(sigma_a)), audio)
-    label_mask = torch.where(frozen, torch.ones_like(mask), mask)
-    if bool((label_mask >= 1.0 - FROZEN_MASK_BELOW).all()):
-        label_mask = None
-    return shown, label_mask, int(frozen.sum())
+    return shown, label_mask, rows
 
 
 def noised_rows_wrapper():
@@ -378,6 +414,7 @@ def noised_rows_wrapper():
     every step (`comfy/samplers.py::KSamplerX0Inpaint`).
     """
     seen = {"sigma_v": -1.0}
+    mask_cache: list = [None, None, None, None, None, 0]  # [mask_obj, device, dtype, frozen, label_mask, rows]
 
     def wrapper(executor, x, timestep, context, transformer_options={}, **kwargs):
         mask = kwargs.get("audio_denoise_mask")
@@ -389,15 +426,24 @@ def noised_rows_wrapper():
         sigma_v = float((timestep.flatten()[0] / 1000.0).float().clamp(min=1e-6))
         sigma_a = float(time_shift_sigma(sigma_v, shift_v, shift_a))
         audio = x[1]
-        shown, label_mask, rows = noise_frozen_rows(audio, mask, sigma_a, noised_rows_noise(audio))
+        if (
+            mask_cache[0] is mask
+            and mask_cache[1] == audio.device
+            and mask_cache[2] == audio.dtype
+        ):
+            frozen, label_mask, rows = mask_cache[3], mask_cache[4], mask_cache[5]
+        else:
+            frozen, label_mask, rows = _analyze_frozen_mask(mask, audio.device, audio.dtype)
+            mask_cache[:] = [mask, audio.device, audio.dtype, frozen, label_mask, rows]
         if rows and sigma_v > seen["sigma_v"]:
             # the first call of a run: a noise level above the last one seen
             logger.info("[h3] MiniMaxH3FreezeAudio: frozen audio rows shown noised (%d of %d latent values, "
                         "audio sigma %.4f at video sigma %.4f); the sampler returns the track on them",
                         rows * int(audio.shape[1]), int(audio[:1].numel()), sigma_a, sigma_v)
         seen["sigma_v"] = sigma_v
-        if not rows:
+        if not rows or frozen is None:
             return executor(x, timestep, context, transformer_options, **kwargs)
+        shown = torch.where(frozen, torch.lerp(audio, noised_rows_noise(audio), sigma_a), audio)
         kwargs["audio_denoise_mask"] = label_mask
         return executor([x[0], shown], timestep, context, transformer_options, **kwargs)
     return wrapper
@@ -925,6 +971,148 @@ class MiniMaxH3FreezeAudioWindow(io.ComfyNode):
                              {"waveform": span, "sample_rate": vae_rate}, trim, next_start, report, new_audio)
 
 
+def encode_track_once(audio_vae, audio, level: str = "clip_guard"):
+    """Resample, level-condition, and VAE-encode the whole track once, returning `(track_latent, report, meta)`."""
+    waveform, rate, fixes = _stereo(audio)
+    vae_rate, hop = audio_grid(audio_vae)
+    if rate != vae_rate:
+        waveform = resample(waveform, rate, vae_rate)
+    waveform, level_fixes = condition_level(waveform, level)
+    fixes += level_fixes
+    total_samples = int(waveform.shape[-1])
+    padded = right_pad_to_hop(waveform, hop)
+    z = audio_vae.encode(padded.movedim(1, -1))
+    report = (f"encoded {int(z.shape[-1])} audio latent steps ({z.shape[-1] / AUDIO_LATENT_FPS:.3f}s) "
+              f"from {rate} Hz {int(audio['waveform'].shape[1])} ch"
+              + ("; " + "; ".join(fixes) if fixes else ""))
+    logger.info("[h3] MiniMaxH3EncodeTrack: %s", report)
+    meta = {
+        "source_rate": rate,
+        "vae_rate": vae_rate,
+        "hop": hop,
+        "samples": total_samples,
+        "fixes": list(fixes),
+    }
+    return {"samples": z}, report, meta
+
+
+def freeze_window_from_track_latent(
+    latent,
+    audio_vae,
+    track_latent,
+    track_samples: int,
+    source_rate: int,
+    start_seconds: float,
+    context_frames: int,
+    *,
+    previous=None,
+    audio_mask: float = 0.0,
+    context_noise: float = CONTEXT_NOISE,
+    context_profile: str = CONTEXT_PROFILE_DEFAULT,
+    base_fixes=(),
+):
+    """Slice a pre-encoded `track_latent` + build `noise_mask` with zero resampling or waveform copies.
+
+    Internal fast path for `MiniMaxH3AudioFreezeSong`, producing identical `(wlatent, trim,
+    next_start, report)` to `MiniMaxH3FreezeAudioWindow.execute(..., track_latent=track_latent)`
+    without re-resampling the song or allocating unused `clip_audio`/`span`/`new_audio` buffers.
+    """
+    context_noise = float(context_noise)
+    if not 0.0 <= context_noise <= 1.0:
+        raise ValueError(f"context_noise {context_noise} is not between 0 (the context shown clean) and 1 (redrawn whole)")
+    if context_profile not in CONTEXT_PROFILES:
+        raise ValueError(
+            f"unknown context_profile {context_profile!r}; expected one of {CONTEXT_PROFILES}"
+        )
+    video, target_audio = _av_streams(latent["samples"])
+    latent_t = int(video.shape[2])
+    audio_t = int(target_audio.shape[-1])
+    has_context = previous is not None
+    geo = (window_geometry(latent_t, context_frames) if has_context
+           else no_context_geometry(latent_t))
+    start_seconds = float(start_seconds)
+
+    vae_rate, hop = audio_grid(audio_vae)
+    start_step = int(round(start_seconds * AUDIO_LATENT_FPS))
+    if start_step < 0:
+        raise ValueError(f"start_seconds {start_seconds} is before the song starts")
+    want = int(audio_t) * hop
+    start = start_step * hop
+    total = int(track_samples)
+    if start >= total:
+        raise ValueError(
+            f"start_seconds {start_seconds} ({start_step} latent steps) is past the "
+            f"end of the audio ({total / vae_rate:.3f}s)")
+    avail = min(total - start, want)
+    short_samples = want - avail
+    padded_steps = math.ceil(short_samples / hop) if short_samples > 0 else 0
+
+    zt = track_latent["samples"]
+    if getattr(zt, "is_nested", False) or zt.ndim != 4 or int(zt.shape[1]) != int(target_audio.shape[1]):
+        raise ValueError(
+            f"track_latent must be the audio latent of the whole track [1, 32, 2, T]; got "
+            f"{tuple(getattr(zt, 'shape', ()))}")
+    z = zt[..., start_step:start_step + audio_t]
+    short = audio_t - int(z.shape[-1])
+    if short > 0:
+        if short > padded_steps + 1:
+            raise ValueError(
+                f"the pre-encoded track ends {short} steps before this window does, but the "
+                f"waveform only ran out {padded_steps} steps early: the track latent and the "
+                "audio input are not the same track")
+        z = torch.nn.functional.pad(z, (0, short))
+    if tuple(z.shape[:3]) != tuple(target_audio.shape[:3]) or int(z.shape[-1]) != audio_t:
+        raise ValueError(
+            f"audio VAE returned {tuple(z.shape)} for a {audio_t}-step window; the target "
+            f"audio latent is {tuple(target_audio.shape)}")
+    z = z.to(device=target_audio.device, dtype=target_audio.dtype)
+
+    video = video.clone()
+    video_mask = torch.ones((1, 1) + tuple(video.shape[2:]), dtype=torch.float32)
+    c = geo["context_steps"]
+    sched = context_noise_schedule(c, context_noise, context_profile)
+    if has_context:
+        prev_video, _prev_audio = _av_streams(previous["samples"])
+        if tuple(prev_video.shape[1:2] + prev_video.shape[3:]) != tuple(video.shape[1:2] + video.shape[3:]):
+            raise ValueError(
+                f"previous window's video latent {tuple(prev_video.shape)} does not match this "
+                f"window's canvas {tuple(video.shape)}: windows may differ in length, not in canvas")
+        prev_t = int(prev_video.shape[2])
+        window_geometry(prev_t, int(context_frames))
+        video[:, :, :c] = prev_video[:, :, prev_t - c:].to(device=video.device, dtype=video.dtype)
+        video_mask[:, :, :c] = sched.view(1, 1, c, 1, 1)
+    out = latent.copy()
+    out["samples"] = comfy.nested_tensor.NestedTensor((video, z))
+    audio_part = torch.full((1, 1) + tuple(z.shape[2:]), float(audio_mask), dtype=torch.float32)
+    out["noise_mask"] = comfy.nested_tensor.NestedTensor((video_mask, audio_part))
+
+    trim = int(geo["context_frames"]) if has_context else 0
+    alone = not has_context and ((geo["frames"] * 5) % 3 != 0 or video_latent_t(int(context_frames)) >= latent_t)
+    next_start = start_seconds + (geo["frames"] / FPS if alone else window_geometry(latent_t, int(context_frames))["stride_seconds"])
+    fixes = list(base_fixes) + ["audio rows sliced from the pre-encoded track"]
+    report = (
+        f"window from {start_seconds:.3f}s: {geo['frames']} frames, context {geo['context_frames']} frames "
+        f"({c} latent steps{' copied from the previous window and frozen' if has_context else ''}"
+        + (
+            f", tapered from noise {context_noise:g} to 0 with the last {SEAM_LOCK_STEPS} context steps locked clean at the seam"
+            if (has_context and context_noise > 0 and context_profile == "seam_taper")
+            else (
+                f", shown at noise {context_noise:g} and redrawn by that share: this window may not start where the last one ended"
+                if (has_context and context_noise > 0)
+                else ""
+            )
+        )
+        + "), "
+        f"{'no window can follow this one; it ends' if alone else 'next window starts'} at {next_start:.3f}s; track from step {start_step} ({start_seconds:.3f}s), "
+        f"{audio_t} steps frozen at mask {float(audio_mask):g}"
+        + (f", {padded_steps} trailing steps silent" if padded_steps else "")
+        + f"; trim {trim} frames from this window's decode; source {int(source_rate)} Hz -> {vae_rate} Hz"
+        + ("; " + "; ".join(fixes) if fixes else "")
+    )
+    logger.info("[h3] MiniMaxH3FreezeAudioWindow: %s", report)
+    return out, trim, next_start, report
+
+
 class MiniMaxH3EncodeTrack(io.ComfyNode):
     @classmethod
     def define_schema(cls):
@@ -948,19 +1136,8 @@ class MiniMaxH3EncodeTrack(io.ComfyNode):
 
     @classmethod
     def execute(cls, audio_vae, audio, level="clip_guard") -> io.NodeOutput:
-        waveform, rate, fixes = _stereo(audio)
-        vae_rate, hop = audio_grid(audio_vae)
-        if rate != vae_rate:
-            waveform = resample(waveform, rate, vae_rate)
-        waveform, level_fixes = condition_level(waveform, level)
-        fixes += level_fixes
-        waveform = right_pad_to_hop(waveform, hop)
-        z = audio_vae.encode(waveform.movedim(1, -1))
-        report = (f"encoded {int(z.shape[-1])} audio latent steps ({z.shape[-1] / AUDIO_LATENT_FPS:.3f}s) "
-                  f"from {rate} Hz {int(audio['waveform'].shape[1])} ch"
-                  + ("; " + "; ".join(fixes) if fixes else ""))
-        logger.info("[h3] MiniMaxH3EncodeTrack: %s", report)
-        return io.NodeOutput({"samples": z}, report)
+        track_latent, report, _meta = encode_track_once(audio_vae, audio, level)
+        return io.NodeOutput(track_latent, report)
 
 
 def _write_wav(path: str, waveform: torch.Tensor, rate: int) -> None:
@@ -1084,6 +1261,23 @@ class MiniMaxH3AudioAttentionGain(io.ComfyNode):
         opts = m.model_options["transformer_options"] = dict(m.model_options.get("transformer_options") or {})
 
         if mode == "lse_balance":
+            # Install `audio_gain` beneath `lse_balance` when `vg != 1.0` so `lse_balance` stays
+            # outermost (handles active LSE blocks via its built-in `apply_audio_gain`) while
+            # `kg == 1.0` or fallback blocks still reach `audio_gain`.
+            if abs(vg - 1.0) > 1e-6:
+                m = install_audio_gain_override(m)
+                opts = m.model_options["transformer_options"] = dict(m.model_options.get("transformer_options") or {})
+                opts["minimax_h3_audio_gain"] = {
+                    "key_gain": 1.0,
+                    "value_gain": vg,
+                    "sigma_start": sigma_start,
+                    "sigma_end": sigma_end,
+                    "blocks": blk_set,
+                    "include_reference_rows": bool(include_reference_rows),
+                }
+            else:
+                opts.pop("minimax_h3_audio_gain", None)
+
             if abs(kg - 1.0) > 1e-6:
                 m = install_lse_balance_override(m)
                 opts = m.model_options["transformer_options"] = dict(m.model_options.get("transformer_options") or {})
@@ -1100,18 +1294,6 @@ class MiniMaxH3AudioAttentionGain(io.ComfyNode):
                 }
             else:
                 opts.pop("minimax_h3_lse_balance", None)
-
-            if abs(vg - 1.0) > 1e-6:
-                opts["minimax_h3_audio_gain"] = {
-                    "key_gain": 1.0,
-                    "value_gain": vg,
-                    "sigma_start": sigma_start,
-                    "sigma_end": sigma_end,
-                    "blocks": blk_set,
-                    "include_reference_rows": bool(include_reference_rows),
-                }
-            else:
-                opts.pop("minimax_h3_audio_gain", None)
             logger.info("[h3] MiniMaxH3AudioAttentionGain (lse_balance): kg=%s vg=%s", kg, vg)
             return io.NodeOutput(m)
 
@@ -1119,6 +1301,9 @@ class MiniMaxH3AudioAttentionGain(io.ComfyNode):
         if abs(kg - 1.0) <= 1e-6 and abs(vg - 1.0) <= 1e-6:
             opts.pop("minimax_h3_audio_gain", None)
             return io.NodeOutput(m)
+        m = install_audio_gain_override(m)
+        opts = m.model_options["transformer_options"] = dict(m.model_options.get("transformer_options") or {})
+        opts.pop("minimax_h3_lse_balance", None)
         opts["minimax_h3_audio_gain"] = {
             "key_gain": kg, "value_gain": vg,
             "sigma_start": sigma_start,

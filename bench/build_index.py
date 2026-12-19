@@ -181,16 +181,26 @@ def python_says(rel: str) -> str:
 
 
 def node_ids(rel: str) -> list[str]:
-    """The `node_id="..."` values a module passes, in source order."""
+    """The `node_id="..."` values a module passes to `Schema(...)`, in source order."""
     tree = _tree(rel)
     if tree is None:
         return []
     found = []
     for node in ast.walk(tree):
-        if isinstance(node, ast.keyword) and node.arg == "node_id" \
-                and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
-            found.append((node.value.lineno, node.value.value))
-    return [name for _line, name in sorted(found)]
+        if not isinstance(node, ast.Call):
+            continue
+        func = node.func
+        callee = (
+            func.attr if isinstance(func, ast.Attribute)
+            else func.id if isinstance(func, ast.Name)
+            else ""
+        )
+        if callee != "Schema":
+            continue
+        for kw in node.keywords:
+            if kw.arg == "node_id" and isinstance(kw.value, ast.Constant) and isinstance(kw.value.value, str):
+                found.append((kw.value.lineno, kw.value.value))
+    return list(dict.fromkeys(name for _line, name in sorted(found)))
 
 
 def markdown_heading(rel: str) -> str:

@@ -62,11 +62,64 @@ except ImportError:   # run as a script or from a bench harness
     import steer_attention_hooks as _steer_hooks
 
 
-def _exact_forward(self, x, rope_freqs=None, transformer_options={}):
-    """ComfyUI's stock Attention.forward with the attention override removed.
+def _next_override(ov):
+    prev = getattr(ov, "h3_previous", None)
+    if prev is not None:
+        return prev
+    code = getattr(ov, "__code__", None)
+    cells = getattr(ov, "__closure__", None) or ()
+    for name, cell in zip(getattr(code, "co_freevars", ()) or (), cells):
+        if name == "previous":
+            try:
+                return cell.cell_contents
+            except ValueError:
+                return None
+    return None
 
-    Imported inside the call rather than at module scope, so that importing
-    this pack cannot fail on a ComfyUI without the H3 model module.
+
+def _is_kernel_override(ov) -> bool:
+    """True for attention-backend kernel overrides (Sage, Sol, core ModelAttentionBackend)."""
+    if getattr(ov, "_h3_is_kernel_override", False):
+        return True
+    if getattr(ov, "h3_kernel", None) == "sage":
+        return True
+    code = getattr(ov, "__code__", None)
+    freevars = getattr(code, "co_freevars", ()) or ()
+    if "optimized_attention" in freevars and "previous" not in freevars:
+        return True
+    if "dense_blocks" in freevars and "previous" in freevars and getattr(ov, "h3_kernel", None) is None:
+        return True
+    return False
+
+
+def _strip_leading_kernel_overrides(ov, depth: int = 16):
+    """Strip kernel overrides at the top of the chain while preserving non-kernel hooks."""
+    cur = ov
+    for _ in range(depth):
+        if cur is None or not _is_kernel_override(cur):
+            return cur
+        cur = _next_override(cur)
+    return cur
+
+
+def _chain_has_attr(ov, attr: str, depth: int = 16) -> bool:
+    cur = ov
+    for _ in range(depth):
+        if cur is None:
+            return False
+        if getattr(cur, attr, False):
+            return True
+        cur = _next_override(cur)
+    return False
+
+
+def _exact_forward(self, x, rope_freqs=None, transformer_options={}):
+    """ComfyUI's stock Attention.forward with kernel overrides (Sage/Sol) stripped.
+
+    Non-kernel semantic/steering overrides (SpatialQueryRouter, SelfMaskRouter,
+    AudioRefRouter, ClauseVolume, ArticulationRouter, ReferenceBinding,
+    AudioAttentionGain, QueryRouter) are preserved, while `_h3_bypass_kernel_overrides`
+    ensures any nested Sage/Sol override beneath them delegates directly to exact attention.
     """
     from comfy.ldm.minimax.model import Attention
 
@@ -77,23 +130,23 @@ def _exact_forward(self, x, rope_freqs=None, transformer_options={}):
         x = x.pop()
 
     # Copy before mutating. `transformer_options` is the live dict the sampler
-    # threads through every block -- removing the override in place would
-    # disable sage and Sol for the REST of the model, turning a two-block
-    # request into a whole-model change with nothing to show it.
-    if isinstance(transformer_options, dict) and \
-            "optimized_attention_override" in transformer_options:
-        transformer_options = {k: v for k, v in transformer_options.items()
-                               if k != "optimized_attention_override"}
+    # threads through every block -- mutating in place would disable sage and
+    # Sol for the REST of the model, turning a two-block request into a
+    # whole-model change with nothing to show it.
+    if isinstance(transformer_options, dict):
+        transformer_options = dict(transformer_options)
+        transformer_options["_h3_bypass_kernel_overrides"] = True
+        if "optimized_attention_override" in transformer_options:
+            kept = _strip_leading_kernel_overrides(
+                transformer_options["optimized_attention_override"]
+            )
+            if kept is None:
+                transformer_options.pop("optimized_attention_override", None)
+            else:
+                transformer_options["optimized_attention_override"] = kept
 
-    # Capture on the exact path (2026-09-15). `h3_capture` hooks live in the
-    # sage forward, so until now no capture could come from a block running
-    # plain attention: every q/k/v cell on disk sits on a trajectory that
-    # went through INT8 attention on the steps before it. With H3_CAPTURE
-    # set, this forward installs an override of its own that records the
-    # tensors and then calls the stock kernel unchanged, so a graph with
-    # every block on this node yields a capture with no INT8 anywhere in
-    # the trajectory. Inert otherwise: the override is not installed and
-    # the stock forward runs exactly as before.
+    # Capture on the exact path (2026-09-15). Preserve any non-kernel override
+    # already kept above rather than replacing it.
     rt = (
         transformer_options.get("_h3_steer_runtime")
         if isinstance(transformer_options, dict)
@@ -102,30 +155,42 @@ def _exact_forward(self, x, rope_freqs=None, transformer_options={}):
     steer_active = bool(rt is not None and getattr(rt, "active", False))
 
     if _capture.enabled or steer_active:
-        prev_ov = None
+        prev_ov = (
+            transformer_options.get("optimized_attention_override")
+            if isinstance(transformer_options, dict)
+            else None
+        )
         if _capture.enabled:
             module = self
+            inner_ov = prev_ov
 
             def _capturing(func, q, k, v, heads, mask=None, attn_precision=None,
                            skip_reshape=False, skip_output_reshape=False, **kw):
                 # core hands BHND with skip_reshape=True; `maybe_capture` wants the
                 # [1, S, H, D] views the sage forward holds, and transposes back.
                 if skip_reshape:
+                    q_t = q if hasattr(q, "transpose") else q.peek()
+                    k_t = k if hasattr(k, "transpose") else k.peek()
+                    v_t = v if hasattr(v, "transpose") else v.peek()
                     _capture.maybe_capture(
-                        module, q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2),
-                        length_hint=q.shape[2], kernel="exact",
+                        module, q_t.transpose(1, 2), k_t.transpose(1, 2), v_t.transpose(1, 2),
+                        length_hint=q_t.shape[2], kernel="exact",
                         transformer_options=transformer_options)
-                return func(q, k, v, heads, mask=mask, attn_precision=attn_precision,
-                            skip_reshape=skip_reshape,
-                            skip_output_reshape=skip_output_reshape, **kw)
+                return _steer_hooks.delegate_attention_override(
+                    inner_ov, func, q, k, v, heads, mask=mask,
+                    attn_precision=attn_precision,
+                    skip_reshape=skip_reshape,
+                    skip_output_reshape=skip_output_reshape, **kw)
 
+            _capturing.h3_previous = inner_ov
             prev_ov = _capturing
 
-        if steer_active:
+        if steer_active and not _chain_has_attr(prev_ov, "h3_steer_override"):
             prev_ov = _steer_hooks.make_steer_attention_override(prev_ov)
 
-        transformer_options = {**(transformer_options or {}),
-                               "optimized_attention_override": prev_ov}
+        if prev_ov is not None:
+            transformer_options = {**(transformer_options or {}),
+                                   "optimized_attention_override": prev_ov}
 
     # A checkpoint can name a block's kernel since Comfy-Org/ComfyUI#16419: a
     # `comfy_attention.config` tensor loads into `self.comfy_attention` and

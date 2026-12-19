@@ -1052,7 +1052,8 @@ def _rasterize_surfel_pass(
     iyy = sxx * inv_det
     ixy = -sxy * inv_det
 
-    z_min = z_min_base
+    z_min = torch.full((n_pix + 1,), 1e6, device=dev, dtype=torch.float32)
+    z_min[:n_pix] = z_min_base
     ui = torch.round(u).to(torch.int64)
     vi = torch.round(v).to(torch.int64)
 
@@ -1062,81 +1063,63 @@ def _rasterize_surfel_pass(
             px = ui + dx
             py = vi + dy
             ok = (px >= 0) & (px < out_w) & (py >= 0) & (py < out_h)
-            if not bool(ok.any()):
-                continue
-            idx = py[ok] * out_w + px[ok]
-            du_p = px[ok].float() - u[ok]
-            dv_p = py[ok].float() - v[ok]
-            maha = (ixx[ok] * du_p * du_p + 2.0 * ixy[ok] * du_p * dv_p + iyy[ok] * dv_p * dv_p).clamp(min=0.0)
+            du_p = px.float() - u
+            dv_p = py.float() - v
+            maha = (ixx * du_p * du_p + 2.0 * ixy * du_p * dv_p + iyy * dv_p * dv_p).clamp(min=0.0)
             g = torch.exp(-0.5 * maha)
-            strong = g > 0.05
-            if not bool(strong.any()):
-                continue
-            idx_s = idx[strong]
-            g_s = g[strong]
-            z_s = z[ok][strong]
-            op_s = op[ok][strong]
-            col_s = col[ok][strong]
-            core = (g_s > 0.15) & (op_s > 0.50)
-            if bool(core.any()):
-                z_min.scatter_reduce_(0, idx_s[core], z_s[core], reduce="amin", include_self=True)
-            cached.append(
-                (
-                    idx_s,
-                    g_s,
-                    z_s,
-                    op_s,
-                    col_s,
-                    norm_f[ok][strong] if norm_f is not None else None,
-                    sky_f[ok][strong] if sky_f is not None else None,
-                    inv_z[ok][strong] if want_depth else None,
-                    lid_f[ok][strong] if lid_f is not None else None,
-                )
-            )
+            valid = ok & (g > 0.05)
+            idx_p = torch.where(valid, py * out_w + px, n_pix)
+            g_p = torch.where(valid, g, 0.0)
+            core = valid & (g > 0.15) & (op > 0.50)
+            idx_core = torch.where(core, idx_p, n_pix)
+            z_core = torch.where(core, z, 1e6)
+            z_min.scatter_reduce_(0, idx_core, z_core, reduce="amin", include_self=True)
+            cached.append((idx_p, g_p))
 
-    acc_rgb = torch.zeros((n_pix, 3), device=dev, dtype=torch.float32)
-    acc_w = torch.zeros((n_pix,), device=dev, dtype=torch.float32)
-    geom_w = torch.zeros((n_pix,), device=dev, dtype=torch.float32)
-    acc_norm = torch.zeros((n_pix, 3), device=dev, dtype=torch.float32) if want_normal else None
-    acc_sky = torch.zeros((n_pix,), device=dev, dtype=torch.float32) if want_normal else None
-    acc_inv_z = torch.zeros((n_pix,), device=dev, dtype=torch.float32) if want_depth else None
-    acc_z = torch.zeros((n_pix,), device=dev, dtype=torch.float32) if want_depth else None
-    layer_acc_w = torch.zeros((n_layers, n_pix), device=dev, dtype=torch.float32) if want_layer_weights and n_layers > 0 else None
-    layer_geom_w = torch.zeros((n_layers, n_pix), device=dev, dtype=torch.float32) if want_layer_weights and n_layers > 0 else None
+    acc_rgb = torch.zeros((n_pix + 1, 3), device=dev, dtype=torch.float32)
+    acc_w = torch.zeros((n_pix + 1,), device=dev, dtype=torch.float32)
+    geom_w = torch.zeros((n_pix + 1,), device=dev, dtype=torch.float32)
+    acc_norm = torch.zeros((n_pix + 1, 3), device=dev, dtype=torch.float32) if want_normal else None
+    acc_sky = torch.zeros((n_pix + 1,), device=dev, dtype=torch.float32) if want_normal else None
+    acc_inv_z = torch.zeros((n_pix + 1,), device=dev, dtype=torch.float32) if want_depth else None
+    acc_z = torch.zeros((n_pix + 1,), device=dev, dtype=torch.float32) if want_depth else None
+    has_layers = bool(want_layer_weights and n_layers > 0 and lid_f is not None)
+    layer_sentinel = n_layers * n_pix
+    layer_acc_flat = torch.zeros((layer_sentinel + 1,), device=dev, dtype=torch.float32) if has_layers else None
+    layer_geom_flat = torch.zeros((layer_sentinel + 1,), device=dev, dtype=torch.float32) if has_layers else None
+    lid_valid_range = (lid_f >= 0) & (lid_f < n_layers) if has_layers else None
 
-    for idx_s, g_s, z_s, op_s, col_s, norm_s, sky_s, inv_zs, lid_s in cached:
-        z_front = z_min[idx_s]
-        rel_behind = (z_s - z_front).clamp(min=0.0) / z_front.clamp(min=0.1)
-        vis_g = g_s * torch.exp(-depth_beta * rel_behind)
-        w = op_s * vis_g
-        acc_w.scatter_add_(0, idx_s, w)
-        geom_w.scatter_add_(0, idx_s, vis_g)
-        acc_rgb.scatter_add_(0, idx_s[:, None].expand(-1, 3), col_s * w[:, None])
-        if acc_norm is not None and norm_s is not None:
-            acc_norm.scatter_add_(0, idx_s[:, None].expand(-1, 3), norm_s * w[:, None])
-        if acc_sky is not None and sky_s is not None:
-            acc_sky.scatter_add_(0, idx_s, sky_s * w)
-        if acc_inv_z is not None and acc_z is not None and inv_zs is not None:
-            acc_inv_z.scatter_add_(0, idx_s, inv_zs * w)
-            acc_z.scatter_add_(0, idx_s, z_s * w)
-        if layer_acc_w is not None and layer_geom_w is not None and lid_s is not None:
-            for li in range(n_layers):
-                sel = lid_s == li
-                if bool(sel.any()):
-                    layer_acc_w[li].scatter_add_(0, idx_s[sel], w[sel])
-                    layer_geom_w[li].scatter_add_(0, idx_s[sel], vis_g[sel])
+    for idx_p, g_p in cached:
+        z_front = z_min[idx_p]
+        rel_behind = (z - z_front).clamp(min=0.0) / z_front.clamp(min=0.1)
+        vis_g = g_p * torch.exp(-depth_beta * rel_behind)
+        w = op * vis_g
+        acc_w.scatter_add_(0, idx_p, w)
+        geom_w.scatter_add_(0, idx_p, vis_g)
+        acc_rgb.scatter_add_(0, idx_p[:, None].expand(-1, 3), col * w[:, None])
+        if acc_norm is not None and norm_f is not None:
+            acc_norm.scatter_add_(0, idx_p[:, None].expand(-1, 3), norm_f * w[:, None])
+        if acc_sky is not None and sky_f is not None:
+            acc_sky.scatter_add_(0, idx_p, sky_f * w)
+        if acc_inv_z is not None and acc_z is not None:
+            acc_inv_z.scatter_add_(0, idx_p, inv_z * w)
+            acc_z.scatter_add_(0, idx_p, z * w)
+        if layer_acc_flat is not None and layer_geom_flat is not None and lid_valid_range is not None:
+            flat_idx = torch.where((idx_p < n_pix) & lid_valid_range, lid_f * n_pix + idx_p, layer_sentinel)
+            layer_acc_flat.scatter_add_(0, flat_idx, w)
+            layer_geom_flat.scatter_add_(0, flat_idx, vis_g)
 
     return {
-        "rgb": acc_rgb,
-        "acc_w": acc_w,
-        "geom_w": geom_w,
-        "z_min": z_min,
-        "normal": acc_norm,
-        "inv_z": acc_inv_z,
-        "z_mean": acc_z,
-        "sky_w": acc_sky,
-        "layer_acc_w": layer_acc_w,
-        "layer_geom_w": layer_geom_w,
+        "rgb": acc_rgb[:n_pix],
+        "acc_w": acc_w[:n_pix],
+        "geom_w": geom_w[:n_pix],
+        "z_min": z_min[:n_pix],
+        "normal": acc_norm[:n_pix] if acc_norm is not None else None,
+        "inv_z": acc_inv_z[:n_pix] if acc_inv_z is not None else None,
+        "z_mean": acc_z[:n_pix] if acc_z is not None else None,
+        "sky_w": acc_sky[:n_pix] if acc_sky is not None else None,
+        "layer_acc_w": layer_acc_flat[:layer_sentinel].view(n_layers, n_pix) if layer_acc_flat is not None else None,
+        "layer_geom_w": layer_geom_flat[:layer_sentinel].view(n_layers, n_pix) if layer_geom_flat is not None else None,
     }
 
 

@@ -7,6 +7,7 @@ import io
 import json
 import tempfile
 from collections import deque
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -580,6 +581,40 @@ def compute_ab_metrics_sync(
     }
 
 
+def _resize_pil_for_heylook(
+    img: Any,
+    *,
+    vision_meta: Mapping[str, Any] | None,
+    max_edge: int,
+    hlc: Any,
+) -> Any:
+    """Resize a PIL image once to match Heylook vision patch/pixel limits without intermediate JPEG loss."""
+    from PIL import Image
+
+    eff_max = max(32, int(max_edge))
+    vmeta = vision_meta if isinstance(vision_meta, Mapping) else {}
+    patch_align = vmeta.get("patch_align_px")
+    min_px = vmeta.get("min_pixels")
+    max_px = vmeta.get("max_pixels")
+    max_soft = vmeta.get("max_soft_tokens")
+    out = img.copy()
+    if patch_align or min_px or max_px or max_soft:
+        tw, th = hlc._snap_dimensions_to_patch_align(
+            out.width,
+            out.height,
+            max_edge=eff_max,
+            patch_align_px=patch_align,
+            min_pixels=min_px,
+            max_pixels=max_px,
+            max_soft_tokens=max_soft,
+        )
+        if (tw, th) != (out.width, out.height):
+            out = out.resize((tw, th), Image.Resampling.LANCZOS)
+    elif max(out.width, out.height) > eff_max:
+        out.thumbnail((eff_max, eff_max), Image.Resampling.LANCZOS)
+    return out
+
+
 def prepare_vlm_reticle_images(
     raw_img: bytes,
     *,
@@ -599,8 +634,7 @@ def prepare_vlm_reticle_images(
         full_im = ImageOps.exif_transpose(im).convert("RGB")
         w0, h0 = max(1, full_im.width), max(1, full_im.height)
 
-        scene_im = full_im.copy()
-        scene_im.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
+        scene_im = _resize_pil_for_heylook(full_im, vision_meta=vision_meta, max_edge=1024, hlc=_hlc)
         if has_reticle:
             tw, th = scene_im.width, scene_im.height
             short_t = float(min(tw, th))
@@ -612,9 +646,7 @@ def prepare_vlm_reticle_images(
             draw.ellipse([cx_t - rx_t - 1, cy_t - ry_t - 1, cx_t + rx_t + 1, cy_t + ry_t + 1], outline=(255, 255, 255), width=4)
             draw.ellipse([cx_t - rx_t, cy_t - ry_t, cx_t + rx_t, cy_t + ry_t], outline=(37, 99, 235), width=2)
 
-        buf_scene = io.BytesIO()
-        scene_im.save(buf_scene, format="JPEG", quality=85)
-        b64_scene, mt_scene = _hlc.prepare_heylook_image(buf_scene.getvalue(), vision_meta=vision_meta, max_edge=1024)
+        (b64_scene, mt_scene), _ = _hlc._encode_pil_under_limits(scene_im, keep_png=False)
         blocks.append(
             {
                 "type": "image",
@@ -635,11 +667,13 @@ def prepare_vlm_reticle_images(
             x0, y0 = max(0, cx0 - half_w), max(0, cy0 - half_h)
             x1, y1 = min(w0, cx0 + half_w), min(h0, cy0 + half_h)
             if (x1 - x0) >= 24 and (y1 - y0) >= 24:
-                roi_im = full_im.crop((x0, y0, x1, y1))
-                roi_im.thumbnail((512, 512), Image.Resampling.LANCZOS)
-                buf_roi = io.BytesIO()
-                roi_im.save(buf_roi, format="JPEG", quality=85)
-                b64_roi, mt_roi = _hlc.prepare_heylook_image(buf_roi.getvalue(), vision_meta=vision_meta, max_edge=512)
+                roi_im = _resize_pil_for_heylook(
+                    full_im.crop((x0, y0, x1, y1)),
+                    vision_meta=vision_meta,
+                    max_edge=512,
+                    hlc=_hlc,
+                )
+                (b64_roi, mt_roi), _ = _hlc._encode_pil_under_limits(roi_im, keep_png=False)
                 blocks.append(
                     {
                         "type": "image",

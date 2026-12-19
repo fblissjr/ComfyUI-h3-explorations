@@ -973,7 +973,7 @@ def attach_clause_volume_knob(
     backend: str = "auto",
 ):
     """Attach positive-convex LSE `±log(m)` clause volume / ramp surgery to a cloned H3 model."""
-    from comfy.patcher_extension import WrappersMP
+    from comfy.patcher_extension import CallbacksMP, WrappersMP
 
     m = model.clone() if hasattr(model, "clone") else model
     rel_idx = sorted({int(i) for i in clause_indices if int(i) >= 0})
@@ -985,7 +985,13 @@ def attach_clause_volume_knob(
         return m
 
     sage_bundle = _resolve_sage_fn() if backend in ("auto", "sage") else None
-    span_idx_cache: dict[tuple[int, int], list[int] | None] = {}
+    span_idx_cache: dict[tuple[int, int], tuple[Mapping[str, Any], list[int] | None]] = {}
+    if hasattr(m, "add_callback_with_key"):
+        m.add_callback_with_key(
+            CallbacksMP.ON_CLEANUP,
+            "h3_lse_clause_volume_spancache",
+            lambda *args, _sc=span_idx_cache, **kwargs: _sc.clear(),
+        )
 
     def _wrapper(executor, x, timestep, context, transformer_options, **kwargs):
         to = dict(transformer_options or {})
@@ -1048,11 +1054,20 @@ def attach_clause_volume_knob(
             tx_len = int(tx_seg[1]) - int(tx_seg[0])
             if cleaned_phrases and isinstance(sm, Mapping):
                 cache_key = (id(sm), tx_len)
-                if cache_key not in span_idx_cache:
-                    span_idx_cache[cache_key] = resolve_clause_indices_from_span_masks(
+                cached_entry = span_idx_cache.get(cache_key)
+                if (
+                    isinstance(cached_entry, tuple)
+                    and len(cached_entry) == 2
+                    and cached_entry[0] is sm
+                ):
+                    exact_rel = cached_entry[1]
+                else:
+                    exact_rel = resolve_clause_indices_from_span_masks(
                         sm, cleaned_phrases, tx_len, clip=clip
                     )
-                exact_rel = span_idx_cache[cache_key]
+                    if len(span_idx_cache) >= 16:
+                        span_idx_cache.clear()
+                    span_idx_cache[cache_key] = (sm, exact_rel)
                 if exact_rel is not None:
                     eff_rel_idx = exact_rel
                     eff_prompt_len = None

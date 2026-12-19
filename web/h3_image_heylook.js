@@ -4,6 +4,7 @@ import {
     attachSyncPresetsButton,
     findPresetEntry,
     findWidget,
+    isAcceptedReasoningEffort,
     isExtendOverlayPreset,
     isExtendOverlayPrompt,
     isKnownCatalogPrompt,
@@ -77,7 +78,8 @@ function applySamplerFields(node, catalog, { resetThinking = false } = {}) {
         }
         const effortW = findWidget(node, "reasoning_effort");
         if (effortW) {
-            effortW.value = typeof params.reasoning_effort === "string" ? params.reasoning_effort : "";
+            const rawEffort = typeof params.reasoning_effort === "string" ? params.reasoning_effort : "";
+            effortW.value = isAcceptedReasoningEffort(rawEffort, modelRow, effortW) ? rawEffort : "";
         }
         const thinkW = findWidget(node, "thinking");
         if (thinkW) {
@@ -320,6 +322,7 @@ app.registerExtension({
                                           entry.system_prompt,
                                           hasImages,
                                           catalog.aspect_ratio_footers,
+                                          entry.tags,
                                       )
                                     : entry.system_prompt.trim();
                             withSuppressedAutofill(node, () => {

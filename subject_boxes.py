@@ -88,7 +88,7 @@ class MiniMaxH3SubjectBoxes(io.ComfyNode):
                                       "frame. Raise it when a hand or a raised arm is cut off by a mask that is "
                                       "tight; a body-pose node pads its own crop as well.")),
                 # appended 2026-10-10
-                io.Int.Input("smallest_mask", default=SMALLEST_MASK_PX, min=1, max=16_777_216, advanced=True,
+                io.Int.Input("smallest_mask", default=SMALLEST_MASK_PX, min=1, max=16_777_216,
                              tooltip=("A frame whose mask covers fewer pixels than this gets no box: a few stray "
                                       "pixels are not a person, and a body-pose node would draw a body for them. "
                                       "Lower it for a person who is very small in the frame.")),

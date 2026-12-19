@@ -147,6 +147,8 @@ from .audio_freeze import (
     MiniMaxH3FreezeAudioWindow,
     _ffmpeg,
     _stereo,
+    encode_track_once,
+    freeze_window_from_track_latent,
     video_latent_t,
 )
 from .attention import install_lse_balance_override
@@ -1199,10 +1201,8 @@ class MiniMaxH3AudioFreezeSong(io.ComfyNode):
             lap[stage] = lap.get(stage, 0.0) + now - clock[0]
             clock[0] = now
 
-        enc = MiniMaxH3EncodeTrack.execute(audio_vae, audio, level)
-        enc = getattr(enc, "args", enc)
-        track_latent = enc[0]
-        reports.append(enc[1])
+        track_latent, track_report, track_meta = encode_track_once(audio_vae, audio, level)
+        reports.append(track_report)
         mark("track encode")
         # A motion reference is built per window from the source (`video_mask.motion_reference`):
         # the window's own frames, so its key carries the window number.
@@ -1325,12 +1325,12 @@ class MiniMaxH3AudioFreezeSong(io.ComfyNode):
             # `previous` is None and keeps the widget for what the NEXT window
             # takes. Passing 0 for the first window was the zero-as-mode this
             # session removed, and it raised on the first run after (2026-09-13).
-            win = MiniMaxH3FreezeAudioWindow.execute(
-                latent, audio_vae, audio, w.start, context_frames,
-                previous=prev, audio_mask=audio_mask, level=level, track_latent=track_latent,
+            wlatent, trim, next_start, wreport = freeze_window_from_track_latent(
+                latent, audio_vae, track_latent, track_meta["samples"], track_meta["source_rate"],
+                w.start, context_frames,
+                previous=prev, audio_mask=audio_mask,
+                base_fixes=track_meta["fixes"],
                 context_profile=context_profile, context_noise=context_noise)
-            win = getattr(win, "args", win)
-            wlatent, _clip_audio, _span, trim, next_start, wreport, _new_audio = win
             if i == 0 and not continue_from and (pad_before or pad_after):
                 trim = pad_before
             reports.append(f"[{w.number}] {wreport}")

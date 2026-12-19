@@ -931,13 +931,17 @@ def run_heylook_step0_critic(
             else np.clip(np.rint(rgb * 255.0), 0.0, 255.0).astype(np.uint8)
         )
         img = Image.fromarray(u8, mode="RGB")
+        # Lossless uncompressed in-memory BMP keeps `keep_png=False` inside
+        # `prepare_heylook_images_with_meta` so photographic previews run through
+        # `/image-plan` + single-pass JPEG encoding (zero PNG bloat, zero double-JPEG loss).
         buf_raw = _pyio.BytesIO()
-        img.save(buf_raw, format="PNG")
-        raw_png_bytes = buf_raw.getvalue()
+        img.save(buf_raw, format="BMP")
+        raw_bmp_bytes = buf_raw.getvalue()
 
         base = hc.resolve_heylook_base_url(base_url)
+        allow_key = hc._resolve_allow_key(base, api_key=api_key)
         timeout = httpx.Timeout(connect=5.0, read=max(3.0, float(timeout_s)), write=10.0, pool=5.0)
-        with hc.make_heylook_client(base, timeout=timeout, api_key=api_key) as client:
+        with hc.make_heylook_client(base, timeout=timeout, api_key=api_key, allow_key=allow_key) as client:
             model_row = hc.discover_heylook_model(
                 client,
                 base,
@@ -945,20 +949,22 @@ def run_heylook_step0_critic(
                 need=frozenset({"chat", "vision"}),
                 api_key=api_key,
             )
-            vision_meta = (model_row.get("engine") or {}).get("vision") if isinstance(model_row.get("engine"), dict) else None
-            b64_img, media_type = hc.prepare_heylook_image(
-                raw_png_bytes,
-                vision_meta=vision_meta,
+            prepared_images, _img_meta = hc.prepare_heylook_images_with_meta(
+                [raw_bmp_bytes],
+                base_url=base,
+                model_row=model_row,
+                client=client,
                 max_edge=max(128, int(max_edge)),
+                api_key=api_key,
             )
             body = hc.build_heylook_request_body(
                 model_row=model_row,
                 system_prompt=_STEP0_CRITIC_SYSTEM_PROMPT,
                 user_prompt=_STEP0_CRITIC_USER_PROMPT,
-                prepared_images=[(b64_img, media_type)],
+                prepared_images=prepared_images,
                 thinking="off",
                 sampler_mode="custom",
-                sampler_overrides={"max_tokens": 140, "temperature": 0.0},
+                sampler_overrides={"max_tokens": 140, "temperature": 0.2},
             )
             res = hc.with_heylook_backoff(
                 lambda: hc.stream_heylook_message(
@@ -2409,63 +2415,70 @@ def attach_self_mask_router(
                     )
             try:
                 out = executor(x, timestep, context, to_next, **kwargs)
+            except BaseException:
+                with _steer_hooks.pause_malloc_graph_ctx():
+                    harvest.maps_thw.clear()
+                    harvest.contrast_diff_maps.clear()
+                    harvest._probed_blocks.clear()
+                raise
             finally:
-                with _steer_hooks.pause_malloc_graph_ctx(), torch.no_grad():
-                    step_state["last_layout"] = (
-                        int(harvest.latent_t),
-                        int(harvest.patch_h),
-                        int(harvest.patch_w),
-                        int(harvest.audio_t),
-                    )
-                    if src != "audio_transients":
-                        m_thw, m_stats = _synthesize_from_harvest(harvest)
-                        if m_thw is not None and m_stats is not None:
-                            policy.harvested_mask_thw = m_thw
-                            policy.harvested_mask_frames = expand_latent_mask_to_frames(m_thw)
-                            policy.mask_stats = m_stats
-                            policy.step_history.append(
-                                {
-                                    "step": cur_step,
-                                    "phase": "harvest",
-                                    "blocks": sorted(harvest.harvest_blocks),
-                                    "noun_indices": idxs,
-                                    **({"heads": harvest.harvest_heads} if harvest.harvest_heads else {}),
-                                    **(
-                                        {
-                                            "contrast_indices": c_idxs,
-                                            "contrast_heads": [list(p) for p in c_heads],
-                                            "contrast_threshold_z": eff_contrast_tz,
-                                        }
-                                        if (c_idxs and c_heads)
-                                        else {}
-                                    ),
-                                    **m_stats,
-                                }
-                            )
-                            policy.emit_event(
-                                {
-                                    "kind": "self_mask_locked",
-                                    "step": cur_step,
-                                    "mask_source": src,
-                                    "target_phrase": policy.target_phrase,
-                                    **m_stats,
-                                }
-                            )
-                            logger.info(
-                                "[h3] SelfMaskRouter locked Step-%d mask (source=%s, phrase=%r, cov=%.1f%%, bbox=%s)",
-                                cur_step,
-                                src,
-                                policy.target_phrase,
-                                100.0 * float(m_stats["hard_coverage_mean"]),
-                                m_stats["bbox_xyxy"],
-                            )
-                        else:
-                            logger.warning(
-                                "[h3] SelfMaskRouter harvested 0 attention maps on Step %d (blocks=%s); "
-                                "subsequent steps will pass through unchanged.",
-                                cur_step,
-                                sorted(harvest.harvest_blocks),
-                            )
+                to_next.pop("_h3_self_mask_harvest", None)
+            with _steer_hooks.pause_malloc_graph_ctx(), torch.no_grad():
+                step_state["last_layout"] = (
+                    int(harvest.latent_t),
+                    int(harvest.patch_h),
+                    int(harvest.patch_w),
+                    int(harvest.audio_t),
+                )
+                if src != "audio_transients":
+                    m_thw, m_stats = _synthesize_from_harvest(harvest)
+                    if m_thw is not None and m_stats is not None:
+                        policy.harvested_mask_thw = m_thw
+                        policy.harvested_mask_frames = expand_latent_mask_to_frames(m_thw)
+                        policy.mask_stats = m_stats
+                        policy.step_history.append(
+                            {
+                                "step": cur_step,
+                                "phase": "harvest",
+                                "blocks": sorted(harvest.harvest_blocks),
+                                "noun_indices": idxs,
+                                **({"heads": harvest.harvest_heads} if harvest.harvest_heads else {}),
+                                **(
+                                    {
+                                        "contrast_indices": c_idxs,
+                                        "contrast_heads": [list(p) for p in c_heads],
+                                        "contrast_threshold_z": eff_contrast_tz,
+                                    }
+                                    if (c_idxs and c_heads)
+                                    else {}
+                                ),
+                                **m_stats,
+                            }
+                        )
+                        policy.emit_event(
+                            {
+                                "kind": "self_mask_locked",
+                                "step": cur_step,
+                                "mask_source": src,
+                                "target_phrase": policy.target_phrase,
+                                **m_stats,
+                            }
+                        )
+                        logger.info(
+                            "[h3] SelfMaskRouter locked Step-%d mask (source=%s, phrase=%r, cov=%.1f%%, bbox=%s)",
+                            cur_step,
+                            src,
+                            policy.target_phrase,
+                            100.0 * float(m_stats["hard_coverage_mean"]),
+                            m_stats["bbox_xyxy"],
+                        )
+                    else:
+                        logger.warning(
+                            "[h3] SelfMaskRouter harvested 0 attention maps on Step %d (blocks=%s); "
+                            "subsequent steps will pass through unchanged.",
+                            cur_step,
+                            sorted(harvest.harvest_blocks),
+                        )
             ctx_sc, critic_replay = _maybe_run_step0_critic_and_scrub(out, context)
             if critic_replay:
                 context = ctx_sc
@@ -2708,10 +2721,27 @@ def attach_self_mask_router(
                                 if sig is not None
                                 else None
                             )
+                            raw_scale = getattr(mdl, "audio_scale", None)
+                            if callable(raw_scale):
+                                aud_scale = float(raw_scale())
+                            elif raw_scale is not None:
+                                aud_scale = float(raw_scale)
+                            else:
+                                try:
+                                    from .constants import import_repo_module
+
+                                    aud_scale = float(
+                                        getattr(import_repo_module("h3_audio_rules"), "AUDIO_CARRY_SCALE", 4.0)
+                                    )
+                                except Exception:
+                                    aud_scale = 4.0
+                            if not math.isfinite(aud_scale) or aud_scale <= 0.0:
+                                aud_scale = 4.0
+                            audio_x0 = streams[1] / aud_scale if abs(aud_scale - 1.0) > 1e-6 else streams[1]
                             if torch.is_tensor(streams[0]) and streams[0].ndim >= 4 and int(streams[0].shape[-3]) >= 2:
                                 policy.update_from_video_x0(streams[0], step=cur_s, sigma=sig_f)
                             if enable_audio_x0_thermostat:
-                                policy.update_from_audio_x0(streams[1], step=cur_s, sigma=sig_f)
+                                policy.update_from_audio_x0(audio_x0, step=cur_s, sigma=sig_f)
                             if src == "audio_transients" and policy.harvested_mask_frames is None:
                                 ll = step_state.get("last_layout")
                                 if ll is not None and ll[0] >= 1 and ll[1] >= 1 and ll[2] >= 1:
@@ -2722,7 +2752,7 @@ def attach_self_mask_router(
                                     ph = max(1, int(v_sh[3]) // 2)
                                     pw = max(1, int(v_sh[4]) // 2)
                                 m_thw, m_stats = synthesize_audio_transient_mask(
-                                    streams[1],
+                                    audio_x0,
                                     latent_t=lt,
                                     patch_h=ph,
                                     patch_w=pw,

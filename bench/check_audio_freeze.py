@@ -2005,6 +2005,317 @@ def _raises(call, *args) -> bool:
     return False
 
 
+def check_wn1_wn4_wn5_wn6_wn9_regressions(problems):
+    """Targeted regression tests for WN-1 (VAE precision dtype/VRAM), WN-4 (AudioRefRouter defaults),
+    WN-5 (AudioFreezeSong 1-resample fast path), WN-6 (sentinel-pixel EWA splatting parity), and
+    WN-9 (noised_rows_noise caching)."""
+    import importlib
+    import math
+    import numpy as np
+
+    # --- WN-1: MiniMaxH3VAEPrecision syncs *_comfy_model_dtype & wraps memory_used_decode ---
+    vp = importlib.import_module("_h3pack.vae_precision")
+
+    class _Half(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.conv = torch.nn.Conv2d(4, 4, 1)
+            self.register_buffer("buf", torch.ones(4))
+
+    class _FirstStage(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.encoder = _Half().half()
+            self.quant_conv = torch.nn.Conv2d(4, 4, 1).half()
+            self.decoder = _Half().half()
+            self.post_quant_conv = torch.nn.Conv2d(4, 4, 1).half()
+
+        def encode(self, x):
+            return self.quant_conv(self.encoder.conv(x))
+
+        def decode(self, z):
+            return self.decoder.conv(self.post_quant_conv(z))
+
+    fsm = _FirstStage()
+    # Stamp archived fp16 markers exactly as comfy/sd.py::archive_model_dtypes does.
+    for sub in fsm.modules():
+        for pname, p in sub.named_parameters(recurse=False):
+            setattr(sub, f"{pname}_comfy_model_dtype", p.dtype)
+        for bname, b in sub.named_buffers(recurse=False):
+            setattr(sub, f"{bname}_comfy_model_dtype", b.dtype)
+
+    mem_calls = []
+
+    class _FakeVAE:
+        def __init__(self, mod):
+            self.first_stage_model = mod
+            self.vae_dtype = torch.float16
+            self.size = 1234
+
+        def memory_used_decode(self, shape, dtype):
+            mem_calls.append(dtype)
+            return int(np.prod(shape)) * torch.tensor([], dtype=dtype).element_size()
+
+    vae_in = _FakeVAE(fsm)
+    (vae_out,) = vp.MiniMaxH3VAEPrecision.execute(vae_in, encoder="fp32", decoder="unchanged")
+    # Simulate ComfyUI ModelPatcherDynamic reload restoring from *_comfy_model_dtype:
+    for sub in fsm.modules():
+        for pname, p in sub.named_parameters(recurse=False):
+            want_dt = getattr(sub, f"{pname}_comfy_model_dtype")
+            p.data = p.data.to(want_dt)
+        for bname, b in sub.named_buffers(recurse=False):
+            want_dt = getattr(sub, f"{bname}_comfy_model_dtype")
+            setattr(sub, bname, b.to(want_dt))
+    if fsm.encoder.conv.weight.dtype != torch.float32 or fsm.quant_conv.weight.dtype != torch.float32:
+        _fail(problems, "WN-1: encoder/quant_conv reverted to fp16 after archived-dtype reload")
+    if fsm.encoder.buf.dtype != torch.float32:
+        _fail(problems, "WN-1: encoder buffer reverted to fp16 after archived-dtype reload")
+    if fsm.decoder.conv.weight.dtype != torch.float16 or fsm.post_quant_conv.weight.dtype != torch.float16:
+        _fail(problems, "WN-1: decoder changed unexpectedly from fp16")
+    if vae_out.vae_dtype != torch.float32:
+        _fail(problems, f"WN-1: vae_dtype expected fp32, got {vae_out.vae_dtype}")
+    mem_bytes = vae_out.memory_used_decode((1, 24, 1, 64, 64), vae_out.vae_dtype)
+    if mem_calls[-1] != torch.float16 or mem_bytes != 24 * 64 * 64 * 2:
+        _fail(problems, f"WN-1: memory_used_decode over-reserved VRAM (dtype={mem_calls[-1]}, bytes={mem_bytes})")
+    # Re-applying must unwrap via _h3_orig_mem_dec without nesting.
+    (vae_out2,) = vp.MiniMaxH3VAEPrecision.execute(vae_out, encoder="fp32", decoder="unchanged")
+    if getattr(vae_out2.memory_used_decode, "_h3_orig_mem_dec", None) is not getattr(vae_out.memory_used_decode, "_h3_orig_mem_dec", None):
+        _fail(problems, "WN-1: re-executing MiniMaxH3VAEPrecision nested memory_used_decode wrappers")
+
+    # --- WN-4: MiniMaxH3AudioRefRouter Regime A defaults ---
+    arr = importlib.import_module("_h3pack.audio_ref_router")
+    arr_schema = arr.MiniMaxH3AudioRefRouter.define_schema()
+    arr_defaults = {i.id: i.default for i in arr_schema.inputs if hasattr(i, "default")}
+    want_arr = {
+        "melody_source": "ref_audio_2",
+        "melody_gain_late": 1.0,
+        "timbre_gain_late": 1.0,
+        "melody_end_percent": 0.40,
+        "end_percent": 0.40,
+    }
+    for k, want_v in want_arr.items():
+        if arr_defaults.get(k) != want_v:
+            _fail(problems, f"WN-4: MiniMaxH3AudioRefRouter.{k} default is {arr_defaults.get(k)!r}, expected {want_v!r}")
+
+    # --- WN-5: encode_track_once + freeze_window_from_track_latent parity & 1-resample ---
+    rate_44k = 44100
+    dur_s = 12.0
+    t_axis = torch.linspace(0.0, dur_s, int(rate_44k * dur_s))
+    wf_44k = torch.stack([0.6 * torch.sin(2.0 * math.pi * 220.0 * t_axis),
+                          0.5 * torch.cos(2.0 * math.pi * 330.0 * t_axis)], dim=0).unsqueeze(0)
+    audio_44k = {"waveform": wf_44k, "sample_rate": rate_44k}
+
+    class _DeterministicAudioVAE:
+        audio_sample_rate = 32000
+
+        @staticmethod
+        def spacial_compression_encode():
+            return 800
+
+        @staticmethod
+        def encode(samples_last):
+            # [1, T*800, 2] -> [1, 32, 2, T] deterministic mean per hop
+            n_t = samples_last.shape[1] // 800
+            chunked = samples_last[:, : n_t * 800, :].reshape(1, n_t, 800, 2).mean(dim=2)
+            return chunked.permute(0, 2, 1).unsqueeze(1).expand(1, 32, 2, n_t).contiguous()
+
+    dvae = _DeterministicAudioVAE()
+    resample_calls = {"n": 0}
+    orig_resample = af.resample
+
+    def _counting_resample(w, sr_in, sr_out):
+        resample_calls["n"] += 1
+        return orig_resample(w, sr_in, sr_out)
+
+    af.resample = _counting_resample
+    try:
+        tl_fast, rep_fast, meta_fast = af.encode_track_once(dvae, audio_44k, level="peak")
+        fast_outs = []
+        prev_fast = None
+        starts = [0.0, (90 - 39) / 24.0, 2 * (90 - 39) / 24.0]
+        for st in starts:
+            lat = {"samples": comfy.nested_tensor.NestedTensor((torch.zeros(1, 24, 27, 4, 4), torch.zeros(1, 32, 2, 150)))}
+            wl, tr, ns, rep = af.freeze_window_from_track_latent(
+                lat, dvae, tl_fast, meta_fast["samples"], meta_fast["source_rate"], st, 39,
+                previous=prev_fast, audio_mask=0.0, context_noise=0.5, context_profile="seam_taper",
+                base_fixes=meta_fast["fixes"],
+            )
+            fast_outs.append((wl, tr, ns, rep))
+            prev_fast = {"samples": comfy.nested_tensor.NestedTensor((torch.randn(1, 24, 27, 4, 4), wl["samples"].unbind()[1]))}
+        fast_resamples = resample_calls["n"]
+    finally:
+        af.resample = orig_resample
+
+    if fast_resamples != 1:
+        _fail(problems, f"WN-5: fast track+3 windows ran {fast_resamples} resamples instead of 1")
+
+    tl_ref, rep_ref = af.MiniMaxH3EncodeTrack.execute(dvae, audio_44k, level="peak").args
+    if rep_fast != rep_ref or not torch.equal(tl_fast["samples"], tl_ref["samples"]):
+        _fail(problems, "WN-5: encode_track_once differed from MiniMaxH3EncodeTrack")
+    prev_ref = None
+    for idx_w, st in enumerate(starts):
+        lat = {"samples": comfy.nested_tensor.NestedTensor((torch.zeros(1, 24, 27, 4, 4), torch.zeros(1, 32, 2, 150)))}
+        if idx_w > 0:
+            # Reuse identical previous video tensor from the fast pass's saved prev latent
+            prev_ref = {"samples": fast_outs[idx_w - 1][0]["samples"]}
+            # Re-run fast with same prev so comparison is exact on prev_video too
+            wl_f, tr_f, ns_f, rep_f = af.freeze_window_from_track_latent(
+                lat, dvae, tl_fast, meta_fast["samples"], meta_fast["source_rate"], st, 39,
+                previous=prev_ref, audio_mask=0.0, context_noise=0.5, context_profile="seam_taper",
+                base_fixes=meta_fast["fixes"],
+            )
+        else:
+            wl_f, tr_f, ns_f, rep_f = fast_outs[0]
+        wl_r, _ca, _sp, tr_r, ns_r, rep_r, _na = af.MiniMaxH3FreezeAudioWindow.execute(
+            lat, dvae, audio_44k, st, 39, previous=prev_ref, audio_mask=0.0, level="peak",
+            track_latent=tl_ref, context_noise=0.5, context_profile="seam_taper",
+        ).args
+        if tr_f != tr_r or abs(ns_f - ns_r) > 1e-12 or rep_f != rep_r:
+            _fail(problems, f"WN-5 window {idx_w} metadata/report mismatch:\n  fast={rep_f}\n  ref ={rep_r}")
+        for a, b in zip(wl_f["samples"].unbind(), wl_r["samples"].unbind()):
+            if not torch.equal(a, b):
+                _fail(problems, f"WN-5 window {idx_w} samples mismatch")
+        for a, b in zip(wl_f["noise_mask"].unbind(), wl_r["noise_mask"].unbind()):
+            if not torch.equal(a, b):
+                _fail(problems, f"WN-5 window {idx_w} noise_mask mismatch")
+
+    # --- WN-6: numeric parity for sentinel-pixel EWA splatting (camera_trajectory & surfel_stage) ---
+    ct = importlib.import_module("_h3pack.camera_trajectory")
+    ss = importlib.import_module("_h3pack.surfel_stage")
+    rng = torch.Generator().manual_seed(99)
+    n_pts = 300
+    out_w, out_h = 32, 24
+    fx, fy, cx, cy = 28.0, 28.0, 16.0, 12.0
+    pos = torch.stack([
+        torch.randn(n_pts, generator=rng) * 1.4,
+        torch.randn(n_pts, generator=rng) * 1.1,
+        torch.rand(n_pts, generator=rng) * 4.0 + 0.5,
+    ], dim=-1)
+    tu = torch.randn(n_pts, 3, generator=rng) * 0.08
+    tv = torch.randn(n_pts, 3, generator=rng) * 0.08
+    rgb = torch.rand(n_pts, 3, generator=rng)
+    normal = torch.nn.functional.normalize(torch.randn(n_pts, 3, generator=rng), dim=-1)
+    opacity = torch.rand(n_pts, generator=rng)
+    is_sky = torch.rand(n_pts, generator=rng) > 0.85
+    layer_idx = torch.randint(0, 3, (n_pts,), generator=rng, dtype=torch.int64)
+    R_np = np.eye(3, dtype=np.float32)
+    t_np = np.zeros(3, dtype=np.float32)
+    R_t = torch.from_numpy(R_np)
+    t_t = torch.from_numpy(t_np)
+
+    # Reference implementation matching original masked loop
+    def _ref_surfel_pass():
+        n_pix = out_h * out_w
+        p_cam = pos @ R_t.T + t_t[None, :]
+        z = p_cam[:, 2]
+        in_f = z > 0.10
+        p_cam, z, tu_c, tv_c, col, op, nrm_f, sky_f, lid_f = (
+            p_cam[in_f], z[in_f], tu[in_f] @ R_t.T, tv[in_f] @ R_t.T,
+            rgb[in_f], opacity[in_f], normal[in_f], is_sky[in_f].float(), layer_idx[in_f],
+        )
+        inv_z = 1.0 / z
+        u = fx * p_cam[:, 0] * inv_z + cx
+        v = fy * p_cam[:, 1] * inv_z + cy
+        iv = (u >= -2) & (u < out_w + 2) & (v >= -2) & (v < out_h + 2)
+        p_cam, z, inv_z, u, v, tu_c, tv_c, col, op, nrm_f, sky_f, lid_f = (
+            p_cam[iv], z[iv], inv_z[iv], u[iv], v[iv], tu_c[iv], tv_c[iv],
+            col[iv], op[iv], nrm_f[iv], sky_f[iv], lid_f[iv],
+        )
+        inv_z2 = inv_z * inv_z
+        j00, j02 = fx * inv_z, -fx * p_cam[:, 0] * inv_z2
+        j11, j12 = fy * inv_z, -fy * p_cam[:, 1] * inv_z2
+        su_x = (j00 * tu_c[:, 0] + j02 * tu_c[:, 2]) * 0.85
+        su_y = (j11 * tu_c[:, 1] + j12 * tu_c[:, 2]) * 0.85
+        sv_x = (j00 * tv_c[:, 0] + j02 * tv_c[:, 2]) * 0.85
+        sv_y = (j11 * tv_c[:, 1] + j12 * tv_c[:, 2]) * 0.85
+        sxx = (su_x * su_x + sv_x * sv_x + 0.30).clamp(min=1e-4, max=6.0)
+        syy = (su_y * su_y + sv_y * sv_y + 0.30).clamp(min=1e-4, max=6.0)
+        max_sxy = torch.clamp(0.99 * torch.sqrt(sxx * syy), max=3.0)
+        sxy = torch.clamp(su_x * su_y + sv_x * sv_y, min=-max_sxy, max=max_sxy)
+        inv_det = 1.0 / (sxx * syy - sxy * sxy).clamp(min=1e-4)
+        ixx, iyy, ixy = syy * inv_det, sxx * inv_det, -sxy * inv_det
+        z_min = torch.full((n_pix,), 1e6)
+        ui, vi = torch.round(u).to(torch.int64), torch.round(v).to(torch.int64)
+        cached = []
+        for dy in range(-2, 3):
+            for dx in range(-2, 3):
+                px, py = ui + dx, vi + dy
+                ok = (px >= 0) & (px < out_w) & (py >= 0) & (py < out_h)
+                if not bool(ok.any()):
+                    continue
+                idx = py[ok] * out_w + px[ok]
+                du_p, dv_p = px[ok].float() - u[ok], py[ok].float() - v[ok]
+                maha = (ixx[ok] * du_p * du_p + 2.0 * ixy[ok] * du_p * dv_p + iyy[ok] * dv_p * dv_p).clamp(min=0.0)
+                g = torch.exp(-0.5 * maha)
+                strong = g > 0.05
+                if not bool(strong.any()):
+                    continue
+                idx_s, g_s, z_s, op_s = idx[strong], g[strong], z[ok][strong], op[ok][strong]
+                core = (g_s > 0.15) & (op_s > 0.50)
+                if bool(core.any()):
+                    z_min.scatter_reduce_(0, idx_s[core], z_s[core], reduce="amin", include_self=True)
+                cached.append((idx_s, g_s, z_s, op_s, col[ok][strong], nrm_f[ok][strong], sky_f[ok][strong], inv_z[ok][strong], lid_f[ok][strong]))
+        acc_rgb = torch.zeros((n_pix, 3))
+        acc_w = torch.zeros((n_pix,))
+        geom_w = torch.zeros((n_pix,))
+        acc_norm = torch.zeros((n_pix, 3))
+        acc_sky = torch.zeros((n_pix,))
+        acc_inv_z = torch.zeros((n_pix,))
+        acc_z = torch.zeros((n_pix,))
+        layer_acc = torch.zeros((3, n_pix))
+        layer_geom = torch.zeros((3, n_pix))
+        for idx_s, g_s, z_s, op_s, col_s, n_s, sk_s, iz_s, l_s in cached:
+            z_front = z_min[idx_s]
+            vis_g = g_s * torch.exp(-18.0 * (z_s - z_front).clamp(min=0.0) / z_front.clamp(min=0.1))
+            w = op_s * vis_g
+            acc_w.scatter_add_(0, idx_s, w)
+            geom_w.scatter_add_(0, idx_s, vis_g)
+            acc_rgb.scatter_add_(0, idx_s[:, None].expand(-1, 3), col_s * w[:, None])
+            acc_norm.scatter_add_(0, idx_s[:, None].expand(-1, 3), n_s * w[:, None])
+            acc_sky.scatter_add_(0, idx_s, sk_s * w)
+            acc_inv_z.scatter_add_(0, idx_s, iz_s * w)
+            acc_z.scatter_add_(0, idx_s, z_s * w)
+            for li in range(3):
+                sel = l_s == li
+                if bool(sel.any()):
+                    layer_acc[li].scatter_add_(0, idx_s[sel], w[sel])
+                    layer_geom[li].scatter_add_(0, idx_s[sel], vis_g[sel])
+        return {"rgb": acc_rgb, "acc_w": acc_w, "geom_w": geom_w, "z_min": z_min,
+                "normal": acc_norm, "inv_z": acc_inv_z, "z_mean": acc_z, "sky_w": acc_sky,
+                "layer_acc_w": layer_acc, "layer_geom_w": layer_geom}
+
+    got_ss = ss._rasterize_surfel_pass(
+        pos, tu, tv, rgb, normal, opacity, is_sky, layer_idx, 3,
+        R_t, t_t, fx, fy, cx, cy, out_w, out_h,
+        want_normal=True, want_depth=True, want_layer_weights=True,
+    )
+    ref_ss = _ref_surfel_pass()
+    for bk, rv in ref_ss.items():
+        diff = float((got_ss[bk] - rv).abs().max().item())
+        if diff > 1e-6:
+            _fail(problems, f"WN-6: surfel_stage.{bk} sentinel-pixel diff {diff:.3e} > 1e-6")
+
+    img_ct, alp_ct = ct.splat_2d_gaussian_frame(
+        {"pos": pos, "tu": tu, "tv": tv, "rgb": rgb},
+        R_t, t_t, fx, fy, cx, cy, out_w, out_h,
+    )
+    got_ct_ss = ss._rasterize_surfel_pass(
+        pos, tu, tv, rgb, normal, torch.ones_like(opacity), is_sky, layer_idx, 1,
+        R_t, t_t, fx, fy, cx, cy, out_w, out_h,
+    )
+    img_from_ss = (got_ct_ss["rgb"] / got_ct_ss["acc_w"].clamp(min=1e-5)[:, None]).view(out_h, out_w, 3).clamp(0.0, 1.0).numpy()
+    alp_from_ss = (1.0 - torch.exp(-1.8 * got_ct_ss["acc_w"])).view(out_h, out_w).clamp(0.0, 1.0).numpy()
+    if float(np.max(np.abs(img_ct - img_from_ss))) > 1e-6 or float(np.max(np.abs(alp_ct - alp_from_ss))) > 1e-6:
+        _fail(problems, "WN-6: camera_trajectory.splat_2d_gaussian_frame diverged from surfel_stage parity")
+
+    # --- WN-9: noised_rows_noise caching ---
+    a_t = torch.zeros((1, 32, 2, 12), dtype=torch.float32)
+    n1 = af.noised_rows_noise(a_t)
+    n2 = af.noised_rows_noise(a_t)
+    if n1.data_ptr() != n2.data_ptr() or not torch.equal(n1, n2):
+        _fail(problems, "WN-9: noised_rows_noise did not cache by (shape, dtype, device)")
+
+
 def main() -> int:
     problems: list[str] = []
     check_slice(problems)
@@ -2015,6 +2326,7 @@ def main() -> int:
     check_seam_taper_and_gain_guard(problems)
     check_section_anchor(problems)
     check_anchor_lse_balance_and_gain_mode(problems)
+    check_wn1_wn4_wn5_wn6_wn9_regressions(problems)
     check_resume(problems)
     check_song_plan(problems)
     check_step_grid(problems)

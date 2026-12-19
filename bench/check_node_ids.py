@@ -56,29 +56,13 @@ REPO = Path(__file__).resolve().parent.parent
 MANIFEST = REPO / "bench" / "node_id_manifest.json"
 
 
-def collect():
-    """{class name: {node_id, inputs, outputs}} straight from the schemas.
-
-    Read from the extension's own node list rather than from a saved graph or
-    from `/object_info`, because both of those are downstream of the schema and
-    would agree with any rename.
-    """
-    # ComfyUI's root goes on FIRST and this repo's root goes on NOT AT ALL.
-    # `docs/ops/comfy_notes.md`: a bare `import nodes` resolves to OURS, and a later
-    # `import nodes` inside comfy_extras then finds this pack and dies on a
-    # relative import. So load `nodes.py` as a member of a synthetic package
-    # instead, which also gives its `from .assert_chain import ...` a parent to
-    # resolve against. Going through `__init__.py` would work too and is still
-    # the wider surface -- it runs whatever registration the pack grows next.
-    # The concrete objection until 2026-08-27 was that it imported
-    # `single_frame`, which patched `comfy_extras` at import; that shim is
-    # parked (`archive/single_frame.py`) and the pack no longer patches core at all,
-    # so what remains is the `import nodes` trap above, which is reason enough.
+def _load_node_classes():
     import asyncio
     import importlib.util
     import types
 
-    sys.path.insert(0, str(REPO.parent.parent))   # ComfyUI root, for comfy_api
+    if str(REPO.parent.parent) not in sys.path:
+        sys.path.insert(0, str(REPO.parent.parent))   # ComfyUI root, for comfy_api
     # Schema collection is a CPU-only operation. On this install importing
     # Comfy's model management otherwise selects the CUDA device even though
     # no node is executed, which makes this nominally GPU-free guard contend
@@ -86,16 +70,57 @@ def collect():
     import comfy.cli_args
     comfy.cli_args.args.cpu = True
 
-    pkg = types.ModuleType("_h3pack")
-    pkg.__path__ = [str(REPO)]
-    sys.modules["_h3pack"] = pkg
-    spec = importlib.util.spec_from_file_location("_h3pack.nodes", REPO / "nodes.py")
-    _pack = importlib.util.module_from_spec(spec)
-    sys.modules["_h3pack.nodes"] = _pack
-    spec.loader.exec_module(_pack)
+    if "_h3pack.nodes" not in sys.modules:
+        pkg = types.ModuleType("_h3pack")
+        pkg.__path__ = [str(REPO)]
+        sys.modules["_h3pack"] = pkg
+        spec = importlib.util.spec_from_file_location("_h3pack.nodes", REPO / "nodes.py")
+        _pack = importlib.util.module_from_spec(spec)
+        sys.modules["_h3pack.nodes"] = _pack
+        spec.loader.exec_module(_pack)
+    else:
+        _pack = sys.modules["_h3pack.nodes"]
 
     ext = _pack.H3ExplorationsExtension()
-    classes = asyncio.run(ext.get_node_list())
+    return asyncio.run(ext.get_node_list())
+
+
+def _walk_schema_inputs(inputs, prefix=""):
+    for inp in inputs or ():
+        name = getattr(inp, "id", getattr(inp, "name", "?"))
+        full = f"{prefix}.{name}" if prefix else str(name)
+        yield full, inp
+        for opt in getattr(inp, "options", None) or ():
+            sub_inputs = getattr(opt, "inputs", None)
+            if sub_inputs:
+                opt_key = getattr(opt, "key", getattr(opt, "id", "?"))
+                yield from _walk_schema_inputs(sub_inputs, prefix=f"{full}[{opt_key}]")
+
+
+def check_no_advanced_inputs(classes) -> list[str]:
+    """AGENTS.md Rule 5: forbid `advanced=True` hiding active node inputs."""
+    errs = []
+    for cls in classes:
+        schema = cls.define_schema()
+        if getattr(schema, "is_deprecated", False):
+            continue
+        for path, inp in _walk_schema_inputs(schema.inputs):
+            if getattr(inp, "advanced", False):
+                errs.append(
+                    f"{cls.__name__} ({schema.node_id}): input `{path}` sets advanced=True "
+                    "(forbidden by AGENTS.md Rule 5)."
+                )
+    return errs
+
+
+def collect():
+    """{class name: {node_id, inputs, outputs}} straight from the schemas.
+
+    Read from the extension's own node list rather than from a saved graph or
+    from `/object_info`, because both of those are downstream of the schema and
+    would agree with any rename.
+    """
+    classes = _load_node_classes()
 
     out = {}
     for cls in classes:
@@ -161,6 +186,7 @@ def main():
                          "a new node, or an input/output appended at the end.")
     args = ap.parse_args()
 
+    classes = _load_node_classes()
     actual = collect()
     if args.write:
         MANIFEST.write_text(json.dumps(actual, indent=2, sort_keys=True) + "\n")
@@ -174,8 +200,13 @@ def main():
 
     manifest = json.loads(MANIFEST.read_text())
     errs = compare(actual, manifest)
+    adv_errs = check_no_advanced_inputs(classes)
     print(f"node ids and positional contract, {len(actual)} registered node(s), "
           f"against a committed baseline")
+    if not adv_errs:
+        print("  ok    no active registered node sets advanced=True on any input")
+    else:
+        errs.extend(adv_errs)
     if not errs:
         print("  ok    every node_id and every input/output position is unchanged")
         return 0

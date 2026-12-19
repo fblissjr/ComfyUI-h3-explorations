@@ -584,7 +584,7 @@ def splat_2d_gaussian_frame(
     iyy = sxx * inv_det
     ixy = -sxy * inv_det
 
-    z_min = torch.full((n_pix,), 1e6, device=device, dtype=torch.float32)
+    z_min = torch.full((n_pix + 1,), 1e6, device=device, dtype=torch.float32)
     ui = torch.round(u).to(torch.int64)
     vi = torch.round(v).to(torch.int64)
 
@@ -594,36 +594,32 @@ def splat_2d_gaussian_frame(
             px = ui + dx
             py = vi + dy
             ok = (px >= 0) & (px < out_w) & (py >= 0) & (py < out_h)
-            if not bool(ok.any()):
-                continue
-            idx = py[ok] * out_w + px[ok]
-            du_p = px[ok].float() - u[ok]
-            dv_p = py[ok].float() - v[ok]
-            maha = (ixx[ok] * du_p * du_p + 2.0 * ixy[ok] * du_p * dv_p + iyy[ok] * dv_p * dv_p).clamp(min=0.0)
+            du_p = px.float() - u
+            dv_p = py.float() - v
+            maha = (ixx * du_p * du_p + 2.0 * ixy * du_p * dv_p + iyy * dv_p * dv_p).clamp(min=0.0)
             g = torch.exp(-0.5 * maha)
-            strong = g > 0.05
-            if not bool(strong.any()):
-                continue
-            idx_s = idx[strong]
-            g_s = g[strong]
-            z_s = z[ok][strong]
-            col_s = col[ok][strong]
-            core = g_s > 0.15
-            if bool(core.any()):
-                z_min.scatter_reduce_(0, idx_s[core], z_s[core], reduce="amin", include_self=True)
-            cached.append((idx_s, g_s, z_s, col_s))
+            valid = ok & (g > 0.05)
+            idx_p = torch.where(valid, py * out_w + px, n_pix)
+            g_p = torch.where(valid, g, 0.0)
+            core = valid & (g > 0.15)
+            idx_core = torch.where(core, idx_p, n_pix)
+            z_core = torch.where(core, z, 1e6)
+            z_min.scatter_reduce_(0, idx_core, z_core, reduce="amin", include_self=True)
+            cached.append((idx_p, g_p))
 
-    acc_rgb = torch.zeros((n_pix, 3), device=device, dtype=torch.float32)
-    acc_w = torch.zeros((n_pix,), device=device, dtype=torch.float32)
-    for idx_s, g_s, z_s, col_s in cached:
-        z_front = z_min[idx_s]
-        rel_behind = (z_s - z_front).clamp(min=0.0) / z_front.clamp(min=0.1)
-        w = g_s * torch.exp(-depth_beta * rel_behind)
-        acc_w.scatter_add_(0, idx_s, w)
-        acc_rgb.scatter_add_(0, idx_s[:, None].expand(-1, 3), col_s * w[:, None])
+    acc_rgb = torch.zeros((n_pix + 1, 3), device=device, dtype=torch.float32)
+    acc_w = torch.zeros((n_pix + 1,), device=device, dtype=torch.float32)
+    for idx_p, g_p in cached:
+        z_front = z_min[idx_p]
+        rel_behind = (z - z_front).clamp(min=0.0) / z_front.clamp(min=0.1)
+        w = g_p * torch.exp(-depth_beta * rel_behind)
+        acc_w.scatter_add_(0, idx_p, w)
+        acc_rgb.scatter_add_(0, idx_p[:, None].expand(-1, 3), col * w[:, None])
 
-    img = (acc_rgb / acc_w.clamp(min=1e-5)[:, None]).view(out_h, out_w, 3).clamp(0.0, 1.0)
-    alpha = (1.0 - torch.exp(-1.8 * acc_w)).view(out_h, out_w).clamp(0.0, 1.0)
+    acc_rgb_out = acc_rgb[:n_pix]
+    acc_w_out = acc_w[:n_pix]
+    img = (acc_rgb_out / acc_w_out.clamp(min=1e-5)[:, None]).view(out_h, out_w, 3).clamp(0.0, 1.0)
+    alpha = (1.0 - torch.exp(-1.8 * acc_w_out)).view(out_h, out_w).clamp(0.0, 1.0)
     return img.cpu().numpy(), alpha.cpu().numpy()
 
 

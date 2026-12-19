@@ -433,11 +433,11 @@ class MiniMaxH3EncoderLoader(io.ComfyNode):
             ),
             inputs=[
                 io.Combo.Input("encoder_name", options=names),
-                # Optional and advanced, as core's is: an API graph written
-                # before this input existed still runs, and means "default".
+                # Optional, as core's is: an API graph written before this
+                # input existed still runs, and means "default".
                 io.Combo.Input(
                     "device", options=list(DEVICES), default="default",
-                    optional=True, advanced=True,
+                    optional=True,
                     tooltip=(
                         "Where the encoder runs, as core's Load CLIP offers it. "
                         "default: ComfyUI's text-encoder device. cpu: load and "

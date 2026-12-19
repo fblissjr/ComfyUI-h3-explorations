@@ -20,6 +20,7 @@ from .constants import (
     DEFAULT_EXCLUDE_SHOTS,
     FADER_MAX,
     FADER_MIN,
+    HOLD_CONFLICT_NORM_LOSS_PCT,
     MAX_SHARED_INTERIOR_WORDS,
     NAME_RE,
     NON_H3_IMAGE_STEMS,
@@ -1639,3 +1640,328 @@ def filter_vectors_for_family(
         if family_matches(rt.families, fam_norm):
             out.append(item)
     return out
+
+
+VOCAL_DELIVERY_AUDIO_STEMS: frozenset[str] = frozenset(
+    {
+        "auctioneer_rapid_patter",
+        "helium_squeak_voice",
+        "operatic_bellow",
+        "vocal_strain",
+        "whisper_asmr",
+    }
+)
+BANK_LINT_MIN_PAIR_COS_MID: float = 0.28
+BANK_LINT_MIN_SPLIT_HALF_COS_MID: float = 0.68
+BANK_LINT_MAX_PAIRWISE_MU50_COS: float = 0.85
+_STUTTER_WORD_RE = re.compile(r"\b([a-z]{2,})\s+\1\b", re.IGNORECASE)
+
+
+def _norm_bank_clause(text: str) -> str:
+    return " ".join(re.sub(r"[^\w\s]", " ", str(text or "").lower()).split())
+
+
+def _stem_has_prefix(stem: str, prefixes: tuple[str, ...]) -> bool:
+    tokens = str(stem or "").lower().split("_")
+    if not tokens:
+        return False
+    if tokens[0] in prefixes:
+        return True
+    return len(tokens) >= 2 and tokens[1] in prefixes
+
+
+def lint_vector_bank(
+    pair_sets: Sequence[PairSet],
+    *,
+    check_safetensors: bool = True,
+    safetensors_paths: Mapping[str, Path] | None = None,
+    vocal_audio_allowlist: frozenset[str] = VOCAL_DELIVERY_AUDIO_STEMS,
+    max_hold_norm_loss_pct: float = HOLD_CONFLICT_NORM_LOSS_PCT,
+    min_pair_cos_mid: float = BANK_LINT_MIN_PAIR_COS_MID,
+    min_split_half_cos_mid: float = BANK_LINT_MIN_SPLIT_HALF_COS_MID,
+    max_pairwise_mu50_cos: float = BANK_LINT_MAX_PAIRWISE_MU50_COS,
+) -> dict[str, Any]:
+    """Bank-wide control-vector quality linter (`TQ-1, TQ-7, TQ-8, TQ-9, TQ-10, TQ-12, TQ-15`).
+
+    Checks:
+      - `TQ-1`: cross-vector cloned Pole-A differing clauses (`a_span`, >= 3 words) and
+        built pairwise `|mu50 cos| >= max_pairwise_mu50_cos` (`0.85`).
+      - `TQ-7`: built `hold_max_norm_loss_pct > max_hold_norm_loss_pct` (`5.0%`).
+      - `TQ-8`: consecutive stuttered duplicate words in metadata/pairs/holds, plus built
+        `mean_pair_cos_mid < min_pair_cos_mid` (`0.28`) and
+        `split_half_cos_mid < min_split_half_cos_mid` (`0.68`).
+      - `TQ-9`: multi-section pair diffs and `bus`/`target`/`families` invariants
+        (`wardrobe_*` -> `look`, `motion` != `scene_only` and temporal `motion` != `h3_image`
+        except static `expr_*`, `audio` -> `soundscape_only` + `audio_only` + video-only
+        except explicit vocal allowlist).
+      - `TQ-10`: `intro_*` vectors must set `routing.needs_ref_release = true`.
+      - `TQ-12`: `hold_*` vectors must set `routing.default_strength = 0.0`.
+      - `TQ-15` (soft warning): Pole-A content words repeating across `50%–59%` of `a_spans`.
+    """
+    issues: list[dict[str, Any]] = []
+
+    def _add(code: str, severity: str, vector: str, message: str) -> None:
+        issues.append(
+            {
+                "code": code,
+                "severity": severity,
+                "vector": vector,
+                "message": message,
+            }
+        )
+
+    # (a) Cross-vector cloned Pole-A clauses (TQ-1)
+    clause_to_vecs: dict[str, set[str]] = {}
+    vec_clauses: dict[str, list[str]] = {}
+    for ps in pair_sets:
+        if ps.frame != "scene":
+            continue
+        clauses: list[str] = []
+        for pr in ps.pairs:
+            norm = _norm_bank_clause(pr.a_span)
+            if len(norm.split()) >= 3:
+                clauses.append(norm)
+                clause_to_vecs.setdefault(norm, set()).add(ps.name)
+        vec_clauses[ps.name] = clauses
+
+    for ps in pair_sets:
+        if ps.frame != "scene":
+            continue
+        clauses = vec_clauses.get(ps.name, ())
+        clones = [c for c in clauses if len(clause_to_vecs.get(c, ())) >= 2]
+        if clones:
+            peers = sorted({v for c in clones for v in clause_to_vecs[c] if v != ps.name})
+            sample = clones[0][:72]
+            _add(
+                "TQ-1",
+                "error",
+                ps.name,
+                f"{len(clones)}/{len(ps.pairs)} Pole-A a_span clause(s) cloned across "
+                f"{len(peers)} other vector(s) (e.g. {sample!r})",
+            )
+
+    # Per-vector TOML checks (b)-(g)
+    for ps in pair_sets:
+        name = ps.name
+        rt = ps.routing
+
+        # (b) Multi-section diffs (TQ-9)
+        if ps.frame == "scene":
+            all_secs = pair_set_differing_sections(ps.pairs, frame=ps.frame)
+            n_multi_pairs = sum(
+                1 for pr in ps.pairs if "+" in differing_section_info(pr.a, pr.b, frame=ps.frame)[1]
+            )
+            if n_multi_pairs > 0 or len(all_secs) > 1:
+                _add(
+                    "TQ-9",
+                    "error",
+                    name,
+                    f"multi-section diff across {all_secs} ({n_multi_pairs}/{len(ps.pairs)} pair(s) "
+                    "span multiple sections); single-bus vectors must diff within one section",
+                )
+
+        # (c) bus / target / families invariants (TQ-9)
+        if rt is not None:
+            if _stem_has_prefix(name, ("wardrobe", "attire")) and rt.bus != "look":
+                _add(
+                    "TQ-9",
+                    "error",
+                    name,
+                    f"wardrobe/attire vector has bus={rt.bus!r}, expected 'look'",
+                )
+            if rt.bus == "motion":
+                is_expr = _stem_has_prefix(name, ("expr",))
+                is_temporal = _stem_has_prefix(name, ("motion", "act", "cam", "camera"))
+                if rt.target == "scene_only":
+                    _add(
+                        "TQ-9",
+                        "error",
+                        name,
+                        "motion-bus vector has target='scene_only'; use 'description_only'",
+                    )
+                if "h3_image" in rt.families and not is_expr and (is_temporal or rt.target == "scene_only"):
+                    _add(
+                        "TQ-9",
+                        "error",
+                        name,
+                        f"temporal motion-bus vector declares 'h3_image' in families={list(rt.families)}; "
+                        "drop 'h3_image' unless static expr_*",
+                    )
+            if rt.bus == "audio":
+                if "h3_image" in rt.families:
+                    _add(
+                        "TQ-9",
+                        "error",
+                        name,
+                        f"audio-bus vector declares 'h3_image' in families={list(rt.families)}",
+                    )
+                if name not in vocal_audio_allowlist and (
+                    rt.target != "soundscape_only" or rt.streams != "audio_only"
+                ):
+                    _add(
+                        "TQ-9",
+                        "error",
+                        name,
+                        f"audio-bus vector has target={rt.target!r}, streams={rt.streams!r}; "
+                        "expected target='soundscape_only' and streams='audio_only'",
+                    )
+
+            # (d) intro_* -> needs_ref_release = true (TQ-10)
+            if _stem_has_prefix(name, ("intro",)) and not rt.needs_ref_release:
+                _add(
+                    "TQ-10",
+                    "error",
+                    name,
+                    "intro_* vector must set routing.needs_ref_release = true",
+                )
+
+            # (e) hold_* -> default_strength = 0.0 (TQ-12)
+            if _stem_has_prefix(name, ("hold",)) and abs(float(rt.default_strength)) > 1e-6:
+                _add(
+                    "TQ-12",
+                    "error",
+                    name,
+                    f"hold_* vector sets default_strength={float(rt.default_strength):g}; "
+                    "pure Pole-A hold vectors must set default_strength = 0.0",
+                )
+
+        # (f) Consecutive stuttered duplicate words (TQ-8)
+        stutters: list[str] = []
+        for field_lbl, txt in (("quality", ps.quality), ("a_side", ps.a_side), ("b_side", ps.b_side)):
+            for m in _STUTTER_WORD_RE.finditer(txt):
+                stutters.append(f"{field_lbl}:{m.group(0)!r}")
+        for pr in ps.pairs:
+            for side_lbl, txt in (("a", pr.a), ("b", pr.b)):
+                for m in _STUTTER_WORD_RE.finditer(txt):
+                    stutters.append(f"pair[{pr.index}].{side_lbl}:{m.group(0)!r}")
+        for hd in ps.holds:
+            for side_lbl, txt in (("a", hd.a), ("b", hd.b)):
+                for m in _STUTTER_WORD_RE.finditer(txt):
+                    stutters.append(f"hold[{hd.index}].{side_lbl}:{m.group(0)!r}")
+        if stutters:
+            _add(
+                "TQ-8",
+                "error",
+                name,
+                f"consecutive stuttered duplicate word(s): {', '.join(stutters[:4])}",
+            )
+
+        # (g) 50%-59% Pole-A word repetition soft-warning band (TQ-15)
+        if ps.frame == "scene" and len(ps.pairs) >= 4:
+            word_counts: dict[str, int] = {}
+            for pr in ps.pairs:
+                for w in {
+                    t for t in re.findall(r"[a-z]{4,}", str(pr.a_span).lower()) if t not in _CANCEL_STOPLIST
+                }:
+                    word_counts[w] = word_counts.get(w, 0) + 1
+            n_pairs = len(ps.pairs)
+            thresh_50 = max(3, int(math.ceil(n_pairs * 0.5)))
+            thresh_60 = max(4, int(math.ceil(n_pairs * 0.6)))
+            soft_band = sorted(w for w, c in word_counts.items() if thresh_50 <= c < thresh_60)
+            if soft_band:
+                _add(
+                    "TQ-15",
+                    "warning",
+                    name,
+                    f"Pole-A words {soft_band[:6]} repeat across 50%-59% of a_spans "
+                    f"(soft-warning band below {thresh_60}/{n_pairs} hard cutoff)",
+                )
+
+    # (h) Built .safetensors quality metrics & pairwise |mu50 cos|
+    built_checked = 0
+    if check_safetensors:
+        try:
+            import torch
+            from .midlayer import load_midlayer_vector, resolve_midlayer_vector_path
+        except Exception:
+            torch = None  # type: ignore[assignment]
+            load_midlayer_vector = None  # type: ignore[assignment]
+            resolve_midlayer_vector_path = None  # type: ignore[assignment]
+
+        if torch is not None and load_midlayer_vector is not None and resolve_midlayer_vector_path is not None:
+            mu_names: list[str] = []
+            mu_rows: list[Any] = []
+            for ps in pair_sets:
+                st_path: Path | None = None
+                if safetensors_paths is not None:
+                    cand = safetensors_paths.get(ps.name)
+                    if cand is not None and Path(cand).is_file():
+                        st_path = Path(cand)
+                else:
+                    try:
+                        cand = resolve_midlayer_vector_path(ps.name)
+                        if cand.is_file():
+                            st_path = cand
+                    except Exception:
+                        st_path = None
+                if st_path is None:
+                    continue
+                try:
+                    vec = load_midlayer_vector(st_path)
+                except Exception as exc:
+                    _add("TQ-8", "error", ps.name, f"failed to load built safetensors {st_path.name}: {exc}")
+                    continue
+                built_checked += 1
+                metrics = vec.metadata.get("metrics")
+                if isinstance(metrics, Mapping):
+                    hold_loss = metrics.get("hold_max_norm_loss_pct")
+                    if hold_loss is not None and float(hold_loss) > max_hold_norm_loss_pct:
+                        _add(
+                            "TQ-7",
+                            "error",
+                            ps.name,
+                            f"hold_max_norm_loss_pct={float(hold_loss):.2f}% exceeds "
+                            f"{max_hold_norm_loss_pct:.1f}%",
+                        )
+                    mpc = metrics.get("mean_pair_cos_mid")
+                    if mpc is not None and float(mpc) < min_pair_cos_mid:
+                        _add(
+                            "TQ-8",
+                            "error",
+                            ps.name,
+                            f"mean_pair_cos_mid={float(mpc):.4f} below {min_pair_cos_mid:.2f}",
+                        )
+                    shc = metrics.get("split_half_cos_mid")
+                    if shc is not None and float(shc) < min_split_half_cos_mid:
+                        _add(
+                            "TQ-8",
+                            "error",
+                            ps.name,
+                            f"split_half_cos_mid={float(shc):.4f} below {min_split_half_cos_mid:.2f}",
+                        )
+                if vec.mu50 is not None:
+                    m_vec = vec.mu50.to(dtype=torch.float32)
+                    m_norm = float(m_vec.norm().item())
+                    if math.isfinite(m_norm) and m_norm > 1e-6:
+                        mu_names.append(ps.name)
+                        mu_rows.append(m_vec / m_norm)
+
+            if len(mu_rows) >= 2:
+                mat = torch.stack(mu_rows, dim=0)
+                cos_mat = mat @ mat.T
+                n_mu = len(mu_names)
+                for i in range(n_mu):
+                    for j in range(i + 1, n_mu):
+                        c_val = float(cos_mat[i, j].item())
+                        if abs(c_val) >= max_pairwise_mu50_cos:
+                            _add(
+                                "TQ-1",
+                                "error",
+                                f"{mu_names[i]}<->{mu_names[j]}",
+                                f"pairwise |mu50 cos|={c_val:+.4f} >= {max_pairwise_mu50_cos:.2f}",
+                            )
+
+    errors = [item for item in issues if item["severity"] == "error"]
+    warnings = [item for item in issues if item["severity"] != "error"]
+    counts_by_code: dict[str, int] = {}
+    for item in issues:
+        code = str(item["code"])
+        counts_by_code[code] = counts_by_code.get(code, 0) + 1
+    return {
+        "vectors_checked": len(pair_sets),
+        "built_vectors_checked": built_checked,
+        "issues": issues,
+        "errors": errors,
+        "warnings": warnings,
+        "counts_by_code": dict(sorted(counts_by_code.items())),
+    }

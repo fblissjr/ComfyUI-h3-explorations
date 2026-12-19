@@ -268,6 +268,25 @@ def _strip_cond_entries(
     return (kept_kf or None), (kept_refs or None)
 
 
+def _extract_codec_prune_text_rows(payload: Mapping[str, Any]):
+    """Read `codec_prune_text_rows` from top-level `payload` or any ref block before stripping."""
+    tr = payload.get("codec_prune_text_rows")
+    if tr is not None:
+        return tr
+    for blk in payload.get("refs") or ():
+        if not isinstance(blk, Mapping):
+            continue
+        tr = blk.get("codec_prune_text_rows")
+        if tr is not None:
+            return tr
+        entry = blk.get("codec_prune")
+        if entry is not None:
+            etr = getattr(entry, "text_rows", None)
+            if etr is not None:
+                return etr
+    return None
+
+
 def _drop_cond_from_layout(
     orig_layout: Any,
     *,
@@ -457,6 +476,7 @@ def _make_release_wrapper(
                             )
                         except TypeError:
                             pass
+                prune_text_rows = _extract_codec_prune_text_rows(payload)
                 kept_kf, kept_refs = _strip_cond_entries(
                     payload.get("keyframes"),
                     payload.get("refs"),
@@ -527,6 +547,8 @@ def _make_release_wrapper(
                     new_payload["refs"] = kept_refs
                 else:
                     new_payload.pop("refs", None)
+                if prune_text_rows is not None:
+                    new_payload["codec_prune_text_rows"] = prune_text_rows
                 if orig_layout is not None:
                     new_payload["layout"] = released_layout
 

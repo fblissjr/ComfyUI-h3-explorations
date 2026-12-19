@@ -719,9 +719,32 @@ def _row_scope_wrapper(scope: _RowScope):
         scope._cached_seq_len = 0
         scope._cached_spans = ()
         scope._split_phase.clear()
+        handle = None
+        dm = getattr(executor, "class_obj", None)
+        blocks = getattr(dm, "blocks", None) if dm is not None else None
+        first_block = blocks[0] if blocks is not None and len(blocks) > 0 else None
+        reg = getattr(first_block, "register_forward_pre_hook", None)
+        if callable(reg):
+            def _capture_inner_to(_module, hook_args, hook_kwargs):
+                inner_to = hook_kwargs.get("transformer_options")
+                if not (isinstance(inner_to, dict) and inner_to.get("minimax_h3_layout") is not None):
+                    inner_to = None
+                    for a in hook_args:
+                        if isinstance(a, dict) and a.get("minimax_h3_layout") is not None:
+                            inner_to = a
+                            break
+                if isinstance(inner_to, dict):
+                    scope._to = inner_to
+
+            try:
+                handle = reg(_capture_inner_to, prepend=True, with_kwargs=True)
+            except TypeError:
+                handle = reg(_capture_inner_to, with_kwargs=True)
         try:
             return executor(x, timestep, context, transformer_options, **kwargs)
         finally:
+            if handle is not None:
+                handle.remove()
             scope.clear()
     return wrapper
 

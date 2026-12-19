@@ -35,6 +35,7 @@ import threading
 import time
 import urllib.parse
 import uuid
+import weakref
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
@@ -53,6 +54,8 @@ HEYLOOK_JPEG_QUALITY = 85
 HEYLOOK_MAX_IMAGE_BYTES = 25 * 1024 * 1024
 HEYLOOK_MAX_IMAGE_PIXELS = 40_000_000
 HEYLOOK_MAX_REQUEST_PIXELS = 128_000_000
+HEYLOOK_MAX_VIDEO_FRAMES = 64
+HEYLOOK_DISCOVERY_CACHE_TTL_S = 60.0
 DEFAULT_HEYLOOK_MODEL = ""
 HEYLOOK_MIN_V2458_VERSION = "2.0.458"
 # How long a model load may take (`load_heylook_model`), and so how long a stream may be silent:
@@ -60,6 +63,7 @@ HEYLOOK_MIN_V2458_VERSION = "2.0.458"
 # been silent for its `streaming_utils.KEEPALIVE_INTERVAL_S`. A stream quiet for longer has stalled,
 # and without a read timeout it would hold its caller, and the studio's one heylook slot, forever.
 HEYLOOK_LOAD_TIMEOUT_S = 120.0
+HEYLOOK_EXPLICIT_LOAD_TIMEOUT = httpx.Timeout(connect=10.0, read=None, write=30.0, pool=10.0)
 DEFAULT_STREAM_TIMEOUT = httpx.Timeout(connect=10.0, read=HEYLOOK_LOAD_TIMEOUT_S, write=30.0, pool=10.0)
 THINKING_MODES: tuple[str, ...] = ("model default", "on", "off")
 THINKING_LOOP_GUARD_MODES: tuple[str, ...] = ("off", "standard", "strict")
@@ -307,6 +311,9 @@ def build_sampler_overrides(
     preset_disabled = existing_thinking is False or (
         isinstance(existing_thinking, Mapping) and existing_thinking.get("type") == "disabled"
     )
+    has_switch = (not row) or (
+        "thinking" in caps or bool((engine.get("thinking") or {}).get("switch"))
+    )
     if (
         budget is not None
         and thinking != "off"
@@ -318,7 +325,7 @@ def build_sampler_overrides(
         )
         budget_int = int(budget)
         think_obj["budget_tokens"] = budget_int
-        if thinking == "on" or existing_thinking is True or budget_int == 0:
+        if (thinking == "on" or existing_thinking is True) and has_switch:
             think_obj["type"] = "enabled"
         overrides["thinking"] = think_obj
     return overrides
@@ -459,19 +466,146 @@ def heylook_version_at_least(
     return sv_pad >= mv_pad
 
 
+_DISCOVERY_CACHE_LOCK = threading.Lock()
+_CAPABILITIES_CACHE: dict[tuple[str, Any], tuple[float, str | None]] = {}
+_PRESETS_INDEX_CACHE: dict[tuple[str, Any], tuple[float, list[dict[str, Any]]]] = {}
+_DISCOVERY_CACHE_GENERATION: int = 0
+_MOCK_SCOPE_COUNTER: int = 0
+
+
+def _evict_discovery_scope(scope: Any) -> None:
+    with _DISCOVERY_CACHE_LOCK:
+        for k in [k for k in _CAPABILITIES_CACHE if k[1] == scope]:
+            _CAPABILITIES_CACHE.pop(k, None)
+        for k in [k for k in _PRESETS_INDEX_CACHE if k[1] == scope]:
+            _PRESETS_INDEX_CACHE.pop(k, None)
+
+
+def _discovery_cache_key(base_url: str, client: httpx.Client | None = None) -> tuple[str, Any]:
+    global _MOCK_SCOPE_COUNTER
+    norm = normalize_heylook_base_url(base_url)
+    tr = getattr(client, "_transport", None) if client is not None else None
+    if isinstance(tr, httpx.MockTransport):
+        scope = getattr(tr, "_h3_discovery_scope", None)
+        if scope is None:
+            with _DISCOVERY_CACHE_LOCK:
+                _MOCK_SCOPE_COUNTER += 1
+                scope = ("mock", _MOCK_SCOPE_COUNTER)
+            setattr(tr, "_h3_discovery_scope", scope)
+            try:
+                weakref.finalize(tr, _evict_discovery_scope, scope)
+            except TypeError:
+                pass
+    else:
+        scope = "live"
+    return (norm, scope)
+
+
+def invalidate_heylook_discovery_cache(base_url: str | None = None) -> None:
+    """Clear short-TTL `/v1/capabilities` and `/v1/presets` caches (all or for one `base_url`)."""
+    global _DISCOVERY_CACHE_GENERATION
+    norm: str | None = None
+    if base_url is not None and str(base_url).strip():
+        try:
+            norm = normalize_heylook_base_url(base_url)
+        except ValueError:
+            norm = str(base_url).strip().rstrip("/")
+    with _DISCOVERY_CACHE_LOCK:
+        _DISCOVERY_CACHE_GENERATION += 1
+        if norm is None:
+            _CAPABILITIES_CACHE.clear()
+            _PRESETS_INDEX_CACHE.clear()
+        else:
+            for k in [k for k in _CAPABILITIES_CACHE if k[0] == norm]:
+                _CAPABILITIES_CACHE.pop(k, None)
+            for k in [k for k in _PRESETS_INDEX_CACHE if k[0] == norm]:
+                _PRESETS_INDEX_CACHE.pop(k, None)
+
+
+def _get_cached_server_version(base: str, client: httpx.Client | None = None) -> tuple[bool, str | None]:
+    key = _discovery_cache_key(base, client)
+    now = time.monotonic()
+    with _DISCOVERY_CACHE_LOCK:
+        entry = _CAPABILITIES_CACHE.get(key)
+        if entry is not None and (now - entry[0]) < HEYLOOK_DISCOVERY_CACHE_TTL_S:
+            return True, entry[1]
+    return False, None
+
+
+def _set_cached_server_version(base: str, version: str | None, client: httpx.Client | None = None) -> None:
+    key = _discovery_cache_key(base, client)
+    now = time.monotonic()
+    with _DISCOVERY_CACHE_LOCK:
+        if len(_CAPABILITIES_CACHE) >= 64:
+            _CAPABILITIES_CACHE.clear()
+        _CAPABILITIES_CACHE[key] = (now, version)
+
+
+def _get_cached_presets_index(base: str, client: httpx.Client | None = None) -> list[dict[str, Any]] | None:
+    key = _discovery_cache_key(base, client)
+    now = time.monotonic()
+    with _DISCOVERY_CACHE_LOCK:
+        entry = _PRESETS_INDEX_CACHE.get(key)
+        if entry is not None and (now - entry[0]) < HEYLOOK_DISCOVERY_CACHE_TTL_S:
+            return [dict(p) for p in entry[1]]
+    return None
+
+
+def _set_cached_presets_index(
+    base: str, presets: list[dict[str, Any]], client: httpx.Client | None = None
+) -> None:
+    key = _discovery_cache_key(base, client)
+    now = time.monotonic()
+    with _DISCOVERY_CACHE_LOCK:
+        if len(_PRESETS_INDEX_CACHE) >= 64:
+            _PRESETS_INDEX_CACHE.clear()
+        _PRESETS_INDEX_CACHE[key] = (now, [dict(p) for p in presets])
+
+
+def _fetch_presets_index(
+    client: httpx.Client,
+    base: str,
+    *,
+    api_key: str | None = None,
+    allow_key: bool | None = None,
+    use_cache: bool = True,
+) -> list[dict[str, Any]]:
+    if use_cache:
+        cached = _get_cached_presets_index(base, client)
+        if cached is not None:
+            return cached
+    eff_allow = _client_allow_key(base, client=client, api_key=api_key, allow_key=allow_key)
+    req_hdrs = _req_headers({"Accept": "application/json"}, client=client, api_key=api_key, allow_key=eff_allow)
+    r = client.get(f"{base}/v1/presets", headers=req_hdrs, timeout=10.0)
+    if r.status_code >= 400:
+        raise _http_error(r, base, "/v1/presets", sent_auth=_did_send_auth(r, req_hdrs, client))
+    presets = [p for p in (r.json().get("presets") or []) if isinstance(p, dict)]
+    _set_cached_presets_index(base, presets, client)
+    return presets
+
+
 def fetch_heylook_server_version(
     client: httpx.Client,
     base_url: str,
     *,
     api_key: str | None = None,
-    allow_key: bool = True,
+    allow_key: bool | None = None,
+    use_cache: bool = True,
 ) -> str | None:
-    """Probe `GET /v1/capabilities` for `server_version`, returning None on failure."""
+    """Probe `GET /v1/capabilities` for `server_version` (short-TTL cached), returning None on failure."""
     base = normalize_heylook_base_url(base_url)
-    hdrs = _req_headers({"Accept": "application/json"}, client=client, api_key=api_key, allow_key=allow_key)
+    if use_cache:
+        hit, cached_ver = _get_cached_server_version(base, client)
+        if hit:
+            return cached_ver
+    eff_allow = _client_allow_key(base, client=client, api_key=api_key, allow_key=allow_key)
+    hdrs = _req_headers({"Accept": "application/json"}, client=client, api_key=api_key, allow_key=eff_allow)
     try:
         resp = client.get(f"{base}/v1/capabilities", headers=hdrs, timeout=5.0)
     except Exception:
+        return None
+    if resp.status_code in (404, 405):
+        _set_cached_server_version(base, None, client)
         return None
     if resp.status_code != 200:
         return None
@@ -480,8 +614,10 @@ def fetch_heylook_server_version(
     except ValueError:
         return None
     if isinstance(data, Mapping) and data.get("server_version"):
-        ver = str(data["server_version"]).strip()
-        return ver or None
+        ver = str(data["server_version"]).strip() or None
+        _set_cached_server_version(base, ver, client)
+        return ver
+    _set_cached_server_version(base, None, client)
     return None
 
 
@@ -490,16 +626,17 @@ def fetch_heylook_preset_schema(
     base_url: str,
     *,
     api_key: str | None = None,
-    allow_key: bool = True,
+    allow_key: bool | None = None,
 ) -> dict[str, Any] | None:
     """Fetch `GET /v1/presets/schema` (`2.0.448+`); return `None` on `404`/`405`."""
     base = normalize_heylook_base_url(base_url)
-    hdrs = _req_headers({"Accept": "application/json"}, client=client, api_key=api_key, allow_key=allow_key)
+    eff_allow = _client_allow_key(base, client=client, api_key=api_key, allow_key=allow_key)
+    hdrs = _req_headers({"Accept": "application/json"}, client=client, api_key=api_key, allow_key=eff_allow)
     r = client.get(f"{base}/v1/presets/schema", headers=hdrs, timeout=10.0)
     if r.status_code in (404, 405):
         return None
     if r.status_code >= 400:
-        raise _http_error(r, base, "/v1/presets/schema")
+        raise _http_error(r, base, "/v1/presets/schema", sent_auth=_did_send_auth(r, hdrs, client))
     data = r.json()
     return dict(data) if isinstance(data, Mapping) else None
 
@@ -663,6 +800,7 @@ class HeylookCancelToken:
         self._base_url: str = ""
         self._request_id: str = ""
         self._api_key: str | None = None
+        self._allow_key: bool | None = None
         self._upstream_confirmed: bool = False
         self._active_client: httpx.Client | None = None
 
@@ -706,13 +844,21 @@ class HeylookCancelToken:
             if client is None or self._active_client is client:
                 self._active_client = None
 
-    def begin_request(self, base: str, req_id: str, *, api_key: str | None = None) -> None:
+    def begin_request(
+        self,
+        base: str,
+        req_id: str,
+        *,
+        api_key: str | None = None,
+        allow_key: bool | None = None,
+    ) -> None:
         with self._lock:
             if self._cancel_event.is_set():
                 raise self._make_exc()
             self._base_url = base
             self._request_id = str(req_id or "")
             self._api_key = api_key
+            self._allow_key = allow_key
             self._upstream_confirmed = False
 
     def update_request_id(self, req_id: str) -> None:
@@ -729,6 +875,7 @@ class HeylookCancelToken:
             self._base_url = ""
             self._request_id = ""
             self._api_key = None
+            self._allow_key = None
             self._upstream_confirmed = False
 
     def cancel(self) -> dict[str, Any]:
@@ -754,13 +901,22 @@ class HeylookCancelToken:
                 base = self._base_url
                 rid = self._request_id
                 api_key = self._api_key
+                allow_key = self._allow_key
                 if not base or not rid:
                     return False
                 if self._upstream_confirmed:
                     return True
             ok = False
             try:
-                ok = bool(cancel_heylook_request(base, rid, client=None, api_key=api_key))
+                ok = bool(
+                    cancel_heylook_request(
+                        base,
+                        rid,
+                        client=None,
+                        api_key=api_key,
+                        allow_key=allow_key,
+                    )
+                )
             except Exception:
                 ok = False
             if ok:
@@ -850,18 +1006,35 @@ def is_trusted_heylook_url(url: str, configured_base_url: str | None = None) -> 
     return host in ("127.0.0.1", "localhost", "::1")
 
 
-def _resolve_allow_key(raw_url: str, *, api_key: str | None = None) -> bool:
-    """Allow ambient API-key injection only when `raw_url` is blank, loopback, or matches `H3_HEYLOOK_URL`."""
-    if api_key and api_key.strip():
+def _resolve_allow_key(
+    raw_url: str,
+    *,
+    api_key: str | None = None,
+    trust_base_url: bool = False,
+) -> bool:
+    """Allow ambient API-key injection only when `raw_url` is blank, loopback, or matches configured origin."""
+    if trust_base_url or (api_key and api_key.strip()):
         return True
     raw = (raw_url or "").strip()
     if not raw:
         return True
+    configured_urls: list[str] = []
     try:
         env_default = resolve_heylook_base_url("")
+        if env_default:
+            configured_urls.append(env_default)
     except ValueError:
-        env_default = None
-    return is_trusted_heylook_url(raw, configured_base_url=env_default)
+        pass
+    alt_env = (os.environ.get("HEYLOOK_URL") or "").strip()
+    if alt_env:
+        configured_urls.append(alt_env)
+    try:
+        for cfg_url in configured_urls:
+            if is_trusted_heylook_url(raw, configured_base_url=cfg_url):
+                return True
+        return is_trusted_heylook_url(raw, configured_base_url=None)
+    except ValueError:
+        return False
 
 
 def sanitize_heylook_error(message: str, base_url: str) -> str:
@@ -956,16 +1129,56 @@ def heylook_auth_headers(api_key: str | None = None) -> dict[str, str]:
     return {"x-api-key": key} if key else {}
 
 
+def _client_allow_key(
+    base: str,
+    *,
+    client: httpx.Client | None = None,
+    api_key: str | None = None,
+    allow_key: bool | None = None,
+) -> bool:
+    if allow_key is not None:
+        return bool(allow_key)
+    if client is not None:
+        c_allow = getattr(client, "_h3_allow_key", None)
+        if c_allow is not None:
+            return bool(c_allow)
+    return _resolve_allow_key(base, api_key=api_key)
+
+
+def _did_send_auth(
+    r: httpx.Response,
+    headers: Mapping[str, str] | None = None,
+    client: httpx.Client | None = None,
+) -> bool:
+    req = getattr(r, "request", None)
+    if req is not None and getattr(req, "headers", None) is not None:
+        return bool(req.headers.get("x-api-key") or req.headers.get("authorization"))
+    if headers:
+        low = {k.lower() for k in headers}
+        if "x-api-key" in low or "authorization" in low:
+            return True
+    if client is not None:
+        ch = getattr(client, "headers", None)
+        if ch is not None and hasattr(ch, "keys"):
+            clow = {k.lower() for k in ch.keys()}
+            if "x-api-key" in clow or "authorization" in clow:
+                return True
+        if getattr(client, "_h3_has_key", False):
+            return True
+    return False
+
+
 def _req_headers(
     extra: dict[str, str] | None = None,
     *,
     client: httpx.Client | None = None,
     api_key: str | None = None,
-    allow_key: bool = True,
+    allow_key: bool | None = True,
 ) -> dict[str, str]:
     hdrs = dict(extra or {})
     client_allow = getattr(client, "_h3_allow_key", True) if client is not None else True
-    if (not allow_key or not client_allow) and not (api_key and api_key.strip()):
+    eff_allow = True if allow_key is None else bool(allow_key)
+    if (not eff_allow or not client_allow) and not (api_key and api_key.strip()):
         return hdrs
     low_keys = {k.lower() for k in hdrs}
     if client is not None:
@@ -982,16 +1195,17 @@ def make_heylook_client(
     *,
     timeout: Any = None,
     api_key: str | None = None,
-    allow_key: bool = True,
+    allow_key: bool | None = None,
     event_hooks: dict[str, list[Any]] | None = None,
 ) -> httpx.Client:
-    """Create a redirect-disabled, origin-scoped `httpx.Client` injecting `x-api-key` only for `base`'s origin."""
+    """Create a redirect-disabled, origin-scoped `httpx.Client` injecting `x-api-key` only for trusted origins."""
     expected_origin = _origin_tuple(normalize_heylook_base_url(base))
-    use_key = bool(allow_key) or bool(api_key and api_key.strip())
+    eff_allow = _resolve_allow_key(base, api_key=api_key) if allow_key is None else bool(allow_key)
+    use_key = eff_allow or bool(api_key and api_key.strip())
     key, _src = resolve_heylook_api_key(api_key) if use_key else (None, "none")
 
     def _auth_origin_hook(request: httpx.Request) -> None:
-        if _origin_tuple(str(request.url)) == expected_origin:
+        if use_key and _origin_tuple(str(request.url)) == expected_origin:
             if key and not ("x-api-key" in request.headers or "authorization" in request.headers):
                 request.headers["x-api-key"] = key
         else:
@@ -1010,6 +1224,7 @@ def make_heylook_client(
         event_hooks=merged_hooks,
     )
     setattr(c, "_h3_allow_key", use_key)
+    setattr(c, "_h3_has_key", bool(key))
     return c
 
 
@@ -1269,15 +1484,27 @@ def build_heylook_video_blocks(
     """Build native MLX `video` frame-burst content blocks when supported, else labeled keyframes."""
     if not frames:
         return []
+    caps = set((model_row or {}).get("capabilities") or ()) if isinstance(model_row, Mapping) else set()
     engine = (model_row or {}).get("engine") if isinstance(model_row, Mapping) else {}
     vmeta = engine.get("vision") if isinstance(engine, Mapping) and isinstance(engine.get("vision"), Mapping) else {}
-    if vmeta.get("supports_video"):
+    if "video" in caps and bool(vmeta.get("supports_video", True)):
         seq = list(frames)
-        t_patch = int(vmeta.get("temporal_patch_size") or 1)
-        if t_patch > 1 and len(seq) >= 1:
+        max_frames = HEYLOOK_MAX_VIDEO_FRAMES
+        t_patch = max(1, int(vmeta.get("temporal_patch_size") or 1))
+        eff_cap = (max_frames // t_patch) * t_patch if t_patch <= max_frames else max_frames
+        if len(seq) > eff_cap:
+            if eff_cap <= 1:
+                seq = [seq[0]]
+            else:
+                idxs = [round(i * (len(seq) - 1) / (eff_cap - 1)) for i in range(eff_cap)]
+                seq = [seq[i] for i in idxs]
+        if t_patch > 1 and len(seq) >= 1 and len(seq) < max_frames:
             rem = len(seq) % t_patch
             if rem != 0:
-                seq.extend([seq[-1]] * (t_patch - rem))
+                pad = min(t_patch - rem, max_frames - len(seq))
+                seq.extend([seq[-1]] * pad)
+        if len(seq) > max_frames:
+            seq = seq[:max_frames]
         return [
             {"type": "text", "text": f"{video_label}:"},
             {
@@ -1359,10 +1586,13 @@ def _http_error(
                 "Fix server key-file permissions or ensure the key file is non-empty."
             )
         retry = _parse_retry_after(r)
-        msg = "model_overloaded"
-        if err_obj.get("message"):
-            msg = f"model_overloaded: {err_obj['message']}"
-        return HeylookOverloadedError(msg, retry_after=retry)
+        raw_retry = (r.headers.get("Retry-After") or "").strip()
+        if err_code == "model_overloaded" or retry is not None or bool(raw_retry):
+            msg = "model_overloaded"
+            if err_obj.get("message"):
+                msg = f"model_overloaded: {err_obj['message']}"
+            return HeylookOverloadedError(msg, retry_after=retry)
+        return RuntimeError(f"heylook HTTP 503 on {path}: {detail or 'service unavailable'}")
     if r.status_code == 403:
         if err_code == "csrf_rejected":
             return PermissionError(
@@ -1466,7 +1696,7 @@ def discover_heylook_model(
             "Check that heylook is running and base_url points to its host:port."
         ) from exc
     if r.status_code >= 400:
-        raise _http_error(r, base, "/v1/models")
+        raise _http_error(r, base, "/v1/models", sent_auth=_did_send_auth(r, req_hdrs, client))
     try:
         payload = r.json()
     except ValueError as exc:
@@ -1547,6 +1777,8 @@ def _compile_preset_body_fields(preset: dict, model_row: dict) -> dict:
         body["_resolved_tags"] = tags
 
     caps = set(model_row.get("capabilities") or [])
+    thinking_meta = (model_row.get("engine") or {}).get("thinking") or {}
+    has_switch = "thinking" in caps or bool(thinking_meta.get("switch"))
     switch = params.pop("enable_thinking", None)
     budget = params.pop("thinking_budget_tokens", None)
     if switch is False:
@@ -1556,7 +1788,7 @@ def _compile_preset_body_fields(preset: dict, model_row: dict) -> dict:
         budget_int = int(budget)
         if budget_int >= 0:
             body["thinking"] = {"budget_tokens": budget_int}
-            if switch is True or budget_int == 0:
+            if switch is True and has_switch:
                 body["thinking"]["type"] = "enabled"
     elif switch is not None and "thinking" in caps:
         body["thinking"] = bool(switch)
@@ -1637,12 +1869,13 @@ def fetch_heylook_preset(
         data = r.json()
         return data if isinstance(data, dict) else None
     if r.status_code not in (404, 405):
-        raise _http_error(r, base, f"/v1/presets/{wanted}")
-    r_list = client.get(f"{base}/v1/presets", headers=req_hdrs, timeout=10.0)
-    if r_list.status_code >= 400:
-        raise _http_error(r_list, base, "/v1/presets")
-    presets = [p for p in (r_list.json().get("presets") or []) if isinstance(p, dict)]
-    return _match_preset_row(presets, wanted)
+        raise _http_error(r, base, f"/v1/presets/{wanted}", sent_auth=_did_send_auth(r, req_hdrs, client))
+    presets = _fetch_presets_index(client, base, api_key=api_key)
+    matched = _match_preset_row(presets, wanted)
+    if matched is None:
+        presets = _fetch_presets_index(client, base, api_key=api_key, use_cache=False)
+        matched = _match_preset_row(presets, wanted)
+    return matched
 
 
 def resolve_heylook_presets(
@@ -1679,7 +1912,7 @@ def resolve_heylook_presets(
     if r.status_code in (404, 405):
         return None
     if r.status_code >= 400:
-        raise _http_error(r, base, "/v1/presets/resolve")
+        raise _http_error(r, base, "/v1/presets/resolve", sent_auth=_did_send_auth(r, req_hdrs, client))
     data = r.json()
     return data if isinstance(data, dict) else None
 
@@ -1792,10 +2025,18 @@ def resolve_heylook_preset_stack_for_request(
                 candidates.append(tid)
     elif clean_slug or clean_pid:
         eff_pfx = resolve_heylook_preset_prefix()
+        if clean_slug.startswith(("ideogram46-", "shrug-")):
+            slug_ns = "shrugtools"
+        else:
+            slug_ns = "h3"
+        ext_key_cand = (
+            (f"{slug_ns}:{eff_pfx}{clean_slug}" if eff_pfx else f"{slug_ns}:{clean_slug}")
+            if clean_slug
+            else ""
+        )
         raw_cands = [
             clean_pid,
-            (f"h3:{eff_pfx}{clean_slug}" if eff_pfx else f"h3:{clean_slug}") if clean_slug else "",
-            (f"shrugtools:{eff_pfx}{clean_slug}" if eff_pfx else f"shrugtools:{clean_slug}") if clean_slug else "",
+            ext_key_cand,
             _lookup_tracked_preset_id(base, clean_slug, prefix=eff_pfx, state_path=state_path) if clean_slug else None,
             format_preset_target_name(clean_slug, eff_pfx) if clean_slug else "",
             clean_slug,
@@ -1804,6 +2045,16 @@ def resolve_heylook_preset_stack_for_request(
             c_str = str(cand or "").strip()
             if c_str and c_str not in candidates:
                 candidates.append(c_str)
+
+    cached_index = _get_cached_presets_index(base, client)
+    if cached_index is not None and candidates and not clean_preset:
+        matched_ref: str | None = None
+        for cand in candidates:
+            row = _match_preset_row(cached_index, cand)
+            if row is not None:
+                matched_ref = str(row.get("id") or row.get("external_key") or cand).strip() or cand
+                break
+        candidates = [matched_ref] if matched_ref else []
 
     sys_arg = local_system_prompt if (local_system_prompt or "").strip() else None
     resolved: dict[str, Any] | None = None
@@ -1954,27 +2205,32 @@ def expand_heylook_preset(
     state_path: Path | None = None,
 ) -> dict:
     """Expand a `/v1/presets` entry client-side with capability & depth filtering."""
-    req_hdrs = _req_headers({"Accept": "application/json"}, client=client, api_key=api_key)
-    r = client.get(f"{base}/v1/presets", headers=req_hdrs, timeout=10.0)
-    if r.status_code >= 400:
-        raise _http_error(r, base, "/v1/presets")
-    presets = [p for p in (r.json().get("presets") or []) if isinstance(p, dict)]
-    avail = [p.get("name") or p.get("id") for p in presets if p.get("name") or p.get("id")]
-
     wanted = (preset_id or "").strip()
+
+    def _find_in(presets_rows: list[dict[str, Any]]) -> dict[str, Any] | None:
+        row = _match_preset_row(presets_rows, wanted)
+        if row is None:
+            prefixes: tuple[str | None, ...] = tuple(dict.fromkeys([resolve_heylook_preset_prefix(), "", None]))
+            for pfx in prefixes:
+                tracked_id = _lookup_tracked_preset_id(base, wanted, prefix=pfx, state_path=state_path)
+                if tracked_id:
+                    row = next((p for p in presets_rows if p.get("id") == tracked_id), None)
+                    if row is not None:
+                        break
+        return row
+
+    had_cache = _get_cached_presets_index(base, client) is not None
+    presets = _fetch_presets_index(client, base, api_key=api_key)
+    avail = [p.get("name") or p.get("id") for p in presets if p.get("name") or p.get("id")]
     if not wanted:
         raise ValueError(
             f"'preset' is blank; choose a preset from {base}/v1/presets: {avail}"
         )
-    preset = _match_preset_row(presets, wanted)
-    if preset is None:
-        prefixes: tuple[str | None, ...] = tuple(dict.fromkeys([resolve_heylook_preset_prefix(), "", None]))
-        for pfx in prefixes:
-            tracked_id = _lookup_tracked_preset_id(base, wanted, prefix=pfx, state_path=state_path)
-            if tracked_id:
-                preset = next((p for p in presets if p.get("id") == tracked_id), None)
-                if preset is not None:
-                    break
+    preset = _find_in(presets)
+    if preset is None and had_cache:
+        presets = _fetch_presets_index(client, base, api_key=api_key, use_cache=False)
+        avail = [p.get("name") or p.get("id") for p in presets if p.get("name") or p.get("id")]
+        preset = _find_in(presets)
     if preset is None:
         raise ValueError(f"heylook preset {wanted!r} not found at {base}/v1/presets; available: {avail}")
     return _compile_preset_body_fields(preset, model_row)
@@ -2006,20 +2262,12 @@ def try_inherit_heylook_preset(
     eff_prefix = resolve_heylook_preset_prefix(prefix)
     target_name = format_preset_target_name(slug, eff_prefix) if slug else ""
     try:
-        req_hdrs = _req_headers({"Accept": "application/json"}, client=client, api_key=api_key)
-        r = client.get(f"{base}/v1/presets", headers=req_hdrs, timeout=10.0)
-        if r.status_code >= 400:
-            raise _http_error(r, base, "/v1/presets")
-        presets = [p for p in (r.json().get("presets") or []) if isinstance(p, dict)]
+        presets = _fetch_presets_index(client, base, api_key=api_key)
         preset = next((p for p in presets if pid and p.get("id") == pid), None)
         if preset is None and slug:
-            for ext_key in (
-                (f"h3:{eff_prefix}{slug}" if eff_prefix else f"h3:{slug}"),
-                (f"shrugtools:{eff_prefix}{slug}" if eff_prefix else f"shrugtools:{slug}"),
-            ):
-                preset = _match_preset_row(presets, ext_key)
-                if preset is not None:
-                    break
+            slug_ns = "shrugtools" if slug.startswith(("ideogram46-", "shrug-")) else "h3"
+            ext_key = f"{slug_ns}:{eff_prefix}{slug}" if eff_prefix else f"{slug_ns}:{slug}"
+            preset = _match_preset_row(presets, ext_key)
         if preset is None and slug:
             tracked_id = _lookup_tracked_preset_id(base, slug, prefix=eff_prefix, state_path=state_path)
             if tracked_id:
@@ -2285,7 +2533,7 @@ def build_heylook_request_body(
         if not preset_disabled and budget_int >= 0:
             think_obj: dict[str, Any] = dict(existing_t) if isinstance(existing_t, dict) else {}
             think_obj["budget_tokens"] = budget_int
-            if thinking == "on" or existing_t is True or budget_int == 0:
+            if (thinking == "on" or existing_t is True) and has_switch:
                 think_obj["type"] = "enabled"
             body["thinking"] = think_obj
 
@@ -2323,13 +2571,16 @@ def build_heylook_request_body(
         if (vision_meta is not None and "supports_system_media" in vision_meta)
         else ("system_media" in caps)
     )
-    if isinstance(preset_sys_media, list) and preset_sys_media and supports_sys_media:
-        sys_blocks = [dict(b) for b in preset_sys_media if isinstance(b, Mapping)]
-        eff_sys_str = body.get("system")
-        if isinstance(eff_sys_str, str) and eff_sys_str.strip():
-            sys_blocks.append({"type": "text", "text": eff_sys_str})
-        if sys_blocks:
-            body["system"] = sys_blocks
+    if isinstance(preset_sys_media, list) and preset_sys_media:
+        if supports_sys_media:
+            sys_blocks = [dict(b) for b in preset_sys_media if isinstance(b, Mapping)]
+            eff_sys_str = body.get("system")
+            if isinstance(eff_sys_str, str) and eff_sys_str.strip():
+                sys_blocks.append({"type": "text", "text": eff_sys_str})
+            if sys_blocks:
+                body["system"] = sys_blocks
+        elif not prepared_images and not hoist_first_user_media:
+            hoist_first_user_media = [dict(b) for b in preset_sys_media if isinstance(b, Mapping)]
 
     hoisted_blocks = (
         [dict(b) for b in hoist_first_user_media if isinstance(b, Mapping)]
@@ -2340,7 +2591,7 @@ def build_heylook_request_body(
     if prepared_images:
         for idx, (b64_data, media_type) in enumerate(prepared_images, start=1):
             if image_label_template:
-                content.append({"type": "text", "text": image_label_template.format(idx=idx)})
+                content.append({"type": "text", "text": image_label_template.format(idx=idx, index=idx)})
             content.append({
                 "type": "image",
                 "source": {
@@ -2370,16 +2621,51 @@ def build_heylook_request_body(
 
 def _iter_sse(lines: Any, interrupt_check: Callable[[], None] | None = None):
     event: str | None = None
-    for line in lines:
+    data_lines: list[str] = []
+
+    def _flush() -> tuple[str, dict[str, Any]] | None:
+        nonlocal event, data_lines
+        if not data_lines:
+            event = None
+            return None
+        ev = event or "message"
+        raw = "\n".join(data_lines).strip()
+        event = None
+        data_lines = []
+        if not raw or raw == "[DONE]":
+            return None
+        try:
+            payload = json.loads(raw)
+        except ValueError:
+            return None
+        if not isinstance(payload, dict):
+            return None
+        return ev, payload
+
+    for raw_line in lines:
         if interrupt_check is not None:
             interrupt_check()
+        line = raw_line.rstrip("\r") if isinstance(raw_line, str) else ""
         if not line:
-            event = None
+            item = _flush()
+            if item is not None:
+                yield item
             continue
-        if line.startswith("event: "):
-            event = line[7:]
-        elif line.startswith("data: ") and event:
-            yield event, json.loads(line[6:])
+        if line.startswith(":"):
+            continue
+        field_name, sep, value = line.partition(":")
+        if not sep:
+            continue
+        if value.startswith(" "):
+            value = value[1:]
+        if field_name == "event":
+            event = value.strip()
+        elif field_name == "data":
+            data_lines.append(value)
+
+    item = _flush()
+    if item is not None:
+        yield item
 
 
 def cancel_heylook_request(
@@ -2388,20 +2674,24 @@ def cancel_heylook_request(
     *,
     client: httpx.Client | None = None,
     api_key: str | None = None,
+    allow_key: bool | None = None,
 ) -> bool:
     """`DELETE /v1/requests/{request_id}`. 404 means already finished (`False`)."""
     encoded = urllib.parse.quote(request_id, safe="")
     url = f"{base}/v1/requests/{encoded}"
-    req_hdrs = _req_headers({}, client=client, api_key=api_key)
+    eff_allow = _client_allow_key(base, client=client, api_key=api_key, allow_key=allow_key)
+    req_hdrs = _req_headers({}, client=client, api_key=api_key, allow_key=eff_allow)
+    used_client = client
     if client is not None:
         r = client.delete(url, headers=req_hdrs, timeout=5.0)
     else:
-        with make_heylook_client(base, timeout=5.0, api_key=api_key) as c:
+        with make_heylook_client(base, timeout=5.0, api_key=api_key, allow_key=eff_allow) as c:
+            used_client = c
             r = c.delete(url, headers=req_hdrs)
     if r.status_code == 404:
         return False
     if r.status_code >= 400:
-        raise _http_error(r, base, f"/v1/requests/{encoded}", sent_auth=None)
+        raise _http_error(r, base, f"/v1/requests/{encoded}", sent_auth=_did_send_auth(r, req_hdrs, used_client))
     if r.status_code == 204 or not (r.content or b"").strip():
         return True
     try:
@@ -2458,15 +2748,6 @@ def stream_heylook_message(
 ) -> HeylookStreamResult:
     """Stream one `POST /v1/messages` request with a fresh `X-Request-ID` and cancel-on-abort."""
     req_id = str(uuid.uuid4())
-    headers = _req_headers(
-        {
-            "Content-Type": "application/json",
-            "Accept": "text/event-stream",
-            "X-Request-ID": req_id,
-        },
-        client=client,
-        api_key=api_key,
-    )
     payload = {**body, "stream": True}
     out = HeylookStreamResult(model=str(body.get("model") or ""), request_id=req_id)
     finished = False
@@ -2491,10 +2772,21 @@ def stream_heylook_message(
     def _run_with(c: httpx.Client) -> None:
         nonlocal finished, server_rejected, upstream_confirmed, tracked_id
         attached_here = False
+        eff_allow = _client_allow_key(base, client=c, api_key=api_key)
+        headers = _req_headers(
+            {
+                "Content-Type": "application/json",
+                "Accept": "text/event-stream",
+                "X-Request-ID": req_id,
+            },
+            client=c,
+            api_key=api_key,
+            allow_key=eff_allow,
+        )
         _check_abort()
         if cancel_token is not None:
             attached_here = cancel_token.attach_client(c, if_unset=True)
-            cancel_token.begin_request(base, req_id, api_key=api_key)
+            cancel_token.begin_request(base, req_id, api_key=api_key, allow_key=eff_allow)
         done_ev = threading.Event()
         watcher: threading.Thread | None = None
         if cancel_token is None and interrupt_check is _comfy_interrupt_check:
@@ -2508,7 +2800,13 @@ def stream_heylook_message(
                     try:
                         if mm.processing_interrupted():
                             try:
-                                if cancel_heylook_request(base, tracked_id, client=None, api_key=api_key):
+                                if cancel_heylook_request(
+                                    base,
+                                    tracked_id,
+                                    client=None,
+                                    api_key=api_key,
+                                    allow_key=eff_allow,
+                                ):
                                     upstream_confirmed = True
                             except Exception:
                                 pass
@@ -2534,7 +2832,7 @@ def stream_heylook_message(
                 if r.status_code >= 400:
                     server_rejected = True
                     r.read()
-                    raise _http_error(r, base, "/v1/messages")
+                    raise _http_error(r, base, "/v1/messages", sent_auth=_did_send_auth(r, headers, c))
                 if cancel_token is not None:
                     cancel_token.check()
 
@@ -2645,6 +2943,7 @@ def stream_heylook_message(
                             tracked_id,
                             client=None,
                             api_key=api_key,
+                            allow_key=eff_allow,
                         )
                     except Exception:
                         pass
@@ -3256,6 +3555,11 @@ def probe_heylook_catalog(
                     cdata = cr.json()
                     if isinstance(cdata, dict) and cdata.get("server_version"):
                         info["server_version"] = str(cdata["server_version"])
+                        _set_cached_server_version(base, info["server_version"], client)
+                    else:
+                        _set_cached_server_version(base, None, client)
+                elif cr.status_code in (404, 405):
+                    _set_cached_server_version(base, None, client)
             except Exception:
                 pass
             if heylook_version_at_least(info.get("server_version"), HEYLOOK_MIN_V2458_VERSION):
@@ -3268,9 +3572,11 @@ def probe_heylook_catalog(
             try:
                 pr = client.get(f"{base}/v1/presets", headers=hdrs)
                 if pr.status_code == 200:
+                    raw_presets = [p for p in (pr.json().get("presets") or []) if isinstance(p, dict)]
+                    _set_cached_presets_index(base, raw_presets, client)
                     presets_list: list[dict[str, Any]] = []
-                    for p in (pr.json().get("presets") or []):
-                        if not isinstance(p, dict) or not (p.get("name") or p.get("id")):
+                    for p in raw_presets:
+                        if not (p.get("name") or p.get("id")):
                             continue
                         sys_txt = str(p.get("system_prompt") or "")
                         sys_media = p.get("system_media") if isinstance(p.get("system_media"), list) else []
@@ -3346,13 +3652,16 @@ def load_heylook_model(
     warm: bool = True,
     warm_vision: bool = False,
     api_key: str | None = None,
-    timeout: float = HEYLOOK_LOAD_TIMEOUT_S,
+    allow_key: bool | None = None,
+    timeout: Any = None,
 ) -> dict[str, Any]:
     """Call `POST /v1/models/{id}/load?warm=...&warm_vision=...` to load and optionally warm a model."""
     mid = str(model_id or "").strip()
     if not mid:
         raise ValueError("model_id is required to load a Heylook model")
     base = normalize_heylook_base_url(base_url)
+    eff_allow = _resolve_allow_key(base, api_key=api_key) if allow_key is None else bool(allow_key)
+    eff_timeout = HEYLOOK_EXPLICIT_LOAD_TIMEOUT if timeout is None else timeout
     encoded = urllib.parse.quote(mid, safe="")
     qs = urllib.parse.urlencode(
         {
@@ -3362,11 +3671,11 @@ def load_heylook_model(
     )
     url = f"{base}/v1/models/{encoded}/load?{qs}"
     req_id = str(uuid.uuid4())
-    hdrs = _req_headers({"Accept": "application/json", "X-Request-ID": req_id}, api_key=api_key)
-    with make_heylook_client(base, timeout=timeout, api_key=api_key) as client:
+    hdrs = _req_headers({"Accept": "application/json", "X-Request-ID": req_id}, api_key=api_key, allow_key=eff_allow)
+    with make_heylook_client(base, timeout=eff_timeout, api_key=api_key, allow_key=eff_allow) as client:
         r = client.post(url, headers=hdrs, json={})
     if r.status_code >= 400:
-        raise _http_error(r, base, f"/v1/models/{encoded}/load")
+        raise _http_error(r, base, f"/v1/models/{encoded}/load", sent_auth=_did_send_auth(r, hdrs, client))
     try:
         return dict(r.json() or {})
     except ValueError:
@@ -3378,19 +3687,22 @@ def warm_heylook_cache(
     body: Mapping[str, Any],
     *,
     api_key: str | None = None,
+    allow_key: bool | None = None,
     timeout: float = 60.0,
 ) -> dict[str, Any]:
     """Call `POST /v1/cache/warm` to prefill system/image/conversation prefixes into APC."""
     base = normalize_heylook_base_url(base_url)
+    eff_allow = _resolve_allow_key(base, api_key=api_key) if allow_key is None else bool(allow_key)
     req_id = str(uuid.uuid4())
     hdrs = _req_headers(
         {"Content-Type": "application/json", "Accept": "application/json", "X-Request-ID": req_id},
         api_key=api_key,
+        allow_key=eff_allow,
     )
-    with make_heylook_client(base, timeout=timeout, api_key=api_key) as client:
+    with make_heylook_client(base, timeout=timeout, api_key=api_key, allow_key=eff_allow) as client:
         r = client.post(f"{base}/v1/cache/warm", headers=hdrs, json=dict(body))
     if r.status_code >= 400:
-        raise _http_error(r, base, "/v1/cache/warm")
+        raise _http_error(r, base, "/v1/cache/warm", sent_auth=_did_send_auth(r, hdrs, client))
     try:
         return dict(r.json() or {})
     except ValueError:
@@ -3402,22 +3714,33 @@ def end_reasoning_heylook_request(
     request_id: str,
     *,
     api_key: str | None = None,
+    allow_key: bool | None = None,
 ) -> dict[str, Any]:
     """Signal Heylook `POST /v1/requests/{id}/reasoning-end` to jump from thinking into answer tokens."""
     rid = str(request_id or "").strip()
     if not rid:
         return {"ok": True, "ended": False, "request_id": ""}
     base = normalize_heylook_base_url(base_url)
+    eff_allow = _resolve_allow_key(base, api_key=api_key) if allow_key is None else bool(allow_key)
     encoded = urllib.parse.quote(rid, safe="")
     url = f"{base}/v1/requests/{encoded}/reasoning-end"
-    hdrs = _req_headers({"Accept": "application/json"}, api_key=api_key)
-    with make_heylook_client(base, timeout=5.0, api_key=api_key) as client:
+    hdrs = _req_headers(
+        {"Accept": "application/json", "X-Request-ID": str(uuid.uuid4())},
+        api_key=api_key,
+        allow_key=eff_allow,
+    )
+    with make_heylook_client(base, timeout=5.0, api_key=api_key, allow_key=eff_allow) as client:
         r = client.post(url, headers=hdrs, json={})
     if r.status_code == 404:
         return {"ok": True, "ended": False, "request_id": rid}
     if r.status_code >= 400:
-        raise _http_error(r, base, f"/v1/requests/{encoded}/reasoning-end")
-    return {"ok": True, "ended": True, "request_id": rid}
+        raise _http_error(r, base, f"/v1/requests/{encoded}/reasoning-end", sent_auth=_did_send_auth(r, hdrs, client))
+    try:
+        data = r.json() if (r.content or b"").strip() else {}
+    except ValueError:
+        data = {}
+    ended = int((data if isinstance(data, Mapping) else {}).get("signalled", 0) or 0) > 0
+    return {"ok": True, "ended": ended, "request_id": rid}
 
 
 def plan_heylook_images(
@@ -3428,9 +3751,11 @@ def plan_heylook_images(
     max_tokens: int | None = None,
     api_key: str | None = None,
     client: httpx.Client | None = None,
+    allow_key: bool | None = None,
 ) -> dict[str, Any]:
     """Call `POST /v1/models/{id}/image-plan` (resident models; returns `{'resident': False}` on 409)."""
     base = normalize_heylook_base_url(base_url)
+    eff_allow = _client_allow_key(base, client=client, api_key=api_key, allow_key=allow_key)
     encoded = urllib.parse.quote(str(model_id or "").strip(), safe="")
     payload: dict[str, Any] = {
         "sizes": [[int(w), int(h)] for w, h in images_dims],
@@ -3442,16 +3767,19 @@ def plan_heylook_images(
         {"Content-Type": "application/json", "Accept": "application/json", "X-Request-ID": req_id},
         client=client,
         api_key=api_key,
+        allow_key=eff_allow,
     )
+    used_client = client
     if client is not None:
         r = client.post(f"{base}/v1/models/{encoded}/image-plan", headers=hdrs, json=payload, timeout=10.0)
     else:
-        with make_heylook_client(base, timeout=10.0, api_key=api_key) as owned_client:
+        with make_heylook_client(base, timeout=10.0, api_key=api_key, allow_key=eff_allow) as owned_client:
+            used_client = owned_client
             r = owned_client.post(f"{base}/v1/models/{encoded}/image-plan", headers=hdrs, json=payload)
     if r.status_code == 409:
         return {"resident": False, "images": []}
     if r.status_code >= 400:
-        raise _http_error(r, base, f"/v1/models/{encoded}/image-plan")
+        raise _http_error(r, base, f"/v1/models/{encoded}/image-plan", sent_auth=_did_send_auth(r, hdrs, used_client))
     return {"resident": True, **(r.json() or {})}
 
 
@@ -3912,13 +4240,14 @@ def stream_heylook_with_repair(
                 prior_usages.append(dict(res.usage))
             repair_msg = repair_prompt_builder(first_err, res)
             rep_user_prompt, rep_extra_msgs = build_heylook_repair_turn(user_prompt, res, repair_msg)
+            repair_seed = ((int(request_seed) + 1) & 0x7FFFFFFF) if request_seed is not None else None
             final_body = build_heylook_request_body(
                 model_row=model_row,
                 system_prompt=system_prompt,
                 user_prompt=rep_user_prompt,
                 prepared_images=prepared_images,
                 thinking=thinking,
-                request_seed=request_seed,
+                request_seed=repair_seed,
                 preset_fields=preset_fields,
                 sampler_mode=sampler_mode,
                 sampler_overrides=sampler_overrides,

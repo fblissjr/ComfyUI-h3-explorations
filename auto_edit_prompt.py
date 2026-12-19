@@ -14,7 +14,9 @@ from collections import Counter, OrderedDict
 import contextlib
 from dataclasses import dataclass
 import hashlib
+import io as _pyio
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -23,6 +25,8 @@ import tomllib
 from typing import Any, Callable, Mapping, Sequence
 
 import httpx
+import numpy as np
+from PIL import Image
 
 _COMFY_ROOT = next(
     (p for p in Path(__file__).resolve().parents if (p / "comfy_api").is_dir()),
@@ -47,7 +51,9 @@ try:
         HeylookCancelToken,
         HeylookStreamResult,
         _comfy_interrupt_check,
+        _resolve_allow_key,
         clip_reply_note,
+        settings_set_fields,
         split_reply_intro,
         split_reply_signoff,
         strip_leading_think,
@@ -97,7 +103,9 @@ except ImportError:  # run from the repo root by a check or script
         HeylookCancelToken,
         HeylookStreamResult,
         _comfy_interrupt_check,
+        _resolve_allow_key,
         clip_reply_note,
+        settings_set_fields,
         split_reply_intro,
         split_reply_signoff,
         strip_leading_think,
@@ -157,8 +165,338 @@ TAKE_MODES: tuple[str, ...] = ("auto", "fast_1x", "lock_take", "allow_reshoot", 
 TIMING_MODES: tuple[str, ...] = ("auto", "whole_clip", "ramp_in", "sudden_midclip", "second_half")
 TEMPORAL_CURVES: tuple[str, ...] = ("whole_clip", "ramp_in", "sudden_midclip", "second_half")
 PROMPT_LAYOUTS: tuple[str, ...] = ("system_and_user", "user_only")
+THINKING_LOOP_GUARD_OPTIONS: tuple[str, ...] = ("model default", "off", "standard", "strict")
+_AUTO_EDIT_SAMPLER_WIDGET_DEFAULTS: dict[str, int | float] = {
+    "temperature": 0.7,
+    "max_tokens": 4096,
+}
 MAX_AUTO_EDIT_IMAGES = 4
 _CACHE_MAXSIZE = 32
+
+
+def parse_thinking_budget_input(raw: Any) -> int | None:
+    """Parse a `thinking_budget` node/helper input into `None` (inherit), `0` (uncapped), or `int > 0`."""
+    if raw is None:
+        return None
+    if isinstance(raw, bool):
+        raise ValueError(
+            f"thinking_budget must be blank, 'uncapped', '0', or a positive integer; got {raw!r}"
+        )
+    if isinstance(raw, int):
+        if raw < 0:
+            raise ValueError(
+                f"thinking_budget must be blank, 'uncapped', '0', or a positive integer; got {raw!r}"
+            )
+        return int(raw)
+    if isinstance(raw, float):
+        if not math.isfinite(raw) or not raw.is_integer() or raw < 0:
+            raise ValueError(
+                f"thinking_budget must be blank, 'uncapped', '0', or a positive integer; got {raw!r}"
+            )
+        return int(raw)
+    text = str(raw).strip()
+    if not text:
+        return None
+    low = text.lower()
+    if low == "uncapped":
+        return 0
+    if re.fullmatch(r"\d+", text):
+        return int(text)
+    raise ValueError(
+        f"invalid thinking_budget {raw!r}; expected blank, 'uncapped' (or '0'), or a positive integer"
+    )
+
+
+def parse_thinking_loop_guard_input(raw: Any) -> str | None:
+    """Parse a `thinking_loop_guard` node/helper input into `None` ('model default') or `'off'|'standard'|'strict'`."""
+    if raw is None:
+        return None
+    text = str(raw).strip().lower()
+    if not text or text == "model default":
+        return None
+    if text in ("off", "standard", "strict"):
+        return text
+    raise ValueError(
+        f"invalid thinking_loop_guard {raw!r}; expected one of {list(THINKING_LOOP_GUARD_OPTIONS)}"
+    )
+
+
+def _filter_custom_sampler_widgets(
+    values: Mapping[str, int | float],
+    *,
+    widget_defaults: Mapping[str, int | float],
+    model_row: Mapping[str, Any] | None = None,
+    preset_fields: Mapping[str, Any] | None = None,
+) -> dict[str, int | float]:
+    """Keep only custom numeric widget fields that differ from inherited server/preset defaults and untouched widget defaults."""
+    model_defaults = (
+        model_row.get("sampler_defaults")
+        if isinstance(model_row, Mapping) and isinstance(model_row.get("sampler_defaults"), Mapping)
+        else {}
+    )
+    preset_map = preset_fields if isinstance(preset_fields, Mapping) else {}
+    out: dict[str, int | float] = {}
+    for k, val in values.items():
+        if val is None:
+            continue
+        has_inherited = False
+        inherited: Any = None
+        if k in preset_map and preset_map[k] is not None:
+            has_inherited = True
+            inherited = preset_map[k]
+        elif k in model_defaults and model_defaults[k] is not None:
+            has_inherited = True
+            inherited = model_defaults[k]
+        if has_inherited:
+            if isinstance(val, int) and not isinstance(val, bool) and isinstance(inherited, (int, float)):
+                if int(val) == int(inherited):
+                    continue
+            elif isinstance(val, (int, float)) and isinstance(inherited, (int, float)):
+                if math.isclose(float(val), float(inherited), rel_tol=0.0, abs_tol=1e-6):
+                    continue
+        if k in widget_defaults:
+            wdef = widget_defaults[k]
+            if isinstance(val, int) and not isinstance(val, bool) and isinstance(wdef, int):
+                if int(val) == int(wdef):
+                    continue
+            elif isinstance(val, (int, float)) and isinstance(wdef, (int, float)):
+                if math.isclose(float(val), float(wdef), rel_tol=0.0, abs_tol=1e-6):
+                    continue
+        out[k] = val
+    return out
+
+
+def _tensor_to_heylook_bytes(img_tensor: Any, *, index: int = 1) -> bytes:
+    """Convert a ComfyUI `[1, H, W, 3|4]` float image tensor to lossless bytes for `prepare_heylook_images_with_meta`.
+
+    Alpha tensors encode as PNG (preserving `keep_png=True`); opaque RGB tensors encode as
+    lossless BMP so `prepare_heylook_images_with_meta` plans/resizes once and encodes once as
+    quality-85 JPEG with zero double-JPEG loss and zero PNG bloat.
+    """
+    shape = tuple(int(d) for d in img_tensor.shape)
+    if len(shape) != 4 or shape[0] != 1 or shape[3] not in (3, 4):
+        raise ValueError(
+            f"image_{index} must be a single still image with shape [1, H, W, 3|4], got {shape}"
+        )
+    arr = img_tensor[0].detach().cpu().numpy() if hasattr(img_tensor, "detach") else np.asarray(img_tensor[0])
+    u8 = np.clip(np.rint(arr * 255.0), 0.0, 255.0).astype(np.uint8)
+    has_alpha = u8.shape[2] == 4 and bool(np.any(u8[:, :, 3] < 255))
+    pil_mode = "RGBA" if has_alpha else "RGB"
+    img = Image.fromarray(u8 if has_alpha else u8[:, :, :3], mode=pil_mode)
+    buf = _pyio.BytesIO()
+    img.save(buf, format="PNG" if has_alpha else "BMP")
+    return buf.getvalue()
+
+
+def _hash_media_inputs(
+    raw_blobs: Sequence[bytes],
+    vision_tensors: Sequence[Any],
+    ref_video_items: Sequence[tuple[int, list[tuple[Any, float]]]],
+) -> tuple[str, ...]:
+    """Compute fast deterministic content hashes of raw image blobs and tensors without PIL/JPEG encoding."""
+    hashes: list[str] = []
+    for blob in raw_blobs:
+        hashes.append("b:" + hashlib.sha256(blob).hexdigest()[:16])
+    for tensor in vision_tensors:
+        arr = tensor.detach().cpu().numpy() if hasattr(tensor, "detach") else np.asarray(tensor)
+        h = hashlib.sha256()
+        h.update(str(arr.shape).encode("ascii"))
+        h.update(str(arr.dtype).encode("ascii"))
+        h.update(np.ascontiguousarray(arr).view(np.uint8).tobytes())
+        hashes.append("t:" + h.hexdigest()[:16])
+    for vid_idx, frame_pairs in ref_video_items:
+        for ft, ts in frame_pairs:
+            arr = ft.detach().cpu().numpy() if hasattr(ft, "detach") else np.asarray(ft)
+            h = hashlib.sha256()
+            h.update(f"v{vid_idx}:{float(ts):.6f}:".encode("ascii"))
+            h.update(str(arr.shape).encode("ascii"))
+            h.update(str(arr.dtype).encode("ascii"))
+            h.update(np.ascontiguousarray(arr).view(np.uint8).tobytes())
+            hashes.append("v:" + h.hexdigest()[:16])
+    return tuple(hashes)
+
+
+def _effective_video_fps(frame_timestamps_s: Sequence[float]) -> float | None:
+    """Compute the true average sampling rate `(N - 1) / (t_last - t_first)` for extracted video keyframes."""
+    if len(frame_timestamps_s) < 2:
+        return None
+    span = float(frame_timestamps_s[-1]) - float(frame_timestamps_s[0])
+    if not math.isfinite(span) or span <= 0.0:
+        return None
+    return float(len(frame_timestamps_s) - 1) / span
+
+
+def _sanitize_json_value(val: Any) -> Any:
+    if isinstance(val, float):
+        return val if math.isfinite(val) else None
+    if isinstance(val, Mapping):
+        return {str(k): _sanitize_json_value(v) for k, v in val.items()}
+    if isinstance(val, (list, tuple)):
+        return [_sanitize_json_value(v) for v in val]
+    return val
+
+
+def _probe_remote_fingerprint_state(
+    base: str,
+    *,
+    need_resident: bool,
+    need_presets: bool,
+    preset_name: str,
+) -> dict[str, Any]:
+    """Fail-safe lightweight snapshot of Heylook resident models & presets for ComfyUI `fingerprint_inputs`."""
+    if not need_resident and not need_presets:
+        return {}
+    state: dict[str, Any] = {}
+    allow_key = _resolve_allow_key(base)
+    try:
+        with make_heylook_client(
+            base,
+            timeout=httpx.Timeout(1.5, connect=0.75),
+            allow_key=allow_key,
+        ) as c:
+            hdrs = {"Accept": "application/json"}
+            if need_resident:
+                try:
+                    sr = c.get(f"{base}/v1/system/metrics", headers=hdrs)
+                    if sr.status_code == 200:
+                        mmap = (sr.json() or {}).get("models")
+                        state["resident_models"] = (
+                            sorted(str(k) for k in mmap.keys())
+                            if isinstance(mmap, Mapping)
+                            else []
+                        )
+                    else:
+                        state["resident_status"] = int(sr.status_code)
+                except Exception as exc:
+                    state["resident_err"] = type(exc).__name__
+            if need_presets:
+                try:
+                    pr = c.get(f"{base}/v1/presets", headers=hdrs)
+                    if pr.status_code == 200:
+                        rows = [
+                            p for p in ((pr.json() or {}).get("presets") or []) if isinstance(p, Mapping)
+                        ]
+                        wanted = (preset_name or "").strip().lower()
+                        if wanted:
+                            matched = [
+                                p
+                                for p in rows
+                                if str(p.get("id") or "").strip().lower() == wanted
+                                or str(p.get("name") or "").strip().lower() == wanted
+                                or str(p.get("external_key") or "").strip().lower() == wanted
+                            ]
+                            target_rows = matched if matched else rows
+                        else:
+                            target_rows = rows
+                        digest_rows = sorted(
+                            (
+                                str(p.get("id") or ""),
+                                str(p.get("name") or ""),
+                                str(p.get("external_key") or ""),
+                                str(p.get("prompt_mode") or ""),
+                                str(p.get("prompt_sha256") or ""),
+                                str(p.get("system_prompt") or ""),
+                                len(p.get("system_media") or []) if isinstance(p.get("system_media"), list) else 0,
+                                json.dumps(
+                                    _sanitize_json_value(p.get("params") or {}),
+                                    sort_keys=True,
+                                    ensure_ascii=False,
+                                    separators=(",", ":"),
+                                    default=str,
+                                ),
+                                json.dumps(
+                                    _sanitize_json_value(p.get("tags") or []),
+                                    sort_keys=True,
+                                    ensure_ascii=False,
+                                    separators=(",", ":"),
+                                    default=str,
+                                ),
+                            )
+                            for p in target_rows
+                        )
+                        state["presets_sha256"] = hashlib.sha256(
+                            json.dumps(digest_rows, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+                        ).hexdigest()[:24]
+                    else:
+                        state["presets_status"] = int(pr.status_code)
+                except Exception as exc:
+                    state["presets_err"] = type(exc).__name__
+    except Exception as exc:
+        state["client_err"] = type(exc).__name__
+    return state
+
+
+def compute_expander_fingerprint(
+    *,
+    node_id: str,
+    enabled: bool = True,
+    base_url: str = "",
+    model: str = "",
+    preset: str = "",
+    concept: str = "none",
+    custom_system_prompt: str = "",
+    need_presets: bool | None = None,
+    local_prompt_dirs: Sequence[Path] = (),
+    settings: Mapping[str, Any] | None = None,
+    concepts_dir: Path | None = None,
+    data_cv_dir: Path | None = None,
+    bank_cv_dir: Path | None = None,
+) -> str:
+    """Compute a cache-busting fingerprint covering concept TOML, local prompts, settings, and live Heylook state."""
+    if not enabled:
+        return f"{node_id}:disabled"
+    payload: dict[str, Any] = {
+        "node_id": node_id,
+        "preset_prefix": resolve_heylook_preset_prefix(),
+        "settings": _sanitize_json_value(dict(settings or {})),
+    }
+    try:
+        base = resolve_heylook_base_url(base_url)
+        payload["base"] = base
+    except Exception as exc:
+        base = ""
+        payload["base_err"] = f"{type(exc).__name__}:{exc}"
+
+    concept_clean = str(concept or "none").strip() or "none"
+    if concept_clean.lower() != "none":
+        try:
+            _kind, cpath = resolve_concept_path(
+                concept_clean,
+                concepts_dir=concepts_dir,
+                data_cv_dir=data_cv_dir,
+                bank_cv_dir=bank_cv_dir,
+            )
+            st = cpath.stat()
+            payload["concept_stat"] = [str(cpath), int(st.st_mtime_ns), int(st.st_size)]
+        except Exception as exc:
+            payload["concept_err"] = f"{concept_clean}:{type(exc).__name__}"
+
+    local_stats: list[list[Any]] = []
+    for pdir in local_prompt_dirs:
+        if pdir.is_dir():
+            for md in sorted(pdir.glob("*.md")):
+                try:
+                    st = md.stat()
+                    local_stats.append([md.name, int(st.st_mtime_ns), int(st.st_size)])
+                except OSError:
+                    continue
+    if local_stats:
+        payload["local_prompts"] = local_stats
+
+    model_clean = str(model or "").strip()
+    preset_clean = str(preset or "").strip()
+    custom_clean = str(custom_system_prompt or "").strip()
+    eff_need_presets = bool(preset_clean or not custom_clean) if need_presets is None else bool(need_presets)
+    if base:
+        payload["remote"] = _probe_remote_fingerprint_state(
+            base,
+            need_resident=not bool(model_clean),
+            need_presets=eff_need_presets,
+            preset_name=preset_clean,
+        )
+
+    raw_json = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"), default=str)
+    return hashlib.sha256(raw_json.encode("utf-8")).hexdigest()
 
 _SECTION_LINE_RE = re.compile(
     r"(?m)^[ \t]*(integrated_multimodal_description|subject_definitions|summary|"
@@ -1944,7 +2282,8 @@ def run_auto_edit_rewrite(
     temperature: float = 0.7,
     max_tokens: int = 4096,
     sampler_overrides: Mapping[str, Any] | None = None,
-    thinking_budget: int | None = None,
+    thinking_budget: int | str | None = None,
+    thinking_loop_guard: str = "model default",
     fallback_models: tuple[str, ...] = (),
     on_event: Callable[[dict[str, Any]], None] | None = None,
     custom_system_prompt: str = "",
@@ -2079,16 +2418,23 @@ def run_auto_edit_rewrite(
     preset_name = (preset or "").strip()
     req_seed = int(seed) & 0x7FFFFFFF
     eff_effort = (reasoning_effort or "").strip()
-    explicit_sampler_overrides: dict[str, Any] | None = (
+    parsed_budget = parse_thinking_budget_input(thinking_budget)
+    eff_loop_guard = parse_thinking_loop_guard_input(thinking_loop_guard)
+    explicit_sampler_dict: dict[str, Any] | None = (
         {k: v for k, v in sampler_overrides.items() if v is not None}
         if isinstance(sampler_overrides, Mapping)
-        else ({"temperature": float(temperature), "max_tokens": int(max_tokens)} if sampler_mode == "custom" else None)
+        else None
     )
-    eff_budget = int(thinking_budget) if (thinking_budget is not None and thinking != "off") else None
+    widget_sampler_values: dict[str, int | float] | None = (
+        {"temperature": float(temperature), "max_tokens": int(max_tokens)}
+        if explicit_sampler_dict is None and sampler_mode == "custom"
+        else None
+    )
+    eff_budget = parsed_budget if (parsed_budget is not None and thinking != "off") else None
     eff_sampler_mode = sampler_mode
-    if explicit_sampler_overrides and eff_sampler_mode != "custom":
+    if explicit_sampler_dict and eff_sampler_mode != "custom":
         eff_sampler_mode = "custom"
-    sampler_tuple = tuple(sorted((explicit_sampler_overrides or {}).items()))
+    sampler_tuple = tuple(sorted((explicit_sampler_dict if explicit_sampler_dict is not None else (widget_sampler_values or {})).items()))
     eff_model_cache, _ = resolve_heylook_model(model)
     eff_prefix = resolve_heylook_preset_prefix()
     base_cache_key = (
@@ -2106,6 +2452,7 @@ def run_auto_edit_rewrite(
         thinking,
         eff_effort,
         eff_budget,
+        eff_loop_guard,
         req_seed,
         preset_name,
         eff_sampler_mode,
@@ -2335,10 +2682,42 @@ def run_auto_edit_rewrite(
     req_effort = "" if thinking == "off" else eff_effort
     eff_interrupt = interrupt_check if interrupt_check is not None else _comfy_interrupt_check
     eff_fallbacks = tuple(dict.fromkeys([DEFAULT_HEYLOOK_MODEL, *fallback_models]))
+
+    if is_fresh_mode:
+        auto_slug = (
+            ("h3-image-edit" if has_any_visual_media else "h3-image-t2i")
+            if resolved_mode == "single_frame"
+            else CANONICAL_PRESET_SLUGS.get(resolved_mode, "")
+        )
+    else:
+        auto_slug = CANONICAL_PRESET_SLUGS.get(rewrite_mode, "")
+
+    explicit_model_clean = (model or "").strip()
+    is_pure_local_prompt = (not preset_name) and (bool(custom_sys) or not auto_slug)
+    fast_cache_key: tuple[Any, ...] | None = None
+    if use_cache and explicit_model_clean and is_pure_local_prompt:
+        local_sys_preview, local_user_preview, _ls, _un, _pf = _resolve_prompts_for_request(
+            None,
+            active_preset_name="",
+        )
+        raw_media_hashes = _hash_media_inputs(raw_blobs, vision_tensors, ref_video_items)
+        fast_cache_key = (
+            ("fast_local",)
+            + base_cache_key
+            + (
+                raw_media_hashes,
+                hashlib.sha256(local_sys_preview.encode("utf-8")).hexdigest()[:16],
+                hashlib.sha256(local_user_preview.encode("utf-8")).hexdigest()[:16],
+            )
+        )
+        fast_hit = _hit_cached(fast_cache_key)
+        if fast_hit is not None:
+            return fast_hit
+
     client_cm = (
         contextlib.nullcontext(client)
         if client is not None
-        else make_heylook_client(base)
+        else make_heylook_client(base, allow_key=_resolve_allow_key(base))
     )
     with client_cm as req_client:
         attached_tok = (
@@ -2359,7 +2738,6 @@ def run_auto_edit_rewrite(
                 model_fallback_warning = (
                     f"Saved model '{model}' is unavailable on Heylook — fell back to Auto ({resolved_row_id})."
                 )
-            vision_meta = (model_row.get("engine") or {}).get("vision") if isinstance(model_row.get("engine"), Mapping) else None
             img_meta: list[dict[str, Any]] = []
             if raw_blobs:
                 prepared_images, img_meta = prepare_heylook_images_with_meta(
@@ -2369,42 +2747,62 @@ def run_auto_edit_rewrite(
                     client=req_client,
                 )
             elif vision_tensors:
-                prepared_images = []
-                for i, t in enumerate(vision_tensors, start=1):
-                    enc, (tw, th) = _prepare_heylook_tensor_with_size(t, index=i, vision_meta=vision_meta)
-                    prepared_images.append(enc)
-                    img_meta.append({"width": tw, "height": th, "media_type": enc[1], "planned": False})
+                tensor_blobs = [
+                    _tensor_to_heylook_bytes(t, index=i)
+                    for i, t in enumerate(vision_tensors, start=1)
+                ]
+                prepared_images, img_meta = prepare_heylook_images_with_meta(
+                    tensor_blobs,
+                    base_url=base,
+                    model_row=model_row,
+                    client=req_client,
+                )
             else:
                 prepared_images = []
 
             extra_media_blocks: list[dict[str, Any]] = []
             vid_hashes: list[str] = []
             for vid_idx, frame_pairs in ref_video_items:
-                prep_vid = [prepare_heylook_tensor(ft, index=k, vision_meta=vision_meta) for k, (ft, _ts) in enumerate(frame_pairs, start=1)]
+                vid_blobs = [
+                    _tensor_to_heylook_bytes(ft, index=k)
+                    for k, (ft, _ts) in enumerate(frame_pairs, start=1)
+                ]
+                prep_vid, _vid_meta = prepare_heylook_images_with_meta(
+                    vid_blobs,
+                    base_url=base,
+                    model_row=model_row,
+                    client=req_client,
+                )
                 for vb64, _ in prep_vid:
                     vid_hashes.append(hashlib.sha256(vb64.encode("ascii")).hexdigest()[:16])
-                extra_media_blocks.extend(
-                    build_heylook_video_blocks(
-                        prep_vid,
-                        model_row=model_row,
-                        fps=2.0,
-                        video_label=f"<Video {vid_idx}>",
-                        frame_timestamps_s=[ts for _ft, ts in frame_pairs],
+                timestamps_s = [float(ts) for _ft, ts in frame_pairs]
+                eff_fps = _effective_video_fps(timestamps_s)
+                # Sparse extracts (<= 3 keyframes or < 0.5 fps) go as timestamp-labeled image blocks
+                # rather than a padded video burst with a fabricated fps=2.0 rate.
+                if len(prep_vid) < 4 or eff_fps is None or eff_fps < 0.5:
+                    extra_media_blocks.extend(
+                        build_heylook_video_blocks(
+                            prep_vid,
+                            model_row=None,
+                            video_label=f"<Video {vid_idx}>",
+                            frame_timestamps_s=timestamps_s,
+                        )
                     )
-                )
+                else:
+                    extra_media_blocks.extend(
+                        build_heylook_video_blocks(
+                            prep_vid,
+                            model_row=model_row,
+                            fps=round(eff_fps, 4),
+                            video_label=f"<Video {vid_idx}>",
+                            frame_timestamps_s=timestamps_s,
+                        )
+                    )
             image_hashes = tuple(
                 [hashlib.sha256(b64.encode("ascii")).hexdigest()[:16] for b64, _ in prepared_images]
                 + vid_hashes
             )
 
-            if is_fresh_mode:
-                auto_slug = (
-                    ("h3-image-edit" if has_any_visual_media else "h3-image-t2i")
-                    if resolved_mode == "single_frame"
-                    else CANONICAL_PRESET_SLUGS.get(resolved_mode, "")
-                )
-            else:
-                auto_slug = CANONICAL_PRESET_SLUGS.get(rewrite_mode, "")
             eff_preset_name = preset_name
             has_media_for_resolve = bool(prepared_images or extra_media_blocks)
             resolved_stack = None
@@ -2509,6 +2907,23 @@ def run_auto_edit_rewrite(
             if hit is not None:
                 return hit
 
+            if explicit_sampler_dict is not None:
+                eff_sampler_overrides: dict[str, Any] | None = dict(explicit_sampler_dict)
+            elif widget_sampler_values is not None:
+                filtered_widgets = _filter_custom_sampler_widgets(
+                    widget_sampler_values,
+                    widget_defaults=_AUTO_EDIT_SAMPLER_WIDGET_DEFAULTS,
+                    model_row=model_row,
+                    preset_fields=preset_fields,
+                )
+                eff_sampler_overrides = filtered_widgets or None
+            else:
+                eff_sampler_overrides = None
+
+            req_preset_fields = dict(preset_fields) if isinstance(preset_fields, Mapping) else None
+            if eff_loop_guard is not None and not (eff_sampler_overrides and "thinking_loop_guard" in eff_sampler_overrides):
+                req_preset_fields = {**(req_preset_fields or {}), "thinking_loop_guard": eff_loop_guard}
+
             effective_sys_for_hash = str(
                 sys_prompt
                 or (
@@ -2527,9 +2942,9 @@ def run_auto_edit_rewrite(
                     prepared_images=prepared_images,
                     thinking=thinking,
                     request_seed=req_seed,
-                    preset_fields=preset_fields,
+                    preset_fields=req_preset_fields,
                     sampler_mode=eff_sampler_mode,
-                    sampler_overrides=explicit_sampler_overrides,
+                    sampler_overrides=eff_sampler_overrides,
                     reasoning_effort_override=req_effort,
                     default_reasoning_effort=req_effort,
                     thinking_budget=eff_budget,
@@ -2569,6 +2984,14 @@ def run_auto_edit_rewrite(
             if cancel_token is not None and attached_tok:
                 cancel_token.detach_client(req_client)
 
+    prov_settings = settings_set_fields(
+        eff_sampler_overrides,
+        thinking=thinking,
+        reasoning_effort=req_effort,
+        thinking_budget=eff_budget,
+    )
+    if eff_loop_guard is not None:
+        prov_settings["thinking_loop_guard"] = True
     provenance = build_heylook_provenance(
         requested_model=model,
         res=res,
@@ -2581,6 +3004,8 @@ def run_auto_edit_rewrite(
         reasoning_effort=req_effort,
         repair_used=repair_used,
         extra_usage=prior_usages,
+        template_fields=preset_fields,
+        settings_fields=prov_settings,
         image_meta=img_meta or None,
         image_kinds=image_kinds,
         sent_briefs=sent_briefs,
@@ -2619,6 +3044,12 @@ def run_auto_edit_rewrite(
     }
     if use_cache:
         _REWRITE_CACHE[cache_key] = cache_entry
+        if (
+            fast_cache_key is not None
+            and not eff_preset_name
+            and str(model_row.get("id") or "") == eff_model_cache
+        ):
+            _REWRITE_CACHE[fast_cache_key] = cache_entry
         while len(_REWRITE_CACHE) > _CACHE_MAXSIZE:
             _REWRITE_CACHE.popitem(last=False)
 
@@ -2752,8 +3183,10 @@ class MiniMaxH3AutoEditPrompt(io.ComfyNode):
                     "reasoning_effort",
                     default="",
                     tooltip=(
-                        "Reasoning depth vocabulary word (e.g. 'medium' on Qwen3.8). Automatically "
-                        "capability-gated and omitted on models without depth support (e.g. Gemma-4)."
+                        "Optional model-specific reasoning depth word (from the model's engine.thinking.depth.values). "
+                        "Sent whenever non-blank and thinking is not 'off' (independent of sampler_mode), "
+                        "capability-gated and omitted on models without depth support (e.g. Gemma-4). "
+                        "Leave blank for model/preset default."
                     ),
                 ),
                 io.Int.Input(
@@ -2761,6 +3194,7 @@ class MiniMaxH3AutoEditPrompt(io.ComfyNode):
                     default=0,
                     min=0,
                     max=0xFFFFFFFFFFFFFFFF,
+                    control_after_generate=True,
                     tooltip="Seed forwarded to heylook (when supported) and ComfyUI node caching.",
                 ),
                 io.Autogrow.Input(
@@ -2852,6 +3286,22 @@ class MiniMaxH3AutoEditPrompt(io.ComfyNode):
                     optional=True,
                     tooltip="Optional editable override for the auto-edit system prompt.",
                 ),
+                io.String.Input(
+                    "thinking_budget",
+                    default="",
+                    optional=True,
+                    tooltip=(
+                        "Blank = model/preset default; 'uncapped' (or '0') = clear server token cap; "
+                        "positive integer = token cap."
+                    ),
+                ),
+                io.Combo.Input(
+                    "thinking_loop_guard",
+                    options=list(THINKING_LOOP_GUARD_OPTIONS),
+                    default="model default",
+                    optional=True,
+                    tooltip="Loop guard for MLX thinking loops ('model default' inherits server/preset).",
+                ),
             ],
             outputs=[
                 io.String.Output(display_name="original_prompt"),
@@ -2861,6 +3311,64 @@ class MiniMaxH3AutoEditPrompt(io.ComfyNode):
                 io.String.Output(display_name="thinking"),
                 io.String.Output(display_name="report"),
             ],
+        )
+
+    @classmethod
+    def fingerprint_inputs(
+        cls,
+        original: str = "",
+        concept: str = "none",
+        edit_intent: str = "",
+        take_mode: str = "auto",
+        timing: str = "auto",
+        enabled: bool = True,
+        base_url: str = "",
+        model: str = "",
+        thinking: str = "model default",
+        reasoning_effort: str = "",
+        seed: int = 0,
+        images: Any = None,
+        target_scope: str = "auto",
+        rewrite_mode: str = "section_edits",
+        allow_retention_relax: bool = True,
+        exemplar_count: int = 3,
+        preset: str = "",
+        sampler_mode: str = "heylook / preset default",
+        temperature: float = 0.7,
+        max_tokens: int = 4096,
+        custom_system_prompt: str = "",
+        thinking_budget: str = "",
+        thinking_loop_guard: str = "model default",
+        **kwargs: Any,
+    ) -> str:
+        return compute_expander_fingerprint(
+            node_id="MiniMaxH3AutoEditPrompt",
+            enabled=bool(enabled),
+            base_url=base_url,
+            model=model,
+            preset=preset,
+            concept=concept,
+            custom_system_prompt=custom_system_prompt,
+            local_prompt_dirs=(_SYSTEM_PROMPTS_DIR, _VIDEO_SYSTEM_PROMPTS_DIR, _IMAGE_SYSTEM_PROMPTS_DIR),
+            settings={
+                "concept": concept,
+                "take_mode": take_mode,
+                "timing": timing,
+                "model": model,
+                "thinking": thinking,
+                "reasoning_effort": reasoning_effort,
+                "seed": seed,
+                "target_scope": target_scope,
+                "rewrite_mode": rewrite_mode,
+                "allow_retention_relax": bool(allow_retention_relax),
+                "exemplar_count": exemplar_count,
+                "preset": preset,
+                "sampler_mode": sampler_mode,
+                "temperature": temperature,
+                "max_tokens": max_tokens,
+                "thinking_budget": thinking_budget,
+                "thinking_loop_guard": thinking_loop_guard,
+            },
         )
 
     @classmethod
@@ -2887,6 +3395,8 @@ class MiniMaxH3AutoEditPrompt(io.ComfyNode):
         temperature: float = 0.7,
         max_tokens: int = 4096,
         custom_system_prompt: str = "",
+        thinking_budget: str = "",
+        thinking_loop_guard: str = "model default",
     ) -> io.NodeOutput:
         res = run_auto_edit_rewrite(
             original=original,
@@ -2910,6 +3420,8 @@ class MiniMaxH3AutoEditPrompt(io.ComfyNode):
             temperature=temperature,
             max_tokens=max_tokens,
             custom_system_prompt=custom_system_prompt,
+            thinking_budget=thinking_budget,
+            thinking_loop_guard=thinking_loop_guard,
         )
         return io.NodeOutput(
             res["original_prompt"],

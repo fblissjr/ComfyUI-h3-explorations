@@ -1729,7 +1729,7 @@ def check_url_resolution_and_mock_sse() -> None:
         # system_media compilation, patch_align_px resize, video blocks, ThinkingBlock replay, & catalog origin-pinning.
         off_row = {
             "id": "qwen4-off-rejects",
-            "capabilities": ["chat", "vision", "thinking", "thinking_budget", "steering", "loop_contrast", "layer_contrast"],
+            "capabilities": ["chat", "vision", "video", "thinking", "thinking_budget", "steering", "loop_contrast", "layer_contrast"],
             "engine": {
                 "thinking": {
                     "switch": True,
@@ -2010,7 +2010,7 @@ def check_shipped_workflows() -> None:
     import h3_prompt_expander as pe
 
     ae_in_names = [i.id for i in aep.MiniMaxH3AutoEditPrompt.define_schema().inputs]
-    ok(len(ae_in_names) == 21 and "references" not in ae_in_names and "prompt_mode" not in ae_in_names,
+    ok(len(ae_in_names) == 23 and "references" not in ae_in_names and "prompt_mode" not in ae_in_names,
        f"MiniMaxH3AutoEditPrompt stays focused on 2x edits without bolted-on fresh widgets (inputs={len(ae_in_names)})")
     pe_schema = pe.MiniMaxH3PromptExpander.define_schema()
     pe_in_names = [i.id for i in pe_schema.inputs]
@@ -2209,6 +2209,8 @@ def check_cache_invalidation_and_custom_extend() -> None:
             thinking="off",
         )
         state["preset_sys"] = "@extend:prepend\nUPDATED OVERLAY LINE."
+        if hasattr(hlc, "invalidate_heylook_discovery_cache"):
+            hlc.invalidate_heylook_discovery_cache(url)
         r3 = aep.run_auto_edit_rewrite(
             original=orig_txt,
             edit_intent="Make the lantern swing gently in amber light.",
@@ -2624,8 +2626,8 @@ def check_hardening_pass_contracts() -> None:
     comp_t1 = hlc._compile_preset_body_fields(got_t1 or {}, budget_model_row)
     ok(
         comp_t1.get("_prompt_mode") == "append"
-        and comp_t1.get("thinking") == {"budget_tokens": 0, "type": "enabled"},
-        "Track 1 _compile_preset_body_fields captures prompt_mode and budget_tokens=0 uncap sentinel",
+        and comp_t1.get("thinking") == {"budget_tokens": 0},
+        "Track 1 _compile_preset_body_fields captures prompt_mode and budget_tokens=0 uncap sentinel without forcing thinking on",
     )
     composed_t1, src_t1, _ = hlc.compose_preset_system_prompt(
         "Base sys.", comp_t1["system"], preset_name="Owner Renamed H3 Edit", prompt_mode=comp_t1["_prompt_mode"]
@@ -2649,8 +2651,8 @@ def check_hardening_pass_contracts() -> None:
     )
     ok(
         "_prompt_mode" not in body_uncap
-        and body_uncap.get("thinking") == {"budget_tokens": 0, "type": "enabled"},
-        "Track 1 build_heylook_request_body strips _prompt_mode and emits budget_tokens=0 uncap sentinel",
+        and body_uncap.get("thinking") == {"budget_tokens": 0},
+        "Track 1 build_heylook_request_body strips _prompt_mode and emits budget_tokens=0 uncap sentinel without forcing thinking on",
     )
 
     # 10. Wire-contract hardening: enable_thinking=False drops budget_tokens, negative budget ignored,
@@ -3254,6 +3256,586 @@ def check_hardening_pass_contracts() -> None:
         hlc.HEYLOOK_MAX_REQUEST_PIXELS = orig_req_px
 
 
+def check_cluster_c4_expander_contracts() -> None:
+    """Verify Cluster C4 fixes: HL-1/3/4/5/8/9/12 across H3 Heylook expander nodes & JS."""
+    print("[8/8] Cluster C4: thinking_budget/loop_guard, fingerprint_inputs, autofill, image-plan, fast cache, video fps & JS")
+    import httpx
+    import h3_image_nodes as hin
+    import h3_prompt_expander as hpe
+    from bench.control_vector import llm_pairs as cv_llm_pairs
+
+    # 1. thinking_budget & thinking_loop_guard parsing
+    ok(
+        aep.parse_thinking_budget_input("") is None
+        and aep.parse_thinking_budget_input("   ") is None
+        and aep.parse_thinking_budget_input(None) is None
+        and aep.parse_thinking_budget_input("uncapped") == 0
+        and aep.parse_thinking_budget_input("UNCAPPED") == 0
+        and aep.parse_thinking_budget_input("0") == 0
+        and aep.parse_thinking_budget_input(0) == 0
+        and aep.parse_thinking_budget_input("512") == 512
+        and aep.parse_thinking_budget_input(256) == 256,
+        "parse_thinking_budget_input parses blank/'uncapped'/'0'/positive ints cleanly",
+    )
+    for bad_budget in ("-1", -5, "abc", "12.5", "none", True):
+        refuses(f"parse_thinking_budget_input rejects {bad_budget!r}", lambda b=bad_budget: aep.parse_thinking_budget_input(b))
+
+    ok(
+        aep.parse_thinking_loop_guard_input("model default") is None
+        and aep.parse_thinking_loop_guard_input("") is None
+        and aep.parse_thinking_loop_guard_input(None) is None
+        and aep.parse_thinking_loop_guard_input("off") == "off"
+        and aep.parse_thinking_loop_guard_input("STANDARD") == "standard"
+        and aep.parse_thinking_loop_guard_input("strict") == "strict",
+        "parse_thinking_loop_guard_input parses 'model default' and off/standard/strict cleanly",
+    )
+    refuses("parse_thinking_loop_guard_input rejects 'turbo'", lambda: aep.parse_thinking_loop_guard_input("turbo"))
+
+    # 2. Schema invariants across all 3 expander nodes: append-only tail, control_after_generate, honest tooltips
+    for node_cls in (hin.MiniMaxH3ImagePromptExpander, hpe.MiniMaxH3PromptExpander, aep.MiniMaxH3AutoEditPrompt):
+        schema = node_cls.define_schema()
+        inp_ids = [inp.id for inp in schema.inputs]
+        inp_map = {inp.id: inp for inp in schema.inputs}
+        seed_inp = inp_map["seed"]
+        eff_inp = inp_map["reasoning_effort"]
+        ok(
+            inp_ids[-2:] == ["thinking_budget", "thinking_loop_guard"]
+            and getattr(inp_map["thinking_budget"], "default", None) == ""
+            and getattr(inp_map["thinking_budget"], "optional", False) is True
+            and getattr(inp_map["thinking_loop_guard"], "default", None) == "model default"
+            and getattr(inp_map["thinking_loop_guard"], "optional", False) is True
+            and getattr(seed_inp, "control_after_generate", False) is True
+            and not any(getattr(i, "advanced", False) for i in schema.inputs)
+            and "'medium'" not in (getattr(eff_inp, "tooltip", "") or "").lower()
+            and "when sampler_mode is 'custom'" not in (getattr(eff_inp, "tooltip", "") or "").lower(),
+            f"{schema.node_id}: append-only thinking_budget/loop_guard, seed control_after_generate, zero advanced=True, honest reasoning_effort tooltip",
+        )
+
+    # 3. Mock Heylook server exercising fingerprint_inputs, autofill preset resolve, custom non-clobber,
+    #    tensor /image-plan, pre-network _REWRITE_CACHE fast path, sparse video keyframes, and loop guard.
+    srv_state: dict[str, Any] = {
+        "resident": ["gemma4-vlm"],
+        "preset_sys": "PRESET AUTOFILLED SYSTEM PROMPT",
+        "preset_temp": 0.88,
+        "preset_lg": "standard",
+        "req_paths": [],
+        "msg_bodies": [],
+        "plan_calls": [],
+    }
+    t2i_reply = "A sunlit ceramic teapot rests beside rough linen on a weathered cedar table.\n\naspect_ratio: 4:3"
+    edit_reply = (
+        "## section: summary\n"
+        "[text to video] A single continuous tracking shot through a neon-lit market.\n\n"
+        "## section: detailed_description\n"
+        "The target video is in a cinematic live-action style.\n"
+        "[Shot 1] The camera dollies forward along wet stone paving past glowing canvas stalls. "
+        "The butcher with a gruff baritone (S1) calls out: <d>[English] Fresh catch today!</d> "
+        "A chalkboard sign reads <|caption_start|>FRESH MARKET<|caption_end|> beside hanging lanterns.\n\n"
+        "## axes\nvisual_changed: true\naudio_changed: false\npreserve_step0_layout: true\n"
+        "deforms_ref_silhouette: false\ntemporal_curve: whole_clip\nreason: neon tweak\n"
+    )
+
+    class _C4Handler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, _fmt: str, *_args: Any) -> None:
+            return
+
+        def _send_json(self, code: int, obj: Any) -> None:
+            raw = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def do_GET(self) -> None:
+            srv_state["req_paths"].append(("GET", self.path))
+            if self.path == "/v1/capabilities":
+                self._send_json(200, {"server_version": "2.0.494"})
+            elif self.path == "/v1/models":
+                self._send_json(
+                    200,
+                    {
+                        "data": [
+                            {
+                                "id": "gemma4-vlm",
+                                "capabilities": ["chat", "vision", "video", "thinking", "thinking_budget", "thinking_loop_guard"],
+                                "sampler_defaults": {"temperature": 1.0, "top_p": 0.95, "top_k": 64},
+                                "engine": {
+                                    "thinking": {"switch": True, "depth": None},
+                                    "vision": {"supports_video": True, "temporal_patch_size": 2, "patch_align_px": 32},
+                                },
+                            }
+                        ]
+                    },
+                )
+            elif self.path == "/v1/system/metrics":
+                self._send_json(200, {"models": {mid: {"status": "loaded"} for mid in srv_state["resident"]}})
+            elif self.path == "/v1/presets":
+                self._send_json(
+                    200,
+                    {
+                        "presets": [
+                            {
+                                "id": "p-t2i-ar",
+                                "name": "H3 Image T2I + AR",
+                                "external_key": "h3:h3-image-t2i-ar",
+                                "prompt_mode": "replace",
+                                "system_prompt": srv_state["preset_sys"],
+                                "tags": ["h3", "aspect-ratio"],
+                                "params": {
+                                    "temperature": srv_state["preset_temp"],
+                                    "top_k": 64,
+                                    "thinking_loop_guard": srv_state["preset_lg"],
+                                },
+                            }
+                        ]
+                    },
+                )
+            else:
+                self._send_json(404, {"error": "not found"})
+
+        def do_POST(self) -> None:
+            n = int(self.headers.get("Content-Length") or 0)
+            body = json.loads(self.rfile.read(n).decode("utf-8")) if n else {}
+            srv_state["req_paths"].append(("POST", self.path))
+            if self.path == "/v1/presets/resolve":
+                presets = body.get("presets") or []
+                wanted = str(presets[0]) if presets else ""
+                if wanted in ("h3:h3-image-t2i-ar", "H3 Image T2I + AR", "p-t2i-ar", "h3-image-t2i-ar"):
+                    self._send_json(
+                        200,
+                        {
+                            "resolved_presets": [
+                                {"id": "p-t2i-ar", "name": "H3 Image T2I + AR", "prompt_mode": "replace"}
+                            ],
+                            "resolved_system_prompt": srv_state["preset_sys"],
+                            "system_segments": [{"preset_id": "p-t2i-ar", "mode": "replace", "text": srv_state["preset_sys"]}],
+                            "messages_payload": {
+                                "system": srv_state["preset_sys"],
+                                "temperature": srv_state["preset_temp"],
+                                "top_k": 64,
+                                "thinking_loop_guard": srv_state["preset_lg"],
+                            },
+                            "resolved_tags": ["h3", "aspect-ratio"],
+                            "resolved_system_media": [],
+                            "system_media_placement": "none",
+                        },
+                    )
+                    return
+                self._send_json(404, {"error": "preset not found"})
+                return
+            if self.path == "/v1/models/gemma4-vlm/image-plan":
+                srv_state["plan_calls"].append(body)
+                sizes = body.get("sizes") or []
+                self._send_json(200, {"images": [{"target": [96, 64]} for _ in sizes]})
+                return
+            if self.path == "/v1/messages":
+                srv_state["msg_bodies"].append(body)
+                is_edit = "Original H3 prompt:" in str(body.get("messages") or "") or "## section:" in str(body.get("system") or "")
+                reply_txt = edit_reply if is_edit else t2i_reply
+                sse = (
+                    f"event: message_start\ndata: {json.dumps({'type': 'message_start', 'message': {'id': 'm1', 'model': 'gemma4-vlm', 'usage': {'input_tokens': 10, 'output_tokens': 5}}})}\n\n"
+                    f"event: content_block_delta\ndata: {json.dumps({'type': 'content_block_delta', 'index': 0, 'delta': {'type': 'text_delta', 'text': reply_txt}})}\n\n"
+                    f"event: message_delta\ndata: {json.dumps({'type': 'message_delta', 'delta': {'stop_reason': 'end_turn'}, 'usage': {'input_tokens': 10, 'output_tokens': 25}})}\n\n"
+                    f"event: message_stop\ndata: {json.dumps({'type': 'message_stop', 'performance': {'generation_duration_ms': 100.0}})}\n\n"
+                ).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.send_header("Content-Length", str(len(sse)))
+                self.end_headers()
+                self.wfile.write(sse)
+                return
+            self._send_json(404, {"error": "not found"})
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _C4Handler)
+    th = threading.Thread(target=srv.serve_forever, daemon=True)
+    th.start()
+    c4_url = f"http://127.0.0.1:{srv.server_port}"
+    try:
+        # 3a. fingerprint_inputs: disabled (0 HTTP), concept TOML edit, remote preset edit, resident model switch, seed/budget/guard
+        srv_state["req_paths"].clear()
+        fp_off = hin.MiniMaxH3ImagePromptExpander.fingerprint_inputs(enabled=False, base_url=c4_url)
+        ok(fp_off == "MiniMaxH3ImagePromptExpander:disabled" and len(srv_state["req_paths"]) == 0,
+           "fingerprint_inputs(enabled=False) is deterministic with 0 HTTP requests")
+
+        fp1 = hin.MiniMaxH3ImagePromptExpander.fingerprint_inputs(
+            enabled=True, base_url=c4_url, mode="t2i + aspect_ratio", model="", seed=1, thinking_budget="", thinking_loop_guard="model default"
+        )
+        fp1_same = hin.MiniMaxH3ImagePromptExpander.fingerprint_inputs(
+            enabled=True, base_url=c4_url, mode="t2i + aspect_ratio", model="", seed=1, thinking_budget="", thinking_loop_guard="model default"
+        )
+        fp_seed2 = hin.MiniMaxH3ImagePromptExpander.fingerprint_inputs(
+            enabled=True, base_url=c4_url, mode="t2i + aspect_ratio", model="", seed=2, thinking_budget="", thinking_loop_guard="model default"
+        )
+        fp_b512 = hin.MiniMaxH3ImagePromptExpander.fingerprint_inputs(
+            enabled=True, base_url=c4_url, mode="t2i + aspect_ratio", model="", seed=1, thinking_budget="512", thinking_loop_guard="model default"
+        )
+        fp_lg = hin.MiniMaxH3ImagePromptExpander.fingerprint_inputs(
+            enabled=True, base_url=c4_url, mode="t2i + aspect_ratio", model="", seed=1, thinking_budget="", thinking_loop_guard="strict"
+        )
+        srv_state["preset_temp"] = 0.92
+        fp_preset_changed = hin.MiniMaxH3ImagePromptExpander.fingerprint_inputs(
+            enabled=True, base_url=c4_url, mode="t2i + aspect_ratio", model="", seed=1, thinking_budget="", thinking_loop_guard="model default"
+        )
+        srv_state["preset_temp"] = 0.88
+        srv_state["resident"] = ["other-vlm"]
+        fp_resident_changed = hin.MiniMaxH3ImagePromptExpander.fingerprint_inputs(
+            enabled=True, base_url=c4_url, mode="t2i + aspect_ratio", model="", seed=1, thinking_budget="", thinking_loop_guard="model default"
+        )
+        srv_state["resident"] = ["gemma4-vlm"]
+        ok(
+            fp1 == fp1_same
+            and fp1 != fp_seed2
+            and fp1 != fp_b512
+            and fp1 != fp_lg
+            and fp1 != fp_preset_changed
+            and fp1 != fp_resident_changed,
+            "fingerprint_inputs is stable when unchanged and invalidates on seed, budget, loop_guard, remote preset, and resident model changes",
+        )
+
+        with tempfile.TemporaryDirectory() as td:
+            cdir = Path(td)
+            cfile = cdir / "fp_concept.toml"
+            cfile.write_text('[concept]\nname = "V1"\nintent = "Warm brass"\n', encoding="utf-8")
+            fp_c1 = aep.compute_expander_fingerprint(
+                node_id="MiniMaxH3AutoEditPrompt", enabled=True, base_url=c4_url, model="gemma4-vlm",
+                concept="fp_concept", custom_system_prompt="local", concepts_dir=cdir,
+            )
+            time.sleep(0.01)
+            cfile.write_text('[concept]\nname = "V2"\nintent = "Cold chrome"\n', encoding="utf-8")
+            fp_c2 = aep.compute_expander_fingerprint(
+                node_id="MiniMaxH3AutoEditPrompt", enabled=True, base_url=c4_url, model="gemma4-vlm",
+                concept="fp_concept", custom_system_prompt="local", concepts_dir=cdir,
+            )
+            ok(fp_c1 != fp_c2, "compute_expander_fingerprint invalidates when concept TOML changes on disk")
+
+        # 3b. HL-4: untouched local autofill in custom_system_prompt does NOT suppress /v1/presets/resolve
+        local_t2i_ar = hin._read_local_prompt("t2i + aspect_ratio")
+        srv_state["msg_bodies"].clear()
+        hin.MiniMaxH3ImagePromptExpander.execute(
+            prompt="teapot on cedar table",
+            enabled=True,
+            base_url=c4_url,
+            mode="t2i + aspect_ratio",
+            model="gemma4-vlm",
+            custom_system_prompt=local_t2i_ar,
+            thinking_budget="512",
+            thinking_loop_guard="strict",
+        )
+        b_auto = srv_state["msg_bodies"][-1]
+        ok(
+            b_auto.get("temperature") == 0.88
+            and b_auto.get("top_k") == 64
+            and b_auto.get("system") == "PRESET AUTOFILLED SYSTEM PROMPT"
+            and isinstance(b_auto.get("thinking"), dict)
+            and b_auto["thinking"].get("budget_tokens") == 512
+            and b_auto.get("thinking_loop_guard") == "strict",
+            "HL-4/HL-5: untouched local autofill still resolves /v1/presets/resolve & forwards thinking_budget/thinking_loop_guard",
+            f"body={b_auto}",
+        )
+
+        # Verify untouched preset autofill also preserves /v1/presets/resolve & preset sampler params
+        res_preset_auto = hin.expand_image_prompt(
+            prompt="teapot on cedar table",
+            enabled=True,
+            base_url=c4_url,
+            mode="heylook preset + aspect_ratio",
+            model="gemma4-vlm",
+            preset="H3 Image T2I + AR",
+            custom_system_prompt=srv_state["preset_sys"],
+        )
+        b_preset_auto = srv_state["msg_bodies"][-1]
+        ok(
+            b_preset_auto.get("temperature") == 0.88
+            and b_preset_auto.get("top_k") == 64
+            and "sys=preset:H3 Image T2I + AR" in res_preset_auto.get("report", ""),
+            "HL-4: untouched preset autofill in custom_system_prompt preserves /v1/presets/resolve & preset params",
+            f"body={b_preset_auto} report={res_preset_auto.get('report')}",
+        )
+
+        # Verify 'model default' thinking_loop_guard inherits preset's 'standard' without clobbering
+        hin.MiniMaxH3ImagePromptExpander.execute(
+            prompt="teapot on cedar table",
+            enabled=True,
+            base_url=c4_url,
+            mode="t2i + aspect_ratio",
+            model="gemma4-vlm",
+            custom_system_prompt=local_t2i_ar,
+            thinking_loop_guard="model default",
+        )
+        b_inherit_lg = srv_state["msg_bodies"][-1]
+        ok(
+            b_inherit_lg.get("thinking_loop_guard") == "standard",
+            "HL-5: thinking_loop_guard='model default' inherits synced preset thinking_loop_guard",
+            f"body={b_inherit_lg}",
+        )
+
+        # 3c. HL-5: sampler_mode='custom' omits untouched widget defaults (never clobbering Gemma-4 top_k=64 with widget top_k=20)
+        hin.MiniMaxH3ImagePromptExpander.execute(
+            prompt="teapot on cedar table",
+            enabled=True,
+            base_url=c4_url,
+            mode="t2i + aspect_ratio",
+            model="gemma4-vlm",
+            custom_system_prompt="USER HAND EDITED SYSTEM PROMPT",
+            sampler_mode="custom",
+            temperature=0.85,
+            top_p=0.95,
+            top_k=20,
+            min_p=0.0,
+            max_tokens=4096,
+            repetition_penalty=1.0,
+            presence_penalty=0.0,
+        )
+        b_cust = srv_state["msg_bodies"][-1]
+        ok(
+            b_cust.get("temperature") == 0.85
+            and "top_k" not in b_cust
+            and "top_p" not in b_cust
+            and "min_p" not in b_cust
+            and "repetition_penalty" not in b_cust
+            and "presence_penalty" not in b_cust
+            and b_cust.get("system") == "USER HAND EDITED SYSTEM PROMPT",
+            "HL-5: sampler_mode='custom' sends only customized temperature=0.85 without clobbering vendor top_k/defaults",
+            f"body={b_cust}",
+        )
+
+        # 3d. HL-9: ComfyUI tensor inputs route through /image-plan -> planned=True and planned target 96x64
+        srv_state["plan_calls"].clear()
+        rgb_t = torch.full((1, 160, 120, 3), 0.5, dtype=torch.float32)
+        rgba_t = torch.full((1, 160, 120, 4), 0.5, dtype=torch.float32)
+        rgba_t[:, :, :, 3] = 0.5
+        img_plan_res = hin.expand_image_prompt(
+            prompt="edit the teapot",
+            enabled=True,
+            base_url=c4_url,
+            mode="edit + aspect_ratio",
+            model="gemma4-vlm",
+            raw_images=[rgb_t, rgba_t],
+        )
+        sent_imgs = (img_plan_res.get("provenance") or {}).get("sent_images") or []
+        ok(
+            len(srv_state["plan_calls"]) == 1
+            and len(sent_imgs) == 2
+            and all(im.get("planned") is True and im.get("width") == 96 and im.get("height") == 64 for im in sent_imgs)
+            and sent_imgs[0].get("media_type") == "image/jpeg"
+            and sent_imgs[1].get("media_type") == "image/png",
+            "HL-9: h3_image_nodes routes tensor inputs through /image-plan (planned=True, RGB->JPEG, alpha->PNG)",
+            f"sent_imgs={sent_imgs}",
+        )
+
+        # 3e. HL-8 + HL-9 + HL-5 on auto_edit_prompt: pre-network fast cache hit + tensor /image-plan + custom non-clobber
+        aep.clear_rewrite_cache()
+        srv_state["req_paths"].clear()
+        srv_state["plan_calls"].clear()
+        ae_t1 = torch.zeros((1, 128, 128, 3), dtype=torch.float32)
+        ae_r1 = aep.run_auto_edit_rewrite(
+            original=SAMPLE_T2VA,
+            edit_intent="Add neon signs.",
+            base_url=c4_url,
+            model="gemma4-vlm",
+            images={"image_1": ae_t1},
+            custom_system_prompt=aep._read_system_prompt_file("section_edits"),
+            sampler_mode="custom",
+            temperature=0.7,
+            max_tokens=2048,
+            thinking_budget="uncapped",
+            thinking_loop_guard="strict",
+            use_cache=True,
+        )
+        ae_b1 = srv_state["msg_bodies"][-1]
+        ae_sent_imgs = (ae_r1.get("provenance") or {}).get("sent_images") or []
+        ok(
+            len(srv_state["plan_calls"]) == 1
+            and len(ae_sent_imgs) == 1
+            and ae_sent_imgs[0].get("planned") is True
+            and ae_b1.get("max_tokens") == 2048
+            and "temperature" not in ae_b1
+            and isinstance(ae_b1.get("thinking"), dict)
+            and ae_b1["thinking"].get("budget_tokens") == 0
+            and ae_b1.get("thinking_loop_guard") == "strict",
+            "HL-5/HL-9: auto_edit_prompt plans tensor, filters untouched custom temperature, and wires thinking_budget='uncapped' + thinking_loop_guard='strict'",
+            f"body={ae_b1} imgs={ae_sent_imgs}",
+        )
+
+        reqs_before_fast = len(srv_state["req_paths"])
+        ae_r2 = aep.run_auto_edit_rewrite(
+            original=SAMPLE_T2VA,
+            edit_intent="Add neon signs.",
+            base_url=c4_url,
+            model="gemma4-vlm",
+            images={"image_1": ae_t1},
+            custom_system_prompt=aep._read_system_prompt_file("section_edits"),
+            sampler_mode="custom",
+            temperature=0.7,
+            max_tokens=2048,
+            thinking_budget="uncapped",
+            thinking_loop_guard="strict",
+            use_cache=True,
+        )
+        reqs_after_r2 = len(srv_state["req_paths"])
+        ae_t2 = torch.ones((1, 128, 128, 3), dtype=torch.float32)
+        ae_r3 = aep.run_auto_edit_rewrite(
+            original=SAMPLE_T2VA,
+            edit_intent="Add neon signs.",
+            base_url=c4_url,
+            model="gemma4-vlm",
+            images={"image_1": ae_t2},
+            custom_system_prompt=aep._read_system_prompt_file("section_edits"),
+            sampler_mode="custom",
+            temperature=0.7,
+            max_tokens=2048,
+            thinking_budget="uncapped",
+            thinking_loop_guard="strict",
+            use_cache=True,
+        )
+        reqs_after_r3 = len(srv_state["req_paths"])
+        ok(
+            ae_r2["cache_hit"] is True
+            and reqs_after_r2 == reqs_before_fast
+            and ae_r3["cache_hit"] is False
+            and reqs_after_r3 > reqs_after_r2,
+            "HL-8: _REWRITE_CACHE fast-path returns with 0 HTTP requests on matching explicit model+local prompt+tensor and misses when tensor pixels change",
+            f"r2_hit={ae_r2['cache_hit']} r3_hit={ae_r3['cache_hit']} r2_delta={reqs_after_r2 - reqs_before_fast} r3_delta={reqs_after_r3 - reqs_after_r2}",
+        )
+
+        # 3f. HL-3: effective video fps & sparse 3-keyframe extracts sent as timestamp-labeled images (not fake fps=2.0 video burst)
+        eff_fps_192 = aep._effective_video_fps([0.0, 96.0 / 24.0, 191.0 / 24.0])
+        ok(
+            eff_fps_192 is not None and 0.24 < eff_fps_192 < 0.26,
+            "HL-3: _effective_video_fps computes true ~0.251 fps for 3 sparse 192-frame keyframes",
+            f"got={eff_fps_192}",
+        )
+        class _FakeVidRef:
+            frames = torch.zeros((192, 64, 64, 3), dtype=torch.float32)
+            soundtrack = None
+
+        fake_vid_ref = (_FakeVidRef(),)
+        aep.run_auto_edit_rewrite(
+            original=SAMPLE_T2VA,
+            edit_intent="Shift lighting to blue hour.",
+            base_url=c4_url,
+            model="gemma4-vlm",
+            references=fake_vid_ref,
+            custom_system_prompt=aep._read_system_prompt_file("section_edits"),
+            use_cache=False,
+        )
+        vid_body = srv_state["msg_bodies"][-1]
+        u_blocks = vid_body["messages"][0]["content"]
+        vid_text_labels = [b.get("text", "") for b in u_blocks if isinstance(b, dict) and b.get("type") == "text"]
+        ok(
+            not any(isinstance(b, dict) and b.get("type") == "video" for b in u_blocks)
+            and sum(1 for b in u_blocks if isinstance(b, dict) and b.get("type") == "image") == 3
+            and any("<Video 1> keyframe t=0.00s:" in t for t in vid_text_labels)
+            and any("<Video 1> keyframe t=4.00s:" in t for t in vid_text_labels)
+            and any("<Video 1> keyframe t=7.96s:" in t for t in vid_text_labels),
+            "HL-3: sparse 3-keyframe video extract sends timestamp-labeled image blocks instead of fake fps=2.0 video burst",
+            f"labels={vid_text_labels}",
+        )
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+    # 4. HL-1: Caller allow_key origin-pinning on h3_image_nodes, auto_edit_prompt, llm_pairs, and fingerprint_inputs
+    seen_allow_keys: list[tuple[str, bool | None]] = []
+    seen_auth_hdrs: list[str | None] = []
+    orig_env_key = os.environ.get("HEYLOOK_API_KEY")
+    orig_env_url = os.environ.get("H3_HEYLOOK_URL")
+    orig_hin_mk = hin.make_heylook_client
+    orig_aep_mk = aep.make_heylook_client
+    orig_hlc_mk = hlc.make_heylook_client
+
+    def _untrusted_transport_handler(req: httpx.Request) -> httpx.Response:
+        seen_auth_hdrs.append(req.headers.get("x-api-key"))
+        return httpx.Response(500, json={"error": "stop"})
+
+    def _spy_make_client(base: str, **kw: Any) -> httpx.Client:
+        seen_allow_keys.append((base, kw.get("allow_key")))
+        real_c = orig_hlc_mk(base, **kw)
+        # Rebind transport to mock so zero real network leaves the box while keeping real origin auth hook
+        mock_c = httpx.Client(
+            transport=httpx.MockTransport(_untrusted_transport_handler),
+            trust_env=False,
+            follow_redirects=False,
+            event_hooks=real_c._event_hooks,
+        )
+        setattr(mock_c, "_h3_allow_key", getattr(real_c, "_h3_allow_key", False))
+        real_c.close()
+        return mock_c
+
+    os.environ["HEYLOOK_API_KEY"] = "secret-c4-sentinel"
+    os.environ["H3_HEYLOOK_URL"] = "http://127.0.0.1:8000"
+    hin.make_heylook_client = _spy_make_client  # type: ignore[assignment]
+    aep.make_heylook_client = _spy_make_client  # type: ignore[assignment]
+    hlc.make_heylook_client = _spy_make_client  # type: ignore[assignment]
+    try:
+        untrusted = "http://untrusted-c4.example:8000"
+        for fn in (
+            lambda: hin.expand_image_prompt(prompt="test", base_url=untrusted),
+            lambda: aep.run_auto_edit_rewrite(original=SAMPLE_T2VA, edit_intent="test", base_url=untrusted, use_cache=False),
+            lambda: cv_llm_pairs._generate_pairs_with_llm(
+                provider="heylook", model_spec="", concept_prompt="cyberpunk neon", heylook_url=untrusted,
+            ),
+        ):
+            try:
+                fn()
+            except Exception:
+                pass
+        aep.compute_expander_fingerprint(
+            node_id="MiniMaxH3AutoEditPrompt", enabled=True, base_url=untrusted, model="", preset="p1"
+        )
+    finally:
+        hin.make_heylook_client = orig_hin_mk  # type: ignore[assignment]
+        aep.make_heylook_client = orig_aep_mk  # type: ignore[assignment]
+        hlc.make_heylook_client = orig_hlc_mk  # type: ignore[assignment]
+        if orig_env_key is None:
+            os.environ.pop("HEYLOOK_API_KEY", None)
+        else:
+            os.environ["HEYLOOK_API_KEY"] = orig_env_key
+        if orig_env_url is None:
+            os.environ.pop("H3_HEYLOOK_URL", None)
+        else:
+            os.environ["H3_HEYLOOK_URL"] = orig_env_url
+    ok(
+        len(seen_allow_keys) >= 4
+        and all(ak is False for _b, ak in seen_allow_keys)
+        and all(h is None for h in seen_auth_hdrs),
+        "HL-1: h3_image_nodes, auto_edit_prompt, llm_pairs, and fingerprint_inputs pass allow_key=False and strip HEYLOOK_API_KEY for untrusted base_url",
+        f"allow_keys={seen_allow_keys} auth_hdrs={seen_auth_hdrs}",
+    )
+
+    # 5. HL-12: H3 JS extension contracts
+    js_shared = (REPO / "web" / "h3_heylook_shared.js").read_text(encoding="utf-8")
+    js_img = (REPO / "web" / "h3_image_heylook.js").read_text(encoding="utf-8")
+    js_ae = (REPO / "web" / "h3_auto_edit_heylook.js").read_text(encoding="utf-8")
+    ok(
+        "node.removeWidget(existing)" in js_shared
+        and "origInp.widget = savedWidgetMeta" in js_shared
+        and "export function downgradeToText" in js_shared
+        and "export function isAcceptedReasoningEffort" in js_shared
+        and "unknownMode === \"verbatim\"" in js_shared,
+        "HL-12: web/h3_heylook_shared.js ports removeWidget, origInp.widget preservation, verbatim downgradeToText, and depth acceptance",
+    )
+    ok(
+        "isAcceptedReasoningEffort(" in js_img
+        and js_img.count("catalog.aspect_ratio_footers,\n                                          entry.tags") == 1
+        or (
+            "isAcceptedReasoningEffort(" in js_img
+            and "appendAspectRatioFooter(" in js_img
+            and "entry.tags," in js_img
+        ),
+        "HL-12: web/h3_image_heylook.js gates reasoning_effort and passes entry.tags to appendAspectRatioFooter",
+    )
+    ok(
+        "hasWiredVisualInputs(node)" in js_ae
+        and "isAcceptedReasoningEffort(" in js_ae
+        and "nodeType.prototype.onConfigure" in js_ae
+        and "nodeType.prototype.onConnectionsChange" in js_ae
+        and "this.__h3WasConfigured = true" in js_ae,
+        "HL-12: web/h3_auto_edit_heylook.js detects wired visual inputs, gates reasoning_effort, and suppresses default clobbering during onConfigure",
+    )
+
+
 def main() -> int:
     check_concepts_and_sections()
     check_validators_and_repair()
@@ -3262,6 +3844,7 @@ def main() -> int:
     check_shipped_workflows()
     check_cache_invalidation_and_custom_extend()
     check_hardening_pass_contracts()
+    check_cluster_c4_expander_contracts()
     if FAILURES:
         print(f"\n{len(FAILURES)} failure(s): {FAILURES}")
         return 1

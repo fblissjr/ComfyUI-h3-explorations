@@ -782,6 +782,8 @@ def midlayer_steer_context(
                 delta_vec = torch.zeros_like(u_hat_l)
             lw_l = float(eff_weights.get(layer_num, 1.0))
             er_l = erasure_map.get(layer_num)
+            s_val_f = float(spec.strength)
+            delta_nonzero = (abs(s_val_f) >= 1e-6) and (float(delta_vec.abs().max().item()) > 0.0)
             by_layer.setdefault(layer_num, []).append(
                 (
                     spec_idx,
@@ -789,13 +791,14 @@ def midlayer_steer_context(
                     u_hat_l,
                     float(bn_l),
                     lw_l,
-                    float(spec.strength),
+                    s_val_f,
                     float(eff_er_beta),
                     float(vec.body_frac_per_layer),
                     er_l,
                     target,
                     bool(spec.protect_dialogue),
                     vec.name,
+                    delta_nonzero,
                 )
             )
 
@@ -803,7 +806,10 @@ def midlayer_steer_context(
         yield
         return
 
-    mask_cache: dict[tuple[int, int, int], torch.Tensor] = {}
+    mask_cache: dict[
+        tuple[int, int, int],
+        tuple[torch.Tensor, bool, list[list[int]], dict[torch.device, torch.Tensor]],
+    ] = {}
 
     def _get_batch_mask(
         spec_idx: int,
@@ -812,11 +818,18 @@ def midlayer_steer_context(
         batch_size: int,
         seq_len: int,
         device: torch.device,
-    ) -> torch.Tensor:
+    ) -> tuple[torch.Tensor, torch.Tensor | None, bool, list[list[int]]]:
         key = (spec_idx, batch_size, seq_len)
         cached = mask_cache.get(key)
         if cached is not None:
-            return cached.to(device=device)
+            bm_cpu, has_any, row_pos, dev_map = cached
+            if not has_any:
+                return bm_cpu, None, False, row_pos
+            bm_dev = dev_map.get(device)
+            if bm_dev is None:
+                bm_dev = bm_cpu if device.type == "cpu" else bm_cpu.to(device=device)
+                dev_map[device] = bm_dev
+            return bm_cpu, bm_dev, True, row_pos
 
         if precomputed_masks is not None and spec_idx < len(precomputed_masks):
             pm = torch.as_tensor(precomputed_masks[spec_idx], dtype=torch.bool).detach().cpu()
@@ -834,8 +847,15 @@ def midlayer_steer_context(
                 )
             if start_offset == 0 and seq_len > 0:
                 bm[:, 0] = False
-            mask_cache[key] = bm
-            return bm.to(device=device)
+            has_any = bool(bm.any().item())
+            row_pos = [bm[b].nonzero(as_tuple=False).flatten().tolist() for b in range(batch_size)]
+            dev_map: dict[torch.device, torch.Tensor] = {}
+            bm_dev: torch.Tensor | None = None
+            if has_any:
+                bm_dev = bm if device.type == "cpu" else bm.to(device=device)
+                dev_map[device] = bm_dev
+            mask_cache[key] = (bm, has_any, row_pos, dev_map)
+            return bm, bm_dev, has_any, row_pos
 
         rows_list: list[torch.BoolTensor] = []
         last_tags = getattr(transformer, "last_token_tags", None) if transformer is not None else None
@@ -979,8 +999,15 @@ def midlayer_steer_context(
         bm = torch.stack(rows_list, dim=0)
         if start_offset == 0 and seq_len > 0:
             bm[:, 0] = False
-        mask_cache[key] = bm
-        return bm.to(device=device)
+        has_any = bool(bm.any().item())
+        row_pos = [bm[b].nonzero(as_tuple=False).flatten().tolist() for b in range(batch_size)]
+        dev_map: dict[torch.device, torch.Tensor] = {}
+        bm_dev: torch.Tensor | None = None
+        if has_any:
+            bm_dev = bm if device.type == "cpu" else bm.to(device=device)
+            dev_map[device] = bm_dev
+        mask_cache[key] = (bm, has_any, row_pos, dev_map)
+        return bm, bm_dev, has_any, row_pos
 
     handles = []
 
@@ -1008,17 +1035,34 @@ def midlayer_steer_context(
                 target,
                 protect_dialogue,
                 vec_name,
+                delta_nonzero,
             ) in entries_at_layer:
                 if int(delta_cpu.shape[0]) != hidden_dim:
                     raise ValueError(
                         f"MiniMaxH3SteerEncoder: vector {vec_name!r} has hidden_dim={delta_cpu.shape[0]}, "
                         f"but this encoder's hidden_dim={hidden_dim} (expected Qwen3-VL-32B 5120-d)."
                     )
-                bm = _get_batch_mask(spec_idx, target, protect_dialogue, batch_size, seq_len, x.device)
-                if not bool(bm.any()):
+                bm_cpu, bm_gpu, has_any, row_pos = _get_batch_mask(
+                    spec_idx, target, protect_dialogue, batch_size, seq_len, x.device
+                )
+                if not has_any or bm_gpu is None:
                     continue
                 active_at_layer.append(
-                    (spec_idx, delta_cpu, u_hat_cpu, bn_l, lw_l, s_val, er_beta, body_frac_v, er_l, bm)
+                    (
+                        spec_idx,
+                        delta_cpu,
+                        u_hat_cpu,
+                        bn_l,
+                        lw_l,
+                        s_val,
+                        er_beta,
+                        body_frac_v,
+                        er_l,
+                        bm_cpu,
+                        bm_gpu,
+                        row_pos,
+                        delta_nonzero,
+                    )
                 )
 
             if not active_at_layer:
@@ -1026,9 +1070,9 @@ def midlayer_steer_context(
 
             x32 = x.to(dtype=torch.float32)
             add_delta = torch.zeros_like(x32)
-            hit_count = torch.zeros((batch_size, seq_len), dtype=torch.int32, device=x.device)
-            bn_acc = torch.zeros((batch_size, seq_len), dtype=torch.float32, device=x.device)
-            frac_w_acc = torch.zeros((batch_size, seq_len), dtype=torch.float32, device=x.device)
+            hit_count_cpu = torch.zeros((batch_size, seq_len), dtype=torch.int32)
+            bn_acc_cpu = torch.zeros((batch_size, seq_len), dtype=torch.float32)
+            frac_w_acc_cpu = torch.zeros((batch_size, seq_len), dtype=torch.float32)
             touched = torch.zeros((batch_size, seq_len), dtype=torch.bool, device=x.device)
 
             for (
@@ -1037,29 +1081,30 @@ def midlayer_steer_context(
                 _u_hat_cpu,
                 bn_l,
                 lw_l,
-                s_val,
+                _s_val,
                 _er_beta,
                 body_frac_v,
                 _er_l,
-                bm,
+                bm_cpu,
+                bm_gpu,
+                _row_pos,
+                delta_nonzero,
             ) in active_at_layer:
-                if abs(float(s_val)) < 1e-6:
+                if not delta_nonzero:
                     continue
                 d = delta_cpu.to(device=x.device, dtype=torch.float32)
-                if float(d.abs().max().item()) <= 0.0:
-                    continue
-                add_delta[bm] = add_delta[bm] + d
-                hit_count[bm] += 1
-                bn_acc[bm] += float(bn_l)
-                frac_w_acc[bm] += float(body_frac_v) * float(lw_l)
-                touched |= bm
+                add_delta[bm_gpu] = add_delta[bm_gpu] + d
+                hit_count_cpu[bm_cpu] += 1
+                bn_acc_cpu[bm_cpu] += float(bn_l)
+                frac_w_acc_cpu[bm_cpu] += float(body_frac_v) * float(lw_l)
+                touched |= bm_gpu
 
-            multi_mask = hit_count >= 2
-            if bool(multi_mask.any()):
+            multi_mask_cpu = hit_count_cpu >= 2
+            if bool(multi_mask_cpu.any().item()):
                 multi_units = [
                     item[2]
                     for item in active_at_layer
-                    if abs(float(item[5])) >= 1e-6 and bool((item[9] & multi_mask).any())
+                    if abs(float(item[5])) >= 1e-6 and bool((item[9] & multi_mask_cpu).any().item())
                 ]
                 has_distinct = False
                 for ia in range(len(multi_units)):
@@ -1070,27 +1115,28 @@ def midlayer_steer_context(
                     if has_distinct:
                         break
                 if has_distinct:
-                    hc_m = hit_count[multi_mask].to(dtype=torch.float32)
-                    mean_bn = bn_acc[multi_mask] / hc_m
-                    mean_w_frac = frac_w_acc[multi_mask] / hc_m
-                    knee = MIDLAYER_STACK_KNEE_MULT * mean_w_frac * mean_bn
-                    ceil = MIDLAYER_STACK_CEIL_MULT * mean_w_frac * mean_bn
+                    hc_m = hit_count_cpu[multi_mask_cpu].to(dtype=torch.float32)
+                    mean_bn = bn_acc_cpu[multi_mask_cpu] / hc_m
+                    mean_w_frac = frac_w_acc_cpu[multi_mask_cpu] / hc_m
+                    knee = (MIDLAYER_STACK_KNEE_MULT * mean_w_frac * mean_bn).to(device=x.device)
+                    ceil = (MIDLAYER_STACK_CEIL_MULT * mean_w_frac * mean_bn).to(device=x.device)
+                    multi_mask = multi_mask_cpu if x.device.type == "cpu" else multi_mask_cpu.to(device=x.device)
                     vecs_m = add_delta[multi_mask]
                     norms_m = torch.linalg.vector_norm(vecs_m, dim=-1)
-                    over = norms_m > knee
-                    if bool(over.any()):
-                        span = (ceil[over] - knee[over]).clamp_min(1e-6)
-                        capped = knee[over] + span * torch.tanh((norms_m[over] - knee[over]) / span)
-                        scale_m = torch.ones_like(norms_m)
-                        scale_m[over] = capped / norms_m[over].clamp_min(1e-9)
-                        add_delta[multi_mask] = vecs_m * scale_m.unsqueeze(-1)
+                    span = (ceil - knee).clamp_min(1e-6)
+                    capped = knee + span * torch.tanh((norms_m - knee) / span)
+                    scale_over = capped / norms_m.clamp_min(1e-9)
+                    scale_m = torch.where(norms_m > knee, scale_over, torch.ones_like(norms_m))
+                    add_delta[multi_mask] = vecs_m * scale_m.unsqueeze(-1)
 
             x_new = x32 + add_delta
 
             # Stratified contractive Pole-A erasure with per-layer Peer-ROS and clamped union SVD
             # grouped by exact active-eraser tuple per token so overlapping non-identical masks unify cleanly.
             for b in range(batch_size):
-                er_candidates: list[tuple[int, torch.Tensor, float, tuple[torch.Tensor, torch.Tensor, float], torch.Tensor]] = []
+                er_candidates: list[
+                    tuple[int, torch.Tensor, float, tuple[torch.Tensor, torch.Tensor, float], torch.Tensor, list[int]]
+                ] = []
                 for item in active_at_layer:
                     (
                         spec_idx,
@@ -1102,24 +1148,27 @@ def midlayer_steer_context(
                         er_beta,
                         _body_frac_v,
                         er_l,
-                        bm,
+                        bm_cpu,
+                        _bm_gpu,
+                        row_pos,
+                        _delta_nonzero,
                     ) = item
                     if er_l is None:
                         continue
                     if s_val < -1e-6 or er_beta < 1e-6:
                         continue
                     eff_beta = min(max(er_beta, 0.0), 1.0)
-                    bm_b = bm[b]
-                    if int(bm_b.sum().item()) < 2:
+                    pos_b = row_pos[b]
+                    if len(pos_b) < 2:
                         continue
-                    er_candidates.append((spec_idx, u_hat_cpu, eff_beta, er_l, bm_b))
+                    er_candidates.append((spec_idx, u_hat_cpu, eff_beta, er_l, bm_cpu[b], pos_b))
 
                 if not er_candidates:
                     continue
 
                 pos_to_cidxs: dict[int, list[int]] = {}
-                for c_idx, (_si, _uh, _eb, _el, bm_b) in enumerate(er_candidates):
-                    for pos in bm_b.nonzero(as_tuple=False).flatten().tolist():
+                for c_idx, (_si, _uh, _eb, _el, _bm_b_cpu, pos_b) in enumerate(er_candidates):
+                    for pos in pos_b:
                         pos_to_cidxs.setdefault(int(pos), []).append(c_idx)
                 eq_groups: dict[tuple[int, ...], list[int]] = {}
                 for pos, c_idxs in pos_to_cidxs.items():
@@ -1133,14 +1182,14 @@ def midlayer_steer_context(
                     max_bn = 0.0
 
                     for c_idx in c_tuple:
-                        spec_idx, u_hat_j, eff_beta, er_l, _bm_b = er_candidates[c_idx]
+                        spec_idx, u_hat_j, eff_beta, er_l, _bm_b_cpu, _pos_b = er_candidates[c_idx]
                         vr_j, diag_j, bn_j = er_l
                         peer_u = [
                             other_item[2]
                             for other_item in active_at_layer
                             if other_item[0] != spec_idx
                             and abs(float(other_item[5])) >= 1e-6
-                            and bool(other_item[9][b, idx_t].any())
+                            and bool(other_item[9][b, pos_sorted].any().item())
                             and abs(float(torch.dot(u_hat_j, other_item[2]).item())) < 1.0 - 1e-4
                         ]
                         if peer_u:
@@ -1176,23 +1225,25 @@ def midlayer_steer_context(
                     if len(pos_sorted) >= 2:
                         span_mean = rows_pre.mean(dim=0, keepdim=True)
                     else:
-                        union_bm = er_candidates[c_tuple[0]][4]
+                        union_bm_cpu = er_candidates[c_tuple[0]][4]
                         for c_idx in c_tuple[1:]:
-                            union_bm = union_bm | er_candidates[c_idx][4]
+                            union_bm_cpu = union_bm_cpu | er_candidates[c_idx][4]
+                        union_bm = union_bm_cpu if x.device.type == "cpu" else union_bm_cpu.to(device=x.device)
                         span_mean = x32[b, union_bm].mean(dim=0, keepdim=True)
                     centered = rows_pre - span_mean
                     e_raw = ((centered @ vr_u.T) * d_u.unsqueeze(0)) @ vr_u
-                    e_rms = float(torch.sqrt((e_raw ** 2).sum(dim=-1).mean()).item())
-                    if math.isfinite(e_rms) and e_rms > 1e-9:
-                        cap_rms = MIDLAYER_ERASURE_MAX_BODY_FRAC * max_bn
-                        e_cap = min(1.0, cap_rms / e_rms) if cap_rms > 0.0 else 1.0
-                        x_new[b, idx_t] = x_new[b, idx_t] - (e_cap * e_raw)
-                        touched[b, idx_t] = True
+                    e_rms_t = torch.sqrt((e_raw ** 2).sum(dim=-1).mean())
+                    valid = torch.isfinite(e_rms_t) & (e_rms_t > 1e-9)
+                    cap_rms = MIDLAYER_ERASURE_MAX_BODY_FRAC * max_bn
+                    if cap_rms > 0.0:
+                        e_cap_t = torch.clamp(cap_rms / e_rms_t.clamp_min(1e-9), max=1.0)
+                    else:
+                        e_cap_t = torch.ones_like(e_rms_t)
+                    e_step = torch.where(valid, e_cap_t * e_raw, torch.zeros_like(e_raw))
+                    x_new[b, idx_t] = x_new[b, idx_t] - e_step
+                    touched[b, idx_t] |= valid
 
-            x_out = x_new.to(dtype=x.dtype)
-            untouched = ~touched
-            if bool(untouched.any()):
-                x_out[untouched] = x[untouched]
+            x_out = torch.where(touched.unsqueeze(-1), x_new.to(dtype=x.dtype), x)
             if start_offset == 0:
                 x_out[:, 0, :] = x[:, 0, :]
             return (x_out, *output[1:]) if is_tuple else x_out

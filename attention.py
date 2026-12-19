@@ -279,6 +279,78 @@ def build_kernel(mode):
     return call_without_release, base_kwargs
 
 
+def step_sigma(transformer_options) -> float | None:
+    """Return the current step's scalar sigma with at most one CUDA->CPU sync per step.
+
+    Caches `(sigmas_tensor, float_value)` inside `transformer_options["_h3_step_sigma_cache"]`
+    keyed by tensor identity (`cached[0] is sigmas`), so CPython id recycling across steps
+    cannot alias and CPU/list sigmas incur zero synchronization.
+    """
+    if not isinstance(transformer_options, dict):
+        return None
+    sig = transformer_options.get("sigmas")
+    if sig is None:
+        return None
+    if not torch.is_tensor(sig):
+        return float(sig[0])
+    if sig.device.type == "cpu":
+        return float(sig.reshape(-1)[0].item())
+    cached = transformer_options.get("_h3_step_sigma_cache")
+    if cached is not None and cached[0] is sig:
+        return cached[1]
+    val = float(sig.reshape(-1)[0].item())
+    transformer_options["_h3_step_sigma_cache"] = (sig, val)
+    return val
+
+
+def resolve_audio_gain_plan(transformer_options, tokens: int | None = None) -> dict | None:
+    """Return an active `minimax_h3_audio_gain` plan for this attention call, or None."""
+    if not isinstance(transformer_options, dict):
+        return None
+    if transformer_options.get("_h3_audio_gain_applied"):
+        return None
+    cfg = transformer_options.get("minimax_h3_audio_gain")
+    if not isinstance(cfg, dict) or not cfg:
+        return None
+    kg = float(cfg.get("key_gain", 1.0))
+    vg = float(cfg.get("value_gain", 1.0))
+    if abs(kg - 1.0) <= 1e-6 and abs(vg - 1.0) <= 1e-6:
+        return None
+    layout = transformer_options.get("minimax_h3_layout")
+    if layout is None:
+        return None
+    lay_seq_len = getattr(layout, "seq_len", None)
+    if tokens is not None and lay_seq_len is not None and int(lay_seq_len) != int(tokens):
+        return None
+    sigma_start = cfg.get("sigma_start")
+    sigma_end = cfg.get("sigma_end")
+    if sigma_start is not None or sigma_end is not None:
+        sigma = step_sigma(transformer_options)
+        if sigma is not None:
+            if sigma_start is not None and sigma > float(sigma_start):
+                return None
+            if sigma_end is not None and sigma < float(sigma_end):
+                return None
+    blocks = cfg.get("blocks")
+    if blocks is not None:
+        blk = transformer_options.get("block_index")
+        if blk is None or int(blk) not in blocks:
+            return None
+    kinds = {"audio"} | ({"ref_audio", "cond_audio"} if cfg.get("include_reference_rows") else set())
+    spans = tuple(
+        (int(a), int(b))
+        for a, b, kind in getattr(layout, "segments", ())
+        if kind in kinds and int(b) > int(a) and (tokens is None or int(b) <= int(tokens))
+    )
+    if not spans:
+        return None
+    return {
+        "key_gain": kg,
+        "value_gain": vg,
+        "spans": spans,
+    }
+
+
 def apply_audio_gain(k, v, transformer_options, seq_axis):
     """Scale the audio rows' keys and values in place, when the model carries the knob.
 
@@ -293,29 +365,12 @@ def apply_audio_gain(k, v, transformer_options, seq_axis):
     Kernel-agnostic: sage, Sol and the stock path all consume k and v after
     this. Inert when the knob is absent or both gains are one.
     """
-    if not isinstance(transformer_options, dict):
+    tokens = int(k.shape[seq_axis]) if torch.is_tensor(k) and k.ndim > seq_axis else None
+    plan = resolve_audio_gain_plan(transformer_options, tokens=tokens)
+    if plan is None:
         return k, v
-    if transformer_options.get("_h3_audio_gain_applied"):
-        return k, v
-    cfg = transformer_options.get("minimax_h3_audio_gain")
-    if not cfg:
-        return k, v
-    layout = transformer_options.get("minimax_h3_layout")
-    if layout is None:
-        return k, v
-    sig = transformer_options.get("sigmas")
-    if sig is not None:
-        sigma = float(sig.flatten()[0])
-        if not (cfg["sigma_end"] <= sigma <= cfg["sigma_start"]):
-            return k, v
-    blocks = cfg.get("blocks")
-    if blocks is not None and transformer_options.get("block_index") not in blocks:
-        return k, v
-    kinds = {"audio"} | ({"ref_audio", "cond_audio"} if cfg.get("include_reference_rows") else set())
-    kg, vg = float(cfg["key_gain"]), float(cfg["value_gain"])
-    for a, b, kind in layout.segments:
-        if kind not in kinds or b <= a:
-            continue
+    kg, vg = plan["key_gain"], plan["value_gain"]
+    for a, b in plan["spans"]:
         if kg != 1.0:
             k.narrow(seq_axis, a, b - a).mul_(kg)
         if vg != 1.0:
@@ -443,9 +498,8 @@ def resolve_lse_balance_plan(transformer_options, tokens: int) -> dict | None:
     sigma_start = cfg.get("sigma_start")
     sigma_end = cfg.get("sigma_end")
     if sigma_start is not None or sigma_end is not None:
-        sig = transformer_options.get("sigmas")
-        if sig is not None:
-            sigma = float(sig.flatten()[0])
+        sigma = step_sigma(transformer_options)
+        if sigma is not None:
             if sigma_start is not None and sigma > float(sigma_start):
                 return None
             if sigma_end is not None and sigma < float(sigma_end):
@@ -807,27 +861,32 @@ def make_lse_balance_override(previous=None):
     return override
 
 
-def _override_has_lse_balance(override, depth: int = 16) -> bool:
-    """Return True if an `lse_balance` override already sits in the chain."""
+def _override_has_kernel(override, kernel_name: str, depth: int = 16) -> bool:
+    """Return True if an override tagged with `h3_kernel == kernel_name` sits in the chain."""
     probe = override
     for _ in range(depth):
         if probe is None:
             return False
-        if getattr(probe, "h3_kernel", None) == "lse_balance":
+        if getattr(probe, "h3_kernel", None) == kernel_name:
             return True
         probe = _next_override(probe)
     return False
 
 
-def install_lse_balance_override(model):
-    """Clone `model` and install `make_lse_balance_override` cleanly beneath any Sol override."""
+def _override_has_lse_balance(override, depth: int = 16) -> bool:
+    """Return True if an `lse_balance` override already sits in the chain."""
+    return _override_has_kernel(override, "lse_balance", depth=depth)
+
+
+def _install_under_sol_override(model, kernel_name: str, factory):
+    """Clone `model` and install `factory(previous=...)` cleanly beneath any Sol override."""
     m = model.clone() if hasattr(model, "clone") else model
     opts = getattr(m, "model_options", None)
     if not isinstance(opts, dict):
         return m
     to = opts["transformer_options"] = dict(opts.get("transformer_options") or {})
     current = to.get("optimized_attention_override")
-    if _override_has_lse_balance(current):
+    if _override_has_kernel(current, kernel_name):
         return m
 
     sol_cbs = []
@@ -842,13 +901,82 @@ def install_lse_balance_override(model):
                 sol_cbs = []
             if sol_cbs:
                 under_sol = found["previous"]
-                to["optimized_attention_override"] = make_lse_balance_override(previous=under_sol)
+                to["optimized_attention_override"] = factory(previous=under_sol)
                 for cb in sol_cbs:
                     cb(m, None, m.model_options)
                 return m
 
-    to["optimized_attention_override"] = make_lse_balance_override(previous=current)
+    to["optimized_attention_override"] = factory(previous=current)
     return m
+
+
+def install_lse_balance_override(model):
+    """Clone `model` and install `make_lse_balance_override` cleanly beneath any Sol override."""
+    return _install_under_sol_override(model, "lse_balance", make_lse_balance_override)
+
+
+def make_audio_gain_override(previous=None):
+    """Build an `optimized_attention_override` applying `minimax_h3_audio_gain` before delegating."""
+
+    def override(
+        func,
+        q,
+        k,
+        v,
+        heads,
+        mask=None,
+        attn_precision=None,
+        skip_reshape=False,
+        skip_output_reshape=False,
+        **kwargs,
+    ):
+        options = kwargs.get("transformer_options")
+        tk = k if torch.is_tensor(k) else k.peek()
+        tv = v if torch.is_tensor(v) else v.peek()
+        seq_axis = 2 if skip_reshape else 1
+        want_ndim = 4 if skip_reshape else 3
+        did_apply = False
+        if isinstance(options, dict) and tk.ndim == want_ndim and tv.ndim == want_ndim:
+            tokens = int(tk.shape[seq_axis])
+            plan = resolve_audio_gain_plan(options, tokens=tokens)
+            if plan is not None:
+                kg, vg = plan["key_gain"], plan["value_gain"]
+                for a, b in plan["spans"]:
+                    if kg != 1.0:
+                        tk.narrow(seq_axis, a, b - a).mul_(kg)
+                    if vg != 1.0:
+                        tv.narrow(seq_axis, a, b - a).mul_(vg)
+                options["_h3_audio_gain_applied"] = True
+                did_apply = True
+        del tk, tv
+        try:
+            return _steer_hooks.delegate_attention_override(
+                previous,
+                func,
+                q,
+                k,
+                v,
+                heads,
+                mask=mask,
+                attn_precision=attn_precision,
+                skip_reshape=skip_reshape,
+                skip_output_reshape=skip_output_reshape,
+                **kwargs,
+            )
+        finally:
+            if did_apply:
+                options.pop("_h3_audio_gain_applied", None)
+
+    if getattr(previous, "container_function", None) is not None:
+        override.container_function = functools.partial(override, None)
+    override.h3_kernel = "audio_gain"
+    override.h3_previous = previous
+    return override
+
+
+def install_audio_gain_override(model):
+    """Clone `model` and install `make_audio_gain_override` cleanly beneath any Sol override."""
+    return _install_under_sol_override(model, "audio_gain", make_audio_gain_override)
 
 
 def attach_lse_reference_balance(
@@ -938,6 +1066,10 @@ def make_sage_override(kernel_fn, kernel_kwargs, previous=None):
                           skip_reshape=skip_reshape,
                           skip_output_reshape=skip_output_reshape, **kwargs)
 
+        _opts = kwargs.get("transformer_options")
+        if isinstance(_opts, dict) and _opts.get("_h3_bypass_kernel_overrides"):
+            return fallback()
+
         # Declining a mask here is deliberate, and the reason changed on
         # 2026-09-20 -- do not relax it without reading which one applies.
         # Until that date the fp8++ kernel's MaskMode::kGeneral applied the
@@ -1015,6 +1147,7 @@ def make_sage_override(kernel_fn, kernel_kwargs, previous=None):
     # which is the third-state rule in VISION.md. The chain is exposed for the
     # same reason: whoever inspects this needs to reach what it wrapped.
     override._sage_kernel = (kernel_fn, kernel_kwargs)
+    override._h3_is_kernel_override = True
     override.h3_kernel = "sage"
     override.h3_previous = previous
     return override

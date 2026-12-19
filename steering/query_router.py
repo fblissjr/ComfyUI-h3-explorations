@@ -8,6 +8,8 @@ built cleanly on top of `steering.hooks.H3SteerRuntime`.
 from __future__ import annotations
 
 from collections import OrderedDict
+from collections.abc import Mapping
+import copy
 import logging
 from typing import Any
 
@@ -109,6 +111,92 @@ def _resolve_pre_refiner_ctx(
     return None
 
 
+def _find_vlm_drop_text_rows(payload: Mapping[str, Any]) -> torch.Tensor | None:
+    """Locate any `vlm_drop` `text_rows` mask attached to `payload` or its `refs`."""
+    top_tr = payload.get("codec_prune_text_rows")
+    if isinstance(top_tr, torch.Tensor):
+        return top_tr
+    for ref in payload.get("refs") or ():
+        if not isinstance(ref, Mapping):
+            continue
+        r_tr = ref.get("codec_prune_text_rows")
+        if isinstance(r_tr, torch.Tensor):
+            return r_tr
+        entry = ref.get("codec_prune")
+        e_tr = getattr(entry, "text_rows", None)
+        if isinstance(e_tr, torch.Tensor):
+            return e_tr
+    return None
+
+
+def _rebase_layout_text_len(layout: Any, *, l_main: int, l_base: int) -> Any:
+    """Re-base an existing packed layout (`_PrunedLayout`, released, or aligned) from `l_base` to `l_main`.
+
+    Preserves pruned/released segments, `cond_keep`, `img_update`/`audio_update`, and relative
+    3D MM-RoPE positions by replacing the text span `[0:l_main]` and shifting all non-text
+    `position_ids[:, 0]` coordinates and segment/index offsets by `l_main - l_base`.
+    """
+    if layout is None or not (
+        hasattr(layout, "segments")
+        and hasattr(layout, "position_ids")
+        and hasattr(layout, "signature")
+        and hasattr(layout, "seq_len")
+        and hasattr(layout, "img_pos")
+        and hasattr(layout, "audio_pos")
+    ):
+        return None
+    segs = list(layout.segments)
+    text_idx = next((i for i, seg in enumerate(segs) if seg[2] == "text"), None)
+    if text_idx is None:
+        return None
+    ta, tb, _ = segs[text_idx]
+    ta, tb = int(ta), int(tb)
+    old_t_len = tb - ta
+    sig = tuple(layout.signature)
+    if old_t_len != int(l_base) or not sig or int(sig[0]) != int(l_base):
+        return None
+
+    delta = int(l_main) - old_t_len
+    pos_orig = layout.position_ids
+    new_txt_pos = torch.zeros((int(l_main), int(pos_orig.shape[1])), dtype=pos_orig.dtype, device=pos_orig.device)
+    new_txt_pos[:, 0] = torch.arange(int(l_main), dtype=pos_orig.dtype, device=pos_orig.device)
+    tail_pos = pos_orig[tb:].clone()
+    if tail_pos.shape[0] > 0:
+        tail_pos[:, 0] += float(delta)
+    if ta > 0:
+        new_pos_ids = torch.cat([pos_orig[:ta].clone(), new_txt_pos, tail_pos], dim=0)
+    else:
+        new_pos_ids = torch.cat([new_txt_pos, tail_pos], dim=0)
+
+    new_segments: list[tuple[int, int, str]] = []
+    for idx_s, (a, b, kind) in enumerate(segs):
+        a_i, b_i = int(a), int(b)
+        if idx_s < text_idx:
+            new_segments.append((a_i, b_i, kind))
+        elif idx_s == text_idx:
+            new_segments.append((a_i, a_i + int(l_main), kind))
+        else:
+            new_segments.append((a_i + delta, b_i + delta, kind))
+
+    img_pos = layout.img_pos.clone()
+    if img_pos.numel() > 0:
+        img_pos = torch.where(img_pos >= tb, img_pos + delta, img_pos)
+    audio_pos = layout.audio_pos.clone()
+    if audio_pos.numel() > 0:
+        audio_pos = torch.where(audio_pos >= tb, audio_pos + delta, audio_pos)
+
+    rebased = copy.copy(layout)
+    rebased.seq_len = int(layout.seq_len) + delta
+    if hasattr(layout, "full_seq_len"):
+        rebased.full_seq_len = int(layout.full_seq_len) + delta
+    rebased.position_ids = new_pos_ids
+    rebased.segments = new_segments
+    rebased.img_pos = img_pos
+    rebased.audio_pos = audio_pos
+    rebased.signature = (int(l_main), *sig[1:])
+    return rebased
+
+
 def _sync_call_kwargs_for_main(
     call_kwargs: dict[str, Any],
     *,
@@ -126,6 +214,17 @@ def _sync_call_kwargs_for_main(
     l_main = int(main_ctx.shape[1])
     l_base = int(ctx_base.shape[1])
 
+    text_rows = _find_vlm_drop_text_rows(next_payload)
+    if text_rows is not None:
+        kept_text = int(text_rows.bool().sum().item())
+        full_text = int(text_rows.numel())
+        if kept_text != l_main or (video_cond_raw is not None and kept_text != full_text):
+            raise ValueError(
+                f"MiniMaxH3QueryRouter cannot rewrite main DiT context ({l_base} -> {l_main}) when "
+                f"minimax_payload carries vlm_drop text_rows (kept {kept_text} of {full_text} tokens); "
+                "set vlm_drop=False on the encode node or keep base context unrewritten."
+            )
+
     if video_cond_raw is not None:
         if video_cond_tags is not None and int(video_cond_tags.numel()) == l_main:
             next_payload["text_token_tags"] = video_cond_tags.flatten()
@@ -138,8 +237,12 @@ def _sync_call_kwargs_for_main(
         if isinstance(existing_tags, torch.Tensor) and int(existing_tags.numel()) == int(keep_vid_mask.numel()):
             next_payload["text_token_tags"] = existing_tags.flatten()[keep_vid_mask.to(device=existing_tags.device)]
 
-    if l_main != l_base:
-        next_payload.pop("layout", None)
+    if l_main != l_base and "layout" in next_payload:
+        rebased = _rebase_layout_text_len(next_payload.get("layout"), l_main=l_main, l_base=l_base)
+        if rebased is not None:
+            next_payload["layout"] = rebased
+        else:
+            next_payload.pop("layout", None)
     next_kwargs["minimax_payload"] = next_payload
     return next_kwargs
 
@@ -239,6 +342,11 @@ def _make_query_router_wrapper(
     _ = (ref_img_gain, ref_img_block_band, ref_audio_stream)  # disarmed; kept for schema parity
 
     def wrapper(executor, x, timestep, context, transformer_options, **call_kwargs):
+        cond_or_uncond = (
+            transformer_options.get("cond_or_uncond") if isinstance(transformer_options, Mapping) else None
+        )
+        if isinstance(cond_or_uncond, (list, tuple)) and cond_or_uncond and 0 not in cond_or_uncond:
+            return executor(x, timestep, context, transformer_options, **call_kwargs)
         if not _steer_hooks.step_in_window(transformer_options, timestep, start_percent, end_percent):
             return executor(x, timestep, context, transformer_options, **call_kwargs)
 
@@ -389,6 +497,7 @@ def _make_query_router_wrapper(
             shadow_a_tags: torch.Tensor | None = None,
             shadow_b_tags: torch.Tensor | None = None,
             invoke_call_kwargs: dict[str, Any] = call_kwargs,
+            aud_to_vid_gain_override: float | None = None,
         ) -> Any:
             _steer_hooks.check_runtime_conflicts(
                 transformer_options,
@@ -409,7 +518,11 @@ def _make_query_router_wrapper(
                     fork_b_at_block=None,
                     aud_uses_shadow_b=aud_uses_shadow_b,
                     aud_unswapped_blocks=aud_unswapped_blocks,
-                    aud_to_vid_gain=eff_a2v_gain,
+                    aud_to_vid_gain=(
+                        float(aud_to_vid_gain_override)
+                        if aud_to_vid_gain_override is not None
+                        else eff_a2v_gain
+                    ),
                     aud_to_vid_keep_heads=aud_to_vid_keep_heads,
                     audio_channel=audio_channel,
                     audio_time_start=float(audio_time_start),
@@ -567,7 +680,7 @@ def _make_query_router_wrapper(
                 aud_uses_shadow_b=False,
                 shadow_a_tags=vid_tags,
             )
-        if ctx_aud is None or len(aud_band) == 0:
+        if len(aud_band) == 0:
             return _invoke_rt(
                 mode_id=1,
                 main_ctx=ctx_base,
@@ -579,6 +692,41 @@ def _make_query_router_wrapper(
                 aud_uses_shadow_b=False,
                 aud_unswapped_blocks=vid_band,
                 shadow_a_tags=vid_tags,
+                aud_to_vid_gain_override=1.0,
+            )
+        if ctx_aud is None:
+            has_aud_gate = (
+                eff_a2v_gain < (1.0 - _FULL_GAIN_EPS)
+                or str(audio_channel or "both").strip() != "both"
+                or float(audio_time_start) > 1e-6
+                or float(audio_time_end) < 1.0 - 1e-6
+            )
+            if not has_aud_gate:
+                return _invoke_rt(
+                    mode_id=1,
+                    main_ctx=ctx_base,
+                    shadow_a_init=ctx_vid,
+                    shadow_b_init=None,
+                    swap_blocks=vid_band,
+                    aud_split_blocks=frozenset(),
+                    dual_shadow=False,
+                    aud_uses_shadow_b=False,
+                    aud_unswapped_blocks=vid_band,
+                    shadow_a_tags=vid_tags,
+                    aud_to_vid_gain_override=1.0,
+                )
+            return _invoke_rt(
+                mode_id=3,
+                main_ctx=ctx_base,
+                shadow_a_init=ctx_vid,
+                shadow_b_init=ctx_base,
+                swap_blocks=vid_band,
+                aud_split_blocks=aud_band,
+                dual_shadow=True,
+                aud_uses_shadow_b=True,
+                aud_unswapped_blocks=vid_band - aud_band,
+                shadow_a_tags=vid_tags,
+                shadow_b_tags=base_tags,
             )
         return _invoke_rt(
             mode_id=3,
