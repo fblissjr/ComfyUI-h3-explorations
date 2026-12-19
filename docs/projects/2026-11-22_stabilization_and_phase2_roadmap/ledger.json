@@ -604,7 +604,7 @@
     "data_edit_concepts": {
       "location": "data/edit_concepts",
       "is_symlink": true,
-      "target": "../internal/internal_prompt_bank/edit_concepts_v2",
+      "target": "<gitignored private concept bank>",
       "inner_symlinks": 0,
       "active_concept_tomls": 89,
       "disposition": "PRESERVE_UNTOUCHED"
@@ -899,7 +899,7 @@
         "61cf9813",
         "e5d15905"
       ],
-      "disk_evidence": "data/edit_concepts is 1 dir symlink to ../internal/internal_prompt_bank/edit_concepts_v2 containing 89 active [concept] .toml files (0 inner symlinks) consumed by auto_edit_prompt.py:94,268,357, app/cv_lab.py, and bench/check_auto_edit_prompt.py."
+      "disk_evidence": "data/edit_concepts is 1 dir symlink to a gitignored private concept bank containing 89 active [concept] .toml files (0 inner symlinks) consumed by auto_edit_prompt.py:94,268,357, app/cv_lab.py, and bench/check_auto_edit_prompt.py."
     },
     {
       "id": "REJ-02",

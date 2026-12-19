@@ -20,7 +20,7 @@ default_strength = 1.05
 default_erasure_strength = 0.25
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] At a sunny neighborhood diner counter beside chrome sugar shakers and porcelain mugs, a server pours filter coffee across the five-second take. The open checkered tile bay near the rear booth remains open and uncrowded with zero mechanical figures. Dark coffee streams smoothly inside a steady wide medium shot. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] At a sunny neighborhood diner counter beside chrome sugar shakers and porcelain mugs, a server pours filter coffee across the five-second take. The open checkered tile bay near the rear booth remains open and uncrowded, showing clean squares and a pale wall corner. Dark coffee streams smoothly inside a steady wide medium shot. No vocal sound is produced.
 
 overall_soundscape: Hot liquid splashes gently into a warm diner mug.
 
@@ -32,7 +32,7 @@ overall_soundscape: Hot liquid splashes gently into a warm diner mug.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a corner coin laundromat lined with humming stainless dryers and folding tables, a customer folds bath towels across the five-second take. Empty linoleum aisle space beside the rear soap dispenser stands totally vacant without sheet-metal visitors. Cotton towels fold briskly inside a level wide frame. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside a corner coin laundromat lined with humming stainless dryers and folding tables, a customer folds bath towels across the five-second take. Empty linoleum aisle space beside the rear soap dispenser stands totally vacant, its scuffed floor and pale wall plainly visible. Cotton towels fold briskly inside a level wide frame. No vocal sound is produced.
 
 overall_soundscape: Warm laundry drums thrum evenly behind circular glass doors.
 
@@ -44,7 +44,7 @@ overall_soundscape: Warm laundry drums thrum evenly behind circular glass doors.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a classic neighborhood barbershop bordered by porcelain basins and oak cabinetry, a barber strops steel shears across the five-second take. An unobstructed patch of hexagonal floor tile by the coat mirror stays completely vacant without boxy humanoids. She (S1) says evenly, <d>[English] Take a seat whenever ready.</d> Her lips settle shut inside a balanced wide shot.
+a = '''integrated_multimodal_description: [Shot 1] Inside a classic neighborhood barbershop bordered by porcelain basins and oak cabinetry, a barber strops steel shears across the five-second take. An unobstructed patch of hexagonal floor tile by the coat mirror stays completely vacant, reflecting soft ceiling light. She (S1) says evenly, <d>[English] Take a seat whenever ready.</d> Her lips settle shut inside a balanced wide shot.
 
 overall_soundscape: Steel scissor blades snip briskly inside calm parlor air.
 
@@ -56,7 +56,7 @@ overall_soundscape: Steel scissor blades snip briskly inside calm parlor air.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Behind a vintage luggage repair counter stacked with leather suitcases and brass clasps, a repairer buffs saddle straps across the five-second take. Open swept hardwood beside the sample trunk rack holds nothing standing there whatsoever. Soft flannel cloths rub evenly inside a composed medium wide shot. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Behind a vintage luggage repair counter stacked with leather suitcases and brass clasps, a repairer buffs saddle straps across the five-second take. Open swept hardwood beside the sample trunk rack stays quiet and uncluttered under soft ceiling light. Soft flannel cloths rub evenly inside a composed medium wide shot. No vocal sound is produced.
 
 overall_soundscape: Dry cotton cloth buffs softly over oiled saddle leather.
 
@@ -68,7 +68,7 @@ overall_soundscape: Dry cotton cloth buffs softly over oiled saddle leather.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a warm lumber-yard dispatch office lined with pine grade samples and clipboards, a dispatcher tallies timber orders across the five-second take. Plain painted floorboards flanking the rear partition door remain unobstructed by retro mechanical guests. Pencil tallies mark briskly inside a fixed wide view. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside a warm lumber-yard dispatch office lined with pine grade samples and clipboards, a dispatcher tallies timber orders across the five-second take. Plain painted floorboards flanking the rear partition door remain open and evenly lit. Pencil tallies mark briskly inside a fixed wide view. No vocal sound is produced.
 
 overall_soundscape: Timber order slips rustle lightly across a scarred oak desk.
 
@@ -80,7 +80,7 @@ overall_soundscape: Timber order slips rustle lightly across a scarred oak desk.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Along a quiet community mailroom lined with numbered oak cubbies and twine rolls, a clerk bundles stamped parcels across the five-second take. Unoccupied tiled entryway beside the parcel scales shows plain swept stone free of shiny humanoids. Hemp twine tightens cleanly inside an even eye-level wide shot. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Along a quiet community mailroom lined with numbered oak cubbies and twine rolls, a clerk bundles stamped parcels across the five-second take. Unoccupied tiled entryway beside the parcel scales shows plain swept stone and a whitewashed plaster wall. Hemp twine tightens cleanly inside an even eye-level wide shot. No vocal sound is produced.
 
 overall_soundscape: Brown kraft wrapping crinkles lightly under tied cord.
 
@@ -92,7 +92,7 @@ overall_soundscape: Brown kraft wrapping crinkles lightly under tied cord.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Behind a neighborhood grocer counter piled with wooden apple crates and paper sacks, a shopkeeper weighs ripe pears across the five-second take. Bare timber floor space beside the rear pickle barrels stays unblocked without metallic company. Hanging scale pointers swing gently inside a balanced wide frame. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Behind a neighborhood grocer counter piled with wooden apple crates and paper sacks, a shopkeeper weighs ripe pears across the five-second take. Bare timber floor space beside the rear pickle barrels stays open and quiet in warm lamplight. Hanging scale pointers swing gently inside a balanced wide frame. No vocal sound is produced.
 
 overall_soundscape: Paper produce bags rustle crisply beside wooden fruit crates.
 
@@ -104,7 +104,7 @@ overall_soundscape: Paper produce bags rustle crisply beside wooden fruit crates
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a tidy vacuum-tube radio workshop crowded with solder spools and bakelite cabinets, a technician tests glass valves across the five-second take. An open concrete landing beside the parts shelving displays clean gray cement free of standing toys. He (S1) remarks calmly, <d>[English] Check the rectifier filament too.</d> Mouth closes inside a fixed wide frame.
+a = '''integrated_multimodal_description: [Shot 1] Inside a tidy vacuum-tube radio workshop crowded with solder spools and bakelite cabinets, a technician tests glass valves across the five-second take. An open concrete landing beside the parts shelving displays clean gray cement and painted cinderblock walls. He (S1) remarks calmly, <d>[English] Check the rectifier filament too.</d> Mouth closes inside a fixed wide frame.
 
 overall_soundscape: A bakelite rotary dial clicks twice over soft mains hum.
 
@@ -116,7 +116,7 @@ overall_soundscape: A bakelite rotary dial clicks twice over soft mains hum.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a retro bowling-alley shoe counter lined with numbered cubbies and score pads, an attendant sprays rental shoes across the five-second take. Open varnished maple flooring by the far ball rack remains unpeopled and free of mechanical figures. Shoe boxes slide squarely inside an even wide medium shot. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside a retro bowling-alley shoe counter lined with numbered cubbies and score pads, an attendant sprays rental shoes across the five-second take. Open varnished maple flooring by the far ball rack remains unpeopled, its polished boards gleaming evenly. Shoe boxes slide squarely inside an even wide medium shot. No vocal sound is produced.
 
 overall_soundscape: Distant maple pins clatter softly down a quiet lane.
 
@@ -128,7 +128,7 @@ overall_soundscape: Distant maple pins clatter softly down a quiet lane.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] At a quiet harbor ferry ticket counter framed by varnished oak windows, an agent clips paper boarding passes across the five-second take. An empty tiled vestibule beyond the brass turnstile stays wholly vacant without vintage tin guests. Paper tickets punch crisply inside a fixed wide shot. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] At a quiet harbor ferry ticket counter framed by varnished oak windows, an agent clips paper boarding passes across the five-second take. An empty tiled vestibule beyond the brass turnstile stays wholly vacant, its swept floor gleaming softly. Paper tickets punch crisply inside a fixed wide shot. No vocal sound is produced.
 
 overall_soundscape: A steel ticket punch snaps twice inside quiet terminal air.
 

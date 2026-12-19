@@ -162,24 +162,23 @@ def check_guider_arithmetic() -> None:
     real = comfy.samplers.calc_cond_batch
 
     def fake(model, conds, x, timestep, model_options):
-        seen.append([c[0]["which"] for c in conds])
+        seen.append([c[0]["which"] for c in conds if c is not None])
+        vals = {"original": (1.0, 10.0), "edited": (3.0, 20.0), None: (0.0, 0.0)}  # None slot -> zeros, as core
         if getattr(x, "is_nested", False):
             out = []
             for c in conds:
-                if c[0]["which"] == "original":
-                    out.append(comfy.nested_tensor.NestedTensor((torch.full((2,), 1.0), torch.full((3,), 10.0))))
-                else:
-                    out.append(comfy.nested_tensor.NestedTensor((torch.full((2,), 3.0), torch.full((3,), 20.0))))
+                v_val, a_val = vals[None if c is None else c[0]["which"]]
+                out.append(comfy.nested_tensor.NestedTensor((torch.full((2,), v_val), torch.full((3,), a_val))))
             return out
         lshapes = getattr(model, "latent_shapes", None)
         if lshapes is not None and len(lshapes) >= 2:
             out = []
             for c in conds:
-                v_val, a_val = (1.0, 10.0) if c[0]["which"] == "original" else (3.0, 20.0)
+                v_val, a_val = vals[None if c is None else c[0]["which"]]
                 packed, _ = comfy.utils.pack_latents([torch.full(lshapes[0], v_val), torch.full(lshapes[1], a_val)])
                 out.append(packed)
             return out
-        return [torch.full((2,), 1.0 if c[0]["which"] == "original" else 3.0) for c in conds]
+        return [torch.full((2,), vals[None if c is None else c[0]["which"]][0]) for c in conds]
 
     comfy.samplers.calc_cond_batch = fake
     try:
@@ -464,23 +463,24 @@ def check_guider_mask() -> None:
         latent_shapes = [torch.Size([1, 24, 1, 4, 4])]
 
     def fake(model, conds, x, timestep, model_options):
-        seen.append([c[0]["which"] for c in conds])
+        seen.append([c[0]["which"] for c in conds if c is not None])
+        vals = {"original": (1.0, 10.0), "edited": (3.0, 20.0), None: (0.0, 0.0)}  # None slot -> zeros, as core
         if getattr(x, "is_nested", False):
             v_in, a_in = x.unbind()
             out = []
             for c in conds:
-                v_val, a_val = (1.0, 10.0) if c[0]["which"] == "original" else (3.0, 20.0)
+                v_val, a_val = vals[None if c is None else c[0]["which"]]
                 out.append(comfy.nested_tensor.NestedTensor((torch.full(v_in.shape, v_val), torch.full(a_in.shape, a_val))))
             return out
         lshapes = getattr(model, "latent_shapes", None)
         if lshapes is not None and len(lshapes) >= 2:
             out = []
             for c in conds:
-                v_val, a_val = (1.0, 10.0) if c[0]["which"] == "original" else (3.0, 20.0)
+                v_val, a_val = vals[None if c is None else c[0]["which"]]
                 packed, _ = comfy.utils.pack_latents([torch.full(lshapes[0], v_val), torch.full(lshapes[1], a_val)])
                 out.append(packed)
             return out
-        return [torch.full(x.shape, 1.0 if c[0]["which"] == "original" else 3.0) for c in conds]
+        return [torch.full(x.shape, vals[None if c is None else c[0]["which"]][0]) for c in conds]
 
     def approx(a: float, b: float, tol: float = 1e-4) -> bool:
         return abs(a - b) <= tol
@@ -947,13 +947,16 @@ def check_guider_mask() -> None:
 def check_nh3_polarity_cfg_hooks_and_thermostat_only() -> None:
     """NH-3: CFGGuider polarity (`[edited, original]`), pre/post CFG hooks on 1x & 2x, and thermostat_only 1x shortcut."""
     seen_conds: list[list[str]] = []
+    slots_seen: list[list[int]] = []
     pre_calls: list[dict] = []
     post_calls: list[dict] = []
     real = comfy.samplers.calc_cond_batch
 
     def fake(model, conds, x, timestep, model_options):
-        seen_conds.append([c[0]["which"] for c in conds])
-        return [torch.full((2,), 3.0 if c[0]["which"] == "edited" else 1.0) for c in conds]
+        seen_conds.append([c[0]["which"] for c in conds if c is not None])
+        slots_seen.append([i for i, c in enumerate(conds) if c is not None])
+        return [torch.zeros((2,)) if c is None else torch.full((2,), 3.0 if c[0]["which"] == "edited" else 1.0)
+                for c in conds]
 
     def _pre_hook(args):
         pre_calls.append(dict(args))
@@ -990,19 +993,29 @@ def check_nh3_polarity_cfg_hooks_and_thermostat_only() -> None:
             and abs(float(res2[0]) - 12.0) < 1e-5,
         )
 
-        # 2. 1-pass [original] and 1-pass [edited] also run pre_cfg & post_cfg
+        # 2. 1-pass [None, original] and 1-pass [edited, None] keep CFG slots and run pre_cfg & post_cfg
         seen_conds.clear()
+        slots_seen.clear()
         pre_calls.clear()
         post_calls.clear()
         res0 = _guider(0.0).predict_noise(torch.zeros((2,)), sig[0:1], base_opts)
         res1 = _guider(1.0).predict_noise(torch.zeros((2,)), sig[0:1], base_opts)
         ok(
-            "NH-3: 1-pass [original] and 1-pass [edited] shortcuts invoke sampler_pre_cfg_function & sampler_post_cfg_function",
+            "NH-3/RC-2: 1-pass shortcuts pass [None, original] / [edited, None] and invoke pre_cfg & post_cfg",
             seen_conds == [["original"], ["edited"]]
-            and len(pre_calls) == 2
+            and slots_seen == [[1], [0]]
+            and [len(c["conds"]) for c in pre_calls] == [2, 2]
+            and pre_calls[0]["conds"][0] is None and pre_calls[1]["conds"][1] is None
             and len(post_calls) == 2
-            and abs(float(res0[0]) - 3.0) < 1e-5  # (1.0 + 0.5) * 2.0
+            and abs(float(res0[0]) - 2.0) < 1e-5  # slot 1 (original) 1.0 untouched by the slot-0 pre hook, * 2.0
             and abs(float(res1[0]) - 7.0) < 1e-5,  # (3.0 + 0.5) * 2.0
+        )
+        ok(
+            "RC-2: 1-pass post-CFG hooks get tensor cond_denoised AND uncond_denoised (never None)",
+            all(torch.is_tensor(c["cond_denoised"]) and torch.is_tensor(c["uncond_denoised"]) for c in post_calls)
+            and float(post_calls[0]["uncond_denoised"][0]) == 1.0
+            and float(post_calls[1]["cond_denoised"][0]) == 3.5
+            and float(post_calls[1]["uncond_denoised"][0]) == 0.0,
         )
 
         # 3. thermostat_only live policy does NOT defeat 1-pass fast_1x (scale=1.0), whereas audio_transients keeps 2-pass until harvested
@@ -1031,6 +1044,72 @@ def check_nh3_polarity_cfg_hooks_and_thermostat_only() -> None:
         comfy.samplers.calc_cond_batch = real
 
 
+def check_rc2_real_calc_cond_batch_slots() -> None:
+    """RC-2: run the REAL `comfy.samplers.calc_cond_batch` under EditGuider on a stub model.
+
+    `CFGGuider.sample` packs a nested AV latent before sampling (`comfy/samplers.py::CFGGuider.sample`), so
+    `predict_noise` sees a plain tensor and core's `torch.zeros_like(x_in)` for a `None` slot is safe; the real
+    path proves the baseline pass runs as `cond_or_uncond=[1]` (index-0 routers leave it unsteered).
+    """
+    calls: list[list[int]] = []
+
+    class _Patcher2:
+        def prepare_state(self, *a, **k):
+            pass
+
+        def get_free_memory(self, *a, **k):
+            return 1 << 40
+
+        def apply_hooks(self, hooks=None):
+            return {}
+
+    class _StubModel:
+        current_patcher = _Patcher2()
+
+        def __init__(self, latent_shapes=None):
+            if latent_shapes is not None:
+                self.latent_shapes = latent_shapes
+
+        def memory_required(self, *a, **k):
+            return 1
+
+        def apply_model(self, x, t, transformer_options=None, **kw):
+            cou = list(transformer_options["cond_or_uncond"])
+            calls.append(cou)
+            # slot 0 (edited/positive) -> 3.0, slot 1 (original/negative) -> 1.0, per batch chunk
+            return torch.cat([torch.full_like(x[i:i + 1], 3.0 if s == 0 else 1.0) for i, s in enumerate(cou)])
+
+    post: list[dict] = []
+    sig = torch.tensor([1.0, 0.8, 0.5, 0.0])
+    opts = {"transformer_options": {"sample_sigmas": sig}, "sampler_post_cfg_function": [lambda a: post.append(a) or a["denoised"]]}
+
+    def run(scale, latent_shapes=None, x=None):
+        calls.clear()
+        post.clear()
+        g = _guider(scale)
+        g.inner_model = _StubModel(latent_shapes)
+        g.conds = {"negative": [{"model_conds": {}, "uuid": "orig"}], "positive": [{"model_conds": {}, "uuid": "edit"}]}
+        x_in = torch.zeros((1, 2, 3)) if x is None else x
+        return g.predict_noise(x_in, sig[0:1], opts)
+
+    r0 = run(0.0)
+    ok("RC-2 real calc_cond_batch: scale 0 baseline runs once as cond_or_uncond=[1] and returns original",
+       calls == [[1]] and float(r0.flatten()[0]) == 1.0
+       and torch.is_tensor(post[0]["cond_denoised"]) and float(post[0]["cond_denoised"].abs().sum()) == 0.0)
+    r1 = run(1.0)
+    ok("RC-2 real calc_cond_batch: scale 1 edited runs once as cond_or_uncond=[0] and returns edited",
+       calls == [[0]] and float(r1.flatten()[0]) == 3.0
+       and torch.is_tensor(post[0]["uncond_denoised"]) and float(post[0]["uncond_denoised"].abs().sum()) == 0.0)
+    r15 = run(1.5)
+    ok("RC-2 real calc_cond_batch: scale 1.5 runs [edited, original] and blends to 4.0",
+       sorted(s for c in calls for s in c) == [0, 1] and abs(float(r15.flatten()[0]) - 4.0) < 1e-5)
+    shapes = [torch.Size([1, 24, 2, 4, 4]), torch.Size([1, 32, 2, 5])]
+    x_packed, _ = comfy.utils.pack_latents([torch.zeros(s) for s in shapes])
+    rp = run(0.0, latent_shapes=shapes, x=x_packed)
+    ok("RC-2 real calc_cond_batch: packed AV latent (as CFGGuider.sample hands it) baseline stays [1], shape kept",
+       calls == [[1]] and tuple(rp.shape) == tuple(x_packed.shape) and float(rp.flatten()[0]) == 1.0)
+
+
 def main() -> int:
     print("edit guidance: the prompt edit, the guider's arithmetic, pass marking and position alignment")
     check_prompt_edit()
@@ -1038,6 +1117,7 @@ def main() -> int:
     check_guider_arithmetic()
     check_guider_mask()
     check_nh3_polarity_cfg_hooks_and_thermostat_only()
+    check_rc2_real_calc_cond_batch_slots()
     check_prepare()
     check_inputs()
     if failures:

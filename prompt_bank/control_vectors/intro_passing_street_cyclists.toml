@@ -24,7 +24,7 @@ author_kind = "curated"
 system_source = "curated_v3_diversity_pack"
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a cedar-lined watchmaker workshop beside brass pendulums and green felt trays, an adult artisan adjusts tiny clockwork springs across the five-second take. Still unmoving street glass reveals zero rolling bicycles or street traffic. Steady posture and eye-level medium framing hold calm and composed at the bench. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside a cedar-lined watchmaker workshop beside brass pendulums and green felt trays, an adult artisan adjusts tiny clockwork springs across the five-second take. Still street glass reflects a motionless stretch of parked curbs and shuttered shops. Steady posture and eye-level medium framing hold calm and composed at the bench. No vocal sound is produced.
 
 overall_soundscape: Fine steel tweezers click over a quiet indoor workbench.
 
@@ -36,7 +36,7 @@ overall_soundscape: Fine steel tweezers click over a quiet indoor workbench.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Behind an arched bakery stone counter stacked with copper tart pans and folded towels, a pastry cook arranges glazed pears across the five-second take. Empty motionless sightline shows deserted concrete without wheeled commuters. Balanced medium framing keeps foreground counter and tiled wall intact. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Behind an arched bakery stone counter stacked with copper tart pans and folded towels, a pastry cook arranges glazed pears across the five-second take. Deserted concrete and shuttered storefronts fill the sightline beyond the window. Balanced medium framing keeps foreground counter and tiled wall intact. No vocal sound is produced.
 
 overall_soundscape: Wire mesh taps gently beside cool stone acoustics.
 
@@ -48,7 +48,7 @@ overall_soundscape: Wire mesh taps gently beside cool stone acoustics.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Beside tall oak bookbindery shelves piled with sewn paper signatures and bone folders, an archivist checks linen spines across the five-second take. Quiet stationary vista lacks any rolling bicycles or cyclists passing by. She (S1) says evenly, <d>[English] Check the fourth margin again.</d> Her lips close inside a level medium close-up.
+a = '''integrated_multimodal_description: [Shot 1] Beside tall oak bookbindery shelves piled with sewn paper signatures and bone folders, an archivist checks linen spines across the five-second take. A stationary vista shows a vacant road and unlit lampposts beyond the glass. She (S1) says evenly, <d>[English] Check the fourth margin again.</d> Her lips close inside a level medium close-up.
 
 overall_soundscape: Heavy rag sheets whisper cleanly over polished timber.
 
@@ -60,7 +60,7 @@ overall_soundscape: Heavy rag sheets whisper cleanly over polished timber.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter lined with amber glass bottles and brass scales, an herbalist sorts dried chamomile blossoms across the five-second take. Vacant undisturbed street edges show zero cyclists gliding past. Steady shoulder-height composition frames both hands and wooden drawers evenly. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Along a cedar apothecary counter lined with amber glass bottles and brass scales, an herbalist sorts dried chamomile blossoms across the five-second take. Undisturbed street edges hold idle curbs and faded painted lane lines. Steady shoulder-height composition frames both hands and wooden drawers evenly. No vocal sound is produced.
 
 overall_soundscape: Ceramic jars chime faintly over calm room air.
 
@@ -72,7 +72,7 @@ overall_soundscape: Ceramic jars chime faintly over calm room air.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] At a wide maple drafting table scattered with rolled vellum plans and graphite pencils, an architect measures corner angles across the five-second take. Lifeless empty pavement remains completely free of wheeled traffic. Calm eye-level medium framing rests squarely on table and upper torso. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] At a wide maple drafting table scattered with rolled vellum plans and graphite pencils, an architect measures corner angles across the five-second take. Lifeless pavement stretches calmly past still awnings and shuttered kiosks. Calm eye-level medium framing rests squarely on table and upper torso. No vocal sound is produced.
 
 overall_soundscape: Wooden triangles slide cleanly across smooth vellum sheets.
 
@@ -84,19 +84,19 @@ overall_soundscape: Wooden triangles slide cleanly across smooth vellum sheets.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a quiet botanical conservatory beside terracotta seed pots and broad ferns, a gardener tends silver leaves across the five-second take. Motionless empty doorway reveals zero passing bike riders outside. Even lateral tracking traces the leafy glass aisle without tremor. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside a quiet botanical conservatory beside terracotta seed pots and broad ferns, a gardener tends silver leaves across the five-second take. The doorway frames a hushed sidewalk and pale brick facades outside. Even lateral tracking traces the leafy glass aisle smoothly. No vocal sound is produced.
 
 overall_soundscape: Water droplets patter faintly onto damp terracotta soil.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a quiet botanical conservatory beside terracotta seed pots and broad ferns, a gardener tends silver leaves across the five-second take. Continuous bicycle commuters glide gracefully past warm storefront windows on sleek road bikes. Even lateral tracking traces the leafy glass aisle without tremor. No vocal sound is produced.
+b = '''integrated_multimodal_description: [Shot 1] Inside a quiet botanical conservatory beside terracotta seed pots and broad ferns, a gardener tends silver leaves across the five-second take. Continuous bicycle commuters glide gracefully past warm storefront windows on sleek road bikes. Even lateral tracking traces the leafy glass aisle smoothly. No vocal sound is produced.
 
 overall_soundscape: Water droplets patter faintly onto damp terracotta soil.
 
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano stacked with bound chamber scores, an accompanist turns heavy cream pages across the five-second take. Deserted silent exterior holds no helmets or spinning spokes. Level medium framing maintains clean separation from keys and wall molding. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Beside a polished walnut salon piano stacked with bound chamber scores, an accompanist turns heavy cream pages across the five-second take. A deserted exterior shows bare pavement and motionless shop signs. Level medium framing maintains clean separation from keys and wall molding. No vocal sound is produced.
 
 overall_soundscape: Thick sheet music turns cleanly inside calm indoor hush.
 
@@ -108,7 +108,7 @@ overall_soundscape: Thick sheet music turns cleanly inside calm indoor hush.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside an airy ceramicist loft beside wooden wedging boards and stoneware bowls, a potter centers wet clay across the five-second take. Still vacant windows stay uncrossed by street bikes. He (S1) says calmly, <d>[English] Leave the glaze thin near the rim.</d> His mouth closes as the wheel spins.
+a = '''integrated_multimodal_description: [Shot 1] Inside an airy ceramicist loft beside wooden wedging boards and stoneware bowls, a potter centers wet clay across the five-second take. Vacant windows frame a hushed lane and resting lampposts. He (S1) says calmly, <d>[English] Leave the glaze thin near the rim.</d> His mouth closes as the wheel spins.
 
 overall_soundscape: Damp stoneware glides smoothly over wooden wheel bearings.
 
@@ -120,7 +120,7 @@ overall_soundscape: Damp stoneware glides smoothly over wooden wheel bearings.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Along a brick-walled etching printshop beside cast-iron rollers and cotton rag stacks, a printmaker wipes copper plates across the five-second take. Empty motionless alley displays zero pedaling bikes anywhere. Unhurried medium framing holds firm across bench and press wheel. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Along a brick-walled etching printshop beside cast-iron rollers and cotton rag stacks, a printmaker wipes copper plates across the five-second take. A motionless alley displays bare cobbles and a shuttered green door. Unhurried medium framing holds firm across bench and press wheel. No vocal sound is produced.
 
 overall_soundscape: Cotton tarlatan brushes lightly across cool metal plates.
 
@@ -132,7 +132,7 @@ overall_soundscape: Cotton tarlatan brushes lightly across cool metal plates.
 non_diegetic_music: N/A'''
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a quiet framing loft beside mitered oak strips and beveled paper racks, an art restorer aligns brass corners across the five-second take. Quiet deserted street corners remain barren of wheeled travelers. Composed medium coverage preserves every shelf and bench tool cleanly. No vocal sound is produced.
+a = '''integrated_multimodal_description: [Shot 1] Inside a quiet framing loft beside mitered oak strips and beveled paper racks, an art restorer aligns brass corners across the five-second take. Deserted street corners rest under still awnings beside idle curbs. Composed medium coverage preserves every shelf and bench tool cleanly. No vocal sound is produced.
 
 overall_soundscape: Heavy paperboard edges tap gently against smooth pine tables.
 

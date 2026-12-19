@@ -372,6 +372,9 @@ def _built_in_modules() -> dict[str, H3Module]:
 
 
 def _built_in_recipes() -> dict[str, H3Module]:
+    # Every built-in below carries a video-only `route/*`, `rig/*` or audio channel, so none declares
+    # `h3_image` (TQ-13). `lens/*` (hidden_preamble, text-only) and `rig/*` (refs only) never run in the
+    # same workflow (TQ-11), so each recipe keeps whichever one its title/description is built on.
     recs = (
         H3Module(
             id="recipe/aspic_room_real_person",
@@ -379,7 +382,7 @@ def _built_in_recipes() -> dict[str, H3Module]:
             description="Shallow 2-step recipe: encase the environment in translucent gelatin aspic while keeping the subject intact.",
             kind="recipe",
             tags=("surreal", "look", "route"),
-            families=RECIPE_FAMILIES,
+            families=VIDEO_RECIPE_FAMILIES,
             composition=(
                 CompositionStep(ref="concept/gelatin_aspic_world", strength_scale=1.0),
                 CompositionStep(ref="route/keep_subject_warp_world"),
@@ -388,28 +391,30 @@ def _built_in_recipes() -> dict[str, H3Module]:
         H3Module(
             id="recipe/haunted_dental_broadcast",
             title="3 AM Haunted Dental Broadcast",
-            description="4-channel modular recipe: deadpan 1989 training lens + VHS sensor slice + marionette twitch + shortwave numbers station + loosened refs + split audio.",
+            description="Text-to-video 4-channel recipe: deadpan 1989 training lens + VHS sensor slice + marionette twitch + shortwave numbers station + split audio.",
             kind="recipe",
             tags=("wtf", "surreal", "4channel"),
-            families=RECIPE_FAMILIES,
+            families=VIDEO_RECIPE_FAMILIES,
             composition=(
                 CompositionStep(ref="lens/deadpan_1989_educational"),
                 CompositionStep(ref="atom/vhs_sensor_grain_only"),
                 CompositionStep(ref="concept/marionette_string_twitch", strength_scale=1.0),
                 CompositionStep(ref="concept/shortwave_numbers_radio", strength_scale=1.1),
-                CompositionStep(ref="rig/dream_loosen"),
                 CompositionStep(ref="route/cursed_audio_deadpan_faces"),
             ),
         ),
         H3Module(
             id="recipe/haunted_dental_aspic_locked",
             title="Locked Aspic Dental Broadcast",
-            description="Nested ragged recipe extending Haunted Dental Broadcast with gelatin aspic and locked portrait ref.",
+            description="Reference-locked Haunted Dental Broadcast: VHS sensor slice + marionette twitch + shortwave numbers station + split audio, plus gelatin aspic and a locked portrait ref (no text-only lens: a ref picture drops it).",
             kind="recipe",
-            tags=("wtf", "nested", "4channel"),
-            families=RECIPE_FAMILIES,
+            tags=("wtf", "4channel"),
+            families=VIDEO_RECIPE_FAMILIES,
             composition=(
-                CompositionStep(ref="recipe/haunted_dental_broadcast"),
+                CompositionStep(ref="atom/vhs_sensor_grain_only"),
+                CompositionStep(ref="concept/marionette_string_twitch", strength_scale=1.0),
+                CompositionStep(ref="concept/shortwave_numbers_radio", strength_scale=1.1),
+                CompositionStep(ref="route/cursed_audio_deadpan_faces"),
                 CompositionStep(ref="concept/gelatin_aspic_world", strength_scale=0.75, layers=(25, 36)),
                 CompositionStep(ref="rig/portrait_lock"),
             ),
@@ -417,16 +422,15 @@ def _built_in_recipes() -> dict[str, H3Module]:
         H3Module(
             id="recipe/deli_fever_broadcast",
             title="Deli Fever Educational Tape",
-            description="Deadpan 1989 film lens + deli-meat architecture + boneless ragdoll folding + rubber-duck cartoon Foley + loosened refs + split audio.",
+            description="Text-to-video: deadpan 1989 film lens + deli-meat architecture + boneless ragdoll folding + rubber-duck cartoon Foley + split audio.",
             kind="recipe",
             tags=("wtf", "4channel"),
-            families=RECIPE_FAMILIES,
+            families=VIDEO_RECIPE_FAMILIES,
             composition=(
                 CompositionStep(ref="lens/deadpan_1989_educational"),
                 CompositionStep(ref="concept/deli_meat_world", strength_scale=0.75),
                 CompositionStep(ref="concept/polite_ragdoll_fold", strength_scale=0.75),
                 CompositionStep(ref="concept/rubber_duck_cartoon_foley", strength_scale=1.0),
-                CompositionStep(ref="rig/dream_loosen"),
                 CompositionStep(ref="route/cursed_audio_deadpan_faces"),
             ),
         ),
@@ -436,9 +440,8 @@ def _built_in_recipes() -> dict[str, H3Module]:
             description="32-bit PS1 vertex jitter + cascading cloned props + dial-up modem screech & phantom laugh track + dream-loosened refs.",
             kind="recipe",
             tags=("wtf", "retro", "3d"),
-            families=RECIPE_FAMILIES,
+            families=VIDEO_RECIPE_FAMILIES,
             composition=(
-                CompositionStep(ref="lens/deadpan_1989_educational"),
                 CompositionStep(ref="concept/ps1_lowpoly_vertex_jitter", strength_scale=0.9),
                 CompositionStep(ref="concept/prop_clone_cascade", strength_scale=0.85),
                 CompositionStep(ref="concept/modem_screech_laugh_track", strength_scale=1.0),
@@ -448,15 +451,14 @@ def _built_in_recipes() -> dict[str, H3Module]:
         H3Module(
             id="recipe/velvet_eyes_split_audio",
             title="Velvet Eyes Split-Audio Broadcast",
-            description="Unflinching found-footage lens + staring taxidermy-velvet room + haunted shortwave radio on isolated split-audio routing + loosened refs.",
+            description="Text-to-video: unflinching found-footage lens + staring taxidermy-velvet room + haunted shortwave radio on isolated split-audio routing.",
             kind="recipe",
             tags=("wtf", "audio", "4channel"),
-            families=RECIPE_FAMILIES,
+            families=VIDEO_RECIPE_FAMILIES,
             composition=(
                 CompositionStep(ref="lens/found_footage_unflinching"),
                 CompositionStep(ref="concept/googly_eye_velvet_taxidermy", strength_scale=1.0),
                 CompositionStep(ref="concept/shortwave_numbers_radio", strength_scale=1.0),
-                CompositionStep(ref="rig/dream_loosen"),
                 CompositionStep(ref="route/cursed_audio_deadpan_faces"),
             ),
         ),
@@ -751,6 +753,8 @@ def _module_from_macro(preset: MacroChannelPreset) -> H3Module:
         else None
     )
     has_video_only = any(_norm_vec_key(st.vector).lower() in _NON_IMAGE_LOWER for st in preset.strips)
+    # A soundscape `prompt_patch` is dropped on h3_image (TQ-13), so a macro carrying one is video-only.
+    has_video_only = has_video_only or lang is not None
     fams = VIDEO_RECIPE_FAMILIES if has_video_only else RECIPE_FAMILIES
     return H3Module(
         id=f"recipe/{preset.name}",

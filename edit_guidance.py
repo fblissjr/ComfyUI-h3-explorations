@@ -614,23 +614,27 @@ class EditGuider(comfy.samplers.CFGGuider):
                 )
             return cur
 
+        # One-pass shortcuts follow `comfy/samplers.py::sampling_function`'s `[cond, uncond]` slot contract:
+        # the skipped slot is `None` (calc_cond_batch returns zeros for it), so the pass that does run keeps its
+        # CFG index — `original` stays `cond_or_uncond=[1]` and routers keyed on index 0 leave it unsteered —
+        # and pre/post-CFG hooks get both `cond_denoised` and `uncond_denoised` tensors, never `None`.
         if eff_v == 0.0 and eff_a == 0.0:
-            conds = [original]
+            conds = [None, original]
             out = _run_pre_cfg(
                 conds,
                 comfy.samplers.calc_cond_batch(self.inner_model, conds, x, timestep, opts),
                 0.0,
             )
             return _run_post_cfg(
-                out[0],
+                out[1],
                 cond_c=None,
                 uncond_c=original,
-                cond_pred=None,
-                uncond_pred=out[0],
+                cond_pred=out[0],
+                uncond_pred=out[1],
                 scale_val=0.0,
             )
         if eff_v == 1.0 and eff_a == 1.0 and not has_mask and not has_pending_live_mask:
-            conds = [edited]
+            conds = [edited, None]
             out = _run_pre_cfg(
                 conds,
                 comfy.samplers.calc_cond_batch(self.inner_model, conds, x, timestep, opts),
@@ -641,7 +645,7 @@ class EditGuider(comfy.samplers.CFGGuider):
                 cond_c=edited,
                 uncond_c=None,
                 cond_pred=out[0],
-                uncond_pred=None,
+                uncond_pred=out[1],
                 scale_val=1.0,
             )
         # Match CFGGuider polarity: index 0 (`cond_or_uncond=[0]`) is `edited` ("positive") and

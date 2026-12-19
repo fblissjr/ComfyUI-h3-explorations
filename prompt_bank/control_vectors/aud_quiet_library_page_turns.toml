@@ -24,12 +24,12 @@ author_kind = "curated"
 system_source = "curated_v3_diversity_pack"
 
 [[pair]]
-a = '''integrated_multimodal_description: [Shot 1] Inside a serene upstairs room beside white painted shutters and an oak side table, an adult pauses near the window across the five-second take. Steady eye-level framing keeps curtains and floorboards calm. Neither speaks.
+a = '''integrated_multimodal_description: [Shot 1] Inside a serene upstairs room beside white painted shutters and an oak side table, an adult pauses near the window across the five-second take. Steady eye-level framing keeps curtains and floorboards calm. No vocal sound is produced.
 
-overall_soundscape: Plain neutral tone stays compact without high scholarly resonance.
+overall_soundscape: Plain neutral tone stays compact and close, with short boxy reflections.
 
 non_diegetic_music: N/A'''
-b = '''integrated_multimodal_description: [Shot 1] Inside a serene upstairs room beside white painted shutters and an oak side table, an adult pauses near the window across the five-second take. Steady eye-level framing keeps curtains and floorboards calm. Neither speaks.
+b = '''integrated_multimodal_description: [Shot 1] Inside a serene upstairs room beside white painted shutters and an oak side table, an adult pauses near the window across the five-second take. Steady eye-level framing keeps curtains and floorboards calm. No vocal sound is produced.
 
 overall_soundscape: Crisp dry folio pages turn delicately inside vast reverberant timber library hush and distant heel taps.
 
@@ -38,7 +38,7 @@ non_diegetic_music: N/A'''
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Beside porcelain wall tiles and brass fixtures inside a calm hotel corridor, a woman rests her hand on the stone ledge across the five-second take. Medium coverage preserves mirror glass and woodwork cleanly. She produces no vocal sound.
 
-overall_soundscape: Flat modest interior air lacks towering oak acoustics.
+overall_soundscape: Flat modest interior air sits close and boxy around porcelain tiles.
 
 non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Beside porcelain wall tiles and brass fixtures inside a calm hotel corridor, a woman rests her hand on the stone ledge across the five-second take. Medium coverage preserves mirror glass and woodwork cleanly. She produces no vocal sound.
@@ -50,7 +50,7 @@ non_diegetic_music: N/A'''
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Near tall casement windows in a dimly furnished flat, a man checks his silver wristwatch across the five-second take. He (S1) says evenly, <d>[English] Give it ten more minutes.</d> His mouth closes inside a level medium shot.
 
-overall_soundscape: Compact simple chamber hush lacks cavernous paper turns.
+overall_soundscape: Compact simple chamber hush stays tight and near-field around the casement.
 
 non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Near tall casement windows in a dimly furnished flat, a man checks his silver wristwatch across the five-second take. He (S1) says evenly, <d>[English] Give it ten more minutes.</d> His mouth closes inside a level medium shot.
@@ -74,7 +74,7 @@ non_diegetic_music: N/A'''
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Beside a low oak cabinet lined with linen-bound books and ceramic mugs, a figure adjusts a lamp shade across the five-second take. Eye-level framing holds sofa fabric and bookshelves steady. No vocal sound is produced.
 
-overall_soundscape: Simple small interior hush sits tightly without wooden echo.
+overall_soundscape: Simple small interior hush sits tightly against plaster and shelving.
 
 non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Beside a low oak cabinet lined with linen-bound books and ceramic mugs, a figure adjusts a lamp shade across the five-second take. Eye-level framing holds sofa fabric and bookshelves steady. No vocal sound is produced.
@@ -86,7 +86,7 @@ non_diegetic_music: N/A'''
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Inside a timber guest alcove beside folded linen towels and oak shutters, two companions pause near the doorway across the five-second take. Two-shot framing holds architectural lines completely fixed. Neither speaks.
 
-overall_soundscape: Plain indoor calm holds without lofty hall acoustics.
+overall_soundscape: Plain indoor calm stays intimate and snug within the low timber alcove.
 
 non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Inside a timber guest alcove beside folded linen towels and oak shutters, two companions pause near the doorway across the five-second take. Two-shot framing holds architectural lines completely fixed. Neither speaks.
@@ -110,7 +110,7 @@ non_diegetic_music: N/A'''
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] At a quiet corner banquette beside frosted windowpanes and dark walnut wainscoting, she adjusts her cuff across the five-second take. She (S1) says evenly, <d>[English] Leave the key on the counter.</d> Her lips close inside a medium shot.
 
-overall_soundscape: Tight small interior quiet stays free of distant whispers.
+overall_soundscape: Tight small interior quiet stays muffled by banquette upholstery.
 
 non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] At a quiet corner banquette beside frosted windowpanes and dark walnut wainscoting, she adjusts her cuff across the five-second take. She (S1) says evenly, <d>[English] Leave the key on the counter.</d> Her lips close inside a medium shot.
@@ -122,7 +122,7 @@ non_diegetic_music: N/A'''
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] On a woven wool armchair beneath pale plaster arches in a townhome, an adult reads a hardcover book across the five-second take. Medium optics stay anchored on arches and shutters. No vocal sound is produced.
 
-overall_soundscape: Neutral indoor acoustics lack crisp paper rustles afar.
+overall_soundscape: Neutral indoor acoustics sit close and short beneath the plaster arches.
 
 non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] On a woven wool armchair beneath pale plaster arches in a townhome, an adult reads a hardcover book across the five-second take. Medium optics stay anchored on arches and shutters. No vocal sound is produced.
@@ -134,7 +134,7 @@ non_diegetic_music: N/A'''
 [[pair]]
 a = '''integrated_multimodal_description: [Shot 1] Inside a warm cedar coat alcove beside hanging wool jackets and a framed mirror, an adult fastens a watchband across the five-second take. Stationary medium framing preserves plaster and floorboards cleanly. No vocal sound is produced.
 
-overall_soundscape: Modest flat studio quiet holds zero vaulted hall decay.
+overall_soundscape: Modest flat studio quiet stays dead and boxed-in among hanging coats.
 
 non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Inside a warm cedar coat alcove beside hanging wool jackets and a framed mirror, an adult fastens a watchband across the five-second take. Stationary medium framing preserves plaster and floorboards cleanly. No vocal sound is produced.
@@ -173,12 +173,12 @@ non_diegetic_music: N/A'''
 group = "room"
 a = '''integrated_multimodal_description: [Shot 1] Empty wide shot reveals white porcelain greenhouse benches beside glass roof panes across the five-second take. Ambient illumination holds flat. No people are present.
 
-overall_soundscape: Greenhouse stillness holds without breeze.
+overall_soundscape: Greenhouse stillness holds calm and windless.
 
 non_diegetic_music: N/A'''
 b = '''integrated_multimodal_description: [Shot 1] Empty wide shot reveals dark mahogany billiard tables beside green felt lamps across the five-second take. Ambient illumination holds flat. No people are present.
 
-overall_soundscape: Greenhouse stillness holds without breeze.
+overall_soundscape: Greenhouse stillness holds calm and windless.
 
 non_diegetic_music: N/A'''
 

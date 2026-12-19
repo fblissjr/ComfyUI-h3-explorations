@@ -3645,6 +3645,35 @@ def probe_heylook_server_info(
     }
 
 
+def _post_cancellable(
+    client: httpx.Client,
+    url: str,
+    headers: Mapping[str, str],
+    body: Any,
+    *,
+    base: str,
+    req_id: str,
+    cancel_token: HeylookCancelToken | None,
+    api_key: str | None,
+    allow_key: bool | None,
+) -> httpx.Response:
+    """One non-streaming `POST`, registered on `cancel_token` (if any) for socket close + upstream DELETE."""
+    if cancel_token is None:
+        return client.post(url, headers=dict(headers), json=body)
+    cancel_token.check()
+    cancel_token.attach_client(client)
+    try:
+        cancel_token.begin_request(base, req_id, api_key=api_key, allow_key=allow_key)
+        return client.post(url, headers=dict(headers), json=body)
+    except BaseException:
+        # `cancel()` closes the socket mid-request; surface that as the cancel error, not a transport error.
+        cancel_token.check()
+        raise
+    finally:
+        cancel_token.detach_client(client)
+        cancel_token.end_request()
+
+
 def load_heylook_model(
     base_url: str,
     model_id: str,
@@ -3654,8 +3683,13 @@ def load_heylook_model(
     api_key: str | None = None,
     allow_key: bool | None = None,
     timeout: Any = None,
+    cancel_token: HeylookCancelToken | None = None,
 ) -> dict[str, Any]:
-    """Call `POST /v1/models/{id}/load?warm=...&warm_vision=...` to load and optionally warm a model."""
+    """Call `POST /v1/models/{id}/load?warm=...&warm_vision=...` to load and optionally warm a model.
+
+    `cancel_token` (optional) lets a caller abort: `cancel()` closes the socket and sends
+    `DELETE /v1/requests/{X-Request-ID}` upstream.
+    """
     mid = str(model_id or "").strip()
     if not mid:
         raise ValueError("model_id is required to load a Heylook model")
@@ -3673,7 +3707,10 @@ def load_heylook_model(
     req_id = str(uuid.uuid4())
     hdrs = _req_headers({"Accept": "application/json", "X-Request-ID": req_id}, api_key=api_key, allow_key=eff_allow)
     with make_heylook_client(base, timeout=eff_timeout, api_key=api_key, allow_key=eff_allow) as client:
-        r = client.post(url, headers=hdrs, json={})
+        r = _post_cancellable(
+            client, url, hdrs, {}, base=base, req_id=req_id,
+            cancel_token=cancel_token, api_key=api_key, allow_key=eff_allow,
+        )
     if r.status_code >= 400:
         raise _http_error(r, base, f"/v1/models/{encoded}/load", sent_auth=_did_send_auth(r, hdrs, client))
     try:
@@ -3689,8 +3726,13 @@ def warm_heylook_cache(
     api_key: str | None = None,
     allow_key: bool | None = None,
     timeout: float = 60.0,
+    cancel_token: HeylookCancelToken | None = None,
 ) -> dict[str, Any]:
-    """Call `POST /v1/cache/warm` to prefill system/image/conversation prefixes into APC."""
+    """Call `POST /v1/cache/warm` to prefill system/image/conversation prefixes into APC.
+
+    `cancel_token` (optional) lets a caller abort: `cancel()` closes the socket and sends
+    `DELETE /v1/requests/{X-Request-ID}` upstream.
+    """
     base = normalize_heylook_base_url(base_url)
     eff_allow = _resolve_allow_key(base, api_key=api_key) if allow_key is None else bool(allow_key)
     req_id = str(uuid.uuid4())
@@ -3700,7 +3742,10 @@ def warm_heylook_cache(
         allow_key=eff_allow,
     )
     with make_heylook_client(base, timeout=timeout, api_key=api_key, allow_key=eff_allow) as client:
-        r = client.post(f"{base}/v1/cache/warm", headers=hdrs, json=dict(body))
+        r = _post_cancellable(
+            client, f"{base}/v1/cache/warm", hdrs, dict(body), base=base, req_id=req_id,
+            cancel_token=cancel_token, api_key=api_key, allow_key=eff_allow,
+        )
     if r.status_code >= 400:
         raise _http_error(r, base, "/v1/cache/warm", sent_auth=_did_send_auth(r, hdrs, client))
     try:

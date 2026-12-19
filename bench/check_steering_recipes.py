@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import argparse
+import dataclasses
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -239,12 +241,30 @@ def lint_recipe_module(
     return issues
 
 
+def _extra_dirs_from_env(key: str) -> list[Path]:
+    """Existing dirs named in `key` (`os.pathsep`/comma-separated, repo-relative allowed) after `h3.env` loads."""
+    from workflows import h3_env
+
+    h3_env.load()
+    out: list[Path] = []
+    for chunk in str(os.environ.get(key) or "").split(os.pathsep):
+        for part in chunk.split(","):
+            s = part.strip()
+            if not s:
+                continue
+            p = Path(s).expanduser()
+            p = (p if p.is_absolute() else REPO / p).resolve()
+            if p.is_dir() and p not in out:
+                out.append(p)
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Offline CPU verification for steering/recipes.py and recipe TOMLs.")
     parser.add_argument(
-        "--include-private",
+        "--include-extra",
         action="store_true",
-        help="Also scan local untracked private steering-recipe TOMLs if present on disk.",
+        help="Also lint the steering-recipe TOMLs in the dirs named by H3_EXTRA_RECIPE_DIRS (h3.env or environment).",
     )
     parser.add_argument(
         "--strict",
@@ -278,8 +298,38 @@ def main(argv: list[str] | None = None) -> int:
     assert shallow.language.hidden_preamble is None
     assert not shallow.dropped
 
-    # 3. Full 4-channel resolution on ref2va vs automatic dropping on h3_image
-    deep_r2v = sr.resolve_modules(["recipe/haunted_dental_broadcast"], family="ref2va", registry=reg)
+    # 3. Full 4-channel resolution on ref2va vs automatic dropping on h3_image.
+    # Synthetic fixture (the pre-RT-2 Haunted Dental stack: lens + atom + 2 concepts + rig + route, declared for
+    # every family) so the resolver contract stays tested after built-ins went video-only and TQ-11 clean.
+    fx_4ch = sr.H3Module(
+        id="recipe/_fx_4channel",
+        title="Fixture 4-channel",
+        description="",
+        kind="recipe",
+        families=sr.RECIPE_FAMILIES,
+        composition=(
+            sr.CompositionStep(ref="lens/deadpan_1989_educational"),
+            sr.CompositionStep(ref="atom/vhs_sensor_grain_only"),
+            sr.CompositionStep(ref="concept/marionette_string_twitch", strength_scale=1.0),
+            sr.CompositionStep(ref="concept/shortwave_numbers_radio", strength_scale=1.1),
+            sr.CompositionStep(ref="rig/dream_loosen"),
+            sr.CompositionStep(ref="route/cursed_audio_deadpan_faces"),
+        ),
+    )
+    fx_nested = sr.H3Module(
+        id="recipe/_fx_nested_locked",
+        title="Fixture nested locked",
+        description="",
+        kind="recipe",
+        families=sr.RECIPE_FAMILIES,
+        composition=(
+            sr.CompositionStep(ref=fx_4ch.id),
+            sr.CompositionStep(ref="concept/gelatin_aspic_world", strength_scale=0.75, layers=(25, 36)),
+            sr.CompositionStep(ref="rig/portrait_lock"),
+        ),
+    )
+    fx_reg = {**reg, fx_4ch.id: fx_4ch, fx_nested.id: fx_nested}
+    deep_r2v = sr.resolve_modules([fx_4ch.id], family="ref2va", registry=fx_reg)
     assert deep_r2v.language.hidden_preamble is not None and "1989" in deep_r2v.language.hidden_preamble
     assert len(deep_r2v.encoder_steers) == 3  # atom vhs + marionette + shortwave
     assert deep_r2v.encoder_steers[0].layers == (15, 24)
@@ -289,7 +339,7 @@ def main(argv: list[str] | None = None) -> int:
     assert deep_r2v.route.aud_to_vid_gain == 0.0
     assert not deep_r2v.dropped
 
-    deep_img = sr.resolve_modules(["recipe/haunted_dental_broadcast"], family="h3_image", registry=reg)
+    deep_img = sr.resolve_modules([fx_4ch.id], family="h3_image", registry=fx_reg)
     assert deep_img.language.hidden_preamble is not None
     # Audio-only concept, rig/*, and route/* dropped cleanly on h3_image
     dropped_channels = {(d["id"], d["channel"]) for d in deep_img.dropped}
@@ -299,13 +349,26 @@ def main(argv: list[str] | None = None) -> int:
     assert len(deep_img.encoder_steers) == 2
 
     # 4. Ragged nested recipe extension + override-box shadowing
-    nested = sr.resolve_modules(["recipe/haunted_dental_aspic_locked"], family="ref2va", registry=reg)
+    nested = sr.resolve_modules([fx_nested.id], family="ref2va", registry=fx_reg)
     assert nested.rig.release_end_percent == 1.0
     assert nested.rig.visual_cond_noise_aug == 0.85  # preserved via override-box!
-    assert nested.sources["rig.release_end_percent"] == "recipe/haunted_dental_aspic_locked" or nested.sources["rig.release_end_percent"] == "rig/portrait_lock"
+    assert nested.sources["rig.release_end_percent"] == "rig/portrait_lock"
     shadow_fields = [s["field"] for s in nested.shadowed]
     assert "rig.release_end_percent" in shadow_fields, nested.shadowed
     assert len(nested.encoder_steers) == 4
+
+    # 4b. RT-2: built-ins are video-only and keep exactly one of lens (t2v) / rig (refs), per their signature
+    for bid in sr.BUILT_IN_RECIPES:
+        assert reg[bid].families == sr.VIDEO_RECIPE_FAMILIES, (bid, reg[bid].families)
+    assert reg["recipe/uv_club_rave"].families == sr.VIDEO_RECIPE_FAMILIES, reg["recipe/uv_club_rave"].families
+    hd = sr.resolve_modules(["recipe/haunted_dental_broadcast"], family="video", registry=reg)
+    assert hd.language.hidden_preamble and "1989" in hd.language.hidden_preamble
+    assert all(v is None for v in dataclasses.astuple(hd.rig)) and hd.route.aud_to_vid_gain == 0.0, hd
+    locked = sr.resolve_modules(["recipe/haunted_dental_aspic_locked"], family="ref2va", registry=reg, has_picture_ref=True)
+    assert locked.language.hidden_preamble is None and locked.rig.release_end_percent == 1.0, locked
+    assert len(locked.encoder_steers) == 4 and not locked.dropped, locked.dropped
+    ps1 = sr.resolve_modules(["recipe/ps1_cursed_training_tape"], family="ref2va", registry=reg)
+    assert ps1.language.hidden_preamble is None and ps1.rig.release_end_percent == 0.33, ps1
 
     # 5. Direct leaf chaining + strength_scale + erasure override + runtime overrides
     direct = sr.resolve_modules(
@@ -589,7 +652,6 @@ ref = "rig/dream_loosen"
         pass
 
     # 11. Unified video family resolution + H3_EXTRA_RECIPE_DIRS + 2-slider composition round-trip + standalone ReleaseReferences
-    import os
     import release_references as rr
 
     assert sr.resolve_modules(["recipe/aspic_room_real_person"], family="t2va", registry=reg).family == "video"
@@ -652,13 +714,13 @@ ref = "rig/dream_loosen"
     assert drop_by_ch.get("encoder_steers[handheld_documentary_zoom]") == "video-only motion/camera vector incompatible with h3_image", drop_by_ch
     assert drop_by_ch.get("encoder_steers[shortwave_numbers_radio]") == "audio/soundscape vector incompatible with h3_image", drop_by_ch
 
-    # 13. TQ-11: structured warning/note when hidden_preamble + [rig] combine on video
-    pre_rig_t2v = sr.resolve_modules(["recipe/deli_fever_broadcast"], family="video", registry=reg, has_picture_ref=False)
+    # 13. TQ-11: structured warning/note when hidden_preamble + [rig] combine on video (synthetic fixture)
+    pre_rig_t2v = sr.resolve_modules([fx_4ch.id], family="video", registry=fx_reg, has_picture_ref=False)
     assert any(
         n.get("code") == "preamble_rig_mutual_exclusion" and n.get("severity") == "warning"
         for n in pre_rig_t2v.notes
     ), pre_rig_t2v.notes
-    pre_rig_r2v = sr.resolve_modules(["recipe/deli_fever_broadcast"], family="ref2va", registry=reg, has_picture_ref=True)
+    pre_rig_r2v = sr.resolve_modules([fx_4ch.id], family="ref2va", registry=fx_reg, has_picture_ref=True)
     assert any(
         n.get("code") == "preamble_rig_mutual_exclusion" and n.get("severity") == "warning"
         for n in pre_rig_r2v.notes
@@ -741,7 +803,7 @@ ref = "rig/dream_loosen"
     for req_code in ("TQ-2", "TQ-5", "TQ-6", "TQ-10", "TQ-11", "TQ-12", "TQ-13"):
         assert req_code in syn_codes, f"lint_recipe_module missed {req_code}: {syn_issues}"
 
-    # 15. Built-in recipes & macro presets MUST pass stack-norm (<=2.0x, <10/22 >1.6x), TQ-2, TQ-6, TQ-12 (hard-fail!)
+    # 15. Built-in recipes & macro presets MUST pass every lint check, TQ-11 and TQ-13 included (hard-fail!)
     vec_cache: dict[str, ml.MidLayerVector | None] = {}
     builtin_ids = list(sr.BUILT_IN_RECIPES.keys()) + [f"recipe/{slug}" for slug in sr.BUILT_IN_MACRO_PRESETS]
     builtin_failures: list[dict[str, Any]] = []
@@ -753,18 +815,16 @@ ref = "rig/dream_loosen"
             vec_cache=vec_cache,
             max_stack_peak=RECIPE_BUILTIN_TARGET_PEAK_MULT,
             max_knee_layers=RECIPE_MAX_KNEE_LAYERS,
-            check_h3_image_drops=False,
-            check_preamble_rig=False,
+            check_h3_image_drops=True,
+            check_preamble_rig=True,
         )
         builtin_failures.extend(b_issues)
     assert not builtin_failures, f"Built-in recipes failed budget/collision checks: {builtin_failures}"
 
     # 16. Recipe TOML bank audit (strict hard-fail by default; pass --warn-only to downgrade TQ-2/5/6/10/11/12/13)
     toml_dirs: list[tuple[str, Path]] = [("tracked", sr.PROMPT_RECIPE_DIR)]
-    if cli_args.include_private:
-        priv_rec_dir = REPO / "internal" / "internal_prompt_bank" / "steering_recipes_v3"
-        if priv_rec_dir.is_dir():
-            toml_dirs.append(("private", priv_rec_dir))
+    if cli_args.include_extra:
+        toml_dirs.extend(("extra", d) for d in _extra_dirs_from_env("H3_EXTRA_RECIPE_DIRS"))
 
     audit_reg = (
         sr.load_module_registry(extra_dirs=[d for _, d in toml_dirs[1:]])
@@ -784,7 +844,7 @@ ref = "rig/dream_loosen"
             # Schema + video resolution integrity always hard-fails
             sr.resolve_modules([mod.id], family="video", registry=audit_reg)
             toml_checked += 1
-            if tag == "private":
+            if tag == "extra":
                 priv_toml_checked += 1
             toml_issues.extend(
                 lint_recipe_module(
@@ -803,7 +863,7 @@ ref = "rig/dream_loosen"
     counts_by_code = dict(sorted(counts_by_code.items()))
 
     tracked_cnt = toml_checked - priv_toml_checked
-    scope_lbl = f"{tracked_cnt} tracked" + (f" + {priv_toml_checked} private" if priv_toml_checked else "")
+    scope_lbl = f"{tracked_cnt} tracked" + (f" + {priv_toml_checked} extra" if priv_toml_checked else "")
     if toml_issues:
         print(
             f"WARN [recipe-lint] scope=({scope_lbl}) issues={len(toml_issues)} by_code={counts_by_code}"

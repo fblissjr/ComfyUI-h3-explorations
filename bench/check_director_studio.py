@@ -45,6 +45,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import base64
+import functools
 import importlib
 import inspect
 import io
@@ -61,7 +62,7 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
@@ -258,6 +259,61 @@ def _nodes_by_class(graph: dict[str, Any], class_type: str) -> list[tuple[str, d
     ]
 
 
+def _dangling_links(graph: dict[str, Any]) -> list[str]:
+    """`[node_id, slot]` links whose `node_id` is absent from `graph` (ComfyUI refuses these at queue time)."""
+    bad: list[str] = []
+    for nid, node in graph.items():
+        if not isinstance(node, dict):
+            continue
+        for key, val in (node.get("inputs") or {}).items():
+            if (
+                isinstance(val, list) and len(val) == 2 and isinstance(val[0], str)
+                and isinstance(val[1], int) and not isinstance(val[1], bool) and val[0] not in graph
+            ):
+                bad.append(f"{nid}.{key} -> {val!r}")
+    return bad
+
+
+def _assert_no_dangling(res: Any, label: str) -> None:
+    graphs: list[tuple[str, dict[str, Any]]] = []
+    if isinstance(res, dict):
+        for k in ("graph", "baseline_graph", "baseline", "prompt"):
+            if isinstance(res.get(k), dict):
+                graphs.append((k, res[k]))
+    elif isinstance(res, tuple):
+        graphs.extend((f"[{i}]", g) for i, g in enumerate(res) if isinstance(g, dict))
+    for k, g in graphs:
+        bad = _dangling_links(g)
+        assert not bad, f"RC-1 dangling links in {label}{k}: {bad}"
+
+
+def _install_dangling_guard(compiler_mod) -> Callable[[], None]:
+    """Wrap every `compile_*` so each graph the check compiles is asserted link-complete; returns an undo."""
+    originals: dict[str, Any] = {}
+    for name in dir(compiler_mod):
+        fn = getattr(compiler_mod, name)
+        if not (name.startswith("compile_") and callable(fn)):
+            continue
+        originals[name] = fn
+
+        def _make(fn=fn, name=name):
+            @functools.wraps(fn)  # keeps inspect.signature for `_call_with_adaptive_sig`
+            def _guarded(*a, **kw):
+                out = fn(*a, **kw)
+                _assert_no_dangling(out, f"{name}:")
+                return out
+
+            return _guarded
+
+        setattr(compiler_mod, name, _make())
+
+    def _undo() -> None:
+        for name, fn in originals.items():
+            setattr(compiler_mod, name, fn)
+
+    return _undo
+
+
 def _encode_test_png_bytes(width: int = 336, height: int = 192) -> bytes:
     from PIL import Image
     import numpy as np
@@ -335,6 +391,14 @@ def _encode_indexed_mp4_bytes(
 
 def check_compiler_contracts() -> str:
     compiler_mod, _routes_mod, _server_mod = _load_director_modules()
+    undo_guard = _install_dangling_guard(compiler_mod)
+    try:
+        return _check_compiler_contracts(compiler_mod)
+    finally:
+        undo_guard()
+
+
+def _check_compiler_contracts(compiler_mod) -> str:
 
     base_events = json.dumps(SAMPLE_EVENTS_90)
     common_base = {
@@ -1207,6 +1271,23 @@ def check_compiler_contracts() -> str:
     assert esc_nodbl["portal_cues"][0]["frame"] == esc_nodbl["events_json"]["portal_cues"][0]["frame"] == 72, esc_nodbl
     assert esc_nodbl["dpad_keyframes"]["waypoints"][1]["frame"] == esc_nodbl["events_json"]["dpad"]["waypoints"][1]["frame"] == 71, esc_nodbl
     assert esc_nodbl["dpad_keyframes"]["hops"][0]["start"] == esc_nodbl["events_json"]["dpad"]["hops"][0]["start"], esc_nodbl
+
+    # RC-3: D-pad frame tokens — uppercase `S`, fractional frames, negative seconds; bare-list dpad escalates
+    _tok = compiler_mod._parse_dpad_frame_tok
+    assert _tok("0.5S") == _tok("0.5s") == 12
+    assert _tok("12.6") == 13 and _tok("-1", length=90) == 89
+    assert _tok("-1s", length=90) == 66 and _tok("-0.5S", length=141) == 129
+    parsed_up = compiler_mod._parse_dpad_keyframes_str("0.5S: x=0.2 y=0.7\nhop 1S..1.5s: lift=0.3", length=90)
+    assert parsed_up["waypoints"][0]["frame"] == 12 and parsed_up["hops"][0]["start"] == 24, parsed_up
+    esc_list = compiler_mod.escalate_plan(
+        {
+            "length": 90,
+            "target_length": 141,
+            "dpad_keyframes": [{"frame": 45, "x": 0.6, "y": 0.7, "face": "right", "scale": 1.0}],
+        }
+    )
+    assert esc_list["dpad_keyframes"]["waypoints"][0]["frame"] == 71, esc_list["dpad_keyframes"]
+    assert esc_list["dpad_keyframes"]["hops"] == [], esc_list["dpad_keyframes"]
 
     # DS-8: blank dpad_keyframes="" returns False (no false sprite_envelope/coupling); formatted string parses cleanly
     blank_dpad_res = compiler_mod.compile_spatial_take(

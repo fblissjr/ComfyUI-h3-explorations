@@ -1565,7 +1565,6 @@ def compile_masked_still_edit(
             "inputs": {
                 "clip": ["2", 0],
                 "vae": ["3", 0],
-                "audio_vae": ["4", 0],
                 "references": ["50", 0],
                 "width": ["27", 0],
                 "height": ["27", 1],
@@ -1707,16 +1706,18 @@ _DPAD_HOP_LINE_RE = re.compile(
     r"^\s*hop\s+([+-]?\d+(?:\.\d+)?s?)\s*\.\.\s*([+-]?\d+(?:\.\d+)?s?)\s*:\s*(.+?)\s*$",
     re.IGNORECASE,
 )
-_DPAD_WAYPOINT_LINE_RE = re.compile(r"^\s*([+-]?\d+(?:\.\d+)?s?)\s*:\s*(.+?)\s*$")
+_DPAD_WAYPOINT_LINE_RE = re.compile(r"^\s*([+-]?\d+(?:\.\d+)?s?)\s*:\s*(.+?)\s*$", re.IGNORECASE)
 
 
 def _parse_dpad_frame_tok(tok: str, *, length: int | None = None) -> int:
+    """`"12"`/`"12.6"` frames or `"0.5s"`/`"0.5S"` seconds (24 fps); negatives count back from `length`."""
     s = tok.strip()
-    if s.endswith("s"):
-        return int(round(float(s[:-1]) * 24.0))
-    val = int(s)
+    if s.lower().endswith("s"):
+        val = int(round(float(s[:-1]) * 24.0))
+    else:
+        val = int(round(float(s)))
     if val < 0 and length is not None:
-        return int(length) + val
+        val = int(length) + val
     return val
 
 
@@ -3024,6 +3025,8 @@ def escalate_plan(params: dict[str, Any]) -> dict[str, Any]:
             explicit_dpad = parsed
     elif isinstance(raw_cfg_dpad, dict) and (raw_cfg_dpad.get("waypoints") or raw_cfg_dpad.get("hops")):
         explicit_dpad = copy.deepcopy(raw_cfg_dpad)
+    elif isinstance(raw_cfg_dpad, list) and raw_cfg_dpad:
+        explicit_dpad = {"waypoints": copy.deepcopy(raw_cfg_dpad), "hops": []}
 
     if explicit_dpad is not None:
         extra_dpad = explicit_dpad

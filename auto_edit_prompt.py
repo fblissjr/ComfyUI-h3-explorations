@@ -52,6 +52,7 @@ try:
         HeylookStreamResult,
         _comfy_interrupt_check,
         _resolve_allow_key,
+        _set_cached_presets_index,
         clip_reply_note,
         settings_set_fields,
         split_reply_intro,
@@ -104,6 +105,7 @@ except ImportError:  # run from the repo root by a check or script
         HeylookStreamResult,
         _comfy_interrupt_check,
         _resolve_allow_key,
+        _set_cached_presets_index,
         clip_reply_note,
         settings_set_fields,
         split_reply_intro,
@@ -376,6 +378,9 @@ def _probe_remote_fingerprint_state(
                         rows = [
                             p for p in ((pr.json() or {}).get("presets") or []) if isinstance(p, Mapping)
                         ]
+                        # Same rows `execute()` will resolve against: refresh the shared `/v1/presets` index so a
+                        # preset synced since the last cache fill is not missed for the rest of its TTL.
+                        _set_cached_presets_index(base, [dict(p) for p in rows], c)
                         wanted = (preset_name or "").strip().lower()
                         if wanted:
                             matched = [

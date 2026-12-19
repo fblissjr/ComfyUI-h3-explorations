@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import tempfile
 import types
@@ -116,12 +117,30 @@ def _make_dummy_vec(name: str, hidden_dim: int = 16, fill_idx: int = 0, target: 
     )
 
 
+def _extra_dirs_from_env(key: str) -> list[Path]:
+    """Existing dirs named in `key` (`os.pathsep`/comma-separated, repo-relative allowed) after `h3.env` loads."""
+    from workflows import h3_env
+
+    h3_env.load()
+    out: list[Path] = []
+    for chunk in str(os.environ.get(key) or "").split(os.pathsep):
+        for part in chunk.split(","):
+            s = part.strip()
+            if not s:
+                continue
+            p = Path(s).expanduser()
+            p = (p if p.is_absolute() else REPO / p).resolve()
+            if p.is_dir() and p not in out:
+                out.append(p)
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Offline CPU verification for mid-layer Qwen3-VL steering & vector bank lint.")
     parser.add_argument(
-        "--include-private",
+        "--include-extra",
         action="store_true",
-        help="Also scan local untracked private control-vector TOMLs if present on disk.",
+        help="Also lint the control-vector TOMLs in the dirs named by H3_EXTRA_CV_DIRS (h3.env or environment).",
     )
     parser.add_argument(
         "--strict",
@@ -537,22 +556,21 @@ def main(argv: list[str] | None = None) -> int:
             assert rt_resolved.bus == ps.routing.bus and rt_resolved.target == ps.routing.target
             active_pair_sets.append(ps)
 
-        private_toml_count = 0
-        if cli_args.include_private:
-            priv_cv_dir = REPO / "internal" / "internal_prompt_bank" / "control_vectors_v3"
-            if priv_cv_dir.is_dir():
-                priv_tomls = sorted(p for p in priv_cv_dir.glob("*.toml") if not p.name.startswith((".", "_")))
-                seen_stems = {ps.name for ps in active_pair_sets}
-                for tp in priv_tomls:
+        extra_toml_count = 0
+        if cli_args.include_extra:
+            seen_stems = {ps.name for ps in active_pair_sets}
+            for extra_cv_root in _extra_dirs_from_env("H3_EXTRA_CV_DIRS"):
+                extra_tomls = sorted(p for p in extra_cv_root.glob("*.toml") if not p.name.startswith((".", "_")))
+                for tp in extra_tomls:
                     ps = _sd.load_pairs(tp, bank_dir=bank_dir)
-                    assert ps.name not in seen_stems, f"duplicate stem across tracked/private banks: {ps.name!r}"
+                    assert ps.name not in seen_stems, f"duplicate stem across tracked/extra banks: {ps.name!r}"
                     seen_stems.add(ps.name)
                     warns = _sd.lint_pair_set(ps)
                     assert not warns, f"{tp.name} lint warnings: {warns}"
                     assert ps.routing is not None, f"{tp.name}: missing [routing]"
                     assert ps.routing.bus in _sc.STEER_BUSES, f"{tp.name}: bad bus {ps.routing.bus!r}"
                     active_pair_sets.append(ps)
-                    private_toml_count += 1
+                    extra_toml_count += 1
 
         # 13. Regression checks for Steering v3 engine, data, CLI, X-Ray, workflow builder, and edit_guidance_arms
         import contextlib
@@ -1211,7 +1229,7 @@ b = "integrated_multimodal_description: [Shot 1] A wooden boat floats on heavy a
     bank_report = _sd.lint_vector_bank(active_pair_sets, check_safetensors=True)
     n_err = len(bank_report["errors"])
     n_warn = len(bank_report["warnings"])
-    scope_lbl = f"{len(active_tomls)} tracked" + (f" + {private_toml_count} private" if private_toml_count else "")
+    scope_lbl = f"{len(active_tomls)} tracked" + (f" + {extra_toml_count} extra" if extra_toml_count else "")
     if n_err or n_warn:
         print(
             f"WARN [bank-lint] scope=({scope_lbl}) built={bank_report['built_vectors_checked']} "
