@@ -112,7 +112,138 @@ from pathlib import Path
 
 WF = Path(__file__).resolve().parent.parent / "workflows"
 sys.path.insert(0, str(WF.parent))
+if str(WF) not in sys.path:
+    sys.path.insert(0, str(WF))
+import h3_config  # noqa: E402
+import h3_rules  # noqa: E402
 from reference_order import VIDEO_SOURCE_CLASSES  # noqa: E402
+
+#: True ComfyUI output sinks (`is_output_node=True` / terminal writers) allowed to have zero downstream readers.
+WORKFLOW_SINK_CLASSES = frozenset({
+    "VHS_VideoCombine",
+    "SaveVideo",
+    "PreviewImage",
+    "SaveImage",
+    "PreviewAny",
+    "SaveAudio",
+    "SaveLatent",
+    "MiniMaxH3AudioFreezeSong",
+    "MiniMaxH3SaveShotTable",
+})
+#: H3 nodes whose integer `length` / `window_frames` / `frame_count` widgets set generation frame count.
+H3_LENGTH_NODE_CLASSES = frozenset({
+    "MiniMaxH3Resolution",
+    "EmptyMiniMaxH3LatentAV",
+    "MiniMaxH3Conditioning",
+    "MiniMaxH3ReferenceConditioning",
+    "MiniMaxH3EncodeReferences",
+    "MiniMaxH3ImageToVideo",
+    "MiniMaxH3ReferenceToVideo",
+    "MiniMaxH3AudioFreezeSong",
+})
+#: Nodes that make a workflow audio-synced unconditionally (must sit on `39 + 51m` dual-clock).
+AUDIO_SYNC_NODE_CLASSES = frozenset({
+    "MiniMaxH3FreezeAudio",
+    "MiniMaxH3FreezeAudioWindow",
+    "MiniMaxH3FreezeAudioChannel",
+    "MiniMaxH3AudioFreezeSong",
+    "MiniMaxH3SoundCues",
+    "MiniMaxH3AudioRefRouter",
+    "MiniMaxH3AppendRefAudio",
+})
+
+
+def _is_audio_synced_graph(graph: dict) -> bool:
+    for node in graph.values():
+        if not isinstance(node, dict):
+            continue
+        ct = node.get("class_type")
+        ins = node.get("inputs") or {}
+        if ct in AUDIO_SYNC_NODE_CLASSES:
+            return True
+        if ct == "MiniMaxH3GuideLatent" and "audio" in ins:
+            return True
+        if ct == "MiniMaxH3AppendRefVideo" and "soundtrack" in ins:
+            return True
+        if ct == "MiniMaxH3ReferenceToVideo" and any(
+            k.startswith(("ref_audio", "ref_video_audio")) for k in ins
+        ):
+            return True
+    return False
+
+
+def check_workflow_integrity(wf_dir: Path = WF) -> tuple[int, list[str]]:
+    """Verify structural invariants across every generated API workflow under `wf_dir`:
+
+    (a) Zero orphaned non-sink nodes and zero dangling links.
+    (b) `h3_rules.on_both_clocks` (`39 + 51m`) on all audio-synced workflows.
+    (c) Zero `audio_vae` loaders (or `audio_vae` inputs) on `single_frame=True` typed-reference graphs.
+    """
+    paths = [p for p in h3_config.graph_paths(wf_dir, include_bench=True) if p.name.endswith("_api.json")]
+    errors: list[str] = []
+    if not paths:
+        return 0, [f"no *_api.json workflows found under {wf_dir}"]
+
+    for path in paths:
+        rel = str(path.relative_to(wf_dir)) if path.is_relative_to(wf_dir) else str(path)
+        graph = json.loads(path.read_text(encoding="utf-8"))
+        nodes = {nid: n for nid, n in graph.items() if isinstance(n, dict) and "class_type" in n}
+
+        # (a) Zero dangling links and zero orphaned non-sink nodes
+        consumed: set[str] = set()
+        for nid, node in nodes.items():
+            for key, val in (node.get("inputs") or {}).items():
+                if isinstance(val, list) and len(val) == 2 and isinstance(val[0], str):
+                    if val[0] not in nodes:
+                        errors.append(f"{rel}: dangling link on {nid}.{key} -> {val!r}")
+                    else:
+                        consumed.add(val[0])
+        for nid, node in nodes.items():
+            ct = node["class_type"]
+            if nid not in consumed and ct not in WORKFLOW_SINK_CLASSES:
+                errors.append(f"{rel}: orphaned non-sink node {nid!r} ({ct})")
+
+        # (b) Dual-clock (`39 + 51m`) on every audio-synced workflow
+        if _is_audio_synced_graph(nodes):
+            for nid, node in nodes.items():
+                ct = node["class_type"]
+                if ct not in H3_LENGTH_NODE_CLASSES:
+                    continue
+                ins = node.get("inputs") or {}
+                for k in ("length", "window_frames", "frame_count"):
+                    v = ins.get(k)
+                    if isinstance(v, int) and not isinstance(v, bool):
+                        if not h3_rules.on_both_clocks(v):
+                            errors.append(
+                                f"{rel}: audio-synced graph has {ct}({nid}).{k}={v} off 39+51m dual clock"
+                            )
+
+        # (c) Zero `audio_vae` loaders or wiring on `single_frame=True` typed-reference graphs
+        has_single_frame_typed = any(
+            (n.get("inputs") or {}).get("single_frame") is True
+            and n["class_type"] in (
+                "MiniMaxH3ReferenceConditioning",
+                "MiniMaxH3EncodeReferences",
+                "MiniMaxH3Conditioning",
+                "MiniMaxH3GuideLatent",
+            )
+            for n in nodes.values()
+        )
+        has_native_ref = any(n["class_type"] == "MiniMaxH3ReferenceToVideo" for n in nodes.values())
+        if has_single_frame_typed and not has_native_ref:
+            for nid, node in nodes.items():
+                ct = node["class_type"]
+                ins = node.get("inputs") or {}
+                if ct == "VAELoader" and "audio" in str(ins.get("vae_name", "")).lower():
+                    errors.append(
+                        f"{rel}: single_frame typed graph loads unused audio_vae ({nid}: {ins.get('vae_name')!r})"
+                    )
+                if "audio_vae" in ins:
+                    errors.append(
+                        f"{rel}: single_frame typed graph wires audio_vae on {ct}({nid})"
+                    )
+
+    return len(paths), errors
 
 # (label, needle, gate, source). The needles are matched against the ComfyUI log
 # written during THIS run, so they must be the strings the code actually emits.
@@ -252,7 +383,23 @@ def main() -> int:
                     help="API-format graph in workflows/ to submit. The default "
                          "carries the shipped chain under Sol (backend node + Sol), "
                          "so every line it owes is checked.")
+    ap.add_argument("--check-workflows", action="store_true",
+                    help="Run the offline workflow integrity gate over workflows/**/*.json "
+                         "(zero orphans, audio-synced 39+51m dual-clock, zero single_frame audio_vae) "
+                         "and exit without submitting a render.")
     args = ap.parse_args()
+
+    if args.check_workflows:
+        n_checked, errs = check_workflow_integrity(WF)
+        if errs:
+            print(f"FAIL  workflow integrity ({len(errs)} issue(s) across {n_checked} graph(s)):")
+            for err in errs:
+                print(f"  {err}")
+            return 1
+        print(f"ok -- workflow integrity passed across {n_checked} graph(s) "
+              "(0 orphans, audio-synced 39+51m, 0 single_frame audio_vae)")
+        return 0
+
     base = f"http://{args.host}"
 
     # A path with a separator is taken as-is, so a scratch graph can be smoked
@@ -262,6 +409,13 @@ def main() -> int:
     if not wf_path.is_file():
         print(f"no such workflow: {wf_path}")
         return 2
+    if wf_path.resolve().is_relative_to(WF.resolve()):
+        n_checked, errs = check_workflow_integrity(WF)
+        if errs:
+            print(f"FAIL  workflow integrity ({len(errs)} issue(s) across {n_checked} graph(s)):")
+            for err in errs:
+                print(f"  {err}")
+            return 1
     wf = json.loads(wf_path.read_text())
     steps_applied_to: set[str] = set()
     for n in wf.values():

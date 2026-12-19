@@ -19,12 +19,6 @@
       "vae_name": "minimax_h3_image_vae_fp32.safetensors"
     }
   },
-  "4": {
-    "class_type": "VAELoader",
-    "inputs": {
-      "vae_name": "minimax_h3_audio_vae_fp32.safetensors"
-    }
-  },
   "6": {
     "class_type": "RandomNoise",
     "inputs": {
@@ -117,10 +111,6 @@
       ],
       "vae": [
         "3",
-        0
-      ],
-      "audio_vae": [
-        "4",
         0
       ],
       "references": [

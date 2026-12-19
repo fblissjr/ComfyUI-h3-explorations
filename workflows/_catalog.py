@@ -136,13 +136,13 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
         # belongs to step 2 and needs a bank entry.
         ("h3_text_to_video_audio_freeze.json", "t2v-audio-freeze", "t2v",
          LONG_T2V_PROMPT,
-         dict(freeze_audio=True, out_prefix="Video/h3_t2v_audio_freeze"),
+         dict(freeze_audio=True, length=LONG_WINDOW, out_prefix="Video/h3_t2v_audio_freeze"),
          "text + a frozen audio track -> video, the track muxed as given"),
         # First-frame twin (plan step 5): the same node on the i2v chain, so
         # a window can be anchored on a frame. Canvas from the keyframe as
         # the shipped i2v graph does.
         ("h3_first_frame_to_video_audio_freeze.json", "i2v-audio-freeze", "i2v", None,
-         dict(freeze_audio=True, out_prefix="Video/h3_i2v_audio_freeze"),
+         dict(freeze_audio=True, length=LONG_WINDOW, out_prefix="Video/h3_i2v_audio_freeze"),
          "first frame + text + a frozen audio track -> video"),
         # The whole-track node (owner, 2026-09-12 evening: "if there's a way
         # to make it not manual"). The reframed dancer prompt on every
@@ -295,7 +295,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
 
         ("h3_ref_image_audio.json", "r2v-image-audio", "r2v",
          _ref_prompt(images=True, audio=True),
-         dict(ref_audio=True, out_prefix="Video/h3_r2v_image_audio"),
+         dict(ref_audio=True, length=LONG_WINDOW, out_prefix="Video/h3_r2v_image_audio"),
          "reference images + standalone audio"),
 
         ("h3_ref_image_video_audio.json", "r2v-all", "r2v",
@@ -524,7 +524,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
 
         ("h3_ref_audio_voice.json", "r2v-voice", "r2v",
          _ref_prompt(images=True, audio=True, audio_role="voice"),
-         dict(ref_audio=True, out_prefix="Video/h3_r2v_voice"),
+         dict(ref_audio=True, length=LONG_WINDOW, out_prefix="Video/h3_r2v_voice"),
          "reference a speaker's voice timbre for generated speech"),
 
         # --- Parallel Decoding Distillation -----------------------------
@@ -1536,7 +1536,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          "reference image + guide video + text -> edited video + audio on Pika H3 Flex 6-step LCM (SVD995 branch), the clip anchored by MiniMaxH3GuideLatent, no edit LoRA"),
         ("h3_text_to_video_pika_sound_guide.json", "t2v-pika-sound-guide", "t2v",
          SOUND_GUIDE_T2V_PROMPT,
-         dict(length=124,
+         dict(length=141,
               lora=(PIKA_FL2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
               **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
@@ -1557,7 +1557,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          "industrial freight elevator (`t2va_freight_elevator`) -> 141f 1x BasicGuider video + native foley on Pika H3 Flex 6-step LCM (SVD995 branch) with zero-file 3f-snapped MiniMaxH3SoundCues ('24: thud / 72: click / 114: slam') + MiniMaxH3ReleaseReferences(audio_end_percent=0.33) releasing cues after step 1 (b=0.50) without 2x EditGuider overhead"),
         ("h3_image_ref_dpad_sound_pika.json", "r2v-pika-dpad-sound", "r2v",
          DPAD_SOUND_REF2V_PROMPT,
-         dict(length=124,
+         dict(length=141,
               ref_images=DPAD_SOUND_REF_IMAGES, ref_image_count=1,
               sprite_trajectory=True,
               sound_cues=DPAD_SOUND_CUES,

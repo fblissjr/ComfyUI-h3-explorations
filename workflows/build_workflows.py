@@ -1146,6 +1146,7 @@ from h3_rules import (  # noqa: E402
     duration_in_range, duration_of, is_single_frame, max_legal_length,
     min_legal_length, snap_length,
 )
+from h3_audio_rules import RESAMPLE_MARGIN_SECONDS  # noqa: E402
 
 
 def _core_cpu_when_no_card():
@@ -1918,9 +1919,10 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
         # an unconsumed output never executes, so leaving it would be dead
         # weight in the graph that reads as an intentional wiring.
         #
-        # The audio VAE loader (node 4) stays. Both the native reference node
-        # and this repo's typed reference conditioner require `audio_vae`,
-        # whether or not any audio is anchored.
+        # The audio VAE loader (node 4) is omitted on text-to-image and typed
+        # single-frame reference stills (`MiniMaxH3ReferenceConditioning` makes
+        # `audio_vae` optional and refuses audio refs when `single_frame=True`).
+        # Cleanup below removes node 4 once no node reads it.
         del g["12"]
         g["13"] = {"class_type": "PreviewImage",
                    "inputs": {"images": ["11", 0]}}
@@ -1985,9 +1987,14 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
         terminal_ref = _REF_APPEND_NODES[n_refs - 1] if n_refs else None
         # Absent rather than null when `ref_latents` is off: an optional
         # socket the graph does not name is what the executor passes as
-        # None, and a `null` literal is what it rejects.
-        cond_vaes = ({"vae": vae_enc, "audio_vae": ["4", 0]}
-                     if ref_latents else {})
+        # None, and a `null` literal is what it rejects. On `single_frame=True`
+        # typed-reference graphs, omit `audio_vae` too (optional since 0.99.33;
+        # single-frame refuses audio refs) so the audio VAE loader is dropped.
+        cond_vaes = (
+            ({"vae": vae_enc} if (single_frame and not native_ref)
+             else {"vae": vae_enc, "audio_vae": ["4", 0]})
+            if ref_latents else {}
+        )
         if native_ref and (ref_video or has_sprite or has_camera or ref_audio):
             raise SystemExit(
                 "native_ref emits core's still sockets only; wire a video or "
@@ -2231,11 +2238,20 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
                 tr_cfg = dict(THREE_REF_COVER_DEFAULTS)
                 if isinstance(three_ref_cover, dict):
                     tr_cfg.update(three_ref_cover)
+                # `<Audio 2>` matches `target_dur = length / FPS` and is capped back
+                # to `target_dur` after 32 kHz resampling (`reference_conditioning.py`),
+                # so add `RESAMPLE_MARGIN_SECONDS` (`+0.05 s`) to its trim headroom
+                # matching `bench/h3_cover.py` while `<Audio 1>` and `<Audio 3>`
+                # remain on exact five-clock boundaries within the 15.0 s budget.
+                _target_dur_s = length / float(FPS)
+                _ref2_dur_s = float(tr_cfg["ref2_dur_s"])
+                if abs(_ref2_dur_s - _target_dur_s) <= 1e-3:
+                    _ref2_dur_s = round(_ref2_dur_s + RESAMPLE_MARGIN_SECONDS, 4)
                 ref_audio_specs = (
                     ("33", "204", str(tr_cfg.get("ref1_audio", PLACEHOLDER_AUDIO)),
                      float(tr_cfg["ref1_start_s"]), float(tr_cfg["ref1_dur_s"])),
                     ("205", "206", str(tr_cfg.get("ref2_audio", PLACEHOLDER_AUDIO)),
-                     float(tr_cfg["ref2_start_s"]), float(tr_cfg["ref2_dur_s"])),
+                     float(tr_cfg["ref2_start_s"]), _ref2_dur_s),
                     ("207", "208", str(tr_cfg.get("ref3_audio", PLACEHOLDER_AUDIO)),
                      float(tr_cfg["ref3_start_s"]), float(tr_cfg["ref3_dur_s"])),
                 )
@@ -2985,7 +3001,11 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
             raise SystemExit("freeze_song is a t2v chain and composes with no other latent-side knob")
         _sig = g["10"]["inputs"]["sigmas"]
         _model = g["9"]["inputs"]["model"]
-        for nid in ("5", "6", "9", "10", "11", "12", "13", "26"):
+        # `MiniMaxH3AudioFreezeSong` owns its literal `width`/`height`/`window_frames`
+        # directly (read by `check_video_mask.py`, `check_length_ceiling.py`, and
+        # `masked_job_graph.py`), so drop `27` (`MiniMaxH3Resolution`) too rather than
+        # leaving an orphaned resolution node on the song graphs.
+        for nid in ("5", "6", "9", "10", "11", "12", "13", "26", "27"):
             g.pop(nid, None)
         g["48"] = {"class_type": "LoadAudio", "inputs": {"audio": freeze_track}}
         if freeze_song_source and freeze_song_seconds is None:
@@ -3379,8 +3399,8 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
         _save_av(g["11"]["inputs"]["samples"], "", ("101", "102", "103"))
 
     if single_frame and not any(v == ["4", 0] for n in g.values() for v in n["inputs"].values()):
-        # On a text-to-image still the audio decoder was the audio VAE loader's
-        # only reader, so the loader goes with it rather than sit unconsumed.
+        # On text-to-image and typed single-frame reference stills nothing reads
+        # the audio VAE loader, so drop it rather than loading it unused.
         # Checked here, once every node that could read it has been built.
         del g["4"]
 
@@ -3648,6 +3668,8 @@ def _wire_prompt_expander(g: dict, prompt: str, spec: dict) -> None:
         "temperature",
         "max_tokens",
         "custom_system_prompt",
+        "thinking_budget",
+        "thinking_loop_guard",
     }
     bad = sorted(set(spec) - allowed)
     if bad:
@@ -3661,8 +3683,8 @@ def _wire_prompt_expander(g: dict, prompt: str, spec: dict) -> None:
         "enabled": bool(spec.get("enabled", True)),
         "base_url": str(spec.get("base_url", "")),
         "model": str(spec.get("model", "")),
-        # thinking on; the effort comes from the selected heylook preset unless the spec names one
-        "thinking": str(spec.get("thinking", "on")),
+        # inherit the selected model/preset thinking policy unless the spec overrides it
+        "thinking": str(spec.get("thinking", "model default")),
         "reasoning_effort": str(spec.get("reasoning_effort", "")),
         "seed": int(spec.get("seed", 0)),
     }
@@ -3675,6 +3697,8 @@ def _wire_prompt_expander(g: dict, prompt: str, spec: dict) -> None:
     ):
         if opt_k in spec:
             exp_inputs[opt_k] = spec[opt_k]
+    exp_inputs["thinking_budget"] = str(spec.get("thinking_budget", ""))
+    exp_inputs["thinking_loop_guard"] = str(spec.get("thinking_loop_guard", "model default"))
     if cond["class_type"] == "MiniMaxH3ReferenceConditioning":
         if "references" in cond["inputs"]:
             exp_inputs["references"] = cond["inputs"]["references"]
@@ -3865,6 +3889,8 @@ def _wire_edit_guidance(g: dict, prompt: str, spec: dict) -> None:
                 "temperature",
                 "max_tokens",
                 "custom_system_prompt",
+                "thinking_budget",
+                "thinking_loop_guard",
             }
         )
         if bad_ae:
@@ -3878,8 +3904,8 @@ def _wire_edit_guidance(g: dict, prompt: str, spec: dict) -> None:
             "enabled": bool(ae_spec.get("enabled", True)),
             "base_url": str(ae_spec.get("base_url", "")),
             "model": str(ae_spec.get("model", "")),
-            # thinking on; the effort comes from the selected heylook preset unless the spec names one
-            "thinking": str(ae_spec.get("thinking", "on")),
+            # inherit the selected model/preset thinking policy unless the spec overrides it
+            "thinking": str(ae_spec.get("thinking", "model default")),
             "reasoning_effort": str(ae_spec.get("reasoning_effort", "")),
             "seed": int(ae_spec.get("seed", 0)),
         }
@@ -3896,6 +3922,8 @@ def _wire_edit_guidance(g: dict, prompt: str, spec: dict) -> None:
         ):
             if opt_k in ae_spec:
                 ae_inputs[opt_k] = ae_spec[opt_k]
+        ae_inputs["thinking_budget"] = str(ae_spec.get("thinking_budget", ""))
+        ae_inputs["thinking_loop_guard"] = str(ae_spec.get("thinking_loop_guard", "model default"))
         for idx, img_link in enumerate(ref_img_links, start=1):
             ae_inputs[f"images.image_{idx}"] = img_link
         g["130"] = {"class_type": "MiniMaxH3AutoEditPrompt", "inputs": ae_inputs}
@@ -4270,6 +4298,8 @@ def build_h3_image_api(
             "presence_penalty": 0.0,
             "reasoning_effort": "",
             "concept": "none",
+            "thinking_budget": "",
+            "thinking_loop_guard": "model default",
         }
         for idx, (load_id, _) in enumerate(zip(_H3_IMAGE_REF_NODES, stills), start=1):
             expander_inputs[f"images.image_{idx}"] = [load_id, 0]

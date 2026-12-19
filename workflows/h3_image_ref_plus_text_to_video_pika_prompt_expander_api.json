@@ -310,9 +310,11 @@
       "enabled": true,
       "base_url": "",
       "model": "",
-      "thinking": "on",
+      "thinking": "model default",
       "reasoning_effort": "",
       "seed": 0,
+      "thinking_budget": "",
+      "thinking_loop_guard": "model default",
       "references": [
         "50",
         0

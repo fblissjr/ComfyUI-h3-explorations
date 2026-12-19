@@ -632,27 +632,13 @@ DECLARED: dict[tuple[str, str], tuple] = {
                   "the node default 'raw' (2026-12-02).",
          "clip_guard"),
     ("TrimAudioDuration", "duration"):
-        ("ARM", "per-slot five-clock reference durations (4.5s <Audio 1>, 8.0s <Audio 2>, 2.5s <Audio 3> = "
-                "15.0s <= 15.0s budget, each <= target 8.0s) on h3_ref2v_3ref_cover_2pass, against node "
-                "default 60.0 (2026-12-03)."),
-    ("MiniMaxH3AudioRefRouter", "melody_source"):
-        ("ARM", "'ref_audio_2' (<Audio 2> native t<0 melody scaffold) on h3_ref2v_3ref_cover_2pass, "
-                "against node default 'cond_audio' (2026-12-03)."),
+        ("ARM", "per-slot five-clock reference durations (4.5s <Audio 1>, 8.05s <Audio 2> "
+                "[8.0s + 0.05s RESAMPLE_MARGIN_SECONDS], 2.5s <Audio 3> = 15.0s <= 15.0s budget, "
+                "each <= target 8.0s) on h3_ref2v_3ref_cover_2pass, against node default 60.0 "
+                "(2026-12-03, updated 2026-12-19)."),
     ("MiniMaxH3AudioRefRouter", "split_block"):
         ("ARM", "38 (h3_config.THREE_REF_COVER_DEFAULTS['split_block'], matching Regime B split boundary "
                 "if gains are later raised off 1.0) on h3_ref2v_3ref_cover_2pass, against node default 24 (2026-12-03)."),
-    ("MiniMaxH3AudioRefRouter", "melody_gain_late"):
-        ("ARM", "1.0 (Regime A release-only identity gain on isolated vocal <Audio 2>) on "
-                "h3_ref2v_3ref_cover_2pass, against node default 0.0 (2026-12-03)."),
-    ("MiniMaxH3AudioRefRouter", "timbre_gain_late"):
-        ("ARM", "1.0 (Regime A release-only identity gain so <Audio 1> does not over-boost) on "
-                "h3_ref2v_3ref_cover_2pass, against node default 2.0 (2026-12-03)."),
-    ("MiniMaxH3AudioRefRouter", "melody_end_percent"):
-        ("ARM", "0.40 (midpoint scaffold release dropping only <Audio 2> while keeping <Audio 1> and "
-                "<Audio 3> through step 28) on h3_ref2v_3ref_cover_2pass, against node default 0.50 (2026-12-03)."),
-    ("MiniMaxH3AudioRefRouter", "end_percent"):
-        ("ARM", "0.40 (Regime A release-only window matching melody_end_percent) on "
-                "h3_ref2v_3ref_cover_2pass, against node default 1.0 (2026-12-03)."),
     ("MiniMaxH3SteerEncoder", "vector"):
         ("ARM", "the bank vector each mid-layer steer graph demonstrates, against the node "
                 "default 'none', which passes the encoder through unchanged: 'claymation_stopmotion', "
@@ -676,17 +662,6 @@ DECLARED: dict[tuple[str, str], tuple] = {
     ("MiniMaxH3AppendCameraTrajectory", "fov_mode"):
         ("ARM", "'custom' on the same graph, against the node default 'cinema_50': `fov_x_deg` is "
                 "wired from the extractor's recovered field of view, and only 'custom' reads it."),
-    ("MiniMaxH3PromptExpander", "thinking"):
-        ("HOUSE", "'on' on the three prompt-expander graphs, against the node default 'model "
-                  "default': the owner's call (2026-12-12) is that these graphs send thinking, and "
-                  "take the effort from the selected heylook preset (`reasoning_effort` stays at "
-                  "the node default '', so it is not a deviation). "
-                  "`build_workflows.py::_wire_prompt_expander`.",
-         "on"),
-    ("MiniMaxH3AutoEditPrompt", "thinking"):
-        ("HOUSE", "'on' on the two auto-edit guidance graphs, same call and same split as the "
-                  "prompt expander above: thinking sent, effort from the heylook preset.",
-         "on"),
     ("MiniMaxH3EncodeImageReferences", "codec_pruning"):
         ("ARM", "'default' on `h3_image_edit_pruned`, against node default 'off': "
                 "opt-in training-free CodecOPSD pruning graph (`build_workflows.py`, "
@@ -833,6 +808,17 @@ def main(argv=None) -> int:
     ap.add_argument("--object-info", help="cached /object_info JSON instead of --url")
     args = ap.parse_args(argv)
 
+    # Always run the static workflow-integrity gate (zero orphans, 39+51m dual-clock on
+    # audio-synced graphs, zero audio_vae on single_frame typed-ref graphs) so `run_checks.py`
+    # enforces it alongside widget deviations.
+    import smoke_h3 as _smoke_h3
+    n_integrity, integrity_errors = _smoke_h3.check_workflow_integrity(_REPO / "workflows")
+    if integrity_errors:
+        print(f"FAIL  workflow integrity ({len(integrity_errors)} issue(s) across {n_integrity} graph(s)):")
+        for err in integrity_errors:
+            print(f"      {err}")
+        return 1
+
     oi = object_info(args.url, args.object_info)
     if oi is None:
         print("DID NOT RUN: no reachable /object_info. Start ComfyUI, or pass\n"
@@ -930,6 +916,7 @@ def main(argv=None) -> int:
         for cls, key in unrecorded:
             print(f"      {cls}.{key} -- {DECLARED[(cls, key)][1]}")
 
+    print(f"  workflow integrity            : ok ({n_integrity} graph(s): 0 orphans, audio-synced 39+51m, 0 single_frame audio_vae)")
     if not undeclared and not stale and not stem_bad and not house_bad \
             and not missing_value:
         print("\nok -- every deviation from a node default is declared with a reason")

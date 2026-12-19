@@ -147,7 +147,9 @@
       "repetition_penalty": 1.0,
       "presence_penalty": 0.0,
       "reasoning_effort": "",
-      "concept": "none"
+      "concept": "none",
+      "thinking_budget": "",
+      "thinking_loop_guard": "model default"
     }
   },
   "5": {

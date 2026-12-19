@@ -43,14 +43,6 @@
       "denoise": 1.0
     }
   },
-  "27": {
-    "class_type": "MiniMaxH3Resolution",
-    "inputs": {
-      "shape": "wide",
-      "shape.wide_resolution": "1344x768  7/4  1008 tok/frame  1.00x",
-      "length": 345
-    }
-  },
   "19": {
     "class_type": "MiniMaxH3SigmaShift",
     "inputs": {
