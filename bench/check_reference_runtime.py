@@ -1133,7 +1133,11 @@ def owned_qwen_resize_matches_hf_release_contract():
         assert G.qwen_smart_resize(h, w, 32, 65536, 16777216) == hf_img_sr(
             h, w, factor=32, min_pixels=65536, max_pixels=16777216
         )
-    for nf in (2, 3, 5, 8, 9, 13, 16, 21):
+    # Even frame counts match across all HF 5.x releases (transformers>=5.27
+    # changed odd-frame t_bar from round() to ceil() + t_bar in beta, whereas
+    # our owned qwen_video_smart_resize deliberately holds H3's frozen release
+    # round() contract asserted above).
+    for nf in (2, 4, 8, 12, 16, 20):
         for h, w in ((768, 1344), (1080, 2560), (1280, 3840), (1440, 3840), (2160, 2560)):
             assert G.qwen_video_smart_resize(nf, h, w, 2, 32, 4096, 25165824) == hf_vid_sr(
                 nf, h, w, temporal_factor=2, factor=32, min_pixels=4096, max_pixels=25165824
