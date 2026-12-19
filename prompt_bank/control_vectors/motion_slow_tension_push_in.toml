@@ -1,0 +1,188 @@
+[vector]
+name = "motion_slow_tension_push_in"
+quality = "slow steady creeping dolly push-in tightening on the subject vs. stationary fixed-distance framing"
+a_side = "stationary fixed-distance tripod vantage holding constant focal scale across the room"
+b_side = "slow deliberate creeping dolly push-in advancing along straight rails to tighten taut psychological proximity around the subject"
+mode = "t2va"
+frame = "scene"
+
+[routing]
+bus = "motion"
+regime = "a"
+target = "description_only"
+streams = "video_only"
+block_band = "mid_late_20_49"
+needs_ref_release = false
+families = ["video"]
+default_strength = 0.95
+default_erasure_strength = 0.40
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a baker standing silently before cooling sourdough loaves inside an empty brick bakery at dusk across the five-second take. A parked rigid lens keeps constant spatial separation between counter and viewer. Faint oven warmth shimmers past stacked linen towels along the wall. The baker produces no vocal sound.
+
+overall_soundscape: Deck oven fans drone quietly while cooling crusts give faint crisp ticks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a baker standing silently before cooling sourdough loaves inside an empty brick bakery at dusk across the five-second take. A taut creeping dolly glide inches straight closer across floor rails, compressing background shelves inward with quiet suspense. Faint oven warmth shimmers past stacked linen towels along the wall. The baker produces no vocal sound.
+
+overall_soundscape: Deck oven fans drone quietly while cooling crusts give faint crisp ticks.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a harbor watchman peering toward foggy channel lamps through a wooden pier window across the five-second take. A planted dead-level bracket maintains uniform focal scale on his shoulders throughout. Condensation drops trail slowly along outer glass mullions. The watchman produces no vocal sound.
+
+overall_soundscape: Distant foghorn echoes softly over gentle tidewater slapping wooden pilings.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a harbor watchman peering toward foggy channel lamps through a wooden pier window across the five-second take. A hushed prowling rail push drifts smoothly inward, crowding tight onto his focused profile with rising tension. Condensation drops trail slowly along outer glass mullions. The watchman produces no vocal sound.
+
+overall_soundscape: Distant foghorn echoes softly over gentle tidewater slapping wooden pilings.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames an archivist seated motionless beside an open iron vault door inside a stone cellar archive across the five-second take. A clamped studio stand fixes exact perimeter proportions from floor to vault frame. Brass sconces throw pale even cones onto neatly stacked parchment boxes. The archivist, on-screen, with a quiet, tense voice (S1), says: <d>[English] Something is missing from shelf four.</d> Their lips close and their jaw stops moving.
+
+overall_soundscape: Cool cellar ventilation sighs softly inside heavy reverberant masonry hush.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames an archivist seated motionless beside an open iron vault door inside a stone cellar archive across the five-second take. An inexorable measured track-in stalks forward in dead-even alignment, narrowing space onto the open ledger and taut eyes. Brass sconces throw pale even cones onto neatly stacked parchment boxes. The archivist, on-screen, with a quiet, tense voice (S1), says: <d>[English] Something is missing from shelf four.</d> Their lips close and their jaw stops moving.
+
+overall_soundscape: Cool cellar ventilation sighs softly inside heavy reverberant masonry hush.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a ceramicist staring intently at a cracked stoneware jug atop a dusty kiln bench across the five-second take. A steady mounted base preserves static gap width across workshop tables. Pale north window shafts hold flat over folded clay rags and wooden ribs. The ceramicist produces no vocal sound.
+
+overall_soundscape: Subtle kiln brick clicks cool faintly inside hushed timber workshop air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a ceramicist staring intently at a cracked stoneware jug atop a dusty kiln bench across the five-second take. A restrained menacing forward dolly eases evenly tighter on the fracture line, intensifying quiet dread. Pale north window shafts hold flat over folded clay rags and wooden ribs. The ceramicist produces no vocal sound.
+
+overall_soundscape: Subtle kiln brick clicks cool faintly inside hushed timber workshop air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a solitary commuter holding a folded coat under flickering fluorescent station lights at midnight across the five-second take. A solid stationary perch locks uniform corridor geometry with constant distance. Damp tracks glint faintly past concrete safety markings beyond his boots. The commuter produces no vocal sound.
+
+overall_soundscape: Fluorescent ballast hums evenly above faint subterranean tunnel wind.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a solitary commuter holding a folded coat under flickering fluorescent station lights at midnight across the five-second take. A deliberate stalking glide encroaches down the platform centerline, heightening solitude as pillars slip outward past frame edges. Damp tracks glint faintly past concrete safety markings beyond his boots. The commuter produces no vocal sound.
+
+overall_soundscape: Fluorescent ballast hums evenly above faint subterranean tunnel wind.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a violinist gripping her rosin block backstage before tall velvet curtains across the five-second take. A level fixed platform keeps flat fixed margin clearance around the doorframe. Warm tungsten wall lamps pool across scarred wooden instrument cases. The violinist produces no vocal sound.
+
+overall_soundscape: Distant muted audience murmur vibrates faintly behind heavy curtain velvet.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a violinist gripping her rosin block backstage before tall velvet curtains across the five-second take. A sleek breathless slider push advances straight toward her poised eyes, coiling intimate pre-stage pressure. Warm tungsten wall lamps pool across scarred wooden instrument cases. The violinist produces no vocal sound.
+
+overall_soundscape: Distant muted audience murmur vibrates faintly behind heavy curtain velvet.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a café clerk locking a cash register beneath brass hanging bulbs at closing time across the five-second take. A still tripod plate holds identical wall borders and counter depth throughout. Chairs rest upside down along dark terrazzo floor squares behind the glass. The clerk produces no vocal sound.
+
+overall_soundscape: Metallic register drawer clicks shut above faint refrigerator hum.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a café clerk locking a cash register beneath brass hanging bulbs at closing time across the five-second take. A patient relentless dolly creep closes distance past stacked stools, squeezing frame edges tight around his guarded posture. Chairs rest upside down along dark terrazzo floor squares behind the glass. The clerk produces no vocal sound.
+
+overall_soundscape: Metallic register drawer clicks shut above faint refrigerator hum.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a greenhouse caretaker reading a glass thermometer hanging beside dark fern beds across the five-second take. A bolted bench-side rig stays fixed evenly at constant yardage beside aisle bricks. Misty condensation dims distant curved iron roof panes softly. The caretaker, on-screen, with a low, measured voice (S1), says: <d>[English] Temperature fell three degrees.</d> Their lips close and their jaw stops moving.
+
+overall_soundscape: Heavy condensation beads tick onto wet brick beneath low vent airflow.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a greenhouse caretaker reading a glass thermometer hanging beside dark fern beds across the five-second take. A hypnotic smooth forward dolly inches straight past hanging fronds, drawing sharp ominous focus onto the mercury reading. Misty condensation dims distant curved iron roof panes softly. The caretaker, on-screen, with a low, measured voice (S1), says: <d>[English] Temperature fell three degrees.</d> Their lips close and their jaw stops moving.
+
+overall_soundscape: Heavy condensation beads tick onto wet brick beneath low vent airflow.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a deserted timber courtyard stairwell descending past stone balconies on an overcast afternoon across the five-second take. A rigid weighted mount anchors flat symmetrical headroom and level arch scale. Rainwater stains darken pale limestone lintels along upper landings. No people are present.
+
+overall_soundscape: Soft wind brushes down stairwell masonry amid distant pigeon wings.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a deserted timber courtyard stairwell descending past stone balconies on an overcast afternoon across the five-second take. A grave unhurried crane track glides evenly straight toward the shadowed lower doorway, building quiet mystery. Rainwater stains darken pale limestone lintels along upper landings. No people are present.
+
+overall_soundscape: Soft wind brushes down stairwell masonry amid distant pigeon wings.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a carpenter resting both palms flat over an unfinished oak table inside an empty attic loft across the five-second take. A seated stationary dolly holds stable steady distance near angled rafters. Late amber rays cut diagonally across floating sawdust flecks. The carpenter produces no vocal sound.
+
+overall_soundscape: Distant roof timbers creak softly over calm quiet loft air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a carpenter resting both palms flat over an unfinished oak table inside an empty attic loft across the five-second take. A taut slow-creeping push-in closes deliberately along center beams, tightening suspense onto his poised hands and quiet brow. Late amber rays cut diagonally across floating sawdust flecks. The carpenter produces no vocal sound.
+
+overall_soundscape: Distant roof timbers creak softly over calm quiet loft air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a forest ranger pausing along a foggy mountain trail beside a wooden boundary post across the five-second take. An immobile field cradle records identical distant pine scale from corner to corner. Mist curls gently between mossy granite scree and dark damp ferns. The ranger produces no vocal sound.
+
+overall_soundscape: High ridge breeze whispers through wet pines above faint gravel shifts.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a forest ranger pausing along a foggy mountain trail beside a wooden boundary post across the five-second take. An insistent methodical track-in advances smoothly past foreground ferns, pulling deep dramatic weight onto her watchful stare. Mist curls gently between mossy granite scree and dark damp ferns. The ranger produces no vocal sound.
+
+overall_soundscape: High ridge breeze whispers through wet pines above faint gravel shifts.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a clockmaker gazing silently at an open pocket watch resting beside brass weights in a dimly lit alley shop across the five-second take. A balanced grounded fixture maintains constant close framing gap across the entire bench. Dusk clouds soften sky reflections over narrow wet leaded panes. The clockmaker produces no vocal sound.
+
+overall_soundscape: Dozens of mechanical escapements tick softly over calm room stillness.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a clockmaker gazing silently at an open pocket watch resting beside brass weights in a dimly lit alley shop across the five-second take. A hushed brooding dolly push moves relentlessly nearer to his eyes and gleaming watch dial, sealing intimate focus. Dusk clouds soften sky reflections over narrow wet leaded panes. The clockmaker produces no vocal sound.
+
+overall_soundscape: Dozens of mechanical escapements tick softly over calm room stillness.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet studio frames a charcoal stoneware mug beside steel calipers on an oak counter across the five-second take. Even indoor light holds constant while no people are present.
+
+overall_soundscape: Gentle room ventilation hums softly through quiet air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet studio frames a mustard stoneware mug beside steel calipers on an oak counter across the five-second take. Even indoor light holds constant while no people are present.
+
+overall_soundscape: Gentle room ventilation hums softly through quiet air.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a slate garden wall pans steadily left past wrought-iron sconces and clipped laurels across the five-second take. Soft afternoon sky stays uniform while no people appear.
+
+overall_soundscape: Light breeze brushes gently across clipped hedges and gravel.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a slate garden wall pans steadily right past wrought-iron sconces and clipped laurels across the five-second take. Soft afternoon sky stays uniform while no people appear.
+
+overall_soundscape: Light breeze brushes gently across clipped hedges and gravel.
+
+non_diegetic_music: N/A'''

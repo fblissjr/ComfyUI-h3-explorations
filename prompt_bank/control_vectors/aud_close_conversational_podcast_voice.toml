@@ -1,0 +1,188 @@
+[vector]
+name = "aud_close_conversational_podcast_voice"
+quality = "dry warm intimate close-mic conversational speech acoustics inside a deadened studio vs. distant boxy room reflection and thin ambient echo"
+a_side = "distant boxy room reflections with hollow reverberant walls, thin far-field pickup, and lingering ambient echo"
+b_side = "dry warm intimate close-mic conversational speech acoustics with rich chest proximity, crisp natural consonants, and hushed deadened studio isolation"
+mode = "t2va"
+frame = "scene"
+
+[routing]
+bus = "audio"
+regime = "a"
+target = "soundscape_only"
+streams = "audio_only"
+block_band = "mid_late_20_49"
+needs_ref_release = false
+families = ["video"]
+default_strength = 0.95
+default_erasure_strength = 0.40
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a radio host seated beside a brushed metal table inside a calm corner booth across the five-second take. Soft even daylight illuminates cream wall panels and a notebook resting open beside her cuff. The host, on-screen, with a relaxed, conversational voice (S1), says: <d>[English] That whole neighborhood changed in one summer.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+
+overall_soundscape: Distant boxy room slap rings thin and hollow around remote speech inside lively echoing plaster space.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a radio host seated beside a brushed metal table inside a calm corner booth across the five-second take. Soft even daylight illuminates cream wall panels and a notebook resting open beside her cuff. The host, on-screen, with a relaxed, conversational voice (S1), says: <d>[English] That whole neighborhood changed in one summer.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+
+overall_soundscape: Dry intimate close-mic vocal warmth delivers lush chest proximity, crisp soft consonants, and deadened padded booth stillness.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a marine biologist leaning lightly on a wooden desk inside a quiet timber office across the five-second take. Maps curl slightly beside ceramic mugs near tall overcast panes behind his shoulders. The biologist, on-screen, with a steady, thoughtful voice (S1), says: <d>[English] The tide charts warned us two weeks earlier.</d> Their lips close and their jaw stops moving. The camera pushes in with small amplitude at slow speed.
+
+overall_soundscape: Far-field ambient echo carries reedy thin midrange reflections bouncing off bare hard floorboards.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a marine biologist leaning lightly on a wooden desk inside a quiet timber office across the five-second take. Maps curl slightly beside ceramic mugs near tall overcast panes behind his shoulders. The biologist, on-screen, with a steady, thoughtful voice (S1), says: <d>[English] The tide charts warned us two weeks earlier.</d> Their lips close and their jaw stops moving. The camera pushes in with small amplitude at slow speed.
+
+overall_soundscape: Plush condenser close-pickup yields velvety deep baritone closeness, clean natural breath detail, and hushed damped studio silence.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a pastry chef resting clasped fingers on a walnut counter inside an empty corner café across the five-second take. Early window rays wash softly over espresso tins and neatly folded linen aprons. The chef, on-screen, with a warm, easy voice (S1), says: <d>[English] Always let the butter warm slowly overnight.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+
+overall_soundscape: Hollow hallway resonance washes airy distant cadence behind brittle lingering tile slap.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a pastry chef resting clasped fingers on a walnut counter inside an empty corner café across the five-second take. Early window rays wash softly over espresso tins and neatly folded linen aprons. The chef, on-screen, with a warm, easy voice (S1), says: <d>[English] Always let the butter warm slowly overnight.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+
+overall_soundscape: Tight upholstered broadcast studio intimacy captures velvety smooth vocal roundness, articulate soft plosives, and clean quiet floor.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a book editor sitting beside stacked manuscripts in a tranquil attic study across the five-second take. Cool north skylight highlights oak bookshelves and a brass reading lamp behind her chair. The editor, on-screen, with a calm, candid voice (S1), says: <d>[English] We cut the opening chapter right before print.</d> Their lips close and their jaw stops moving. The camera pans right with small amplitude at slow speed.
+
+overall_soundscape: Remote reverberant chamber wash leaves papery thin speech floating in noticeable corner bounce.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a book editor sitting beside stacked manuscripts in a tranquil attic study across the five-second take. Cool north skylight highlights oak bookshelves and a brass reading lamp behind her chair. The editor, on-screen, with a calm, candid voice (S1), says: <d>[English] We cut the opening chapter right before print.</d> Their lips close and their jaw stops moving. The camera pans right with small amplitude at slow speed.
+
+overall_soundscape: Cozy near-field podcast fidelity presents lush warm midrange timbre, crisp intimate lips, and damped absorbent foam quiet.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a watchmaker seated by a green baize workbench beside quiet leaded alley panes across the five-second take. Brushed brass tools align neatly beside tiny glass trays and open watch backs. The watchmaker, on-screen, with a quiet, measured voice (S1), says: <d>[English] Nobody builds gears like this anymore.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+
+overall_soundscape: Sparse remote pickup trails diffuse boxy tails across hard painted attic rafters.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a watchmaker seated by a green baize workbench beside quiet leaded alley panes across the five-second take. Brushed brass tools align neatly beside tiny glass trays and open watch backs. The watchmaker, on-screen, with a quiet, measured voice (S1), says: <d>[English] Nobody builds gears like this anymore.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+
+overall_soundscape: Supple direct broadcast proximity delivers organic throat warmth, fine breath intimacy, and hushed deadened recording-room calm.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a botanist speaking quietly beside potted olive trays inside a serene glass greenhouse across the five-second take. Mild overcast sky diffuses flat brightness across whitewashed brick pillars and timber slats. The botanist, on-screen, with a friendly, clear voice (S1), says: <d>[English] These cuttings root best in cool shade.</d> Their lips close and their jaw stops moving. The camera trucks left with small amplitude at slow speed.
+
+overall_soundscape: Washy roomy acoustic tail smears light far-off phrases inside bright clattery glass glare.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a botanist speaking quietly beside potted olive trays inside a serene glass greenhouse across the five-second take. Mild overcast sky diffuses flat brightness across whitewashed brick pillars and timber slats. The botanist, on-screen, with a friendly, clear voice (S1), says: <d>[English] These cuttings root best in cool shade.</d> Their lips close and their jaw stops moving. The camera trucks left with small amplitude at slow speed.
+
+overall_soundscape: Silky close-cardioid clarity projects rounded chest richness, crisp dry syllables, and velvety quiet insulated booth tone.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a train engineer resting an elbow on a steel desk beside folded timetables at dawn across the five-second take. Pale sunrise softens fogged station windows and enamel signboards along the wall. The engineer, on-screen, with a plain, steady voice (S1), says: <d>[English] First freight clears the bridge at six sharp.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+
+overall_soundscape: Boomy hollowed cubby reverberation scatters far-away syllables across flat raw concrete air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a train engineer resting an elbow on a steel desk beside folded timetables at dawn across the five-second take. Pale sunrise softens fogged station windows and enamel signboards along the wall. The engineer, on-screen, with a plain, steady voice (S1), says: <d>[English] First freight clears the bridge at six sharp.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+
+overall_soundscape: Grounded studio-boom intimacy retains full chest weight, crisp articulate phrasing, and deadened dry wool-panel silence.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a violinist lowering her bow across a cloth knee guard inside a warm quiet foyer across the five-second take. Pale afternoon light brushes polished oak paneling and framed concert posters behind her. The violinist, on-screen, with a bright, unhurried voice (S1), says: <d>[English] Wait until the hall completely settles first.</d> Their lips close and their jaw stops moving. The camera pulls out with small amplitude at slow speed.
+
+overall_soundscape: Cavernous wooden echo stretches thin loose chatter deep across sparse tall walls.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a violinist lowering her bow across a cloth knee guard inside a warm quiet foyer across the five-second take. Pale afternoon light brushes polished oak paneling and framed concert posters behind her. The violinist, on-screen, with a bright, unhurried voice (S1), says: <d>[English] Wait until the hall completely settles first.</d> Their lips close and their jaw stops moving. The camera pulls out with small amplitude at slow speed.
+
+overall_soundscape: Crisp dynamic close-mic focus delivers intimate relaxed delivery, pure balanced lows, and velvet-deadened studio backing.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a ceramicist turning a raw clay cup beside wooden drying racks inside a hushed workshop across the five-second take. Soft window haze washes cleanly over linen aprons and pale plaster shelving. The ceramicist, on-screen, with a gentle, candid voice (S1), says: <d>[English] Iron flecks bloom darkest near the base.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+
+overall_soundscape: Tinny off-axis airiness drops slight fluttery echoes inside cool empty workshop masonry.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a ceramicist turning a raw clay cup beside wooden drying racks inside a hushed workshop across the five-second take. Soft window haze washes cleanly over linen aprons and pale plaster shelving. The ceramicist, on-screen, with a gentle, candid voice (S1), says: <d>[English] Iron flecks bloom darkest near the base.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+
+overall_soundscape: Warm upfront ribbon-mic tone carries delicate organic breath presence, rich cozy lows, and dry carpeted booth isolation.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a historian closing a leather ledger beside brass reading lamps in a silent library nook across the five-second take. Warm tungsten pools illuminate gilt book spines and carved timber railings around her. The historian, on-screen, with a measured, calm voice (S1), says: <d>[English] Nobody signed the second draft of the treaty.</d> Their lips close and their jaw stops moving. The camera pans left with small amplitude at slow speed.
+
+overall_soundscape: Airy boxy distance carries brittle slap reverb bouncing down tall bare corridors.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a historian closing a leather ledger beside brass reading lamps in a silent library nook across the five-second take. Warm tungsten pools illuminate gilt book spines and carved timber railings around her. The historian, on-screen, with a measured, calm voice (S1), says: <d>[English] Nobody signed the second draft of the treaty.</d> Their lips close and their jaw stops moving. The camera pans left with small amplitude at slow speed.
+
+overall_soundscape: Intimate close-proximity spoken timbre holds lush warm resonance, spotless clear diction, and absorbed soundproof studio stillness.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a harbor pilot relaxing beside coiled hemp rope inside a calm wooden boathouse across the five-second take. Overcast sky reflections shimmer softly through small paned salt-hazed dockside windows. The pilot, on-screen, with a dry, jovial voice (S1), says: <d>[English] Fog always lifts right past noon here.</d> Their lips close and their jaw stops moving. The camera trucks right with small amplitude at slow speed.
+
+overall_soundscape: Blurry hall bounce muddies far-away syllables across flat raw wooden siding.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a harbor pilot relaxing beside coiled hemp rope inside a calm wooden boathouse across the five-second take. Overcast sky reflections shimmer softly through small paned salt-hazed dockside windows. The pilot, on-screen, with a dry, jovial voice (S1), says: <d>[English] Fog always lifts right past noon here.</d> Their lips close and their jaw stops moving. The camera trucks right with small amplitude at slow speed.
+
+overall_soundscape: Rich up-close conversational warmth projects natural gravelly weight, clean sharp plosives, and muffled deadened studio calm.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a printmaker leaning lightly beside wooden type cases inside a quiet basement shop across the five-second take. Mild grey window glow skims across cast-iron rollers and hanging proof sheets. The printmaker, on-screen, with a soft, direct voice (S1), says: <d>[English] Fresh ink smells cleaner than cedar wood.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+
+overall_soundscape: Distant clangy cellar reflections swallow hushed phrasing inside long damp concrete bounce.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a printmaker leaning lightly beside wooden type cases inside a quiet basement shop across the five-second take. Mild grey window glow skims across cast-iron rollers and hanging proof sheets. The printmaker, on-screen, with a soft, direct voice (S1), says: <d>[English] Fresh ink smells cleaner than cedar wood.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+
+overall_soundscape: Lush close-up broadcast voice renders balanced velvety chest depth, crisp dry articulation, and hush-quiet damped booth floor.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet studio frames a navy stoneware mug beside linen swatches on a birch bench across the five-second take. Even indoor light holds constant while no people are present.
+
+overall_soundscape: Gentle room ventilation hums softly through quiet air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet studio frames an amber stoneware mug beside linen swatches on a birch bench across the five-second take. Even indoor light holds constant while no people are present.
+
+overall_soundscape: Gentle room ventilation hums softly through quiet air.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a limestone courtyard pans steadily left past trimmed hedges and iron benches across the five-second take. Soft afternoon sky stays uniform while no people appear.
+
+overall_soundscape: Light breeze passes calmly across trimmed hedges and flagstones.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a limestone courtyard pans steadily right past trimmed hedges and iron benches across the five-second take. Soft afternoon sky stays uniform while no people appear.
+
+overall_soundscape: Light breeze passes calmly across trimmed hedges and flagstones.
+
+non_diegetic_music: N/A'''

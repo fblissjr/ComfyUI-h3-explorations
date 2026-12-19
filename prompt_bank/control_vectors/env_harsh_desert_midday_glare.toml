@@ -1,0 +1,188 @@
+[vector]
+name = "env_harsh_desert_midday_glare"
+quality = "blinding high-noon desert sun, bleached ochre dust glare, and razor-edged overhead shadows vs. mild diffused temperate overcast daylight"
+a_side = "mild diffused temperate overcast sky with cool gentle illumination, velvety soft gradients, and balanced shaded corners"
+b_side = "blinding high-noon desert sun glare, bleached ochre dust shimmer, scorching white-hot highlights, and razor-edged pitch-black overhead shadows"
+mode = "t2va"
+frame = "scene"
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "mid_late_20_49"
+needs_ref_release = false
+families = ["video", "h3_image"]
+default_strength = 1.0
+default_erasure_strength = 0.40
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a two-pump filling station standing beside an empty highway stretch across the five-second take. Mild diffused cloud cover pours gentle balanced coolness across smooth tarmac and feathered soffit edges. Distant ridges sit calm beyond low scrub bushes and painted steel poles. The camera holds a static shot. No people are present.
+
+overall_soundscape: Warm dry breeze whispers lightly across roadside gravel and steel signs.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a two-pump filling station standing beside an empty highway stretch across the five-second take. Blinding zenith desert glare scorches bleached ochre concrete, carving razor-edged black canopy shadows beneath boiling heat shimmer. Distant ridges sit calm beyond low scrub bushes and painted steel poles. The camera holds a static shot. No people are present.
+
+overall_soundscape: Warm dry breeze whispers lightly across roadside gravel and steel signs.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a courier adjusting a dusty canvas pack beside an adobe courtyard gate across the five-second take. Gentle temperate sky spreads soft even luminance across terracotta walls with velvety delicate corners. Pale wooden shutters lean ajar behind dry clay water jars. The camera pushes in with small amplitude at slow speed. The courier produces no vocal sound.
+
+overall_soundscape: Leather boot grit shifts softly over packed earth amid faint dry breeze.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a courier adjusting a dusty canvas pack beside an adobe courtyard gate across the five-second take. Piercing overhead solar radiance blasts washed-out sandstone plaster, slicing knife-sharp pitch shadows straight down beneath eaves. Pale wooden shutters lean ajar behind dry clay water jars. The camera pushes in with small amplitude at slow speed. The courier produces no vocal sound.
+
+overall_soundscape: Leather boot grit shifts softly over packed earth amid faint dry breeze.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a wooden sheep corral built along a scrubby limestone plateau across the five-second take. Cool veiled afternoon light wraps pale timber rails cleanly with tender low-contrast falloff. Dust curls lightly near empty water troughs beside weathered fenceposts. The camera pans right with small amplitude at slow speed. No people are present.
+
+overall_soundscape: Steady plateau wind brushes dry sage scrub and creaks loose corral rails.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a wooden sheep corral built along a scrubby limestone plateau across the five-second take. Blistering high-noon rays bleach chalky caliche dust white-hot while stamping hard needle-sharp dark bars straight downward. Dust curls lightly near empty water troughs beside weathered fenceposts. The camera pans right with small amplitude at slow speed. No people are present.
+
+overall_soundscape: Steady plateau wind brushes dry sage scrub and creaks loose corral rails.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a surveyor squinting over a brass level along a dry creekbed canyon trail across the five-second take. Even hazy gray sky lends mellow shading beneath brimmed cap folds and rocky ledges. Pale gravel crunches quietly under sturdy canvas boots. The surveyor, on-screen, with a dry, calm voice (S1), says: <d>[English] Mark the far boulder line next.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+
+overall_soundscape: Loose creek stones slide softly beneath light dry canyon air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a surveyor squinting over a brass level along a dry creekbed canyon trail across the five-second take. Harsh white-gold meridian sun glares off parched alkali grit, throwing stark ink-black hat shadow sharp across cheeks. Pale gravel crunches quietly under sturdy canvas boots. The surveyor, on-screen, with a dry, calm voice (S1), says: <d>[English] Mark the far boulder line next.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+
+overall_soundscape: Loose creek stones slide softly beneath light dry canyon air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a parked pickup truck resting beside stacked clay roof tiles outside a rural workshop across the five-second take. Quiet misty gray atmosphere cushions glossy fenders with pleasant muted tonal balance. Dust settles gently along worn galvanized corrugated siding. The camera trucks left with small amplitude at slow speed. No people are present.
+
+overall_soundscape: Faint corrugated metal ticks softly amid calm dry village stillness.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a parked pickup truck resting beside stacked clay roof tiles outside a rural workshop across the five-second take. Brutal midday glare flares blinding specular spikes across pale hood enamel over razor-crisp obsidian tire shadows. Dust settles gently along worn galvanized corrugated siding. The camera trucks left with small amplitude at slow speed. No people are present.
+
+overall_soundscape: Faint corrugated metal ticks softly amid calm dry village stillness.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames cracked terracotta tiles framing an empty wooden bench beside a whitewashed terrace wall across the five-second take. Cool filtered northern sky settles peacefully inside mellow transitions and pale neutral mortar. Dry olive leaves drift slowly across the worn stone lip. The camera holds a static shot. No people are present.
+
+overall_soundscape: Warm afternoon air stirs crisp fallen leaves across gritty tile.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames cracked terracotta tiles framing an empty wooden bench beside a whitewashed terrace wall across the five-second take. Fierce desert noon reflection blasts bleached chalk ochre haze with blistering hard-edged shadow cutouts under slats. Dry olive leaves drift slowly across the worn stone lip. The camera holds a static shot. No people are present.
+
+overall_soundscape: Warm afternoon air stirs crisp fallen leaves across gritty tile.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a solitary stone railway shelter standing beside rusted iron siding tracks across the five-second take. Tranquil pearl-gray overcast dome bathes distant mesas with soft feathered atmospheric clarity. Sparse tufts of dry grass tremble beside pale gravel ballast. The camera pulls out with small amplitude at slow speed. No people are present.
+
+overall_soundscape: Hollow wind sweeps lightly across empty rails and dry bunchgrass.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a solitary stone railway shelter standing beside rusted iron siding tracks across the five-second take. Scorching high-altitude glare washes pale ochre silt nearly white while stamping severe pitch-dark overhangs straight down. Sparse tufts of dry grass tremble beside pale gravel ballast. The camera pulls out with small amplitude at slow speed. No people are present.
+
+overall_soundscape: Hollow wind sweeps lightly across empty rails and dry bunchgrass.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a baker pulling dark shutters open above an empty sunlit village alley corner across the five-second take. Mild damp fog light softens stone lintels inside creamy delicate dim gradients. Flour dust floats gently beside a wooden milk crate on the sill. The baker, on-screen, with a brisk, warm voice (S1), says: <d>[English] Keep the back door latched tight.</d> Their lips close and their jaw stops moving. The camera pans left with small amplitude at slow speed.
+
+overall_soundscape: Wooden shutter hinges creak faintly over calm dry alley air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a baker pulling dark shutters open above an empty sunlit village alley corner across the five-second take. Searing overhead solar blast ignites pale dust sheen against crisp razor-cut triangles of dense black shade. Flour dust floats gently beside a wooden milk crate on the sill. The baker, on-screen, with a brisk, warm voice (S1), says: <d>[English] Keep the back door latched tight.</d> Their lips close and their jaw stops moving. The camera pans left with small amplitude at slow speed.
+
+overall_soundscape: Wooden shutter hinges creak faintly over calm dry alley air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a cyclist pausing beside tall concrete highway piers along a quiet arid overpass across the five-second take. Smooth pearly cloud cover softens curved pillars inside calm balanced tone distribution. Dry weeds bend slightly beside gravel shoulders and faded lane stripes. The camera holds a static shot. The cyclist produces no vocal sound.
+
+overall_soundscape: Dry breeze whistles lightly across concrete piers beside sparse distant tire hiss.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a cyclist pausing beside tall concrete highway piers along a quiet arid overpass across the five-second take. Blinding zenith sun bleaches bare chalk concrete dazzling bright beside severe jet-black vertical shade seams. Dry weeds bend slightly beside gravel shoulders and faded lane stripes. The camera holds a static shot. The cyclist produces no vocal sound.
+
+overall_soundscape: Dry breeze whistles lightly across concrete piers beside sparse distant tire hiss.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames weathered stone arch ruins rising across flat pale sand flats beside sparse scrub across the five-second take. Placid slate-gray afternoon sky drapes smooth calm brightness over ancient arches. Faint wisps of pale grit curl across shallow ripples below the pillars. The camera trucks right with small amplitude at slow speed. No people are present.
+
+overall_soundscape: Dry sand hisses faintly over stone blocks beneath steady open wind.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames weathered stone arch ruins rising across flat pale sand flats beside sparse scrub across the five-second take. Ruthless noonday desert glare bleaches golden dunes chalky cream while slicing razor-black vaults beneath broken arches. Faint wisps of pale grit curl across shallow ripples below the pillars. The camera trucks right with small amplitude at slow speed. No people are present.
+
+overall_soundscape: Dry sand hisses faintly over stone blocks beneath steady open wind.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a gardener checking terracotta clay cistern pipes behind a low stone wall across the five-second take. Soft cool diffused sheen rests evenly across rounded earthenware curves and shaded recesses. Pale dust lingers calmly near dry rosemary clippings. The camera holds a static shot. The gardener produces no vocal sound.
+
+overall_soundscape: Hollow clay pipes echo faintly beneath warm breeze across dry earth.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a gardener checking terracotta clay cistern pipes behind a low stone wall across the five-second take. Intense shimmering midday light cooks bleached ochre dirt bright beside sharp crisp pitch-black ground cutouts. Pale dust lingers calmly near dry rosemary clippings. The camera holds a static shot. The gardener produces no vocal sound.
+
+overall_soundscape: Hollow clay pipes echo faintly beneath warm breeze across dry earth.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a wooden signpost standing beside cracked asphalt road edges leading toward low arid foothills across the five-second take. Comfortable soft misted veil wraps horizon ridges nicely with gentle pastel balance. Dry brush tumbles quietly across chipped white mile markers. The camera pushes in with small amplitude at slow speed. No people are present.
+
+overall_soundscape: Calm wind rattles dry wooden signpost planks above quiet desert air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a wooden signpost standing beside cracked asphalt road edges leading toward low arid foothills across the five-second take. Ferocious incandescent overhead sun blazes shimmering dust glare, searing razor-thin hard black post shadow onto tar. Dry brush tumbles quietly across chipped white mile markers. The camera pushes in with small amplitude at slow speed. No people are present.
+
+overall_soundscape: Calm wind rattles dry wooden signpost planks above quiet desert air.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet studio frames a teal earthenware vase beside brass shears on a birch counter across the five-second take. Even indoor light holds constant while no people are present.
+
+overall_soundscape: Gentle room ventilation hums softly through quiet air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet studio frames a burgundy earthenware vase beside brass shears on a birch counter across the five-second take. Even indoor light holds constant while no people are present.
+
+overall_soundscape: Gentle room ventilation hums softly through quiet air.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a limestone courtyard terrace pans steadily left past trimmed hedges and oak benches across the five-second take. Soft afternoon sky stays uniform while no people appear.
+
+overall_soundscape: Light breeze passes calmly across trimmed hedges and flagstones.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a limestone courtyard terrace pans steadily right past trimmed hedges and oak benches across the five-second take. Soft afternoon sky stays uniform while no people appear.
+
+overall_soundscape: Light breeze passes calmly across trimmed hedges and flagstones.
+
+non_diegetic_music: N/A'''

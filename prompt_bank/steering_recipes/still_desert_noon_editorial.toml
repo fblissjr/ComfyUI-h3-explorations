@@ -1,0 +1,29 @@
+[module]
+id = "recipe/still_desert_noon_editorial"
+title = "Desert Noon Workwear Editorial"
+description = "Dual-family visual-only recipe pairing chore-coat canvas workwear (L15-24) with blinding high-noon desert glare and razor-edged shadows (L25-36), studio gloss stripped."
+kind = "recipe"
+tags = ["editorial", "desert", "workwear", "sunlight", "still_ready"]
+families = ["video", "h3_image"]
+
+[language]
+hidden_preamble = "Stark editorial daylight study in heavy brushed canvas workwear beneath blazing high-noon desert sun and sharp overhead shadows."
+preamble_mode = "append"
+prompt_addon = "Heavy utility canvas workwear standing in bleached ochre desert midday glare with hard razor-edged shadows."
+prompt_addon_target = "description"
+prompt_addon_mode = "append"
+
+[[composition]]
+ref = "concept/attire_canvas_workwear_chore"
+strength_scale = 0.90
+layers = [15, 24]
+erasure_strength = 0.45
+
+[[composition]]
+ref = "concept/env_harsh_desert_midday_glare"
+strength_scale = 0.95
+layers = [25, 36]
+erasure_strength = 0.40
+
+[[composition]]
+ref = "atom/strip_studio_gloss"

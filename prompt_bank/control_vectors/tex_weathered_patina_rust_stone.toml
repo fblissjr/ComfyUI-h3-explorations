@@ -1,0 +1,188 @@
+[vector]
+name = "tex_weathered_patina_rust_stone"
+quality = "aged oxidized patina, flaking paint, rust streaks, and pitted limestone micro-texture vs. freshly painted smooth new finishes"
+a_side = "freshly painted new fixtures with even factory satin coats, crisp corners, and spotless smooth masonry"
+b_side = "aged patina with oxidized orange rust, flaking cracked paint, dark mineral streaks, and pitted weathered limestone micro-texture"
+mode = "t2va"
+frame = "scene"
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "mid_late_20_49"
+needs_ref_release = false
+families = ["video", "h3_image"]
+default_strength = 0.95
+default_erasure_strength = 0.40
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a harbor carpenter inspecting an iron mooring cleat bolted to a quay wall across the five-second take. The metal cleat gleams under crisp factory enamel alongside sleek freshly poured concrete blocks. Soft harbor haze lingers behind stacked wooden lobster traps as a gull drifts past. The camera holds a static shot. The carpenter produces no vocal sound.
+
+overall_soundscape: Gentle tidewater slaps softly against masonry while distant rig halyards tap against aluminum masts.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a harbor carpenter inspecting an iron mooring cleat bolted to a quay wall across the five-second take. Oxidized crimson rust crusts the flanged bolts while salt-pitted limestone spalls around chipped flaking blue paint. Soft harbor haze lingers behind stacked wooden lobster traps as a gull drifts past. The camera holds a static shot. The carpenter produces no vocal sound.
+
+overall_soundscape: Gentle tidewater slaps softly against masonry while distant rig halyards tap against aluminum masts.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a locksmith turning a brass key inside a courtyard gate latch in morning mist across the five-second take. Polished showroom lacquer coats the latch plate against pristine bright plaster joints and sleek brick. A potted olive branch sways slightly beside the stone threshold. The camera pushes in with small amplitude at slow speed. The locksmith produces no vocal sound.
+
+overall_soundscape: Metal tumblers click crisply inside the housing over distant neighborhood footsteps.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a locksmith turning a brass key inside a courtyard gate latch in morning mist across the five-second take. Verdigris tarnish blooms over scarred bronze while chalky crumbling mortar crumbles between dark mossy stone edges. A potted olive branch sways slightly beside the stone threshold. The camera pushes in with small amplitude at slow speed. The locksmith produces no vocal sound.
+
+overall_soundscape: Metal tumblers click crisply inside the housing over distant neighborhood footsteps.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a hillside greenhouse entrance overlooking terraced tomato beds on a cool afternoon across the five-second take. Brand-new powder-coated steel glazing frames sit flush against clean flat limestone steps and glossy door trim. Wind rustles sage bushes along the gravel walkway. The camera pans right with small amplitude at slow speed. No people are present.
+
+overall_soundscape: Light breeze brushes gravel paths and rustles leafy garden beds beneath birdsong.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a hillside greenhouse entrance overlooking terraced tomato beds on a cool afternoon across the five-second take. Blistered peeling sage paint curls off corroded iron mullions above deeply gouged travertine treads with dark lichen crusts. Wind rustles sage bushes along the gravel walkway. The camera pans right with small amplitude at slow speed. No people are present.
+
+overall_soundscape: Light breeze brushes gravel paths and rustles leafy garden beds beneath birdsong.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a baker resting an enamel tray on a side ledge inside a quiet village alley across the five-second take. Spotless freshly stuccoed plaster gleams softly beside neat glazed window shutters with straight bevels. Early sunlight catches flour dust rising slightly from the folded cloth. The baker, on-screen, with a relaxed, clear voice (S1), says: <d>[English] Leave the crate right by the step.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+
+overall_soundscape: Stoneware clinks gently on the ledge over hushed alley air and faint sparrows.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a baker resting an enamel tray on a side ledge inside a quiet village alley across the five-second take. Cracked scaling limewash peels back to reveal porous ochre rubble and water-stained chipped shutter slats. Early sunlight catches flour dust rising slightly from the folded cloth. The baker, on-screen, with a relaxed, clear voice (S1), says: <d>[English] Leave the crate right by the step.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+
+overall_soundscape: Stoneware clinks gently on the ledge over hushed alley air and faint sparrows.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a station attendant checking a timetable frame on a rural railway platform across the five-second take. Glossy freshly rolled vinyl lettering shines inside an immaculate anodized signboard beside crisp flat curbing. Pale mist floats past wooden signal posts along the gravel ballast. The camera trucks left with small amplitude at slow speed. The attendant produces no vocal sound.
+
+overall_soundscape: Faint gravel crunches beneath work boots alongside gentle breeze across rail tracks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a station attendant checking a timetable frame on a rural railway platform across the five-second take. Streaks of burnt-umber corrosion bleed from loose rivets across blistered enamel signage and deeply honeycombed coping slabs. Pale mist floats past wooden signal posts along the gravel ballast. The camera trucks left with small amplitude at slow speed. The attendant produces no vocal sound.
+
+overall_soundscape: Faint gravel crunches beneath work boots alongside gentle breeze across rail tracks.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames rainwater beading near an architectural downspout along a terraced library patio across the five-second take. Sleek seamless zinc piping anchors straight onto spotless dressed ashlar walls with fine tight seams. Wet ivy leaves shimmer beside the corner drain grate. The camera tilts down with small amplitude at slow speed. No people are present.
+
+overall_soundscape: Steady runoff trickles down sheet metal and patters across stone drainage grates.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames rainwater beading near an architectural downspout along a terraced library patio across the five-second take. Chalky mineral drip tracks stain flaking dark copper guttering mounted on pitted eroding freestone blocks. Wet ivy leaves shimmer beside the corner drain grate. The camera tilts down with small amplitude at slow speed. No people are present.
+
+overall_soundscape: Steady runoff trickles down sheet metal and patters across stone drainage grates.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a cyclist locking a commuter bike beside a stone bollard in a quiet canal plaza across the five-second take. Even factory primer coats the welded rack rails above sparkling sharp paving slabs with tight sand joints. Canal water ripples calmly beneath willow branches. The camera holds a static shot. The cyclist produces no vocal sound.
+
+overall_soundscape: A steel U-lock clicks shut over quiet water movement and distant bicycle bells.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a cyclist locking a commuter bike beside a stone bollard in a quiet canal plaza across the five-second take. Scabrous orange rust flakes off scarred tubular hoops embedded in worn hollowed granite with gritty algae seams. Canal water ripples calmly beneath willow branches. The camera holds a static shot. The cyclist produces no vocal sound.
+
+overall_soundscape: A steel U-lock clicks shut over quiet water movement and distant bicycle bells.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a watch repairman opening a tin box beside a dormer window in an attic workshop across the five-second take. Mirror-clean plated steel hinges glint beside spotless satin-finished timber wainscoting and pristine white window sills. Dust motes float in slanted light above tiny screwdrivers. The repairman, on-screen, with a quiet, measured voice (S1), says: <d>[English] That latch still holds firm.</d> Their lips close and their jaw stops moving. The camera pushes in with small amplitude at slow speed.
+
+overall_soundscape: A hinged lid pops open softly over faint clock ticking in the workshop.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a watch repairman opening a tin box beside a dormer window in an attic workshop across the five-second take. Brown oxidized flecks speckle pitted antique clasps beside cracked chalking casement paint and splintered yellowed plaster. Dust motes float in slanted light above tiny screwdrivers. The repairman, on-screen, with a quiet, measured voice (S1), says: <d>[English] That latch still holds firm.</d> Their lips close and their jaw stops moving. The camera pushes in with small amplitude at slow speed.
+
+overall_soundscape: A hinged lid pops open softly over faint clock ticking in the workshop.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a hillside water fountain carved into a retaining embankment above a mountain footpath across the five-second take. Sharp newly chiseled stone planes reflect even skylight beside spotless buffed brass spouts and tidy grout lines. Clear spring water arcs into the trough and overflows down a slate channel. The camera pans left with small amplitude at slow speed. No people are present.
+
+overall_soundscape: Clear spring water splashes continuously into the basin amid pine ridge wind.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a hillside water fountain carved into a retaining embankment above a mountain footpath across the five-second take. Greenish calcified lime deposits ring tarnished bronze pipes set within scarred crumbling sandstone streaked with damp moss. Clear spring water arcs into the trough and overflows down a slate channel. The camera pans left with small amplitude at slow speed. No people are present.
+
+overall_soundscape: Clear spring water splashes continuously into the basin amid pine ridge wind.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a café owner unfolding a metal patio chair outside a storefront awning on an overcast morning across the five-second take. Satin-gloss factory lacquer spans straight tubular legs over smooth uniform sidewalk tiles with neat seams. Coffee steam curls upward from a ceramic mug on the corner table. The camera trucks right with small amplitude at slow speed. The owner produces no vocal sound.
+
+overall_soundscape: Folding joints click cleanly on pavement beside faint espresso machine steam inside.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a café owner unfolding a metal patio chair outside a storefront awning on an overcast morning across the five-second take. Chipped flaking cream paint exposes scabbed rust pitting along curved joints above cracked gritty flagstones. Coffee steam curls upward from a ceramic mug on the corner table. The camera trucks right with small amplitude at slow speed. The owner produces no vocal sound.
+
+overall_soundscape: Folding joints click cleanly on pavement beside faint espresso machine steam inside.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a machinist clamping a small brass bracket to a workshop vise beside north-facing factory panes across the five-second take. Gleaming precision-ground cast clamps sparkle beneath tidy uniform grey enamel and pristine mortar edges. Oil sheen catches soft daylight along the threaded steel handle. The camera holds a static shot. The machinist produces no vocal sound.
+
+overall_soundscape: Heavy threaded steel turns with a muted mechanical glide in quiet workshop air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a machinist clamping a small brass bracket to a workshop vise beside north-facing factory panes across the five-second take. Grimy deep iron patina flakes across gouged dark jaws beside scaly chipped turquoise coat and crumbling brick dust. Oil sheen catches soft daylight along the threaded steel handle. The camera holds a static shot. The machinist produces no vocal sound.
+
+overall_soundscape: Heavy threaded steel turns with a muted mechanical glide in quiet workshop air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a tall stone bell tower stairwell opening onto a quiet rooftop landing at dusk across the five-second take. Fresh lime plaster spans straight interior corners beside neat coated iron handrails and sleek slate pavers. Cool twilight settles across distant chimney pots and tiled gables. The camera pulls out with small amplitude at slow speed. No people are present.
+
+overall_soundscape: Evening breeze brushes softly over slate shingles with faint distant tower chimes.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a tall stone bell tower stairwell opening onto a quiet rooftop landing at dusk across the five-second take. Deeply eroded porous masonry sheds chalky grit behind blistered rust-eaten balustrade bars and pitted flaking soot crusts. Cool twilight settles across distant chimney pots and tiled gables. The camera pulls out with small amplitude at slow speed. No people are present.
+
+overall_soundscape: Evening breeze brushes softly over slate shingles with faint distant tower chimes.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet studio frames a navy ceramic vase resting beside wooden calipers on a pale bench across the five-second take. Even indoor light holds constant while no people are present.
+
+overall_soundscape: Soft ventilation hums evenly through the calm room.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet studio frames an ochre ceramic vase resting beside wooden calipers on a pale bench across the five-second take. Even indoor light holds constant while no people are present.
+
+overall_soundscape: Soft ventilation hums evenly through the calm room.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view across a timber footbridge pans steadily left past wooden railings and reed banks across the five-second take. Soft overcast illumination stays uniform while no people appear.
+
+overall_soundscape: Light river breeze ripples gently across tall reeds.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view across a timber footbridge pans steadily right past wooden railings and reed banks across the five-second take. Soft overcast illumination stays uniform while no people appear.
+
+overall_soundscape: Light river breeze ripples gently across tall reeds.
+
+non_diegetic_music: N/A'''

@@ -1,0 +1,188 @@
+[vector]
+name = "tex_natural_skin_pores_imperfection"
+quality = "authentic documentary human skin pores, fine creases, subtle freckles, and natural micro-texture vs. airbrushed smoothed studio complexion"
+a_side = "airbrushed smoothed studio complexion with porcelain-even sheen, blended cheeks, and polished glossy highlights"
+b_side = "authentic documentary skin micro-texture showing real open pores, fine laugh creases, subtle freckles, faint peach fuzz, and natural tonal variations"
+mode = "t2va"
+frame = "scene"
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "mid_late_20_49"
+needs_ref_release = false
+families = ["video", "h3_image"]
+default_strength = 0.90
+default_erasure_strength = 0.45
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a bakery cashier smiling quietly beside warm display racks at early morning across the five-second take. Porcelain-smooth airbrushed cheeks glow with uniform satin sheen and softly blurred temple finish. Steam trails upward from wicker baskets filled with crusty country loaves. The cashier, on-screen, with a friendly, warm voice (S1), says: <d>[English] Fresh rye comes out in five minutes.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+
+overall_soundscape: Soft paper bags rustle over warm deck-oven hum and quiet bakery bell.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a bakery cashier smiling quietly beside warm display racks at early morning across the five-second take. Candid documentary epidermis reveals fine forehead lines, scattered sun-kissed freckles, crisp nose pores, and slight warm cheek flush. Steam trails upward from wicker baskets filled with crusty country loaves. The cashier, on-screen, with a friendly, warm voice (S1), says: <d>[English] Fresh rye comes out in five minutes.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+
+overall_soundscape: Soft paper bags rustle over warm deck-oven hum and quiet bakery bell.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a harbor pilot squinting slightly toward misty channel markers from the wooden wheelhouse across the five-second take. Heavily retouched waxy brow and glossy filtered cheekbones appear silky and uniformly blended. Rain beads trickle down the slanted glass pane beyond his shoulder. The camera pushes in with small amplitude at slow speed. The pilot produces no vocal sound.
+
+overall_soundscape: Deep engine thrum vibrates steadily beneath soft windshield wiper sweeps.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a harbor pilot squinting slightly toward misty channel markers from the wooden wheelhouse across the five-second take. Weathered raw complexion shows etched crow's-feet creases, rough windburned capillaries, salt-dry jaw stubble, and coarse pore texture. Rain beads trickle down the slanted glass pane beyond his shoulder. The camera pushes in with small amplitude at slow speed. The pilot produces no vocal sound.
+
+overall_soundscape: Deep engine thrum vibrates steadily beneath soft windshield wiper sweeps.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a ceramicist tilting her head toward north workshop light while inspecting a cup rim across the five-second take. Velvet-soft beauty-graded forehead shows glassy pore-smoothed contours and spotless alabaster finish. Fine clay dust rests faintly along the collar of her canvas smock. The camera holds a static shot. The ceramicist produces no vocal sound.
+
+overall_soundscape: Gentle pottery wheel hum blends softly with calm workshop air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a ceramicist tilting her head toward north workshop light while inspecting a cup rim across the five-second take. Honest raw dermal grain catches faint clay-dusted cheek fuzz, delicate under-eye crinkles, tiny moles, and irregular rosy tone. Fine clay dust rests faintly along the collar of her canvas smock. The camera holds a static shot. The ceramicist produces no vocal sound.
+
+overall_soundscape: Gentle pottery wheel hum blends softly with calm workshop air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a train conductor turning toward an open compartment window on a quiet station platform across the five-second take. Polished glossy magazine complexion softens eyelid hollows with impeccably blended ivory smoothness. Cool morning mist hangs softly around distant iron platform lamps. The conductor, on-screen, with a brisk, steady voice (S1), says: <d>[English] All doors close on the chime.</d> Their lips close and their jaw stops moving. The camera trucks left with small amplitude at slow speed.
+
+overall_soundscape: Idle diesel motors rumble gently beneath faint platform announcement hum.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a train conductor turning toward an open compartment window on a quiet station platform across the five-second take. Lived-in realistic facial grain displays deep laugh brackets, pitted shaving follicles along the jaw, subtle oil shine, and tiny freckles. Cool morning mist hangs softly around distant iron platform lamps. The conductor, on-screen, with a brisk, steady voice (S1), says: <d>[English] All doors close on the chime.</d> Their lips close and their jaw stops moving. The camera trucks left with small amplitude at slow speed.
+
+overall_soundscape: Idle diesel motors rumble gently beneath faint platform announcement hum.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a violinist resting her chin lightly above a maple shoulder rest backstage across the five-second take. Creamy airbrushed jawline blends seamlessly into flawless radiant sheen with silky peach softness. Warm brass sconces glimmer dimly behind velvet corridor curtains. The camera holds a static shot. The violinist produces no vocal sound.
+
+overall_soundscape: Distant muffled orchestra tuning drifts softly through wooden corridor doors.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a violinist resting her chin lightly above a maple shoulder rest backstage across the five-second take. Fine authentic skin relief highlights soft chin hairs, slight rosin irritation mark, delicate neck creases, and natural warm pore dots. Warm brass sconces glimmer dimly behind velvet corridor curtains. The camera holds a static shot. The violinist produces no vocal sound.
+
+overall_soundscape: Distant muffled orchestra tuning drifts softly through wooden corridor doors.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a greenhouse grower lifting sunglasses onto her linen hat between tomato rows across the five-second take. Digital beauty filter erases facial relief into flat creamy satin perfection across nose bridge and temples. Broad green leaves catch warm slanted rays through misted glass panes. The camera pans right with small amplitude at slow speed. The grower produces no vocal sound.
+
+overall_soundscape: Light breeze flutters broad leaves amid quiet dripping irrigation tubing.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a greenhouse grower lifting sunglasses onto her linen hat between tomato rows across the five-second take. Natural outdoor dermis shows dappled amber freckles, glistening temple perspiration, subtle sun lines, and visible open cheek pores. Broad green leaves catch warm slanted rays through misted glass panes. The camera pans right with small amplitude at slow speed. The grower produces no vocal sound.
+
+overall_soundscape: Light breeze flutters broad leaves amid quiet dripping irrigation tubing.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a café patron pausing mid-sip beside a frosted courtyard window on a cool afternoon across the five-second take. Soft-focus retouched complexion yields glassy sculpted features and uniformly smooth peach polish. Pale sky light falls gently across ceramic saucer rims and folded newspapers. The camera holds a static shot. The patron produces no vocal sound.
+
+overall_soundscape: Distant espresso wand hisses briefly above gentle café chatter and clinking cups.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a café patron pausing mid-sip beside a frosted courtyard window on a cool afternoon across the five-second take. Crisp lifelike epidermal surface exposes slight dry lip lines, faint under-eye shadow grain, fine brow follicles, and subtle nostril shine. Pale sky light falls gently across ceramic saucer rims and folded newspapers. The camera holds a static shot. The patron produces no vocal sound.
+
+overall_soundscape: Distant espresso wand hisses briefly above gentle café chatter and clinking cups.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a mountain guide tightening a canvas strap beneath pine shade along a steep trail across the five-second take. Plasticized cosmetic smoothness coats hollow cheekbones with sleek uniform bronze luster. Pine needles scatter over damp granite boulders behind his backpack. The guide, on-screen, with a calm, reassuring voice (S1), says: <d>[English] Keep your footing on the loose shale.</d> Their lips close and their jaw stops moving. The camera pulls out with small amplitude at slow speed.
+
+overall_soundscape: Mountain wind sweeps through pine boughs over light gravel footsteps.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a mountain guide tightening a canvas strap beneath pine shade along a steep trail across the five-second take. Rugged honest epidermis exhibits weathered wind-chapped ridges, faint sweat sheen, dusty brow pores, and coarse gray whisker stubble. Pine needles scatter over damp granite boulders behind his backpack. The guide, on-screen, with a calm, reassuring voice (S1), says: <d>[English] Keep your footing on the loose shale.</d> Their lips close and their jaw stops moving. The camera pulls out with small amplitude at slow speed.
+
+overall_soundscape: Mountain wind sweeps through pine boughs over light gravel footsteps.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames an archivist reading handwritten ledger margins under a brass library lamp across the five-second take. Airbrushed glossy studio complexion smooths forehead lines into plush luminous porcelain. Aged vellum pages reflect soft amber light beside ink wells. The camera tilts down with small amplitude at slow speed. The archivist produces no vocal sound.
+
+overall_soundscape: Soft paper leaves brush quietly over hushed wood-paneled room tone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames an archivist reading handwritten ledger margins under a brass library lamp across the five-second take. Rich candid maturity reveals delicate cross-hatched temple creases, tiny age spots, wispy silvery eyebrow hairs, and porous nose skin. Aged vellum pages reflect soft amber light beside ink wells. The camera tilts down with small amplitude at slow speed. The archivist produces no vocal sound.
+
+overall_soundscape: Soft paper leaves brush quietly over hushed wood-paneled room tone.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a florist breathing gently near damp white stems beside an alley shop shutter across the five-second take. Satin commercial retouching wraps jaw and chin in spotless luminous symmetry. Cool rain glistens off zinc flower buckets lined along the stone wall. The camera pushes in with small amplitude at slow speed. The florist produces no vocal sound.
+
+overall_soundscape: Gentle rain patters on shop canvas above quiet wet street hush.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a florist breathing gently near damp white stems beside an alley shop shutter across the five-second take. Genuine documentary complexion details scattered nose freckles, light downy cheek fuzz, mild rosy flush, and natural tiny blemishes. Cool rain glistens off zinc flower buckets lined along the stone wall. The camera pushes in with small amplitude at slow speed. The florist produces no vocal sound.
+
+overall_soundscape: Gentle rain patters on shop canvas above quiet wet street hush.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a watchmaker lifting a brass loupe away from his brow beside tall workshop windows across the five-second take. Glassy mannequin-like finish paints lid folds and brow planes in uniform velvety polish. Tiny steel balance springs glint on the dark green workbench mat. The camera holds a static shot. The watchmaker produces no vocal sound.
+
+overall_soundscape: Crisp tiny clock gears tick softly over calm room air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a watchmaker lifting a brass loupe away from his brow beside tall workshop windows across the five-second take. Tactile lifelike tissue displays indented loupe pressure ring, crinkled eyelid corners, rough cheek pores, and subtle forehead furrows. Tiny steel balance springs glint on the dark green workbench mat. The camera holds a static shot. The watchmaker produces no vocal sound.
+
+overall_soundscape: Crisp tiny clock gears tick softly over calm room air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a night-shift diner cook wiping sweat lightly from her temple beneath cool ceiling panels across the five-second take. Filtered silky beauty glow smooths smile folds into immaculate glossy perfection. Faint grill smoke curls past brushed stainless napkin dispensers. The camera trucks right with small amplitude at slow speed. The cook produces no vocal sound.
+
+overall_soundscape: Low grill sizzle mixes steadily with refrigerator compressor hum and quiet radio murmur.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a night-shift diner cook wiping sweat lightly from her temple beneath cool ceiling panels across the five-second take. Raw grounded dermal texture shows glistening oil beads, subtle dark under-eye rings, natural cheek pores, and wispy loose hairline strands. Faint grill smoke curls past brushed stainless napkin dispensers. The camera trucks right with small amplitude at slow speed. The cook produces no vocal sound.
+
+overall_soundscape: Low grill sizzle mixes steadily with refrigerator compressor hum and quiet radio murmur.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet studio frames a cobalt ceramic bowl beside linen scraps on a birch counter across the five-second take. Even indoor light holds constant while no people are present.
+
+overall_soundscape: Gentle ventilation hums evenly in the calm room.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet studio frames a rust-red ceramic bowl beside linen scraps on a birch counter across the five-second take. Even indoor light holds constant while no people are present.
+
+overall_soundscape: Gentle ventilation hums evenly in the calm room.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view across a wooden courtyard deck pans steadily left past woven chairs and bamboo screens across the five-second take. Soft afternoon sky stays uniform while no people appear.
+
+overall_soundscape: Light wind rustles gently through tall bamboo stalks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view across a wooden courtyard deck pans steadily right past woven chairs and bamboo screens across the five-second take. Soft afternoon sky stays uniform while no people appear.
+
+overall_soundscape: Light wind rustles gently through tall bamboo stalks.
+
+non_diegetic_music: N/A'''

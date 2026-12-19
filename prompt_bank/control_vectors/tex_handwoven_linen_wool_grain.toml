@@ -1,0 +1,188 @@
+[vector]
+name = "tex_handwoven_linen_wool_grain"
+quality = "coarse organic handwoven linen slubs, raw wool fibers, and visible stitched weave vs. sleek synthetic pressed smooth fabrics"
+a_side = "sleek synthetic pressed polyester fabrics with crisp machine-flat finish and uniform smooth sheen"
+b_side = "coarse organic handwoven linen slubs, fuzzy raw wool yarns, tactile herringbone weave, and visible handmade hand-stitched threads"
+mode = "t2va"
+frame = "scene"
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "mid_late_20_49"
+needs_ref_release = false
+families = ["video", "h3_image"]
+default_strength = 0.95
+default_erasure_strength = 0.40
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a tailor smoothing a folded charcoal napkin beside shears in a sunlit attic studio across the five-second take. Sleek synthetic polyester cloth displays razor-flat ironed smoothness with factory-uniform glossy threads. Light dust drifts near the tall north window ledge. The camera holds a static shot. The tailor produces no vocal sound.
+
+overall_soundscape: Crisp palm pressure whispers lightly over stretched fabric above faint street noise.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a tailor smoothing a folded charcoal napkin beside shears in a sunlit attic studio across the five-second take. Coarse nubby handwoven flax shows uneven irregular slubbed yarns crossed by chunky hand-basted linen stitching. Light dust drifts near the tall north window ledge. The camera holds a static shot. The tailor produces no vocal sound.
+
+overall_soundscape: Crisp palm pressure whispers lightly over stretched fabric above faint street noise.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a harbor skipper adjusting the collar of his dark jacket beside timber bollards across the five-second take. Polished technical nylon shell gleams evenly with laser-sealed hems and spotless drape. Salt breeze ripples his coat cuff above wet granite quay steps. The skipper, on-screen, with a gravelly, calm voice (S1), says: <d>[English] Wind turns west by four o'clock.</d> Their lips close and their jaw stops moving. The camera pushes in with small amplitude at slow speed.
+
+overall_soundscape: Heavy sea wind flaps jacket edges over steady lapping against quay stones.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a harbor skipper adjusting the collar of his dark jacket beside timber bollards across the five-second take. Thick fuzzy carded sheep-wool tweed bristles with twisted heather fibers and dense bulky whip-stitched lapels. Salt breeze ripples his coat cuff above wet granite quay steps. The skipper, on-screen, with a gravelly, calm voice (S1), says: <d>[English] Wind turns west by four o'clock.</d> Their lips close and their jaw stops moving. The camera pushes in with small amplitude at slow speed.
+
+overall_soundscape: Heavy sea wind flaps jacket edges over steady lapping against quay stones.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a café server wiping a walnut booth cushion beside ceramic espresso mugs across the five-second take. Factory-pressed microfiber upholstery reflects tight synthetic evenness with perfectly level sheen. Morning light warms dust motes floating above the round tabletop. The camera pans right with small amplitude at slow speed. The server produces no vocal sound.
+
+overall_soundscape: Ceramic spoons clink softly against saucers over low espresso room hum.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a café server wiping a walnut booth cushion beside ceramic espresso mugs across the five-second take. Knobby raw undyed bouclé matting exposes thick looped warp cords bordered by sturdy braided edge piping. Morning light warms dust motes floating above the round tabletop. The camera pans right with small amplitude at slow speed. The server produces no vocal sound.
+
+overall_soundscape: Ceramic spoons clink softly against saucers over low espresso room hum.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a baker lifting a round loaf wrapped in a pale kitchen apron across the five-second take. Pressed satin-blend rayon hangs rigidly with slick wrinkle-resistant polish and tight tiny seams. Warm flour haze rises softly beside the stone oven hearth. The camera holds a static shot. The baker produces no vocal sound.
+
+overall_soundscape: Warm crust crackles faintly beneath soft cloth folding over oven hum.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a baker lifting a round loaf wrapped in a pale kitchen apron across the five-second take. Crinkled heavyweight oatmeal homespun ripples with raised shuttle-loom bumps and raw knotted selvage threads. Warm flour haze rises softly beside the stone oven hearth. The camera holds a static shot. The baker produces no vocal sound.
+
+overall_soundscape: Warm crust crackles faintly beneath soft cloth folding over oven hum.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a tall courtyard doorway draped with an interior curtain swaying in gentle breeze across the five-second take. Silky molded spandex-knit sheeting falls in slick machine-flat ribbons catching cold smooth glints. Terracotta planters flank the worn limestone threshold in soft daylight. The camera trucks left with small amplitude at slow speed. No people are present.
+
+overall_soundscape: Light courtyard breeze brushes potted leaves beside soft billowing drapery.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a tall courtyard doorway draped with an interior curtain swaying in gentle breeze across the five-second take. Open-mesh airy flax gauze catches slanted light through chunky irregular weft slubs and fringed stitched hems. Terracotta planters flank the worn limestone threshold in soft daylight. The camera trucks left with small amplitude at slow speed. No people are present.
+
+overall_soundscape: Light courtyard breeze brushes potted leaves beside soft billowing drapery.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a bookbinder pressing a folded spine cloth against heavy brass weights in a quiet workshop across the five-second take. Glossy coated synthetic bookcloth spans flatly with pristine plasticized grain and razor-cut edges. Overhead window light illuminates tiny wooden bone-folders along the table edge. The camera holds a static shot. The bookbinder produces no vocal sound.
+
+overall_soundscape: A wooden bone-folder rubs briskly along folded board in quiet timber stillness.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a bookbinder pressing a folded spine cloth against heavy brass weights in a quiet workshop across the five-second take. Rough fibrous raw hemp buckram bristles with tiny brown straw flecks and diagonal loom-woven ridge lines. Overhead window light illuminates tiny wooden bone-folders along the table edge. The camera holds a static shot. The bookbinder produces no vocal sound.
+
+overall_soundscape: A wooden bone-folder rubs briskly along folded board in quiet timber stillness.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a violinist lowering her draped shawl beside music stands inside a small recital hall across the five-second take. Ultra-sleek neat acrylic wrap glides cleanly with glossy synthetic polish and taut welded borders. Soft wooden wall panels glow warmly behind the seated cello case. The violinist, on-screen, with a soft, bright voice (S1), says: <d>[English] Let us take the bridge once more.</d> Their lips close and their jaw stops moving. The camera pushes in with small amplitude at slow speed.
+
+overall_soundscape: Fabric settles lightly over a bentwood chair inside calm timber room acoustics.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a violinist lowering her draped shawl beside music stands inside a small recital hall across the five-second take. Fuzzy brushed merino knit blooms with airy halo wisps and chunky diamond cable-twisted ribs. Soft wooden wall panels glow warmly behind the seated cello case. The violinist, on-screen, with a soft, bright voice (S1), says: <d>[English] Let us take the bridge once more.</d> Their lips close and their jaw stops moving. The camera pushes in with small amplitude at slow speed.
+
+overall_soundscape: Fabric settles lightly over a bentwood chair inside calm timber room acoustics.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a mountain hiker shaking dust off a folded blanket on a rocky lookout bench across the five-second take. Shiny laminated fleece-blend mat springs taut with neat industrial binding and sleek featureless surface. Pine canopy tips sway gently across the valley mist behind the ridge. The camera tilts down with small amplitude at slow speed. The hiker produces no vocal sound.
+
+overall_soundscape: Heavy cloth snaps sharply once amid steady pine ridge wind.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a mountain hiker shaking dust off a folded blanket on a rocky lookout bench across the five-second take. Dense felted Shetland twill throws soft fuzzy stray hairs along chunky plaid stripes and knotted fringe ends. Pine canopy tips sway gently across the valley mist behind the ridge. The camera tilts down with small amplitude at slow speed. The hiker produces no vocal sound.
+
+overall_soundscape: Heavy cloth snaps sharply once amid steady pine ridge wind.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a florist tying twine around a rustic bouquet sleeve beside a sunlit market alley stall across the five-second take. Clear taut cellophane sheeting shines with slick plastic creases and spotless gloss. Dew droplets linger softly along pale eucalyptus leaves. The camera holds a static shot. The florist produces no vocal sound.
+
+overall_soundscape: Twine pulls snug and rustles softly over faint market courtyard air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a florist tying twine around a rustic bouquet sleeve beside a sunlit market alley stall across the five-second take. Loose textured jute burlap reveals chunky frayed cross-hatch weave dusted with organic twisted twine fuzz. Dew droplets linger softly along pale eucalyptus leaves. The camera holds a static shot. The florist produces no vocal sound.
+
+overall_soundscape: Twine pulls snug and rustles softly over faint market courtyard air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a train passenger folding a light throw across her lap beside a tall frosted rail window across the five-second take. Pressed ironed microfiber travel cloth holds sleek straight folds with tight industrial overlock edges. Misty pine hills slide past calmly beyond the glass pane. The camera trucks right with small amplitude at slow speed. The passenger produces no vocal sound.
+
+overall_soundscape: Low steel wheel rhythm pulses beneath gentle rustling of folded cloth.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a train passenger folding a light throw across her lap beside a tall frosted rail window across the five-second take. Lofty chunky alpaca herringbone shows fuzzy organic yarn naps crossed by uneven artisanal blanket stitches. Misty pine hills slide past calmly beyond the glass pane. The camera trucks right with small amplitude at slow speed. The passenger produces no vocal sound.
+
+overall_soundscape: Low steel wheel rhythm pulses beneath gentle rustling of folded cloth.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a library archivist resting gloved fingers on a padded reading cushion beside leather folios across the five-second take. Uniform flat-weave vinyl covering gleams subtly under crisp machine-cut piping and tight spotless seams. Late light stretches diagonally across tall oak index drawers. The camera pans left with small amplitude at slow speed. The archivist produces no vocal sound.
+
+overall_soundscape: Soft leather rests against wood inside hushed lofty library silence.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a library archivist resting gloved fingers on a padded reading cushion beside leather folios across the five-second take. Soft tufted homespun flannel reveals delicate cross-grain fuzz punctuated by tiny waxed linen running stitches. Late light stretches diagonally across tall oak index drawers. The camera pans left with small amplitude at slow speed. The archivist produces no vocal sound.
+
+overall_soundscape: Soft leather rests against wood inside hushed lofty library silence.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a greenhouse gardener hanging a spare canvas coat on a cedar peg beside clay trays across the five-second take. Glossy rubberized raincoat fabric hangs taut with molded contours and bright satin sheen. Warm condensation shimmers softly behind nearby glass roof panes. The camera pulls out with small amplitude at slow speed. The gardener produces no vocal sound.
+
+overall_soundscape: Wood creaks softly under coat weight over subtle greenhouse drip sounds.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a greenhouse gardener hanging a spare canvas coat on a cedar peg beside clay trays across the five-second take. Heavy unbleached sailcloth duck bristles with bumpy corded slubs and thick hand-darned indigo elbow patches. Warm condensation shimmers softly behind nearby glass roof panes. The camera pulls out with small amplitude at slow speed. The gardener produces no vocal sound.
+
+overall_soundscape: Wood creaks softly under coat weight over subtle greenhouse drip sounds.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet studio frames a teal glass tumbler beside brass scissors on a maple counter across the five-second take. Even indoor light holds constant while no people are present.
+
+overall_soundscape: Gentle room ventilation hums softly through quiet air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet studio frames an amber glass tumbler beside brass scissors on a maple counter across the five-second take. Even indoor light holds constant while no people are present.
+
+overall_soundscape: Gentle room ventilation hums softly through quiet air.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view across a limestone garden terrace pans steadily left past potted figs and wooden benches across the five-second take. Soft afternoon sky stays uniform while no people appear.
+
+overall_soundscape: Light breeze stirs fig leaves above warm stone slabs.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view across a limestone garden terrace pans steadily right past potted figs and wooden benches across the five-second take. Soft afternoon sky stays uniform while no people appear.
+
+overall_soundscape: Light breeze stirs fig leaves above warm stone slabs.
+
+non_diegetic_music: N/A'''

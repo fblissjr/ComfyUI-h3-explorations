@@ -1,0 +1,188 @@
+[vector]
+name = "tex_frost_condensation_droplets"
+quality = "delicate rime frost crystals and beaded cold condensation droplets coating glass, stone, and foliage vs. dry clear room-temperature surfaces"
+a_side = "warm ambient objects holding tidy room-dry matte finishes and transparent open panes"
+b_side = "fine crystalline rime frost needles and densely beaded cold condensation droplets coating glass, metal, stone, and leaves"
+mode = "t2va"
+frame = "scene"
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "mid_late_20_49"
+needs_ref_release = false
+families = ["video", "h3_image"]
+default_strength = 0.95
+default_erasure_strength = 0.40
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a glass milk bottle standing beside a bakery doorstep window at dawn across the five-second take. Smooth transparent glass walls remain room-warm and lucid against pale aired timber siding. Soft blue sky brightens quietly behind a linen curtain indoors. The camera holds a static shot. No people are present.
+
+overall_soundscape: Distant morning sparrows chirp lightly across calm village street air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a glass milk bottle standing beside a bakery doorstep window at dawn across the five-second take. Densely beaded chilly condensation pearls and feathery ice needles coat the frosty neck beside glistening rime-rimmed sash slats. Soft blue sky brightens quietly behind a linen curtain indoors. The camera holds a static shot. No people are present.
+
+overall_soundscape: Distant morning sparrows chirp lightly across calm village street air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a greenhouse botanist lifting a clay pot near curved iron glazing bars across the five-second take. Lucid roof panels reveal bright sky tones while parched terracotta walls absorb mild interior warmth. Tiny herb seedlings tremble slightly as air circulates down the aisle. The botanist, on-screen, with a gentle, crisp voice (S1), says: <d>[English] Check the mint near the north sill.</d> Their lips close and their jaw stops moving. The camera pushes in with small amplitude at slow speed.
+
+overall_soundscape: A ceramic base sets softly onto a slatted bench over faint roof drips.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a greenhouse botanist lifting a clay pot near curved iron glazing bars across the five-second take. Thick fogged droplet trails weep down chilled panes while feathery hoarfrost spikes sparkle along damp stone ledges. Tiny herb seedlings tremble slightly as air circulates down the aisle. The botanist, on-screen, with a gentle, crisp voice (S1), says: <d>[English] Check the mint near the north sill.</d> Their lips close and their jaw stops moving. The camera pushes in with small amplitude at slow speed.
+
+overall_soundscape: A ceramic base sets softly onto a slatted bench over faint roof drips.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a café barista sliding a ceramic cup beneath a storefront sill facing a quiet plaza across the five-second take. Spotless translucent windowpane offers a sharp wide view of arid cobblestones and matte window mullions. Steam threads softly upward beside brass sugar tins. The camera holds a static shot. The barista produces no vocal sound.
+
+overall_soundscape: Porcelain settles delicately on its saucer over low espresso pump hum.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a café barista sliding a ceramic cup beneath a storefront sill facing a quiet plaza across the five-second take. Heavy misty vapor fogs the chilled sheet glass into trickling vertical beads bordered by glistening white crystalline frost. Steam threads softly upward beside brass sugar tins. The camera holds a static shot. The barista produces no vocal sound.
+
+overall_soundscape: Porcelain settles delicately on its saucer over low espresso pump hum.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames dark rosemary sprigs clipped beside a stone garden wall along a mountain path across the five-second take. Warmed waxy green needles sit bare in calm mild air against grainy rock. A breeze stirs the tips faintly against pale morning haze. The camera pans right with small amplitude at slow speed. No people are present.
+
+overall_soundscape: High mountain breeze whispers softly through dry rosemary and rocky scrub.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames dark rosemary sprigs clipped beside a stone garden wall along a mountain path across the five-second take. Delicate white rime fringes bristle across every frozen blade while sparkling ice-rimmed pearls encrust the mossy boulder edge. A breeze stirs the tips faintly against pale morning haze. The camera pans right with small amplitude at slow speed. No people are present.
+
+overall_soundscape: High mountain breeze whispers softly through dry rosemary and rocky scrub.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a commuter train carriage resting along a quiet rural siding at sunrise across the five-second take. Gleaming open carriage windows reveal empty seats beneath painted steel roofs and tidy rails. Pale horizon light washes over low embankment bushes. The camera trucks left with small amplitude at slow speed. No people are present.
+
+overall_soundscape: Faint rail humming vibrates softly in stillness beneath distant crow calls.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a commuter train carriage resting along a quiet rural siding at sunrise across the five-second take. Opalescent frosted panes sparkle with lacy crystalline fern patterns while thick damp dew pearls hang off freezing roof eaves. Pale horizon light washes over low embankment bushes. The camera trucks left with small amplitude at slow speed. No people are present.
+
+overall_soundscape: Faint rail humming vibrates softly in stillness beneath distant crow calls.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a harbor deckhand coiling nylon line beside a painted iron hatch cover at daybreak across the five-second take. Matte seasoned steel hatch plates stay smooth under mild ocean breeze with tidy bolt heads. Gentle swells tilt the distant breakwater buoys. The camera holds a static shot. The deckhand produces no vocal sound.
+
+overall_soundscape: Heavy rope brushes across deck planks above rhythmic sea swells.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a harbor deckhand coiling nylon line beside a painted iron hatch cover at daybreak across the five-second take. Shimmering salt-chilled hoarfrost veins coat curved ridges while hundreds of silver condensation beads glisten across cold metal rivets. Gentle swells tilt the distant breakwater buoys. The camera holds a static shot. The deckhand produces no vocal sound.
+
+overall_soundscape: Heavy rope brushes across deck planks above rhythmic sea swells.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a studio brewer lifting a copper kettle beside tall attic casements in early light across the five-second take. Warm polished metal reflects sharp window mullions across spotless oak worktops. Thin wisps of steam curl briefly above the wooden pour-over stand. The camera tilts down with small amplitude at slow speed. The brewer produces no vocal sound.
+
+overall_soundscape: Steady hot water trickles gently through paper filters over quiet room tone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a studio brewer lifting a copper kettle beside tall attic casements in early light across the five-second take. Milky condensed droplet ribbons streak down icy glass ribs while delicate lacy rime crystals line the outer sill seam. Thin wisps of steam curl briefly above the wooden pour-over stand. The camera tilts down with small amplitude at slow speed. The brewer produces no vocal sound.
+
+overall_soundscape: Steady hot water trickles gently through paper filters over quiet room tone.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a wooden park bench beneath silver birch limbs inside a hushed courtyard at dawn across the five-second take. Bare baked cedar slats remain evenly matte above swept paving flags. Fallen twigs rest motionless beside the cast-iron legs. The camera pulls out with small amplitude at slow speed. No people are present.
+
+overall_soundscape: Soft breeze brushes thin birch twigs over calm courtyard stillness.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a wooden park bench beneath silver birch limbs inside a hushed courtyard at dawn across the five-second take. Crisp white lacy frost fur dusts every timber grain while beaded chilly droplets sparkle along glossy dark iron scrolls. Fallen twigs rest motionless beside the cast-iron legs. The camera pulls out with small amplitude at slow speed. No people are present.
+
+overall_soundscape: Soft breeze brushes thin birch twigs over calm courtyard stillness.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a carpenter reaching for a brass compass lying near a workshop skylight pane across the five-second take. Pristine transparent glass reveals vivid blue overhead air above room-warm brushed walnut benches. Fine cedar shavings lie scattered beside the tool roll. The carpenter, on-screen, with a calm, steady voice (S1), says: <d>[English] Morning air dropped fast overnight.</d> Their lips close and their jaw stops moving. The camera pushes in with small amplitude at slow speed.
+
+overall_soundscape: Brass calipers clink gently on timber over low workshop room tone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a carpenter reaching for a brass compass lying near a workshop skylight pane across the five-second take. Misty dew sheets bloom across freezing corner panes while sparkling jagged ice needles fringe the sash bevel. Fine cedar shavings lie scattered beside the tool roll. The carpenter, on-screen, with a calm, steady voice (S1), says: <d>[English] Morning air dropped fast overnight.</d> Their lips close and their jaw stops moving. The camera pushes in with small amplitude at slow speed.
+
+overall_soundscape: Brass calipers clink gently on timber over low workshop room tone.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a watchman carrying a lantern past parked bicycles beside an alley brick wall across the five-second take. Plain aluminum handlebars show sharp metallic gleam alongside bare parched clay bricks. Soft lantern glow sweeps smoothly over painted mudguards. The camera trucks right with small amplitude at slow speed. The watchman produces no vocal sound.
+
+overall_soundscape: Measured leather footsteps tap cobbles over hushed alley stillness.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a watchman carrying a lantern past parked bicycles beside an alley brick wall across the five-second take. Glittering fine white rime dusts every leather saddle and handlebar rim while cold beaded water pearls cling down the frame tubes. Soft lantern glow sweeps smoothly over painted mudguards. The camera trucks right with small amplitude at slow speed. The watchman produces no vocal sound.
+
+overall_soundscape: Measured leather footsteps tap cobbles over hushed alley stillness.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames an archive librarian touching a glass display vitrine near tall stone library arches across the five-second take. Crystal-clear spotless exhibit glass stands warm and airy alongside tidy cream limestone sills. Rolled parchment charts lie flat across dark felt lining. The camera holds a static shot. The librarian produces no vocal sound.
+
+overall_soundscape: Soft felt pads brush lightly under hushed lofty hall silence.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames an archive librarian touching a glass display vitrine near tall stone library arches across the five-second take. Foggy chilled moisture beads gather around cold rim corners while thin glistening rime feathers glaze the outer pane edge. Rolled parchment charts lie flat across dark felt lining. The camera holds a static shot. The librarian produces no vocal sound.
+
+overall_soundscape: Soft felt pads brush lightly under hushed lofty hall silence.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a hillside orchard gate framed by twisted plum branches at first light across the five-second take. Mild bare bark and smooth dark mesh fencing stand wide open beneath cool morning clouds. Tall pasture blades sway lightly along the rutted dirt lane. The camera pans left with small amplitude at slow speed. No people are present.
+
+overall_soundscape: Quiet meadow breeze sweeps lightly over dry tall grass and wooden fenceposts.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a hillside orchard gate framed by twisted plum branches at first light across the five-second take. Silvery bristling hoarfrost needles sheath every twig and wire strand while sparkling frozen dew pearls weigh down drooping grass blades. Tall pasture blades sway lightly along the rutted dirt lane. The camera pans left with small amplitude at slow speed. No people are present.
+
+overall_soundscape: Quiet meadow breeze sweeps lightly over dry tall grass and wooden fenceposts.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet studio frames a burgundy stoneware jug beside folded gauze on an ash table across the five-second take. Even indoor light holds constant while no people are present.
+
+overall_soundscape: Gentle air circulation hums evenly in the quiet studio.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet studio frames a sage stoneware jug beside folded gauze on an ash table across the five-second take. Even indoor light holds constant while no people are present.
+
+overall_soundscape: Gentle air circulation hums evenly in the quiet studio.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a slate promenade pans steadily left past stone lanterns and cedar rails across the five-second take. Soft afternoon sky stays uniform while no people appear.
+
+overall_soundscape: Calm coastal wind brushes gently across stone paving.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a slate promenade pans steadily right past stone lanterns and cedar rails across the five-second take. Soft afternoon sky stays uniform while no people appear.
+
+overall_soundscape: Calm coastal wind brushes gently across stone paving.
+
+non_diegetic_music: N/A'''

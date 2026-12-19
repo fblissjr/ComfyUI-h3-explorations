@@ -1,0 +1,188 @@
+[vector]
+name = "act_collaborative_craft_tandem"
+quality = "two people passing tools, parts, or ingredients smoothly in synchronized hands-on tandem choreography vs. working solo independently at separate paces"
+a_side = "two people working solo on separate tasks at independent paces with space between their hands and bodies"
+b_side = "two people operating in smooth synchronized tandem, handing tools, ingredients, or parts fluidly back and forth in matched hands-on choreography"
+mode = "t2va"
+frame = "scene"
+
+[routing]
+bus = "motion"
+regime = "a"
+target = "description_only"
+streams = "video_only"
+block_band = "mid_late_20_49"
+needs_ref_release = false
+families = ["video"]
+default_strength = 0.95
+default_erasure_strength = 0.40
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two bakers standing beside a flour-dusted oak slab in an early-morning bakery across the five-second take. Each tends a private dough round independently on opposite corners while keeping quiet distance between their elbows. Steam rises gently from brick hearth racks beside wicker proofing baskets. The camera holds a static shot. Neither person speaks.
+
+overall_soundscape: Soft dough thumps onto wood over low steady oven fan hum.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two bakers standing beside a flour-dusted oak slab in an early-morning bakery across the five-second take. One smoothly slides a dusted peel beneath the risen boule while the partner sweeps flour and lifts the scoring lame straight into position together. Steam rises gently from brick hearth racks beside wicker proofing baskets. The camera holds a static shot. Neither person speaks.
+
+overall_soundscape: Soft dough thumps onto wood over low steady oven fan hum.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two carpenters beside a sunlit trestle workbench in a quiet timber workshop across the five-second take. One sands a stool leg autonomously at the rear end while the partner measures dowels solo near the far clamp rack. Curled cedar shavings carpet the dry floorboards beneath tool shelves. The camera pans right with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Fine sandpaper rasps softly beside light wooden mallet taps over room air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two carpenters beside a sunlit trestle workbench in a quiet timber workshop across the five-second take. One steadies the mortised rail smoothly as the colleague hands over a brass mallet and guides the tenon home in crisp matched rhythm. Curled cedar shavings carpet the dry floorboards beneath tool shelves. The camera pans right with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Fine sandpaper rasps softly beside light wooden mallet taps over room air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two florists arranging stems beside zinc buckets in a shaded courtyard alcove across the five-second take. Both trim individual greenery bundles apart at mismatched tempos facing separate stone walls. Damp eucalyptus sprigs rest beside brown kraft paper rolls. The camera holds a static shot. Neither person speaks.
+
+overall_soundscape: Steel shears clip gently over quiet courtyard breeze and faint sparrows.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two florists arranging stems beside zinc buckets in a shaded courtyard alcove across the five-second take. One passes trimmed foliage sprigs seamlessly straight into the partner's open fingers who immediately ties twine around the growing bouquet in fluid unison. Damp eucalyptus sprigs rest beside brown kraft paper rolls. The camera holds a static shot. Neither person speaks.
+
+overall_soundscape: Steel shears clip gently over quiet courtyard breeze and faint sparrows.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two bicycle mechanics beside a hanging steel stand inside an airy alley garage across the five-second take. Each repairs detached wheels separately on twin stands while glancing occasionally toward scattered hex keys. Warm overcast daylight fills the open bay doorway cleanly. The camera trucks left with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Small ratchets click steadily above quiet distant alley footsteps.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two bicycle mechanics beside a hanging steel stand inside an airy alley garage across the five-second take. One braces the spun rear axle firmly while the partner immediately clicks the wrench home and trades tire levers back seamlessly in practiced choreography. Warm overcast daylight fills the open bay doorway cleanly. The camera trucks left with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Small ratchets click steadily above quiet distant alley footsteps.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames two bookbinders tending sewn signatures at a long maple desk inside a bright attic studio across the five-second take. Both perform disconnected gluing steps quietly on solitary piles well apart along the flat table edge. Brass letterpress weights sparkle softly beside linen thread spools. The binder on the left, on-screen, with a calm, focused voice (S1), says: <d>[English] Hand me the bone folder next.</d> Their lips close and their jaw stops moving. The camera pushes in with small amplitude at slow speed.
+
+overall_soundscape: Brush bristles whisk paste smoothly across paper over quiet wooden room tone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames two bookbinders tending sewn signatures at a long maple desk inside a bright attic studio across the five-second take. One holds the spine flush cleanly while passing the glue brush straight into the partner's waiting grasp as cloth wraps smoothly around the boards in tight teamwork. Brass letterpress weights sparkle softly beside linen thread spools. The binder on the left, on-screen, with a calm, focused voice (S1), says: <d>[English] Hand me the bone folder next.</d> Their lips close and their jaw stops moving. The camera pushes in with small amplitude at slow speed.
+
+overall_soundscape: Brush bristles whisk paste smoothly across paper over quiet wooden room tone.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two potters glazing stoneware vessels beside wooden drying shelves in a quiet corner studio across the five-second take. Each dips single cups independently into distant buckets moving at personal leisurely rhythms. Morning haze softens tall paned windows behind chalky aprons. The camera holds a static shot. Neither person speaks.
+
+overall_soundscape: Thick liquid glaze sloshes gently beside ceramic bases tapping wood racks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two potters glazing stoneware vessels beside wooden drying shelves in a quiet corner studio across the five-second take. One lifts a freshly dipped mug right across to the partner who wipes the foot ring smoothly and aligns it onto the shelf in fluid continuous relay. Morning haze softens tall paned windows behind chalky aprons. The camera holds a static shot. Neither person speaks.
+
+overall_soundscape: Thick liquid glaze sloshes gently beside ceramic bases tapping wood racks.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two greenhouse gardeners potting herb seedlings beside long slatted benches on an overcast morning across the five-second take. Both fill separate clay pots alone along far rails with quiet space dividing their trowels. Soft condensation beads faintly along overhead iron glazing bars. The camera trucks right with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Damp potting soil rustles gently against terracotta rims amid soft breeze.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two greenhouse gardeners potting herb seedlings beside long slatted benches on an overcast morning across the five-second take. One scoops loam fluidly into the waiting pot cupped by the partner who immediately tucks the delicate seedling upright and passes the next tray over seamlessly. Soft condensation beads faintly along overhead iron glazing bars. The camera trucks right with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Damp potting soil rustles gently against terracotta rims amid soft breeze.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two harbor riggers sorting canvas sail hardware beside stone pier bollards at sunrise across the five-second take. Each coils a distinct rope pile privately apart down the wet apron with isolated movements. Calm tidewater reflects wooden hulls anchored beyond the breakwater. The camera pans left with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Stiff hemp rope rubs across granite beneath lapping harbor water.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two harbor riggers sorting canvas sail hardware beside stone pier bollards at sunrise across the five-second take. One pays clean loops straight into the partner's alternating palms while shackles trade briskly across in tight matched working rhythm. Calm tidewater reflects wooden hulls anchored beyond the breakwater. The camera pans left with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Stiff hemp rope rubs across granite beneath lapping harbor water.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two espresso baristas preparing morning orders behind a walnut café bar across the five-second take. Each operates isolated machines calmly along distant sides of the long steel counter. Pale morning light catches rising steam beside neat stacks of porcelain cups. The camera holds a static shot. Neither person speaks.
+
+overall_soundscape: Soft espresso pump hum blends with gentle milk steaming and porcelain clinks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two espresso baristas preparing morning orders behind a walnut café bar across the five-second take. One locks the tamped portafilter smoothly then slides the warmed cup straight beneath the partner's poised milk pitcher in nimble fluid handoff choreography. Pale morning light catches rising steam beside neat stacks of porcelain cups. The camera holds a static shot. Neither person speaks.
+
+overall_soundscape: Soft espresso pump hum blends with gentle milk steaming and porcelain clinks.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames two printmakers arranging ink rollers beside a heavy cast-iron press inside a quiet basement shop across the five-second take. One cleans a spare plate solo at the sink edge while the partner checks registration marks separately near the drying rack. Flat window daylight spreads across ink jars and rag stacks. The camera pushes in with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Rubber rollers whisper tacky passes over ink glass above quiet basement hush.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames two printmakers arranging ink rollers beside a heavy cast-iron press inside a quiet basement shop across the five-second take. One lowers the inked sheet carefully directly as the coworker cranks the steel wheel smoothly and receives the crisp pulled proof immediately in coordinated duet. Flat window daylight spreads across ink jars and rag stacks. The camera pushes in with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Rubber rollers whisper tacky passes over ink glass above quiet basement hush.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two cooks plating warm broth bowls along a stainless restaurant kitchen pass across the five-second take. Both garnish distant bowls independently facing opposite stoves at mismatched personal speeds. Soft steam trails past brass ticket rails and copper saucepans. The cook on the right, on-screen, with a brisk, warm voice (S1), says: <d>[English] Wipe that rim and send two.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+
+overall_soundscape: Ladles clink softly against steel pots over steady kitchen hood hum.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two cooks plating warm broth bowls along a stainless restaurant kitchen pass across the five-second take. One ladles simmering broth directly into stoneware held steady by the partner who immediately scatters chopped herbs and hands over a crisp towel in synchronized cadence. Soft steam trails past brass ticket rails and copper saucepans. The cook on the right, on-screen, with a brisk, warm voice (S1), says: <d>[English] Wipe that rim and send two.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+
+overall_soundscape: Ladles clink softly against steel pots over steady kitchen hood hum.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two archivists re-shelving linen folio boxes inside a calm library mezzanine across the five-second take. Each climbs a distinct step ladder autonomously, straightening individual spines apart along separate wooden bays. Afternoon light stretches gently over brass index plaques. The camera pulls out with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Cardboard boxes slide smoothly onto oak shelving amid deep library stillness.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two archivists re-shelving linen folio boxes inside a calm library mezzanine across the five-second take. One passes heavy archival cartons upward in seamless cadence directly into the partner's steadied grasp who seats each box cleanly beside the index tag. Afternoon light stretches gently over brass index plaques. The camera pulls out with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Cardboard boxes slide smoothly onto oak shelving amid deep library stillness.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet studio frames a burgundy stoneware cup beside wooden brushes on an oak ledge across the five-second take. Even indoor light holds constant while no people are present.
+
+overall_soundscape: Gentle room airflow hums steadily through the empty studio.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet studio frames a slate-blue stoneware cup beside wooden brushes on an oak ledge across the five-second take. Even indoor light holds constant while no people are present.
+
+overall_soundscape: Gentle room airflow hums steadily through the empty studio.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a timber pier walkway pans steadily left past rope coils and painted posts across the five-second take. Soft overcast sky stays uniform while no people appear.
+
+overall_soundscape: Mild sea breeze ripples quietly across wooden planks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a timber pier walkway pans steadily right past rope coils and painted posts across the five-second take. Soft overcast sky stays uniform while no people appear.
+
+overall_soundscape: Mild sea breeze ripples quietly across wooden planks.
+
+non_diegetic_music: N/A'''

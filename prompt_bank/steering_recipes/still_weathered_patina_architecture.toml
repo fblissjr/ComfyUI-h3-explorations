@@ -1,0 +1,26 @@
+[module]
+id = "recipe/still_weathered_patina_architecture"
+title = "Weathered Patina Fog Architecture"
+description = "Dual-family visual-only recipe layering aged rust and pitted limestone patina (L15-24) with dense coastal morning fog (L25-36)."
+kind = "recipe"
+tags = ["architecture", "patina", "fog", "coastal", "still_ready"]
+families = ["video", "h3_image"]
+
+[language]
+hidden_preamble = "Quiet architectural observation framed through dense salt mist emphasizing oxidized ironwork, flaking paint, and eroded masonry."
+preamble_mode = "append"
+prompt_addon = "Oxidized rust streaks, peeling paint, and pitted limestone masonry receding softly into thick coastal morning fog."
+prompt_addon_target = "description"
+prompt_addon_mode = "append"
+
+[[composition]]
+ref = "concept/tex_weathered_patina_rust_stone"
+strength_scale = 0.95
+layers = [15, 24]
+erasure_strength = 0.40
+
+[[composition]]
+ref = "concept/env_thick_coastal_morning_fog"
+strength_scale = 0.90
+layers = [25, 36]
+erasure_strength = 0.38

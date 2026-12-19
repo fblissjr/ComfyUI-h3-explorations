@@ -11,7 +11,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | lane | `--lane` | scripts | checks | scope |
 |---|---|---|---|---|
 | [Audio & Covers](#audio--covers) | `audio` | 33 | 13 | Audio prep, music covers, audio freeze/refine, sound cues, loudness, lip-sync & voice spans. |
-| [Steering & Control Vectors](#steering--control-vectors) | `steering` | 24 | 13 | Control vectors, LSE surgery, QueryRouter, edit guidance, encoder lens, live policy & sensors. |
+| [Steering & Control Vectors](#steering--control-vectors) | `steering` | 25 | 13 | Control vectors, LSE surgery, QueryRouter, edit guidance, encoder lens, live policy & sensors. |
 | [Attention, Sol & Quantization](#attention-sol--quantization) | `attention` | 103 | 23 | Sol-Attn, SageAttention, VSA, channel balance, LoRA/checkpoint quant, activation captures & DiT math. |
 | [Images (H3-Image)](#images-h3-image) | `image` | 7 | 3 | MiniMax-H3-Image weights, VAE conversion/tiles, studio & image workflows. |
 | [Prompting, Workflows & Preflight](#prompting-workflows--preflight) | `prompting` | 62 | 32 | Prompt grading/bank/catalogue, preflight, Ref2VA contracts, markers, Qwen grids & graph/widget checks. |
@@ -65,6 +65,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 
 | script | what it says it does |
 |---|---|
+| [`audit_steering_coverage.py`](audit_steering_coverage.py) | Read-only coverage, split-band redundancy, residual J-Lens triage, and probe-gap audit for Steering v3 banks. |
 | [`check_auto_edit_prompt.py`](check_auto_edit_prompt.py) | Offline checks for heylook-driven auto-edit guidance (`auto_edit_prompt.py` + `heylook_client.py`). |
 | [`check_edit_guidance.py`](check_edit_guidance.py) | Check the edit-guidance nodes: the prompt edit's refusals and the guider's arithmetic. |
 | [`check_h3_lens.py`](check_h3_lens.py) | Check the encoder lens (`h3_lens.py`) and the CPU half of its two tools (`bench/encoder_lens.py`, `bench/picture_lens.py`). |

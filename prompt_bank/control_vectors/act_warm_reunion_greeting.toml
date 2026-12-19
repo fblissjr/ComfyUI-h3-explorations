@@ -1,0 +1,188 @@
+[vector]
+name = "act_warm_reunion_greeting"
+quality = "two people stepping toward each other into an unforced warm greeting embrace and smiling eye contact vs. remaining stationary side by side in polite reserve"
+a_side = "two people standing calmly apart in polite neutral reserve with folded hands and composed brief nods"
+b_side = "two people stepping eagerly forward into a warm open embrace, arms wrapping around shoulders with radiant crinkling eye contact and affectionate smiles"
+mode = "t2va"
+frame = "scene"
+
+[routing]
+bus = "motion"
+regime = "a"
+target = "description_only"
+streams = "video_only"
+block_band = "mid_late_20_49"
+needs_ref_release = false
+families = ["video"]
+default_strength = 0.95
+default_erasure_strength = 0.40
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two old friends meeting on a quiet railway platform beneath an iron canopy across the five-second take. Both hold composed distance beside suitcases with hands lightly clasped in formal polite restraint and mild nods. Cool morning mist lingers above wet stone slabs along empty tracks. The camera holds a static shot. Neither person speaks.
+
+overall_soundscape: Distant train air brakes hiss faintly over calm platform wind and gulls.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two old friends meeting on a quiet railway platform beneath an iron canopy across the five-second take. Both stride briskly inward dropping luggage straps, wrapping arms fondly around each other with beaming crinkling eyes and tight shoulder hugs. Cool morning mist lingers above wet stone slabs along empty tracks. The camera holds a static shot. Neither person speaks.
+
+overall_soundscape: Distant train air brakes hiss faintly over calm platform wind and gulls.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two cousins pausing inside a sunlit courtyard doorway flanked by ceramic planters across the five-second take. They wait motionless a few paces apart with placid neutral faces and arms resting politely down their sleeves. Terracotta floor tiles glow softly beneath olive shadows. The camera pushes in with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Light courtyard breeze brushes olive foliage over quiet distant neighborhood voices.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two cousins pausing inside a sunlit courtyard doorway flanked by ceramic planters across the five-second take. They hurry straight into one another's open shoulders, squeezing joyfully with glowing affectionate smiles and foreheads briefly touching in reunion warmth. Terracotta floor tiles glow softly beneath olive shadows. The camera pushes in with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Light courtyard breeze brushes olive foliage over quiet distant neighborhood voices.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two sailors catching sight of each other along a quiet harbor quay at dusk across the five-second take. Each remains planted upright near wooden bollards keeping courteous personal spacing with restrained formal half-smiles. Soft beacon light reflects gently on dark rippling tidewater. The camera pans right with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Gentle sea swells slap masonry beneath creaking ropes and coastal wind.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two sailors catching sight of each other along a quiet harbor quay at dusk across the five-second take. They rush eagerly forward clasping hands then pulling hard into a hearty joyful bear hug with beaming eye contact. Soft beacon light reflects gently on dark rippling tidewater. The camera pans right with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Gentle sea swells slap masonry beneath creaking ropes and coastal wind.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two sisters meeting beside wicker racks inside a warm corner bakery on a misty morning across the five-second take. Both stand passively side by side carrying neat canvas bags with stiff reserved bearing and polite measured expressions. Flour dust floats gently in low window rays behind wooden bread peels. One sister, on-screen, with a bright, relieved voice (S1), says: <d>[English] I am so glad you made it.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+
+overall_soundscape: Soft shop bell echoes gently above warm deck-oven hum and quiet room air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two sisters meeting beside wicker racks inside a warm corner bakery on a misty morning across the five-second take. Both close the gap laughing happily, folding tender arms around coats while holding bright joyous gazes full of heartfelt warmth. Flour dust floats gently in low window rays behind wooden bread peels. One sister, on-screen, with a bright, relieved voice (S1), says: <d>[English] I am so glad you made it.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+
+overall_soundscape: Soft shop bell echoes gently above warm deck-oven hum and quiet room air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two neighbors recognizing each other outside a café awning on a cobblestone lane across the five-second take. Both stay neatly spaced near the iron railing with composed quiet posture and brief formal waves. Ceramic saucers sit dry along small round sidewalk tables. The camera trucks left with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Light street breeze moves awning canvas above soft café chatter indoors.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two neighbors recognizing each other outside a café awning on a cobblestone lane across the five-second take. Both step cheerfully straight together, clasping forearms fondly into a spirited laughing embrace with crinkled sparkling eyes. Ceramic saucers sit dry along small round sidewalk tables. The camera trucks left with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Light street breeze moves awning canvas above soft café chatter indoors.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two former bandmates meeting near oak bookshelves inside a quiet library foyer across the five-second take. Both linger politely straight-backed with dropped elbows and calm civil expressions several feet apart. Soft skylights wash across stone floor tiles and framed engravings. The camera holds a static shot. Neither person speaks.
+
+overall_soundscape: Soft distant footsteps echo cleanly across hushed vaulted library hall.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two former bandmates meeting near oak bookshelves inside a quiet library foyer across the five-second take. Both dart inward eagerly, wrapping tight affectionate arms across tweed shoulders with delighted grins and bright locked gaze. Soft skylights wash across stone floor tiles and framed engravings. The camera holds a static shot. Neither person speaks.
+
+overall_soundscape: Soft distant footsteps echo cleanly across hushed vaulted library hall.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two hikers greeting one another beside a wooden trailhead sign along a pine mountain path across the five-second take. They halt cleanly apart beside stacked trekking poles with serene reserved carriage and brief calm glances. Mild cloud light filters quietly down between tall evergreens. The camera pulls out with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Gentle pine breeze whispers across needles beside soft crunching gravel underfoot.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two hikers greeting one another beside a wooden trailhead sign along a pine mountain path across the five-second take. They bound warmly together grinning wide, leaning deep into an enthusiastic back-patting hug with joyful mutual eyes. Mild cloud light filters quietly down between tall evergreens. The camera pulls out with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Gentle pine breeze whispers across needles beside soft crunching gravel underfoot.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two colleagues encountering each other inside a bright greenhouse aisle beside potted citrus trees across the five-second take. They pause stationary across the damp brick walkway keeping dignified even space and cool composed faces. Water droplets gleam faintly down curved glass roof ribs. The camera pushes in with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Soft roof moisture ticks gently onto brick flooring amid faint garden birdsong.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two colleagues encountering each other inside a bright greenhouse aisle beside potted citrus trees across the five-second take. They move swiftly closer grinning warmly, draping welcoming arms around each other's backs with gentle affectionate eye contact. Water droplets gleam faintly down curved glass roof ribs. The camera pushes in with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Soft roof moisture ticks gently onto brick flooring amid faint garden birdsong.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two childhood friends halting beside arched doorways inside a quiet village alley at golden hour across the five-second take. Both remain calmly parked near pale plaster walls holding neat posture and muted polite attention. Warm sunlight brushes angled shutters and bicycle handlebars. The camera holds a static shot. Neither person speaks.
+
+overall_soundscape: Distant sparrows chirp lightly over hushed village stone corridor stillness.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two childhood friends halting beside arched doorways inside a quiet village alley at golden hour across the five-second take. Both rush joyfully straight inward, pulling close into a swaying heartfelt embrace glowing with wide sunny smiles. Warm sunlight brushes angled shutters and bicycle handlebars. The camera holds a static shot. Neither person speaks.
+
+overall_soundscape: Distant sparrows chirp lightly over hushed village stone corridor stillness.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two siblings meeting beside brushed kitchen counters in warm afternoon window light across the five-second take. Each stands quietly apart near hanging copper pans holding tidy composed distance and modest restrained smiles. Steam curls softly above a porcelain kettle resting on the stove. The taller sibling, on-screen, with a gentle, warm voice (S1), says: <d>[English] Come here, it has been too long.</d> Their lips close and their jaw stops moving. The camera trucks right with small amplitude at slow speed.
+
+overall_soundscape: Soft kettle simmering murmurs lightly over quiet domestic wooden room tone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two siblings meeting beside brushed kitchen counters in warm afternoon window light across the five-second take. Both melt forward laughing gently, cradling shoulders in a tender lingering hug with glistening joyful eyes close together. Steam curls softly above a porcelain kettle resting on the stove. The taller sibling, on-screen, with a gentle, warm voice (S1), says: <d>[English] Come here, it has been too long.</d> Their lips close and their jaw stops moving. The camera trucks right with small amplitude at slow speed.
+
+overall_soundscape: Soft kettle simmering murmurs lightly over quiet domestic wooden room tone.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two potters meeting beside tall kiln shelving inside a serene timber studio across the five-second take. Both stay neatly stationary beside canvas aprons with relaxed formal poise and courteous steady nods. Late daylight highlights chalky shelves lined with drying stoneware bowls. The camera pans left with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Soft wind brushes studio windows above faint ceramic cooling ticks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two potters meeting beside tall kiln shelving inside a serene timber studio across the five-second take. Both step swiftly inward smiling broadly, wrapping flour-light arms warmly around waists and cheeks lighting happily close up. Late daylight highlights chalky shelves lined with drying stoneware bowls. The camera pans left with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Soft wind brushes studio windows above faint ceramic cooling ticks.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two travelers meeting beneath warm string bulbs beside a rooftop garden parapet at twilight across the five-second take. Each keeps polite balanced separation holding jacket edges calmly with brief quiet acknowledgement. Cool indigo sky settles gently behind distant slate chimneys and brick gables. The camera holds a static shot. Neither person speaks.
+
+overall_soundscape: Gentle rooftop evening breeze sweeps softly past string bulbs and distant city hum.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two travelers meeting beneath warm string bulbs beside a rooftop garden parapet at twilight across the five-second take. Both dart eagerly together catching sleeves, locking into a radiant affectionate hug brimming with joyous beaming faces. Cool indigo sky settles gently behind distant slate chimneys and brick gables. The camera holds a static shot. Neither person speaks.
+
+overall_soundscape: Gentle rooftop evening breeze sweeps softly past string bulbs and distant city hum.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet studio frames an indigo porcelain bowl beside copper calipers on an ash table across the five-second take. Even indoor light holds constant while no people are present.
+
+overall_soundscape: Gentle ventilation hums evenly in the calm room.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet studio frames a terracotta porcelain bowl beside copper calipers on an ash table across the five-second take. Even indoor light holds constant while no people are present.
+
+overall_soundscape: Gentle ventilation hums evenly in the calm room.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a limestone courtyard pans steadily left past potted laurels and iron benches across the five-second take. Soft afternoon sky stays uniform while no people appear.
+
+overall_soundscape: Light breeze drifts gently across flagstones and laurel leaves.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a limestone courtyard pans steadily right past potted laurels and iron benches across the five-second take. Soft afternoon sky stays uniform while no people appear.
+
+overall_soundscape: Light breeze drifts gently across flagstones and laurel leaves.
+
+non_diegetic_music: N/A'''

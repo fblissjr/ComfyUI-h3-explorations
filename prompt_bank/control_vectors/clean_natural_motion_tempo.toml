@@ -1,0 +1,188 @@
+[vector]
+name = "clean_natural_motion_tempo"
+quality = "erasure guard stripping jittery sped-up floaty synthetic motion timing toward grounded natural real-world weight and steady inertia"
+a_side = "jittery sped-up synthetic pacing with floaty weightless bounce, jerky rubbery elasticity, and frantic twitchy timing"
+b_side = "grounded natural real-world tempo with authentic physical weight, believable gravity, smooth muscular momentum, and steady inertia"
+mode = "t2va"
+frame = "scene"
+
+[routing]
+bus = "motion"
+regime = "a"
+target = "description_only"
+streams = "video_only"
+block_band = "mid_late_20_49"
+needs_ref_release = false
+families = ["video"]
+default_strength = 0.0
+default_erasure_strength = 0.45
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a carpenter lifting a solid oak mallet beside a wooden workshop bench across the five-second take. Jittery sped-up gestures snap upward with floaty weightless buoyancy and twitchy artificial cadence. Fine sawdust sits calmly across bright pine boards near iron clamps. The camera holds a static shot. The carpenter produces no vocal sound.
+
+overall_soundscape: Wood taps sharply against pine above faint workshop ventilation hum.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a carpenter lifting a solid oak mallet beside a wooden workshop bench across the five-second take. Grounded real-world movement lifts dense timber with honest gravitational mass, smooth elbow arc, and calm human inertia. Fine sawdust sits calmly across bright pine boards near iron clamps. The camera holds a static shot. The carpenter produces no vocal sound.
+
+overall_soundscape: Wood taps sharply against pine above faint workshop ventilation hum.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a courier striding across wet stone cobbles past quiet alley storefronts carrying a leather satchel across the five-second take. Fast-forwarded rubbery strides spring awkwardly forward with erratic hopping bounce and synthetic momentum. Soft morning drizzle glints faintly along iron window shutters. The camera pans right with small amplitude at slow speed. The courier produces no vocal sound.
+
+overall_soundscape: Leather boots tap damp cobbles beneath gentle distant morning traffic.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a courier striding across wet stone cobbles past quiet alley storefronts carrying a leather satchel across the five-second take. Natural balanced footsteps plant solid heel-toe heft, carrying realistic satchel swing and smooth bodily rhythm. Soft morning drizzle glints faintly along iron window shutters. The camera pans right with small amplitude at slow speed. The courier produces no vocal sound.
+
+overall_soundscape: Leather boots tap damp cobbles beneath gentle distant morning traffic.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a baker pouring cool water into a stoneware mixing bowl inside a sunlit morning bakery across the five-second take. Hyperactive jerky wrists fling liquid rapidly with choppy frame-skipped stutter and airy cartoon lightness. Wicker proofing baskets line the floury timber counter behind her elbows. The camera holds a static shot. The baker produces no vocal sound.
+
+overall_soundscape: Clear water splashes steadily into stoneware over calm deck-oven hum.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a baker pouring cool water into a stoneware mixing bowl inside a sunlit morning bakery across the five-second take. Composed deliberate hands tilt heavy ceramic fluidly, yielding authentic stream curve and smooth muscular control. Wicker proofing baskets line the floury timber counter behind her elbows. The camera holds a static shot. The baker produces no vocal sound.
+
+overall_soundscape: Clear water splashes steadily into stoneware over calm deck-oven hum.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a harbor deckhand tossing a coiled hemp mooring line toward granite pier bollards across the five-second take. Floaty elastic arms whip stiff loops upward with glitchy surging acceleration and balloon-like hangtime. Calm tidewater reflects painted hulls resting past the wooden piling. The camera trucks left with small amplitude at slow speed. The deckhand produces no vocal sound.
+
+overall_soundscape: Hemp rope brushes across stone beside gentle lapping harbor swells.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a harbor deckhand tossing a coiled hemp mooring line toward granite pier bollards across the five-second take. Firm weighted shoulder power swings coarse fiber cleanly, obeying crisp natural gravity and true landing arc. Calm tidewater reflects painted hulls resting past the wooden piling. The camera trucks left with small amplitude at slow speed. The deckhand produces no vocal sound.
+
+overall_soundscape: Hemp rope brushes across stone beside gentle lapping harbor swells.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a florist setting a heavy glass vase onto a slatted cedar garden table inside a greenhouse across the five-second take. Twitchy spring-loaded elbows dart down hastily with weightless sliding hover and brisk artificial snap. Soft condensation glistens down curved overhead iron panes. The florist, on-screen, with a calm, crisp voice (S1), says: <d>[English] Watch the rim on that shelf.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+
+overall_soundscape: Thick glass settles onto wood above gentle greenhouse water drips.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a florist setting a heavy glass vase onto a slatted cedar garden table inside a greenhouse across the five-second take. Measured careful forearms lower dense crystal squarely, absorbing crisp real-world contact inertia and restful pause. Soft condensation glistens down curved overhead iron panes. The florist, on-screen, with a calm, crisp voice (S1), says: <d>[English] Watch the rim on that shelf.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+
+overall_soundscape: Thick glass settles onto wood above gentle greenhouse water drips.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a train conductor shutting a heavy steel carriage door along a damp stone platform across the five-second take. Skittering frantic spasms slam steel hinges abruptly with rubbery whiplash recoil and rushed cartoon tempo. Overcast mist curls softly along dark overhead iron canopy girders. The camera pushes in with small amplitude at slow speed. The conductor produces no vocal sound.
+
+overall_soundscape: Heavy steel latches shut cleanly over low idle diesel engine rumble.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a train conductor shutting a heavy steel carriage door along a damp stone platform across the five-second take. Solid anchored posture guides substantial metal smoothly until thick latch momentum clicks home naturally. Overcast mist curls softly along dark overhead iron canopy girders. The camera pushes in with small amplitude at slow speed. The conductor produces no vocal sound.
+
+overall_soundscape: Heavy steel latches shut cleanly over low idle diesel engine rumble.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a cyclist rolling a vintage steel bicycle up concrete courtyard steps past potted laurels across the five-second take. Jumpy drifting bounce levitates rubber tires oddly with hurried puppet-like jerks and flimsy balance. Pale morning clouds cast even flat sheen over limestone risers. The camera trucks right with small amplitude at slow speed. The cyclist produces no vocal sound.
+
+overall_soundscape: Rubber tires thump gently up masonry risers over calm courtyard breeze.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a cyclist rolling a vintage steel bicycle up concrete courtyard steps past potted laurels across the five-second take. Authentic burdened effort lifts substantial frame weight step by step with believable leaning grip and grounded poise. Pale morning clouds cast even flat sheen over limestone risers. The camera trucks right with small amplitude at slow speed. The cyclist produces no vocal sound.
+
+overall_soundscape: Rubber tires thump gently up masonry risers over calm courtyard breeze.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a café server setting ceramic espresso saucers onto a small round marble tabletop across the five-second take. Flickering manic flicks swoop plates wildly with weightless slippery skid and rushed twitching jerk. Soft afternoon rays warm folded paper napkins beside tall glass windows. The camera holds a static shot. The server produces no vocal sound.
+
+overall_soundscape: Porcelain cups clink delicately against stone above quiet espresso room tone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a café server setting ceramic espresso saucers onto a small round marble tabletop across the five-second take. Graceful poised fingers land crisp stoneware cleanly with realistic tabletop friction and calm living tempo. Soft afternoon rays warm folded paper napkins beside tall glass windows. The camera holds a static shot. The server produces no vocal sound.
+
+overall_soundscape: Porcelain cups clink delicately against stone above quiet espresso room tone.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a librarian returning a thick linen-bound atlas onto tall oak shelving in a quiet reading gallery across the five-second take. Nervous sped-up tics snap hands briskly with feathery float and choppy robotic acceleration. Dust motes hang gently near brass call-number plaques along the bay. The camera pans left with small amplitude at slow speed. The librarian produces no vocal sound.
+
+overall_soundscape: Heavy cloth binding slides lightly onto oak inside deep library stillness.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a librarian returning a thick linen-bound atlas onto tall oak shelving in a quiet reading gallery across the five-second take. Patient calm wrists support weighty paper boards with smooth realistic drag and settled resting inertia. Dust motes hang gently near brass call-number plaques along the bay. The camera pans left with small amplitude at slow speed. The librarian produces no vocal sound.
+
+overall_soundscape: Heavy cloth binding slides lightly onto oak inside deep library stillness.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a mountain hiker hoisting a loaded canvas backpack from a flat granite boulder along a pine trail across the five-second take. Bouncy spongy flex shoots harness loops skyward with giddy warped speedup and airy drift. Cool alpine haze softens distant evergreen ridges behind the clearing. The camera pulls out with small amplitude at slow speed. The hiker produces no vocal sound.
+
+overall_soundscape: Coarse canvas straps rustle softly beside sweeping high pine ridge wind.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a mountain hiker hoisting a loaded canvas backpack from a flat granite boulder along a pine trail across the five-second take. Braced knees absorb heavy packed bulk cleanly, swinging straps smoothly over shoulders with authentic weight settling. Cool alpine haze softens distant evergreen ridges behind the clearing. The camera pulls out with small amplitude at slow speed. The hiker produces no vocal sound.
+
+overall_soundscape: Coarse canvas straps rustle softly beside sweeping high pine ridge wind.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a potter centering wet stoneware clay atop a spinning aluminum wheel head inside a bright studio across the five-second take. Spastic fluttering fingers vibrate wildly with jumpy accelerated blur and weightless mushy recoil. Soft window rays glint across porcelain water buckets along wooden shelving. The potter, on-screen, with a gentle, grounded voice (S1), says: <d>[English] Keep your wrists anchored down.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+
+overall_soundscape: Low electric wheel motor whirs evenly as wet palms glide over damp clay.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a potter centering wet stoneware clay atop a spinning aluminum wheel head inside a bright studio across the five-second take. Firm anchored knuckles apply smooth real-world torque, pressing dense wet earth smoothly into balanced natural momentum. Soft window rays glint across porcelain water buckets along wooden shelving. The potter, on-screen, with a gentle, grounded voice (S1), says: <d>[English] Keep your wrists anchored down.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+
+overall_soundscape: Low electric wheel motor whirs evenly as wet palms glide over damp clay.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a cellist lowering her heavy wooden case onto polished parquet boards beside a rehearsal stage wall across the five-second take. Skidding frantic jitter drops hardware hastily with springy fake rebound and twitchy staccato timing. Warm wall sconces cast mild shadows across empty folded wooden chairs. The camera tilts down with small amplitude at slow speed. The cellist produces no vocal sound.
+
+overall_soundscape: Case feet thud softly on parquet floors inside calm wooden rehearsal air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a cellist lowering her heavy wooden case onto polished parquet boards beside a rehearsal stage wall across the five-second take. Balanced natural stride bends smoothly to set heavy wood down squarely with authentic gravity and calm rest. Warm wall sconces cast mild shadows across empty folded wooden chairs. The camera tilts down with small amplitude at slow speed. The cellist produces no vocal sound.
+
+overall_soundscape: Case feet thud softly on parquet floors inside calm wooden rehearsal air.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet studio frames a forest-green stoneware jug beside brass rulers on a pine table across the five-second take. Even indoor light holds constant while no people are present.
+
+overall_soundscape: Gentle room ventilation hums softly through quiet air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet studio frames a slate-grey stoneware jug beside brass rulers on a pine table across the five-second take. Even indoor light holds constant while no people are present.
+
+overall_soundscape: Gentle room ventilation hums softly through quiet air.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view across a limestone terrace pans steadily left past wooden chairs and potted olive trees across the five-second take. Soft afternoon sky stays uniform while no people appear.
+
+overall_soundscape: Mild afternoon breeze brushes gently over flagstones and leaves.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view across a limestone terrace pans steadily right past wooden chairs and potted olive trees across the five-second take. Soft afternoon sky stays uniform while no people appear.
+
+overall_soundscape: Mild afternoon breeze brushes gently over flagstones and leaves.
+
+non_diegetic_music: N/A'''

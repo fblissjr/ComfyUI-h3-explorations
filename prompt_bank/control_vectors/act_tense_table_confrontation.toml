@@ -1,0 +1,188 @@
+[vector]
+name = "act_tense_table_confrontation"
+quality = "two people leaning forward across a table in charged confrontational stillness and locked eye-line pressure vs. casual relaxed seated posture and drifting glances"
+a_side = "casual relaxed posture leaning comfortably back with open shoulders, easy breathing, and drifting glances"
+b_side = "charged confrontational stillness leaning forward tightly across the table with braced forearms, rigid jaws, and locked unblinking eye-line pressure"
+mode = "t2va"
+frame = "scene"
+
+[routing]
+bus = "motion"
+regime = "a"
+target = "description_only"
+streams = "video_only"
+block_band = "mid_late_20_49"
+needs_ref_release = false
+families = ["video"]
+default_strength = 0.95
+default_erasure_strength = 0.40
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two engineers seated opposite each other at a drafting desk in a quiet workshop across the five-second take. Both sprawl lazily against wooden backrests with loose wrists and wandering sideways looks toward the blueprint corner. Soft skylight falls cleanly over brass rulers and folded tracings. The camera holds a static shot. Neither person speaks.
+
+overall_soundscape: Subtle overhead fluorescent hum blends with faint distant courtyard wind.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two engineers seated opposite each other at a drafting desk in a quiet workshop across the five-second take. Both pitch forward over rigid braced elbows, jaws clamped tightly while holding fierce locked stares straight through each other. Soft skylight falls cleanly over brass rulers and folded tracings. The camera holds a static shot. Neither person speaks.
+
+overall_soundscape: Subtle overhead fluorescent hum blends with faint distant courtyard wind.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two business partners facing each other across a polished walnut booth in an evening café across the five-second take. Each settles comfortably into cushioned upholstery while glancing casually toward passing streetlamps outside the window. Coffee cups sit untouched beside folded cream paper menus. The camera pushes in with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Muted espresso machine purr sits quietly beneath gentle distant street traffic.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two business partners facing each other across a polished walnut booth in an evening café across the five-second take. Both crowd forward with tense squared shoulders and flat palms planted hard, holding breathless piercing eye contact across the narrow gap. Coffee cups sit untouched beside folded cream paper menus. The camera pushes in with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Muted espresso machine purr sits quietly beneath gentle distant street traffic.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two siblings opposite one another over a laminated kitchen island at dawn across the five-second take. They lean easily on slouched hips, cradling ceramic mugs lightly as eyes drift down toward the newspaper folds. Mild gray morning washes across tiled backsplash walls. The camera holds a static shot. Neither person speaks.
+
+overall_soundscape: A kitchen refrigerator cycles softly over calm quiet neighborhood stillness.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two siblings opposite one another over a laminated kitchen island at dawn across the five-second take. They hunch aggressively nose-to-nose across knotted knuckles, freezing stiffly in taut confrontational silence with unblinking razor stares. Mild gray morning washes across tiled backsplash walls. The camera holds a static shot. Neither person speaks.
+
+overall_soundscape: A kitchen refrigerator cycles softly over calm quiet neighborhood stillness.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a marine inspector and harbor captain seated across a chart board inside a quiet boathouse across the five-second take. They recline amicably with crossed ankles and light smiles, letting gazes wander out over moored hulls. Tide charts curl slightly under a bronze compass weight. The inspector, on-screen, with a low, flat voice (S1), says: <d>[English] Read that entry again.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+
+overall_soundscape: Harbor swells knock gently against pilings beneath hushed timber room tone.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a marine inspector and harbor captain seated across a chart board inside a quiet boathouse across the five-second take. They thrust stern chests closer over taut clenched fists, pinning fierce adversarial glares solidly across the compass edge. Tide charts curl slightly under a bronze compass weight. The inspector, on-screen, with a low, flat voice (S1), says: <d>[English] Read that entry again.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+
+overall_soundscape: Harbor swells knock gently against pilings beneath hushed timber room tone.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two legal clerks seated opposite each other at a long oak reading counter in a quiet library across the five-second take. Both droop softly over open folders with slack shoulders and brief idle glances toward tall arched panes. Green glass bankers' lamps throw even warm pools over brass bookends. The camera pans right with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Delicate paper rustling settles into deep wooden hall hush.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two legal clerks seated opposite each other at a long oak reading counter in a quiet library across the five-second take. Both angle sharply inward over stiff forearms, pressing white-knuckled fingers flat while trading hard accusing stares straight ahead. Green glass bankers' lamps throw even warm pools over brass bookends. The camera pans right with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Delicate paper rustling settles into deep wooden hall hush.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two musicians across a backstage dressing room vanity counter between wooden mirrors across the five-second take. Each perches comfortably on swivel stools, swinging legs lazily while scanning scattered sheet music pages. Warm bulb light gleams cleanly across lacquered instrument cases. The camera trucks left with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Muffled auditorium footsteps drift through heavy painted corridor walls.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two musicians across a backstage dressing room vanity counter between wooden mirrors across the five-second take. Both lean ominously toward one another with lowered brows and coiled shoulders, locked motionless in brittle hostile gaze pressure. Warm bulb light gleams cleanly across lacquered instrument cases. The camera trucks left with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Muffled auditorium footsteps drift through heavy painted corridor walls.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two archaeologists opposite each other across a zinc folding stand inside a dim conservatory across the five-second take. Both rest lightly with dropped chins and relaxed open palms while glancing briefly toward potted ferns. Soft misty light enters through tall curved overhead glass panels. The camera holds a static shot. Neither person speaks.
+
+overall_soundscape: Gentle condensation drips onto damp stone slabs amid soft ventilation hum.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two archaeologists opposite each other across a zinc folding stand inside a dim conservatory across the five-second take. Both jut tense jaws straight across the edge, bracing forearms rigid while pinning unwavering confrontational stares inside charged silence. Soft misty light enters through tall curved overhead glass panels. The camera holds a static shot. Neither person speaks.
+
+overall_soundscape: Gentle condensation drips onto damp stone slabs amid soft ventilation hum.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two train travelers seated facing each other at a small window ledge inside a calm dining carriage across the five-second take. Each slumps cheerfully against vinyl padding while casually tracking passing pine ridges through clear glass. Metal salt shakers rest beside folded white paper napkins. The camera pushes in with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Even rail clicks echo gently beneath smooth carriage ventilation airflow.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two train travelers seated facing each other at a small window ledge inside a calm dining carriage across the five-second take. Both slant forward tensely over rigid elbows, lips pressed razor-thin as steely eye contact refuses to waver across the ledge. Metal salt shakers rest beside folded white paper napkins. The camera pushes in with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Even rail clicks echo gently beneath smooth carriage ventilation airflow.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two antique dealers seated across a narrow courtyard marble slab in late afternoon shade across the five-second take. Both lounge loosely with hands resting in coat pockets and calm meandering looks toward climbing ivy. Pale stone arches border the quiet paved terrace behind them. The dealer on the left, on-screen, with a dry, quiet voice (S1), says: <d>[English] Name your final figure.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+
+overall_soundscape: Light courtyard breeze stirs dry ivy leaves over faint city pigeons.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two antique dealers seated across a narrow courtyard marble slab in late afternoon shade across the five-second take. Both lean steeply forward with stony clenched cheeks, holding rigid unyielding eye contact like coiled springs across the cold stone. Pale stone arches border the quiet paved terrace behind them. The dealer on the left, on-screen, with a dry, quiet voice (S1), says: <d>[English] Name your final figure.</d> Their lips close and their jaw stops moving. The camera holds a static shot.
+
+overall_soundscape: Light courtyard breeze stirs dry ivy leaves over faint city pigeons.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two mechanics seated facing one another over a greasy metal bench inside a quiet garage bay across the five-second take. They tilt comfortably backward on wooden stools, stretching forearms freely while glancing idly up toward stacked tire racks. Open roll-up doors let muted overcast brightness fill concrete bays. The camera trucks right with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Distant alley traffic murmurs softly beneath occasional faint tool clicks.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two mechanics seated facing one another over a greasy metal bench inside a quiet garage bay across the five-second take. They loom aggressively forward with knotted necks and taut braced palms, staring hard in breathless icy deadlock across the steel top. Open roll-up doors let muted overcast brightness fill concrete bays. The camera trucks right with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Distant alley traffic murmurs softly beneath occasional faint tool clicks.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two journalists facing each other across a scarred pine table inside an empty bakery annex across the five-second take. Both sit easy-going with sloped necks and casual eye flicks toward stacked flour bags near the wall. Warm daylight filters diagonally across ceramic water carafes. The camera holds a static shot. Neither person speaks.
+
+overall_soundscape: Subtle distant oven fan drones softly beside quiet street footsteps.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames two journalists facing each other across a scarred pine table inside an empty bakery annex across the five-second take. Both bend sharply toward center, pinning stiff elbows flat with taut sharp brows and unblinking cold stare pressure. Warm daylight filters diagonally across ceramic water carafes. The camera holds a static shot. Neither person speaks.
+
+overall_soundscape: Subtle distant oven fan drones softly beside quiet street footsteps.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two watchmakers seated across a green baize workbench in an attic studio at dusk across the five-second take. Each rocks lightly back with loose elbows and brief wandering glances toward sloping rafters. A shaded brass lamp illuminates brass screwdrivers neatly fanned between them. The camera pans left with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Gentle mechanical ticking taps rhythmically over soft attic room air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames two watchmakers seated across a green baize workbench in an attic studio at dusk across the five-second take. Both crowd tightly over braced fists, freezing completely stern while locking razor-focused challenging stares straight across the lamp glow. A shaded brass lamp illuminates brass screwdrivers neatly fanned between them. The camera pans left with small amplitude at slow speed. Neither person speaks.
+
+overall_soundscape: Gentle mechanical ticking taps rhythmically over soft attic room air.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet studio frames an emerald stoneware bowl beside brass pencils on a pine table across the five-second take. Even indoor light holds constant while no people are present.
+
+overall_soundscape: Soft room airflow hums steadily through the empty studio.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet studio frames a cream stoneware bowl beside brass pencils on a pine table across the five-second take. Even indoor light holds constant while no people are present.
+
+overall_soundscape: Soft room airflow hums steadily through the empty studio.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view across a brick courtyard walkway pans steadily left past iron railings and stone benches across the five-second take. Soft overcast sky stays uniform while no people appear.
+
+overall_soundscape: Mild afternoon wind brushes gently past dry brick walls.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view across a brick courtyard walkway pans steadily right past iron railings and stone benches across the five-second take. Soft overcast sky stays uniform while no people appear.
+
+overall_soundscape: Mild afternoon wind brushes gently past dry brick walls.
+
+non_diegetic_music: N/A'''
