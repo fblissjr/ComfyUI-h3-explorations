@@ -1412,8 +1412,8 @@ def save_user_recipe_toml(
         return None
 
     rig_in = payload.get("rig")
+    rig_lines: list[str] = []
     if isinstance(rig_in, Mapping):
-        rig_lines: list[str] = []
         for key in ("release_end_percent", "release_video_end_percent", "release_audio_end_percent", "visual_cond_noise_aug"):
             v = rig_in.get(key)
             if _non_empty_num(v):
@@ -1422,8 +1422,8 @@ def save_user_recipe_toml(
             lines.extend(["", "[rig]", *rig_lines])
 
     route_in = payload.get("route")
+    route_lines: list[str] = []
     if isinstance(route_in, Mapping):
-        route_lines: list[str] = []
         for key in ("query_router_mode", "aud_to_vid_mode", "audio_world_prompt", "spatial_split", "articulation_mode", "guider_mode"):
             v = route_in.get(key)
             if v is not None and str(v).strip():
@@ -1437,35 +1437,12 @@ def save_user_recipe_toml(
 
     raw_steers = payload.get("encoder_steers") or ()
     raw_comp = payload.get("composition") or ()
-    has_lang_payload = isinstance(lang_in, Mapping) and any(
-        bool(lang_in.get(k) and str(lang_in.get(k)).strip())
-        for k in ("hidden_preamble", "prompt_addon", "heylook_preset")
-    )
-    has_rig_payload = isinstance(rig_in, Mapping) and any(
-        _non_empty_num(rig_in.get(k))
-        for k in ("release_end_percent", "release_video_end_percent", "release_audio_end_percent", "visual_cond_noise_aug")
-    )
-    has_route_payload = isinstance(route_in, Mapping) and any(
-        route_in.get(k) is not None and str(route_in.get(k)).strip() != ""
-        for k in (
-            "query_router_mode",
-            "aud_to_vid_gain",
-            "aud_to_vid_mode",
-            "audio_world_prompt",
-            "spatial_split",
-            "articulation_mode",
-            "articulation_gain",
-            "guider_mode",
-        )
-    )
-    if not raw_steers and not raw_comp and not has_lang_payload and not has_rig_payload and not has_route_payload:
-        raise ValueError("Recipe requires at least one steer strip, composition step, language, rig, or route directive")
-
+    emitted_steers = 0
     for item in raw_steers:
         if not isinstance(item, Mapping):
             continue
         vec = str(item.get("vector") or "").strip()
-        if not vec or vec == "none":
+        if not vec or vec.lower() == "none":
             continue
         s_val = float(item["strength"]) if _non_empty_num(item.get("strength")) else 1.0
         pd_val = True if item.get("protect_dialogue") is None else bool(item["protect_dialogue"])
@@ -1485,7 +1462,9 @@ def save_user_recipe_toml(
         ly_pair = _parse_layers_pair(item)
         if ly_pair is not None:
             lines.append(f"layers = [{ly_pair[0]}, {ly_pair[1]}]")
+        emitted_steers += 1
 
+    emitted_comp = 0
     for step in raw_comp:
         if isinstance(step, str):
             ref = step.strip()
@@ -1507,6 +1486,16 @@ def save_user_recipe_toml(
             lines.append(f"layers = [{c_ly_pair[0]}, {c_ly_pair[1]}]")
         if step_map.get("enabled") is False:
             lines.append("enabled = false")
+        emitted_comp += 1
+
+    has_lang_payload = isinstance(lang_in, Mapping) and any(
+        bool(lang_in.get(k) and str(lang_in.get(k)).strip())
+        for k in ("hidden_preamble", "prompt_addon", "heylook_preset")
+    )
+    has_rig_payload = bool(rig_lines)
+    has_route_payload = bool(route_lines)
+    if not emitted_steers and not emitted_comp and not has_lang_payload and not has_rig_payload and not has_route_payload:
+        raise ValueError("Recipe requires at least one steer strip, composition step, language, rig, or route directive")
 
     target_dir = Path(user_dir) if user_dir is not None else USER_RECIPE_DIR
     target_dir.mkdir(parents=True, exist_ok=True)

@@ -137,7 +137,7 @@ The patch records `sources` (which module set each field), `shadowed` (what was 
 | Dropped | When | Mirrors |
 |---|---|---|
 | A whole module | Its `families` does not include the requested family | |
-| `rig`, `route`, audio vectors, soundscape add-ons | The family is `h3_image` | |
+| `rig`, `route`, audio vectors, `soundscape` and `music` add-ons | The family is `h3_image` | |
 | `hidden_preamble` | Picture references are wired, or a world split, a separate audio prompt, or `2x` edit guidance is set | `app/graph_lens.py` |
 | Query-router settings | A world split is also set | `app/graph_video_fx.py` |
 

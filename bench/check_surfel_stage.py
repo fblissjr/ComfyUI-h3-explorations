@@ -601,6 +601,52 @@ def case_rgba_actor_card_sizing_and_zero_alpha() -> None:
         )
     assert out_rgba[1].shape == (6, 128, 128, 3) and torch.isfinite(out_rgba[1]).all()
 
+    # 4. All-zero-alpha actor with cast_actor_shadow=True must NOT emit an orphan floor shadow puddle
+    zero_act_rgb = torch.ones((1, 48, 48, 3), dtype=torch.float32)
+    zero_act_mask = torch.zeros((1, 48, 48), dtype=torch.float32)
+    solid_act_mask = torch.ones((1, 48, 48), dtype=torch.float32)
+    with mock.patch.object(cam, "lift_scene_geometry", side_effect=_tiny_lift):
+        out_no_act = ssn.MiniMaxH3SurfelStage.execute(
+            bg_img,
+            length=6,
+            preset="static",
+            render_mode="clay",
+            canvas_width=128,
+            canvas_height=128,
+            actor_image=None,
+            cast_actor_shadow=True,
+        )
+        out_zero_act = ssn.MiniMaxH3SurfelStage.execute(
+            bg_img,
+            length=6,
+            preset="static",
+            render_mode="clay",
+            canvas_width=128,
+            canvas_height=128,
+            actor_image=zero_act_rgb,
+            actor_mask=zero_act_mask,
+            actor_keyframes="0: x=0.0, y=0.35, z=1.6, scale=1.0\n-1: x=0.0, y=0.35, z=1.6, scale=1.0",
+            cast_actor_shadow=True,
+        )
+        out_solid_act = ssn.MiniMaxH3SurfelStage.execute(
+            bg_img,
+            length=6,
+            preset="static",
+            render_mode="clay",
+            canvas_width=128,
+            canvas_height=128,
+            actor_image=zero_act_rgb,
+            actor_mask=solid_act_mask,
+            actor_keyframes="0: x=0.0, y=0.35, z=1.6, scale=1.0\n-1: x=0.0, y=0.35, z=1.6, scale=1.0",
+            cast_actor_shadow=True,
+        )
+    assert torch.allclose(out_zero_act[1], out_no_act[1], atol=1e-6), "all-zero-alpha actor must not cast orphan shadow"
+    rep_no_act = json.loads(out_no_act[5])
+    rep_zero_act = json.loads(out_zero_act[5])
+    rep_solid_act = json.loads(out_solid_act[5])
+    assert rep_zero_act["num_layers"] == rep_no_act["num_layers"] + 1, (rep_no_act, rep_zero_act)
+    assert rep_solid_act["num_layers"] == rep_no_act["num_layers"] + 2, (rep_no_act, rep_solid_act)
+
 
 def case_shadow_clay_inv_depth_and_feet_opacity() -> None:
     # Flat horizontal floor at y=+0.35m viewed from slightly above so shadow sits cleanly on the floor

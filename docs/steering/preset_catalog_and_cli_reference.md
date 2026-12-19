@@ -49,7 +49,7 @@ Stored inside `.safetensors` metadata under `h3_midlayer_json` (`steering/midlay
 - `format` (`"h3-midlayer-vector/2"`), `encoder` (`"qwen3vl_32b"`), `name`, `quality`, `layers`, `body_frac_per_layer`.
 - `routing`: `{bus, target, families, default_strength, default_erasure_strength}` carried from the source `.toml` (`steering/data.py::RoutingSpec`; canonical families are `steering/constants.py::CANONICAL_FAMILIES` = `("video", "h3_image")`, and `bus = "acting"` normalizes to `"motion"` via `steering/data.py::parse_routing_table`).
 - `pairs`: `{path, sha256, n_pairs, n_holds}` (used by `status` and `build-midlayer` for staleness detection).
-- `metrics` (`peak_layer`, `mean_pair_cos`, `split_half_cos`, etc.) and `erasure` (`anchors`, `max_rank`, `contrastive_alpha`).
+- `metrics` (`snr_peak_layer`, `mean_pair_cos_mid`, `split_half_cos_mid`, etc.) and `erasure_config` (`anchors`, `max_rank`, `contrastive_alpha`).
 
 ### Bank & recipe discovery paths (`H3_EXTRA_CV_DIRS`, `H3_EXTRA_RECIPE_DIRS`)
 - **Concept pair `.toml` banks:** discovered in `prompt_bank/control_vectors/` (tracked), `data/control_vectors/` (local untracked), and any `os.pathsep`-delimited directories set in `H3_EXTRA_CV_DIRS` (`bench/control_vector/helpers.py::_extra_cv_toml_dirs`, loaded after `h3.env`).

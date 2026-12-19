@@ -450,7 +450,8 @@ class MiniMaxH3SurfelStage(io.ComfyNode):
                 act_alp = torch.ones((ah, aw), device=run_dev, dtype=torch.float32)
 
             traj = parse_actor_keyframes(actor_keyframes, n_frames, audio_cue_spec=actor_audio_cue)
-            if cast_actor_shadow:
+            emit_shadow = bool(cast_actor_shadow) and bool((act_alp > 0.08).any())
+            if emit_shadow:
                 shadow_traj = _surfel.ActorTrajectory(waypoints=traj.waypoints)
                 scene = scene.with_layer(
                     _surfel.build_shadow_decal_layer(
@@ -463,7 +464,7 @@ class MiniMaxH3SurfelStage(io.ComfyNode):
                 _surfel.build_planar_card_layer(
                     act_rgb,
                     act_alp,
-                    layer_id=3 if cast_actor_shadow else 2,
+                    layer_id=3 if emit_shadow else 2,
                     name="actor_card",
                     trajectory=traj,
                 )

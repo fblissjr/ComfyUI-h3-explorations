@@ -1966,6 +1966,16 @@ def decode_recipe(
     hold_steps: list[tuple[str, torch.Tensor, torch.Tensor | None, float]] = []
     step_records: list[dict[str, Any]] = []
 
+    if explicit_family is None:
+        for st in loaded_steps:
+            if not st["is_midlayer"]:
+                step_fam = str(st["meta"].get("family", "")).strip()
+                if step_fam:
+                    resolved_family = step_fam
+                    explicit_family = resolved_family
+                    break
+    family = resolved_family
+
     for st in loaded_steps:
         mode = str(st["mode"])
         strength = float(st["strength"])

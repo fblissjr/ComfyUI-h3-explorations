@@ -820,6 +820,42 @@ b = "integrated_multimodal_description: [Shot 1] A wooden boat floats on heavy a
         rec_words = [w["word"] for w in rec_v3["readout"]["positive_words"]]
         assert "claymation" in rec_words and "neon" not in rec_words, rec_words
 
+        # Mixed midlayer + post_refiner recipe must project midlayer into the same resolved_family regardless of order
+        from safetensors.torch import save_file as _st_save_file
+
+        j_ref_img = torch.roll(torch.eye(dim_pr, dim_e, dtype=torch.float32), shifts=1, dims=0)
+        syn_bundle_mixed = {
+            **syn_bundle,
+            "J_ref_h3_image": j_ref_img,
+            "J_wiener_h3_image": j_ref_img.T.contiguous(),
+        }
+        v_pr_img = torch.zeros((dim_pr,), dtype=torch.float32)
+        v_pr_img[5] = 10.0
+        p_pr_img = td_path / "post_refiner_h3_image.safetensors"
+        _st_save_file(
+            {"vector.post_refiner": v_pr_img},
+            str(p_pr_img),
+            metadata={"family": json.dumps("h3_image")},
+        )
+        for mix_mode in ("add", "add_norm_matched"):
+            step_ml = {"vector": str(p_x_pos), "mode": mix_mode, "strength": 1.0}
+            step_pr = {"vector": str(p_pr_img), "mode": mix_mode, "strength": 1.0}
+            rec_ml_first = xray.decode_recipe([step_ml, step_pr], return_tensors=True, bundle=syn_bundle_mixed)
+            rec_pr_first = xray.decode_recipe([step_pr, step_ml], return_tensors=True, bundle=syn_bundle_mixed)
+            assert rec_ml_first["family"] == "h3_image" and rec_pr_first["family"] == "h3_image", (
+                rec_ml_first["family"],
+                rec_pr_first["family"],
+            )
+            assert torch.allclose(rec_ml_first["vector.post_refiner"], rec_pr_first["vector.post_refiner"], atol=1e-5), (
+                f"mixed recipe order drift ({mix_mode}) in vector.post_refiner"
+            )
+            assert torch.allclose(rec_ml_first["vector.encoder"], rec_pr_first["vector.encoder"], atol=1e-5), (
+                f"mixed recipe order drift ({mix_mode}) in vector.encoder"
+            )
+            assert float(rec_ml_first["vector.post_refiner"][1].item()) > 0.5 and abs(
+                float(rec_ml_first["vector.post_refiner"][0].item())
+            ) < 1e-6, "midlayer step must project via J_ref_h3_image rather than default J_ref_fl2va"
+
         # _resolve_vector_path H3_MODEL_STORE fallback
         fake_store = td_path / "fake_model_store"
         (fake_store / "control_vectors" / "midlayer").mkdir(parents=True, exist_ok=True)

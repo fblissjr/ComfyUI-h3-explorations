@@ -303,6 +303,34 @@ ref = "rig/dream_loosen"
         assert ly_mod.encoder_steers[0].protect_dialogue is True
         assert sr.delete_user_recipe_toml("layers_array_and_empty_numerics", user_dir=Path(ud)) is True
 
+        # 9c. save_user_recipe_toml refuses zero-directive payloads (bool numerics, empty/'none' steers, empty comp refs)
+        for bad_payload in (
+            {"title": "Bool Route Only", "route": {"aud_to_vid_gain": False, "articulation_gain": True}},
+            {"title": "Empty Steer Vectors", "encoder_steers": [{"vector": ""}, {"vector": "none"}, {"vector": "   "}]},
+            {"title": "Empty Comp Refs", "composition": [{"ref": ""}, "", "   "]},
+            {
+                "title": "Combined Noop Directives",
+                "encoder_steers": [{"vector": "none"}],
+                "composition": [{"ref": "  "}],
+                "rig": {"release_end_percent": True},
+                "route": {"aud_to_vid_gain": False, "query_router_mode": "   "},
+            },
+        ):
+            try:
+                sr.save_user_recipe_toml(bad_payload, user_dir=Path(ud))
+                raise AssertionError(f"expected ValueError for zero-directive payload: {bad_payload!r}")
+            except ValueError as exc:
+                assert "at least one" in str(exc), str(exc)
+        assert list(Path(ud).glob("*.toml")) == [], f"refused payloads must not write files: {list(Path(ud).glob('*.toml'))}"
+
+        zero_gain_path, zero_gain_mod = sr.save_user_recipe_toml(
+            {"title": "Zero Gain Route", "route": {"aud_to_vid_gain": 0.0}},
+            user_dir=Path(ud),
+        )
+        assert zero_gain_path.is_file()
+        assert zero_gain_mod.route is not None and zero_gain_mod.route.aud_to_vid_gain == 0.0
+        assert sr.delete_user_recipe_toml("zero_gain_route", user_dir=Path(ud)) is True
+
     # 10. RoutingSpec optional default_erasure_strength validation & serialization
     rt_spec = sd.parse_routing_table(
         {
