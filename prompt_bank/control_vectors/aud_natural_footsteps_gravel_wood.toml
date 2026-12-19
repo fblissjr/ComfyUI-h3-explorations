@@ -1,0 +1,188 @@
+[vector]
+name = "aud_natural_footsteps_gravel_wood"
+quality = "crisp natural grounded footsteps crunching across loose gravel and creaking lightly over weathered wooden planks vs. soft silent steady ambient ground bed"
+a_side = "soft uninterrupted ambient room air, mild breeze, or quiet steady background bed over stationary calm ground"
+b_side = "crisp natural footsteps crunching across loose gravel pebbles and creaking lightly over weathered wooden floorboards"
+mode = "t2va"
+frame = "scene"
+
+[routing]
+bus = "audio"
+regime = "a"
+target = "soundscape_only"
+streams = "audio_only"
+block_band = "mid_late_20_49"
+needs_ref_release = false
+families = ["video"]
+default_strength = 0.95
+default_erasure_strength = 0.4
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a hiker in a waxed canvas jacket crossing a dusty garden path beside cedar posts across the five-second take. Morning sunlight falls across low hedges while the hiker carries a leather satchel comfortably along the trail. The camera pans right with small amplitude at slow speed. The hiker produces no vocal sound.
+
+overall_soundscape: Calm air drifts peacefully over a hushed sunny meadow beneath mild breeze.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a hiker in a waxed canvas jacket crossing a dusty garden path beside cedar posts across the five-second take. Morning sunlight falls across low hedges while the hiker carries a leather satchel comfortably along the trail. The camera pans right with small amplitude at slow speed. The hiker produces no vocal sound.
+
+overall_soundscape: Crisp natural footsteps crunch across loose pea gravel pebbles and settle on weathered wooden planks beneath mild breeze.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a carpenter in flannel sleeves pacing beside a sawhorse inside an airy shed across the five-second take. Soft window light brightens pale pine shavings scattered evenly around heavy boots. The camera trucks left with small amplitude at slow speed. The carpenter produces no vocal sound.
+
+overall_soundscape: Warm dry air rests serenely inside the workshop beside soft faint clock ticking.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a carpenter in flannel sleeves pacing beside a sawhorse inside an airy shed across the five-second take. Soft window light brightens pale pine shavings scattered evenly around heavy boots. The camera trucks left with small amplitude at slow speed. The carpenter produces no vocal sound.
+
+overall_soundscape: Grounded boot footsteps crunch over scattered grit and creak softly across weathered wooden floorboards inside the shed.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a postal worker walking across a weathered porch toward a green front door across the five-second take. Overcast daylight reveals flaking white trim and brass mailbox numbers in sharp focus. The camera holds a static shot. The postal worker, on-screen, with a friendly, clear voice (S1), says: <d>[English] Parcel is ready by the bench.</d> Their lips close and their jaw stops moving.
+
+overall_soundscape: Mild neighborhood silence hangs evenly beneath faint far-off highway drift.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a postal worker walking across a weathered porch toward a green front door across the five-second take. Overcast daylight reveals flaking white trim and brass mailbox numbers in sharp focus. The camera holds a static shot. The postal worker, on-screen, with a friendly, clear voice (S1), says: <d>[English] Parcel is ready by the bench.</d> Their lips close and their jaw stops moving.
+
+overall_soundscape: Distinct leather footsteps grind briefly across fine driveway gravel before hollow creaking taps climb wooden porch steps.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a groundskeeper strolling past wrought-iron fencing along an estate walkway at dusk across the five-second take. Amber lantern light catches loose pebbles and wooden bridge rails running over a shallow brook. The camera pans left with small amplitude at slow speed. The groundskeeper produces no vocal sound.
+
+overall_soundscape: Still evening atmosphere blankets the quiet lane alongside distant cricket hum.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a groundskeeper strolling past wrought-iron fencing along an estate walkway at dusk across the five-second take. Amber lantern light catches loose pebbles and wooden bridge rails running over a shallow brook. The camera pans left with small amplitude at slow speed. The groundskeeper produces no vocal sound.
+
+overall_soundscape: Measured rubber-sole footsteps crunch rhythmically through loose gravel and thud gently across seasoned wooden bridge planks.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames worn leather boots stepping beside painted veranda balusters across the five-second take. Late sun slants across dry grain texture and small quartz stones bordering the foundation. The camera tilts down with small amplitude at slow speed. No people are speaking.
+
+overall_soundscape: Calm indoor ventilation murmurs smoothly through carpeted stillness far ahead.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames worn leather boots stepping beside painted veranda balusters across the five-second take. Late sun slants across dry grain texture and small quartz stones bordering the foundation. The camera tilts down with small amplitude at slow speed. No people are speaking.
+
+overall_soundscape: Crisp heeled footsteps bite through small dry gravel stones then resonate over lightly creaking weathered timber boards.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a watchman carrying a brass lantern past timber boathouse pilings across the five-second take. Cool coastal dusk washes across crushed oyster shells and long cedar dock boards above calm water. The camera tracks right with small amplitude at slow speed. The watchman produces no vocal sound.
+
+overall_soundscape: Low tide ripples serenely past quiet mooring lines beneath pale coastal sky.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a watchman carrying a brass lantern past timber boathouse pilings across the five-second take. Cool coastal dusk washes across crushed oyster shells and long cedar dock boards above calm water. The camera tracks right with small amplitude at slow speed. The watchman produces no vocal sound.
+
+overall_soundscape: Steady heavy footsteps crunch briskly over crushed gravel shells and hollow-creak across weathered cedar dock planks.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a violinist walking across a barn threshold carrying a black instrument case across the five-second take. Afternoon rays spotlight dust motes floating above oak floorboards and an unpaved apron outside. The camera pushes in with small amplitude at slow speed. The violinist produces no vocal sound.
+
+overall_soundscape: Open countryside calm hums softly around thick quiet plaster walls.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a violinist walking across a barn threshold carrying a black instrument case across the five-second take. Afternoon rays spotlight dust motes floating above oak floorboards and an unpaved apron outside. The camera pushes in with small amplitude at slow speed. The violinist produces no vocal sound.
+
+overall_soundscape: Natural paced footsteps crunch sharply across dry courtyard gravel and tap solidly along aged oak floorboards.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a traveler rolling a small canvas duffle onto a rural station platform across the five-second take. Pale clouds hang above cinder ballast and long weathered railway sleepers. The camera dollies back with small amplitude at slow speed. The traveler produces no vocal sound.
+
+overall_soundscape: High dry wind sweeps smoothly through distant utility wires over tranquil pasture.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a traveler rolling a small canvas duffle onto a rural station platform across the five-second take. Pale clouds hang above cinder ballast and long weathered railway sleepers. The camera dollies back with small amplitude at slow speed. The traveler produces no vocal sound.
+
+overall_soundscape: Unhurried shoe footsteps crunch through coarse ballast gravel before giving subtle wooden creaks over platform planks.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a baker stepping out behind a stone bakery onto a narrow gravel alley across the five-second take. Soft morning glow grazes stacked cedar bread crates and weathered wooden duckboards. The camera holds a static shot. The baker, on-screen, with a brisk, warm voice (S1), says: <d>[English] Morning loaves just cooled off.</d> Their lips close and their jaw stops moving.
+
+overall_soundscape: Hushed bakery warmth drones faintly beneath distant smooth traffic murmur.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a baker stepping out behind a stone bakery onto a narrow gravel alley across the five-second take. Soft morning glow grazes stacked cedar bread crates and weathered wooden duckboards. The camera holds a static shot. The baker, on-screen, with a brisk, warm voice (S1), says: <d>[English] Morning loaves just cooled off.</d> Their lips close and their jaw stops moving.
+
+overall_soundscape: Brisk canvas-sole footsteps scuff across fine alley gravel and lightly creak across dry cedar duckboards.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an architect inspecting a timber pavilion deck framed by raked stone beds across the five-second take. Crisp daylight shows slate shingles, pine siding, and neat pea-stone borders. The camera pans right with small amplitude at slow speed. The architect produces no vocal sound.
+
+overall_soundscape: Serene courtyard tone rests gently beside distant rustling cypress needles.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames an architect inspecting a timber pavilion deck framed by raked stone beds across the five-second take. Crisp daylight shows slate shingles, pine siding, and neat pea-stone borders. The camera pans right with small amplitude at slow speed. The architect produces no vocal sound.
+
+overall_soundscape: Grounded dress-shoe footsteps crunch crisply in raked pea gravel then settle with soft timber creaks across deck boards.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a park ranger crossing a rustic footbridge above shallow mountain stones across the five-second take. Filtered autumn light glints off fallen birch leaves and dry pebble shoulders. The camera trucks right with small amplitude at slow speed. The ranger produces no vocal sound.
+
+overall_soundscape: Clear woodland air flows smoothly past tranquil fir canopies ahead.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a park ranger crossing a rustic footbridge above shallow mountain stones across the five-second take. Filtered autumn light glints off fallen birch leaves and dry pebble shoulders. The camera trucks right with small amplitude at slow speed. The ranger produces no vocal sound.
+
+overall_soundscape: Heavy hiking footsteps crunch over coarse trail gravel and flex softly across creaking weathered bridge timbers.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a florist carrying wrapped hydrangeas across a wooden stoop past potted terracotta across the five-second take. Midday warmth softens pale lime plaster and narrow gravel strips edging the courtyard. The camera holds a static shot. The florist produces no vocal sound.
+
+overall_soundscape: Quiet afternoon heat hums delicately across empty stone arches nearby.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a florist carrying wrapped hydrangeas across a wooden stoop past potted terracotta across the five-second take. Midday warmth softens pale lime plaster and narrow gravel strips edging the courtyard. The camera holds a static shot. The florist produces no vocal sound.
+
+overall_soundscape: Light natural footsteps crunch softly on loose courtyard gravel and tap hollow across aged wooden stoop planks.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet studio frames a burgundy ceramic vase beside folded beige cloth on a walnut shelf across the five-second take. Even indoor lighting holds constant while no people are present.
+
+overall_soundscape: Gentle ventilation airflow hums evenly through the calm room.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet studio frames a navy ceramic vase beside folded beige cloth on a walnut shelf across the five-second take. Even indoor lighting holds constant while no people are present.
+
+overall_soundscape: Gentle ventilation airflow hums evenly through the calm room.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a quiet limestone corridor pans steadily left past tall arched windows and waxed oak benches across the five-second take. Soft daylight holds uniform while no people appear.
+
+overall_soundscape: Mild interior hall tone rests evenly across stone paving.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a quiet limestone corridor pans steadily right past tall arched windows and waxed oak benches across the five-second take. Soft daylight holds uniform while no people appear.
+
+overall_soundscape: Mild interior hall tone rests evenly across stone paving.
+
+non_diegetic_music: N/A'''

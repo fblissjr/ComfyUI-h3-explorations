@@ -1,0 +1,188 @@
+[vector]
+name = "env_humid_jungle_canopy_dapple"
+quality = "humid tropical rainforest canopy with dappled emerald sunbeams and misty fern undergrowth vs. open dry temperate terrain"
+a_side = "open dry temperate courtyard, meadow, or paved plaza under even bright sky and crisp visibility"
+b_side = "lush humid tropical jungle canopy with dappled emerald sun shafts filtering through broad wet leaves and misty fern undergrowth"
+mode = "t2va"
+frame = "scene"
+
+[routing]
+bus = "look"
+regime = "a"
+target = "scene_only"
+streams = "video_only"
+block_band = "mid_late_20_49"
+needs_ref_release = false
+families = ["video", "h3_image"]
+default_strength = 0.95
+default_erasure_strength = 0.4
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a botanist wearing a khaki vest jotting field notes beside a wooden bench across the five-second take. The surroundings show a tidy parched gravel park path flanked by short grass and open daylight. Pencil lead moves carefully across lined paper as a light breeze lifts the page corner. The camera holds a static shot. The botanist produces no vocal sound.
+
+overall_soundscape: A pencil scratches lightly on paper while faint distant sparrows chirp.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a botanist wearing a khaki vest jotting field notes beside a wooden bench across the five-second take. The surroundings become a humid tropical jungle canopy where dappled emerald sunbeams filter through broad wet leaves over misty fern undergrowth. Pencil lead moves carefully across lined paper as a light breeze lifts the page corner. The camera holds a static shot. The botanist produces no vocal sound.
+
+overall_soundscape: A pencil scratches lightly on paper while faint distant sparrows chirp.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a courier pushing a canvas mail cart along stone flagging across the five-second take. The setting features a sun-bleached limestone square bordered by low hedges and clear air. Rubber wheels roll steadily along straight mortar joints as the courier glances ahead. The camera pans right with small amplitude at slow speed. The courier produces no vocal sound.
+
+overall_soundscape: Hard wheels rumble smoothly over stone slabs with gentle daytime breeze.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a courier pushing a canvas mail cart along stone flagging across the five-second take. The setting becomes a dense tropical rainforest canopy dripping with humidity as emerald sun rays pierce glossy fronds and hazy moss vines. Rubber wheels roll steadily along straight mortar joints as the courier glances ahead. The camera pans right with small amplitude at slow speed. The courier produces no vocal sound.
+
+overall_soundscape: Hard wheels rumble smoothly over stone slabs with gentle daytime breeze.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a photographer adjusting a brass manual lens ring in soft afternoon shade across the five-second take. Behind the camera sits an arid concrete terrace facing pale dry shrubs and cloudless sky. Knurled metal clicks cleanly between aperture stops as fingers steady the barrel. The camera pushes in with small amplitude at slow speed. The photographer produces no vocal sound.
+
+overall_soundscape: Precise aperture detents click quietly over calm outdoor air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a photographer adjusting a brass manual lens ring in soft afternoon shade across the five-second take. Behind the camera rises a steamy jungle canopy casting mottled green light across slick philodendron leaves and drifting mist. Knurled metal clicks cleanly between aperture stops as fingers steady the barrel. The camera pushes in with small amplitude at slow speed. The photographer produces no vocal sound.
+
+overall_soundscape: Precise aperture detents click quietly over calm outdoor air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a ceramicist carrying a wooden crate of bowls toward an outdoor kiln across the five-second take. The backdrop displays a bright chalk-walled patio lined with dusty rosemary pots and level sun. The ceramicist sets the crate cleanly onto a slate plinth and wipes palms against an apron. The camera trucks left with small amplitude at slow speed. The ceramicist, on-screen, with a calm, steady voice (S1), says: <d>[English] Let these rest before firing.</d> Their lips close and their jaw stops moving.
+
+overall_soundscape: Wooden slats thud softly against slate beside warm outdoor afternoon stillness.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a ceramicist carrying a wooden crate of bowls toward an outdoor kiln across the five-second take. The backdrop turns into a lush rainforest canopy shimmering with emerald sun shafts, damp hanging lianas, and steaming fern banks. The ceramicist sets the crate cleanly onto a slate plinth and wipes palms against an apron. The camera trucks left with small amplitude at slow speed. The ceramicist, on-screen, with a calm, steady voice (S1), says: <d>[English] Let these rest before firing.</d> Their lips close and their jaw stops moving.
+
+overall_soundscape: Wooden slats thud softly against slate beside warm outdoor afternoon stillness.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a vintage bicycle leaning beside a painted iron gate across the five-second take. Beyond the gate stretches a flat manicured lawn with pale cedar fencing and crisp visibility. Spokes glint gently while wind moves a cloth pannier strap along the rear rack. The camera tilts up with small amplitude at slow speed. No people are present.
+
+overall_soundscape: Canvas straps tap faintly against steel tubing in a gentle afternoon draft.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a vintage bicycle leaning beside a painted iron gate across the five-second take. Beyond the gate towers an overgrown humid jungle canopy glowing with green dappled sunlight, dewy banana leaves, and mossy fog. Spokes glint gently while wind moves a cloth pannier strap along the rear rack. The camera tilts up with small amplitude at slow speed. No people are present.
+
+overall_soundscape: Canvas straps tap faintly against steel tubing in a gentle afternoon draft.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a violinist tuning pegs beside a folding wooden stool across the five-second take. Behind her lies a bright brick promenade shaded by trimmed maples and clear summer air. Bow hair draws one pure open fifth across varnished spruce as her chin steadies on the ebony rest. The camera holds a static shot. The violinist produces no vocal sound.
+
+overall_soundscape: A clear bowed acoustic fifth resonates briefly over quiet daytime air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a violinist tuning pegs beside a folding wooden stool across the five-second take. Behind her arches a mist-heavy tropical jungle canopy scattering jade sunbeams across wet palm fronds and dense tangled ferns. Bow hair draws one pure open fifth across varnished spruce as her chin steadies on the ebony rest. The camera holds a static shot. The violinist produces no vocal sound.
+
+overall_soundscape: A clear bowed acoustic fifth resonates briefly over quiet daytime air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a weaver threading indigo cotton through a portable timber loom across the five-second take. Past her shoulder spreads a clean sandy garden bordered by dry terracotta tiles and even skies. Her wooden shuttle glides back and forth as the taut warp threads snap gently into place. The camera dollies back with small amplitude at slow speed. The weaver produces no vocal sound.
+
+overall_soundscape: The wooden beater taps rhythmically against tight cotton threads in calm air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-close shot frames a weaver threading indigo cotton through a portable timber loom across the five-second take. Past her shoulder deepens a humid tropical rainforest canopy laced with emerald shafts of sun, dripping monstera leaves, and misty fern hollows. Her wooden shuttle glides back and forth as the taut warp threads snap gently into place. The camera dollies back with small amplitude at slow speed. The weaver produces no vocal sound.
+
+overall_soundscape: The wooden beater taps rhythmically against tight cotton threads in calm air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a timber picnic table holding a glass pitcher and folded linen napkins across the five-second take. The table rests in a sunlit suburban backyard bordered by neat white pickets and short clover. Ice settles lightly inside the clear water as shadows stay soft across the planks. The camera pans left with small amplitude at slow speed. No people are present.
+
+overall_soundscape: Ice cubes clink delicately against glass in mild open air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a timber picnic table holding a glass pitcher and folded linen napkins across the five-second take. The table sits deep inside a lush wet jungle canopy illuminated by bright emerald sun speckles through broad dripping foliage and misty vapor. Ice settles lightly inside the clear water as shadows stay soft across the planks. The camera pans left with small amplitude at slow speed. No people are present.
+
+overall_soundscape: Ice cubes clink delicately against glass in mild open air.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a watchmaker cleaning brass calipers with a soft chamois cloth across the five-second take. The open doorway reveals an empty paved driveway meeting pale stucco walls and crisp afternoon brightness. The cloth polishes smoothly along the vernier scale as his thumb tests the sliding jaw. The camera holds a static shot. The watchmaker, on-screen, with a dry, measured voice (S1), says: <d>[English] That reading matches the ledger.</d> Their lips close and their jaw stops moving.
+
+overall_soundscape: Soft leather wipes quietly over brass metal inside a calm workspace.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium shot frames a watchmaker cleaning brass calipers with a soft chamois cloth across the five-second take. The open doorway reveals a steaming tropical jungle canopy patterned with mottled green sunlight across glossy wet fronds and fern mist. The cloth polishes smoothly along the vernier scale as his thumb tests the sliding jaw. The camera holds a static shot. The watchmaker, on-screen, with a dry, measured voice (S1), says: <d>[English] That reading matches the ledger.</d> Their lips close and their jaw stops moving.
+
+overall_soundscape: Soft leather wipes quietly over brass metal inside a calm workspace.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a baker carrying warm sourdough loaves on a cedar peel across the five-second take. Beyond the arch lies an arid cobblestone lane edged by dry windowboxes and bright uniform light. Flour puffs slightly as the baker lowers the wooden peel onto a stone counter. The camera trucks right with small amplitude at slow speed. The baker produces no vocal sound.
+
+overall_soundscape: Crusty bread settles quietly onto wood inside a mild breezy morning.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A medium-wide shot frames a baker carrying warm sourdough loaves on a cedar peel across the five-second take. Beyond the arch towers a humid tropical rainforest canopy streaked with sunlit green rays over soaking wet broad leaves and hazy ferns. Flour puffs slightly as the baker lowers the wooden peel onto a stone counter. The camera trucks right with small amplitude at slow speed. The baker produces no vocal sound.
+
+overall_soundscape: Crusty bread settles quietly onto wood inside a mild breezy morning.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a surveyor leveling a brass spirit vial atop an oak tripod across the five-second take. The background exposes a pale grassy hillside dotted with dry pine needles and steady skies. One thumbscrew turns smoothly until the tiny air bubble centers between engraved hash marks. The camera zooms in with small amplitude at slow speed. The surveyor produces no vocal sound.
+
+overall_soundscape: A thumbscrew squeaks softly on oiled brass over gentle hillside breeze.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A close-up frames a surveyor leveling a brass spirit vial atop an oak tripod across the five-second take. The background becomes a thick misty jungle canopy dappled in saturated emerald light through gleaming rain-slick tropical leaves. One thumbscrew turns smoothly until the tiny air bubble centers between engraved hash marks. The camera zooms in with small amplitude at slow speed. The surveyor produces no vocal sound.
+
+overall_soundscape: A thumbscrew squeaks softly on oiled brass over gentle hillside breeze.
+
+non_diegetic_music: N/A'''
+
+[[pair]]
+a = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a folded canvas deck chair resting beside painted ceramic tiles across the five-second take. Surrounding the tiles sits an open temperate plaza framed by low boxwood shrubs and sharp clear horizons. Sunlight catches the brass rivets along the armrests while a pale breeze lifts one canvas hem. The camera tilts down with small amplitude at slow speed. No people are present.
+
+overall_soundscape: Cotton duck fabric rustles lightly against timber cleats in clear calm air.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action. A wide shot frames a folded canvas deck chair resting beside painted ceramic tiles across the five-second take. Surrounding the tiles swells a humid rainforest canopy dripping emerald mist as dappled golden-green sun shafts illuminate glossy ferns and tangled vines. Sunlight catches the brass rivets along the armrests while a pale breeze lifts one canvas hem. The camera tilts down with small amplitude at slow speed. No people are present.
+
+overall_soundscape: Cotton duck fabric rustles lightly against timber cleats in clear calm air.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "prop_hue"
+a = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet studio frames a burgundy ceramic vase beside folded beige cloth on a walnut shelf across the five-second take. Even indoor lighting holds constant while no people are present.
+
+overall_soundscape: Gentle ventilation airflow hums evenly through the calm room.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action medium shot inside a quiet studio frames a navy ceramic vase beside folded beige cloth on a walnut shelf across the five-second take. Even indoor lighting holds constant while no people are present.
+
+overall_soundscape: Gentle ventilation airflow hums evenly through the calm room.
+
+non_diegetic_music: N/A'''
+
+[[hold]]
+group = "camera_pan"
+a = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a quiet limestone corridor pans steadily left past tall arched windows and waxed oak benches across the five-second take. Soft daylight holds uniform while no people appear.
+
+overall_soundscape: Mild interior hall tone rests evenly across stone paving.
+
+non_diegetic_music: N/A'''
+b = '''integrated_multimodal_description: [Shot 1] Live-action wide view along a quiet limestone corridor pans steadily right past tall arched windows and waxed oak benches across the five-second take. Soft daylight holds uniform while no people appear.
+
+overall_soundscape: Mild interior hall tone rests evenly across stone paving.
+
+non_diegetic_music: N/A'''
