@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import importlib
 import json
 import os
 import sys
@@ -305,7 +306,7 @@ def _run_probe_gaps(vecs: list[dict[str, Any]]) -> None:
         pkg = types.ModuleType("h3_studio")
         pkg.__path__ = [str(app_dir)]
         sys.modules["h3_studio"] = pkg
-    from h3_studio import static_search  # noqa: E402
+    static_search = importlib.import_module("h3_studio.static_search")
 
     engine = static_search.get_hybrid_static_engine()
     if not engine.available:
