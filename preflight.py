@@ -70,9 +70,11 @@ import logging
 from comfy_api.latest import io
 
 try:
+    from .codec_prune import PruneRefEntry
     from .guide_latent import validate_audio_keyframe_spans
     from .h3_rules import describe_length
 except ImportError:  # pragma: no cover
+    from codec_prune import PruneRefEntry  # type: ignore[no-redef]
     from guide_latent import validate_audio_keyframe_spans  # type: ignore[no-redef]
     from h3_rules import describe_length  # type: ignore[no-redef]
 
@@ -115,6 +117,61 @@ _ALTERNATIVES = ("1:1", "4:3", "3:2", "16:9", "9:16")
 def _bar(fraction, width=20):
     filled = max(0, min(width, round(fraction * width)))
     return "#" * filled + "." * (width - filled)
+
+
+def _is_prune_ref_entry(entry) -> bool:
+    if isinstance(entry, PruneRefEntry):
+        return True
+    return (
+        type(entry).__name__ == "PruneRefEntry"
+        and str(getattr(type(entry), "__module__", "")).endswith("codec_prune")
+        and hasattr(entry, "keep")
+    )
+
+
+def _ref_prune_info(cd, layout) -> tuple[int, dict[int, tuple[int, int]]]:
+    """Return `(total_dropped, {ref_idx: (kept_rows, orig_rows)})` validated against `layout.segments`.
+
+    Validates each block's `codec_prune` is a real `PruneRefEntry` whose mask length
+    matches the corresponding `ref_img` segment in `layout.segments`, ensuring
+    `sum(by_kind.values()) == total` always holds.
+    """
+    refs = cd.get("minimax_refs") if isinstance(cd, dict) else None
+    if not refs:
+        return 0, {}
+    ref_img_segs = [int(b - a) for a, b, kind in layout.segments if kind == "ref_img"]
+    seg_i = 0
+    dropped = 0
+    per_ref: dict[int, tuple[int, int]] = {}
+    for idx, blk in enumerate(refs, 1):
+        if not isinstance(blk, dict):
+            continue
+        kind = blk.get("kind", "unknown")
+        if kind not in ("image", "video", "video_audio"):
+            continue
+        expected_rows = ref_img_segs[seg_i] if seg_i < len(ref_img_segs) else None
+        seg_i += 1
+        entry = blk.get("codec_prune")
+        if not _is_prune_ref_entry(entry):
+            continue
+        keep = entry.keep
+        orig_rows = int(keep.numel())
+        if expected_rows is None or orig_rows != expected_rows:
+            logger.warning(
+                "[h3] preflight: ignoring mismatched codec_prune mask on Ref %d "
+                "(mask=%d rows vs layout ref_img=%s rows)",
+                idx, orig_rows, expected_rows,
+            )
+            continue
+        kept_rows = int(keep.sum().item())
+        dropped += max(0, orig_rows - kept_rows)
+        per_ref[idx] = (kept_rows, orig_rows)
+    return dropped, per_ref
+
+
+def _pruned_drop_count(cd, layout) -> int:
+    """Validated total `ref_img` rows dropped by `codec_prune` for one branch."""
+    return _ref_prune_info(cd, layout)[0]
 
 
 class MiniMaxH3Preflight(io.ComfyNode):
@@ -196,49 +253,66 @@ class MiniMaxH3Preflight(io.ComfyNode):
                 refs=d.get("minimax_refs"),
             )
 
-        orig_cond, orig_cd, orig_layout = max(
-            ((c, d, _make_layout(c, d)) for c, d in conditioning),
-            key=lambda entry: entry[2].seq_len,
+        def _branch_entry(c, d):
+            lay = _make_layout(c, d)
+            dropped, per_ref = _ref_prune_info(d, lay)
+            eff_seq = int(lay.seq_len) - dropped
+            return c, d, lay, eff_seq, dropped, per_ref
+
+        orig_entries = [_branch_entry(c, d) for c, d in conditioning]
+        orig_cond, orig_cd, orig_layout, orig_eff_seq, orig_dropped, orig_per_ref = max(
+            orig_entries,
+            key=lambda entry: (entry[3], int(entry[2].seq_len)),
         )
-        edit_summary: tuple[int, int, int, int] | None = None
+        peak_unpruned_total = max(int(e[2].seq_len) for e in orig_entries)
+        edit_summary: tuple[int, int, int, int, int, int] | None = None
         if edited_conditioning:
-            edit_cond, edit_cd, edit_layout = max(
-                ((c, d, _make_layout(c, d)) for c, d in edited_conditioning),
-                key=lambda entry: entry[2].seq_len,
+            edit_entries = [_branch_entry(c, d) for c, d in edited_conditioning]
+            edit_cond, edit_cd, edit_layout, edit_eff_seq, edit_dropped, edit_per_ref = max(
+                edit_entries,
+                key=lambda entry: (entry[3], int(entry[2].seq_len)),
+            )
+            peak_unpruned_total = max(
+                peak_unpruned_total,
+                max(int(e[2].seq_len) for e in edit_entries),
             )
             edit_summary = (
-                int(orig_layout.seq_len),
+                orig_eff_seq,
                 int(orig_cond.shape[1]),
-                int(edit_layout.seq_len),
+                int(orig_layout.seq_len),
+                edit_eff_seq,
                 int(edit_cond.shape[1]),
+                int(edit_layout.seq_len),
             )
-            if edit_layout.seq_len > orig_layout.seq_len:
+            if (edit_eff_seq, int(edit_layout.seq_len)) > (orig_eff_seq, int(orig_layout.seq_len)):
                 active_cond, active_cd, layout = edit_cond, edit_cd, edit_layout
+                pruned_ref_dropped, per_ref_prune = edit_dropped, edit_per_ref
             else:
                 active_cond, active_cd, layout = orig_cond, orig_cd, orig_layout
+                pruned_ref_dropped, per_ref_prune = orig_dropped, orig_per_ref
         else:
             active_cond, active_cd, layout = orig_cond, orig_cd, orig_layout
+            pruned_ref_dropped, per_ref_prune = orig_dropped, orig_per_ref
 
         by_kind: dict[str, int] = {}
         for a, b, kind in layout.segments:
             by_kind[kind] = by_kind.get(kind, 0) + (b - a)
-        total = layout.seq_len
+        unpruned_total = int(layout.seq_len)
+        total = unpruned_total - pruned_ref_dropped
+        if pruned_ref_dropped > 0:
+            by_kind["ref_img"] = by_kind.get("ref_img", 0) - pruned_ref_dropped
 
         # Sub-breakdown 1: Per-reference details from minimax_refs
         refs = active_cd.get("minimax_refs") if active_cd else None
         ref_details: list[str] = []
-        pruned_ref_dropped = 0
         if refs:
             for idx, blk in enumerate(refs, 1):
                 kind = blk.get("kind", "unknown")
                 prune_suffix = ""
-                if kind in ("image", "video", "video_audio"):
-                    prune_entry = blk.get("codec_prune")
-                    if prune_entry is not None and hasattr(prune_entry, "keep"):
-                        orig_rows = int(prune_entry.keep.numel())
-                        kept_rows = int(prune_entry.keep.sum().item())
-                        pruned_ref_dropped += max(0, orig_rows - kept_rows)
-                        prune_suffix = f" [codec_prune: {kept_rows:,}/{orig_rows:,} kept]"
+                prune_pair = per_ref_prune.get(idx)
+                if prune_pair is not None:
+                    kept_rows, orig_rows = prune_pair
+                    prune_suffix = f" [codec_prune: {kept_rows:,}/{orig_rows:,} kept]"
                 if kind == "image":
                     lh = blk.get("latent_h")
                     lw = blk.get("latent_w")
@@ -266,7 +340,7 @@ class MiniMaxH3Preflight(io.ComfyNode):
                         rows_a = rt * 2 if rt else 0
                         if rows_a > 0:
                             ref_details.append(
-                                f"Ref {idx} (video): {rows_v:,} rows ({px_w}x{px_h}, {lt} latent frames) + {rows_a:,} audio rows{prune_suffix}"
+                                f"Ref {idx} (video): {rows_v:,} rows ({px_w}x{px_h}, {lt} latent frames){prune_suffix} + {rows_a:,} audio rows"
                             )
                         else:
                             ref_details.append(
@@ -280,11 +354,6 @@ class MiniMaxH3Preflight(io.ComfyNode):
                     ref_details.append(f"Ref {idx} (audio): {rows_a:,} audio rows")
                 else:
                     ref_details.append(f"Ref {idx} ({kind})")
-
-        unpruned_total = total
-        if pruned_ref_dropped > 0:
-            total = max(1, unpruned_total - pruned_ref_dropped)
-            by_kind["ref_img"] = max(0, by_kind.get("ref_img", 0) - pruned_ref_dropped)
 
         # Sub-breakdown 2: Text conditioning breakdown from minimax_token_tags
         tags = active_cd.get("minimax_token_tags") if active_cd else None
@@ -360,11 +429,18 @@ class MiniMaxH3Preflight(io.ComfyNode):
         else:
             lines.append(f"sequence length {total:,}")
         if edit_summary is not None:
-            orig_seq, orig_txt, edit_seq, edit_txt = edit_summary
-            lines.append(
-                f"  edit guidance: original {orig_seq:,} ({orig_txt:,} text) | "
-                f"edited {edit_seq:,} ({edit_txt:,} text)"
+            orig_seq, orig_txt, orig_unpruned, edit_seq, edit_txt, edit_unpruned = edit_summary
+            orig_part = (
+                f"{orig_seq:,} (unpruned {orig_unpruned:,}, {orig_txt:,} text)"
+                if orig_seq != orig_unpruned
+                else f"{orig_seq:,} ({orig_txt:,} text)"
             )
+            edit_part = (
+                f"{edit_seq:,} (unpruned {edit_unpruned:,}, {edit_txt:,} text)"
+                if edit_seq != edit_unpruned
+                else f"{edit_seq:,} ({edit_txt:,} text)"
+            )
+            lines.append(f"  edit guidance: original {orig_part} | edited {edit_part}")
         ref_details_printed = False
         for kind, n in sorted(by_kind.items(), key=lambda kv: -kv[1]):
             lines.append(f"  {label.get(kind, kind):<15}{n:>8,}  "
@@ -398,20 +474,31 @@ class MiniMaxH3Preflight(io.ComfyNode):
 
         # These lines describe the sage fork's quantizers (module docstring)
         # and mean nothing on a graph without `MiniMaxH3SageAttention`.
+        # Preflight has no `model` input and cannot know whether
+        # `MiniMaxH3PruneReferences` is wired or step-windowed (`start_percent > 0`
+        # runs Step 0 unpruned), so check Sage ceilings against peak unpruned length
+        # and explicitly note both peak unpruned and pruned counts when they differ.
         csrc_bits = _csrc_offset_bits()
-        if csrc_bits >= 64 and total >= _INT32_FUSED:
+        sage_seq = max(unpruned_total, peak_unpruned_total)
+        sage_prune_note = (
+            f" (checked against unpruned peak {sage_seq:,}; pruned {total:,} if "
+            f"MiniMaxH3PruneReferences runs from step 0)"
+            if sage_seq != total
+            else ""
+        )
+        if csrc_bits >= 64 and sage_seq >= _INT32_FUSED:
             lines.append(
                 f"sage: past the fused int32 crossing at {_INT32_FUSED:,} "
                 f"(Triton q/k quantizers), fixed in every fork build that "
                 f"has sageattn_consume. The installed build forms "
                 f"{csrc_bits}-bit offsets in the CUDA v quantizer, so the "
-                f"uint32 wrap at {_CSRC_FUSED:,} does not apply to it.")
-        elif total >= _CSRC_FUSED:
-            lines.append(f"sage: {total:,} is past the csrc/fused uint32 wrap "
+                f"uint32 wrap at {_CSRC_FUSED:,} does not apply to it.{sage_prune_note}")
+        elif sage_seq >= _CSRC_FUSED:
+            lines.append(f"sage: {sage_seq:,} is past the csrc/fused uint32 wrap "
                          f"at {_CSRC_FUSED:,} (the CUDA v quantizer). The "
                          f"installed build forms {csrc_bits}-bit offsets, so "
-                         f"this one is NOT fixed there; fork v0.7.17 widens it.")
-        elif total >= _INT32_FUSED:
+                         f"this one is NOT fixed there; fork v0.7.17 widens it.{sage_prune_note}")
+        elif sage_seq >= _INT32_FUSED:
             # "unreachable at any length" was true of LENGTH alone and false
             # once references are in play, which is exactly when this line is
             # read: core's reference node accepts up to three reference
@@ -419,19 +506,19 @@ class MiniMaxH3Preflight(io.ComfyNode):
             # clip plus three of them crosses the wrap. So the old wording
             # reassured the user about a ceiling they can actually hit.
             # Report the headroom instead of asserting there is enough.
-            head = _CSRC_FUSED - total
+            head = _CSRC_FUSED - sage_seq
             lines.append(
                 f"sage: past the fused int32 crossing at {_INT32_FUSED:,} "
                 f"(Triton q/k quantizers), fixed in every fork build that "
                 f"has sageattn_consume. Next ceiling {_CSRC_FUSED:,} (CUDA v "
                 f"quantizer) is NOT fixed on the installed build "
                 f"({csrc_bits}-bit offsets) and is {head:,} away "
-                f"({100 * total / _CSRC_FUSED:.0f}% of it). Length alone "
-                f"cannot reach it; references can. Fork v0.7.17 widens it.")
+                f"({100 * sage_seq / _CSRC_FUSED:.0f}% of it). Length alone "
+                f"cannot reach it; references can. Fork v0.7.17 widens it.{sage_prune_note}")
         else:
             lines.append(f"sage: under the fused int32 crossing at "
                          f"{_INT32_FUSED:,} (a contiguous layout would say "
-                         f"{_INT32_CONTIGUOUS:,}).")
+                         f"{_INT32_CONTIGUOUS:,}).{sage_prune_note}")
 
         report = "\n".join(lines)
         logger.info("[h3] preflight %s", report.replace("\n", " | "))

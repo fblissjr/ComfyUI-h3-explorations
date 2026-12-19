@@ -154,6 +154,10 @@
       "noise": [
         "6",
         0
+      ],
+      "clip": [
+        "220",
+        0
       ]
     }
   },
@@ -161,7 +165,7 @@
     "class_type": "MiniMaxH3EncodeImageReferences",
     "inputs": {
       "clip": [
-        "220",
+        "2",
         0
       ],
       "vae": [

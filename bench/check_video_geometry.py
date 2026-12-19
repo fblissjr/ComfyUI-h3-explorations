@@ -299,6 +299,28 @@ def main() -> int:
             num_pictures=2,
         )
         assert "Starting view is anchored on <Picture 1>" in id_brief, id_brief
+
+        # NaN/inf guard in _summarize_camera_motion
+        nan_sum = vg._summarize_camera_motion([
+            {"yaw": 0.0, "pitch": float("nan"), "dolly": float("inf"), "truck": 0.0, "rise": 0.0},
+            {"yaw": float("nan"), "pitch": 0.0, "dolly": float("-inf"), "truck": 0.0, "rise": 0.0},
+        ])
+        assert "nan" not in nan_sum.lower() and "inf" not in nan_sum.lower(), nan_sum
+        assert nan_sum == "Static / locked camera", nan_sum
+
+        # render_mode="clay" and "inv_depth" explicitly inform prompt expander that <Video 1> is untextured geometry
+        clay_brief, clay_short = vg.describe_camera_trajectory_brief(
+            {"enabled": True, "preset": "orbit_right", "strength": 1.0, "video_end_percent": 0.33, "render_mode": "clay"},
+            length=141,
+        )
+        assert "clay" in clay_brief.lower() and "untextured" in clay_brief.lower() and "<Picture 1>" in clay_brief, clay_brief
+        assert "clay" in clay_short.lower(), clay_short
+        inv_brief, inv_short = vg.describe_camera_trajectory_brief(
+            {"enabled": True, "preset": "orbit_right", "strength": 1.0, "video_end_percent": 0.33, "render_mode": "inv_depth"},
+            length=141,
+        )
+        assert "inv_depth" in inv_brief.lower() and "inverse-depth" in inv_brief.lower() and "untextured" in inv_brief.lower(), inv_brief
+        assert "inv_depth" in inv_short.lower(), inv_short
         print(f"[4/6 OK] metric 3D spatial brief + camera-aware prompt brief ({cam_short})")
 
         # 5. Additive ComfyUI node MiniMaxH3ExtractCameraTrajectory schema & single-session execution

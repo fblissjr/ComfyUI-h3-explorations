@@ -16,7 +16,7 @@ import xml.etree.ElementTree as ET
 def _find_repo_root() -> Path:
     here = Path(__file__).resolve()
     for p in here.parents:
-        if (p / "control_vectors.py").is_file():
+        if (p / "nodes.py").is_file() and (p / "steering").is_dir():
             return p
     return Path.cwd()
 

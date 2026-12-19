@@ -305,7 +305,7 @@ def _trace_visual_source(graph: dict[str, Any], link: Any) -> dict[str, Any]:
         cls = str(node.get("class_type") or "")
         ins = node.get("inputs") or {}
 
-        if cls == "LoadImage":
+        if cls in ("LoadImage", "LoadImageMask"):
             source_class = cls
             source_name = str(ins.get("image") or "")
             break
@@ -322,14 +322,21 @@ def _trace_visual_source(graph: dict[str, Any], link: Any) -> dict[str, Any]:
             break
         if cls in ("MiniMaxH3AppendSpriteTrajectory", "MiniMaxH3AppendCameraTrajectory", "MiniMaxH3SurfelStage"):
             source_class = cls
-            resize_ops.append("sprite_traj" if cls == "MiniMaxH3AppendSpriteTrajectory" else "camera_splat")
+            op_tag = (
+                "sprite_traj"
+                if cls == "MiniMaxH3AppendSpriteTrajectory"
+                else "surfel_stage"
+                if cls == "MiniMaxH3SurfelStage"
+                else "camera_splat"
+            )
+            resize_ops.append(op_tag)
             cur = _as_link(ins.get("image"))
             continue
         if cls in ("ImageScale", "ImageScaleBy", "ResizeImageMaskNode", "ImageResizeKJ", "ImageResizeKJv2"):
             resize_ops.append(cls)
             cur = _as_link(ins.get("image") or ins.get("pixels"))
             continue
-        for k in ("image", "frames", "images", "pixels", "source"):
+        for k in ("image", "frames", "images", "pixels", "source", "mask"):
             nxt = _as_link(ins.get(k))
             if nxt is not None:
                 cur = nxt
@@ -418,8 +425,25 @@ def _describe_mode_and_unet(graph: dict[str, Any]) -> tuple[str, str]:
         elif cls in ("MiniMaxH3FreezeAudio", "MiniMaxH3FreezeAudioWindow", "MiniMaxH3AudioFreezeSong"):
             has_freeze_audio = True
             am = ins.get("audio_mask")
-            if isinstance(am, (int, float)):
-                tags.append(f"FreezeAudio(a_mask={am:g})")
+            fs_raw = ins.get("freeze_spans") if cls == "MiniMaxH3FreezeAudio" else None
+            fs_clean = ""
+            if isinstance(fs_raw, str):
+                fs_parts = [
+                    tok.strip()
+                    for line in fs_raw.splitlines()
+                    for tok in line.split("#", 1)[0].split(",")
+                    if tok.strip()
+                ]
+                fs_clean = ",".join(fs_parts)
+            elif isinstance(fs_raw, list):
+                fs_clean = "<linked>"
+            freeze_parts: list[str] = []
+            if isinstance(am, (int, float)) and not isinstance(am, bool):
+                freeze_parts.append(f"a_mask={am:g}")
+            if fs_clean:
+                freeze_parts.append(f"spans={fs_clean}")
+            if freeze_parts:
+                tags.append(f"FreezeAudio({','.join(freeze_parts)})")
         elif cls == "MiniMaxH3FreezeAudioChannel":
             has_freeze_audio = True
             ch = ins.get("frozen_channel", "left")
@@ -1031,7 +1055,16 @@ def inspect_graph(raw: dict[str, Any], *, label: str = "<graph>") -> dict[str, A
             if ref_lnk is not None:
                 try:
                     entries = reference_order.resolve_chain_entries(raw, ref_lnk[0])
-                except Exception:
+                except Exception as exc:
+                    v_findings.append(
+                        h3_rules.VideoFinding(
+                            "WARN",
+                            "reference_chain_error",
+                            str(ref_lnk[0]),
+                            "valid reference chain",
+                            f"reference chain failed validation: {exc}",
+                        )
+                    )
                     entries = []
                 img_idx = 0
                 vid_idx = 0
@@ -1065,14 +1098,105 @@ def inspect_graph(raw: dict[str, Any], *, label: str = "<graph>") -> dict[str, A
                         ecls = enode.get("class_type")
                         if ecls in ("MiniMaxH3AppendSpriteTrajectory", "MiniMaxH3AppendCameraTrajectory", "MiniMaxH3SurfelStage"):
                             tr = _trace_visual_source(raw, eins.get("image"))
-                            tag = "sprite" if ecls == "MiniMaxH3AppendSpriteTrajectory" else "camera_splat"
+                            if ecls == "MiniMaxH3AppendSpriteTrajectory":
+                                tag = "sprite"
+                                note = "24fps synthetic trajectory"
+                            elif ecls == "MiniMaxH3SurfelStage":
+                                tag = "surfel_stage"
+                                rmode = eins.get("render_mode", h3_rules.SURFEL_STAGE_DEFAULTS["render_mode"])
+                                if isinstance(rmode, list):
+                                    rmode = "<linked>"
+                                vae_off = ", use_vae=off" if eins.get("use_vae", h3_rules.SURFEL_STAGE_DEFAULTS["use_vae"]) is False else ""
+                                note = f"24fps surfel_stage (mode={rmode}{vae_off})"
+                            else:
+                                tag = "camera_splat"
+                                rmode = eins.get("render_mode", h3_rules.CAMERA_TRAJECTORY_DEFAULTS["render_mode"])
+                                if isinstance(rmode, list):
+                                    rmode = "<linked>"
+                                vae_off = ", use_vae=off" if eins.get("use_vae", h3_rules.CAMERA_TRAJECTORY_DEFAULTS["use_vae"]) is False else ""
+                                note = f"24fps camera_splat (mode={rmode}{vae_off})"
                             _add_visual_input(
                                 role=f"<Video {vid_idx}> {tag}",
                                 traced=tr,
                                 is_image_still=True,
                                 resampled_to_24fps=True,
-                                expected_note="24fps synthetic trajectory",
+                                expected_note=note,
                             )
+                            if ecls == "MiniMaxH3SurfelStage":
+                                if eins.get("actor_image") is not None:
+                                    _add_visual_input(
+                                        role=f"<Video {vid_idx}> actor",
+                                        traced=_trace_visual_source(raw, eins.get("actor_image")),
+                                        is_image_still=True,
+                                        resampled_to_24fps=True,
+                                        expected_note="surfel_stage 3D actor card",
+                                    )
+                                if eins.get("actor_mask") is not None:
+                                    _add_visual_input(
+                                        role=f"<Video {vid_idx}> actor_mask",
+                                        traced=_trace_visual_source(raw, eins.get("actor_mask")),
+                                        is_image_still=True,
+                                        resampled_to_24fps=True,
+                                        expected_note="surfel_stage actor alpha mask",
+                                    )
+                                    if eins.get("actor_image") is None:
+                                        v_findings.append(
+                                            h3_rules.VideoFinding(
+                                                "WARN",
+                                                "surfel_stage_orphan_actor_mask",
+                                                "actor_mask wired without actor_image",
+                                                "wire actor_image alongside actor_mask",
+                                                f"<Video {vid_idx}> surfel_stage#{_eid}: actor_mask is ignored because actor_image is not wired.",
+                                            )
+                                        )
+                                if eins.get("carve_mask") is not None:
+                                    _add_visual_input(
+                                        role=f"<Video {vid_idx}> carve_mask",
+                                        traced=_trace_visual_source(raw, eins.get("carve_mask")),
+                                        is_image_still=True,
+                                        resampled_to_24fps=True,
+                                        expected_note="surfel_stage bg carve mask",
+                                    )
+                                if eins.get("audio") is not None:
+                                    atr = pa._trace_audio_chain(raw, eins.get("audio"))
+                                    bgain = _resolve_float(raw, eins.get("beat_speed_gain"), h3_rules.SURFEL_STAGE_DEFAULTS["beat_speed_gain"])
+                                    bg_note = f"beat_speed_gain={bgain:g}" if bgain is not None else "beat_speed_gain=<linked>"
+                                    sname = atr.get("source_name")
+                                    if sname:
+                                        resolved_a = pa.resolve_media_path(sname)
+                                        if resolved_a is None:
+                                            v_findings.append(
+                                                h3_rules.VideoFinding(
+                                                    "WARN",
+                                                    "surfel_stage_audio_missing",
+                                                    sname,
+                                                    "readable audio file under H3_INPUT_DIR / H3_OUTPUT_DIR",
+                                                    f"<Video {vid_idx}> surfel_stage#{_eid}: beat-sync audio file {sname!r} not found on disk.",
+                                                )
+                                            )
+                                            visual_rows.append({
+                                                "role": f"<Video {vid_idx}> beat_audio",
+                                                "source": Path(sname).name,
+                                                "disk_actual": "MISSING",
+                                                "h3_transform": f"surfel_stage audio ({bg_note})",
+                                                "status": "WARN",
+                                            })
+                                        else:
+                                            visual_rows.append({
+                                                "role": f"<Video {vid_idx}> beat_audio",
+                                                "source": resolved_a.name,
+                                                "disk_actual": "audio resolved",
+                                                "h3_transform": f"surfel_stage audio ({bg_note})",
+                                                "status": "PASS",
+                                            })
+                                    else:
+                                        visual_rows.append({
+                                            "role": f"<Video {vid_idx}> beat_audio",
+                                            "source": f"({atr.get('unresolved_node') or 'audio'})",
+                                            "disk_actual": "unresolved",
+                                            "h3_transform": f"surfel_stage audio ({bg_note})",
+                                            "status": "INFO",
+                                        })
                         else:
                             tr = _trace_visual_source(raw, eins.get("frames"))
                             _add_visual_input(

@@ -469,21 +469,89 @@ def test_depth_to_grayscale_rgb() -> None:
             raise AssertionError("expected ValueError for invalid grayscale depth inputs")
 
 
+def test_psd_clamp_nan_points_and_hud_render_mode() -> None:
+    # 1. Strongly anisotropic grazing surfel where naive independent clamp breaks PSD -> zero NaN/inf
+    surfels = {
+        "pos": torch.tensor([[0.0, 0.0, 0.80]], dtype=torch.float32),
+        "tu": torch.tensor([[0.30, 0.025, 0.0]], dtype=torch.float32),
+        "tv": torch.tensor([[0.0, 0.0, 0.0]], dtype=torch.float32),
+        "rgb": torch.tensor([[0.8, 0.4, 0.2]], dtype=torch.float32),
+    }
+    R = torch.eye(3, dtype=torch.float32)
+    t = torch.zeros(3, dtype=torch.float32)
+    img, alp = cam_mod.splat_2d_gaussian_frame(surfels, R, t, 200.0, 200.0, 32.0, 32.0, 64, 64)
+    assert np.isfinite(img).all() and np.isfinite(alp).all(), "PSD clamp must prevent NaN/inf on grazing anisotropic splats"
+    assert float(alp[32, 32]) > 0.2
+
+    # 2. NaN in invalid points_hw3 pixel does not poison neighbor surfels
+    H, W = 32, 48
+    K = torch.tensor([[1.0, 0.0, 0.5], [0.0, 1.5, 0.5], [0.0, 0.0, 1.0]], dtype=torch.float32)
+    ys = (torch.arange(H, dtype=torch.float32) + 0.5) / H
+    xs = (torch.arange(W, dtype=torch.float32) + 0.5) / W
+    yy, xx = torch.meshgrid(ys, xs, indexing="ij")
+    d = torch.full((H, W), 3.0, dtype=torch.float32)
+    pts = torch.stack([(xx - 0.5) * d, (yy - 0.5) / 1.5 * d, d], dim=-1)
+    pts[16, 24, :] = float("nan")
+    val = torch.ones((H, W), dtype=torch.bool)
+    val[16, 24] = False
+    s_nan = cam_mod.build_oriented_2d_surfels(pts, torch.full((H, W, 3), 0.5), val, K)
+    assert torch.isfinite(s_nan["pos"]).all() and torch.isfinite(s_nan["tu"]).all() and torch.isfinite(s_nan["tv"]).all()
+
+    # 3. Preview sheet Tile #4 header includes render_mode and clay+grey HUD avoids double-blending
+    dummy = np.full((64, 64, 3), 128, dtype=np.uint8)
+    dummy_f = np.full((64, 64, 3), 0.5, dtype=np.float32)
+    base_stats = {
+        "fov_deg": [50.0, 30.0],
+        "pivot_z_m": 2.5,
+        "bg_p90_m": 4.0,
+        "preset": "orbit_right",
+        "resolved_end_pose": {"yaw": 10.0, "dolly": 0.2, "rise": 0.0},
+        "void_frac_max": 0.05,
+        "canvas": [448, 256],
+        "void_fill": "blur_inpaint",
+    }
+    sh_rgb = cam_mod._build_node_preview_sheet(dummy, dummy, dummy_f, dummy_f, {**base_stats, "render_mode": "rgb"})
+    sh_clay = cam_mod._build_node_preview_sheet(dummy, dummy, dummy_f, dummy_f, {**base_stats, "render_mode": "clay"})
+    # Bottom-right tile header strip (row 1, col 1) must differ when render_mode changes
+    y_hdr = 8 + (256 + 22 + 8)
+    x_hdr = 8 + (448 + 8)
+    assert float((sh_rgb[0, y_hdr : y_hdr + 22, x_hdr : x_hdr + 448] - sh_clay[0, y_hdr : y_hdr + 22, x_hdr : x_hdr + 448]).abs().sum()) > 0.5
+
+    tiny = HyDenMoGe.tiny_for_tests().cpu()
+    fake_img = torch.rand((1, 64, 96, 3), dtype=torch.float32)
+    frames_c, stats_c, hud_c, sheet_c = cam_mod.render_camera_trajectory_with_diagnostics(
+        fake_img,
+        length=6,
+        preset="orbit_right",
+        void_fill="grey",
+        render_mode="clay",
+        canvas_width=128,
+        canvas_height=128,
+        moge_supersample=1,
+        device="cpu",
+        _model=tiny,
+        build_diagnostics=True,
+    )
+    assert hud_c is not None and sheet_c is not None and torch.isfinite(hud_c).all() and stats_c["render_mode"] == "clay"
+
+
 def main() -> int:
     test_keyframes_and_presets()
-    print("[1/7 OK] keyframe parsing, refusals, presets & cosine interpolation")
+    print("[1/8 OK] keyframe parsing, refusals, presets & cosine interpolation")
     test_beat_progress_curve()
-    print("[2/7 OK] WAV beat-flux progress curve (identity at 0.0, monotonic acceleration on hits)")
+    print("[2/8 OK] WAV beat-flux progress curve (identity at 0.0, monotonic acceleration on hits)")
     test_2d_surfel_parallax_and_void_fill()
-    print("[3/7 OK] oriented 2D-Gaussian surfels: depth-edge pruning, opposite-side parallax voids & fill modes")
+    print("[3/8 OK] oriented 2D-Gaussian surfels: depth-edge pruning, opposite-side parallax voids & fill modes")
     test_scene_geometry_hygiene_sky_dome_and_grid()
-    print("[4/7 OK] scene_geometry hygiene (letterbox mask, non-red sky depth, sky-dome surfels, nice grid)")
+    print("[4/8 OK] scene_geometry hygiene (letterbox mask, non-red sky depth, sky-dome surfels, nice grid)")
     test_depth_to_grayscale_rgb()
-    print("[5/7 OK] scene_geometry grayscale inverse-depth helper (depth/nearness, resize, edge cases, refusals)")
+    print("[5/8 OK] scene_geometry grayscale inverse-depth helper (depth/nearness, resize, edge cases, refusals)")
     test_node_execute_and_static_graph()
-    print("[6/7 OK] HyDenMoGe.tiny_for_tests() execute(), H3References chain & static preflight resolution")
+    print("[6/8 OK] HyDenMoGe.tiny_for_tests() execute(), H3References chain & static preflight resolution")
     test_shipped_camera_splat_workflow()
-    print("[7/7 OK] shipped camera splat workflows (pika, steal-transfer, base 16-step) + static walkers")
+    print("[7/8 OK] shipped camera splat workflows (pika, steal-transfer, base 16-step) + static walkers")
+    test_psd_clamp_nan_points_and_hud_render_mode()
+    print("[8/8 OK] PSD covariance clamp, NaN point guard, Tile #4 render_mode label & raw clay HUD")
     return 0
 
 

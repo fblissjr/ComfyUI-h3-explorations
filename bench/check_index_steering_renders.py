@@ -177,6 +177,40 @@ def _test_full_index() -> None:
                 "pairs": {"count": 10, "n_holds": 2},
             },
         )
+        _write_fake_safetensors(
+            vec_root / "midlayer" / "noir__qwen3vl_l15_36.safetensors",
+            {
+                "h3_midlayer_json": {
+                    "format": "h3-midlayer-vector/2",
+                    "name": "noir",
+                    "routing": {"bus": "look", "target": "scene_only", "families": ["video", "h3_image"]},
+                    "pairs": {"n_pairs": 14, "n_holds": 1},
+                    "metrics": {"mean_pair_cos_mid": 0.78, "split_half_cos_mid": 0.94},
+                }
+            },
+        )
+        _write_fake_safetensors(
+            vec_root / "v2" / "noir__fl2va__diff_span.safetensors",
+            {
+                "name": "noir",
+                "family": "fl2va",
+                "points": {"post_refiner": {"raw_norm": 60.0}},
+                "quality_report": {"mean_pairwise_cosine": 0.51, "split_half_cosine": 0.80},
+                "pairs": {"count": 8, "n_holds": 0},
+            },
+        )
+        _write_fake_safetensors(
+            vec_root / "midlayer" / "claymation_stopmotion__qwen3vl_l15_36.safetensors",
+            {
+                "h3_midlayer_json": {
+                    "format": "h3-midlayer-vector/2",
+                    "name": "claymation_stopmotion",
+                    "routing": {"bus": "look", "target": "scene_only", "families": ["video", "h3_image"]},
+                    "pairs": {"n_pairs": 12, "n_holds": 0},
+                    "metrics": {"mean_pair_cos_mid": 0.81, "split_half_cos_mid": 0.95},
+                }
+            },
+        )
         _write_png_with_graph(out_root / "cv_run" / "weak_00001.png", _graph_cv("wardrobe_weak_vec"))
         _write_png_with_graph(out_root / "cv_run" / "fl2va_match_00001.png", _graph_cv("wardrobe_weak_vec", target="scene_only", ref2va=False))
         zero_g = _graph_cv("wardrobe_weak_vec", target="scene_only", ref2va=False)
@@ -187,6 +221,21 @@ def _test_full_index() -> None:
         vid_only_g = _graph_edit_guider(fast_1x=True)
         vid_only_g["9"]["inputs"]["streams"] = "video_only"
         _write_png_with_graph(out_root / "edit_run" / "vid_only_1_0_00001.png", vid_only_g)
+
+        v3_hybrid_g = _graph_edit_guider(fast_1x=True)
+        v3_hybrid_g["2"] = {"class_type": "MiniMaxH3EncoderLoader", "inputs": {}}
+        v3_hybrid_g["132"]["inputs"]["clip"] = ["2", 0]
+        v3_hybrid_g["220"] = {
+            "class_type": "MiniMaxH3SteerEncoder",
+            "inputs": {"clip": ["2", 0], "vector": "noir", "strength": 1.0, "erasure_strength": 0.35, "layer_weighting": "snr", "target": "auto"},
+        }
+        v3_hybrid_g["221"] = {
+            "class_type": "MiniMaxH3SteerEncoder",
+            "inputs": {"clip": ["220", 0], "vector": "claymation_stopmotion", "strength": 1.1, "erasure_strength": 0.35, "layer_weighting": "snr", "target": "auto"},
+        }
+        v3_hybrid_g["5"]["inputs"]["clip"] = ["220", 0]
+        v3_hybrid_g["131"]["inputs"]["clip"] = ["221", 0]
+        _write_png_with_graph(out_root / "edit_run" / "v3_hybrid_00001.png", v3_hybrid_g)
 
         # Add an old PNG that should be skipped by --since
         old_png = out_root / "cv_run" / "stale_00001.png"
@@ -207,8 +256,23 @@ def _test_full_index() -> None:
         assert rc == 0, f"expected rc=0, got {rc}"
 
         lines = [json.loads(x) for x in jsonl_path.read_text(encoding="utf-8").splitlines() if x.strip()]
-        assert len(lines) == 6, f"expected 6 non-stale renders, got {len(lines)}"
+        assert len(lines) == 7, f"expected 7 non-stale renders, got {len(lines)}"
         by_stem = {r["stem"]: r for r in lines}
+
+        v3_rec = by_stem["v3_hybrid"]
+        assert v3_rec["method"] == "hybrid", v3_rec["method"]
+        assert len(v3_rec["vectors"]) == 2, v3_rec["vectors"]
+        by_vname = {v["vector_name"]: v for v in v3_rec["vectors"]}
+        assert by_vname["noir"]["vector_file"].startswith("midlayer/"), by_vname["noir"]
+        assert by_vname["noir"]["mpc"] == 0.78 and by_vname["noir"]["split_half"] == 0.94, by_vname["noir"]
+        assert by_vname["noir"]["n_pairs"] == 14 and by_vname["noir"]["n_holds"] == 1, by_vname["noir"]
+        assert by_vname["noir"]["edit_pass"] == "both", by_vname["noir"]
+        assert by_vname["claymation_stopmotion"]["edit_pass"] == "edited_only", by_vname["claymation_stopmotion"]
+        assert by_vname["claymation_stopmotion"]["mpc"] == 0.81 and by_vname["claymation_stopmotion"]["n_pairs"] == 12
+
+        cat_check = idx.build_vector_catalog([vec_root])
+        assert cat_check["noir"]["vector_file"].startswith("midlayer/"), cat_check["noir"]
+        assert cat_check["noir"]["vector_family"] == "video,h3_image", cat_check["noir"]
 
         fl_rec = by_stem["fl2va_match"]
         assert fl_rec["vectors"][0]["raw_norm"] == 72.0, f"expected fl2va vector join (72.0), got {fl_rec['vectors'][0]}"
@@ -260,9 +324,9 @@ def _test_full_index() -> None:
         conn = sqlite3.connect(str(db_path))
         try:
             n_flat = conn.execute("SELECT COUNT(*) FROM v_renders_flat").fetchone()[0]
-            assert n_flat == 6
+            assert n_flat == 7
             n_vh = conn.execute("SELECT COUNT(*) FROM v_vector_health").fetchone()[0]
-            assert n_vh == 2
+            assert n_vh == 4
             summary_rows = conn.execute("SELECT folder, method, problem_code, n_affected FROM v_problem_summary").fetchall()
             assert len(summary_rows) >= 10, summary_rows
         finally:

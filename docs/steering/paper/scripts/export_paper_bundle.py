@@ -17,7 +17,7 @@ import sys
 def _find_repo_root() -> Path:
     here = Path(__file__).resolve()
     for p in here.parents:
-        if (p / "control_vectors.py").is_file():
+        if (p / "nodes.py").is_file() and (p / "steering").is_dir():
             return p
     return Path.cwd()
 
@@ -34,7 +34,7 @@ def _resolve_output_dir() -> Path:
     try:
         from workflows import h3_env  # noqa: E402
 
-        h3_env.load_env()
+        h3_env.load()
     except Exception:
         pass
     out_base = os.environ.get("H3_OUTPUT_DIR", "").strip()

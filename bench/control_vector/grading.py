@@ -11,6 +11,7 @@ from steering import xray
 
 def cmd_inspect(args: argparse.Namespace) -> int:
     """Inspect a saved v3 mid-layer `.safetensors` vector and optional CPU X-Ray readout."""
+    ml.register_control_vectors_folder()
     vpath = ml.resolve_midlayer_vector_path(args.vector)
     vec = ml.load_midlayer_vector(vpath)
     meta = vec.metadata
@@ -44,11 +45,19 @@ def cmd_inspect(args: argparse.Namespace) -> int:
             prompt=prompt_arg,
         )
         pr_jl = jl_rep.get("post_refiner") or {}
-        if pr_jl:
-            print(f"  x-ray (PR +)    : {pr_jl.get('pos_summary', '')}")
-            print(f"  x-ray (PR -)    : {pr_jl.get('neg_summary', '')}")
         enc_jl = jl_rep.get("encoder") or {}
-        if enc_jl:
+        is_midlayer_ro = (
+            str(jl_rep.get("format") or "").startswith("h3-midlayer-vector/")
+            or (bool(enc_jl) and pr_jl.get("space") == "encoder")
+        )
+        if is_midlayer_ro and enc_jl:
             print(f"  x-ray (EN +)    : {enc_jl.get('pos_summary', '')}")
             print(f"  x-ray (EN -)    : {enc_jl.get('neg_summary', '')}")
+        else:
+            if pr_jl:
+                print(f"  x-ray (PR +)    : {pr_jl.get('pos_summary', '')}")
+                print(f"  x-ray (PR -)    : {pr_jl.get('neg_summary', '')}")
+            if enc_jl:
+                print(f"  x-ray (EN +)    : {enc_jl.get('pos_summary', '')}")
+                print(f"  x-ray (EN -)    : {enc_jl.get('neg_summary', '')}")
     return 0

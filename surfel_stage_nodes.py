@@ -23,6 +23,7 @@ from comfy_api.latest import io, ui
 try:
     from . import camera_trajectory as _cam
     from . import h3_rules as _rules
+    from . import sound_cues as _sound_cues
     from . import surfel_stage as _surfel
     from .reference_conditioning import (
         H3References,
@@ -35,6 +36,7 @@ try:
 except ImportError:  # standalone invocation from repo root
     import camera_trajectory as _cam
     import h3_rules as _rules
+    import sound_cues as _sound_cues
     import surfel_stage as _surfel
     from reference_conditioning import (
         H3References,
@@ -84,7 +86,13 @@ def _parse_kv_line(line: str, allowed_keys: frozenset[str], *, line_no: int, who
     return vals
 
 
-def parse_stage_camera_keyframes(spec: str, length: int) -> tuple[_surfel.CameraRigKeyframe, ...]:
+def parse_stage_camera_keyframes(
+    spec: str,
+    length: int,
+    *,
+    default_focus_z_m: float | None = None,
+    default_aperture_px: float = 0.0,
+) -> tuple[_surfel.CameraRigKeyframe, ...]:
     """Parse multiline camera rig keyframes (6-DOF + `fov_x`, `focus_z`, `aperture`)."""
     n_frames = int(length)
     if n_frames < 5:
@@ -113,13 +121,17 @@ def parse_stage_camera_keyframes(spec: str, length: int) -> tuple[_surfel.Camera
             truck=vals.get("truck", 0.0),
             rise=vals.get("rise", 0.0),
             fov_x_deg=vals.get("fov_x"),
-            focus_z_m=vals.get("focus_z"),
-            aperture_px=vals.get("aperture", 0.0),
+            focus_z_m=vals.get("focus_z", default_focus_z_m),
+            aperture_px=vals.get("aperture", float(default_aperture_px)),
         )
     if not by_frame:
         raise ValueError("MiniMaxH3SurfelStage: no valid camera keyframes parsed")
     if 0 not in by_frame:
-        by_frame[0] = _surfel.CameraRigKeyframe(frame=0)
+        by_frame[0] = _surfel.CameraRigKeyframe(
+            frame=0,
+            focus_z_m=default_focus_z_m,
+            aperture_px=float(default_aperture_px),
+        )
     return tuple(by_frame[k] for k in sorted(by_frame))
 
 
@@ -210,15 +222,21 @@ def _parse_actor_audio_cue(cue_spec: str, length: int) -> tuple[str, tuple[int, 
         return "", ()
     parts = raw.split()
     preset = parts[0].strip().lower()
-    if not re.match(r"^[a-z0-9_]+$", preset):
-        raise ValueError(f"MiniMaxH3SurfelStage: invalid actor_audio_cue preset {parts[0]!r}")
+    if preset not in _sound_cues.SOUND_CUE_PRESETS:
+        raise ValueError(
+            f"MiniMaxH3SurfelStage: unknown actor_audio_cue preset {parts[0]!r} "
+            f"(expected one of {sorted(_sound_cues.SOUND_CUE_PRESETS)})"
+        )
     frames: list[int] = []
     step = 0
     start_f = 0
     for tok in parts[1:]:
         if tok.startswith("@frames="):
             for f_tok in tok[len("@frames="):].split(","):
-                f_val = int(f_tok.strip())
+                f_tok = f_tok.strip()
+                if not f_tok:
+                    continue
+                f_val = int(f_tok)
                 if f_val < 0:
                     f_val = int(length) + f_val
                 if 0 <= f_val < int(length):
@@ -394,6 +412,11 @@ class MiniMaxH3SurfelStage(io.ComfyNode):
         run_dev = lift.points_hw3.device
         rgb_hw3 = nchw[0].permute(1, 2, 0).to(device=run_dev, dtype=torch.float32)
         sky_dome_z = max(lift.bg_p90_m * 2.8, lift.pivot_z_m * 5.0)
+        carve_aligned = (
+            _surfel._fit_cover_mask_hw(carve_mask, ch * 2, cw * 2, run_dev)
+            if carve_mask is not None
+            else None
+        )
         scene = _surfel.build_scene_layers_from_lift(
             lift.points_hw3,
             rgb_hw3,
@@ -401,7 +424,7 @@ class MiniMaxH3SurfelStage(io.ComfyNode):
             lift.K_3x3,
             sky_hw=lift.sky_hw,
             sky_dome_z=sky_dome_z,
-            carve_mask=carve_mask,
+            carve_mask=carve_aligned,
             pivot_z_m=lift.pivot_z_m,
             bg_p90_m=lift.bg_p90_m,
             depth_ratio=lift.depth_ratio,
@@ -411,17 +434,18 @@ class MiniMaxH3SurfelStage(io.ComfyNode):
         has_actor = actor_image is not None
         if has_actor:
             _image_shape(actor_image, "actor_image")
-            act_rgb = actor_image[0].to(device=run_dev, dtype=torch.float32).clamp(0.0, 1.0)
-            ah, aw = int(act_rgb.shape[0]), int(act_rgb.shape[1])
+            act_img0 = actor_image[0].to(device=run_dev, dtype=torch.float32).clamp(0.0, 1.0)
+            ah, aw = int(act_img0.shape[0]), int(act_img0.shape[1])
+            act_rgb = act_img0[..., :3]
+            if int(act_rgb.shape[-1]) == 1:
+                act_rgb = act_rgb.expand(-1, -1, 3)
             if actor_mask is not None:
-                am = actor_mask.detach().to(device=run_dev, dtype=torch.float32)
-                if am.ndim == 4:
-                    am = am[0, 0]
-                elif am.ndim == 3:
-                    am = am[0]
+                am = _surfel._mask_to_hw(actor_mask, run_dev)
                 if am.shape != (ah, aw):
                     am = F.interpolate(am[None, None], size=(ah, aw), mode="bilinear", align_corners=False)[0, 0]
                 act_alp = am.clamp(0.0, 1.0)
+            elif int(act_img0.shape[-1]) >= 4:
+                act_alp = act_img0[..., 3].clamp(0.0, 1.0)
             else:
                 act_alp = torch.ones((ah, aw), device=run_dev, dtype=torch.float32)
 
@@ -445,8 +469,14 @@ class MiniMaxH3SurfelStage(io.ComfyNode):
                 )
             )
 
+        use_dof = render_mode == "dof_rgb"
         cam_kfs = (
-            parse_stage_camera_keyframes(camera_keyframes, n_frames)
+            parse_stage_camera_keyframes(
+                camera_keyframes,
+                n_frames,
+                default_focus_z_m=float(focus_z_m) if use_dof else None,
+                default_aperture_px=float(aperture_px) if use_dof else 0.0,
+            )
             if preset == "custom_keyframes"
             else build_stage_preset_keyframes(
                 preset,
@@ -456,7 +486,7 @@ class MiniMaxH3SurfelStage(io.ComfyNode):
                 base_fov_x_deg=lift.fov_xy[0],
                 focus_z_m=float(focus_z_m),
                 aperture_px=float(aperture_px),
-                use_dof=(render_mode == "dof_rgb"),
+                use_dof=use_dof,
             )
         )
         light_kfs = parse_light_keyframes(light_keyframes, n_frames)
@@ -498,6 +528,7 @@ class MiniMaxH3SurfelStage(io.ComfyNode):
                 soundtrack=None,
                 use_vae=bool(use_vae),
                 allow_upscale=False,
+                valid_mask=(1.0 - disc_t).clamp(0.0, 1.0),
             ),
         )
         stats: dict[str, Any] = {

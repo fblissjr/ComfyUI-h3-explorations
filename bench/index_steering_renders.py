@@ -169,50 +169,86 @@ def build_vector_catalog(vector_roots: list[Path]) -> dict[str, dict[str, Any]]:
             meta = read_safetensors_meta(sf)
             if not meta:
                 continue
-            qrep = meta.get("quality_report") if isinstance(meta.get("quality_report"), dict) else {}
-            points = meta.get("points") if isinstance(meta.get("points"), dict) else {}
-            pr = points.get("post_refiner") if isinstance(points.get("post_refiner"), dict) else {}
-            pairs_meta = meta.get("pairs") if isinstance(meta.get("pairs"), dict) else {}
-            jl = qrep.get("j_lens_readout") if isinstance(qrep.get("j_lens_readout"), dict) else {}
-            bs = jl.get("b_side_alignment") if isinstance(jl.get("b_side_alignment"), dict) else {}
-            ppc_list = qrep.get("per_pair_cosine") if isinstance(qrep.get("per_pair_cosine"), list) else []
-            min_ppc = _opt_float(qrep.get("min_pairwise_cosine"))
-            if min_ppc is None and ppc_list:
-                try:
-                    min_ppc = float(min(ppc_list))
-                except (TypeError, ValueError):
-                    min_ppc = None
-            n_pairs = _opt_int(pairs_meta.get("count") or pairs_meta.get("n_pairs")) or (len(ppc_list) or None)
-            bs_warn_raw = bs.get("warning")
-            bs_warn = bool(bs_warn_raw) if "warning" in bs else None
-            bs_status = str(bs.get("status") or ("warn" if bs_warn else ("ok" if bs else "")))
-            rec = {
-                "vector_file": sf.relative_to(root).as_posix(),
-                "vector_name": str(meta.get("name") or sf.stem),
-                "vector_family": str(meta.get("family") or ""),
-                "raw_norm": _opt_float(pr.get("raw_norm")),
-                "mpc": _opt_float(qrep.get("mean_pairwise_cosine")),
-                "min_ppc": min_ppc,
-                "split_half": _opt_float(qrep.get("split_half_cosine")),
-                "n_pairs": n_pairs,
-                "n_holds": _opt_int(pairs_meta.get("n_holds")) or 0,
-                "b_side_status": bs_status,
-                "b_side_warning": bs_warn,
-            }
+            ml_meta = meta.get("h3_midlayer_json") if isinstance(meta.get("h3_midlayer_json"), dict) else None
+            is_midlayer = sf.parent.name == "midlayer" or ml_meta is not None
+            if ml_meta is not None:
+                metrics = ml_meta.get("metrics") if isinstance(ml_meta.get("metrics"), dict) else {}
+                pairs_meta = ml_meta.get("pairs") if isinstance(ml_meta.get("pairs"), dict) else {}
+                rt_meta = ml_meta.get("routing") if isinstance(ml_meta.get("routing"), dict) else {}
+                fams_raw = rt_meta.get("families") if isinstance(rt_meta.get("families"), list) else []
+                vfam_str = ",".join(str(x) for x in fams_raw if str(x).strip()) or "qwen3vl"
+                vname_str = str(ml_meta.get("name") or sf.stem)
+                rec = {
+                    "vector_file": sf.relative_to(root).as_posix(),
+                    "vector_name": vname_str,
+                    "vector_family": vfam_str,
+                    "raw_norm": None,
+                    "mpc": _opt_float(metrics.get("mean_pair_cos_mid")),
+                    "min_ppc": None,
+                    "split_half": _opt_float(metrics.get("split_half_cos_mid")),
+                    "n_pairs": _opt_int(pairs_meta.get("n_pairs") or pairs_meta.get("count")),
+                    "n_holds": _opt_int(pairs_meta.get("n_holds")) or 0,
+                    "b_side_status": "",
+                    "b_side_warning": None,
+                }
+            else:
+                qrep = meta.get("quality_report") if isinstance(meta.get("quality_report"), dict) else {}
+                points = meta.get("points") if isinstance(meta.get("points"), dict) else {}
+                pr = points.get("post_refiner") if isinstance(points.get("post_refiner"), dict) else {}
+                pairs_meta = meta.get("pairs") if isinstance(meta.get("pairs"), dict) else {}
+                jl = qrep.get("j_lens_readout") if isinstance(qrep.get("j_lens_readout"), dict) else {}
+                bs = jl.get("b_side_alignment") if isinstance(jl.get("b_side_alignment"), dict) else {}
+                ppc_list = qrep.get("per_pair_cosine") if isinstance(qrep.get("per_pair_cosine"), list) else []
+                min_ppc = _opt_float(qrep.get("min_pairwise_cosine"))
+                if min_ppc is None and ppc_list:
+                    try:
+                        min_ppc = float(min(ppc_list))
+                    except (TypeError, ValueError):
+                        min_ppc = None
+                n_pairs = _opt_int(pairs_meta.get("count") or pairs_meta.get("n_pairs")) or (len(ppc_list) or None)
+                bs_warn_raw = bs.get("warning")
+                bs_warn = bool(bs_warn_raw) if "warning" in bs else None
+                bs_status = str(bs.get("status") or ("warn" if bs_warn else ("ok" if bs else "")))
+                rec = {
+                    "vector_file": sf.relative_to(root).as_posix(),
+                    "vector_name": str(meta.get("name") or sf.stem),
+                    "vector_family": str(meta.get("family") or ""),
+                    "raw_norm": _opt_float(pr.get("raw_norm")),
+                    "mpc": _opt_float(qrep.get("mean_pairwise_cosine")),
+                    "min_ppc": min_ppc,
+                    "split_half": _opt_float(qrep.get("split_half_cosine")),
+                    "n_pairs": n_pairs,
+                    "n_holds": _opt_int(pairs_meta.get("n_holds")) or 0,
+                    "b_side_status": bs_status,
+                    "b_side_warning": bs_warn,
+                }
             rel_key = sf.relative_to(root).as_posix()
             catalog[rel_key] = rec
-            catalog.setdefault(sf.name, rec)
+            if is_midlayer:
+                catalog[sf.name] = rec
+            else:
+                catalog.setdefault(sf.name, rec)
             vname = rec["vector_name"]
             vfam = rec["vector_family"]
             if vname:
-                if vfam:
-                    catalog[f"{vname}::{vfam}"] = rec
-                    # Prefer newer build if duplicate stem+family exists across folders
-                    if sf.parent.name == "v2":
+                if is_midlayer:
+                    catalog[f"{vname}::midlayer"] = rec
+                    if vfam:
                         catalog[f"{vname}::{vfam}"] = rec
-                catalog.setdefault(vname, rec)
-                if sf.parent.name == "v2":
                     catalog[vname] = rec
+                else:
+                    if vfam:
+                        catalog[f"{vname}::{vfam}"] = rec
+                        # Prefer newer build if duplicate stem+family exists across folders
+                        if sf.parent.name == "v2":
+                            catalog[f"{vname}::{vfam}"] = rec
+                    catalog.setdefault(vname, rec)
+                    cur_vname = catalog.get(vname)
+                    if sf.parent.name == "v2" and not (
+                        isinstance(cur_vname, dict)
+                        and str(cur_vname.get("vector_file") or "").startswith("midlayer/")
+                    ):
+                        catalog[vname] = rec
     return catalog
 
 
@@ -465,6 +501,53 @@ def _walk_model_chain(graph: dict[str, Any], model_link: Any) -> dict[str, Any]:
     steers.reverse()
 
     # Also collect v3 MiniMaxH3SteerEncoder nodes on the CLIP chain so new v3 renders index cleanly.
+    clip_consumers: dict[str, list[str]] = {}
+    edited_cond_ids: set[str] = {"131"}
+    for dst_id, dst_node in graph.items():
+        if not isinstance(dst_node, dict):
+            continue
+        d_inp = dst_node.get("inputs") or {}
+        cl = d_inp.get("clip")
+        if _is_link(cl):
+            clip_consumers.setdefault(str(cl[0]), []).append(str(dst_id))
+        if str(dst_node.get("class_type") or "") == "MiniMaxH3EditGuider":
+            ed_link = d_inp.get("edited")
+            seen_ed: set[str] = set()
+            while _is_link(ed_link) and str(ed_link[0]) not in seen_ed:
+                eid = str(ed_link[0])
+                seen_ed.add(eid)
+                enode = _node_by_id(graph, eid)
+                if not enode:
+                    break
+                ect = str(enode.get("class_type") or "")
+                e_in = enode.get("inputs") or {}
+                if ect == "MiniMaxH3Preflight":
+                    ed_link = e_in.get("edited_conditioning") or e_in.get("conditioning")
+                    continue
+                if ect == "MiniMaxH3GuideLatent":
+                    ed_link = e_in.get("edited_positive") or e_in.get("positive")
+                    continue
+                edited_cond_ids.add(eid)
+                break
+
+    def _infer_midlayer_edit_pass(start_nid: str) -> str:
+        terminal: set[str] = set()
+        stack = [start_nid]
+        visited: set[str] = {start_nid}
+        while stack:
+            cur_id = stack.pop()
+            for nxt_id in clip_consumers.get(cur_id, ()):
+                nxt_node = _node_by_id(graph, nxt_id)
+                if nxt_node and str(nxt_node.get("class_type") or "") == "MiniMaxH3SteerEncoder":
+                    if nxt_id not in visited:
+                        visited.add(nxt_id)
+                        stack.append(nxt_id)
+                else:
+                    terminal.add(nxt_id)
+        if terminal and terminal.issubset(edited_cond_ids):
+            return "edited_only"
+        return "both"
+
     for nid in sorted(graph, key=lambda k: (0, int(k)) if str(k).isdigit() else (1, str(k))):
         node = graph[nid]
         if not isinstance(node, dict) or str(node.get("class_type") or "") != "MiniMaxH3SteerEncoder":
@@ -483,7 +566,7 @@ def _walk_model_chain(graph: dict[str, Any], model_link: Any) -> dict[str, Any]:
             "start_percent": 0.0,
             "end_percent": 1.0,
             "streams": str(_resolve_scalar(graph, e_inp.get("streams")) or "both"),
-            "edit_pass": "both",
+            "edit_pass": _infer_midlayer_edit_pass(str(nid)),
             "hold_words": "",
             "hold_alpha": None,
         })
@@ -685,13 +768,17 @@ def extract_render_record(
     else:
         method = "plain"
 
-    # Enrich steers with vector catalog metadata (prefer exact family match BEFORE bare stem!)
+    # Enrich steers with vector catalog metadata (prefer midlayer/ for MiniMaxH3SteerEncoder, else exact family match!)
     enriched_steers: list[dict[str, Any]] = []
     for idx, st in enumerate(steers):
         vf = st["vector_file"]
+        s_node = _node_by_id(graph, str(st.get("node_id") or ""))
+        is_ml_steer = bool(s_node and str(s_node.get("class_type") or "") == "MiniMaxH3SteerEncoder")
         fam_key = f"{vf}::{family}" if (vf and family) else ""
+        ml_key = f"{vf}::midlayer" if (is_ml_steer and vf) else ""
         cat = (
-            (vector_catalog.get(fam_key) if fam_key else None)
+            (vector_catalog.get(ml_key) if ml_key else None)
+            or (vector_catalog.get(fam_key) if fam_key else None)
             or vector_catalog.get(vf)
             or vector_catalog.get(Path(vf).name)
             or vector_catalog.get(Path(vf).stem)

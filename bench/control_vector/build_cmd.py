@@ -105,8 +105,13 @@ def cmd_status(args: argparse.Namespace) -> int:
                 prev_sha = str((meta.get("pairs") or {}).get("sha256") or "")
                 prev_layers = meta.get("layers")
                 prev_frac = float(meta.get("body_frac_per_layer", -1.0))
-                prev_rt = meta.get("routing") if isinstance(meta.get("routing"), dict) else {}
-                cur_rt = ps.routing.to_dict() if ps.routing is not None else {}
+                raw_prev_rt = meta.get("routing")
+                prev_rt = (
+                    ml.canonical_midlayer_routing(raw_prev_rt)
+                    if isinstance(raw_prev_rt, dict) and raw_prev_rt
+                    else {}
+                )
+                cur_rt = ml.canonical_midlayer_routing(ps.routing)
                 prev_er_cfg = (
                     meta.get("erasure_config") if isinstance(meta.get("erasure_config"), dict) else {}
                 )
@@ -168,6 +173,7 @@ def cmd_status(args: argparse.Namespace) -> int:
 
 def cmd_build_midlayer(args: argparse.Namespace) -> int:
     """Build universal Qwen3-VL mid-layer (`L15..L36`) `.safetensors` steering vectors."""
+    ml.register_control_vectors_folder()
     layers = _parse_layer_range(getattr(args, "layers", "15..36"))
     body_frac = float(getattr(args, "body_frac", ml.MIDLAYER_BODY_FRAC_PER_LAYER))
     snr_gamma = float(getattr(args, "snr_gamma", ml.MIDLAYER_SNR_GAMMA))
@@ -218,8 +224,13 @@ def cmd_build_midlayer(args: argparse.Namespace) -> int:
                 prev_sha = str((meta.get("pairs") or {}).get("sha256") or "")
                 prev_layers = meta.get("layers")
                 prev_frac = float(meta.get("body_frac_per_layer", -1.0))
-                prev_rt = meta.get("routing") if isinstance(meta.get("routing"), dict) else {}
-                cur_rt = ps.routing.to_dict() if ps.routing is not None else {}
+                raw_prev_rt = meta.get("routing")
+                prev_rt = (
+                    ml.canonical_midlayer_routing(raw_prev_rt)
+                    if isinstance(raw_prev_rt, dict) and raw_prev_rt
+                    else {}
+                )
+                cur_rt = ml.canonical_midlayer_routing(ps.routing)
                 prev_er_cfg = (
                     meta.get("erasure_config") if isinstance(meta.get("erasure_config"), dict) else {}
                 )

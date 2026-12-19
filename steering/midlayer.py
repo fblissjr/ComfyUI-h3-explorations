@@ -267,12 +267,8 @@ class MidLayerVector:
 
     def default_target(self) -> str:
         raw = str(self.routing.get("target") or "scene_only").strip().lower()
-        if raw == "soundscape_only":
-            return "soundscape_only"
-        if raw == "description_only":
-            return "description_only"
-        if raw == "all_text":
-            return "all_text"
+        if raw in ("soundscape_only", "description_only", "look_only", "after_dialogue", "all_text"):
+            return raw
         return "scene_only"
 
     def layer_deltas(
@@ -845,18 +841,59 @@ def midlayer_steer_context(
         last_tags = getattr(transformer, "last_token_tags", None) if transformer is not None else None
         for b in range(batch_size):
             entries = sections[b] if b < len(sections) else []
-            if (
-                batch_size == 1
-                and isinstance(last_tags, torch.Tensor)
-                and int(last_tags.numel()) == seq_len
+            tags: torch.Tensor | None = None
+            raw_items = [e[0] if isinstance(e, (tuple, list)) else e for e in entries]
+            has_vision_dict = any(isinstance(x, dict) for x in raw_items)
+
+            if isinstance(last_tags, torch.Tensor):
+                cand_tags: torch.Tensor | None = None
+                if last_tags.ndim == 2 and tuple(last_tags.shape) == (batch_size, seq_len):
+                    cand_tags = last_tags[b].detach().cpu().flatten()
+                elif batch_size == 1 and int(last_tags.numel()) == seq_len:
+                    cand_tags = last_tags.detach().cpu().flatten()
+                if cand_tags is not None and (not has_vision_dict or bool((cand_tags == 0).any())):
+                    tags = cand_tags
+
+            if tags is None and entries and len(raw_items) == seq_len and not has_vision_dict and all(
+                isinstance(x, int) for x in raw_items
             ):
-                tags = last_tags.detach().cpu().flatten()
-            elif entries and len(entries) == seq_len and all(
-                isinstance(e[0] if isinstance(e, (tuple, list)) else e, int) for e in entries
-            ):
-                tags = torch.ones((seq_len,), dtype=torch.long)
-            else:
-                tags = None
+                in_vis = False
+                tag_vals: list[int] = []
+                for tok_id in raw_items:
+                    if tok_id == _spans.VISION_START:
+                        in_vis = True
+                        tag_vals.append(0)
+                    elif tok_id == _spans.VISION_END:
+                        tag_vals.append(0)
+                        in_vis = False
+                    else:
+                        tag_vals.append(0 if in_vis else 1)
+                tags = torch.tensor(tag_vals, dtype=torch.long)
+            elif tags is None and entries and has_vision_dict:
+                # Try exact single-vision-block reconstruction when only one (VISION_START, dict, VISION_END) block exists.
+                vis_blocks: list[int] = []
+                other_dicts = False
+                ii = 0
+                while ii < len(raw_items):
+                    if (
+                        raw_items[ii] == _spans.VISION_START
+                        and ii + 2 < len(raw_items)
+                        and isinstance(raw_items[ii + 1], dict)
+                        and raw_items[ii + 2] == _spans.VISION_END
+                    ):
+                        vis_blocks.append(ii)
+                        ii += 3
+                    elif isinstance(raw_items[ii], dict):
+                        other_dicts = True
+                        ii += 1
+                    else:
+                        ii += 1
+                if len(vis_blocks) == 1 and not other_dicts:
+                    vis_len = seq_len - (len(raw_items) - 3)
+                    if vis_len >= 3:
+                        b0 = vis_blocks[0]
+                        tags = torch.ones((seq_len,), dtype=torch.long)
+                        tags[b0 : b0 + vis_len] = 0
 
             if entries and tags is not None:
                 m = resolve_midlayer_row_mask(
@@ -866,7 +903,74 @@ def midlayer_steer_context(
                     target=target,
                     protect_dialogue=protect_dialogue,
                 )
+            elif entries and has_vision_dict:
+                # Multi-vision batch item without matching last_tags: protect all prefix/vision rows and
+                # run exact span/dialogue resolution on the pure-text prompt tail after the last vision block.
+                last_dict_idx = max(i for i, x in enumerate(raw_items) if isinstance(x, dict))
+                tail_start = (
+                    last_dict_idx + 2
+                    if (last_dict_idx + 1 < len(raw_items) and raw_items[last_dict_idx + 1] == _spans.VISION_END)
+                    else last_dict_idx + 1
+                )
+                tail_entries = entries[tail_start:]
+                tail_len = len(tail_entries)
+                prefix_len = seq_len - tail_len
+                if (
+                    tail_len > 0
+                    and prefix_len >= 0
+                    and all(isinstance(e[0] if isinstance(e, (tuple, list)) else e, int) for e in tail_entries)
+                ):
+                    logger.warning(
+                        "[h3-midlayer] batch item %d/%d has multiple vision blocks without per-batch token tags; "
+                        "protecting prefix [0:%d] and resolving prompt tail [%d:%d] with dialogue/vision guards",
+                        b + 1,
+                        batch_size,
+                        prefix_len,
+                        prefix_len,
+                        seq_len,
+                    )
+                    dummy_entries = [
+                        (_spans.VISION_START, 1.0),
+                        ({"type": "image"}, 1.0),
+                        (_spans.VISION_END, 1.0),
+                        *tail_entries,
+                    ]
+                    dummy_tags = torch.cat(
+                        [
+                            torch.zeros((3,), dtype=torch.long),
+                            torch.ones((tail_len,), dtype=torch.long),
+                        ],
+                        dim=0,
+                    )
+                    tail_mask = resolve_midlayer_row_mask(
+                        dummy_entries,
+                        dummy_tags,
+                        clip,
+                        target=target,
+                        protect_dialogue=protect_dialogue,
+                    )[3:]
+                    m = torch.zeros((seq_len,), dtype=torch.bool)
+                    m[prefix_len:] = tail_mask
+                else:
+                    logger.warning(
+                        "[h3-midlayer] batch item %d/%d has unaligned vision entries (entries=%d, seq_len=%d) "
+                        "without token tags; bypassing steering on this item to preserve vision/dialogue protection",
+                        b + 1,
+                        batch_size,
+                        len(entries),
+                        seq_len,
+                    )
+                    m = torch.zeros((seq_len,), dtype=torch.bool)
             else:
+                if entries:
+                    logger.warning(
+                        "[h3-midlayer] batch item %d/%d token length mismatch (entries=%d, seq_len=%d) "
+                        "without token tags; falling back to all non-row0 rows",
+                        b + 1,
+                        batch_size,
+                        len(entries),
+                        seq_len,
+                    )
                 m = torch.ones((seq_len,), dtype=torch.bool)
                 if start_offset == 0 and seq_len > 0:
                     m[0] = False
@@ -1192,6 +1296,54 @@ def condition_prompt_midlayer_context(
         precomputed_masks=suffix_masks,
         start_offset=start_offset,
     )
+
+
+def canonical_midlayer_routing(routing: Any) -> dict[str, Any]:
+    """Normalize a `RoutingSpec`, routing dict, or `None` into the canonical v3 metadata dict."""
+    if routing is None:
+        base: dict[str, Any] = {}
+    elif hasattr(routing, "to_dict") and callable(routing.to_dict):
+        base = dict(routing.to_dict())
+    elif isinstance(routing, Mapping):
+        base = dict(routing)
+    else:
+        base = {}
+    bus = str(base.get("bus") or "look").strip() or "look"
+    target = str(base.get("target") or "scene_only").strip() or "scene_only"
+    default_fams = (
+        ("video",)
+        if (bus == "audio" or target == "soundscape_only")
+        else CANONICAL_FAMILIES
+    )
+    fams = list(normalize_families(base.get("families"), default=default_fams))
+    raw_fields = base.get("fields")
+    fields = (
+        [str(f).strip() for f in raw_fields if str(f).strip()]
+        if isinstance(raw_fields, (list, tuple))
+        else []
+    )
+    raw_des = base.get("default_erasure_strength")
+    des: float | None = max(0.0, min(1.0, float(raw_des))) if raw_des is not None else None
+    has_pure_erasure = des is not None and des > 0.0
+    raw_ds = base.get("default_strength")
+    if raw_ds is not None and (abs(float(raw_ds)) >= 1e-9 or has_pure_erasure):
+        eff_ds = float(raw_ds)
+    else:
+        eff_ds = float(MIDLAYER_DEFAULT_STRENGTH)
+    out: dict[str, Any] = {
+        "bus": bus,
+        "regime": str(base.get("regime") or "a").strip() or "a",
+        "target": target,
+        "fields": fields,
+        "streams": str(base.get("streams") or "both").strip() or "both",
+        "block_band": str(base.get("block_band") or "all").strip() or "all",
+        "needs_ref_release": bool(base.get("needs_ref_release", False)),
+        "families": fams,
+        "default_strength": eff_ds,
+    }
+    if des is not None:
+        out["default_erasure_strength"] = des
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -1656,33 +1808,8 @@ def extract_midlayer_vectors_batch(
                 erasure_diag_out = torch.stack(built_diags, dim=0).contiguous()
                 erasure_mean_diag = sum(diag_means) / len(diag_means)
 
-        rt_dict = ps.routing.to_dict() if getattr(ps, "routing", None) is not None else {
-            "bus": "look",
-            "regime": "a",
-            "target": "scene_only",
-            "streams": "both",
-            "block_band": "all",
-            "needs_ref_release": False,
-            "families": list(CANONICAL_FAMILIES),
-            "default_strength": 1.0,
-        }
-        # Mid-layer Qwen3-VL vectors normalize into canonical ("video", "h3_image") or ("video",).
-        default_fams = (
-            ("video",)
-            if (rt_dict.get("bus") == "audio" or rt_dict.get("target") == "soundscape_only")
-            else CANONICAL_FAMILIES
-        )
-        rt_dict["families"] = list(normalize_families(rt_dict.get("families"), default=default_fams))
-        raw_des = rt_dict.get("default_erasure_strength")
-        if raw_des is not None:
-            rt_dict["default_erasure_strength"] = max(0.0, min(1.0, float(raw_des)))
-        has_pure_erasure = raw_des is not None and float(raw_des) > 0.0
-        raw_ds = rt_dict.get("default_strength")
-        if raw_ds is not None and (abs(float(raw_ds)) >= 1e-9 or has_pure_erasure):
-            eff_ds = float(raw_ds)
-        else:
-            eff_ds = float(MIDLAYER_DEFAULT_STRENGTH)
-        rt_dict["default_strength"] = eff_ds
+        rt_dict = canonical_midlayer_routing(getattr(ps, "routing", None))
+        eff_ds = float(rt_dict["default_strength"])
 
         metadata = {
             "format": MIDLAYER_FORMAT_VERSION,
@@ -1698,11 +1825,19 @@ def extract_midlayer_vectors_batch(
             "body_frac_per_layer": float(body_frac_per_layer),
             "recommended_strength": eff_ds,
             "routing": rt_dict,
-            "erasure_config": {
-                "anchors": int(erasure_anchors),
-                "max_rank": int(erasure_rank),
-                "contrastive_alpha": float(erasure_contrastive_alpha),
-            },
+            "erasure_config": (
+                {
+                    "anchors": int(erasure_anchors),
+                    "max_rank": int(erasure_rank),
+                    "contrastive_alpha": float(erasure_contrastive_alpha),
+                }
+                if build_erasure
+                else {
+                    "anchors": 0,
+                    "max_rank": 0,
+                    "contrastive_alpha": 0.0,
+                }
+            ),
             "pairs": {
                 "path": str(source_path),
                 "sha256": getattr(ps, "sha256", ""),
@@ -1880,7 +2015,17 @@ if _comfy_io is not None:
             vec_name = str(vector or "none").strip()
             s = float(strength)
             lw_mode = str(layer_weighting or MIDLAYER_DEFAULT_LAYER_WEIGHTING).strip().lower()
-            er_scale = min(1.0, max(0.0, float(erasure_strength)))
+            er_scale = min(
+                1.0,
+                max(
+                    0.0,
+                    float(
+                        MIDLAYER_ERASURE_DEFAULT_STRENGTH
+                        if erasure_strength is None
+                        else erasure_strength
+                    ),
+                ),
+            )
 
             is_bypass = (not vec_name or vec_name == "none" or (abs(s) < 1e-6 and er_scale < 1e-6))
             if is_bypass:
@@ -1904,11 +2049,17 @@ if _comfy_io is not None:
             )
             steered_clip = apply_midlayer_to_clip(clip, spec)
             n_active = len(get_clip_midlayer_specs(steered_clip))
+            if s < -1e-6 and er_scale >= 1e-6:
+                er_telemetry = f"0.00(disabled:neg_strength,req={er_scale:.2f})"
+            elif s < -1e-6:
+                er_telemetry = "0.00"
+            else:
+                er_telemetry = f"{er_scale:.2f}"
             info = (
                 f"midlayer steer: {loaded.name} strength={s:+.2f} "
                 f"layers=L{lo}..L{hi} target={resolved_target} "
                 f"protect_dialogue={bool(protect_dialogue)} "
-                f"weighting={lw_mode} erasure={er_scale:.2f} stack={n_active}"
+                f"weighting={lw_mode} erasure={er_telemetry} stack={n_active}"
             )
             logger.info("[h3-midlayer] %s", info)
             return _comfy_io.NodeOutput(steered_clip, info)

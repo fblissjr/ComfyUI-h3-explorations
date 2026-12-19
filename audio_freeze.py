@@ -413,9 +413,11 @@ class MiniMaxH3FreezeAudio(io.ComfyNode):
             description=(
                 "Write a window of a known audio track into the H3 AV latent's audio "
                 "rows and freeze them, so the video is generated against that track. "
-                "Sits between the conditioner (or preflight) and the sampler. Mux the "
-                "clip_audio output, not a decoded audio stream: the latent is a "
-                "control signal and the VAE round trip is lossy. docs/h3_audio_freeze.md."
+                "Sits between the conditioner (or preflight) and the sampler. For full-clip "
+                "freezes (empty freeze_spans), mux the clip_audio output rather than "
+                "decoding: the latent is a control signal and the VAE round trip is lossy. "
+                "For partial freeze_spans, decode the sampled latent with MiniMaxH3DecodeAudio "
+                "so generated audio in open regions is preserved. docs/core/h3_audio_freeze.md."
             ),
             inputs=[
                 io.Latent.Input("latent", tooltip="The joint video+audio latent from the H3 conditioner."),
@@ -453,16 +455,19 @@ class MiniMaxH3FreezeAudio(io.ComfyNode):
                                         "it from the model output to the sampler. With clean it passes through "
                                         "untouched and may be left unwired.")),
                 io.String.Input("freeze_spans", default="", optional=True, multiline=True,
-                                tooltip=("Optional partial time spans to freeze in seconds (e.g. '0.0-2.0' or "
-                                         "'4.0-4.5, 6.0-6.5'). Empty freezes the whole clip. Non-empty spans "
+                                tooltip=("Optional clip-relative time spans to freeze in seconds, where 0.0 is "
+                                         "the start of the sliced window after start_seconds (e.g. '0.0-2.0' "
+                                         "or '4.0-4.5, 6.0-6.5'). Empty freezes the whole clip. Non-empty spans "
                                          "leave outside steps at mask=1.0 so H3 generates open sections; decode "
-                                         "with MiniMaxH3DecodeAudio for partial freezes.")),
+                                         "with MiniMaxH3DecodeAudio for partial freezes (do not mux clip_audio).")),
             ],
             outputs=[
                 io.Latent.Output(display_name="latent",
                                  tooltip="The latent with the track written in and a nested noise_mask attached."),
                 io.Audio.Output(display_name="clip_audio",
-                                tooltip="Exactly the window that was encoded, at the VAE's rate. Wire this to the muxer."),
+                                tooltip=("Exactly the window that was encoded, at the VAE's rate. Wire this "
+                                         "to the muxer for full-clip freezes only; for partial freeze_spans, "
+                                         "decode the sampled audio with MiniMaxH3DecodeAudio instead.")),
                 io.String.Output(display_name="report"),
                 io.Model.Output(display_name="model",
                                 tooltip=("The model input, handed on. With frozen_rows = noised it carries the "
@@ -523,27 +528,77 @@ class MiniMaxH3FreezeAudio(io.ComfyNode):
         )
 
         clip_audio = {"waveform": piece, "sample_rate": vae_rate}
+        mask_noop = float(audio_mask) >= 1.0 - FROZEN_MASK_BELOW
         if spans:
             frozen_steps = sum(e - s for s, e in spans)
             open_steps = audio_t - frozen_steps
             span_desc = ", ".join(
                 f"{s / AUDIO_LATENT_FPS:.3f}-{e / AUDIO_LATENT_FPS:.3f}s" for s, e in spans
             )
-            span_note = (
-                f"partial freeze spans [{span_desc}] ({frozen_steps} frozen steps, "
-                f"{open_steps} open steps; decode with MiniMaxH3DecodeAudio for open regions); "
-            )
+            if frozen_steps < audio_t:
+                freeze_lead = (
+                    f"froze {frozen_steps} of {audio_t} audio latent steps "
+                    f"({frozen_steps / AUDIO_LATENT_FPS:.3f}s of {audio_t / AUDIO_LATENT_FPS:.3f}s) "
+                    f"from step {start_step} ({start_step / AUDIO_LATENT_FPS:.3f}s) of the track; "
+                )
+                span_note = (
+                    f"partial freeze spans [{span_desc}] ({frozen_steps} frozen steps, "
+                    f"{open_steps} open steps; decode with MiniMaxH3DecodeAudio for open regions); "
+                )
+            else:
+                freeze_lead = (
+                    f"froze {audio_t} audio latent steps ({audio_t / AUDIO_LATENT_FPS:.3f}s) from "
+                    f"step {start_step} ({start_step / AUDIO_LATENT_FPS:.3f}s) of the track; "
+                )
+                span_note = f"freeze spans [{span_desc}] (full clip covered); "
         else:
+            freeze_lead = (
+                f"froze {audio_t} audio latent steps ({audio_t / AUDIO_LATENT_FPS:.3f}s) from "
+                f"step {start_step} ({start_step / AUDIO_LATENT_FPS:.3f}s) of the track; "
+            )
             span_note = ""
+
+        if mask_noop:
+            if spans:
+                mask_noop_note = (
+                    "WARNING: audio_mask >= 0.999 is dropped by core, making freeze_spans "
+                    "a no-op (no audio rows frozen); "
+                )
+                logger.warning(
+                    "[h3] MiniMaxH3FreezeAudio: audio_mask=%g >= 0.999 makes freeze_spans a no-op",
+                    float(audio_mask),
+                )
+            else:
+                mask_noop_note = "WARNING: audio_mask >= 0.999 is dropped by core (no audio rows frozen); "
+        else:
+            mask_noop_note = ""
+
+        pad_note = ""
+        if padded_steps:
+            if spans:
+                valid_end = audio_t - padded_steps
+                overlap_steps = sum(max(0, e - max(s, valid_end)) for s, e in spans)
+                if overlap_steps > 0:
+                    pad_note = (
+                        f"WARNING: {overlap_steps} frozen step(s) overlap {padded_steps} trailing "
+                        f"silence-padded step(s) past track EOF ({valid_end / AUDIO_LATENT_FPS:.3f}s); "
+                    )
+                    logger.warning(
+                        "[h3] MiniMaxH3FreezeAudio: %d frozen step(s) overlap trailing silence past track EOF (%.3fs)",
+                        overlap_steps,
+                        valid_end / AUDIO_LATENT_FPS,
+                    )
+            else:
+                pad_note = f"{padded_steps} trailing steps are silence (the track ran out); "
+
         report = (
-            f"froze {audio_t} audio latent steps ({audio_t / AUDIO_LATENT_FPS:.3f}s) from "
-            f"step {start_step} ({start_step / AUDIO_LATENT_FPS:.3f}s) of the track; "
+            freeze_lead
             + span_note
             + f"audio_mask {float(audio_mask):g}; "
+            + mask_noop_note
             + ("frozen rows shown noised to the audio stream's level each step, one fixed draw; "
                if frozen_rows == "noised" else "frozen rows shown clean; ")
-            + (f"{padded_steps} trailing steps are silence (the track ran out); "
-               if padded_steps else "")
+            + pad_note
             + f"video mask {'kept from input' if latent.get('noise_mask') is not None else 'all ones'}; "
             + f"source {rate} Hz {in_channels} ch -> {vae_rate} Hz stereo "
             + ("(resampled, " + RESAMPLER + ")" if rate != vae_rate else "(no resample)")

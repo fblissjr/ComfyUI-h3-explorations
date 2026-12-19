@@ -24,11 +24,12 @@ With `--vector-arm LABEL=STEM_OR_FILE:STRENGTH[:TARGET][+STEM2:STRENGTH2[:TARGET
 that keep the original prompt and configure one or more chained `MiniMaxH3SteerEncoder` nodes plus an optional
 `MiniMaxH3ReleaseReferences` node (splicing them onto the CLIP / model wires; a base running Spark-Attn in
 Sol's slot is refused unless using its Sol twin).
-Supported trailing `key=val` options: `ref_vae_end=F`, `ref_vae_aug=F`, `start=F`, `end=F`, `mode=MODE`,
-`allow_recipe_mismatch=true|false`, `task_lora_end=F` (sets `MiniMaxH3LoRABranch.end_percent` on node 72), and
-`sol_end=F` (sets `MiniMaxH3Sol.end_percent`). Passing `STEM=none` with `STRENGTH=0` and `ref_vae_end=F` builds a
-single-variable unsteered `MiniMaxH3ReleaseReferences` control; passing `none:0,sol_end=F` builds a same-topology
-Sol-window control.
+Supported trailing `key=val` options: `ref_vae_end=F`, `ref_vae_aug=F`, `start_layer=I`, `end_layer=I`,
+`protect_dialogue=true|false`, `layer_weighting=snr|flat`, `erasure_strength=F`, `task_lora_end=F`
+(sets `MiniMaxH3LoRABranch.end_percent` on node 72), and `sol_end=F` (sets `MiniMaxH3Sol.end_percent`);
+legacy 1D keys (`start`, `end`, `mode`, `allow_recipe_mismatch`) are accepted as no-ops for CLI compat.
+Passing `STEM=none` with `STRENGTH=0` and `ref_vae_end=F` builds a single-variable unsteered
+`MiniMaxH3ReleaseReferences` control; passing `none:0,sol_end=F` builds a same-topology Sol-window control.
 
 Supports `t2va`, `ref2va`, `fl2va` (`--ref-image` + `--ref-image-2`), `P-H3-Image` `t2i`/`edit`, and Pika guide-latent
 single-frame image edit (`MiniMaxH3ReferenceToVideo` + `MiniMaxH3GuideLatent`, propagating the guide onto the edited
@@ -72,7 +73,22 @@ GUIDE_NODES = (
     "MiniMaxH3AddGuide",
 )
 VECTOR_OPT_KEYS = frozenset(
-    {"ref_vae_end", "ref_vae_aug", "start", "end", "mode", "sol_end", "task_lora_end", "allow_recipe_mismatch"}
+    {
+        "ref_vae_end",
+        "ref_vae_aug",
+        "sol_end",
+        "task_lora_end",
+        "start_layer",
+        "end_layer",
+        "protect_dialogue",
+        "layer_weighting",
+        "erasure_strength",
+        # Legacy 1D keys accepted as backwards-compat no-ops:
+        "start",
+        "end",
+        "mode",
+        "allow_recipe_mismatch",
+    }
 )
 
 
@@ -239,10 +255,13 @@ def _base(
                 ins["clip"] = ["2", 0]
 
     def _stem(raw: str) -> str:
-        s = re.sub(r"\.safetensors$", "", raw.strip())
+        s = raw.strip().replace("\\", "/")
+        if "/" in s:
+            s = s.rsplit("/", 1)[-1]
+        s = re.sub(r"\.safetensors$", "", s)
         if s in ("", "none"):
             return "none"
-        for marker in ("__qwen3vl_l15_36", "__fl2va", "__ref2va"):
+        for marker in ("__qwen3vl_", "__fl2va", "__ref2va", "__h3_image"):
             idx = s.find(marker)
             if idx > 0:
                 return s[:idx]

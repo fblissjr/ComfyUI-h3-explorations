@@ -30,7 +30,7 @@ import torch
 def _find_repo_root() -> Path:
     here = Path(__file__).resolve()
     for p in here.parents:
-        if (p / "control_vectors.py").is_file():
+        if (p / "nodes.py").is_file() and (p / "steering").is_dir():
             return p
     return Path.cwd()
 
@@ -38,14 +38,31 @@ def _find_repo_root() -> Path:
 REPO_ROOT = _find_repo_root()
 sys.path.insert(0, str(REPO_ROOT))
 
-import control_vectors as cv  # noqa: E402
+# Historical Paper v5 Track 1 audit relied on the legacy 1D post-refiner module
+# `control_vectors.py` (`_stacked_erasure_block_shift64`, `load_vector`, etc.),
+# which was retired in commit `34e5a7c0` (2026-12-18) when the repo standardized
+# on universal v3 mid-layer `MiniMaxH3SteerEncoder`.
+try:
+    import control_vectors as cv  # noqa: E402
+except ImportError:
+    cv = None  # type: ignore[assignment]
+
+
+def _require_legacy_1d_control_vectors() -> None:
+    if cv is None:
+        raise RuntimeError(
+            "Historical Paper v5 Track 1 audit requires the retired 1D post-refiner module "
+            "'control_vectors.py' (removed in commit 34e5a7c0 when the repo standardized on "
+            "v3 MiniMaxH3SteerEncoder). Check out a pre-34e5a7c0 revision to re-run this "
+            "legacy 1D bank audit."
+        )
 
 
 def _find_bank_dir() -> Path:
     try:
         from workflows import h3_env  # noqa: E402
 
-        h3_env.load_env()
+        h3_env.load()
     except Exception:
         pass
     model_store = os.environ.get("H3_MODEL_STORE", "").strip()
@@ -79,6 +96,7 @@ def _eval_stack_on_rows(
     preserve_filtered_norm: bool = False,
 ) -> tuple[torch.Tensor, dict[str, float]]:
     """Run one multi-slider composition algorithm on `[M, D]` float64 rows."""
+    _require_legacy_1d_control_vectors()
     device = base_rows64.device
     centered = base_rows64 - base_rows64.mean(dim=0, keepdim=True)
     target = cv.NORM_MATCHED_TARGET
@@ -259,6 +277,7 @@ def main(argv: list[str] | None = None) -> int:
         help="Overwrite default bank_cross_interference_audit.json if it already exists.",
     )
     args = ap.parse_args(argv)
+    _require_legacy_1d_control_vectors()
 
     bank_dir = _find_bank_dir()
     files = sorted(bank_dir.glob("*__fl2va__*.safetensors"))

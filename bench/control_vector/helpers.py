@@ -99,20 +99,21 @@ def _extra_cv_toml_dirs() -> list[Path]:
         return []
     out: list[Path] = []
     seen: set[Path] = set()
-    for part in raw.split(os.pathsep):
-        s = part.strip()
-        if not s:
-            continue
-        p = Path(s).expanduser()
-        if not p.is_absolute():
-            p = REPO_ROOT / p
-        try:
-            rp = p.resolve()
-        except OSError:
-            continue
-        if rp.is_dir() and rp not in seen:
-            seen.add(rp)
-            out.append(rp)
+    for chunk in raw.split(os.pathsep):
+        for part in chunk.split(","):
+            s = part.strip()
+            if not s:
+                continue
+            p = Path(s).expanduser()
+            if not p.is_absolute():
+                p = REPO_ROOT / p
+            try:
+                rp = p.resolve()
+            except OSError:
+                continue
+            if rp.is_dir() and rp not in seen:
+                seen.add(rp)
+                out.append(rp)
     return out
 
 

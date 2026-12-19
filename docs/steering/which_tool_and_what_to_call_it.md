@@ -1,41 +1,39 @@
 # Which Tool Is Which, and What to Call the Word Readout
 
-Last updated: 2026-12-18 (added the encoder-steering note below; the four-column table is as of 2026-11-21).
+Last updated: 2026-12-19 (updated for post-`34e5a7c0` pure-v3 `MiniMaxH3SteerEncoder`; legacy 1D post-refiner nodes retired).
 
-> **A fifth part since 2026-12-09, at v3 since 2026-12-17:** encoder steering (`MiniMaxH3SteerEncoder`) steers the text encoder's mid-layers on the `CLIP` wire, before the token refiner, and is now the preferred `1x` concept dial. The "Control vector" column below describes the older post-refiner node (`MiniMaxH3Steer`), kept as an experimental fallback. Where all five sit along one render: the diagram on [`encoder_steering_v3_and_recipes.md`](encoder_steering_v3_and_recipes.md).
+> **Pure-v3 stack (`34e5a7c0`):** encoder steering (`MiniMaxH3SteerEncoder`, [`steering/midlayer.py`](../../steering/midlayer.py)) is the sole concept-steering node across `video` and `h3_image`. The legacy 1D post-refiner nodes (`MiniMaxH3Steer`, `MiniMaxH3WordVector`) were retired; reference lifecycle lives in standalone `MiniMaxH3ReleaseReferences` ([`release_references.py`](../../release_references.py)). Where every tool sits along one render: the diagram on [`encoder_steering_v3_and_recipes.md`](encoder_steering_v3_and_recipes.md).
 
-This pack has four parts that get mentioned together: **Prompt Expander**, **Control Vectors**, **Edit Guidance**, and the **J-Lens**. Prompt Expander authors complete `1x` prompts; Control Vectors and Edit Guidance steer renders; J-Lens mostly reads.
+This pack has four prompt/concept tools that get mentioned together: **Prompt Expander**, **Encoder Steering (Control Vectors v3)**, **Edit Guidance**, and the **Word Readout (J-Lens)**. Prompt Expander authors complete `1x` prompts; Encoder Steering and Edit Guidance steer renders; J-Lens reads vectors and synthesizes diagnostic word/talisman targets on CPU.
 
-Read this page first if you are explaining the pack to someone else. For how `MiniMaxH3Steer` erases prompt conflicts in `1x` (`add_norm_matched_erasure`) see [`how_pole_a_erasure_works.md`](how_pole_a_erasure_works.md). For the step-by-step mechanism of the word readout see [`how_the_word_readout_works.md`](how_the_word_readout_works.md). *(Early Q&A examples archived in [`../archive/2026-11-12_control_vector_worked_examples.md`](../archive/2026-11-12_control_vector_worked_examples.md).)*
+Read this page first if you are explaining the pack to someone else. For Steering v3 and the 4-channel recipe resolver see [`encoder_steering_v3_and_recipes.md`](encoder_steering_v3_and_recipes.md). For the Pole-A erasure math heritage see [`how_pole_a_erasure_works.md`](how_pole_a_erasure_works.md). For the step-by-step mechanism of the word readout see [`how_the_word_readout_works.md`](how_the_word_readout_works.md). *(Early Q&A examples archived in [`../archive/2026-11-12_control_vector_worked_examples.md`](../archive/2026-11-12_control_vector_worked_examples.md).)*
 
 ---
 
 ## 1. The four, side by side
 
-| | Video Prompt Expander (`MiniMaxH3PromptExpander`) | Control vector (`MiniMaxH3Steer`) | Edit guidance (`MiniMaxH3EditGuider`) | Word readout (J-Lens) |
+| | Video Prompt Expander (`MiniMaxH3PromptExpander`) | Encoder steering v3 (`MiniMaxH3SteerEncoder`) | Edit guidance (`MiniMaxH3EditGuider`) | Word readout (J-Lens) |
 |---|---|---|---|---|
-| **What it is** | Local `heylook` authoring (`@extend:prepend\|append` overlays, trailing `ref_end_percent`) + Python grammar contract ([`h3_prompt_contract.py`](../../h3_prompt_contract.py)) | One steering direction + rank-8 Pole-A subspace eraser (`add_norm_matched_erasure`) applied to selected text tokens | Two prompts compared at every guided step | A translator between a vector and English words |
-| **Where it acts** | Before `Qwen3-VL` conditioning (writes the prompt itself) | After the token refiner, before the DiT (`token_focus = 1.0`) | Inside the DiT's predicted update | Nowhere in the render, unless wired as `MiniMaxH3WordVector` or `hold_words` |
-| **Built from** | Short scene idea + concept card + wired media/length | 10 paired contrast prompts (`--families fl2va`) storing `vector.post_refiner`, `erasure.mu_d`, and rank-8 `erasure.vr` (`~193.5 KB`) | Your `original` prompt and edits (`MiniMaxH3PromptEdit` or `MiniMaxH3AutoEditPrompt`) | The text encoder's weights, once, into a bundle file |
+| **What it is** | Local `heylook` authoring (`@extend:prepend\|append` overlays, trailing `ref_end_percent`) + Python grammar contract ([`h3_prompt_contract.py`](../../h3_prompt_contract.py)) | Per-layer directions across `L15..L36` with PairCos SNR weights + stratified Pole-A erasure + automatic Peer-ROS | Two prompts compared at every guided step | A CPU translator between a vector and English words |
+| **Where it acts** | Before `Qwen3-VL` conditioning (writes the prompt itself) | Inside `Qwen3-VL-32B` (`L15..L36`) on the `CLIP` wire, before `TokenRefiner` and DiT | Inside the DiT's predicted update | Nowhere in the render (CPU diagnostics via `inspect`, plus `talisman` vision inversion) |
+| **Built from** | Short scene idea + concept card + wired media/length | Paired contrast prompts (`.toml`) built once via `build-midlayer` (`models/control_vectors/midlayer/`, ~460 KB universal file) | Your `original` prompt and edits (`MiniMaxH3PromptEdit` or `MiniMaxH3AutoEditPrompt`) | The text encoder's weights, once, into `models/j_lens/j_lens_h3.safetensors` |
 | **Render cost** | One `Qwen3-VL` + one `1x` `BasicGuider` pass | One model pass (`1x`), the same as no steering | A second model pass on every guided step (`2x`) | None. It runs on the CPU |
-| **Good for** | Fresh multi-shot scenes, mutually exclusive lighting looks, wardrobe, blocking, dialogue | Reusable orthogonal film-stock, medium, material, and acoustic-timbre dials (`bank/`) — even when an un-rewritten prompt mentions natural color or daylight | Keeping an existing take/seed while tweaking weather, `audio_only`, or a `[F, H, W]` mask | Checking a vector by eye before rendering, scrubbing a side effect, sketching a vector from single/multi-token words (`Model2Vec`) |
-| **Cannot do** | Preserve step-0 latent trajectory of an unrelated existing render | Re-choreograph limbs, swap multi-sentence dialogue scripts, override Dual-Lock `fl2va` (`cond_video_latents` + `tags == 0` vision chroma lock) / unlock bright `<Picture 1>` garments while `ref_end_percent = 1.0` pins color, or preserve full monochrome when 3+ heavy visual sliders compete on `scene_only` | Be saved and reused across arbitrary scenes | Replace 8–12 pair contextual `.toml` erasure on hard global palette/material overrides (Ablation 6 `< 2 ms` sketchpad boundary) |
+| **Good for** | Fresh multi-shot scenes, mutually exclusive lighting looks, wardrobe, blocking, dialogue | Reusable orthogonal film-stock, medium, material, motion, and acoustic dials (`midlayer/`), stackable on one `CLIP` wire across `video` and `h3_image` | Keeping an existing take/seed while tweaking wardrobe/props, `audio_only`, or a `[F, H, W]` mask | Checking a vector's `mu50` words before rendering (`inspect`), previewing `--hold-words` scrubs, or visualizing targets via `talisman` |
+| **Cannot do** | Preserve step-0 latent trajectory of an unrelated existing render | Re-choreograph limbs, swap multi-sentence dialogue scripts, or unlock bright `<Picture 1>` garments while `MiniMaxH3ReleaseReferences.end_percent = 1.0` pins VAE color | Be saved and reused across arbitrary scenes | Replace 8–12 pair contextual `.toml` builds (`build-midlayer`) |
 
 Where each lives in the code:
 
 - **Video Prompt Expander (`1x` Easy Button)**: [`h3_prompt_expander.py::MiniMaxH3PromptExpander`](../../h3_prompt_expander.py) with [`h3_prompt_contract.py`](../../h3_prompt_contract.py). Design note: [`heylook_auto_edit_guidance_design.md`](heylook_auto_edit_guidance_design.md).
-- **Control vector**: `steering/nodes.py::MiniMaxH3Steer` applies one (supporting native `fl2va`, `ref2va`, `h3_image`, and `fl2va_base` `P-H3-Image`). The hub page, [`../steering.md`](../steering.md), says how they are built and which rows they touch.
-- **Edit guidance**: `edit_guidance.py::MiniMaxH3EditGuider` with `edit_guidance.py::MiniMaxH3PromptEdit` or [`auto_edit_prompt.py::MiniMaxH3AutoEditPrompt`](../../auto_edit_prompt.py). [`../edit_guidance.md`](../edit_guidance.md) has the dials and the pass counts.
-- **Word readout**: `steering/xray.py::decode_vector` reads, `steering/xray.py::apply_soft_holds` scrubs, and `steering/xray.py::synthesize_from_words` builds. The node that builds is `steering/nodes.py::MiniMaxH3WordVector`.
+- **Encoder steering v3**: [`steering/midlayer.py::MiniMaxH3SteerEncoder`](../../steering/midlayer.py) (universal across `video` and `h3_image`, with modular composition in [`steering/recipes.py`](../../steering/recipes.py) and standalone reference release in [`release_references.py::MiniMaxH3ReleaseReferences`](../../release_references.py)). The hub page, [`../steering.md`](../steering.md), explains the full stack.
+- **Edit guidance**: [`edit_guidance.py::MiniMaxH3EditGuider`](../../edit_guidance.py) with [`edit_guidance.py::MiniMaxH3PromptEdit`](../../edit_guidance.py) or [`auto_edit_prompt.py::MiniMaxH3AutoEditPrompt`](../../auto_edit_prompt.py). [`../edit_guidance.md`](../edit_guidance.md) has the dials and pass counts.
+- **Word readout**: [`steering/xray.py::decode_safetensors`](../../steering/xray.py) / `decode_vector` reads, `steering/xray.py::apply_soft_holds` previews hold scrubs, and `steering/xray.py::synthesize_from_words` builds CPU word targets (used by `bench/control_vectors.py talisman --words`). *(Legacy 1D `MiniMaxH3Steer` and `MiniMaxH3WordVector` nodes were retired in `34e5a7c0`.)*
 
 ### How they relate
 
-- A vector made by the word readout **is** a control vector. It goes through the same Steer node. The readout
-  is a second way to make one, from a word list in place of prompt pairs.
-- Edit guidance uses no vector and no readout. It is a different mechanism with a different cost.
+- Encoder steering (`MiniMaxH3SteerEncoder`) and Edit Guidance (`MiniMaxH3EditGuider`) compose cleanly: wire `MiniMaxH3SteerEncoder` onto only the `edited` `CLIP` branch of `MiniMaxH3EditGuider` to paint a concept inside a spatial/temporal mask (`workflows/h3_spatial_portal_pika_erasure_api.json`).
+- Edit guidance uses no vector and no readout unless you wire `MiniMaxH3SteerEncoder` onto one of its `CLIP` inputs. It is a different mechanism with a `2x` pass cost.
 - Neither a control vector nor edit guidance on text alone can pin an impact to an exact frame number or make a `<Picture 1>` subject reverse direction mid-shot while keeping its original facing: text tokens carry no frame coordinates. For timed beats and 2D `(x, y, face)` paths, use [`MiniMaxH3SoundCues`](../../sound_cues.py) and [`MiniMaxH3AppendSpriteTrajectory`](../../sprite_trajectory.py) with `0.33` selective release on `MiniMaxH3ReleaseReferences` ([guide](research/2026-11-12_sound_cues_dpad_and_033_release_law.md)).
-- So the choice on prompt-level steering is between two tools. The word readout is what you use to look at a
-  vector, clean it, or make a quick one.
+- The word readout (`bench/control_vectors.py inspect`) is what you use on CPU to audit a built mid-layer vector's `mu50` words and preview `--hold-words` before committing a `[[hold]]` block to its `.toml` bank.
 
 ---
 

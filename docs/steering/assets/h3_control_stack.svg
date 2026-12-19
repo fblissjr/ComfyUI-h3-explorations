@@ -34,7 +34,7 @@
   <rect x="236" y="72" width="200" height="38" rx="9" class="stage"/>
   <text x="336" y="95" text-anchor="middle" class="stage-t">Qwen3-VL-32B encoder</text>
   <rect x="448" y="72" width="200" height="38" rx="9" class="stage"/>
-  <text x="548" y="95" text-anchor="middle" class="stage-t">TokenRefiner output rows</text>
+  <text x="548" y="95" text-anchor="middle" class="stage-t">Packed ref &amp; guide rows</text>
   <rect x="660" y="72" width="200" height="38" rx="9" class="stage"/>
   <text x="760" y="95" text-anchor="middle" class="stage-t">50-block audio-video DiT</text>
   <rect x="872" y="72" width="200" height="38" rx="9" class="stage"/>
@@ -76,28 +76,28 @@
   <rect x="248" y="222" width="176" height="52" rx="8" fill="#f0fdfa" stroke="#99f6e4"/>
   <text x="256" y="242" class="mono">MiniMaxH3SteerEncoder</text>
   <text x="256" y="260" class="mono">layers L15..L36</text>
-  <text x="248" y="296" class="caption">Per-layer weights + Pole-A</text>
-  <text x="248" y="311" class="caption">erasure. One file serves Image,</text>
-  <text x="248" y="326" class="caption">T2VA, FL2VA and Ref2VA.</text>
+  <text x="248" y="296" class="caption">SNR layer weights + Pole-A</text>
+  <text x="248" y="311" class="caption">erasure + Peer-ROS. One file</text>
+  <text x="248" y="326" class="caption">serves video and h3_image.</text>
   <text x="248" y="352" class="caption">Row 0, vision tokens and</text>
   <text x="248" y="367" class="caption">spoken dialogue stay untouched.</text>
   <text x="248" y="388" class="mono" fill="#0d9488">steering/midlayer.py</text>
 
-  <!-- 3 Legacy post-refiner -->
+  <!-- 3 Reference lifecycle -->
   <rect x="448" y="138" width="200" height="262" rx="12" class="card"/>
-  <rect x="460" y="152" width="164" height="20" rx="10" fill="#64748b"/>
-  <text x="542" y="166" text-anchor="middle" class="badge">3 · 1× LEGACY · EXPERIMENTAL</text>
-  <text x="460" y="194" class="sec-title">Post-refiner vectors</text>
-  <text x="460" y="210" class="caption">Shifts rows after the refiner.</text>
+  <rect x="460" y="152" width="164" height="20" rx="10" fill="#475569"/>
+  <text x="542" y="166" text-anchor="middle" class="badge">3 · 1× REFERENCE LIFECYCLE</text>
+  <text x="460" y="194" class="sec-title">Release &amp; noise</text>
+  <text x="460" y="210" class="caption">Controls when refs let go.</text>
   <rect x="460" y="222" width="176" height="52" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
-  <text x="468" y="242" class="mono">MiniMaxH3Steer</text>
-  <text x="468" y="260" class="mono">MiniMaxH3WordVector</text>
-  <text x="460" y="296" class="caption">The older bank of pooled</text>
-  <text x="460" y="311" class="caption">directions. Kept as a fallback</text>
-  <text x="460" y="326" class="caption">and for the CPU word readout.</text>
-  <text x="460" y="352" class="caption">Prefer tool 2 for concept</text>
-  <text x="460" y="367" class="caption">steering.</text>
-  <text x="460" y="388" class="mono" fill="#475569">steering/nodes.py</text>
+  <text x="468" y="242" class="mono">MiniMaxH3ReleaseReferences</text>
+  <text x="468" y="260" class="mono">MiniMaxH3ReferenceNoise</text>
+  <text x="460" y="296" class="caption">Holds identity &amp; layout early,</text>
+  <text x="460" y="311" class="caption">then releases visual, video,</text>
+  <text x="460" y="326" class="caption">audio, or guide rows on cue.</text>
+  <text x="460" y="352" class="caption">Standalone on the MODEL wire;</text>
+  <text x="460" y="367" class="caption">works with any prompt or dial.</text>
+  <text x="460" y="388" class="mono" fill="#475569">release_references.py</text>
 
   <!-- 4 Attention routing -->
   <rect x="660" y="138" width="200" height="262" rx="12" class="card"/>
@@ -146,7 +146,7 @@
   <text x="294" y="504" class="caption">concepts, layer slices, erasers → tool 2</text>
   <rect x="532" y="466" width="236" height="52" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
   <text x="542" y="486" class="stage-t">rig</text>
-  <text x="542" y="504" class="caption">when references let go, and their noise</text>
+  <text x="542" y="504" class="caption">ref release &amp; noise → tool 3</text>
   <rect x="780" y="466" width="280" height="52" rx="8" fill="#fffbeb" stroke="#fde68a"/>
   <text x="790" y="486" class="stage-t">route</text>
   <text x="790" y="504" class="caption">router modes and gains → tool 4 (2× flag → tool 5)</text>

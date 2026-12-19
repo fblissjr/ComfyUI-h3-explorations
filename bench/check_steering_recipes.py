@@ -161,14 +161,47 @@ ref = "rig/dream_loosen"
         assert ext_res.rig.release_end_percent == 0.33
         assert len(ext_res.encoder_steers) == 1
 
-    # 8. Hidden preamble & spatial_split/query_router incompatibility guards + user recipe TOML persistence
-    split_guard = sr.resolve_modules(["recipe/velvet_eyes_split_audio"], family="fl2va", registry=reg)
+    # 8. Built-in recipe/velvet_eyes_split_audio resolves intact; explicit conflicting combo triggers guards
+    velvet_ok = sr.resolve_modules(["recipe/velvet_eyes_split_audio"], family="fl2va", registry=reg)
+    assert not velvet_ok.dropped, f"Built-in velvet_eyes_split_audio must not self-destruct: {velvet_ok.dropped}"
+    assert velvet_ok.language.hidden_preamble is not None
+    assert velvet_ok.route.query_router_mode == "sections_by_modality"
+    assert velvet_ok.route.aud_to_vid_gain == 0.0
+    assert len(velvet_ok.encoder_steers) == 2
+
+    split_guard = sr.resolve_modules(
+        [
+            "lens/found_footage_unflinching",
+            "route/keep_subject_warp_world",
+            "route/cursed_audio_deadpan_faces",
+        ],
+        family="fl2va",
+        registry=reg,
+    )
     assert split_guard.language.hidden_preamble is None
     assert split_guard.route.spatial_split == "keep_subject_warp_world"
     assert split_guard.route.query_router_mode is None
     assert split_guard.route.aud_to_vid_gain is None
     assert any(d.get("channel") == "language.hidden_preamble" for d in split_guard.dropped), split_guard.dropped
     assert any(d.get("channel") == "route.query_router" for d in split_guard.dropped), split_guard.dropped
+
+    # 8b. prompt_addon_target == "music" dropped on h3_image + deadpan_nordic_absurdism hold_panicked_vocal_distortion strength=0.0
+    music_mod = sr.H3Module(
+        id="lens/test_music_addon",
+        title="Test Music Addon",
+        description="Test music prompt addon",
+        kind="lens",
+        families=sr.RECIPE_FAMILIES,
+        language=sr.LanguageChannel(prompt_addon="Slow cello drone.", prompt_addon_target="music"),
+    )
+    music_reg = {**reg, music_mod.id: music_mod}
+    music_img = sr.resolve_modules([music_mod.id], family="h3_image", registry=music_reg)
+    assert music_img.language.prompt_addon is None
+    assert any(d.get("channel") == "language.prompt_addon" for d in music_img.dropped), music_img.dropped
+
+    nordic_res = sr.resolve_modules(["recipe/deadpan_nordic_absurdism"], family="video", registry=reg)
+    hold_st = [s for s in nordic_res.encoder_steers if "hold_panicked_vocal_distortion" in s.vector]
+    assert len(hold_st) == 1 and hold_st[0].strength == 0.0, hold_st
 
     pic_guard = sr.resolve_modules(["recipe/deli_fever_broadcast"], family="ref2va", registry=reg, has_picture_ref=True)
     assert pic_guard.language.hidden_preamble is None
@@ -236,6 +269,39 @@ ref = "rig/dream_loosen"
         assert comp_res.route.spatial_split == "warp_subject_keep_world", comp_res.route
         assert sr.delete_user_recipe_toml("rig_only_lock", user_dir=Path(ud)) is True
         assert sr.delete_user_recipe_toml("composed_override_mix", user_dir=Path(ud)) is True
+
+        # 9b. save_user_recipe_toml accepts `layers` tuple/list and guards None/empty optional numerics
+        ly_path, ly_mod = sr.save_user_recipe_toml(
+            {
+                "title": "Layers Array And Empty Numerics",
+                "encoder_steers": [
+                    {
+                        "vector": "noir",
+                        "strength": "",
+                        "erasure_strength": None,
+                        "protect_dialogue": None,
+                        "layers": [18, 32],
+                        "start_layer": "",
+                        "end_layer": "",
+                    }
+                ],
+                "composition": [
+                    {
+                        "ref": "rig/dream_loosen",
+                        "strength_scale": "",
+                        "erasure_strength": None,
+                        "layers": None,
+                    }
+                ],
+                "rig": {"release_end_percent": ""},
+            },
+            user_dir=Path(ud),
+        )
+        assert ly_path.is_file()
+        assert ly_mod.encoder_steers[0].layers == (18, 32)
+        assert ly_mod.encoder_steers[0].strength == 1.0
+        assert ly_mod.encoder_steers[0].protect_dialogue is True
+        assert sr.delete_user_recipe_toml("layers_array_and_empty_numerics", user_dir=Path(ud)) is True
 
     # 10. RoutingSpec optional default_erasure_strength validation & serialization
     rt_spec = sd.parse_routing_table(

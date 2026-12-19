@@ -1,8 +1,8 @@
 # Encoder Steering v3 and Modular Recipes
 
-Last updated: 2026-12-18 (written from the 2026-12-17 commits `16e2dae`..`71484d7`).
+Last updated: 2026-12-19 (updated for post-`34f222de` / `34e5a7c0` pure-v3 `MiniMaxH3SteerEncoder` and standalone `release_references.py`).
 
-This page owns two things that landed on 2026-12-17: **Steering v3** of `MiniMaxH3SteerEncoder` ([`steering/midlayer.py`](../../steering/midlayer.py)) and the **4-channel recipe resolver** ([`steering/recipes.py`](../../steering/recipes.py)). The hub is [`../steering.md`](../steering.md). Numbers are not restated here: every default is named by the constant that holds it.
+This page owns two things: **Steering v3** of `MiniMaxH3SteerEncoder` ([`steering/midlayer.py`](../../steering/midlayer.py)) and the **4-channel recipe resolver** ([`steering/recipes.py`](../../steering/recipes.py)). The hub is [`../steering.md`](../steering.md). Numbers are not restated here: every default is named by the constant that holds it.
 
 > **What is and is not shown.** Everything below is read from the code and its CPU checks (`bench/check_midlayer_steering.py`, `bench/check_steering_recipes.py`). No render record for v3 is tracked in this repository, so this page makes no claim about how v3 looks or sounds. Renders are judged by the owner's eye and ear across a multi-bus panel, never on one concept ([`../ops/eval_comparison.md`](../ops/eval_comparison.md)).
 
@@ -12,8 +12,8 @@ This page owns two things that landed on 2026-12-17: **Steering v3** of `MiniMax
 
 ![The MiniMax H3 control stack](assets/h3_control_stack.svg)
 
-- **Encoder steering** changes the prompt inside the `Qwen3-VL-32B` text encoder, on the `CLIP` wire, before the `TokenRefiner` and the DiT run. Why mid-layer, in the module's own words: the docstring at the top of [`steering/midlayer.py`](../../steering/midlayer.py).
-- **Legacy post-refiner vectors** (`MiniMaxH3Steer`, [`steering/nodes.py`](../../steering/nodes.py)) change the rows after the refiner, on the `MODEL` wire. They stay as an experimental fallback; their mechanics are in [`how_pole_a_erasure_works.md`](how_pole_a_erasure_works.md) and [`comfyui_nodes_and_controls.md`](comfyui_nodes_and_controls.md).
+- **Encoder steering** (`MiniMaxH3SteerEncoder`, [`steering/midlayer.py`](../../steering/midlayer.py)) changes the prompt inside the `Qwen3-VL-32B` text encoder, on the `CLIP` wire, before the `TokenRefiner` and the DiT run. It is the sole concept-steering node across all H3 checkpoints (the legacy 1D post-refiner nodes such as `MiniMaxH3Steer` and `MiniMaxH3WordVector` were retired in `34e5a7c0`). Why mid-layer, in the module's own words: the docstring at the top of [`steering/midlayer.py`](../../steering/midlayer.py).
+- **Reference release** (`MiniMaxH3ReleaseReferences`, [`release_references.py`](../../release_references.py)) sits independently on the `MODEL` wire to control when visual, video, audio, and guide conditioning rows let go during sampling.
 - **Recipes** sit above the nodes. One recipe sets several tools at once and resolves on CPU.
 
 ---
@@ -38,12 +38,12 @@ This page owns two things that landed on 2026-12-17: **Steering v3** of `MiniMax
 | Input | Meaning |
 |---|---|
 | `vector` | A stem from `models/control_vectors/midlayer/`. `none` bypasses the node. |
-| `strength` | How hard to push. Zero bypasses; a negative value pushes toward Pole A. |
-| `target` | Which prompt rows move. `auto` reads the file's routing target. The choices are `steering/midlayer.py::MIDLAYER_TARGETS`. |
+| `strength` | How hard to push; a negative value pushes toward Pole A. Setting `strength = 0.0` with `erasure_strength > 0` runs pure Pole-A erasure; setting both `strength = 0.0` and `erasure_strength = 0.0` (or `vector = none`) bypasses the node. |
+| `target` | Which prompt rows move. `auto` reads the file's routing target. The choices are `steering/midlayer.py::MIDLAYER_TARGETS` (`auto`, `scene_only`, `description_only`, `look_only`, `soundscape_only`, `after_dialogue`, `all_text`). |
 | `start_layer`, `end_layer` | The 1-based layer window. Narrowing it takes a slice of a concept. |
 | `protect_dialogue` | Keeps `<d>` dialogue and speaker tags untouched. |
 | `layer_weighting` | `snr` uses the stored layer weights; `flat` is the v1 behaviour. Added 2026-12-17. |
-| `erasure_strength` | How much of the baseline subspace to soften before pushing. Zero is the v1 pure push. Added 2026-12-17. |
+| `erasure_strength` | How much of the baseline subspace to soften before pushing. Zero disables erasure (v1 pure push); paired with `strength = 0.0` and `erasure_strength > 0` it runs pure Pole-A erasure. Added 2026-12-17. |
 
 The two v3 inputs were appended at the end of the schema and are optional, so a graph saved before v3 still validates (AGENTS.md rule 5; `bench/check_node_ids.py`). Row 0 and vision tokens are never steered: `steering/midlayer.py::resolve_midlayer_row_mask`.
 
@@ -54,17 +54,30 @@ The two v3 inputs were appended at the end of the schema and are optional, so a 
 ```
 
 - Flags and their defaults are in the `build-midlayer` parser of [`bench/control_vector/cli.py`](../../bench/control_vector/cli.py): `--layers`, `--body-frac`, `--snr-gamma`, `--max-layer-weight`, `--no-erasure`, `--erasure-anchors`, `--erasure-rank`, `--force`.
+- Pair `.toml` banks are discovered across `prompt_bank/control_vectors/` (tracked), `data/control_vectors/` (local/untracked), and any `os.pathsep`-delimited directories set in `H3_EXTRA_CV_DIRS` (loaded after `h3.env` via `bench/control_vector/helpers.py::_extra_cv_toml_dirs`).
 - A file is rebuilt when its `.toml` hash changed **or** its format is older than the current one ([`bench/control_vector/build_cmd.py`](../../bench/control_vector/build_cmd.py)), so every `/1` file upgrades on the next `--all`.
-- The summary table now prints the peak layer and the number of erasure anchors per concept.
+- The summary table prints the peak layer and the number of erasure anchors per concept.
 - The build honours `[routing].default_strength` from the `.toml` instead of overwriting it, and carries the optional `[routing].default_erasure_strength` (`steering/data.py::RoutingSpec`, `steering/midlayer.py::extract_midlayer_vectors_batch`).
 
 ### Shipped graphs
 
-All three carry the v3 defaults and were regenerated from `workflows/build_workflows.py` on 2026-12-17:
+All shipped control-vector, mid-layer steering, and erasure API graphs wire `MiniMaxH3SteerEncoder` with v3 defaults (generated by [`workflows/build_workflows.py`](../../workflows/build_workflows.py)):
 
-- [`h3_text_to_video_pika_midlayer_steer_api.json`](../../workflows/h3_text_to_video_pika_midlayer_steer_api.json)
-- [`h3_image_ref_plus_text_to_video_pika_midlayer_steer_api.json`](../../workflows/h3_image_ref_plus_text_to_video_pika_midlayer_steer_api.json)
-- [`h3_image_t2i_midlayer_steer_api.json`](../../workflows/image/h3_image_t2i_midlayer_steer_api.json)
+- **Video (`T2VA`, `FL2VA`, `Ref2VA`, spatial portal, stacked multi-bus):**
+  - [`h3_text_to_video_pika_control_vector_api.json`](../../workflows/h3_text_to_video_pika_control_vector_api.json)
+  - [`h3_text_to_video_pika_midlayer_steer_api.json`](../../workflows/h3_text_to_video_pika_midlayer_steer_api.json)
+  - [`h3_text_to_video_pika_stacked_erasure_api.json`](../../workflows/h3_text_to_video_pika_stacked_erasure_api.json)
+  - [`h3_first_last_frame_pika_control_vector_api.json`](../../workflows/h3_first_last_frame_pika_control_vector_api.json)
+  - [`h3_image_ref_plus_text_to_video_pika_control_vector_api.json`](../../workflows/h3_image_ref_plus_text_to_video_pika_control_vector_api.json)
+  - [`h3_image_ref_plus_text_to_video_pika_midlayer_steer_api.json`](../../workflows/h3_image_ref_plus_text_to_video_pika_midlayer_steer_api.json)
+  - [`h3_spatial_portal_pika_erasure_api.json`](../../workflows/h3_spatial_portal_pika_erasure_api.json)
+- **Single-frame Image (`MiniMax-H3-Image` Base & Pika):**
+  - [`h3_image_t2i_control_vector_api.json`](../../workflows/image/h3_image_t2i_control_vector_api.json)
+  - [`h3_image_t2i_midlayer_steer_api.json`](../../workflows/image/h3_image_t2i_midlayer_steer_api.json)
+  - [`h3_image_edit_control_vector_api.json`](../../workflows/image/h3_image_edit_control_vector_api.json)
+  - [`h3_pika_image_t2i_control_vector_api.json`](../../workflows/image/h3_pika_image_t2i_control_vector_api.json)
+  - [`h3_pika_image_edit_control_vector_api.json`](../../workflows/image/h3_pika_image_edit_control_vector_api.json)
+  - [`h3_probe_pika_image_guide_edit_control_vector_api.json`](../../workflows/image/h3_probe_pika_image_guide_edit_control_vector_api.json)
 
 ### Reading a v3 file with the word readout
 
@@ -72,14 +85,14 @@ All three carry the v3 defaults and were regenerated from `workflows/build_workf
 
 ---
 
-## 3. The concept bank after 2026-12-17
+## 3. The concept bank and pure-v3 consolidation
 
-- `prompt_bank/control_vectors/` now holds the active `.toml` files that `bench/check_steering_v2.py` counts. The 16 added on 2026-12-17 are listed in [`preset_catalog_and_cli_reference.md`](preset_catalog_and_cli_reference.md), section 4.
-- The 16 new concepts are built for the mid-layer path. `bench/check_steering_parity.py` accepts a stem that is missing from the legacy `bank/` when a current `midlayer/` file exists for it.
-- Audio and camera-rig stems are hidden from the image model: `steering/constants.py::NON_H3_IMAGE_STEMS` (one list, shared by the parity check since 2026-12-17).
+- `prompt_bank/control_vectors/` holds the tracked `.toml` banks (plus untracked `data/control_vectors/` and optional `H3_EXTRA_CV_DIRS`), all compiled into universal v3 files in `models/control_vectors/midlayer/` via `bench/control_vectors.py build-midlayer`. The 16 concepts added on 2026-12-17 are listed in [`preset_catalog_and_cli_reference.md`](preset_catalog_and_cli_reference.md), section 4.
+- Mid-layer extraction, SNR weighting, stratified Pole-A erasure, Peer-ROS stacking, and recipe resolution are verified on CPU by `bench/check_midlayer_steering.py` and `bench/check_steering_recipes.py` (replacing the retired 1D checks `check_steering_v2.py` and `check_steering_parity.py`).
+- Audio and camera-rig stems are hidden from the image model via `steering/constants.py::NON_H3_IMAGE_STEMS`.
 - A third-party pack that says `bus = "acting"` loads as `motion` (`steering/data.py::parse_routing_table`). Any other unknown bus is still refused.
-- The legacy loader accepts a paired `erasure.vr_b` and `erasure.diag_b` (a Pole-B subspace) and refuses one without the other (`steering/extract.py::_validate_vector_payload`). No builder under `steering/` writes those tensors.
-- `steering/mixer.py::BUILT_IN_MACRO_PRESETS` grew to 24 multi-bus presets. Each one is also registered as a `recipe/*` module (section 4).
+- Shared float64/float32 extraction, hold-basis orthogonalization, Pole-A erasure, and smooth RMS soft-cap math live in [`steering/math_ops.py`](../../steering/math_ops.py) (`mean_difference`, `hold_basis`, `project_out`, `build_pole_a_erasure`, `orthogonalize_erasure_against_holds`, `soft_cap_stacked_rms`), alongside the mid-layer engine in [`steering/midlayer.py`](../../steering/midlayer.py).
+- `steering/recipes.py::BUILT_IN_MACRO_PRESETS` holds the 24 multi-bus macro presets directly in [`steering/recipes.py`](../../steering/recipes.py), and each one is registered as a `recipe/*` module (section 4).
 
 ---
 
@@ -108,11 +121,11 @@ A `recipe` adds a `composition`: an ordered list of `steering/recipes.py::Compos
 2. Every file in `models/control_vectors/midlayer/`, registered as `concept/<stem>` with the strength and erasure defaults from its routing metadata.
 3. Every macro preset, registered as `recipe/<name>`.
 4. Built-in cross-channel recipes: `steering/recipes.py::BUILT_IN_RECIPES`.
-5. `.toml` files in `prompt_bank/steering_recipes/` (tracked) and then `data/steering_recipes/` (user-saved, untracked).
+5. `.toml` files in `prompt_bank/steering_recipes/` (tracked), `data/steering_recipes/` (user-saved, untracked), and any `os.pathsep`-delimited directories configured in `H3_EXTRA_RECIPE_DIRS` (loaded after `h3.env` via `steering/recipes.py::_extra_recipe_dirs`), followed by explicit `extra_dirs`.
 
 ### How a list of modules resolves
 
-`steering/recipes.py::resolve_modules` takes the list and a family and returns a `steering/recipes.py::ResolvedH3Patch`.
+`steering/recipes.py::resolve_modules` takes the list and a canonical family (`steering/constants.py::CANONICAL_FAMILIES`: `video` or `h3_image`; aliases such as `t2va`, `fl2va`, and `ref2va` normalize via `steering/constants.py::normalize_family`) and returns a `steering/recipes.py::ResolvedH3Patch`.
 
 1. **Expand.** Each recipe opens into its steps. A recipe's children are visited before its own inline settings, so the recipe's own settings win. Fixed on 2026-12-17 (`71484d7`); before that the parent was applied first and its children overrode it.
 2. **Refuse runaway input.** Nesting deeper than `steering/recipes.py::MAX_COMPOSITION_DEPTH`, more modules than `steering/recipes.py::MAX_EXPANDED_MODULES`, or a cycle raises a `ValueError`.

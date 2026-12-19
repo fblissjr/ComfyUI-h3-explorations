@@ -785,7 +785,8 @@ def main() -> int:
     )
     assert len(captured_stats) == 1, "QueryRouter must activate H3SteerRuntime when policy clamps a2v=0.0!"
 
-    # Verify `release_references.py` respects `policy.recommended_video_end_percent` and `H3LivePolicy.strength_scale`!
+    # Verify `release_references.py` respects `policy.recommended_video_end_percent`
+    # (note `H3LivePolicy.strength_scale` is legacy/unused on v3 encoder steering).
     import release_references as rr
 
     rel_w = rr._make_release_wrapper((rr.ReleaseReferencesSpec(),))

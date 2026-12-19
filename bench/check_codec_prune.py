@@ -585,6 +585,341 @@ def case_valid_mask_and_preflight() -> None:
     assert "codec_prune" not in out_plain.args[3]
 
 
+def case_valid_mask_budget_fallback_and_4d() -> None:
+    """Verify Bug 1 & Bug 2: priority budget stays in valid tokens, valid-token fallback on empty
+    intersection (no corner resurrection or disjoint VLM), 4D video masks, submit_prune CPU detach,
+    and temporal alignment of resampled/truncated reference video masks."""
+    rc = importlib.import_module("h3x.reference_conditioning")
+
+    # 1. 4D mask layouts (`[T,H,W,1]`, `[T,1,H,W]`, `[1,T,H,W]`) must preserve per-frame masks identically.
+    m3 = torch.zeros((22, 128, 128), dtype=torch.float32)
+    m3[0, :64, :64] = 1.0        # step 0: top-left only
+    m3[21, 64:, 64:] = 1.0       # last step (step 6): bottom-right only
+    ref_tok = cp.pool_keep_mask_to_tokens(m3, (7, 4, 4))
+    assert bool(ref_tok[0, :2, :2].all()) and not bool(ref_tok[0, 2:, 2:].any())
+    assert bool(ref_tok[6, 2:, 2:].all()) and not bool(ref_tok[6, :2, :2].any())
+    for label, m4 in (
+        ("[T,H,W,1]", m3.unsqueeze(-1)),
+        ("[T,1,H,W]", m3.unsqueeze(1)),
+        ("[1,T,H,W]", m3.unsqueeze(0)),
+    ):
+        got = cp.pool_keep_mask_to_tokens(m4, (7, 4, 4))
+        assert torch.equal(got, ref_tok), f"4D layout {label} corrupted video mask"
+    bad_raised = False
+    try:
+        cp.pool_keep_mask_to_tokens(torch.zeros((2, 22, 128, 128)), (7, 4, 4))
+    except ValueError:
+        bad_raised = True
+    assert bad_raised, "non-singleton 4D mask must raise ValueError"
+
+    # 2. submit_prune detaches/moves keep_mask and valid_mask on main thread before executor.submit.
+    submitted = {}
+
+    class _FakeExec:
+        def submit(self, fn, *a, **kw):
+            submitted["fn"] = fn
+            submitted["args"] = a
+            submitted["kwargs"] = kw
+            return None
+
+    km_grad = torch.ones((1, 64, 64), dtype=torch.float32, requires_grad=True)
+    vm_grad = torch.ones((1, 64, 64), dtype=torch.float32, requires_grad=True)
+    cp.submit_prune(_FakeExec(), torch.zeros((1, 64, 64, 3)), keep_mask=km_grad, valid_mask=vm_grad)
+    assert not submitted["kwargs"]["keep_mask"].requires_grad and submitted["kwargs"]["keep_mask"].device.type == "cpu"
+    assert not submitted["kwargs"]["valid_mask"].requires_grad and submitted["kwargs"]["valid_mask"].device.type == "cpu"
+
+    # 3. Priority budget preservation: high-residual invalid right half must NOT evict valid left half!
+    h, w = 256, 256
+    yy, xx = torch.meshgrid(torch.arange(h), torch.arange(w), indexing="ij")
+    # Valid left half has subtle texture; invalid right half has extreme high-contrast checkerboard.
+    img = torch.full((1, h, w, 3), 0.3, dtype=torch.float32)
+    subtle = (((yy // 8 + xx // 8) % 2).float() * 0.06).unsqueeze(-1)
+    loud = (((yy // 2 + xx // 2) % 2).float() * 0.95).unsqueeze(-1)
+    img[0, :, : w // 2] = 0.3 + subtle[:, : w // 2]
+    img[0, :, w // 2 :] = loud[:, w // 2 :]
+    valid_left = torch.zeros((1, h, w), dtype=torch.float32)
+    valid_left[:, :, : w // 2] = 1.0
+
+    # 8x8 = 64 tokens total; 32 valid on left; drop_rate=0.5 -> budget = 32 tokens (all 32 valid tokens!).
+    m_pri = cp.compute_prune_masks(
+        img, kind="image", mode="priority", drop_rate=0.5, vlm_drop=True, valid_mask=valid_left,
+    )
+    assert m_pri is not None and m_pri.vlm_keep is not None
+    assert not bool(m_pri.dit_keep[0, :, 4:].any()), "invalid right half must be 100% dropped"
+    assert int(m_pri.dit_keep[0, :, :4].sum().item()) == 32, (
+        f"invalid tokens starved valid priority budget: kept {int(m_pri.dit_keep.sum().item())}/32"
+    )
+    # Tighter budget (drop_rate=0.75 -> 16 tokens): all 16 must come from valid left half.
+    m_pri75 = cp.compute_prune_masks(
+        img, kind="image", mode="priority", drop_rate=0.75, vlm_drop=True, valid_mask=valid_left,
+    )
+    assert m_pri75 is not None
+    assert not bool(m_pri75.dit_keep[0, :, 4:].any())
+    assert int(m_pri75.dit_keep[0, :, :4].sum().item()) == 16, int(m_pri75.dit_keep.sum().item())
+
+    # Same check on video (`t=22`, 4x4=16 spatial tokens/step * 7 steps = 112 tokens; 56 valid left).
+    vid_hi = torch.full((22, 128, 128, 3), 0.3, dtype=torch.float32)
+    g_vid = torch.Generator().manual_seed(17)
+    vid_hi[:, :, :64] = 0.3 + torch.rand((22, 128, 64, 3), generator=g_vid) * 0.05
+    vid_hi[:, :, 64:] = torch.rand((22, 128, 64, 3), generator=g_vid)  # noisy invalid right half
+    valid_vid_left = torch.zeros((22, 128, 128), dtype=torch.float32)
+    valid_vid_left[:, :, :64] = 1.0
+    m_vpri = cp.compute_prune_masks(
+        vid_hi, kind="video", mode="priority", drop_rate=0.5, vlm_drop=True, valid_mask=valid_vid_left,
+    )
+    assert m_vpri is not None
+    assert not bool(m_vpri.dit_keep[:, :, 2:].any()), "invalid right half must drop on video"
+    assert int(m_vpri.dit_keep[:, :, :2].sum().item()) == 56, int(m_vpri.dit_keep.sum().item())
+
+    # 4. Empty intersection fallback when corner (0,0,0) is INVALID: must keep a VALID token, and
+    #    dit_keep & vlm_keep must NEVER be disjoint on stills!
+    flat_img = torch.full((1, 256, 256, 3), 0.25, dtype=torch.float32)
+    valid_br = torch.zeros((1, 256, 256), dtype=torch.float32)
+    valid_br[:, 128:, 128:] = 1.0  # tokens [4:, 4:] valid; (0,0,0) is INVALID
+    m_flat = cp.compute_prune_masks(
+        flat_img, kind="image", mode="threshold", vlm_drop=True, valid_mask=valid_br,
+    )
+    assert m_flat is not None and m_flat.vlm_keep is not None
+    valid_br_tok = cp.pool_keep_mask_to_tokens(valid_br, tuple(m_flat.dit_keep.shape))
+    assert not bool(m_flat.dit_keep[0, 0, 0]), "empty fallback resurrected invalid corner (0,0,0)"
+    assert not bool((m_flat.dit_keep & ~valid_br_tok).any()), "dit_keep fallback picked an invalid token"
+    assert int(m_flat.dit_keep.sum().item()) == 1
+    assert not bool((m_flat.vlm_keep & ~valid_br_tok).any()), "vlm_keep fallback picked an invalid token"
+    assert bool((m_flat.dit_keep & m_flat.vlm_keep).any()), "dit_keep and vlm_keep became disjoint"
+
+    # 5. Temporal alignment of resampled (30 fps -> 24 fps) & truncated video `valid_mask` / `keep_mask`.
+    # 50 frames at 30 fps -> 40 frames at 24 fps -> truncated to frame_count=39 -> snapped 39 frames (12 steps).
+    # Source frames 0..24 have ONLY left half valid; source frames 25..49 have ONLY right half valid.
+    # At 30->24 fps, output frame 20 maps to round(20 * 30 / 24) = 25, which falls in latent step 6 (frames 18..21)!
+    # Without resampling alignment, raw frame 25 would fall in latent step 8 (frames 22..25) — off by 2 steps!
+    raw_frames = torch.rand((50, 128, 128, 3), generator=torch.Generator().manual_seed(3))
+    raw_valid = torch.zeros((50, 128, 128), dtype=torch.float32)
+    raw_valid[:25, :, :64] = 1.0
+    raw_valid[25:, :, 64:] = 1.0
+
+    class _FakeVideoVAE:
+        def encode(self, frames):
+            t_lat = len(cp.frame_groups(int(frames.shape[0]), cp.MINIMAX_H3_GRID))
+            h_lat = int(frames.shape[1]) // 16
+            w_lat = int(frames.shape[2]) // 16
+            return torch.zeros((1, 24, t_lat, h_lat, w_lat), dtype=torch.float32)
+
+    rec = rc.RuntimeVideoReference(
+        frames=raw_frames, loaded_fps=30.0, soundtrack=None, use_vae=True,
+        allow_upscale=False, valid_mask=raw_valid,
+    )
+    vlm_keeps_out: list = []
+    _items, blocks = rc._compile_reference_records(
+        (rec,), _FakeVideoVAE(), None, 128, 128, 39,
+        video_policy="comfy", codec_pruning="priority", drop_rate=50, vlm_drop=True,
+        out_vlm_keeps=vlm_keeps_out,
+    )
+    assert len(blocks) == 1 and "codec_prune" in blocks[0]
+    k3d = blocks[0]["codec_prune"].keep.reshape(12, 4, 4)
+    # Step 0..4 (output frames 0..16 -> source frames 0..20 < 25): strictly left half valid!
+    assert not bool(k3d[:5, :, 2:].any()), "early resampled steps leaked right-half invalid tokens"
+    # Step 7..11 (output frames 22..38 -> source frames 28..48 >= 25): strictly right half valid!
+    assert not bool(k3d[7:, :, :2].any()), (
+        "late resampled steps (including step 7 = out frames 22..25 -> src 28..31) did not align 30fps mask!"
+    )
+    assert bool(k3d[7:, :, 2:].any())
+    # Static 2D `[H, W]` valid_mask on a truncated 24fps video works cleanly too (encoder-only branch as well).
+    static_valid = torch.zeros((128, 128), dtype=torch.float32)
+    static_valid[:, :64] = 1.0
+    rec_static = rc.RuntimeVideoReference(
+        frames=raw_frames[:30], loaded_fps=24.0, soundtrack=None, use_vae=False,
+        allow_upscale=False, valid_mask=static_valid,
+    )
+    vlm_only: list = []
+    rc._compile_reference_records(
+        (rec_static,), None, None, 128, 128, 22,
+        video_policy="comfy", codec_pruning="priority", drop_rate=50, vlm_drop=True,
+        out_vlm_keeps=vlm_only,
+    )
+    assert len(vlm_only) == 1 and vlm_only[0] is not None
+    assert vlm_only[0][1] == 22 and not bool(vlm_only[0][0][:, :, 2:].any())
+
+
+def case_preflight_edit_sage_and_surfel_integration() -> None:
+    """Verify Bug 3 (Preflight edit_summary, peak branch, malformed mask safety, video_audio UX,
+    Sage unpruned ceiling check) and Bug 5 (reference_order, preflight_transform, preflight_graph
+    integration for MiniMaxH3SurfelStage)."""
+    import comfy.nested_tensor
+
+    preflight_mod = importlib.import_module("h3x.preflight")
+    ref_order = importlib.import_module("h3x.reference_order")
+    sys.path.insert(0, str(REPO / "bench"))
+    import preflight_graph as pg  # noqa: E402
+    import preflight_transform as pt  # noqa: E402
+
+    samples = {
+        "samples": comfy.nested_tensor.NestedTensor((
+            torch.zeros(1, 24, 2, 16, 16),
+            torch.zeros(1, 32, 2, 8),
+        ))
+    }
+
+    # 1. Edit guidance: orig pruned heavily (16->4, -12) with 12 text tokens vs edit unpruned (16) with 10 text tokens.
+    #    Unpruned orig is LARGER (by +2 text), but pruned edit is LARGER (by +10 rows)!
+    keep_4 = torch.zeros(16, dtype=torch.bool)
+    keep_4[:4] = True
+    refs_orig = [{"kind": "image", "latent_h": 8, "latent_w": 8, "codec_prune": cp.PruneRefEntry(keep_4)}]
+    refs_edit = [{"kind": "image", "latent_h": 8, "latent_w": 8}]
+    cond_orig = [[torch.zeros(1, 12, 5376), {"minimax_refs": refs_orig}]]
+    cond_edit = [[torch.zeros(1, 10, 5376), {"minimax_refs": refs_edit}]]
+    pf_ed = preflight_mod.MiniMaxH3Preflight.execute(
+        conditioning=cond_orig, samples=samples, edited_conditioning=cond_edit,
+    )
+    rep_ed = pf_ed.args[3]
+    # Active peak branch must be `edit` (unpruned 16 ref rows + 10 text > pruned 4 ref rows + 12 text).
+    orig_unpruned = mm_h3.PackedLayout(12, 2, 16, 16, 8, refs=refs_orig).seq_len
+    orig_pruned = orig_unpruned - 12
+    edit_seq = mm_h3.PackedLayout(10, 2, 16, 16, 8, refs=refs_edit).seq_len
+    assert pf_ed.args[2] == edit_seq, (pf_ed.args[2], edit_seq)
+    assert f"original {orig_pruned:,} (unpruned {orig_unpruned:,}, 12 text)" in rep_ed, rep_ed
+    assert f"edited {edit_seq:,} (10 text)" in rep_ed, rep_ed
+
+    # 2. Malformed/mismatched codec_prune entry is safely ignored so `sum(by_kind.values()) == total` holds.
+    wrong_len_entry = cp.PruneRefEntry(torch.tensor([True, False, False]))  # 3 != 16 rows
+    refs_bad = [{"kind": "image", "latent_h": 8, "latent_w": 8, "codec_prune": wrong_len_entry}]
+    pf_bad = preflight_mod.MiniMaxH3Preflight.execute(
+        conditioning=[[torch.zeros(1, 10, 5376), {"minimax_refs": refs_bad}]],
+        samples=samples,
+    )
+    assert pf_bad.args[2] == edit_seq, "mismatched codec_prune entry must be ignored"
+    assert "codec_prune:" not in pf_bad.args[3]
+
+    # 3. video_audio UX: `[codec_prune: ... kept]` sits right after video rows, BEFORE `+ N audio rows`.
+    vid_keep = torch.zeros(32, dtype=torch.bool)
+    vid_keep[:10] = True
+    refs_va = [{
+        "kind": "video_audio", "latent_t": 2, "latent_h": 8, "latent_w": 8,
+        "ref_audio_t": 12, "codec_prune": cp.PruneRefEntry(vid_keep),
+    }]
+    pf_va = preflight_mod.MiniMaxH3Preflight.execute(
+        conditioning=[[torch.zeros(1, 10, 5376), {"minimax_refs": refs_va}]],
+        samples=samples,
+    )
+    assert "32 rows (128x128, 2 latent frames) [codec_prune: 10/32 kept] + 24 audio rows" in pf_va.args[3], pf_va.args[3]
+
+    # 4. Sage ceiling check runs against peak UNPRUNED length and reports both unpruned & pruned counts.
+    #    Build a ref_img block pushing unpruned past `_INT32_FUSED` (99,864) while pruned drops well below it!
+    #    latent_t=200, latent_h=32, latent_w=32 -> 200 * 16 * 16 = 51,200 rows per ref; 2 refs -> 102,400 > 99,864.
+    big_keep = torch.zeros(51200, dtype=torch.bool)
+    big_keep[:1000] = True
+    big_entry = cp.PruneRefEntry(big_keep)
+    refs_big = [
+        {"kind": "video", "latent_t": 200, "latent_h": 32, "latent_w": 32, "ref_audio_t": 0, "codec_prune": big_entry},
+        {"kind": "video", "latent_t": 200, "latent_h": 32, "latent_w": 32, "ref_audio_t": 0, "codec_prune": big_entry},
+    ]
+    orig_bits_fn = preflight_mod._csrc_offset_bits
+    preflight_mod._csrc_offset_bits = lambda: 32
+    try:
+        pf_big = preflight_mod.MiniMaxH3Preflight.execute(
+            conditioning=[[torch.zeros(1, 10, 5376), {"minimax_refs": refs_big}]],
+            samples=samples,
+        )
+    finally:
+        preflight_mod._csrc_offset_bits = orig_bits_fn
+    assert pf_big.args[2] < preflight_mod._INT32_FUSED, pf_big.args[2]
+    assert "past the fused int32 crossing" in pf_big.args[3], pf_big.args[3]
+    assert "checked against unpruned peak" in pf_big.args[3], pf_big.args[3]
+    assert f"pruned {pf_big.args[2]:,}" in pf_big.args[3], pf_big.args[3]
+
+    # 5. Bug 5: MiniMaxH3SurfelStage integration in reference_order, preflight_transform, and preflight_graph.
+    surfel_graph = {
+        "1": {"class_type": "LoadImage", "inputs": {"image": "bg.png"}},
+        "2": {"class_type": "LoadImage", "inputs": {"image": "actor.png"}},
+        "3": {"class_type": "LoadImageMask", "inputs": {"image": "actor_mask.png"}},
+        "4": {"class_type": "LoadImageMask", "inputs": {"image": "carve.png"}},
+        "5": {"class_type": "LoadAudio", "inputs": {"audio": "beat.wav"}},
+        "6": {
+            "class_type": "MiniMaxH3SurfelStage",
+            "inputs": {
+                "image": ["1", 0],
+                "length": 56,
+                "render_mode": "dof_rgb",
+                "use_vae": False,
+                "actor_image": ["2", 0],
+                "actor_mask": ["3", 0],
+                "carve_mask": ["4", 0],
+                "audio": ["5", 0],
+                "beat_speed_gain": 0.5,
+            },
+        },
+        "7": {
+            "class_type": "MiniMaxH3AppendCameraTrajectory",
+            "inputs": {
+                "image": ["1", 0],
+                "length": 141,
+                "render_mode": "clay",
+                "references": ["6", 0],
+            },
+        },
+        "8": {
+            "class_type": "MiniMaxH3ReferenceConditioning",
+            "inputs": {"references": ["7", 0], "prompt": "test", "width": 1344, "height": 768, "length": 141},
+        },
+    }
+    recs = ref_order.resolve_chain(surfel_graph, "7")
+    assert len(recs) == 2
+
+    # Missing image on MiniMaxH3SurfelStage must say "surfel stage node", NOT "sprite trajectory append node".
+    bad_no_img = copy.deepcopy(surfel_graph)
+    del bad_no_img["6"]["inputs"]["image"]
+    try:
+        ref_order.resolve_chain(bad_no_img, "6")
+        raise AssertionError("MiniMaxH3SurfelStage without image should fail")
+    except ref_order.ChainError as exc:
+        assert "surfel stage node" in str(exc) and "sprite trajectory" not in str(exc), str(exc)
+
+    # Broken optional link on MiniMaxH3SurfelStage (actor_image / actor_mask / carve_mask / audio) must raise ChainError.
+    for opt_field in ("actor_image", "actor_mask", "carve_mask", "audio"):
+        bad_opt = copy.deepcopy(surfel_graph)
+        bad_opt["6"]["inputs"][opt_field] = ["404", 0]
+        try:
+            ref_order.resolve_chain(bad_opt, "6")
+            raise AssertionError(f"broken {opt_field} should raise ChainError")
+        except ref_order.ChainError as exc:
+            assert "surfel stage node" in str(exc) and opt_field in str(exc), str(exc)
+
+    # Wrong-slot audio (VHS IMAGE slot 0) on MiniMaxH3SurfelStage must raise ChainError.
+    bad_aud_slot = copy.deepcopy(surfel_graph)
+    bad_aud_slot["9"] = {"class_type": "VHS_LoadVideo", "inputs": {"video": "v.mp4"}}
+    bad_aud_slot["6"]["inputs"]["audio"] = ["9", 0]
+    try:
+        ref_order.resolve_chain(bad_aud_slot, "6")
+        raise AssertionError("VHS slot 0 as SurfelStage audio must raise ChainError")
+    except ref_order.ChainError:
+        pass
+
+    # preflight_transform: tags surfel_stage (not camera_splat), shows render_mode, traces optional links.
+    tr_op = pt._trace_visual_source(surfel_graph, ["6", 1])
+    assert tr_op["resize_ops"] == ["surfel_stage"], tr_op
+    rep_pt = pt.inspect_graph(surfel_graph, label="surfel_test")
+    vrows = {r["role"]: r for r in rep_pt["visual_inputs"]}
+    assert "<Video 1> surfel_stage" in vrows, vrows
+    assert "mode=dof_rgb" in vrows["<Video 1> surfel_stage"]["h3_transform"], vrows["<Video 1> surfel_stage"]
+    assert "use_vae=off" in vrows["<Video 1> surfel_stage"]["h3_transform"], vrows["<Video 1> surfel_stage"]
+    assert "<Video 2> camera_splat" in vrows and "mode=clay" in vrows["<Video 2> camera_splat"]["h3_transform"], vrows
+    for opt_role in ("<Video 1> actor", "<Video 1> actor_mask", "<Video 1> carve_mask", "<Video 1> beat_audio"):
+        assert opt_role in vrows, f"missing optional SurfelStage row {opt_role}: {list(vrows)}"
+
+    # Orphan actor_mask without actor_image triggers WARN.
+    orphan_graph = copy.deepcopy(surfel_graph)
+    del orphan_graph["6"]["inputs"]["actor_image"]
+    rep_orphan = pt.inspect_graph(orphan_graph, label="orphan_actor_mask")
+    assert any(f["code"] == "surfel_stage_orphan_actor_mask" for f in rep_orphan["video_findings"]), rep_orphan["video_findings"]
+
+    # preflight_graph.reference_video_report: shows render_mode, handles SurfelStage.length (56 < 141), and use_vae=False.
+    media_ins, _pols, _typed = pg._reference_media(surfel_graph["8"]["inputs"], surfel_graph)
+    vid_rep = "\n".join(pg.reference_video_report(media_ins, surfel_graph, 141, video_policy="comfy"))
+    assert "render_mode=dof_rgb" in vid_rep, vid_rep
+    assert "render_mode=clay" in vid_rep, vid_rep
+    assert "56f (target 141f -> 56f prepared)" in vid_rep, vid_rep
+    assert "SKIPPED (use_vae=False" in vid_rep, vid_rep
+
+
 def main() -> int:
     case("signals & keep masks (image/video/keep_mask/keep_slots)", case_signals_and_masks)
     case("vision_tokens_for_item retains >= 1 token per block", case_vision_tokens_non_empty)
@@ -594,6 +929,8 @@ def main() -> int:
     case("WeakKeyDictionary GC release & exception safety on _cond_video_rows", case_weak_cache_and_exception_restore)
     case("VLM _encode_span pruning & sample_release_references carry codec_prune", case_vlm_span_and_release_draw)
     case("valid_mask intersection & MiniMaxH3Preflight pruned token pricing", case_valid_mask_and_preflight)
+    case("valid_mask priority budget, valid fallback, 4D masks & video mask alignment", case_valid_mask_budget_fallback_and_4d)
+    case("Preflight edit/Sage unpruned ceiling & SurfelStage preflight/order integration", case_preflight_edit_sage_and_surfel_integration)
     return finish()
 
 

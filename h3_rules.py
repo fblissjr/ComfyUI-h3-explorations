@@ -656,7 +656,7 @@ SURFEL_STAGE_DEFAULTS = dict(
     render_mode="clay",
     camera_keyframes=(
         "0: yaw=0.0, pitch=0.0, roll=0.0, dolly=0.0, truck=0.0, rise=0.0, fov_x=50.0\n"
-        "-1: yaw=0.0, pitch=0.0, roll=0.0, dolly=0.30, truck=0.0, rise=0.0, fov_x=34.0"
+        "-1: yaw=0.0, pitch=0.0, roll=0.0, dolly=0.30, truck=0.0, rise=0.0, fov_x=67.4"
     ),
     fov_mode="cinema_50",
     fov_x_deg=50.0,

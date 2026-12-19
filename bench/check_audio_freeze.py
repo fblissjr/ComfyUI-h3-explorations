@@ -492,6 +492,34 @@ def check_freeze_spans(problems):
         _fail(problems, "execute(..., freeze_spans='0.0-2.0') mask bounds mismatch")
     if "partial freeze spans" not in report or "MiniMaxH3DecodeAudio" not in report:
         _fail(problems, f"partial freeze_spans report missing span details: {report!r}")
+    if "froze 80 of 320 audio latent steps" not in report or "froze 320 audio latent steps" in report:
+        _fail(problems, f"partial freeze_spans report gave contradictory step count: {report!r}")
+
+    # Short track covering frozen span (3.0s > 2.0s) must NOT warn about trailing open-region silence.
+    short_ok = {"waveform": torch.randn(1, 2, 32000 * 3), "sample_rate": 32000}
+    out_ok = af.MiniMaxH3FreezeAudio.execute(
+        latent, FakeAudioVAE(), short_ok, 0.0, 0.0, freeze_spans="0.0-2.0",
+    )
+    rep_ok = getattr(out_ok, "args", out_ok)[2]
+    if "silence" in rep_ok or "WARNING:" in rep_ok:
+        _fail(problems, f"open-only trailing padding should not warn about silence: {rep_ok!r}")
+
+    # Track shorter than frozen span (1.5s < 2.0s -> 20 frozen steps overlap silence) MUST warn clearly.
+    short_bad = {"waveform": torch.randn(1, 2, int(32000 * 1.5)), "sample_rate": 32000}
+    out_bad = af.MiniMaxH3FreezeAudio.execute(
+        latent, FakeAudioVAE(), short_bad, 0.0, 0.0, freeze_spans="0.0-2.0",
+    )
+    rep_bad = getattr(out_bad, "args", out_bad)[2]
+    if "WARNING:" not in rep_bad or "20 frozen step(s) overlap" not in rep_bad:
+        _fail(problems, f"frozen span overlapping padded silence did not warn clearly: {rep_bad!r}")
+
+    # audio_mask >= 0.999 makes freeze_spans a no-op and MUST be flagged in report.
+    out_noop = af.MiniMaxH3FreezeAudio.execute(
+        latent, FakeAudioVAE(), song, 0.0, 1.0, freeze_spans="0.0-2.0",
+    )
+    rep_noop = getattr(out_noop, "args", out_noop)[2]
+    if "no-op" not in rep_noop or "0.999" not in rep_noop:
+        _fail(problems, f"audio_mask=1.0 with freeze_spans did not warn about no-op: {rep_noop!r}")
 
     clean_audio = torch.ones(1, 32, 2, 320)
     noise = torch.full_like(clean_audio, -2.0)
@@ -506,53 +534,237 @@ def check_freeze_spans(problems):
     if label_mask is not None:
         _fail(problems, "label_mask should collapse to None when only frozen=0 and open=1 spans exist")
 
+    # Graph wiring checks for full-clip vs partial freeze_spans + preflight_audio/preflight_transform integration.
+    import tempfile
+    import wave
+    import numpy as np
+
+    sys.path.insert(0, str(HERE))
+    import preflight_audio as pa  # noqa: E402
+    import preflight_transform as pt  # noqa: E402
+
+    def _base_freeze_graph(wav_path: str, freeze_spans_val: str, mux_src: list, include_decode: bool):
+        g = {
+            "1": {"class_type": "LoadAudio", "inputs": {"audio": wav_path}},
+            "2": {"class_type": "MiniMaxH3Conditioning", "inputs": {"length": 192, "width": 1344, "height": 768}},
+            "3": {
+                "class_type": FREEZE,
+                "inputs": {
+                    "latent": ["2", 1],
+                    "audio": ["1", 0],
+                    "start_seconds": 0.0,
+                    "audio_mask": 0.0,
+                    "freeze_spans": freeze_spans_val,
+                },
+            },
+            "4": {"class_type": "SamplerCustomAdvanced", "inputs": {"latent_image": ["3", 0]}},
+            "6": {"class_type": "VHS_VideoCombine", "inputs": {"audio": mux_src}},
+        }
+        if include_decode:
+            g["5"] = {"class_type": "MiniMaxH3DecodeAudio", "inputs": {"samples": ["4", 0]}}
+        return g
+
+    def _write_wav(path: Path, seconds: float, sr: int = 32000) -> None:
+        n = int(round(seconds * sr))
+        t = np.arange(n, dtype=np.float32) / float(sr)
+        sig = (0.25 * np.sin(2.0 * np.pi * 440.0 * t)).astype(np.float32)
+        pcm16 = (np.clip(np.stack([sig, sig], axis=-1), -1.0, 1.0) * 32767.0).astype("<i2")
+        with wave.open(str(path), "wb") as wf:
+            wf.setnchannels(2)
+            wf.setsampwidth(2)
+            wf.setframerate(sr)
+            wf.writeframes(pcm16.tobytes())
+
+    with tempfile.TemporaryDirectory() as tmp:
+        wav_25 = Path(tmp) / "short_2p5s.wav"
+        wav_15 = Path(tmp) / "short_1p5s.wav"
+        _write_wav(wav_25, 2.5)
+        _write_wav(wav_15, 1.5)
+
+        # Partial freeze + MiniMaxH3DecodeAudio muxing: allowed by _check_freeze_graph and clean in preflight_audio.
+        g_partial_ok = _base_freeze_graph(str(wav_25), "0.0-2.0", ["5", 0], include_decode=True)
+        p_ok: list[str] = []
+        _check_freeze_graph(g_partial_ok, "partial_ok.json", p_ok)
+        if p_ok:
+            _fail(problems, f"partial freeze_spans graph with MiniMaxH3DecodeAudio rejected: {p_ok}")
+        rep_pa_ok = pa.audit_graph_dict(g_partial_ok, target_label="partial_ok")
+        codes_ok = [(f["level"], f["code"]) for f in rep_pa_ok["findings"]]
+        if any(lvl == "FAIL" for lvl, _ in codes_ok):
+            _fail(problems, f"preflight_audio failed valid partial freeze graph: {rep_pa_ok['findings']}")
+        if any(code == "slice_past_eof" for _, code in codes_ok):
+            _fail(problems, f"preflight_audio emitted false slice_past_eof on 2.5s wav covering 0.0-2.0s span: {codes_ok}")
+
+        # Partial freeze still muxing clip_audio ([3, 1]): MUST FAIL in both _check_freeze_graph and preflight_audio!
+        g_partial_bad_mux = _base_freeze_graph(str(wav_25), "0.0-2.0", ["3", 1], include_decode=False)
+        p_bad: list[str] = []
+        _check_freeze_graph(g_partial_bad_mux, "partial_bad_mux.json", p_bad)
+        if not p_bad:
+            _fail(problems, "_check_freeze_graph accepted partial freeze_spans muxing clip_audio [3, 1]")
+        rep_pa_bad = pa.audit_graph_dict(g_partial_bad_mux, target_label="partial_bad_mux")
+        if not any(f["level"] == "FAIL" and f["code"] == "partial_freeze_muxes_clip_audio" for f in rep_pa_bad["findings"]):
+            _fail(problems, f"preflight_audio did not FAIL partial freeze muxing clip_audio: {rep_pa_bad['findings']}")
+
+        # Partial freeze whose frozen span overruns 1.5s track MUST emit slice_past_eof.
+        g_partial_short = _base_freeze_graph(str(wav_15), "0.0-2.0", ["5", 0], include_decode=True)
+        rep_pa_short = pa.audit_graph_dict(g_partial_short, target_label="partial_short")
+        if not any(f["code"] == "slice_past_eof" for f in rep_pa_short["findings"]):
+            _fail(problems, f"preflight_audio missed slice_past_eof when 0.0-2.0s span overruns 1.5s wav: {rep_pa_short['findings']}")
+
+        # Full-clip freeze with MiniMaxH3DecodeAudio MUST STILL FAIL strict check.
+        g_full_with_dec = _base_freeze_graph(str(wav_25), "", ["3", 1], include_decode=True)
+        p_full_dec: list[str] = []
+        _check_freeze_graph(g_full_with_dec, "full_with_dec.json", p_full_dec)
+        if not p_full_dec:
+            _fail(problems, "_check_freeze_graph allowed audio decoder on full-clip freeze graph")
+
+        # Full-clip freeze_spans="0.0-8.0" on 192f (320-step) clip is NOT partial: keeps lossless [3, 1] muxing.
+        g_full_span = _base_freeze_graph(str(wav_25), "0.0-8.0", ["3", 1], include_decode=False)
+        p_full_span: list[str] = []
+        _check_freeze_graph(g_full_span, "full_span.json", p_full_span)
+        if p_full_span:
+            _fail(problems, f"full-clip freeze_spans='0.0-8.0' rejected lossless [3, 1] muxing: {p_full_span}")
+
+        # _graph_audio_t prefers conditioner/latent nodes over synthetic ref nodes (e.g. SurfelStage length=56)
+        # and snaps unsnapped target lengths via h3_rules.snap_length (190 -> 192 -> 320 steps).
+        g_surfel_plus_full = {
+            "0": {"class_type": "MiniMaxH3SurfelStage", "inputs": {"length": 56}},
+            **g_full_span,
+        }
+        g_surfel_plus_full["2"] = {
+            "class_type": "MiniMaxH3Conditioning",
+            "inputs": {"length": 190, "width": 1344, "height": 768},
+        }
+        p_surfel_full: list[str] = []
+        _check_freeze_graph(g_surfel_plus_full, "surfel_plus_full.json", p_surfel_full)
+        if p_surfel_full:
+            _fail(problems, f"_graph_audio_t failed with SurfelStage(56) + unsnapped Conditioner(190): {p_surfel_full}")
+
+        # Malformed freeze_spans MUST FAIL preflight_audio.
+        g_bad_span = _base_freeze_graph(str(wav_25), "2.0-1.0", ["5", 0], include_decode=True)
+        rep_pa_span = pa.audit_graph_dict(g_bad_span, target_label="bad_span")
+        if not any(f["level"] == "FAIL" and f["code"] == "invalid_freeze_spans" for f in rep_pa_span["findings"]):
+            _fail(problems, f"preflight_audio missed invalid_freeze_spans: {rep_pa_span['findings']}")
+
+        # preflight_transform summary line includes freeze_spans when non-empty.
+        mode_partial, _ = pt._describe_mode_and_unet(g_partial_ok)
+        mode_full, _ = pt._describe_mode_and_unet(_base_freeze_graph(str(wav_25), "", ["3", 1], include_decode=False))
+        if "FreezeAudio(a_mask=0,spans=0.0-2.0)" not in mode_partial:
+            _fail(problems, f"preflight_transform summary missing freeze_spans: {mode_partial!r}")
+        if "spans=" in mode_full:
+            _fail(problems, f"preflight_transform summary showed spans on full-clip freeze: {mode_full!r}")
+
+
+_TARGET_LENGTH_CLASSES = (
+    "MiniMaxH3AudioFreezeSong",
+    "MiniMaxH3PromptOnReferences",
+    "MiniMaxH3EncodeReferences",
+    "MiniMaxH3ReferenceConditioning",
+    "MiniMaxH3ReferenceToVideo",
+    "MiniMaxH3Conditioning",
+    "EmptyMiniMaxH3LatentAV",
+    "MiniMaxH3Resolution",
+)
+
+
+def _graph_audio_t(g: dict) -> int | None:
+    """Resolve snapped target audio_t from conditioner/latent-source nodes, matching preflight_audio."""
+    import h3_rules
+
+    for cls_want in _TARGET_LENGTH_CLASSES:
+        for _nid, n in sorted(g.items()):
+            if not isinstance(n, dict) or n.get("class_type") != cls_want:
+                continue
+            val = (n.get("inputs") or {}).get("length")
+            seen: set[str] = set()
+            while isinstance(val, list) and len(val) == 2 and str(val[0]) not in seen:
+                src_id = str(val[0])
+                seen.add(src_id)
+                src = g.get(src_id)
+                val = (src.get("inputs") or {}).get("length") if isinstance(src, dict) else None
+            if isinstance(val, (int, float)) and not isinstance(val, bool) and int(val) > 1:
+                snapped = h3_rules.snap_length(int(val))
+                return int(round(snapped * af.AUDIO_LATENT_FPS / float(af.FPS)))
+    return None
+
+
+def _check_freeze_graph(g: dict, name: str, problems: list[str]) -> bool:
+    classes = {nid: n.get("class_type") for nid, n in g.items() if isinstance(n, dict)}
+    if STOCK_MASK in classes.values():
+        _fail(problems, f"{name}: carries {STOCK_MASK}, which flattens an AV noise_mask")
+    ids = [nid for nid, ct in classes.items() if ct in (FREEZE, WINDOW)]
+    if not ids:
+        return False
+    for fid in ids:
+        src = g[fid]["inputs"].get("latent")
+        ok = isinstance(src, list) and classes.get(src[0]) in ("MiniMaxH3Preflight", "MiniMaxH3Conditioning") and src[1] == 1
+        if not ok:
+            _fail(problems, f"{name}: node {fid} takes its latent from {src}, not the preflight or a conditioner")
+    samplers = [nid for nid, ct in classes.items() if ct == "SamplerCustomAdvanced"]
+    has_refine = "MiniMaxH3AudioRefineMask" in classes.values()
+
+    has_partial_spans = False
+    audio_t = _graph_audio_t(g)
+    audio_t_bound = audio_t if audio_t is not None else 36000 * int(af.AUDIO_LATENT_FPS)
+    for fid in ids:
+        if classes[fid] != FREEZE:
+            continue
+        raw_spans = g[fid]["inputs"].get("freeze_spans")
+        if isinstance(raw_spans, str) and raw_spans.strip():
+            try:
+                parsed = af.parse_freeze_spans(raw_spans, audio_t_bound)
+            except ValueError as exc:
+                _fail(problems, f"{name}: node {fid} has invalid freeze_spans: {exc}")
+                parsed = []
+            if parsed:
+                frozen_steps = sum(e - s for s, e in parsed)
+                if audio_t is None or frozen_steps < audio_t:
+                    has_partial_spans = True
+
+    if not has_refine:
+        for sid in samplers:
+            src = g[sid]["inputs"].get("latent_image")
+            if not (isinstance(src, list) and src[0] in ids and src[1] == 0):
+                _fail(problems, f"{name}: sampler {sid} does not take a frozen latent ({src})")
+        muxers = [nid for nid, ct in classes.items() if ct == "VHS_VideoCombine"]
+        if has_partial_spans:
+            if "VAEDecodeAudio" in classes.values():
+                _fail(problems, f"{name}: partial freeze_spans graph uses stock VAEDecodeAudio instead of MiniMaxH3DecodeAudio")
+            for mid in muxers:
+                src = g[mid]["inputs"].get("audio")
+                if not (isinstance(src, list) and classes.get(src[0]) == "MiniMaxH3DecodeAudio" and src[1] == 0):
+                    _fail(problems, f"{name}: partial freeze_spans muxer {mid} does not take MiniMaxH3DecodeAudio ({src})")
+        else:
+            for mid in muxers:
+                src = g[mid]["inputs"].get("audio")
+                ok = isinstance(src, list) and src[0] in ids and (
+                    (classes[src[0]] == FREEZE and src[1] == 1) or (classes[src[0]] == WINDOW and src[1] in (2, 6)))
+                if not ok:
+                    _fail(problems, f"{name}: muxer {mid} does not take a freeze node's track ({src})")
+            if "VAEDecodeAudio" in classes.values() or "MiniMaxH3DecodeAudio" in classes.values():
+                _fail(problems, f"{name}: an audio decoder is still present on a freeze graph")
+    else:
+        # Two-pass cover graph: Pass 1 freezes source vocals for lip-sync, Pass 2 reopens audio
+        # via MiniMaxH3AudioRefineMask and decodes freshly synthesized audio via MiniMaxH3DecodeAudio.
+        muxers = [nid for nid, ct in classes.items() if ct == "VHS_VideoCombine"]
+        for mid in muxers:
+            src = g[mid]["inputs"].get("audio")
+            if not (isinstance(src, list) and classes.get(src[0]) == "MiniMaxH3DecodeAudio" and src[1] == 0):
+                _fail(problems, f"{name}: 2-pass refine muxer {mid} does not take MiniMaxH3DecodeAudio ({src})")
+    windows = [nid for nid in ids if classes[nid] == WINDOW]
+    for wid in windows:
+        w = g[wid]["inputs"]
+        if w.get("previous") and not (isinstance(w.get("start_seconds"), list) or w.get("start_seconds")):
+            _fail(problems, f"{name}: window node {wid} has a previous latent but starts at 0")
+    return True
+
 
 def check_graphs(problems) -> tuple[int, int]:
     paths = h3_config.graph_paths(WORKFLOWS, "*_api.json")
     frozen = 0
     for p in paths:
         g = json.loads(p.read_text())
-        classes = {nid: n.get("class_type") for nid, n in g.items()}
-        if STOCK_MASK in classes.values():
-            _fail(problems, f"{p.name}: carries {STOCK_MASK}, which flattens an AV noise_mask")
-        ids = [nid for nid, ct in classes.items() if ct in (FREEZE, WINDOW)]
-        if not ids:
-            continue
-        frozen += 1
-        for fid in ids:
-            src = g[fid]["inputs"].get("latent")
-            ok = isinstance(src, list) and classes.get(src[0]) in ("MiniMaxH3Preflight", "MiniMaxH3Conditioning") and src[1] == 1
-            if not ok:
-                _fail(problems, f"{p.name}: node {fid} takes its latent from {src}, not the preflight or a conditioner")
-        samplers = [nid for nid, ct in classes.items() if ct == "SamplerCustomAdvanced"]
-        has_refine = "MiniMaxH3AudioRefineMask" in classes.values()
-        if not has_refine:
-            for sid in samplers:
-                src = g[sid]["inputs"].get("latent_image")
-                if not (isinstance(src, list) and src[0] in ids and src[1] == 0):
-                    _fail(problems, f"{p.name}: sampler {sid} does not take a frozen latent ({src})")
-            muxers = [nid for nid, ct in classes.items() if ct == "VHS_VideoCombine"]
-            for mid in muxers:
-                src = g[mid]["inputs"].get("audio")
-                ok = isinstance(src, list) and src[0] in ids and (
-                    (classes[src[0]] == FREEZE and src[1] == 1) or (classes[src[0]] == WINDOW and src[1] in (2, 6)))
-                if not ok:
-                    _fail(problems, f"{p.name}: muxer {mid} does not take a freeze node's track ({src})")
-            if "VAEDecodeAudio" in classes.values() or "MiniMaxH3DecodeAudio" in classes.values():
-                _fail(problems, f"{p.name}: an audio decoder is still present on a freeze graph")
-        else:
-            # Two-pass cover graph: Pass 1 freezes source vocals for lip-sync, Pass 2 reopens audio
-            # via MiniMaxH3AudioRefineMask and decodes freshly synthesized audio via MiniMaxH3DecodeAudio.
-            muxers = [nid for nid, ct in classes.items() if ct == "VHS_VideoCombine"]
-            for mid in muxers:
-                src = g[mid]["inputs"].get("audio")
-                if not (isinstance(src, list) and classes.get(src[0]) == "MiniMaxH3DecodeAudio" and src[1] == 0):
-                    _fail(problems, f"{p.name}: 2-pass refine muxer {mid} does not take MiniMaxH3DecodeAudio ({src})")
-        windows = [nid for nid in ids if classes[nid] == WINDOW]
-        for wid in windows:
-            w = g[wid]["inputs"]
-            if w.get("previous") and not (isinstance(w.get("start_seconds"), list) or w.get("start_seconds")):
-                _fail(problems, f"{p.name}: window node {wid} has a previous latent but starts at 0")
+        if _check_freeze_graph(g, p.name, problems):
+            frozen += 1
     return len(paths), frozen
 
 

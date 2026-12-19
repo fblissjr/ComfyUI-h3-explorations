@@ -1039,22 +1039,89 @@ def check_b_side_alignment(
     }
 
 
+def _control_vector_search_roots() -> list[Path]:
+    """Return deduplicated `control_vectors` roots from `midlayer`, `folder_paths`, `H3_MODEL_STORE`, and `COMFY_ROOT`."""
+    cands: list[Path] = []
+    try:
+        from . import midlayer as _ml
+
+        cands.extend(_ml._control_vectors_roots())
+    except Exception:
+        pass
+    fp_mod = sys.modules.get("folder_paths")
+    if fp_mod is not None:
+        try:
+            for p in fp_mod.get_folder_paths("control_vectors") or ():
+                cands.append(Path(p))
+        except Exception:
+            pass
+        models_root = getattr(fp_mod, "models_dir", None)
+        if models_root:
+            cands.append(Path(models_root) / "control_vectors")
+    try:
+        from workflows import h3_env
+
+        h3_env.load()
+    except Exception:
+        pass
+    store_env = os.environ.get("H3_MODEL_STORE", "").strip()
+    if store_env:
+        cands.append(Path(store_env) / "control_vectors")
+    cands.append(COMFY_ROOT / "models" / "control_vectors")
+
+    out: list[Path] = []
+    seen: set[Path] = set()
+    for c in cands:
+        try:
+            rp = c.resolve()
+        except OSError:
+            rp = c
+        if rp not in seen:
+            seen.add(rp)
+            out.append(c)
+    return out
+
+
 def _resolve_vector_path(source: str | os.PathLike, family: str = "fl2va") -> Path:
     path = Path(source)
     if path.is_file():
         return path
-    cv_dir = COMFY_ROOT / "models" / "control_vectors"
-    for cand in (cv_dir / path, cv_dir / f"{path.name}.safetensors"):
-        if cand.is_file():
-            return cand
-    if cv_dir.is_dir():
-        stem = path.stem.split("__")[0]
-        fam = _canonical_synth_family(family)
-        for pat in (f"{stem}__{fam}__diff_span__*.safetensors", f"{stem}__{fam}__*.safetensors", f"{stem}__*.safetensors"):
+    try:
+        from . import midlayer as _ml
+
+        return _ml.resolve_midlayer_vector_path(source)
+    except Exception:
+        pass
+    roots = _control_vector_search_roots()
+    for cv_dir in roots:
+        for cand in (cv_dir / path, cv_dir / f"{path.name}.safetensors"):
+            if cand.is_file():
+                return cand
+    stem = path.stem.split("__")[0]
+    fam = _canonical_synth_family(family)
+    for cv_dir in roots:
+        if not cv_dir.is_dir():
+            continue
+        for pat in (
+            f"{stem}__qwen3vl_*.safetensors",
+            f"{stem}__{fam}__diff_span__*.safetensors",
+            f"{stem}__{fam}__*.safetensors",
+            f"{stem}__*.safetensors",
+        ):
             hits = sorted(cv_dir.rglob(pat))
             if hits:
                 return hits[0]
     raise FileNotFoundError(f"Control vector file not found: {source}")
+
+
+def _extract_midlayer_enc_vector(sf: Any, f_keys: set[str]) -> torch.Tensor:
+    if "mu50" in f_keys:
+        return sf.get_tensor("mu50").to(dtype=torch.float32).flatten()
+    u_hat = sf.get_tensor("u_hat").to(dtype=torch.float32)
+    if "raw_norm" in f_keys:
+        raw_nrm = sf.get_tensor("raw_norm").to(dtype=torch.float32).unsqueeze(-1)
+        return (u_hat * raw_nrm).mean(dim=0).flatten()
+    return u_hat.mean(dim=0).flatten()
 
 
 def _load_vector_from_source(
@@ -1074,10 +1141,18 @@ def _load_vector_from_source(
                 meta[k] = json.loads(val)
             except Exception:
                 meta[k] = val
+        f_keys = set(f.keys())
         key = f"vector.{space}"
-        if key not in f.keys():
+        if key in f_keys:
+            tensor = f.get_tensor(key).to(dtype=torch.float32).flatten()
+        elif space == "encoder" and (
+            "h3_midlayer_json" in raw_meta or "mu50" in f_keys or "u_hat" in f_keys
+        ):
+            tensor = _extract_midlayer_enc_vector(f, f_keys)
+            if isinstance(meta.get("h3_midlayer_json"), Mapping):
+                meta = dict(meta["h3_midlayer_json"])
+        else:
             raise KeyError(f"{path.name} does not contain tensor {key!r} (available: {list(f.keys())})")
-        tensor = f.get_tensor(key).to(dtype=torch.float32).flatten()
     return tensor, path.name, meta
 
 
@@ -1416,15 +1491,33 @@ def decode_safetensors(
             ml_meta = json.loads(peek_meta["h3_midlayer_json"])
             f_keys = set(f_peek.keys())
             b = dict(bundle) if bundle is not None else load_j_lens_bundle()
-            if "mu50" in f_keys:
-                mu50 = f_peek.get_tensor("mu50").to(dtype=torch.float32).flatten()
-            else:
-                u_hat = f_peek.get_tensor("u_hat").to(dtype=torch.float32)
-                raw_nrm = f_peek.get_tensor("raw_norm").to(dtype=torch.float32).unsqueeze(-1)
-                mu50 = (u_hat * raw_nrm).mean(dim=0).flatten()
-            hw_list = _parse_word_list(hold_words)
+            mu50 = _extract_midlayer_enc_vector(f_peek, f_keys)
             hold_tensors_enc: list[torch.Tensor] = []
             hold_names: list[str] = []
+            if holds:
+                for h_src in holds:
+                    if isinstance(h_src, torch.Tensor):
+                        ht = h_src.detach().to(device="cpu", dtype=torch.float32).flatten()
+                        if ht.numel() == POST_REFINER_DIM:
+                            ht = (_select_j_wiener(b, "fl2va").to(dtype=torch.float32) @ ht).flatten()
+                        hold_tensors_enc.append(ht)
+                        hold_names.append("tensor")
+                    else:
+                        try:
+                            ht_enc, hname, _ = _load_vector_from_source(
+                                h_src, space="encoder", preferred_family="fl2va"
+                            )
+                            hold_tensors_enc.append(ht_enc)
+                            hold_names.append(hname)
+                        except KeyError:
+                            ht_pr, hname, hmeta = _load_vector_from_source(
+                                h_src, space="post_refiner", preferred_family="fl2va"
+                            )
+                            hfam = str(hmeta.get("family", "fl2va")).strip() or "fl2va"
+                            ht_enc = (_select_j_wiener(b, hfam).to(dtype=torch.float32) @ ht_pr).flatten()
+                            hold_tensors_enc.append(ht_enc)
+                            hold_names.append(hname)
+            hw_list = _parse_word_list(hold_words)
             if hw_list:
                 hw_synth = synthesize_from_words(hw_list, family="fl2va", bundle=b)
                 hold_tensors_enc.append(hw_synth["vector.encoder"])
@@ -1440,6 +1533,8 @@ def decode_safetensors(
                 alpha=alpha,
                 bundle=b,
             )
+            mu50_eff = apply_soft_holds(mu50, hold_tensors_enc, alpha=alpha) if hold_tensors_enc else mu50
+            ref_push64 = mu50_eff.to(dtype=torch.float64)
             metrics = ml_meta.get("metrics") if isinstance(ml_meta.get("metrics"), Mapping) else {}
             rt_meta = ml_meta.get("routing") if isinstance(ml_meta.get("routing"), Mapping) else {}
             lw_stats: dict[str, Any] | None = None
@@ -1486,8 +1581,15 @@ def decode_safetensors(
                             d_val = float(dg_all[mid_anchor_idx, r_i].item())
                             if d_val <= 1e-6:
                                 continue
+                            vk = vr_all[mid_anchor_idx, r_i].flatten()
+                            if hold_tensors_enc and float(alpha) > 0.0:
+                                vk = apply_soft_holds(vk, hold_tensors_enc, alpha=min(float(alpha), 1.0))
+                            if float(torch.linalg.vector_norm(vk).item()) <= 1e-9:
+                                continue
+                            if float(torch.dot(vk.to(dtype=torch.float64), -ref_push64).item()) < 0.0:
+                                vk = -vk
                             ax_rep = decode_vector(
-                                vr_all[mid_anchor_idx, r_i],
+                                vk,
                                 space="encoder",
                                 family="fl2va",
                                 scale=scale,
@@ -1653,30 +1755,237 @@ def decode_recipe(
     if not (0.0 <= a_val <= 2.0):
         raise ValueError(f"alpha must be in [0.0, 2.0], got {alpha}")
     b = dict(bundle) if bundle is not None else load_j_lens_bundle()
-    add_terms: list[tuple[str, torch.Tensor]] = []
-    add_terms_enc: list[torch.Tensor] = []
-    hold_steps: list[tuple[str, torch.Tensor, torch.Tensor | None, float]] = []
-    step_records: list[dict[str, Any]] = []
     explicit_family = str(family).strip() if family else None
     resolved_family = explicit_family or "fl2va"
 
+    # Pre-inspect each step so pure v3 mid-layer (5120-d encoder) recipes decode natively in encoder
+    # space while legacy post_refiner and mixed recipes stay fully supported.
+    loaded_steps: list[dict[str, Any]] = []
+    any_midlayer = False
+    any_post_refiner = False
     for item in steps:
         src = item["vector"]
         mode = str(item.get("mode", "add")).strip()
         strength = float(item.get("strength", 1.0))
-        vec, name, meta = _load_vector_from_source(src, space="post_refiner", preferred_family=resolved_family)
-        step_family = str(meta.get("family", "")).strip()
-        if explicit_family is None and step_family:
-            resolved_family = step_family
-            explicit_family = resolved_family
-        family = resolved_family
+        if isinstance(src, torch.Tensor):
+            flat_t = src.detach().to(device="cpu", dtype=torch.float32).flatten()
+            if flat_t.numel() == ENCODER_DIM:
+                any_midlayer = True
+                loaded_steps.append(
+                    {
+                        "is_midlayer": True,
+                        "vec_enc": flat_t,
+                        "vec_pr": None,
+                        "name": "tensor",
+                        "meta": {},
+                        "mode": mode,
+                        "strength": strength,
+                    }
+                )
+            else:
+                any_post_refiner = True
+                loaded_steps.append(
+                    {
+                        "is_midlayer": False,
+                        "vec_enc": None,
+                        "vec_pr": flat_t,
+                        "name": "tensor",
+                        "meta": {},
+                        "mode": mode,
+                        "strength": strength,
+                    }
+                )
+        else:
+            src_path = _resolve_vector_path(src, family=resolved_family)
+            with safe_open(str(src_path), framework="pt", device="cpu") as sf:
+                raw_meta = sf.metadata() or {}
+                f_keys = set(sf.keys())
+                is_ml = "h3_midlayer_json" in raw_meta and "vector.post_refiner" not in f_keys
+                if is_ml:
+                    any_midlayer = True
+                    ml_meta = json.loads(raw_meta["h3_midlayer_json"])
+                    loaded_steps.append(
+                        {
+                            "is_midlayer": True,
+                            "vec_enc": _extract_midlayer_enc_vector(sf, f_keys),
+                            "vec_pr": None,
+                            "name": src_path.name,
+                            "meta": ml_meta if isinstance(ml_meta, Mapping) else {},
+                            "mode": mode,
+                            "strength": strength,
+                        }
+                    )
+                else:
+                    any_post_refiner = True
+                    meta_p: dict[str, Any] = {}
+                    for k, val in raw_meta.items():
+                        try:
+                            meta_p[k] = json.loads(val)
+                        except Exception:
+                            meta_p[k] = val
+                    if "vector.post_refiner" not in f_keys:
+                        raise KeyError(
+                            f"{src_path.name} does not contain tensor 'vector.post_refiner' (available: {list(f_keys)})"
+                        )
+                    v_pr_s = sf.get_tensor("vector.post_refiner").to(dtype=torch.float32).flatten()
+                    v_enc_s = (
+                        sf.get_tensor("vector.encoder").to(dtype=torch.float32).flatten()
+                        if "vector.encoder" in f_keys
+                        else None
+                    )
+                    loaded_steps.append(
+                        {
+                            "is_midlayer": False,
+                            "vec_enc": v_enc_s,
+                            "vec_pr": v_pr_s,
+                            "name": src_path.name,
+                            "meta": meta_p,
+                            "mode": mode,
+                            "strength": strength,
+                        }
+                    )
 
-        v_enc_step: torch.Tensor | None = None
-        if not isinstance(src, torch.Tensor):
-            try:
-                v_enc_step, _, _ = _load_vector_from_source(src, space="encoder", preferred_family=resolved_family)
-            except Exception:
-                v_enc_step = None
+    if any_midlayer and not any_post_refiner:
+        enc_add_terms: list[tuple[str, torch.Tensor]] = []
+        enc_hold_steps: list[tuple[str, torch.Tensor, float]] = []
+        enc_step_records: list[dict[str, Any]] = []
+        for st in loaded_steps:
+            v_enc_t = st["vec_enc"]
+            assert v_enc_t is not None
+            name = str(st["name"])
+            mode = str(st["mode"])
+            strength = float(st["strength"])
+            v64 = v_enc_t.to(dtype=torch.float64)
+            v_norm = float(torch.linalg.vector_norm(v64).item())
+            enc_step_records.append({"name": name, "mode": mode, "strength": strength})
+            if mode == "add":
+                enc_add_terms.append((name, (strength * v64).to(dtype=torch.float32)))
+            elif mode in ("add_norm_matched", "add_norm_matched_erasure"):
+                scale_factor = (1.0 / v_norm) if v_norm > 1e-12 else 0.0
+                enc_add_terms.append((name, (strength * scale_factor * v64).to(dtype=torch.float32)))
+            elif mode == "hold":
+                if not (0.0 <= strength <= 2.0):
+                    raise ValueError(f"mode='hold' strength (alpha) must be in [0.0, 2.0], got {strength}")
+                enc_hold_steps.append((name, v_enc_t, strength))
+            else:
+                raise ValueError(
+                    f"Unsupported recipe mode {mode!r}; expected 'add', 'add_norm_matched', 'add_norm_matched_erasure', or 'hold'"
+                )
+
+        hw_list = _parse_word_list(hold_words)
+        if hw_list and a_val > 0.0:
+            hw_synth = synthesize_from_words(hw_list, family=_canonical_synth_family(resolved_family), bundle=b)
+            enc_hold_steps.append((f"words:{','.join(hw_list)}", hw_synth["vector.encoder"], a_val))
+
+        if not enc_add_terms:
+            zero_enc = torch.zeros(ENCODER_DIM, dtype=torch.float32)
+            ro_zero = decode_vector(zero_enc, space="encoder", family=resolved_family, bundle=b)
+            out_empty_enc: dict[str, Any] = {
+                "family": resolved_family,
+                "space": "encoder",
+                "steps": enc_step_records,
+                "hold_words": hw_list,
+                "alpha": a_val if enc_hold_steps else 0.0,
+                "combined_norm_before_holds": 0.0,
+                "combined_norm_after_holds": 0.0,
+                "pairwise_interactions": [],
+                "readout": ro_zero,
+            }
+            if return_tensors:
+                out_empty_enc["vector.encoder"] = zero_enc
+                out_empty_enc["vector.post_refiner"] = torch.zeros(POST_REFINER_DIM, dtype=torch.float32)
+            return out_empty_enc
+
+        sum_enc = torch.stack([t.to(dtype=torch.float64) for _, t in enc_add_terms], dim=0).sum(dim=0)
+        norm_before_enc = float(torch.linalg.vector_norm(sum_enc).item())
+        interactions_enc: list[dict[str, Any]] = []
+        for i in range(len(enc_add_terms)):
+            for j in range(i + 1, len(enc_add_terms)):
+                n_i, v_i = enc_add_terms[i]
+                n_j, v_j = enc_add_terms[j]
+                vi64, vj64 = v_i.to(dtype=torch.float64), v_j.to(dtype=torch.float64)
+                denom = float((torch.linalg.vector_norm(vi64) * torch.linalg.vector_norm(vj64)).item())
+                cos_ij = float(torch.dot(vi64, vj64).item() / denom) if denom > 1e-12 else 0.0
+                interactions_enc.append(
+                    {
+                        "pair": (n_i, n_j),
+                        "cosine": round(cos_ij, 4),
+                        "cross_term_2_si_sj_dot": round(float(2.0 * torch.dot(vi64, vj64).item()), 2),
+                    }
+                )
+        cur_enc_v = sum_enc.to(dtype=torch.float32)
+        for _, h_enc, h_alpha in enc_hold_steps:
+            cur_enc_v = apply_soft_holds(cur_enc_v, [h_enc], alpha=h_alpha)
+        readout_enc = decode_vector(
+            cur_enc_v,
+            space="encoder",
+            family=resolved_family,
+            scale=scale,
+            min_logprob=min_logprob,
+            top_k=top_k,
+            bundle=b,
+        )
+        readout_enc["readiness"] = assess_steering_readiness(
+            None,
+            v_enc=cur_enc_v,
+            readout=readout_enc,
+            family=resolved_family,
+            bundle=b,
+        )
+        if prompt is not None and str(prompt).strip():
+            readout_enc["prompt_coupling"] = analyze_prompt_coupling(
+                None,
+                prompt,
+                readout=readout_enc,
+                family=resolved_family,
+                bundle=b,
+            )
+        out_rec_enc: dict[str, Any] = {
+            "family": resolved_family,
+            "space": "encoder",
+            "steps": enc_step_records,
+            "hold_words": hw_list,
+            "alpha": a_val if enc_hold_steps else 0.0,
+            "combined_norm_before_holds": round(norm_before_enc, 4),
+            "combined_norm_after_holds": readout_enc["norm_after_holds"],
+            "pairwise_interactions": interactions_enc,
+            "readout": readout_enc,
+            "erasure_readout": readout_enc.get("erasure_readout"),
+            "readiness": readout_enc["readiness"],
+            "prompt_coupling": readout_enc.get("prompt_coupling"),
+        }
+        if return_tensors:
+            out_rec_enc["vector.encoder"] = cur_enc_v
+            out_rec_enc["vector.post_refiner"] = (
+                _select_j_ref(b, resolved_family).to(dtype=torch.float32) @ cur_enc_v
+            ).contiguous()
+        return out_rec_enc
+
+    add_terms: list[tuple[str, torch.Tensor]] = []
+    add_terms_enc: list[torch.Tensor] = []
+    hold_steps: list[tuple[str, torch.Tensor, torch.Tensor | None, float]] = []
+    step_records: list[dict[str, Any]] = []
+
+    for st in loaded_steps:
+        mode = str(st["mode"])
+        strength = float(st["strength"])
+        name = str(st["name"])
+        meta = st["meta"]
+        if st["is_midlayer"]:
+            v_enc_step = st["vec_enc"]
+            assert v_enc_step is not None
+            vec = (_select_j_ref(b, resolved_family).to(dtype=torch.float32) @ v_enc_step).contiguous()
+            step_family = resolved_family
+            family = resolved_family
+        else:
+            vec = st["vec_pr"]
+            assert vec is not None
+            v_enc_step = st["vec_enc"]
+            step_family = str(meta.get("family", "")).strip()
+            if explicit_family is None and step_family:
+                resolved_family = step_family
+                explicit_family = resolved_family
+            family = resolved_family
         if v_enc_step is None:
             src_jw = select_source_j_wiener_key(b, step_family, meta) if step_family in ("fl2va", "ref2va") else None
             j_w_step = b[src_jw] if src_jw is not None else _select_j_wiener(b, step_family or family)
@@ -2083,6 +2392,8 @@ def decode_midlayer_stack(
             peak_cos = 0.0
             peak_layer = None
             for al, (vr_l, dg_l, _bn) in er_map.items():
+                if layer_filter is not None and al not in layer_filter:
+                    continue
                 if al not in uj_map:
                     continue
                 u_peer = uj_map[al][0].to(dtype=torch.float32)

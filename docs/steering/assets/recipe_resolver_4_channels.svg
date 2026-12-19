@@ -89,7 +89,7 @@
   <text x="398" y="412" class="caption">is removed and listed with its reason.</text>
 
   <rect x="398" y="426" width="276" height="28" rx="6" fill="#f0fdfa" stroke="#99f6e4"/>
-  <text x="536" y="444" text-anchor="middle" class="mono">family: t2va · fl2va · ref2va · h3_image</text>
+  <text x="536" y="444" text-anchor="middle" class="mono">family: video · h3_image</text>
 
   <path d="M 686 270 L 716 270" class="flow"/>
 
@@ -105,7 +105,7 @@
 
   <rect x="730" y="186" width="334" height="62" rx="8" fill="#f0fdfa" stroke="#99f6e4"/>
   <text x="740" y="205" class="box-title">2 · encoder_steers</text>
-  <text x="740" y="222" class="caption">an ordered list: vector, strength, layers, erasure, role</text>
+  <text x="740" y="222" class="caption">ordered list: vector, strength, layers, weighting, erasure</text>
   <text x="740" y="238" class="mono" fill="#0d9488">→ MiniMaxH3SteerEncoder (one per entry)</text>
 
   <rect x="730" y="254" width="334" height="62" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>

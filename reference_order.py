@@ -412,8 +412,9 @@ def resolve_chain_entries(graph: dict, node_id: str) -> list[tuple[str, dict, st
     # caller cannot accept a chain that label assignment would refuse.
     for nid, node, kind in ordered:
         if kind == "video":
-            if node.get("class_type") in SYNTHETIC_VIDEO_APPEND_CLASSES:
-                _assert_sprite_trajectory_inputs(nid, node.get("inputs", {}), graph)
+            cls = node.get("class_type")
+            if cls in SYNTHETIC_VIDEO_APPEND_CLASSES:
+                _assert_synthetic_video_inputs(nid, cls, node.get("inputs", {}), graph)
             else:
                 _assert_video_ownership(nid, node.get("inputs", {}), graph)
     return ordered
@@ -450,7 +451,7 @@ def resolve_chain(graph: dict, node_id: str) -> list:
         elif kind == "audio":
             records.append(AudioRef(name=str(nid)))
         elif node.get("class_type") in SYNTHETIC_VIDEO_APPEND_CLASSES:
-            _assert_sprite_trajectory_inputs(nid, ins, graph)
+            _assert_synthetic_video_inputs(nid, node.get("class_type"), ins, graph)
             records.append(VideoRef(
                 name=str(nid),
                 has_soundtrack=False,
@@ -691,25 +692,56 @@ def _assert_video_ownership(nid, ins, graph) -> str | None:
     return "owned" if origins == {str(frames[0])} else "foreign"
 
 
-def _assert_sprite_trajectory_inputs(nid, ins, graph) -> None:
-    """Validate that `MiniMaxH3AppendSpriteTrajectory` wires a valid `image` link."""
-    img = ins.get("image")
-    if img is None:
-        raise ChainError(f"sprite trajectory append node {nid!r} wires no image")
-    if not (isinstance(img, list) and len(img) == 2):
+_SYNTHETIC_VIDEO_LABELS = {
+    "MiniMaxH3AppendSpriteTrajectory": "sprite trajectory append node",
+    "MiniMaxH3AppendCameraTrajectory": "camera trajectory append node",
+    "MiniMaxH3SurfelStage": "surfel stage node",
+}
+
+_SYNTHETIC_OPTIONAL_LINKS = {
+    "MiniMaxH3AppendSpriteTrajectory": ("mask",),
+    "MiniMaxH3AppendCameraTrajectory": ("audio",),
+    "MiniMaxH3SurfelStage": ("actor_image", "actor_mask", "carve_mask", "audio"),
+}
+
+
+def _assert_synthetic_link(label: str, nid, ins, field: str, graph, *, required: bool = True):
+    """Validate a required or optional `[node_id, slot]` link on a synthetic video append node."""
+    val = ins.get(field)
+    if val is None:
+        if required:
+            raise ChainError(f"{label} {nid!r} wires no {field}")
+        return None
+    if not (isinstance(val, list) and len(val) == 2):
         raise ChainError(
-            f"sprite trajectory append node {nid!r} has an image input that "
-            f"is not a [node_id, slot] link: {img!r}"
+            f"{label} {nid!r} has a {field} input that "
+            f"is not a [node_id, slot] link: {val!r}"
         )
-    slot = _exact_slot(img[1])
+    slot = _exact_slot(val[1])
     if slot is None or slot < 0:
         raise ChainError(
-            f"sprite trajectory append node {nid!r} takes image from output "
-            f"{img[1]!r} of node {img[0]!r}, which is not a real non-negative integer slot"
+            f"{label} {nid!r} takes {field} from output "
+            f"{val[1]!r} of node {val[0]!r}, which is not a real non-negative integer slot"
         )
-    if str(img[0]) not in graph:
+    if str(val[0]) not in graph:
         raise ChainError(
-            f"sprite trajectory append node {nid!r} names image source node "
-            f"{img[0]!r}, which is not in the graph"
+            f"{label} {nid!r} names {field} source node "
+            f"{val[0]!r}, which is not in the graph"
         )
+    return val
+
+
+def _assert_synthetic_video_inputs(nid, cls: str | None, ins, graph) -> None:
+    """Validate required `image` and any wired optional media links on synthetic trajectory/stage nodes."""
+    label = _SYNTHETIC_VIDEO_LABELS.get(str(cls), f"{cls or 'synthetic video'} node")
+    _assert_synthetic_link(label, nid, ins, "image", graph, required=True)
+    for field in _SYNTHETIC_OPTIONAL_LINKS.get(str(cls), ()):
+        link = _assert_synthetic_link(label, nid, ins, field, graph, required=False)
+        if link is not None and field == "audio":
+            _trace_soundtrack(graph, link)
+
+
+def _assert_sprite_trajectory_inputs(nid, ins, graph) -> None:
+    """Validate that `MiniMaxH3AppendSpriteTrajectory` wires a valid `image` link."""
+    _assert_synthetic_video_inputs(nid, "MiniMaxH3AppendSpriteTrajectory", ins, graph)
 

@@ -1994,8 +1994,9 @@ def attach_self_mask_router(
     - When `region_conditioning is None` or inside `MiniMaxH3EditGuider`, Phase-2 `SpatialQR` is
       skipped while `m._h3_live_policy` (`transformer_options["_h3_live_policy"]`) supplies
       `harvested_mask_frames` to `EditGuider._effective_raw_mask()` and drives the closed-loop
-      Visual/Acoustic/Anti-Copy-Freeze thermostats across `steering/nodes.py` and
-      `steering/query_router.py`.
+      Visual/Acoustic/Anti-Copy-Freeze thermostats across `release_references.py` and
+      `steering/query_router.py` (`H3LivePolicy.strength_scale` is kept for telemetry/legacy compat
+      and is unused by v3 `MiniMaxH3SteerEncoder` encoder steering).
 
     Returns `(cloned_model, policy)` so callers & tests can inspect the live harvested mask,
     bounding box, `audio_x0` telemetry, and thermostat state cleanly.

@@ -320,9 +320,23 @@ def _threshold(motion: torch.Tensor, res: torch.Tensor, cfg: dict[str, Any], h: 
     return (motion >= m_thr) | (res > residual)
 
 
-def _rank(x: torch.Tensor) -> torch.Tensor:
+def _rank(x: torch.Tensor, valid: torch.Tensor | None = None) -> torch.Tensor:
     out = torch.zeros(x.numel(), dtype=torch.float32)
     vals = x.reshape(-1).float()
+    if valid is not None:
+        v = valid.reshape(-1).bool()
+        if int(v.sum().item()) <= 1:
+            return out.reshape(x.shape)
+        sub = vals[v]
+        if bool(sub.max() == sub.min()):
+            return out.reshape(x.shape)
+        sorted_vals, order = torch.sort(sub)
+        _, counts = torch.unique_consecutive(sorted_vals, return_counts=True)
+        mean_rank = torch.repeat_interleave(torch.cumsum(counts, 0) - counts + (counts - 1) / 2.0, counts)
+        ranks = torch.empty_like(mean_rank)
+        ranks[order] = mean_rank
+        out[v] = ranks / float(sub.numel() - 1)
+        return out.reshape(x.shape)
     if vals.numel() <= 1 or bool(vals.max() == vals.min()):
         return out.reshape(x.shape)
     sorted_vals, order = torch.sort(vals)
@@ -334,15 +348,38 @@ def _rank(x: torch.Tensor) -> torch.Tensor:
     return out.reshape(x.shape)
 
 
-def _top_k(score: torch.Tensor, k: int) -> torch.Tensor:
+def _top_k(score: torch.Tensor, k: int, valid: torch.Tensor | None = None) -> torch.Tensor:
     keep = torch.zeros(score.numel(), dtype=torch.bool)
-    keep[torch.argsort(score.reshape(-1), descending=True, stable=True)[:k]] = True
+    flat = score.reshape(-1).float()
+    if valid is not None:
+        v = valid.reshape(-1).bool()
+        n_valid = int(v.sum().item())
+        if n_valid == 0:
+            return keep.reshape(score.shape)
+        k = min(int(k), n_valid)
+        flat = flat.masked_fill(~v, float("-inf"))
+    keep[torch.argsort(flat, descending=True, stable=True)[:k]] = True
     return keep.reshape(score.shape)
 
 
-def _priority_drop(motion: torch.Tensor, res: torch.Tensor, drop: float) -> torch.Tensor:
-    score = _rank(res) * (1.0 + _PRIORITY_LAM * _rank(motion))
-    return _top_k(score, max(1, round((1.0 - float(drop)) * motion.numel())))
+def _priority_drop(
+    motion: torch.Tensor,
+    res: torch.Tensor,
+    drop: float,
+    valid: torch.Tensor | None = None,
+) -> torch.Tensor:
+    score = _rank(res, valid) * (1.0 + _PRIORITY_LAM * _rank(motion, valid))
+    return _top_k(score, max(1, round((1.0 - float(drop)) * motion.numel())), valid=valid)
+
+
+def _fallback_index(score: torch.Tensor, valid: torch.Tensor | None = None) -> int:
+    """Pick the highest-scoring valid flat index (first True on ties), or 0 if none valid."""
+    flat = score.reshape(-1).float()
+    if valid is not None:
+        v = valid.reshape(-1).bool()
+        if bool(v.any()):
+            return int(torch.argmax(flat.masked_fill(~v, float("-inf"))).item())
+    return 0
 
 
 def _or_resize(keep_2d: torch.Tensor, height: int, width: int) -> torch.Tensor:
@@ -355,20 +392,35 @@ def _or_resize(keep_2d: torch.Tensor, height: int, width: int) -> torch.Tensor:
     return torch.stack([rows[:, lo:hi].any(dim=1) for lo, hi in _spans(width, int(k.shape[1]))], dim=1)
 
 
+def _normalize_mask_3d(mask: torch.Tensor, *, name: str = "keep_mask") -> torch.Tensor:
+    """Normalize a 2D/3D/4D ComfyUI MASK tensor to `[T, H, W]` on CPU without corrupting temporal dims."""
+    m = mask.detach().cpu()
+    if m.ndim == 2:
+        return m.unsqueeze(0)
+    if m.ndim == 3:
+        return m
+    if m.ndim == 4:
+        if m.shape[-1] == 1:
+            return m.squeeze(-1)  # [T, H, W, 1] -> [T, H, W]
+        if m.shape[1] == 1:
+            return m.squeeze(1)   # [T, 1, H, W] -> [T, H, W]
+        if m.shape[0] == 1:
+            return m.squeeze(0)   # [1, T, H, W] -> [T, H, W]
+        raise ValueError(
+            f"{name} 4D tensor must have a singleton dim in [T, H, W, 1], [T, 1, H, W], "
+            f"or [1, T, H, W], got shape {tuple(mask.shape)}"
+        )
+    raise ValueError(f"{name} must be 2D/3D/4D, got shape {tuple(mask.shape)}")
+
+
 def pool_keep_mask_to_tokens(
     keep_mask: torch.Tensor,
     target_shape: tuple[int, int, int],
     *,
     grid: tuple[int, int] = MINIMAX_H3_GRID,
 ) -> torch.Tensor:
-    """Convert a ComfyUI `MASK` (`[H, W]`, `[1, H, W]`, or `[T, H, W]`) to `[T', H_tok, W_tok]` bool."""
-    m = keep_mask.detach().cpu()
-    if m.ndim == 4:
-        m = m[0]
-    if m.ndim == 2:
-        m = m.unsqueeze(0)
-    if m.ndim != 3:
-        raise ValueError(f"keep_mask must be 2D/3D/4D, got shape {tuple(keep_mask.shape)}")
+    """Convert a ComfyUI `MASK` (`[H, W]`, `[1, H, W]`, `[T, H, W]`, or 4D singleton) to `[T', H_tok, W_tok]` bool."""
+    m = _normalize_mask_3d(keep_mask, name="keep_mask")
     t_tok, h_tok, w_tok = target_shape
     b_t = m > 0.5
     if b_t.shape[0] == 1 and t_tok > 1:
@@ -424,6 +476,18 @@ def compute_prune_masks(
     motion, res = extract_signals(rgb, eff_kind, grid=grid, backend=backend)
     floor = _threshold(motion, res, cfg, h, w)
 
+    # Compute spatial/spatio-temporal masks BEFORE priority ranking so high-residual
+    # invalid regions (`~valid_tok`) never evict valid tokens from the `(1 - drop)` budget.
+    keep_tok: torch.Tensor | None = None
+    if keep_mask is not None:
+        keep_tok = pool_keep_mask_to_tokens(keep_mask, tuple(floor.shape), grid=grid)
+
+    valid_tok: torch.Tensor | None = None
+    if valid_mask is not None:
+        valid_tok = pool_keep_mask_to_tokens(valid_mask, tuple(floor.shape), grid=grid)
+        if keep_tok is not None:
+            valid_tok = valid_tok | keep_tok
+
     if mode == "threshold":
         dit_keep = floor
     elif mode == "priority":
@@ -432,33 +496,33 @@ def compute_prune_masks(
         if not 0.0 < drop < 1.0:
             raise ValueError(f"drop_rate must be in (0, 1) or (0, 100), got {drop_rate!r}")
         if t > 1:
-            dit_keep = _priority_drop(motion, res, drop)
+            dit_keep = _priority_drop(motion, res, drop, valid=valid_tok)
         else:
-            dit_keep = _top_k(_rank(res), max(1, round((1.0 - drop) * res.numel())))
+            dit_keep = _top_k(
+                _rank(res, valid_tok),
+                max(1, round((1.0 - drop) * res.numel())),
+                valid=valid_tok,
+            )
     else:  # "default"
         if t > 1:
             drop = video_drop_default(out_height, out_width)
-            if 1.0 - float(floor.float().mean()) >= drop:
-                dit_keep = floor
+            eff_floor = (floor & valid_tok) if valid_tok is not None else floor
+            if 1.0 - float(eff_floor.float().mean()) >= drop:
+                dit_keep = eff_floor
             else:
-                dit_keep = _priority_drop(motion, res, drop)
+                dit_keep = _priority_drop(motion, res, drop, valid=valid_tok)
         else:
             dit_keep = floor
 
-    keep_tok: torch.Tensor | None = None
-    if keep_mask is not None:
-        keep_tok = pool_keep_mask_to_tokens(keep_mask, tuple(dit_keep.shape), grid=grid)
+    if keep_tok is not None:
         dit_keep = dit_keep | keep_tok
-
-    valid_tok: torch.Tensor | None = None
-    if valid_mask is not None:
-        valid_tok = pool_keep_mask_to_tokens(valid_mask, tuple(dit_keep.shape), grid=grid)
-        if keep_tok is not None:
-            valid_tok = valid_tok | keep_tok
+    if valid_tok is not None:
         dit_keep = dit_keep & valid_tok
 
+    fallback_idx = _fallback_index(res.float() + motion.float(), valid_tok)
     if not bool(dit_keep.any()):
-        dit_keep.view(-1)[0] = True
+        dit_keep = dit_keep.clone()
+        dit_keep.view(-1)[fallback_idx] = True
 
     vlm_keep = None
     if vlm_drop:
@@ -469,7 +533,8 @@ def compute_prune_masks(
             if valid_tok is not None:
                 vlm_keep = vlm_keep & valid_tok
             if not bool(vlm_keep.any()):
-                vlm_keep.view(-1)[0] = True
+                vlm_keep = vlm_keep.clone()
+                vlm_keep.view(-1)[fallback_idx] = True
 
     return PruneMasks(dit_keep=dit_keep.cpu(), vlm_keep=vlm_keep.cpu() if vlm_keep is not None else None)
 
@@ -477,7 +542,12 @@ def compute_prune_masks(
 def submit_prune(executor, condition: torch.Tensor, **kwargs):
     """Run `compute_prune_masks` on `executor` (overlapping CPU work with GPU VAE encode)."""
     rgb = to_rgb24(condition)
-    return executor.submit(compute_prune_masks, rgb, **kwargs)
+    kw = dict(kwargs)
+    for key in ("keep_mask", "valid_mask"):
+        val = kw.get(key)
+        if isinstance(val, torch.Tensor):
+            kw[key] = val.detach().cpu()
+    return executor.submit(compute_prune_masks, rgb, **kw)
 
 
 def _sampled_frames(num_frames: int, fps: int = FPS, sample_fps: int = VLM_FPS) -> list[int]:

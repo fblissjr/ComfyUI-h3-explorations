@@ -311,9 +311,9 @@ def shade_clay_from_normals(
 
 def evaluate_actor_pose(traj: ActorTrajectory, t_frame: float) -> ActorWaypoint:
     """Cosine-interpolate metric 3D actor waypoint at `t_frame`."""
-    wps = traj.waypoints
-    if not wps:
+    if not traj.waypoints:
         raise ValueError("ActorTrajectory requires at least one waypoint")
+    wps = tuple(sorted(traj.waypoints, key=lambda w: int(w.frame)))
     if len(wps) == 1 or t_frame <= wps[0].frame:
         return wps[0]
     if t_frame >= wps[-1].frame:
@@ -348,8 +348,12 @@ def evaluate_camera_rig(
     def _interp_opt(va: float | None, vb: float | None, default: float | None, u: float) -> float | None:
         if va is None and vb is None:
             return default
-        a_eff = float(default if va is None else va)
-        b_eff = float(default if vb is None else vb)
+        if va is None:
+            va = vb if default is None else default
+        if vb is None:
+            vb = va if default is None else default
+        a_eff = float(va)
+        b_eff = float(vb)
         return a_eff + u * (b_eff - a_eff)
 
     if t_frame <= kfs[0].frame:
@@ -468,10 +472,16 @@ def intrinsics_for_fov(
     return fx_base * scale, fy_base * scale, cx, cy
 
 
-def fill_disocclusion_voids(img_rgb: np.ndarray, alpha: np.ndarray, mode: str = "blur_inpaint") -> np.ndarray:
-    """Fill static-background disocclusion voids via Telea + blur feather or mid-grey."""
+def fill_disocclusion_voids(
+    img_rgb: np.ndarray,
+    alpha: np.ndarray,
+    mode: str = "blur_inpaint",
+    *,
+    grey_val: float = 0.50,
+) -> np.ndarray:
+    """Fill static-background disocclusion voids via Telea + blur feather or flat background value."""
     if mode == "grey":
-        bg = np.full_like(img_rgb, 0.50)
+        bg = np.full_like(img_rgb, float(grey_val))
         return np.clip(img_rgb * alpha[..., None] + bg * (1.0 - alpha[..., None]), 0.0, 1.0)
     if mode != "blur_inpaint":
         raise ValueError(f"Unknown void_fill mode {mode!r} (expected one of {VOID_FILL_MODES})")
@@ -483,6 +493,45 @@ def fill_disocclusion_voids(img_rgb: np.ndarray, alpha: np.ndarray, mode: str = 
     blurred = cv2.GaussianBlur(inpainted, (0, 0), sigmaX=3.0).astype(np.float32) / 255.0
     a = np.clip((alpha - 0.15) / 0.55, 0.0, 1.0)[..., None]
     return np.clip(img_rgb * a + blurred * (1.0 - a), 0.0, 1.0)
+
+
+def _mask_to_hw(mask: torch.Tensor, device: torch.device) -> torch.Tensor:
+    """Normalize a 2D/3D/4D ComfyUI mask (`[H,W]`, `[B,H,W]`, `[H,W,1]`, `[B,H,W,1]`, `[B,1,H,W]`) to `[H, W]`."""
+    cm = mask.detach().to(device=device, dtype=torch.float32)
+    if cm.ndim == 4:
+        if int(cm.shape[-1]) == 1 and int(cm.shape[1]) > 1:
+            cm = cm[0, ..., 0]
+        else:
+            cm = cm[0, 0]
+    elif cm.ndim == 3:
+        if int(cm.shape[-1]) == 1 and int(cm.shape[0]) > 1:
+            cm = cm[..., 0]
+        else:
+            cm = cm[0]
+    elif cm.ndim != 2:
+        raise ValueError(f"Expected 2D/3D/4D mask tensor, got shape {tuple(cm.shape)}")
+    return cm
+
+
+def _fit_cover_mask_hw(mask: torch.Tensor, height: int, width: int, device: torch.device) -> torch.Tensor:
+    """Center-crop and bilinear-resize a mask to `(height, width)` matching `camera_trajectory._fit_cover_tensor`."""
+    cm = _mask_to_hw(mask, device=device)
+    sh, sw = int(cm.shape[0]), int(cm.shape[1])
+    if sh == int(height) and sw == int(width):
+        return cm.clamp(0.0, 1.0)
+    target_ar = float(width) / float(max(height, 1))
+    src_ar = float(sw) / float(max(sh, 1))
+    if src_ar > target_ar:
+        new_w = max(1, int(round(sh * target_ar)))
+        x0 = max(0, (sw - new_w) // 2)
+        cm = cm[:, x0 : x0 + new_w]
+    elif src_ar < target_ar:
+        new_h = max(1, int(round(sw / target_ar)))
+        y0 = max(0, (sh - new_h) // 2)
+        cm = cm[y0 : y0 + new_h, :]
+    if int(cm.shape[0]) != int(height) or int(cm.shape[1]) != int(width):
+        cm = F.interpolate(cm[None, None], size=(int(height), int(width)), mode="bilinear", align_corners=False)[0, 0]
+    return cm.clamp(0.0, 1.0)
 
 
 def build_scene_layers_from_lift(
@@ -503,9 +552,11 @@ def build_scene_layers_from_lift(
     """Lift a MoGe-2 depth map into `StageScene` (`scene_rigid` + optional `sky_dome`)."""
     h, w, _ = points_hw3.shape
     dev = points_hw3.device
-    pts = points_hw3.to(dtype=torch.float32)
+    pts_raw = points_hw3.to(dtype=torch.float32)
+    pts_finite = torch.isfinite(pts_raw).all(dim=-1)
+    pts = torch.nan_to_num(pts_raw, nan=0.0, posinf=0.0, neginf=0.0)
     rgb = rgb_hw3.to(device=dev, dtype=torch.float32)
-    val = valid_hw.to(device=dev, dtype=torch.bool)
+    val = valid_hw.to(device=dev, dtype=torch.bool) & pts_finite
     z = pts[..., 2].clamp(min=1e-3)
 
     if pivot_z_m is None or bg_p90_m is None or depth_ratio is None:
@@ -575,13 +626,7 @@ def build_scene_layers_from_lift(
 
     carved_hw: torch.Tensor | None = None
     if carve_mask is not None:
-        cm = carve_mask.detach().to(device=dev, dtype=torch.float32)
-        if cm.ndim == 4:
-            cm = cm[0, 0]
-        elif cm.ndim == 3:
-            cm = cm[0]
-        if cm.shape != (h, w):
-            cm = F.interpolate(cm[None, None], size=(h, w), mode="bilinear", align_corners=False)[0, 0]
+        cm = _fit_cover_mask_hw(carve_mask, h, w, dev)
         carved_hw = cm > 0.5
         keep_rigid = keep & (~carved_hw)
         if bool(keep_rigid.any()):
@@ -592,8 +637,16 @@ def build_scene_layers_from_lift(
         inv_valid = 1.0 / z_valid.clamp(min=0.05)
         q_lo = float(torch.quantile(inv_valid, 0.02).item())
         q_hi = float(torch.quantile(inv_valid, 0.98).item())
-        z_far_global = 1.0 / max(q_lo, 1e-4)
-        z_near_global = 1.0 / max(q_hi, max(q_lo + 1e-4, 1e-4))
+        if q_hi - q_lo < 1e-4:
+            inv_mid = max(0.5 * (q_lo + q_hi), 1e-4)
+            half_span = max(0.25 * inv_mid, 1e-3)
+            inv_lo = max(inv_mid - half_span, 1e-4)
+            inv_hi = inv_mid + half_span
+            z_far_global = 1.0 / inv_lo
+            z_near_global = 1.0 / inv_hi
+        else:
+            z_far_global = 1.0 / max(q_lo, 1e-4)
+            z_near_global = 1.0 / max(q_hi, max(q_lo + 1e-4, 1e-4))
     else:
         z_near_global, z_far_global = 0.5, 20.0
 
@@ -685,24 +738,40 @@ def build_planar_card_layer(
     if kind not in ("actor_card", "portal_plane"):
         raise ValueError(f"build_planar_card_layer expects actor_card or portal_plane, got {kind!r}")
     dev = rgb_hw3.device
-    rgb = rgb_hw3.to(dtype=torch.float32).clamp(0.0, 1.0)
+    rgb = rgb_hw3[..., :3].to(dtype=torch.float32).clamp(0.0, 1.0)
+    if int(rgb.shape[-1]) == 1:
+        rgb = rgb.expand(-1, -1, 3)
     alp = alpha_hw.to(device=dev, dtype=torch.float32).clamp(0.0, 1.0)
     h, w = int(rgb.shape[0]), int(rgb.shape[1])
 
     long_edge = max(h, w)
-    if max_grid > 0 and long_edge != int(max_grid):
+    if max_grid > 0 and long_edge > int(max_grid):
         scale = float(max_grid) / float(long_edge)
         nh = max(16, int(round(h * scale)))
         nw = max(16, int(round(w * scale)))
-        mode = "area" if scale < 1.0 else "bilinear"
-        align = None if mode == "area" else False
-        rgb = F.interpolate(rgb.permute(2, 0, 1)[None], size=(nh, nw), mode=mode, align_corners=align)[0].permute(1, 2, 0)
-        alp = F.interpolate(alp[None, None], size=(nh, nw), mode=mode, align_corners=align)[0, 0]
+        rgb = F.interpolate(rgb.permute(2, 0, 1)[None], size=(nh, nw), mode="area")[0].permute(1, 2, 0)
+        alp = F.interpolate(alp[None, None], size=(nh, nw), mode="area")[0, 0]
         h, w = nh, nw
 
     keep = alp > 0.08
     if not bool(keep.any()):
-        keep = torch.ones((h, w), device=dev, dtype=torch.bool)
+        e3 = torch.empty((0, 3), device=dev, dtype=torch.float32)
+        e1 = torch.empty((0,), device=dev, dtype=torch.float32)
+        return SurfelLayer(
+            layer_id=int(layer_id),
+            name=str(name),
+            kind=kind,
+            pos=e3,
+            tu=e3,
+            tv=e3,
+            rgb=e3,
+            normal=e3,
+            opacity=e1,
+            orientation_mode=orientation_mode,
+            static_bg_for_void_fill=False,
+            is_sky=False,
+            trajectory=trajectory,
+        )
 
     height_m = float(width_m) * (float(h) / float(max(w, 1)))
     dx = float(width_m) / float(max(w, 1))
@@ -827,22 +896,49 @@ def transform_layer_to_world(
         loc_tu = loc_tu.clone()
         loc_tu[:, 0] = -loc_tu[:, 0]
 
-    yaw_rad = math.radians(float(wp.yaw_deg))
-    if layer.orientation_mode == "cylindrical_y" and layer.kind != "shadow_decal":
-        dx = float(cam_eye[0]) - float(wp.x_m)
-        dz = float(cam_eye[2]) - float(wp.z_m)
-        if dx * dx + dz * dz > 1e-6:
-            # Local card normal starts along -Z; rotate so -Z points toward (dx, dz).
-            yaw_rad += math.atan2(-dx, -dz)
-
-    if abs(yaw_rad) > 1e-6:
-        R_y = _rot_y_matrix(yaw_rad, dev)
-        loc_pos = loc_pos @ R_y.T
-        loc_tu = loc_tu @ R_y.T
-        loc_tv = loc_tv @ R_y.T
-        loc_norm = loc_norm @ R_y.T
-
     lift_y = 0.0 if layer.kind == "shadow_decal" else -float(wp.hop_lift_m)
+    yaw_rad = math.radians(float(wp.yaw_deg))
+    if layer.orientation_mode == "full_billboard" and layer.kind != "shadow_decal":
+        if abs(yaw_rad) > 1e-6:
+            R_y = _rot_y_matrix(yaw_rad, dev)
+            loc_pos = loc_pos @ R_y.T
+            loc_tu = loc_tu @ R_y.T
+            loc_tv = loc_tv @ R_y.T
+            loc_norm = loc_norm @ R_y.T
+        anchor_w = np.array([float(wp.x_m), float(wp.y_m) + lift_y, float(wp.z_m)], dtype=np.float64)
+        to_cam = cam_eye.astype(np.float64) - anchor_w
+        dist = float(np.linalg.norm(to_cam))
+        if dist > 1e-6:
+            z_axis = -to_cam / dist  # local -Z normal points toward cam_eye
+            up = np.array([0.0, -1.0, 0.0], dtype=np.float64)
+            x_axis = np.cross(z_axis, up)
+            xn = float(np.linalg.norm(x_axis))
+            if xn < 1e-6:
+                x_axis = np.array([1.0, 0.0, 0.0], dtype=np.float64)
+            else:
+                x_axis /= xn
+            y_axis = np.cross(z_axis, x_axis)
+            y_axis /= max(float(np.linalg.norm(y_axis)), 1e-8)
+            R_bb = torch.from_numpy(np.stack([x_axis, y_axis, z_axis], axis=1).astype(np.float32)).to(device=dev)
+            loc_pos = loc_pos @ R_bb.T
+            loc_tu = loc_tu @ R_bb.T
+            loc_tv = loc_tv @ R_bb.T
+            loc_norm = loc_norm @ R_bb.T
+    else:
+        if layer.orientation_mode == "cylindrical_y" and layer.kind != "shadow_decal":
+            dx = float(cam_eye[0]) - float(wp.x_m)
+            dz = float(cam_eye[2]) - float(wp.z_m)
+            if dx * dx + dz * dz > 1e-6:
+                # Local card normal starts along -Z; rotate so -Z points toward (dx, dz).
+                yaw_rad += math.atan2(-dx, -dz)
+
+        if abs(yaw_rad) > 1e-6:
+            R_y = _rot_y_matrix(yaw_rad, dev)
+            loc_pos = loc_pos @ R_y.T
+            loc_tu = loc_tu @ R_y.T
+            loc_tv = loc_tv @ R_y.T
+            loc_norm = loc_norm @ R_y.T
+
     trans = torch.tensor([float(wp.x_m), float(wp.y_m) + lift_y, float(wp.z_m)], device=dev, dtype=torch.float32)
     if layer.kind == "shadow_decal" and abs(float(wp.hop_lift_m)) > 1e-4:
         op = op * math.exp(-2.2 * max(0.0, float(wp.hop_lift_m)))
@@ -886,12 +982,12 @@ def _rasterize_surfel_pass(
         "acc_w": torch.zeros((n_pix,), device=dev, dtype=torch.float32),
         "geom_w": torch.zeros((n_pix,), device=dev, dtype=torch.float32),
         "z_min": z_min_base,
-        "normal": None,
-        "inv_z": None,
-        "z_mean": None,
-        "sky_w": None,
-        "layer_acc_w": None,
-        "layer_geom_w": None,
+        "normal": torch.zeros((n_pix, 3), device=dev, dtype=torch.float32) if want_normal else None,
+        "inv_z": torch.zeros((n_pix,), device=dev, dtype=torch.float32) if want_depth else None,
+        "z_mean": torch.zeros((n_pix,), device=dev, dtype=torch.float32) if want_depth else None,
+        "sky_w": torch.zeros((n_pix,), device=dev, dtype=torch.float32) if want_normal else None,
+        "layer_acc_w": torch.zeros((n_layers, n_pix), device=dev, dtype=torch.float32) if want_layer_weights and n_layers > 0 else None,
+        "layer_geom_w": torch.zeros((n_layers, n_pix), device=dev, dtype=torch.float32) if want_layer_weights and n_layers > 0 else None,
     }
     if int(pos.shape[0]) == 0:
         return empty
@@ -946,9 +1042,10 @@ def _rasterize_surfel_pass(
     sv_x = (j00 * tv_c[:, 0] + j02 * tv_c[:, 2]) * splat_scale
     sv_y = (j11 * tv_c[:, 1] + j12 * tv_c[:, 2]) * splat_scale
 
-    sxx = (su_x * su_x + sv_x * sv_x + 0.30).clamp(max=6.0)
-    syy = (su_y * su_y + sv_y * sv_y + 0.30).clamp(max=6.0)
-    sxy = (su_x * su_y + sv_x * sv_y).clamp(min=-3.0, max=3.0)
+    sxx = (su_x * su_x + sv_x * sv_x + 0.30).clamp(min=1e-4, max=6.0)
+    syy = (su_y * su_y + sv_y * sv_y + 0.30).clamp(min=1e-4, max=6.0)
+    max_sxy = torch.clamp(0.99 * torch.sqrt(sxx * syy), max=3.0)
+    sxy = torch.clamp(su_x * su_y + sv_x * sv_y, min=-max_sxy, max=max_sxy)
     det = (sxx * syy - sxy * sxy).clamp(min=1e-4)
     inv_det = 1.0 / det
     ixx = syy * inv_det
@@ -970,7 +1067,7 @@ def _rasterize_surfel_pass(
             idx = py[ok] * out_w + px[ok]
             du_p = px[ok].float() - u[ok]
             dv_p = py[ok].float() - v[ok]
-            maha = ixx[ok] * du_p * du_p + 2.0 * ixy[ok] * du_p * dv_p + iyy[ok] * dv_p * dv_p
+            maha = (ixx[ok] * du_p * du_p + 2.0 * ixy[ok] * du_p * dv_p + iyy[ok] * dv_p * dv_p).clamp(min=0.0)
             g = torch.exp(-0.5 * maha)
             strong = g > 0.05
             if not bool(strong.any()):
@@ -1117,8 +1214,9 @@ def splat_stage_frame(
     splat_scale: float = 0.85,
     radius_px: int = 2,
     depth_beta: float = 18.0,
+    return_raw: bool = False,
 ) -> dict[str, Any]:
-    """Render requested G-buffer channels for one frame via two-pass void-isolated EWA splatting."""
+    """Render requested G-buffer channels for one frame via void-isolated EWA splatting."""
     ch_set = set(channels)
     want_rgb = "rgb" in ch_set or "dof_rgb" in ch_set
     want_dof = "dof_rgb" in ch_set
@@ -1135,7 +1233,8 @@ def splat_stage_frame(
     fx, fy, cx, cy = intrinsics_for_fov(scene.K_norm, scene.fov_xy[0], pose.fov_x_deg, out_w, out_h)
 
     bg_layers = [l for l in scene.layers if l.static_bg_for_void_fill]
-    fg_layers = [l for l in scene.layers if not l.static_bg_for_void_fill]
+    shadow_layers = [l for l in scene.layers if (not l.static_bg_for_void_fill) and l.kind == "shadow_decal"]
+    fg_layers = [l for l in scene.layers if (not l.static_bg_for_void_fill) and l.kind != "shadow_decal"]
 
     bg_buf = _concat_layer_tensors(bg_layers, t_frame, eye, dev)
     p1 = _rasterize_surfel_pass(
@@ -1171,6 +1270,8 @@ def splat_stage_frame(
     bg_rgb_filled: np.ndarray | None = None
     if want_rgb:
         raw_bg = (p1["rgb"] / bg_denom[:, None]).view(out_h, out_w, 3).clamp(0.0, 1.0).cpu().numpy()
+        if return_raw:
+            out["raw_rgb"] = raw_bg.astype(np.float32)
         bg_rgb_filled = fill_disocclusion_voids(raw_bg, bg_alpha_np, mode=void_fill)
 
     bg_clay_filled: np.ndarray | None = None
@@ -1180,7 +1281,7 @@ def splat_stage_frame(
         nrm_raw = p1["normal"] / bg_denom[:, None]
         nrm_unit = nrm_raw / nrm_raw.norm(dim=-1, keepdim=True).clamp(min=1e-8)
         sky_frac = (p1["sky_w"] / bg_denom).view(out_h, out_w)
-        flat_bg = (sky_frac > 0.5) | (bg_alpha_t < 0.25)
+        flat_bg = sky_frac > 0.5
         raw_clay = shade_clay_from_normals(
             nrm_unit.view(out_h, out_w, 3),
             light_dir,
@@ -1190,10 +1291,17 @@ def splat_stage_frame(
             flat_mask=flat_bg,
             flat_val=0.78,
         ).cpu().numpy()
+        if return_raw:
+            out["raw_clay"] = raw_clay.astype(np.float32)
         bg_clay_filled = fill_disocclusion_voids(raw_clay, bg_alpha_np, mode=void_fill)
 
     inv_near = 1.0 / max(scene.z_near_global, 0.05)
-    inv_far = 1.0 / max(scene.z_far_global, scene.z_near_global + 1e-4)
+    inv_far = 1.0 / max(scene.z_far_global, 0.05)
+    if inv_near - inv_far < 1e-5:
+        inv_mid = max(0.5 * (inv_near + inv_far), 1e-4)
+        half_span = max(0.25 * inv_mid, 1e-3)
+        inv_far = max(inv_mid - half_span, 1e-4)
+        inv_near = inv_mid + half_span
     inv_span = max(inv_near - inv_far, 1e-6)
 
     bg_inv_filled: np.ndarray | None = None
@@ -1206,13 +1314,60 @@ def splat_stage_frame(
             near_bg = ((avg_inv_bg - inv_far) / inv_span).clamp(0.0, 1.0)
             gray_bg = torch.where(bg_alpha_t >= 0.25, 0.04 + 0.96 * near_bg, torch.full_like(near_bg, 0.04))
             raw_inv = gray_bg[..., None].expand(-1, -1, 3).cpu().numpy()
-            bg_inv_filled = fill_disocclusion_voids(raw_inv, bg_alpha_np, mode=void_fill)
+            if return_raw:
+                out["raw_inv_depth"] = raw_inv.astype(np.float32)
+            bg_inv_filled = fill_disocclusion_voids(raw_inv, bg_alpha_np, mode=void_fill, grey_val=0.04)
+
+    init_z: torch.Tensor | None = None
+    if shadow_layers or fg_layers:
+        init_z = torch.where(bg_alpha_t.reshape(-1) >= 0.25, p1["z_min"], torch.full_like(p1["z_min"], 1e6))
+
+    # Pass 1.5: multiplicative contact shadows on background (never brighten clay, overwrite depth, or dilute actor feet)
+    if shadow_layers and init_z is not None:
+        sh_buf = _concat_layer_tensors(shadow_layers, t_frame, eye, dev)
+        p_sh = _rasterize_surfel_pass(
+            *sh_buf,
+            len(shadow_layers),
+            R_t,
+            t_t,
+            fx,
+            fy,
+            cx,
+            cy,
+            out_w,
+            out_h,
+            init_z_min=init_z,
+            want_normal=False,
+            want_depth=False,
+            want_layer_weights=want_masks,
+            splat_scale=splat_scale,
+            radius_px=radius_px,
+            depth_beta=depth_beta,
+        )
+        sh_acc_w = p_sh["acc_w"]
+        sh_geom_w = p_sh["geom_w"]
+        sh_mean_op = (sh_acc_w / sh_geom_w.clamp(min=1e-5)).clamp(0.0, 1.0)
+        sh_geom_cov = (1.0 - torch.exp(-3.2 * sh_geom_w)).clamp(0.0, 1.0)
+        sh_cov_np = (sh_mean_op * sh_geom_cov).view(out_h, out_w).clamp(0.0, 1.0).cpu().numpy()
+
+        if want_masks and p_sh["layer_acc_w"] is not None and p_sh["layer_geom_w"] is not None:
+            for li, layer in enumerate(shadow_layers):
+                la = p_sh["layer_acc_w"][li]
+                lg = p_sh["layer_geom_w"][li]
+                lm_op = (la / lg.clamp(min=1e-5)).clamp(0.0, 1.0)
+                lm_cov = (1.0 - torch.exp(-3.2 * lg)).clamp(0.0, 1.0)
+                out["layer_masks"][layer.layer_id] = (lm_op * lm_cov).view(out_h, out_w).clamp(0.0, 1.0).cpu().numpy()
+
+        if want_rgb and bg_rgb_filled is not None:
+            sh_rgb = (p_sh["rgb"] / sh_acc_w.clamp(min=1e-5)[:, None]).view(out_h, out_w, 3).clamp(0.0, 1.0).cpu().numpy()
+            bg_rgb_filled = np.clip(bg_rgb_filled * (1.0 - sh_cov_np[..., None] * (1.0 - sh_rgb)), 0.0, 1.0)
+        if want_clay and bg_clay_filled is not None:
+            bg_clay_filled = np.clip(bg_clay_filled * (1.0 - sh_cov_np[..., None]), 0.0, 1.0)
 
     fg_z_hw: np.ndarray | None = None
     fg_cov_np: np.ndarray | None = None
-    if fg_layers:
+    if fg_layers and init_z is not None:
         fg_buf = _concat_layer_tensors(fg_layers, t_frame, eye, dev)
-        init_z = torch.where(bg_alpha_t.reshape(-1) >= 0.25, p1["z_min"], torch.full_like(p1["z_min"], 1e6))
         p2 = _rasterize_surfel_pass(
             *fg_buf,
             len(fg_layers),
@@ -1227,7 +1382,7 @@ def splat_stage_frame(
             init_z_min=init_z,
             want_normal=want_clay,
             want_depth=want_depth,
-            want_layer_weights=want_masks or len(fg_layers) > 0,
+            want_layer_weights=want_masks,
             splat_scale=splat_scale,
             radius_px=radius_px,
             depth_beta=depth_beta,
@@ -1279,6 +1434,7 @@ def splat_stage_frame(
                 bg_inv_filled = np.clip(bg_inv_filled * (1.0 - comp_w) + fg_gray * comp_w, 0.0, 1.0)
 
         out["alpha"] = np.clip(np.maximum(bg_alpha_np, fg_cov_np), 0.0, 1.0)
+        out["disocclusion_mask"] = (out["alpha"] < 0.25).astype(np.float32)
 
     if "rgb" in ch_set and bg_rgb_filled is not None:
         out["rgb"] = bg_rgb_filled.astype(np.float32)
@@ -1292,16 +1448,24 @@ def splat_stage_frame(
 
     if want_depth_band and bg_z_hw is not None:
         q_lo, q_hi, feather = depth_band if depth_band is not None else (0.55, 1.0, 0.08)
+        q_lo_c = max(0.0, min(1.0, float(q_lo)))
+        q_hi_c = max(q_lo_c, min(1.0, float(q_hi)))
         z_valid_px = bg_z_hw[out["alpha"] >= 0.25]
         if z_valid_px.size > 0:
-            d_lo, d_hi = np.quantile(z_valid_px, [max(0.0, float(q_lo)), min(1.0, float(q_hi))])
+            d_lo, d_hi = np.quantile(z_valid_px, [q_lo_c, q_hi_c])
         else:
             d_lo, d_hi = scene.z_near_global, scene.z_far_global
         span = max(float(d_hi - d_lo), 1e-4)
         rel = (bg_z_hw - float(d_lo)) / span
         edge = max(float(feather), 1e-4)
-        rise_w = 0.5 - 0.5 * np.cos(math.pi * np.clip((rel + edge) / (2.0 * edge), 0.0, 1.0))
-        fall_w = 0.5 - 0.5 * np.cos(math.pi * np.clip((1.0 - rel + edge) / (2.0 * edge), 0.0, 1.0))
+        if q_lo_c <= 1e-6:
+            rise_w = np.ones_like(rel, dtype=np.float32)
+        else:
+            rise_w = 0.5 - 0.5 * np.cos(math.pi * np.clip((rel + edge) / (2.0 * edge), 0.0, 1.0))
+        if q_hi_c >= 1.0 - 1e-6:
+            fall_w = np.ones_like(rel, dtype=np.float32)
+        else:
+            fall_w = 0.5 - 0.5 * np.cos(math.pi * np.clip((1.0 - rel + edge) / (2.0 * edge), 0.0, 1.0))
         out["depth_band_mask"] = np.clip(rise_w * fall_w, 0.0, 1.0).astype(np.float32)
 
     return out
@@ -1314,6 +1478,8 @@ def compute_spatial_audio_event(
     scene: StageScene,
     fov_x_deg: float,
     layer_mask_hw: np.ndarray | None,
+    *,
+    t_eval: float | None = None,
 ) -> SpatialAudioEvent:
     """Compute stereo pan (`[-1, 1]`) and inverse-distance gain for an actor/portal cue."""
     if layer.trajectory is None:
@@ -1321,17 +1487,20 @@ def compute_spatial_audio_event(
             frame=int(frame),
             layer_id=layer.layer_id,
             name=layer.name,
-            preset=layer.trajectory.audio_cue_preset if layer.trajectory else "step",
+            preset="step",
             pan=0.0,
             gain=1.0,
             distance_m=scene.pivot_z_m,
             occluded=False,
         )
     R_np, t_np, _eye, _tgt = camera_rig_to_w2c(pose, scene.pivot_z_m)
-    wp = evaluate_actor_pose(layer.trajectory, float(frame))
-    p_world = np.array([wp.x_m, wp.y_m, wp.z_m], dtype=np.float32)
+    eval_t = float(frame) if t_eval is None else float(t_eval)
+    wp = evaluate_actor_pose(layer.trajectory, eval_t)
+    lift_y = 0.0 if layer.kind == "shadow_decal" else -float(wp.hop_lift_m)
+    p_world = np.array([wp.x_m, wp.y_m + lift_y, wp.z_m], dtype=np.float32)
     p_cam = R_np @ p_world + t_np
-    z_cam = max(float(p_cam[2]), 0.15)
+    z_cam_raw = float(p_cam[2])
+    z_cam = max(z_cam_raw, 0.15)
     x_cam = float(p_cam[0])
     dist = max(float(np.linalg.norm(p_cam)), 0.25)
 
@@ -1340,9 +1509,13 @@ def compute_spatial_audio_event(
     pan = max(-1.0, min(1.0, az / half_fov))
 
     gain = float(scene.pivot_z_m) / dist
-    occluded = False
-    if layer_mask_hw is not None and float(layer_mask_hw.max()) < 0.15:
-        occluded = True
+    occluded = (
+        layer_mask_hw is None
+        or layer_mask_hw.size == 0
+        or float(layer_mask_hw.max()) < 0.15
+        or z_cam_raw <= 0.10
+    )
+    if occluded:
         gain *= 0.72
     gain = max(0.05, min(2.5, gain))
     return SpatialAudioEvent(
@@ -1451,7 +1624,7 @@ def render_stage_sequence(
             for l in cue_lookup[f]:
                 audio_events.append(
                     compute_spatial_audio_event(
-                        l, f, pose, scene, eff_fov, res["layer_masks"].get(l.layer_id)
+                        l, f, pose, scene, eff_fov, res["layer_masks"].get(l.layer_id), t_eval=t_val
                     )
                 )
 

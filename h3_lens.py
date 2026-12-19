@@ -655,7 +655,28 @@ def read_layer(clip: Any, prompt: str, layer: int, mode: str) -> tuple[list[Any]
     layer = _layer(layer, depth)
     text = prompt.strip()
     tokens, full_ids = _clip_ids(clip, text)
-    with capture_layers(modules, (layer, depth)) as got:
+    ml_ctx = nullcontext()
+    try:
+        try:
+            from _steering_shim import ensure_steering_pkg as _ensure_steering_pkg
+        except ImportError:
+            from ._steering_shim import ensure_steering_pkg as _ensure_steering_pkg
+        _ensure_steering_pkg()
+        import steering.midlayer as _ml  # noqa: E402
+    except Exception:
+        _ml = None
+    if _ml is not None:
+        attached = _ml.get_clip_midlayer_specs(clip)
+        if attached:
+            active_ml = _ml._resolve_active_specs(attached)
+            if active_ml:
+                ml_ctx = _ml.midlayer_steer_context(
+                    clip,
+                    [item[0] for item in active_ml],
+                    tokens=tokens,
+                    start_offset=0,
+                )
+    with ml_ctx, capture_layers(modules, (layer, depth)) as got:
         trained = clip.encode_from_tokens_scheduled(tokens)
     if not isinstance(trained, list) or len(trained) != 1:
         raise ValueError("the lens takes a conditioning with exactly one entry")

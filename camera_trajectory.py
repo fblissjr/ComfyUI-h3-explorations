@@ -416,6 +416,10 @@ def build_oriented_2d_surfels(
     occlude crisply without leaving 20%+ Telea-blurred sky voids.
     """
     H, W, _ = points_hw3.shape
+    pts_raw = points_hw3.to(dtype=torch.float32)
+    pts_finite = torch.isfinite(pts_raw).all(dim=-1)
+    points_hw3 = torch.nan_to_num(pts_raw, nan=0.0, posinf=0.0, neginf=0.0)
+    valid_hw = valid_hw.to(device=points_hw3.device, dtype=torch.bool) & pts_finite
     z = points_hw3[..., 2].clamp(min=1e-3)
 
     du_r = torch.zeros_like(points_hw3)
@@ -570,9 +574,10 @@ def splat_2d_gaussian_frame(
     sv_x = (j00 * tv_c[:, 0] + j02 * tv_c[:, 2]) * splat_scale
     sv_y = (j11 * tv_c[:, 1] + j12 * tv_c[:, 2]) * splat_scale
 
-    sxx = (su_x * su_x + sv_x * sv_x + 0.30).clamp(max=6.0)
-    syy = (su_y * su_y + sv_y * sv_y + 0.30).clamp(max=6.0)
-    sxy = (su_x * su_y + sv_x * sv_y).clamp(min=-3.0, max=3.0)
+    sxx = (su_x * su_x + sv_x * sv_x + 0.30).clamp(min=1e-4, max=6.0)
+    syy = (su_y * su_y + sv_y * sv_y + 0.30).clamp(min=1e-4, max=6.0)
+    max_sxy = torch.clamp(0.99 * torch.sqrt(sxx * syy), max=3.0)
+    sxy = torch.clamp(su_x * su_y + sv_x * sv_y, min=-max_sxy, max=max_sxy)
     det = (sxx * syy - sxy * sxy).clamp(min=1e-4)
     inv_det = 1.0 / det
     ixx = syy * inv_det
@@ -594,7 +599,7 @@ def splat_2d_gaussian_frame(
             idx = py[ok] * out_w + px[ok]
             du_p = px[ok].float() - u[ok]
             dv_p = py[ok].float() - v[ok]
-            maha = ixx[ok] * du_p * du_p + 2.0 * ixy[ok] * du_p * dv_p + iyy[ok] * dv_p * dv_p
+            maha = (ixx[ok] * du_p * du_p + 2.0 * ixy[ok] * du_p * dv_p + iyy[ok] * dv_p * dv_p).clamp(min=0.0)
             g = torch.exp(-0.5 * maha)
             strong = g > 0.05
             if not bool(strong.any()):
@@ -796,7 +801,7 @@ def _build_node_preview_sheet(
             (110, 225, 255),
         ),
         (
-            f"4. Void-Filled <Video 1> Proxy ({stats['canvas'][0]}x{stats['canvas'][1]}, {stats['void_fill']})",
+            f"4. Void-Filled <Video 1> ({stats.get('render_mode', 'rgb')}, {stats['canvas'][0]}x{stats['canvas'][1]}, {stats['void_fill']})",
             fil_tile,
             (150, 245, 165),
         ),
@@ -995,10 +1000,16 @@ def render_camera_trajectory_with_diagnostics(
                 ch,
                 channels=(render_mode,),
                 void_fill=void_fill,
+                return_raw=build_diagnostics,
             )
             alpha_f = res_f["alpha"]
             filled_f = res_f[render_mode]
-            raw_grey_src = np.clip(filled_f * alpha_f[..., None] + 0.5 * (1.0 - alpha_f[..., None]), 0.0, 1.0)
+            raw_pre = res_f.get(f"raw_{render_mode}")
+            raw_grey_src = (
+                _surfel.fill_disocclusion_voids(raw_pre, alpha_f, mode="grey")
+                if raw_pre is not None
+                else None
+            )
         else:
             img_f, alpha_f = splat_2d_gaussian_frame(surfels, R_t, t_t, fx, fy, cx, cy, cw, ch)
             filled_f = fill_disocclusion_voids(img_f, alpha_f, mode=void_fill)

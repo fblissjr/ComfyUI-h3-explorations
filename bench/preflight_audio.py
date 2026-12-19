@@ -427,6 +427,77 @@ def _as_link(val: Any) -> tuple[str, int] | None:
     return None
 
 
+_FREEZE_SPAN_RE = re.compile(
+    r"^\s*([+-]?\d+(?:\.\d+)?)\s*s?\s*-\s*([+-]?\d+(?:\.\d+)?)\s*s?\s*$"
+)
+
+
+def _parse_freeze_spans(spec: str | None, audio_t: int | None) -> list[tuple[int, int]]:
+    """Parse clip-relative `<start>-<end>` seconds spans onto 40 Hz audio latent steps."""
+    if spec is None or not str(spec).strip():
+        return []
+    raw_lines = [line.split("#", 1)[0] for line in str(spec).splitlines()]
+    entries = [tok.strip() for line in raw_lines for tok in line.split(",") if tok.strip()]
+    if not entries:
+        return []
+    fps = int(ar.AUDIO_LATENT_FPS)
+    parsed: list[tuple[int, int]] = []
+    for entry in entries:
+        m = _FREEZE_SPAN_RE.match(entry)
+        if m is None:
+            raise ValueError(
+                f"malformed freeze_spans entry {entry!r}; expected '<start>-<end>' in seconds "
+                "(e.g. '0.0-2.0, 4.0-4.5')"
+            )
+        start_s = float(m.group(1))
+        end_s = float(m.group(2))
+        if start_s < 0.0 or end_s < 0.0 or start_s >= end_s:
+            raise ValueError(
+                f"invalid freeze_spans range {entry!r}; start and end must be >= 0 with start < end"
+            )
+        s = int(round(start_s * fps))
+        e = int(round(end_s * fps))
+        if s >= e:
+            raise ValueError(
+                f"freeze_spans entry {entry!r} collapses to empty span on {fps} Hz grid"
+            )
+        if audio_t is not None and e > int(audio_t):
+            max_s = float(audio_t) / float(fps)
+            raise ValueError(
+                f"freeze_spans entry {entry!r} exceeds clip length ({max_s:.3f}s / {int(audio_t)} steps)"
+            )
+        parsed.append((s, e))
+    parsed.sort()
+    merged: list[tuple[int, int]] = []
+    for s, e in parsed:
+        if merged and s <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], e))
+        else:
+            merged.append((s, e))
+    return merged
+
+
+def _audio_link_traces_to(graph: dict[str, Any], link: Any, target_nid: str, target_slot: int) -> bool:
+    """True if `link` directly or through audio passthroughs resolves to `[target_nid, target_slot]`."""
+    cur = _as_link(link)
+    seen: set[tuple[str, int]] = set()
+    want = (str(target_nid), int(target_slot))
+    while cur is not None and cur not in seen:
+        if cur == want:
+            return True
+        seen.add(cur)
+        nid, _slot = cur
+        node = graph.get(nid)
+        if not isinstance(node, dict):
+            return False
+        ins = node.get("inputs") or {}
+        nxt = _as_link(ins.get("audio"))
+        if nxt is None:
+            return False
+        cur = nxt
+    return False
+
+
 def _trace_audio_chain(graph: dict[str, Any], link: Any) -> dict[str, Any]:
     """Trace backward through TrimAudioDuration, AudioAdjustVolume, LoadAudio, and VHS loaders."""
     cur = _as_link(link)
@@ -692,7 +763,8 @@ def audit_graph_dict(raw: dict[str, Any], *, target_label: str = "<graph>") -> d
         if cls in ("MiniMaxH3FreezeAudio", "MiniMaxH3FreezeAudioWindow", "MiniMaxH3AudioFreezeSong", "MiniMaxH3FreezeAudioChannel"):
             ins = node.get("inputs") or {}
             trace = _trace_audio_chain(raw, ins.get("audio"))
-            st_s = float(ins.get("start_seconds", 0.0) or 0.0) + float(trace["start_s"])
+            freeze_start_s = float(ins.get("start_seconds", 0.0) or 0.0)
+            st_s = freeze_start_s + float(trace["start_s"])
             n_len = int(ins.get("length")) if isinstance(ins.get("length"), int) else length
             dur = (n_len / float(ar.VIDEO_FPS)) if (n_len and not h3_rules.is_single_frame(n_len)) else None
             has_prev = ins.get("previous") is not None
@@ -709,6 +781,88 @@ def audit_graph_dict(raw: dict[str, Any], *, target_label: str = "<graph>") -> d
                     "off_dual_clock_context",
                     f"{cls}#{nid}: context_frames={ctx} must be on 39+51m dual clock {ar.DUAL_CLOCK_FRAMES}",
                 ))
+
+            parsed_spans: list[tuple[int, int]] = []
+            max_frozen_end_s: float | None = None
+            if cls == "MiniMaxH3FreezeAudio":
+                raw_spans = ins.get("freeze_spans")
+                audio_t_freeze: int | None = None
+                if n_len and not h3_rules.is_single_frame(n_len):
+                    snapped_len = h3_rules.snap_length(n_len)
+                    audio_t_freeze = int(round(snapped_len * ar.AUDIO_LATENT_FPS / float(ar.VIDEO_FPS)))
+                if isinstance(raw_spans, list):
+                    findings.append(ar.AudioFinding(
+                        "WARN",
+                        "freeze_spans_linked",
+                        f"{cls}#{nid}: freeze_spans is linked ({raw_spans!r}) and cannot be validated statically",
+                    ))
+                elif isinstance(raw_spans, str) and raw_spans.strip():
+                    try:
+                        parsed_spans = _parse_freeze_spans(raw_spans, audio_t_freeze)
+                    except ValueError as exc:
+                        findings.append(ar.AudioFinding(
+                            "FAIL",
+                            "invalid_freeze_spans",
+                            f"{cls}#{nid}: {exc}",
+                        ))
+                    if parsed_spans:
+                        frozen_steps = sum(e - s for s, e in parsed_spans)
+                        max_frozen_end_s = max(e for _, e in parsed_spans) / float(ar.AUDIO_LATENT_FPS)
+                        span_desc = ", ".join(
+                            f"{s / ar.AUDIO_LATENT_FPS:.3f}-{e / ar.AUDIO_LATENT_FPS:.3f}s"
+                            for s, e in parsed_spans
+                        )
+                        is_partial = (audio_t_freeze is None) or (frozen_steps < audio_t_freeze)
+                        raw_am = ins.get("audio_mask", 0.0)
+                        if (
+                            isinstance(raw_am, (int, float))
+                            and not isinstance(raw_am, bool)
+                            and float(raw_am) >= 0.999
+                        ):
+                            findings.append(ar.AudioFinding(
+                                "WARN",
+                                "freeze_spans_mask_noop",
+                                f"{cls}#{nid}: audio_mask={float(raw_am):g} >= 0.999 is dropped by core, "
+                                f"making freeze_spans [{span_desc}] a no-op",
+                            ))
+                        if is_partial:
+                            step_detail = (
+                                f"{frozen_steps}/{audio_t_freeze} steps frozen, "
+                                f"{audio_t_freeze - frozen_steps} open"
+                                if audio_t_freeze is not None
+                                else f"{frozen_steps} steps frozen"
+                            )
+                            findings.append(ar.AudioFinding(
+                                "INFO",
+                                "freeze_spans_partial",
+                                f"{cls}#{nid}: partial freeze_spans [{span_desc}] ({step_detail})",
+                            ))
+                            for mid, mnode in sorted(raw.items()):
+                                if not isinstance(mnode, dict):
+                                    continue
+                                mcls = mnode.get("class_type")
+                                if mcls not in ("VHS_VideoCombine", "CreateVideo"):
+                                    continue
+                                mins = mnode.get("inputs") or {}
+                                if _audio_link_traces_to(raw, mins.get("audio"), str(nid), 1):
+                                    findings.append(ar.AudioFinding(
+                                        "FAIL",
+                                        "partial_freeze_muxes_clip_audio",
+                                        f"{cls}#{nid}: partial freeze_spans [{span_desc}] still wires "
+                                        f"{mcls}#{mid}.audio to clip_audio ([{nid}, 1]), silently discarding "
+                                        f"H3-generated audio in open regions; decode via MiniMaxH3DecodeAudio instead",
+                                    ))
+                        if trace["trim_duration_s"] is not None:
+                            avail_trimmed = max(0.0, float(trace["trim_duration_s"]) - freeze_start_s)
+                            if max_frozen_end_s > avail_trimmed + 1e-3:
+                                findings.append(ar.AudioFinding(
+                                    "WARN",
+                                    "slice_past_eof",
+                                    f"{cls}#{nid}: freeze_spans reaches {max_frozen_end_s:.3f}s "
+                                    f"but upstream TrimAudioDuration only provides {avail_trimmed:.3f}s "
+                                    f"after start_seconds={freeze_start_s:.3f}s",
+                                ))
+
             if trace["source_name"]:
                 freeze_sources.add(trace["source_name"])
                 eff_vol_db = float(trace["volume_db"])
@@ -716,13 +870,24 @@ def audit_graph_dict(raw: dict[str, Any], *, target_label: str = "<graph>") -> d
                     raw_gdb = ins.get("gain_db", -10.0)
                     if isinstance(raw_gdb, (int, float)):
                         eff_vol_db += float(raw_gdb)
+                if max_frozen_end_s is not None:
+                    # Partial/span freeze only requires the source track to cover the frozen spans;
+                    # trailing open steps past EOF are generated fresh by H3 and must not trigger
+                    # a false `slice_past_eof` warning.
+                    eval_dur = (
+                        min(float(trace["trim_duration_s"]), max_frozen_end_s)
+                        if trace["trim_duration_s"] is not None
+                        else max_frozen_end_s
+                    )
+                else:
+                    eval_dur = trace["trim_duration_s"] or dur
                 _record_row(
                     rows,
                     findings,
                     role="freeze_audio",
                     source_spec=trace["source_name"],
                     start_s=st_s,
-                    duration_s=trace["trim_duration_s"] or dur,
+                    duration_s=eval_dur,
                     length=n_len,
                     volume_db=eff_vol_db,
                     channel_mode="freeze_audio",

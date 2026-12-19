@@ -35,7 +35,7 @@ layers = [15, 36]
 
 [[composition]]
 ref = "concept/hold_panicked_vocal_distortion"
-strength_scale = 0.85
+strength_scale = 0.0
 erasure_strength = 0.35
 
 [route]

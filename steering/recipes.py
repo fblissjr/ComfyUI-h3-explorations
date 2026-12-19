@@ -448,15 +448,15 @@ def _built_in_recipes() -> dict[str, H3Module]:
         H3Module(
             id="recipe/velvet_eyes_split_audio",
             title="Velvet Eyes Split-Audio Broadcast",
-            description="Staring taxidermy-velvet room warping around a kept subject while haunted shortwave radio plays on isolated audio.",
+            description="Unflinching found-footage lens + staring taxidermy-velvet room + haunted shortwave radio on isolated split-audio routing + loosened refs.",
             kind="recipe",
-            tags=("wtf", "spatial", "4channel"),
+            tags=("wtf", "audio", "4channel"),
             families=RECIPE_FAMILIES,
             composition=(
                 CompositionStep(ref="lens/found_footage_unflinching"),
                 CompositionStep(ref="concept/googly_eye_velvet_taxidermy", strength_scale=1.05),
-                CompositionStep(ref="route/keep_subject_warp_world"),
                 CompositionStep(ref="concept/shortwave_numbers_radio", strength_scale=1.05),
+                CompositionStep(ref="rig/dream_loosen"),
                 CompositionStep(ref="route/cursed_audio_deadpan_faces"),
             ),
         ),
@@ -1109,12 +1109,12 @@ def resolve_modules(
                 lang_fields["preamble_mode"] = lg.preamble_mode
                 sources["language.hidden_preamble"] = mod.id
             if lg.prompt_addon:
-                if fam == "h3_image" and lg.prompt_addon_target == "soundscape":
+                if fam == "h3_image" and lg.prompt_addon_target in ("soundscape", "music"):
                     dropped.append(
                         {
                             "id": mod.id,
                             "channel": "language.prompt_addon",
-                            "reason": "soundscape prompt_addon incompatible with h3_image",
+                            "reason": f"{lg.prompt_addon_target} prompt_addon incompatible with h3_image",
                         }
                     )
                 else:
@@ -1395,12 +1395,28 @@ def save_user_recipe_toml(
         if lang_lines:
             lines.extend(["", "[language]", *lang_lines])
 
+    def _non_empty_num(v: Any) -> bool:
+        return v is not None and not isinstance(v, bool) and str(v).strip() != ""
+
+    def _parse_layers_pair(mapping: Mapping[str, Any]) -> tuple[int, int] | None:
+        raw_ly = mapping.get("layers")
+        if (
+            isinstance(raw_ly, (list, tuple))
+            and len(raw_ly) == 2
+            and _non_empty_num(raw_ly[0])
+            and _non_empty_num(raw_ly[1])
+        ):
+            return int(raw_ly[0]), int(raw_ly[1])
+        if _non_empty_num(mapping.get("start_layer")) and _non_empty_num(mapping.get("end_layer")):
+            return int(mapping["start_layer"]), int(mapping["end_layer"])
+        return None
+
     rig_in = payload.get("rig")
     if isinstance(rig_in, Mapping):
         rig_lines: list[str] = []
         for key in ("release_end_percent", "release_video_end_percent", "release_audio_end_percent", "visual_cond_noise_aug"):
             v = rig_in.get(key)
-            if v is not None and v != "":
+            if _non_empty_num(v):
                 rig_lines.append(f"{key} = {_toml_val(float(v))}")
         if rig_lines:
             lines.extend(["", "[rig]", *rig_lines])
@@ -1414,7 +1430,7 @@ def save_user_recipe_toml(
                 route_lines.append(f"{key} = {_toml_val(str(v).strip())}")
         for key in ("aud_to_vid_gain", "articulation_gain"):
             v = route_in.get(key)
-            if v is not None and v != "":
+            if _non_empty_num(v):
                 route_lines.append(f"{key} = {_toml_val(float(v))}")
         if route_lines:
             lines.extend(["", "[route]", *route_lines])
@@ -1426,7 +1442,7 @@ def save_user_recipe_toml(
         for k in ("hidden_preamble", "prompt_addon", "heylook_preset")
     )
     has_rig_payload = isinstance(rig_in, Mapping) and any(
-        rig_in.get(k) is not None and rig_in.get(k) != ""
+        _non_empty_num(rig_in.get(k))
         for k in ("release_end_percent", "release_video_end_percent", "release_audio_end_percent", "visual_cond_noise_aug")
     )
     has_route_payload = isinstance(route_in, Mapping) and any(
@@ -1451,21 +1467,24 @@ def save_user_recipe_toml(
         vec = str(item.get("vector") or "").strip()
         if not vec or vec == "none":
             continue
+        s_val = float(item["strength"]) if _non_empty_num(item.get("strength")) else 1.0
+        pd_val = True if item.get("protect_dialogue") is None else bool(item["protect_dialogue"])
         lines.extend(
             [
                 "",
                 "[[encoder_steers]]",
                 f"vector = {_toml_val(vec)}",
-                f"strength = {_toml_val(float(item.get('strength', 1.0)))}",
+                f"strength = {_toml_val(s_val)}",
                 f"layer_weighting = {_toml_val(str(item.get('layer_weighting') or 'snr'))}",
                 f"target = {_toml_val(str(item.get('target') or 'auto'))}",
-                f"protect_dialogue = {_toml_val(bool(item.get('protect_dialogue', True)))}",
+                f"protect_dialogue = {_toml_val(pd_val)}",
             ]
         )
-        if item.get("erasure_strength") is not None:
+        if _non_empty_num(item.get("erasure_strength")):
             lines.append(f"erasure_strength = {_toml_val(float(item['erasure_strength']))}")
-        if item.get("start_layer") is not None and item.get("end_layer") is not None:
-            lines.append(f"layers = [{int(item['start_layer'])}, {int(item['end_layer'])}]")
+        ly_pair = _parse_layers_pair(item)
+        if ly_pair is not None:
+            lines.append(f"layers = [{ly_pair[0]}, {ly_pair[1]}]")
 
     for step in raw_comp:
         if isinstance(step, str):
@@ -1479,13 +1498,13 @@ def save_user_recipe_toml(
         if not ref:
             continue
         lines.extend(["", "[[composition]]", f"ref = {_toml_val(ref)}"])
-        if step_map.get("strength_scale") is not None:
+        if _non_empty_num(step_map.get("strength_scale")):
             lines.append(f"strength_scale = {_toml_val(float(step_map['strength_scale']))}")
-        if step_map.get("erasure_strength") is not None:
+        if _non_empty_num(step_map.get("erasure_strength")):
             lines.append(f"erasure_strength = {_toml_val(float(step_map['erasure_strength']))}")
-        if step_map.get("layers") is not None:
-            ly = step_map["layers"]
-            lines.append(f"layers = [{int(ly[0])}, {int(ly[1])}]")
+        c_ly_pair = _parse_layers_pair(step_map)
+        if c_ly_pair is not None:
+            lines.append(f"layers = [{c_ly_pair[0]}, {c_ly_pair[1]}]")
         if step_map.get("enabled") is False:
             lines.append("enabled = false")
 

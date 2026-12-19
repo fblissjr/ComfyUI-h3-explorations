@@ -1694,7 +1694,10 @@ def _wire_model_chain(
             if isinstance(ins, dict):
                 cl = ins.get("clip")
                 if isinstance(cl, list) and cl and str(cl[0]) in removed_clip_steers:
-                    if node.get("class_type") == "MiniMaxH3PromptOnReferences":
+                    if node.get("class_type") in (
+                        "MiniMaxH3PromptOnReferences",
+                        "MiniMaxH3PromptOnImageReferences",
+                    ):
                         ins.pop("clip", None)
                     else:
                         ins["clip"] = ["2", 0]
@@ -1762,7 +1765,17 @@ def _wire_model_chain(
             next_nid += 1
             return res
 
+        _split_ref_encode_nodes = (
+            "MiniMaxH3EncodeReferences",
+            "MiniMaxH3EncodeImageReferences",
+        )
+        _split_ref_prompt_nodes = (
+            "MiniMaxH3PromptOnReferences",
+            "MiniMaxH3PromptOnImageReferences",
+        )
+
         both_created: set[str] = set()
+        both_clip_src: list[Any] | None = None
         if both_specs:
             clip_src: list[Any] = ["2", 0]
             for sp in both_specs:
@@ -1774,18 +1787,37 @@ def _wire_model_chain(
                 }
                 clip_src = [nid, 0]
                 steer_ids.append(nid)
+            both_clip_src = list(clip_src)
             for nid, node in graph.items():
                 if nid in both_created or not isinstance(node, dict):
                     continue
                 ins = node.get("inputs")
-                if isinstance(ins, dict) and ins.get("clip") == ["2", 0]:
+                if not isinstance(ins, dict):
+                    continue
+                cls = node.get("class_type")
+                if cls in _split_ref_encode_nodes:
+                    continue
+                if cls in _split_ref_prompt_nodes:
+                    ins["clip"] = list(clip_src)
+                elif ins.get("clip") == ["2", 0]:
                     ins["clip"] = list(clip_src)
 
         if edited_specs:
             n131 = graph.get("131")
             if not isinstance(n131, dict) or not isinstance(n131.get("inputs"), dict):
                 raise ValueError("edit_pass='edited_only' requires edited prompt node '131' in director graph")
-            base_131_clip = list(n131["inputs"].get("clip") or ["2", 0])
+            enc_ref_link = n131["inputs"].get("encoded_references")
+            enc_clip = None
+            if isinstance(enc_ref_link, list) and enc_ref_link:
+                enc_node = graph.get(str(enc_ref_link[0]))
+                if isinstance(enc_node, dict) and isinstance(enc_node.get("inputs"), dict):
+                    enc_clip = enc_node["inputs"].get("clip")
+            base_131_clip = list(
+                n131["inputs"].get("clip")
+                or both_clip_src
+                or enc_clip
+                or ["2", 0]
+            )
             for sp in edited_specs:
                 nid = _alloc_nid()
                 graph[nid] = {

@@ -1236,6 +1236,60 @@ def applied_primitives() -> str:
     assert torch.equal(c_give[0][1]["model_conds"]["h3_pre_refiner_ctx"].cond["ctx"], c_give[0][0]), "give_t0 left stale h3_pre_refiner_ctx"
     assert torch.equal(c_take[0][1]["model_conds"]["h3_pre_refiner_ctx"].cond["ctx"], c_take[0][0]), "take_t0 left stale h3_pre_refiner_ctx"
 
+    # read_layer must wrap encode_from_tokens_scheduled with midlayer steer context BEFORE capture_layers
+    # so steered activations at L15..L36 are captured cleanly (not pre-steer and not double-applied!).
+    from steering import midlayer as _ml
+
+    class _SteerableToyClip(_ToyClip):
+        def __init__(self, depth: int, causal: bool = True) -> None:
+            super().__init__(depth, causal=causal)
+            self.tokenizer = self._tok
+
+        def clone(self):
+            c = _SteerableToyClip(len(self._layers), causal=self._causal)
+            c._layers = self._layers
+            c.cond_stage_model = self.cond_stage_model
+            return c
+
+        def encode_from_tokens(self, tokens, return_pooled=False, return_dict=False):
+            ids = [entry[0] for entry in tokens[encoder_lens.TOKENIZER_KEY][0]]
+            x = torch.stack([torch.randn(8, generator=torch.Generator().manual_seed(i)) for i in ids]).unsqueeze(0)
+            for layer in self._layers:
+                x = layer(x)
+            return x
+
+        def encode_from_tokens_scheduled(self, tokens: dict) -> list:
+            ids = [entry[0] for entry in tokens[encoder_lens.TOKENIZER_KEY][0]]
+            x = self.encode_from_tokens(tokens)
+            return [[x, {"pooled_output": None, h3_lens.TOKEN_TAGS_KEY: torch.ones(len(ids), dtype=torch.long)}]]
+
+    with tempfile.TemporaryDirectory(prefix="h3_lens_steer_") as td_s:
+        s_clip = _SteerableToyClip(50)
+        u_hat_s = torch.zeros((22, 8), dtype=torch.float32)
+        u_hat_s[:, 0] = 1.0
+        v_s = _ml.MidLayerVector(
+            name="lens_test_steer",
+            layers=_ml.MIDLAYER_DEFAULT_LAYERS,
+            u_hat=u_hat_s,
+            body_norm=torch.full((22,), 10.0, dtype=torch.float32),
+            raw_norm=torch.full((22,), 2.0, dtype=torch.float32),
+            mu50=None,
+            body_frac_per_layer=0.1,
+            metadata={"name": "lens_test_steer", "routing": {"bus": "look", "target": "all_text", "families": ["video", "h3_image"]}},
+        )
+        p_s = Path(td_s) / f"lens_test_steer{_ml.MIDLAYER_SUFFIX}"
+        _ml.save_midlayer_vector(p_s, v_s)
+        steered_clip = _ml.apply_midlayer_to_clip(
+            s_clip,
+            _ml.MidLayerSteerSpec(vector=str(p_s), strength=1.0, target="all_text", start_layer=20, end_layer=20, erasure_strength=0.0),
+        )
+        unsteered_l20, _ = h3_lens.read_layer(s_clip, pr, 20, "raw")
+        steered_l20, _ = h3_lens.read_layer(steered_clip, pr, 20, "raw")
+        # Row 0 stays bitwise identical; body rows at L20 shift by exactly +1.0 on channel 0 (not 0.0 and not +2.0!)
+        assert torch.equal(steered_l20[0][0][:, 0, :], unsteered_l20[0][0][:, 0, :]), "Row 0 must remain untouched in read_layer"
+        delta_l20 = steered_l20[0][0][0, 1:, 0] - unsteered_l20[0][0][0, 1:, 0]
+        assert torch.allclose(delta_l20, torch.ones_like(delta_l20), atol=1e-4), f"Expected +1.0 steered delta at L20, got {delta_l20}"
+
     return "read_layer, hidden_preamble, slerp_conditioning, scale_row0, drop_row0, HiddenPreamble, LensBlend & EmptyLatent ok"
 
 

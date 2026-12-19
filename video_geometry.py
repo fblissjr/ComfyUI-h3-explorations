@@ -598,6 +598,14 @@ def _smooth_poses(poses: list[dict[str, float]], smoothing: float = 0.45) -> lis
     return out
 
 
+def _finite_pose_val(pose: Mapping[str, float], key: str) -> float:
+    try:
+        v = float(pose.get(key, 0.0) or 0.0)
+    except (TypeError, ValueError):
+        return 0.0
+    return v if math.isfinite(v) else 0.0
+
+
 def _off_path_start_parts(start: Mapping[str, float]) -> list[str]:
     """Describe non-identity Frame 0 offsets when a camera path starts off-path."""
     specs = (
@@ -609,7 +617,7 @@ def _off_path_start_parts(start: Mapping[str, float]) -> list[str]:
     )
     parts: list[str] = []
     for key, thresh, pct in specs:
-        val = float(start.get(key, 0.0) or 0.0)
+        val = _finite_pose_val(start, key)
         if abs(val) >= thresh:
             fmt = f"{val * 100:+.0f}%" if pct else f"{val:+.1f}d"
             parts.append(f"{key} {fmt}")
@@ -624,14 +632,17 @@ def _summarize_camera_motion(poses: list[dict[str, float]]) -> str:
     end = poses[-1]
 
     def _axis(key: str, thresh: float, pos_lbl: str, neg_lbl: str, *, pct: bool = False) -> str | None:
-        base_v = float(start.get(key, 0.0) or 0.0)
-        end_v = float(end.get(key, 0.0) or 0.0) - base_v
-        peak_v = float(max((float(p.get(key, 0.0) or 0.0) - base_v for p in poses), key=abs))
-        if abs(peak_v) < thresh:
+        base_v = _finite_pose_val(start, key)
+        end_v = _finite_pose_val(end, key) - base_v
+        deltas = [_finite_pose_val(p, key) - base_v for p in poses]
+        peak_v = float(max(deltas, key=abs)) if deltas else 0.0
+        if (not math.isfinite(peak_v)) or abs(peak_v) < thresh:
             return None
         # Always match the direction word to the signed number being shown (never e.g. "dolly out (+17%)").
-        use_end = abs(end_v) >= thresh * 0.6
+        use_end = math.isfinite(end_v) and abs(end_v) >= thresh * 0.6
         val = end_v if use_end else peak_v
+        if not math.isfinite(val):
+            return None
         lbl = pos_lbl if val >= 0 else neg_lbl
         fmt = f"{val * 100:+.0f}%" if pct else f"{val:+.1f}d"
         return f"{lbl} ({fmt})" if use_end else f"{lbl} (peak {fmt})"
@@ -1389,6 +1400,7 @@ def describe_camera_trajectory_brief(
     strength = float(camera_trajectory.get("strength") or 1.0)
     release_pct = int(round(float(camera_trajectory.get("video_end_percent") or 0.33) * 100.0))
     keyframes_txt = str(camera_trajectory.get("keyframes") or "").strip()
+    render_mode = str(camera_trajectory.get("render_mode") or "rgb").strip().lower()
 
     poses_for_summary: list[dict[str, float]] = []
     if preset == "custom_keyframes" and keyframes_txt:
@@ -1421,7 +1433,7 @@ def describe_camera_trajectory_brief(
 
     move_desc = _summarize_camera_motion(poses_for_summary) if poses_for_summary else preset.replace("_", " ")
     label = "custom 3D path" if preset == "custom_keyframes" else f"{preset.replace('_', ' ')} ({strength:.2f}x)"
-    short_summary = f"3D Cam: {move_desc}"
+    short_summary = f"3D Cam: {move_desc}" if render_mode == "rgb" else f"3D Cam ({render_mode}): {move_desc}"
     pic_count = max(1, int(num_pictures))
     off_path = bool(poses_for_summary) and bool(_off_path_start_parts(poses_for_summary[0]))
     multi_pic_line = ""
@@ -1455,11 +1467,31 @@ def describe_camera_trajectory_brief(
             "provide additional views/details of the scene revealed as the camera moves — weave them smoothly into "
             "the continuous shot without cutting."
         )
+    proxy_kind = "2D-Gaussian splat proxy" if render_mode == "rgb" else f"{render_mode} 2D-Gaussian splat proxy"
+    render_mode_line = ""
+    if render_mode == "clay":
+        render_mode_line = (
+            "\n- Proxy shading (<Video 1> is untextured grey clay surface-normal geometry): use <Video 1> strictly "
+            "for 3D camera motion and scene layout while preserving <Picture 1>'s full colors, materials, textures, "
+            "and lighting (do NOT describe the output as clay or monochrome)."
+        )
+    elif render_mode == "inv_depth":
+        render_mode_line = (
+            "\n- Proxy shading (<Video 1> is an untextured grayscale inverse-depth map): use <Video 1> strictly "
+            "for 3D camera motion and depth layout while preserving <Picture 1>'s full colors, materials, textures, "
+            "and lighting (do NOT describe the output as a grayscale depth map)."
+        )
+    elif render_mode != "rgb":
+        render_mode_line = (
+            f"\n- Proxy shading (<Video 1> uses `{render_mode}` mode): follow <Video 1> for 3D camera motion "
+            "and framing while preserving <Picture 1>'s scene colors, materials, and identity."
+        )
     brief = (
-        f"ACTIVE 3D CAMERA TRAJECTORY (<Video 1> 2D-Gaussian splat proxy, released at {release_pct}%):\n"
+        f"ACTIVE 3D CAMERA TRAJECTORY (<Video 1> {proxy_kind}, released at {release_pct}%):\n"
         f"- Planned camera move ({label}): {move_desc}.\n"
         f"- Match the prompt's camera movement prose directly to this 3D trajectory (do NOT write 'static' or "
         f"'locked-off camera' or a contradictory opposite pan/dolly when this move is active)."
+        f"{render_mode_line}"
         f"{multi_pic_line}"
     )
     return brief, short_summary

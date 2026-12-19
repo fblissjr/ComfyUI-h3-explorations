@@ -948,6 +948,9 @@ def reference_video_report(
         src = graph[str(val[0])] if isinstance(val, list) else None
         src_cls = (src or {}).get("class_type")
         is_synthetic = src_cls in ("MiniMaxH3AppendSpriteTrajectory", "MiniMaxH3AppendCameraTrajectory", "MiniMaxH3SurfelStage")
+        syn_len: int | None = None
+        syn_use_vae = True
+        syn_render_mode: str | None = None
         if is_synthetic:
             s_ins = src.get("inputs", {})
             def_w, def_h = (448, 256) if src_cls in ("MiniMaxH3AppendCameraTrajectory", "MiniMaxH3SurfelStage") else (384, 224)
@@ -958,7 +961,28 @@ def reference_video_report(
                 if not isinstance(cw_raw, list) and not isinstance(ch_raw, list)
                 else None
             )
-            name = f"<{src_cls} node {val[0]}>"
+            if src_cls == "MiniMaxH3SurfelStage":
+                rm_raw = s_ins.get("render_mode", h3_rules.SURFEL_STAGE_DEFAULTS["render_mode"])
+                syn_render_mode = "<linked>" if isinstance(rm_raw, list) else str(rm_raw)
+                def_len = int(h3_rules.SURFEL_STAGE_DEFAULTS["length"])
+            elif src_cls == "MiniMaxH3AppendCameraTrajectory":
+                rm_raw = s_ins.get("render_mode", h3_rules.CAMERA_TRAJECTORY_DEFAULTS["render_mode"])
+                syn_render_mode = "<linked>" if isinstance(rm_raw, list) else str(rm_raw)
+                def_len = int(h3_rules.CAMERA_TRAJECTORY_DEFAULTS["length"])
+            else:
+                def_len = int(h3_rules.SPRITE_TRAJECTORY_DEFAULTS["length"])
+            raw_len = s_ins.get("length")
+            if isinstance(raw_len, int) and not isinstance(raw_len, bool):
+                syn_len = int(raw_len)
+            elif isinstance(raw_len, list) and len(raw_len) == 2:
+                syn_len = _resolved_length(src, graph)
+            elif raw_len is None:
+                syn_len = def_len
+            if s_ins.get("use_vae", True) is False:
+                syn_use_vae = False
+            mode_tag = f", render_mode={syn_render_mode}" if syn_render_mode is not None else ""
+            vae_tag = ", use_vae=False" if not syn_use_vae else ""
+            name = f"<{src_cls} node {val[0]}{mode_tag}{vae_tag}>"
         else:
             name = (src or {}).get("inputs", {}).get("video")
             path = resolve_image(name) if isinstance(name, str) else None
@@ -975,9 +999,16 @@ def reference_video_report(
             comfy_vae = (max(32, round(w / 32) * 32), max(32, round(h / 32) * 32))
         rel_vae = comfy_vae if is_synthetic else (cw, ch)
 
-        n = length if isinstance(length, int) else 0
-        while n % 17 != 5 and n > 5:
-            n -= 1
+        target_len = int(length) if (isinstance(length, int) and not isinstance(length, bool)) else None
+        if is_synthetic and syn_len is not None:
+            n = min(syn_len, target_len) if target_len is not None else syn_len
+        else:
+            n = target_len if target_len is not None else 0
+        if n >= 5:
+            while n % 17 != 5:
+                n -= 1
+        else:
+            n = 0
         raw = len(range(0, n, 12))
         padded = raw + (raw % 2)
         blocks = padded // 2
@@ -990,18 +1021,25 @@ def reference_video_report(
                        if contract and contract.get("video_bounds") else {})
         c_grid, c_per = _comfy_pair_grid(*comfy_vae, **pair_kwargs)
         hyb_grid, hyb_per = _comfy_pair_grid(*rel_vae, **pair_kwargs)
-        rel = _release_qwen_grid(raw, *rel_vae)
+        rel = _release_qwen_grid(raw, *rel_vae) if raw > 0 else None
 
         out.append(f"  {label}: {name}")
         out.append(f"      source                {w}x{h}")
+        if is_synthetic and syn_render_mode is not None:
+            out.append(f"      render_mode           {syn_render_mode}")
+        if is_synthetic and syn_len is not None and target_len is not None and syn_len != target_len:
+            out.append(f"      synthetic length      {syn_len}f (target {target_len}f -> {n}f prepared)")
         comfy_active = video_policy in ("comfy", "native-comfy")
         active_kind = ("native core" if video_policy == "native-comfy"
                        else "local typed policy")
-        out.append(f"      VAE-prepared, comfy   {comfy_vae[0]}x{comfy_vae[1]}"
-                   f"{'   (gap 6: not upscaled)' if comfy_vae != rel_vae else ''}"
-                   f"{'   <- ACTIVE (' + active_kind + ')' if comfy_active else ''}")
-        out.append(f"      VAE-prepared, release {rel_vae[0]}x{rel_vae[1]}"
-                   f"{'   <- ACTIVE (local typed policy)' if video_policy == 'release' else ''}")
+        if is_synthetic and not syn_use_vae:
+            out.append("      VAE-prepared          SKIPPED (use_vae=False: encoder only, 0 DiT ref_img rows)")
+        else:
+            out.append(f"      VAE-prepared, comfy   {comfy_vae[0]}x{comfy_vae[1]}"
+                       f"{'   (gap 6: not upscaled)' if comfy_vae != rel_vae else ''}"
+                       f"{'   <- ACTIVE (' + active_kind + ')' if comfy_active else ''}")
+            out.append(f"      VAE-prepared, release {rel_vae[0]}x{rel_vae[1]}"
+                       f"{'   <- ACTIVE (local typed policy)' if video_policy == 'release' else ''}")
         out.append(f"      sampled at 2 fps      {raw} raw -> {padded} emitted "
                    f"({blocks} temporal blocks) from {n} frames")
         out.append(f"      Qwen, comfy           {c_grid[0]}x{c_grid[1]}  "

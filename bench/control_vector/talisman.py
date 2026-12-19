@@ -332,6 +332,7 @@ def resolve_talisman_target_5120(
         meta: dict[str, Any] = {"family": vec_fam, "recipe": j_lens._DEFAULT_RECIPES.get(vec_fam, {})}
         source_label = f"words:{words.strip()}"
     elif vector_spec and str(vector_spec).strip():
+        _ml.register_control_vectors_folder()
         vec = _ml.load_midlayer_vector(str(vector_spec).strip())
         meta = dict(vec.metadata)
         raw_name = vec.name or (vec.path.stem.split("__")[0] if vec.path else "vector")
@@ -520,10 +521,13 @@ def _default_out_dir() -> Path:
     out_root = os.environ.get("H3_OUTPUT_DIR", "").strip()
     if out_root:
         return Path(out_root) / "talismans"
-    return Path(_h.folder_paths.get_output_directory()) / "talismans"
+    import folder_paths
+
+    return Path(folder_paths.get_output_directory()) / "talismans"
 
 
 def cmd_talisman(args: argparse.Namespace) -> int:
+    _ml.register_control_vectors_folder()
     vectors = [str(v).strip() for v in (getattr(args, "vectors", None) or ()) if str(v).strip()]
     words = str(getattr(args, "words", "") or "").strip() or None
     if not vectors and not words:
@@ -610,11 +614,12 @@ def cmd_talisman(args: argparse.Namespace) -> int:
     _h._free_idle_comfy_vram(min_free_gib=6.0)
 
     import comfy.model_management as mm
+    import folder_paths
     import h3_encoder_loader as enc_mod
 
     out_dir.mkdir(parents=True, exist_ok=True)
     enc_name = getattr(args, "encoder", None) or h3_config.MODELS["clip"]
-    enc_ckpt_path = Path(_h.folder_paths.get_full_path_or_raise("text_encoders", enc_name))
+    enc_ckpt_path = Path(folder_paths.get_full_path_or_raise("text_encoders", enc_name))
     clip = enc_mod.MiniMaxH3EncoderLoader.execute(enc_name, device="default").args[0]
     contract = enc_mod.native_encoder_contract()
     geom = contract["image_geometry"]

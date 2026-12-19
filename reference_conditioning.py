@@ -62,10 +62,12 @@ from comfy_extras.nodes_minimax_h3 import (
 from .codec_prune import (
     REF_PRUNE_MODES,
     PruneRefEntry,
+    _normalize_mask_3d,
     _or_resize,
     attach_text_rows_to_refs,
     codec_pruning_schema_input,
     compute_prune_masks,
+    frame_groups,
     parse_codec_pruning,
     submit_prune,
 )
@@ -246,6 +248,18 @@ def _loaded_fps(video_info, frame_count: int, height: int, width: int) -> float:
     return loaded_fps
 
 
+def _resample_24fps_indices(source_count: int, loaded_fps: float) -> torch.Tensor | None:
+    """Nearest-timestamp source frame indices at 24 fps, or None if already 24 fps."""
+    if math.isclose(loaded_fps, FPS, rel_tol=0.0, abs_tol=1e-6):
+        return None
+    # Frames are samples at 0, 1/fps, ..., (N-1)/fps.  Include every 24 fps
+    # target timestamp that lies within that closed source interval.
+    target_count = int(math.floor((source_count - 1) * FPS / loaded_fps + 1e-9)) + 1
+    target_count = max(1, target_count)
+    positions = torch.arange(target_count, dtype=torch.float64) * (loaded_fps / FPS)
+    return positions.round().to(torch.long).clamp_(0, source_count - 1)
+
+
 def _resample_video_to_24fps(frames, loaded_fps: float):
     """Nearest-timestamp normalization with the first source frame at t=0.
 
@@ -254,18 +268,10 @@ def _resample_video_to_24fps(frames, loaded_fps: float):
     timestamp map before either Qwen or the VAE sees the material, so the two
     encoders cannot disagree about which clip the metadata described.
     """
-    if math.isclose(loaded_fps, FPS, rel_tol=0.0, abs_tol=1e-6):
+    indices = _resample_24fps_indices(int(frames.shape[0]), loaded_fps)
+    if indices is None:
         return frames
-    source_count = int(frames.shape[0])
-    # Frames are samples at 0, 1/fps, ..., (N-1)/fps.  Include every 24 fps
-    # target timestamp that lies within that closed source interval.
-    target_count = int(math.floor((source_count - 1) * FPS / loaded_fps + 1e-9)) + 1
-    target_count = max(1, target_count)
-    positions = torch.arange(
-        target_count, device=frames.device, dtype=torch.float64
-    ) * (loaded_fps / FPS)
-    indices = positions.round().to(torch.long).clamp_(0, source_count - 1)
-    return frames.index_select(0, indices)
+    return frames.index_select(0, indices.to(device=frames.device))
 
 
 def _prepare_audio(audio, duration: float, field: str):
@@ -330,10 +336,16 @@ def _encode_ref_audio_aligned(audio_vae, audio, *, max_duration: float | None = 
     return _encode_ref_audio(audio_vae, prepared)
 
 
-def _prepare_reference_video(frames, loaded_fps: float, frame_count: int):
-    frames = _resample_video_to_24fps(frames, loaded_fps)
+def _prepare_reference_video_with_indices(
+    frames, loaded_fps: float, frame_count: int
+) -> tuple[torch.Tensor, torch.Tensor | None]:
+    indices = _resample_24fps_indices(int(frames.shape[0]), loaded_fps)
+    if indices is not None:
+        frames = frames.index_select(0, indices.to(device=frames.device))
     if frames.shape[0] > frame_count:
         frames = frames[:frame_count]
+        if indices is not None:
+            indices = indices[:frame_count]
     n = int(frames.shape[0])
     if n < 5:
         raise ValueError(
@@ -342,7 +354,41 @@ def _prepare_reference_video(frames, loaded_fps: float, frame_count: int):
         )
     while n % 17 != 5:
         n -= 1
-    return frames[:n]
+    return frames[:n], (indices[:n] if indices is not None else None)
+
+
+def _prepare_reference_video(frames, loaded_fps: float, frame_count: int):
+    frames, _ = _prepare_reference_video_with_indices(frames, loaded_fps, frame_count)
+    return frames
+
+
+def _align_video_mask(
+    mask: torch.Tensor | None,
+    raw_frame_count: int,
+    loaded_fps: float,
+    prepared_frame_count: int,
+    prep_indices: torch.Tensor | None,
+) -> torch.Tensor | None:
+    """Align a static (`[H, W]`/`[1, H, W]`) or per-frame video mask to `_prepare_reference_video`."""
+    if mask is None:
+        return None
+    m = _normalize_mask_3d(mask, name="video mask")
+    t_m = int(m.shape[0])
+    if t_m == 1:
+        return m
+    if t_m == raw_frame_count:
+        if prep_indices is not None:
+            return m.index_select(0, prep_indices)
+        return m[:prepared_frame_count]
+    if t_m == prepared_frame_count or t_m == len(frame_groups(prepared_frame_count)):
+        return m
+    m = _resample_video_to_24fps(m, loaded_fps)
+    if int(m.shape[0]) > prepared_frame_count:
+        m = m[:prepared_frame_count]
+    elif int(m.shape[0]) < prepared_frame_count:
+        pad_n = prepared_frame_count - int(m.shape[0])
+        m = torch.cat([m, m[-1:].expand(pad_n, -1, -1)], dim=0)
+    return m
 
 
 def _qwen_image_settings(image_policy: str) -> tuple[tuple[int, int], dict]:
@@ -784,9 +830,18 @@ def _compile_reference_records(
                 eff_prune = _effective_record_prune(getattr(record, "prune", "inherit"), codec_pruning)
                 keep_mask = getattr(record, "keep_mask", None)
                 valid_mask = getattr(record, "valid_mask", None)
-                frames = _prepare_reference_video(
+                raw_frame_count = int(record.frames.shape[0])
+                frames, prep_indices = _prepare_reference_video_with_indices(
                     record.frames, record.loaded_fps, frame_count
                 )
+                if eff_prune != "off":
+                    prep_t = int(frames.shape[0])
+                    keep_mask = _align_video_mask(
+                        keep_mask, raw_frame_count, record.loaded_fps, prep_t, prep_indices
+                    )
+                    valid_mask = _align_video_mask(
+                        valid_mask, raw_frame_count, record.loaded_fps, prep_t, prep_indices
+                    )
                 _, source_h, source_w = _image_shape(frames, f"reference video {index + 1}")
                 canvas_w, canvas_h = adapt_canvas(source_w, source_h)
                 if ((video_policy == "comfy" or not getattr(record, "allow_upscale", True))

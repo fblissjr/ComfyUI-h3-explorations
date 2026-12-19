@@ -7,6 +7,7 @@ import difflib
 import hashlib
 import json
 import math
+import os
 import re
 import tomllib
 from dataclasses import dataclass
@@ -799,10 +800,10 @@ def infer_routing_from_pairs(
             streams="audio_only",
             block_band="all",
             needs_ref_release=False,
-            families=("fl2va", "ref2va"),
+            families=("video",),
             default_strength=1.0,
         )
-    fams = ("fl2va", "ref2va") if name in NON_H3_IMAGE_STEMS else ("fl2va", "ref2va", "h3_image")
+    fams = ("video",) if name in NON_H3_IMAGE_STEMS else CANONICAL_FAMILIES
     return RoutingSpec(
         bus="look",
         regime="a",
@@ -1463,6 +1464,37 @@ def extract_stem_from_vector_name(vector_name: str | Path) -> str:
     return base
 
 
+def _extra_cv_toml_dirs() -> tuple[Path, ...]:
+    """Parse `H3_EXTRA_CV_DIRS` (`os.pathsep` or `,`-delimited) after loading `h3.env`."""
+    try:
+        from workflows import h3_env
+
+        h3_env.load()
+    except Exception:
+        pass
+    raw = str(os.environ.get("H3_EXTRA_CV_DIRS") or "").strip()
+    if not raw:
+        return ()
+    out: list[Path] = []
+    seen: set[Path] = set()
+    for chunk in raw.split(os.pathsep):
+        for part in chunk.split(","):
+            s = part.strip()
+            if not s:
+                continue
+            p = Path(s).expanduser()
+            if not p.is_absolute():
+                p = _REPO_ROOT / p
+            try:
+                rp = p.resolve()
+            except OSError:
+                continue
+            if rp.is_dir() and rp not in seen:
+                seen.add(rp)
+                out.append(rp)
+    return tuple(out)
+
+
 def _read_routing_from_safetensors(path: Path) -> RoutingSpec | None:
     if not path.is_file():
         return None
@@ -1471,7 +1503,17 @@ def _read_routing_from_safetensors(path: Path) -> RoutingSpec | None:
 
         with safe_open(str(path), framework="pt", device="cpu") as sf:
             md = sf.metadata() or {}
-        raw_rt = md.get("routing")
+        raw_rt: Any = None
+        raw_ml = md.get("h3_midlayer_json")
+        if raw_ml:
+            try:
+                ml_parsed = json.loads(raw_ml) if isinstance(raw_ml, str) else raw_ml
+                if isinstance(ml_parsed, Mapping) and ml_parsed.get("routing"):
+                    raw_rt = ml_parsed.get("routing")
+            except Exception:
+                raw_rt = None
+        if not raw_rt:
+            raw_rt = md.get("routing")
         if raw_rt:
             parsed = json.loads(raw_rt) if isinstance(raw_rt, str) else raw_rt
             if isinstance(parsed, Mapping):
@@ -1545,7 +1587,11 @@ def resolve_vector_routing(
                     return st_rt
         except Exception:
             pass
-    search_dirs = tuple(toml_dirs) if toml_dirs is not None else (USER_PAIR_BANK_DIR, PAIR_BANK_DIR)
+    search_dirs = (
+        tuple(toml_dirs)
+        if toml_dirs is not None
+        else (USER_PAIR_BANK_DIR, PAIR_BANK_DIR, *_extra_cv_toml_dirs())
+    )
     toml_rt = _read_routing_from_toml(stem, search_dirs)
     if toml_rt is not None:
         return toml_rt

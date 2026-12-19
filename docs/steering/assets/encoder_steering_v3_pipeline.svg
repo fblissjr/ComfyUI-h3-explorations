@@ -143,11 +143,11 @@
   <text x="36" y="446" class="sec-title">The node's dials</text>
   <text x="712" y="446" text-anchor="end" class="mono" fill="#0d9488">h3_rules.py::MIDLAYER_STEER_DEFAULTS</text>
   <text x="36" y="470" class="mono">vector</text><text x="150" y="470" class="caption">which concept; "none" bypasses the node</text>
-  <text x="36" y="488" class="mono">strength</text><text x="150" y="488" class="caption">how hard to push; 0 bypasses, negative pushes toward Pole A</text>
-  <text x="36" y="506" class="mono">target</text><text x="150" y="506" class="caption">auto, scene_only, description_only, soundscape_only, all_text</text>
+  <text x="36" y="488" class="mono">strength</text><text x="150" y="488" class="caption">push weight (negative → Pole A); 0 + erasure &gt; 0 runs pure erasure; both 0 bypasses</text>
+  <text x="36" y="506" class="mono">target</text><text x="150" y="506" class="caption">auto, scene_only, description_only, look_only, soundscape_only, after_dialogue, all_text</text>
   <text x="36" y="524" class="mono">start / end_layer</text><text x="150" y="524" class="caption">narrow the band to take only part of a concept (a "slice")</text>
   <text x="36" y="542" class="mono" fill="#0d9488">layer_weighting</text><text x="150" y="542" class="caption">snr uses the stored weights; flat is the v1 behaviour</text>
-  <text x="36" y="560" class="mono" fill="#be123c">erasure_strength</text><text x="150" y="560" class="caption">how much baseline to soften first; 0 is pure push (v1 behaviour)</text>
+  <text x="36" y="560" class="mono" fill="#be123c">erasure_strength</text><text x="150" y="560" class="caption">baseline to soften first; 0 is pure push; paired with strength = 0 runs pure erasure</text>
 
   <rect x="742" y="422" width="334" height="150" rx="12" class="card"/>
   <text x="754" y="446" class="sec-title">Then the render runs as usual</text>

@@ -1447,7 +1447,17 @@ def _wire_midlayer_encoder_steer(g: dict[str, Any], midlayer_steer: Any) -> None
         next_id += 1
         return nid
 
+    _split_ref_encode_nodes = (
+        "MiniMaxH3EncodeReferences",
+        "MiniMaxH3EncodeImageReferences",
+    )
+    _split_ref_prompt_nodes = (
+        "MiniMaxH3PromptOnReferences",
+        "MiniMaxH3PromptOnImageReferences",
+    )
+
     created_both: set[str] = set()
+    both_clip_src: list[Any] | None = None
     if both_items:
         clip_src: list[Any] = ["2", 0]
         for node_in in both_items:
@@ -1458,17 +1468,36 @@ def _wire_midlayer_encoder_steer(g: dict[str, Any], midlayer_steer: Any) -> None
                 "inputs": {"clip": list(clip_src), **node_in},
             }
             clip_src = [nid, 0]
+        both_clip_src = list(clip_src)
         for nid, node in g.items():
             if nid in created_both or not isinstance(node, dict):
                 continue
             ins = node.get("inputs")
-            if isinstance(ins, dict) and ins.get("clip") == ["2", 0]:
+            if not isinstance(ins, dict):
+                continue
+            cls = node.get("class_type")
+            if cls in _split_ref_encode_nodes:
+                continue
+            if cls in _split_ref_prompt_nodes:
+                ins["clip"] = list(clip_src)
+            elif ins.get("clip") == ["2", 0]:
                 ins["clip"] = list(clip_src)
 
     if edited_items:
         if "131" not in g or not isinstance(g["131"], dict) or not isinstance(g["131"].get("inputs"), dict):
             raise SystemExit("midlayer_steer edit_pass='edited_only' requires edited conditioning node '131'")
-        clip_src_131: list[Any] = list(g["131"]["inputs"].get("clip") or ["2", 0])
+        enc_ref_link = g["131"]["inputs"].get("encoded_references")
+        enc_clip = None
+        if isinstance(enc_ref_link, list) and enc_ref_link:
+            enc_node = g.get(str(enc_ref_link[0]))
+            if isinstance(enc_node, dict) and isinstance(enc_node.get("inputs"), dict):
+                enc_clip = enc_node["inputs"].get("clip")
+        clip_src_131: list[Any] = list(
+            g["131"]["inputs"].get("clip")
+            or both_clip_src
+            or enc_clip
+            or ["2", 0]
+        )
         for node_in in edited_items:
             nid = _alloc_nid()
             g[nid] = {
@@ -2185,6 +2214,7 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
                 "canvas_height": int(cam_cfg["canvas_height"]),
                 "beat_speed_gain": float(cam_cfg["beat_speed_gain"]),
                 "use_vae": bool(cam_cfg["use_vae"]),
+                "render_mode": str(cam_cfg["render_mode"]),
             }
             if chain is not None:
                 cam_inputs["references"] = chain

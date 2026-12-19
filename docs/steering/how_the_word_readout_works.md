@@ -1,8 +1,8 @@
 # How the Word Readout Works
 
-Last updated: 2026-12-18 (the note on mid-layer files; the walkthrough is as of 2026-11-12).
+Last updated: 2026-12-19 (updated for post-`34e5a7c0` pure-v3 mid-layer `inspect` via `mu50`; legacy 1D post-refiner nodes retired).
 
-> **Mid-layer files (`2026-12-17`):** `steering/xray.py::decode_safetensors` also reads a `MiniMaxH3SteerEncoder` file. It decodes the file's `mu50` tensor in encoder space and reports the peak layer, pair agreement and erasure rank from the file's metadata, without needing the `vector.post_refiner` tensor that the walkthrough below uses. See [`encoder_steering_v3_and_recipes.md`](encoder_steering_v3_and_recipes.md), section 2.
+> **Direct `mu50` decoding for v3 mid-layer files (`steering/xray.py::decode_safetensors`):** `MiniMaxH3SteerEncoder` vectors (`models/control_vectors/midlayer/<stem>__qwen3vl_l15_36.safetensors`, `format = "h3-midlayer-vector/2"`) store an encoder-cut summary direction `mu50` (`layers.49`, `5120`-d) directly. `bench/control_vectors.py inspect <stem>` decodes `mu50` straight through `J_49_to_63` on CPU and reports the peak layer, pair agreement, and stratified erasure anchors—no `TokenRefiner` inversion needed. See [`encoder_steering_v3_and_recipes.md`](encoder_steering_v3_and_recipes.md), section 2.
 
 The word readout turns a control vector into two short lists of English words: what the vector pushes toward
 and what it pushes away from. In this repo it is called the J-Lens. For what to call it elsewhere, and how it
@@ -20,21 +20,17 @@ and is not repeated here.
 From the repo root, with the ComfyUI venv's python. It runs on the CPU and loads no model.
 
 ```bash
-CUDA_VISIBLE_DEVICES= <comfy-venv-python> bench/control_vectors.py inspect \
-  film_16mm_1974__fl2va__diff_span__lora_2a8c2b52.safetensors
+CUDA_VISIBLE_DEVICES= <comfy-venv-python> bench/control_vectors.py inspect film_16mm_1974
 ```
 
-The file name is the one in `<comfy>/models/control_vectors/` when this page was written. The last part is the
-recipe's tag and changes when a vector is rebuilt under another recipe, so list the folder if the name is
-refused.
+You can pass a bare stem (resolved automatically to `models/control_vectors/midlayer/film_16mm_1974__qwen3vl_l15_36.safetensors`) or an explicit `.safetensors` path.
 
-Look for two lines in what it prints:
+Look for the two X-Ray summary lines in what it prints:
 
-- `j_lens (PR +)`: the words the vector pushes toward. For this vector they are words like "vintage", "dated"
-  and "faded".
-- `j_lens (PR -)`: the words it pushes away from. Here, words like "cinematic", "lighting" and "sleek".
+- `(+)`: the words the vector pushes toward (for `film_16mm_1974`, words like `"vintage"`, `"dated"`, and `"faded"`).
+- `(-)`: the words it pushes away from (words like `"cinematic"`, `"lighting"`, and `"sleek"`).
 
-That is the whole readout. The rest of this page is how those two lines are made.
+That is the whole readout. The rest of this page is how those two lists are made.
 
 ---
 
@@ -60,17 +56,11 @@ moves the full encoder's final output, averaged over a set of prompts. The resul
 Multiplying a direction by that matrix gives a fair guess at what the missing layers would have done with it.
 It is an average, so it is a guess that holds on the whole and can miss in any one case.
 
-### Step 3: a control vector has to be carried back first
+### Step 3: v3 mid-layer vectors sit at the cut (and legacy post-refiner vectors map back)
 
-A control vector does not live at the cut. It lives one stage later, after the token refiner, because that is
-where `MiniMaxH3Steer` adds it. A second matrix in the bundle carries a vector back from there to the cut.
-There is one per family (`J_wiener_fl2va`, `J_wiener_ref2va`), because the two families' refiners are
-different.
+Because Steering v3 (`MiniMaxH3SteerEncoder`) acts inside `Qwen3-VL-32B` (`L15..L36`) and saves its `layers.49` summary `mu50` (`5120`-d), a v3 vector already sits at the encoder cut and feeds straight into `J_49_to_63`.
 
-For `film_16mm_1974` this is the difference between the `(PR +)` lines and the `(EN +)` lines that `inspect`
-prints. `PR` reads the vector the render uses, carried back through the refiner. `EN` reads the copy of the
-vector that was saved at the cut. The two lists mostly agree, and where they differ the `PR` list is the one
-that describes what gets rendered.
+*(Historical / cross-space note: the older retired 1D post-refiner node added vectors one stage later, after the `5376`-d `TokenRefiner`. The J-Lens bundle still stores per-family Wiener inverse matrices `J_wiener_fl2va`, `J_wiener_ref2va`, and `J_wiener_h3_image` so `steering/xray.py` can also decode legacy post-refiner `.safetensors` files and blend post-refiner/encoder targets inside `bench/control_vectors.py talisman`.)*
 
 ### Step 4: score every word, and keep the top few
 
@@ -87,15 +77,9 @@ The code is `steering/xray.py::decode_vector`.
 
 ## 3. Three uses of the same machinery
 
-- **Read.** What section 1 did. Every build also writes the readout into the `.md` file beside the vector,
-  and `steering/xray.py::check_b_side_alignment` warns at build time when the words a pair file aimed for did not
-  make it into the "toward" list.
-- **Scrub.** Take a word's direction out of a vector. This is `hold_words` on `MiniMaxH3Steer`,
-  `MiniMaxH3LoadControlVector` and `MiniMaxH3WordVector`, and `--hold-words` on the command line. The code is
-  `steering/xray.py::apply_soft_holds`.
-- **Build.** Run it backward: start from a word list and get a vector. This is the `MiniMaxH3WordVector` node
-  wired into `MiniMaxH3Steer`'s `custom_vector`, or `bench/control_vectors.py words`. The code is
-  `steering/xray.py::synthesize_from_words`.
+- **Read.** What section 1 did: `bench/control_vectors.py inspect <stem>` runs `steering/xray.py::decode_safetensors` (and `steering/xray.py::decode_vector`, `steering/xray.py::check_b_side_alignment`) on CPU to audit `mu50`, pair agreement, and stratified erasure anchors.
+- **Preview hold scrubs on CPU.** Pass `--hold <peer_stem>` or `--hold-words "amber, sepia"` to `bench/control_vectors.py inspect` (`steering/xray.py::apply_soft_holds`) to test nuisance-word removal before committing a permanent `[[hold]]` block to the concept `.toml` and running `build-midlayer --force`.
+- **Synthesize CPU word targets (`talisman` / `steering.xray`).** Run the linear map backward via `steering/xray.py::synthesize_from_words` (exposed via `bench/control_vectors.py talisman --words ...` and `python -m steering.xray --from-words ...`) to inspect or visualize a word list as a `512x512` vision-tower feature map. *(The legacy 1D `MiniMaxH3WordVector` node and `bench/control_vectors.py words` CLI were retired in `34e5a7c0`.)*
 
 [`j_lens_diagnostics_and_word_lab.md`](j_lens_diagnostics_and_word_lab.md) has the settings for each.
 

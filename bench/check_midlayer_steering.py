@@ -14,6 +14,7 @@ Checks:
 
 from __future__ import annotations
 
+import json
 import sys
 import tempfile
 import types
@@ -28,7 +29,7 @@ from _lib import bootstrap
 bootstrap(cpu=True)
 
 if str(REPO) not in sys.path:
-    sys.path.insert(0, str(REPO))
+    sys.path.append(str(REPO))
 
 import torch
 import torch.nn as nn
@@ -510,7 +511,412 @@ def main() -> int:
             rt_resolved = _sd.resolve_vector_routing(ps.name, toml_dirs=(toml_dir,))
             assert rt_resolved.bus == ps.routing.bus and rt_resolved.target == ps.routing.target
 
-    print(f"PASS: check_midlayer_steering (all 12 checks passed; {len(active_tomls)} tracked TOMLs verified)")
+        # 13. Regression checks for Steering v3 engine, data, CLI, X-Ray, workflow builder, and edit_guidance_arms
+        import argparse
+        import contextlib
+        import io
+        import os
+
+        # 13a. _read_routing_from_safetensors unwraps h3_midlayer_json + H3_EXTRA_CV_DIRS + canonical infer_routing_from_pairs
+        st_rt = _sd._read_routing_from_safetensors(p2)
+        assert st_rt is not None and st_rt.bus == "audio" and st_rt.target == "soundscape_only", st_rt
+        st_rt_resolved = _sd.resolve_vector_routing(p2, toml_dirs=())
+        assert st_rt_resolved.bus == "audio" and st_rt_resolved.target == "soundscape_only", st_rt_resolved
+
+        extra_cv_dir = td_path / "extra_cv_tomls"
+        extra_cv_dir.mkdir(parents=True, exist_ok=True)
+        (extra_cv_dir / "custom_env_audio.toml").write_text(
+            """[vector]
+name = "custom_env_audio"
+quality = "test env discovery"
+a_side = "dry silence"
+b_side = "metallic resonant echo"
+mode = "t2va"
+frame = "scene"
+
+[routing]
+bus = "audio"
+regime = "a"
+target = "soundscape_only"
+streams = "audio_only"
+block_band = "all"
+needs_ref_release = false
+families = ["video"]
+default_strength = 1.25
+
+[[pair]]
+a = "integrated_multimodal_description: [Shot 1] Static shot of a hall.\\n\\noverall_soundscape: Quiet room.\\n\\nnon_diegetic_music: N/A"
+b = "integrated_multimodal_description: [Shot 1] Static shot of a hall.\\n\\noverall_soundscape: Metallic resonant echo.\\n\\nnon_diegetic_music: N/A"
+""",
+            encoding="utf-8",
+        )
+        prev_extra_cv = os.environ.get("H3_EXTRA_CV_DIRS")
+        try:
+            os.environ["H3_EXTRA_CV_DIRS"] = f"{td_path / 'nonexistent'},{extra_cv_dir}"
+            env_rt = _sd.resolve_vector_routing("custom_env_audio")
+            assert env_rt.bus == "audio" and env_rt.target == "soundscape_only" and env_rt.default_strength == 1.25, env_rt
+        finally:
+            if prev_extra_cv is None:
+                os.environ.pop("H3_EXTRA_CV_DIRS", None)
+            else:
+                os.environ["H3_EXTRA_CV_DIRS"] = prev_extra_cv
+
+        inferred_vis = _sd.infer_routing_from_pairs(
+            [{"a": "integrated_multimodal_description: [Shot 1] Bright sunny park.", "b": "integrated_multimodal_description: [Shot 1] Dark rainy alley."}],
+            name="test_visual_concept",
+        )
+        assert inferred_vis.families == _sc.CANONICAL_FAMILIES, inferred_vis.families
+        inferred_aud = _sd.infer_routing_from_pairs(
+            [
+                {
+                    "a": "integrated_multimodal_description: [Shot 1] Static room.\n\noverall_soundscape: Quiet room.",
+                    "b": "integrated_multimodal_description: [Shot 1] Static room.\n\noverall_soundscape: Heavy thunder.",
+                }
+            ],
+            name="test_audio_concept",
+        )
+        assert inferred_aud.families == ("video",), inferred_aud.families
+
+        # 13b. MidLayerVector.default_target preserves look_only & after_dialogue; execute guards erasure_strength=None & negative strength telemetry
+        v_look_only = _make_dummy_vec("test_look_only", hidden_dim=16, fill_idx=0, target="look_only")
+        v_after_dlg = _make_dummy_vec("test_after_dlg", hidden_dim=16, fill_idx=0, target="after_dialogue")
+        assert v_look_only.default_target() == "look_only"
+        assert v_after_dlg.default_target() == "after_dialogue"
+
+        _c_none_er, info_none_er = ml.MiniMaxH3SteerEncoder.execute(
+            base_clip, vector=str(p3), strength=1.0, erasure_strength=None
+        ).args
+        assert f"erasure={ml.MIDLAYER_ERASURE_DEFAULT_STRENGTH:.2f}" in info_none_er, info_none_er
+        _c_neg_er, info_neg_er = ml.MiniMaxH3SteerEncoder.execute(
+            base_clip, vector=str(p3), strength=-1.0, erasure_strength=0.4
+        ).args
+        assert "erasure=0.00(disabled:neg_strength,req=0.40)" in info_neg_er, info_neg_er
+
+        # 13c. Batch size > 1 with vision dicts preserves vision & <d> dialogue protection
+        class _BatchFakeClip(_FakeClip):
+            def clone(self):
+                c = _BatchFakeClip(self.tokenizer, hidden_dim=self.hidden_dim, depth=len(self.transformer.model.layers))
+                c.transformer = self.transformer
+                c.cond_stage_model = self.cond_stage_model
+                return c
+
+            def encode_from_tokens(self, tokens, return_pooled=False, return_dict=False):
+                secs = tokens["qwen3vl_32b"]
+                bsz = len(secs)
+                # Expand each vision dict to 3 tokens (so 1 vision block = 5 rows: START + 3 + END)
+                expanded_lens = []
+                for sec in secs:
+                    n_dicts = sum(1 for e in sec if isinstance(e[0], dict))
+                    expanded_lens.append(len(sec) - n_dicts + n_dicts * 3)
+                assert len(set(expanded_lens)) == 1, expanded_lens
+                seq_l = expanded_lens[0]
+                self.transformer.last_token_tags = None  # Force batch fallback without last_tags!
+                x = torch.zeros((bsz, seq_l, self.hidden_dim), dtype=torch.float32)
+                for layer in self.transformer.model.layers:
+                    out = layer(x)
+                    x = out[0] if isinstance(out, tuple) else out
+                return x
+
+        b_clip = _BatchFakeClip(tok, hidden_dim=16, depth=50)
+        b_steered = ml.apply_midlayer_to_clip(
+            b_clip,
+            ml.MidLayerSteerSpec(vector=str(p1), strength=1.0, target="scene_only", protect_dialogue=True),
+        )
+        one_vis_prefix = [(h3_spans.VISION_START, 1.0), ({"type": "image"}, 1.0), (h3_spans.VISION_END, 1.0)]
+        two_vis_prefix = one_vis_prefix + one_vis_prefix
+        for vis_pref, vis_rows in ((one_vis_prefix, 5), (two_vis_prefix, 10)):
+            b_tokens = {"qwen3vl_32b": [vis_pref + list(entries), vis_pref + list(entries)]}
+            out_b = b_steered.encode_from_tokens(b_tokens)
+            assert float(out_b[:, :vis_rows, :].abs().max().item()) == 0.0, f"Vision prefix ({vis_rows}) must stay 0.0 in batch>1"
+            dlg_shifted = sm["dialogue"].nonzero(as_tuple=False).flatten() + vis_rows
+            assert float(out_b[:, dlg_shifted, :].abs().max().item()) == 0.0, "<d> dialogue rows must stay 0.0 in batch>1"
+            scene_shifted = m_scene.nonzero(as_tuple=False).flatten() + vis_rows
+            assert float(out_b[:, scene_shifted, 0].abs().min().item()) > 8.0, "Scene rows must still be steered in batch>1"
+
+        # 13d. build_cmd --no-erasure & ps.routing is None freshness parity
+        from bench.control_vector import build_cmd, talisman
+
+        no_rt_dir = td_path / "no_rt_tomls"
+        no_rt_out = td_path / "no_rt_out"
+        no_rt_dir.mkdir(parents=True, exist_ok=True)
+        no_rt_out.mkdir(parents=True, exist_ok=True)
+        no_rt_toml = no_rt_dir / "plain_no_routing.toml"
+        no_rt_toml.write_text(
+            """[vector]
+name = "plain_no_routing"
+quality = "test missing routing and no_erasure parity"
+a_side = "plain daylight"
+b_side = "heavy amber fog"
+mode = "t2va"
+frame = "scene"
+
+[[pair]]
+a = "integrated_multimodal_description: [Shot 1] A wooden boat floats on plain daylight water.\\n\\noverall_soundscape: Gentle ripples.\\n\\nnon_diegetic_music: N/A"
+b = "integrated_multimodal_description: [Shot 1] A wooden boat floats on heavy amber fog water.\\n\\noverall_soundscape: Gentle ripples.\\n\\nnon_diegetic_music: N/A"
+""",
+            encoding="utf-8",
+        )
+        ps_no_rt = _sd.load_pairs(no_rt_toml, bank_dir=bank_dir)
+        assert ps_no_rt.routing is None
+
+        class _ExtractFakeClip(_FakeClip):
+            def tokenize(self, text: str):
+                return self.tokenizer.tokenize_with_weights(text)
+
+            def encode_from_tokens_scheduled(self, tokens):
+                secs = tokens["qwen3vl_32b"]
+                bsz = len(secs)
+                seq_l = len(secs[0])
+                x = torch.zeros((bsz, seq_l, self.hidden_dim), dtype=torch.float32)
+                for bi, sec in enumerate(secs):
+                    for ti, entry in enumerate(sec):
+                        tid = int(entry[0])
+                        g_t = torch.Generator(device="cpu").manual_seed(tid + 1)
+                        x[bi, ti] = torch.randn((self.hidden_dim,), generator=g_t, dtype=torch.float32)
+                for layer in self.transformer.model.layers:
+                    out = layer(x)
+                    x = out[0] if isinstance(out, tuple) else out
+                return [[x, {"pooled_output": None}]]
+
+        built_no_er = ml.extract_midlayer_vectors_batch(
+            _ExtractFakeClip(tok, hidden_dim=16, depth=50),
+            [(ps_no_rt, str(no_rt_toml))],
+            build_erasure=False,
+        )[0]
+        assert built_no_er.metadata["erasure_config"] == {"anchors": 0, "max_rank": 0, "contrastive_alpha": 0.0}
+        ml.save_midlayer_vector(no_rt_out / f"plain_no_routing{ml.MIDLAYER_SUFFIX}", built_no_er)
+        buf_st = io.StringIO()
+        with contextlib.redirect_stdout(buf_st):
+            build_cmd.cmd_status(
+                argparse.Namespace(
+                    toml_dir=str(no_rt_dir),
+                    out_dir=str(no_rt_out),
+                    layers="15..36",
+                    body_frac=ml.MIDLAYER_BODY_FRAC_PER_LAYER,
+                    no_erasure=True,
+                    erasure_anchors=ml.MIDLAYER_ERASURE_ANCHOR_COUNT,
+                    erasure_rank=ml.MIDLAYER_ERASURE_MAX_RANK,
+                    rebuild_stale=False,
+                )
+            )
+        st_txt = buf_st.getvalue()
+        assert "Stale / missing  : 0" in st_txt, f"Expected 0 stale for --no-erasure + ps.routing=None, got:\n{st_txt}"
+
+        # 13e. talisman._default_out_dir works cleanly without _h.folder_paths AttributeError
+        prev_out_env = os.environ.get("H3_OUTPUT_DIR")
+        prev_env_file = os.environ.get("H3_ENV_FILE")
+        try:
+            os.environ["H3_OUTPUT_DIR"] = ""
+            os.environ["H3_ENV_FILE"] = os.devnull
+            t_out = talisman._default_out_dir()
+            assert t_out.name == "talismans", t_out
+        finally:
+            if prev_out_env is None:
+                os.environ.pop("H3_OUTPUT_DIR", None)
+            else:
+                os.environ["H3_OUTPUT_DIR"] = prev_out_env
+            if prev_env_file is None:
+                os.environ.pop("H3_ENV_FILE", None)
+            else:
+                os.environ["H3_ENV_FILE"] = prev_env_file
+
+        # 13f. X-Ray: decode_midlayer_stack layer_filter on erasure_overlaps, decode_safetensors holds & vr_axes sign alignment,
+        #      decode_recipe on v3 midlayer vectors, _resolve_vector_path H3_MODEL_STORE fallback, grading.cmd_inspect single EN print
+        from steering import xray
+        from bench.control_vector import grading
+
+        stack_all = xray.decode_midlayer_stack([str(p3), str(p_peer)])
+        assert len(stack_all["erasure_overlaps"]) == 1, stack_all
+        # Filter strictly to a layer NOT in anchors -> erasure_overlaps must be empty!
+        non_anchor_layers = [ln for ln in ml.MIDLAYER_DEFAULT_LAYERS if ln not in anchors]
+        stack_filt = xray.decode_midlayer_stack([str(p3), str(p_peer)], layers=non_anchor_layers)
+        assert stack_filt["erasure_overlaps"] == [], f"layer_filter missed erasure_overlaps: {stack_filt}"
+
+        # Synthetic 5120-d J-Lens bundle for CPU-only X-Ray decode_safetensors / decode_recipe / grading tests
+        dim_e = xray.ENCODER_DIM
+        dim_pr = xray.POST_REFINER_DIM
+        words_syn = ["claymation", "plasticine", "neon", "rain", "smooth", "glossy", "marble", "ceramic"]
+        m_u = torch.zeros((len(words_syn), dim_e), dtype=torch.float32)
+        for wi in range(len(words_syn)):
+            m_u[wi, wi] = 1.0
+        syn_bundle = {
+            "words": words_syn,
+            "word_to_idxs": {w: [i] for i, w in enumerate(words_syn)},
+            "M_union": m_u,
+            "M_centered": m_u - m_u.mean(dim=0, keepdim=True),
+            "cloze_base_union": torch.zeros((1, len(words_syn)), dtype=torch.float32),
+            "valid_pos_in_union": torch.arange(len(words_syn), dtype=torch.long),
+            "J_ref_fl2va": torch.eye(dim_pr, dim_e, dtype=torch.float32),
+            "J_wiener_fl2va": torch.eye(dim_e, dim_pr, dtype=torch.float32),
+            "J_49_to_63": torch.eye(dim_e, dtype=torch.float32),
+        }
+
+        def _make_5120_ml(name: str, mu_vec: torch.Tensor, vr_sign: float = 1.0) -> Path:
+            u5 = torch.zeros((22, dim_e), dtype=torch.float32)
+            u5[:, 0] = 1.0
+            vr5 = torch.zeros((2, 2, dim_e), dtype=torch.float32)
+            dg5 = torch.zeros((2, 2), dtype=torch.float32)
+            # Erasure axis aligns with +/- (dim 4 'smooth' minus dim 0 'claymation')
+            ax = torch.zeros((dim_e,), dtype=torch.float32)
+            ax[4] = 0.8
+            ax[0] = -0.6
+            vr5[:, 0, :] = vr_sign * ax
+            dg5[:, 0] = 0.9
+            v5 = ml.MidLayerVector(
+                name=name,
+                layers=ml.MIDLAYER_DEFAULT_LAYERS,
+                u_hat=u5,
+                body_norm=torch.full((22,), 10.0, dtype=torch.float32),
+                raw_norm=torch.full((22,), 2.0, dtype=torch.float32),
+                mu50=mu_vec.clone(),
+                body_frac_per_layer=0.039,
+                metadata={
+                    "format": ml.MIDLAYER_FORMAT_VERSION,
+                    "name": name,
+                    "layers": list(ml.MIDLAYER_DEFAULT_LAYERS),
+                    "routing": {"bus": "look", "target": "scene_only", "families": ["video", "h3_image"]},
+                    "metrics": {"snr_peak_layer": 24, "mean_pair_cos_mid": 0.82, "erasure_rank": 1, "erasure_mean_diag": 0.9},
+                },
+                erasure_layers=(20, 30),
+                erasure_vr=vr5,
+                erasure_diag=dg5,
+            )
+            out_p = td_path / f"{name}{ml.MIDLAYER_SUFFIX}"
+            ml.save_midlayer_vector(out_p, v5)
+            return out_p
+
+        mu_pos = torch.zeros((dim_e,), dtype=torch.float32)
+        mu_pos[0] = 1.0  # claymation
+        mu_pos[2] = 0.9  # neon
+        mu_hold = torch.zeros((dim_e,), dtype=torch.float32)
+        mu_hold[2] = 1.0  # hold out neon
+        p_x_pos = _make_5120_ml("xray_pos_a", mu_pos, vr_sign=1.0)
+        p_x_flip = _make_5120_ml("xray_pos_flip", mu_pos, vr_sign=-1.0)
+        p_x_hold = _make_5120_ml("xray_hold_b", mu_hold, vr_sign=1.0)
+
+        rep_no_hold = xray.decode_safetensors(p_x_pos, bundle=syn_bundle)
+        rep_with_hold = xray.decode_safetensors(p_x_pos, holds=[p_x_hold], alpha=1.0, bundle=syn_bundle)
+        assert rep_with_hold["holds"] == [p_x_hold.name], rep_with_hold["holds"]
+        assert rep_with_hold["alpha"] == 1.0
+        pos_words_no_hold = [w["word"] for w in rep_no_hold["encoder"]["positive_words"]]
+        pos_words_held = [w["word"] for w in rep_with_hold["encoder"]["positive_words"]]
+        assert "neon" in pos_words_no_hold and "neon" not in pos_words_held, (pos_words_no_hold, pos_words_held)
+
+        rep_flip = xray.decode_safetensors(p_x_flip, bundle=syn_bundle)
+        assert rep_no_hold["erasure_readout"]["vr_axes"][0]["summary"] == rep_flip["erasure_readout"]["vr_axes"][0]["summary"], (
+            "vr_axes sign must align deterministically against -mu50"
+        )
+
+        rec_v3 = xray.decode_recipe(
+            [
+                {"vector": str(p_x_pos), "mode": "add_norm_matched", "strength": 1.0},
+                {"vector": str(p_x_hold), "mode": "hold", "strength": 1.0},
+            ],
+            return_tensors=True,
+            bundle=syn_bundle,
+        )
+        assert rec_v3["space"] == "encoder"
+        assert "vector.encoder" in rec_v3 and rec_v3["vector.encoder"].numel() == dim_e
+        rec_words = [w["word"] for w in rec_v3["readout"]["positive_words"]]
+        assert "claymation" in rec_words and "neon" not in rec_words, rec_words
+
+        # _resolve_vector_path H3_MODEL_STORE fallback
+        fake_store = td_path / "fake_model_store"
+        (fake_store / "control_vectors" / "midlayer").mkdir(parents=True, exist_ok=True)
+        store_vec = fake_store / "control_vectors" / "midlayer" / f"store_only_vec{ml.MIDLAYER_SUFFIX}"
+        ml.save_midlayer_vector(store_vec, v1)
+        prev_store = os.environ.get("H3_MODEL_STORE")
+        try:
+            os.environ["H3_MODEL_STORE"] = str(fake_store)
+            assert xray._resolve_vector_path("store_only_vec").resolve() == store_vec.resolve()
+        finally:
+            if prev_store is None:
+                os.environ.pop("H3_MODEL_STORE", None)
+            else:
+                os.environ["H3_MODEL_STORE"] = prev_store
+
+        # grading.cmd_inspect prints v3 midlayer readout once as (EN +)/(EN -), never duplicate (PR +)
+        orig_avail = xray.bundle_available
+        orig_load_b = xray.load_j_lens_bundle
+        try:
+            xray.bundle_available = lambda *a, **kw: True
+            xray.load_j_lens_bundle = lambda *a, **kw: syn_bundle
+            buf_gr = io.StringIO()
+            with contextlib.redirect_stdout(buf_gr):
+                grading.cmd_inspect(argparse.Namespace(vector=str(p_x_pos), hold=None, hold_words="", prompt="", hold_alpha=1.0))
+            gr_txt = buf_gr.getvalue()
+            assert "x-ray (EN +)" in gr_txt and "x-ray (PR +)" not in gr_txt, gr_txt
+        finally:
+            xray.bundle_available = orig_avail
+            xray.load_j_lens_bundle = orig_load_b
+
+        # 13g. build_workflows split-ref KV-cache-preserving midlayer steering + camera_trajectory render_mode
+        wf_dir_str = str(REPO / "workflows")
+        if wf_dir_str not in sys.path:
+            sys.path.append(wf_dir_str)
+        import build_workflows as bw  # noqa: E402
+
+        comfy_root_str = str(REPO.parent.parent)
+        sys.path[:] = [comfy_root_str] + [p for p in sys.path if p != comfy_root_str]
+
+        g_split = {
+            "2": {"class_type": "MiniMaxH3EncoderLoader", "inputs": {}},
+            "132": {"class_type": "MiniMaxH3EncodeReferences", "inputs": {"clip": ["2", 0]}},
+            "5": {"class_type": "MiniMaxH3PromptOnReferences", "inputs": {"encoded_references": ["132", 0], "prompt": "orig"}},
+            "131": {"class_type": "MiniMaxH3PromptOnReferences", "inputs": {"encoded_references": ["132", 0], "prompt": "edit"}},
+        }
+        bw._wire_midlayer_encoder_steer(
+            g_split,
+            [
+                {"vector": "noir", "strength": 1.0, "edit_pass": "both"},
+                {"vector": "claymation_stopmotion", "strength": 1.2, "edit_pass": "edited_only"},
+            ],
+        )
+        assert g_split["132"]["inputs"]["clip"] == ["2", 0], "132 EncodeReferences must keep raw clip to preserve KV cache"
+        assert g_split["5"]["inputs"]["clip"] == ["220", 0], g_split["5"]
+        assert g_split["221"]["inputs"]["clip"] == ["220", 0], "edited_only must chain on top of both_specs!"
+        assert g_split["131"]["inputs"]["clip"] == ["221", 0], g_split["131"]
+
+        g_cam = bw.build_api(
+            "r2v",
+            length=141,
+            prompt="subject_definitions: <Picture 1> is a test.\n\ndetailed_description: [Shot 1] Camera orbits.\n\noverall_soundscape: Quiet room.\n\nnon_diegetic_music: N/A",
+            ref_images=("a.png",),
+            camera_trajectory={"preset": "orbit_right", "render_mode": "clay"},
+        )
+        cam_nodes = [n for n in g_cam.values() if isinstance(n, dict) and n.get("class_type") == bw.CAMERA_TRAJECTORY_NODE]
+        assert len(cam_nodes) == 1 and cam_nodes[0]["inputs"].get("render_mode") == "clay", cam_nodes
+
+        # 13h. edit_guidance_arms VECTOR_OPT_KEYS & _stem("midlayer/...") stripping
+        import edit_guidance_arms as ega  # noqa: E402
+
+        lbl, ch, vopts = ega._parse_vector_arm(
+            "v3arm=midlayer/noir__qwen3vl_l15_36.safetensors:1.1:scene_only,start_layer=16,end_layer=34,protect_dialogue=false,layer_weighting=flat,erasure_strength=0.25"
+        )
+        assert lbl == "v3arm" and vopts["start_layer"] == "16" and vopts["erasure_strength"] == "0.25"
+        base_g_path = td_path / "ega_base.json"
+        base_g_path.write_text(
+            json.dumps(
+                {
+                    "2": {"class_type": "MiniMaxH3EncoderLoader", "inputs": {}},
+                    "5": {"class_type": "MiniMaxH3Conditioning", "inputs": {"clip": ["2", 0], "prompt": "orig", "length": 141}},
+                    "9": {"class_type": "BasicGuider", "inputs": {"model": ["1", 0], "conditioning": ["5", 0]}},
+                    "11": {"class_type": "RandomNoise", "inputs": {"noise_seed": 1}},
+                    "13": {"class_type": "VHS_VideoCombine", "inputs": {"filename_prefix": "x"}},
+                }
+            ),
+            encoding="utf-8",
+        )
+        ega_g = ega._base(
+            base_g_path, "test prompt", 141, 42, "out/x", None, vector_chain=ch, vector_opts=vopts
+        )
+        assert ega_g["220"]["inputs"]["vector"] == "noir", ega_g["220"]["inputs"]
+        assert ega_g["220"]["inputs"]["start_layer"] == 16 and ega_g["220"]["inputs"]["end_layer"] == 34
+        assert ega_g["220"]["inputs"]["protect_dialogue"] is False
+        assert ega_g["220"]["inputs"]["layer_weighting"] == "flat"
+        assert ega_g["220"]["inputs"]["erasure_strength"] == 0.25
+
+    print(f"PASS: check_midlayer_steering (all 13 checks passed; {len(active_tomls)} tracked TOMLs verified)")
     return 0
 
 

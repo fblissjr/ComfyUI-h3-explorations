@@ -1021,12 +1021,15 @@ def check_compiler_contracts() -> str:
     for unused_sp_id in ("51", "52", "53", "54"):
         assert unused_sp_id not in sb_base, f"lean baseline must prune unused sprite node {unused_sp_id!r}"
 
-    # Spatial Director emits pure-v3 MiniMaxH3SteerEncoder on the CLIP wire
+    # Spatial Director emits pure-v3 MiniMaxH3SteerEncoder on prompt nodes (preserving 132 KV cache)
     cv_dir_res = compiler_mod.compile_spatial_take(
         {
             **common_base,
             "mode": "r2v_portal",
-            "control_vectors": [{"vector": "noir", "strength": 1.0}],
+            "control_vectors": [
+                {"vector": "noir", "strength": 1.0, "edit_pass": "both"},
+                {"vector": "claymation_stopmotion", "strength": 1.1, "edit_pass": "edited_only"},
+            ],
             "events_json": json.dumps(SAMPLE_EVENTS_90),
         },
         object_info=MOCK_OBJECT_INFO_WITH_KJ,
@@ -1034,7 +1037,11 @@ def check_compiler_contracts() -> str:
     assert cv_dir_res["graph"]["220"]["class_type"] == "MiniMaxH3SteerEncoder"
     assert cv_dir_res["graph"]["220"]["inputs"]["layer_weighting"] == "snr"
     assert cv_dir_res["graph"]["220"]["inputs"]["erasure_strength"] == 0.4
-    assert cv_dir_res["graph"]["132"]["inputs"]["clip"] == ["220", 0]
+    assert cv_dir_res["graph"]["132"]["inputs"]["clip"] == ["2", 0]
+    assert cv_dir_res["graph"]["5"]["inputs"]["clip"] == ["220", 0]
+    assert cv_dir_res["graph"]["221"]["class_type"] == "MiniMaxH3SteerEncoder"
+    assert cv_dir_res["graph"]["221"]["inputs"]["clip"] == ["220", 0]
+    assert cv_dir_res["graph"]["131"]["inputs"]["clip"] == ["221", 0]
 
     return "all 4 spatial modes, R2V GuideLatent F0 lock, multi-beat prompts, 141f default + I2V <124f guard, warm auto pre-viz, zero-tortoise synthesis, masked image previews, dual VHS save_output=False, dynamic '165', audio_refine + redub, baseline opt-in + sprite prune, sprite_envelope, director erasure default, and image stills verified"
 

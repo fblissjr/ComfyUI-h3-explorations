@@ -33,7 +33,7 @@ except Exception:
 def _find_repo_root() -> Path:
     here = Path(__file__).resolve()
     for p in here.parents:
-        if (p / "control_vectors.py").is_file():
+        if (p / "nodes.py").is_file() and (p / "steering").is_dir():
             return p
     return Path.cwd()
 
@@ -52,7 +52,7 @@ def _find_bank_dir() -> Path:
     try:
         from workflows import h3_env  # noqa: E402
 
-        h3_env.load_env()
+        h3_env.load()
     except Exception:
         pass
     model_store = os.environ.get("H3_MODEL_STORE", "").strip()
