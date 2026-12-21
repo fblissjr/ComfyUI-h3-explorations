@@ -81,7 +81,6 @@ _DEDICATED_UI_SCHEMA_FIELDS: frozenset[str] = frozenset(
         "enable_thinking",
         "reasoning_effort",
         "seed",
-        "thinking_prefix",
     }
 )
 STANDARD_SAMPLER_KEYS: tuple[str, ...] = (
@@ -178,6 +177,17 @@ SAMPLER_FIELD_SPECS: dict[str, dict[str, Any]] = {
         "capability": "thinking_loop_guard",
         "depends_on": {"enable_thinking": True},
         "wire_target": "thinking_loop_guard",
+    },
+    "thinking_prefix": {
+        "kind": "string",
+        "min": None,
+        "max": None,
+        "max_length": THINKING_PREFIX_MAX_LENGTH,
+        "label": "Thinking opener",
+        "group": "advanced",
+        "capability": "thinking",
+        "depends_on": {"enable_thinking": True},
+        "wire_target": "thinking.prefix",
     },
 }
 SAMPLER_KEY_ALIASES: dict[str, str] = {"thinking_budget": "thinking_budget_tokens"}
@@ -600,23 +610,35 @@ def build_sampler_overrides(
                 overrides.pop(k, None)
 
     budget = read_thinking_budget(sampler_params)
+    raw_tp = sampler_params.get("thinking_prefix")
     preset_disabled = existing_thinking is False or (
         isinstance(existing_thinking, Mapping) and existing_thinking.get("type") == "disabled"
     )
     has_switch = (not row) or (
         "thinking" in caps or bool((engine.get("thinking") or {}).get("switch"))
     )
+    think_obj: dict[str, Any] = (
+        dict(existing_thinking) if isinstance(existing_thinking, Mapping) else {}
+    )
+    changed_thinking = False
     if (
         budget is not None
         and thinking != "off"
         and (thinking == "on" or not preset_disabled)
         and (not row or "thinking_budget" in caps)
     ):
-        think_obj: dict[str, Any] = (
-            dict(existing_thinking) if isinstance(existing_thinking, Mapping) else {}
-        )
-        budget_int = int(budget)
-        think_obj["budget_tokens"] = budget_int
+        think_obj["budget_tokens"] = int(budget)
+        changed_thinking = True
+    if (
+        isinstance(raw_tp, str)
+        and 0 < len(raw_tp) <= THINKING_PREFIX_MAX_LENGTH
+        and thinking != "off"
+        and (thinking == "on" or not preset_disabled)
+        and (not row or "thinking" in caps or has_switch)
+    ):
+        think_obj["prefix"] = raw_tp
+        changed_thinking = True
+    if changed_thinking:
         if (thinking == "on" or existing_thinking is True) and has_switch:
             think_obj["type"] = "enabled"
         overrides["thinking"] = think_obj
@@ -2931,6 +2953,7 @@ def build_heylook_request_body(
         gate_keys = set(ALL_OVERRIDE_SAMPLER_KEYS) | set(specs.keys()) | {"seed"}
         gate_keys.discard("thinking_budget_tokens")
         gate_keys.discard("thinking_loop_guard")
+        gate_keys.discard("thinking_prefix")
         for k in list(gate_keys):
             if k in body and k not in allowed_set:
                 del body[k]

@@ -1827,14 +1827,20 @@ def check_url_resolution_and_mock_sse() -> None:
             }
         })
         dyn_names = [s["name"] for s in dyn_specs]
+        dyn_by_name = {s["name"]: s for s in dyn_specs}
+        tp_spec = dyn_by_name.get("thinking_prefix") or {}
         ok(
             "temperature" in dyn_names
             and "preserve_thinking" in dyn_names
             and "brand_new_knob" in dyn_names
             and "loop_contrast" not in dyn_names
-            and "thinking_prefix" not in dyn_names
+            and "thinking_prefix" in dyn_names
+            and tp_spec.get("kind") == "string"
+            and tp_spec.get("wire_target") == "thinking.prefix"
+            and tp_spec.get("max_length") == 4096
+            and tp_spec.get("depends_on") == {"enable_thinking": True}
             and all("providers" not in s for s in dyn_specs),
-            f"build_sampler_field_specs derives live fields dynamically and drops retired/skipped/providers: {dyn_names}",
+            f"build_sampler_field_specs derives live fields dynamically (including thinking_prefix) and drops retired/providers: {dyn_names}",
         )
         hlc.invalidate_heylook_discovery_cache()
         # chat_template provenance (prefers running_sha256, strips absolute path)
