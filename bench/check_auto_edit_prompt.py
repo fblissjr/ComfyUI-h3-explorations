@@ -1728,7 +1728,7 @@ def check_url_resolution_and_mock_sse() -> None:
         # 14. Heylook v2.0.573 features: off_rejects_depth, depth=None, retired LLM steering & loop_contrast stripped,
         # layer_contrast + top_n_sigma + xtc_* + preserve_thinking, thinking.prefix nested wire_target & 400 guards,
         # dynamic /v1/presets/schema derivation, image-plan estimated vs resident, chat_template provenance,
-        # clear_heylook_cache 503 MODEL_BUSY retry, system_media, patch_align_px resize, & video blocks.
+        # clear_heylook_cache 503 model_overloaded retry & fast-fail, system_media, patch_align_px resize, & video blocks.
         off_row = {
             "id": "qwen4-off-rejects",
             "capabilities": [
@@ -1873,13 +1873,18 @@ def check_url_resolution_and_mock_sse() -> None:
             est_plan.get("resident") is False and est_plan.get("estimated") is True and est_plan.get("planned") is True,
             f"unloaded estimated image-plan must not report resident=True: {est_plan}",
         )
-        # clear_heylook_cache retries HTTP 503 MODEL_BUSY until 200
+        # clear_heylook_cache retries HTTP 503 model_overloaded (+ Retry-After) until 200,
+        # and fails fast on 503 auth_misconfigured (even with Retry-After) or generic 503 without Retry-After.
         clear_calls = {"n": 0}
         sleeps: list[float] = []
         def _clear_handler(req: _httpx.Request) -> _httpx.Response:
             clear_calls["n"] += 1
             if clear_calls["n"] == 1:
-                return _httpx.Response(503, json={"error": {"code": "MODEL_BUSY", "message": "model is busy"}})
+                return _httpx.Response(
+                    503,
+                    headers={"Retry-After": "1"},
+                    json={"error": {"code": "model_overloaded", "message": "model is busy"}},
+                )
             return _httpx.Response(200, json={"deleted_count": 3})
         orig_mk_clr = hlc.make_heylook_client
         hlc.make_heylook_client = lambda base, **kw: _httpx.Client(transport=_httpx.MockTransport(_clear_handler), trust_env=False)  # type: ignore[assignment]
@@ -1888,9 +1893,47 @@ def check_url_resolution_and_mock_sse() -> None:
         finally:
             hlc.make_heylook_client = orig_mk_clr
         ok(
-            clear_calls["n"] == 2 and clr_res == {"deleted_count": 3} and sleeps,
-            f"clear_heylook_cache retries 503 MODEL_BUSY until cleared: calls={clear_calls['n']} res={clr_res}",
+            clear_calls["n"] == 2 and clr_res == {"deleted_count": 3} and sum(sleeps) >= 1.0,
+            f"clear_heylook_cache retries 503 model_overloaded until cleared: calls={clear_calls['n']} res={clr_res} sleeps={sleeps}",
         )
+
+        auth_calls = {"n": 0}
+        auth_sleeps: list[float] = []
+        def _clear_auth_misconfigured(req: _httpx.Request) -> _httpx.Response:
+            auth_calls["n"] += 1
+            return _httpx.Response(
+                503,
+                headers={"Retry-After": "1"},
+                json={"error": {"code": "auth_misconfigured", "message": "key perms"}},
+            )
+        hlc.make_heylook_client = lambda base, **kw: _httpx.Client(transport=_httpx.MockTransport(_clear_auth_misconfigured), trust_env=False)  # type: ignore[assignment]
+        auth_failed_fast = False
+        try:
+            hlc.clear_heylook_cache("http://127.0.0.1:8000", model_id="m", sleep_fn=auth_sleeps.append)
+        except PermissionError as exc:
+            auth_failed_fast = "auth_misconfigured" in str(exc) and auth_calls["n"] == 1 and not auth_sleeps
+        finally:
+            hlc.make_heylook_client = orig_mk_clr
+        ok(auth_failed_fast, f"clear_heylook_cache fails fast on 503 auth_misconfigured: calls={auth_calls['n']} sleeps={auth_sleeps}")
+
+        gen_calls = {"n": 0}
+        gen_sleeps: list[float] = []
+        def _clear_generic_503(req: _httpx.Request) -> _httpx.Response:
+            gen_calls["n"] += 1
+            return _httpx.Response(503, json={"error": {"code": "internal_error", "message": "down"}})
+        hlc.make_heylook_client = lambda base, **kw: _httpx.Client(transport=_httpx.MockTransport(_clear_generic_503), trust_env=False)  # type: ignore[assignment]
+        gen_failed_fast = False
+        try:
+            hlc.clear_heylook_cache("http://127.0.0.1:8000", model_id="m", sleep_fn=gen_sleeps.append)
+        except RuntimeError as exc:
+            gen_failed_fast = (
+                not isinstance(exc, hlc.HeylookOverloadedError)
+                and gen_calls["n"] == 1
+                and not gen_sleeps
+            )
+        finally:
+            hlc.make_heylook_client = orig_mk_clr
+        ok(gen_failed_fast, f"clear_heylook_cache fails fast on generic 503 without Retry-After: calls={gen_calls['n']} sleeps={gen_sleeps}")
         b_none_fold = hlc.build_heylook_request_body(
             model_row=off_row,
             system_prompt="base sys",

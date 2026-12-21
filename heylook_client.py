@@ -127,7 +127,7 @@ VALID_PRESET_PARAM_KEYS: frozenset[str] = frozenset(
 )
 
 # Fallback specs used only when Heylook is unreachable or older than 2.0.458
-# (when GET /v1/presets/schema is unavailable). Aligned to heylookitsanllm v2.0.573.
+# (when GET /v1/presets/schema is unavailable). Aligned to heylookitsanllm v2.0.575.
 SAMPLER_FIELD_SPECS: dict[str, dict[str, Any]] = {
     "max_tokens": {"kind": "int", "min": 1, "max": 1048576, "label": "Max tokens", "group": "core"},
     "temperature": {"kind": "float", "min": 0.0, "max": 2.0, "label": "Temperature", "group": "core"},
@@ -1918,7 +1918,8 @@ def _http_error(
         detail = r.text[:240]
 
     if r.status_code == 503:
-        if err_code == "auth_misconfigured":
+        code_low = str(err_code or "").strip().lower()
+        if code_low == "auth_misconfigured":
             return PermissionError(
                 f"{base}{path} answered HTTP 503 (auth_misconfigured): "
                 f"{detail or 'access key file is misconfigured'}. "
@@ -1926,14 +1927,12 @@ def _http_error(
             )
         retry = _parse_retry_after(r)
         raw_retry = (r.headers.get("Retry-After") or "").strip()
-        code_low = str(err_code or "").strip().lower()
-        if code_low in ("model_overloaded", "model_busy") or retry is not None or bool(raw_retry):
-            code_label = str(err_code).strip() if code_low in ("model_overloaded", "model_busy") else "model_overloaded"
-            msg = code_label
+        if code_low == "model_overloaded" or retry is not None or bool(raw_retry):
+            msg = "model_overloaded"
             if err_obj.get("message"):
-                msg = f"{code_label}: {err_obj['message']}"
-            elif detail and detail != code_label:
-                msg = f"{code_label}: {detail}"
+                msg = f"model_overloaded: {err_obj['message']}"
+            elif detail and detail != "model_overloaded":
+                msg = f"model_overloaded: {detail}"
             return HeylookOverloadedError(msg, retry_after=retry)
         return RuntimeError(f"heylook HTTP 503 on {path}: {detail or 'service unavailable'}")
     if r.status_code == 403:
@@ -4225,7 +4224,7 @@ def clear_heylook_cache(
     cancel_token: HeylookCancelToken | None = None,
     sleep_fn: Callable[[float], None] = time.sleep,
 ) -> dict[str, Any]:
-    """Call `POST /v1/cache/clear` with backoff retry on HTTP 503 `MODEL_BUSY` (`v2.0.570+`)."""
+    """Call `POST /v1/cache/clear` with backoff retry on HTTP 503 `model_overloaded` (with `Retry-After`)."""
     base = normalize_heylook_base_url(base_url)
     eff_allow = _resolve_allow_key(base, api_key=api_key) if allow_key is None else bool(allow_key)
     payload: dict[str, Any] = {}
