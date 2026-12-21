@@ -38,6 +38,16 @@ This file keeps only rules that have prevented a real mistake, and points at the
   4. **Price decision value & promote 1 spec:** Before a reviewer flags a loophole or extra control, name which ship/kill decision it changes (drop if none); brainstorm lists stay notes until 1 concrete *"test X on real scene Y vs. baseline, ship or kill"* step is promoted into the active handoff.
 - **`agy` (Gemini):** each shell call is a fresh subshell, so set `PY` and source `h3.env` in every call. Inspect media per [`.gemini/skills/video-understanding/SKILL.md`](.gemini/skills/video-understanding/SKILL.md).
 
+## Heylook (`heylookitsanllm v2.0.573`)
+
+Contract reference: the **`heylook-provider`** skill (authoritative live endpoints: `GET /openapi.json`, `GET /v1/presets/schema`, `GET /v1/models`). Shared client: [`heylook_client.py`](heylook_client.py).
+
+- **Dynamic schema & capability gating:** Derive sampler controls from `GET /v1/presets/schema` and gate them by each model's `capabilities` and `engine.decoding.request_fields` from `GET /v1/models` rather than maintaining a hand-written field table (`build_sampler_field_specs`, `active_sampler_field_specs`). Support nested `wire_target` (e.g. `thinking.budget_tokens`, `thinking.prefix`) and `depends_on` (e.g. `enable_thinking: true`, `xtc_probability: ">0"`). Skip `thinking_prefix` in Settings UI; when sent via presets or overrides, strip `thinking.prefix` whenever thinking is off, `reasoning_effort` (or model default depth) is an off value, the model lacks thinking support, or the request is a trailing-assistant continuation (`/v1/messages` returns `400`).
+- **Retired fields (`422`):** `loop_contrast`, `steering`, `response_format`, and `vision_tokens` are retired and return `422` on `/v1/messages` (`loop_contrast` retired in `v2.0.551`, `422` in `v2.0.565+`; use `layer_contrast`). `heylook_client.py` strips `RETIRED_WIRE_KEYS` before send.
+- **`preserve_thinking` & caching:** Leave `preserve_thinking` unset (`null` / omitted) by default so requests follow the active chat template's default; if testing `preserve_thinking: true` on a retry turn, measure `usage.cache_read_input_tokens` rather than assuming a hit.
+- **`POST /v1/cache/clear` (`v2.0.570+`):** Returns `503` (`MODEL_BUSY`) while a model is busy instead of `200 {"deleted_count": 0}`. Retry with backoff (`heylook_client.clear_heylook_cache` / `with_heylook_backoff`) rather than treating it as cleared.
+- **Unloaded estimates & template provenance:** `POST /v1/models/{id}/image-plan` returns `200` with `estimated: true` for unloaded models with static patch geometry (`v2.0.528+`); never label an unloaded estimate as `"resident"` (`plan_heylook_images` sets `resident: False, estimated: True`). Record active chat template metadata (`engine.template`, basename only) in provenance (`chat_template`).
+
 ## Where to start
 
 - [`docs/README.md`](docs/README.md) routes the docs; [`docs/what_works.md`](docs/what_works.md) is what has been shown to work.

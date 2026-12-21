@@ -1725,12 +1725,24 @@ def check_url_resolution_and_mock_sse() -> None:
         )
         ok(len(state["posts"]) == 0, "llm_pairs pre-cancelled token sends 0 POSTs")
 
-        # 14. Heylook 2.0.379+ features: off_rejects_depth, depth=None, retired LLM steering stripped, loop/layer contrast,
-        # system_media compilation, patch_align_px resize, video blocks, ThinkingBlock replay, & catalog origin-pinning.
+        # 14. Heylook v2.0.573 features: off_rejects_depth, depth=None, retired LLM steering & loop_contrast stripped,
+        # layer_contrast + top_n_sigma + xtc_* + preserve_thinking, thinking.prefix nested wire_target & 400 guards,
+        # dynamic /v1/presets/schema derivation, image-plan estimated vs resident, chat_template provenance,
+        # clear_heylook_cache 503 MODEL_BUSY retry, system_media, patch_align_px resize, & video blocks.
         off_row = {
             "id": "qwen4-off-rejects",
-            "capabilities": ["chat", "vision", "video", "thinking", "thinking_budget", "steering", "loop_contrast", "layer_contrast"],
+            "capabilities": [
+                "chat", "vision", "video", "thinking", "thinking_budget",
+                "steering", "loop_contrast", "layer_contrast", "preserve_thinking",
+            ],
             "engine": {
+                "template": {
+                    "origin": {"value": "heylook_override"},
+                    "path": {"value": "/tmp/host_dir/chat_template.heylook.jinja"},
+                    "sha256": {"value": "disksha123"},
+                    "running_sha256": {"value": "runsha456"},
+                    "prefix_stable": {"value": True},
+                },
                 "thinking": {
                     "switch": True,
                     "off_rejects_depth": True,
@@ -1748,16 +1760,130 @@ def check_url_resolution_and_mock_sse() -> None:
             sampler_mode="custom",
             reasoning_effort_override="incompatible_depth",
             default_reasoning_effort="high",
-            preset_fields={"steering": {"calm": 0.8}},
-            sampler_overrides={"loop_contrast": 0.4, "layer_contrast": 0.25, "steering": {"cinematic": -0.5}},
+            preset_fields={"steering": {"calm": 0.8}, "loop_contrast": 0.3, "thinking_prefix": "Start slow:"},
+            sampler_overrides={
+                "loop_contrast": 0.4,
+                "layer_contrast": 0.25,
+                "top_n_sigma": 2.0,
+                "xtc_probability": 0.5,
+                "xtc_threshold": 0.1,
+                "preserve_thinking": False,
+                "steering": {"cinematic": -0.5},
+            },
         )
         ok(
             b_off.get("thinking") is False
             and "reasoning_effort" not in b_off
             and "steering" not in b_off
-            and b_off.get("loop_contrast") == 0.4
-            and b_off.get("layer_contrast") == 0.25,
-            "off strips invalid reasoning_effort & retired steering unconditionally; loop/layer contrast gated cleanly",
+            and "loop_contrast" not in b_off
+            and b_off.get("layer_contrast") == 0.25
+            and b_off.get("top_n_sigma") == 2.0
+            and b_off.get("xtc_probability") == 0.5
+            and b_off.get("xtc_threshold") == 0.1
+            and b_off.get("preserve_thinking") is False,
+            "off strips invalid reasoning_effort, retired steering & loop_contrast unconditionally; v2.0.573 fields forward cleanly",
+        )
+        # thinking_prefix -> thinking.prefix nested wire_target & 400 guards
+        cp_on = hlc._compile_preset_body_fields({"name": "pfx", "params": {"thinking_prefix": "Check constraints:"}}, off_row)
+        ok(cp_on.get("thinking") == {"prefix": "Check constraints:"}, f"thinking_prefix maps to thinking.prefix: {cp_on}")
+        cp_off_d = hlc._compile_preset_body_fields(
+            {"name": "pfx-off", "params": {"thinking_prefix": "Check:", "reasoning_effort": "none"}}, off_row
+        )
+        ok(cp_off_d.get("thinking") is False, f"off reasoning_effort drops thinking_prefix: {cp_off_d}")
+        def_off_row = {
+            "id": "def-off",
+            "capabilities": ["chat", "thinking", "reasoning_effort"],
+            "engine": {"thinking": {"switch": True, "depth": {"values": ["none", "low"], "off": ["none"], "default": "none"}}},
+        }
+        cp_def_off = hlc._compile_preset_body_fields({"name": "pfx-def-off", "params": {"thinking_prefix": "Check:"}}, def_off_row)
+        ok("thinking" not in cp_def_off, f"model default off depth drops thinking_prefix: {cp_def_off}")
+        b_cont = hlc.build_heylook_request_body(
+            model_row=off_row,
+            system_prompt="base sys",
+            user_prompt="usr",
+            prepared_images=[],
+            thinking="on",
+            preset_fields={"thinking": {"type": "enabled", "prefix": "Check:"}},
+            extra_messages=[{"role": "assistant", "content": "Partial"}],
+        )
+        ok(b_cont.get("thinking") == {"type": "enabled"}, f"continuation strips thinking.prefix: {b_cont.get('thinking')}")
+        b_def_off = hlc.build_heylook_request_body(
+            model_row=def_off_row,
+            system_prompt="base sys",
+            user_prompt="usr",
+            prepared_images=[],
+            thinking="model default",
+            preset_fields={"thinking": {"prefix": "Check:"}},
+        )
+        ok("thinking" not in b_def_off, f"build_heylook_request_body strips thinking.prefix on default off depth: {b_def_off}")
+        # Dynamic build_sampler_field_specs from /v1/presets/schema
+        dyn_specs = hlc.build_sampler_field_specs({
+            "sampler_fields": {
+                "temperature": {"type": "number", "min": 0.0, "max": 2.0, "providers": ["mlx"]},
+                "loop_contrast": {"type": "number", "min": 0.0, "max": 2.0},
+                "thinking_prefix": {"type": "string", "max_length": 4096, "wire_target": "thinking.prefix", "depends_on": {"enable_thinking": True}},
+                "preserve_thinking": {"type": "boolean", "capability": "preserve_thinking"},
+                "brand_new_knob": {"type": "number", "min": 0.0, "max": 5.0, "wire_target": "brand_new_knob"},
+            }
+        })
+        dyn_names = [s["name"] for s in dyn_specs]
+        ok(
+            "temperature" in dyn_names
+            and "preserve_thinking" in dyn_names
+            and "brand_new_knob" in dyn_names
+            and "loop_contrast" not in dyn_names
+            and "thinking_prefix" not in dyn_names
+            and all("providers" not in s for s in dyn_specs),
+            f"build_sampler_field_specs derives live fields dynamically and drops retired/skipped/providers: {dyn_names}",
+        )
+        hlc.invalidate_heylook_discovery_cache()
+        # chat_template provenance (prefers running_sha256, strips absolute path)
+        ct_prov = hlc.build_heylook_provenance(requested_model="qwen4-off-rejects", model_row=off_row)
+        ok(
+            ct_prov.get("chat_template") == {
+                "origin": "heylook_override",
+                "path": "chat_template.heylook.jinja",
+                "sha256": "runsha456",
+                "prefix_stable": True,
+            },
+            f"chat_template provenance recorded safely: {ct_prov.get('chat_template')}",
+        )
+        # plan_heylook_images: estimated: true must NOT set resident=True, and targets still apply
+        import httpx as _httpx
+        est_calls = {"n": 0}
+        def _est_handler(req: _httpx.Request) -> _httpx.Response:
+            est_calls["n"] += 1
+            return _httpx.Response(
+                200,
+                json={"model_id": "m", "estimated": True, "images": [{"size": [600, 400], "tokens": 120, "target": [384, 256]}]},
+            )
+        orig_mk_est = hlc.make_heylook_client
+        hlc.make_heylook_client = lambda base, **kw: _httpx.Client(transport=_httpx.MockTransport(_est_handler), trust_env=False)  # type: ignore[assignment]
+        try:
+            est_plan = hlc.plan_heylook_images("http://127.0.0.1:8000", "m", [(600, 400)])
+        finally:
+            hlc.make_heylook_client = orig_mk_est
+        ok(
+            est_plan.get("resident") is False and est_plan.get("estimated") is True and est_plan.get("planned") is True,
+            f"unloaded estimated image-plan must not report resident=True: {est_plan}",
+        )
+        # clear_heylook_cache retries HTTP 503 MODEL_BUSY until 200
+        clear_calls = {"n": 0}
+        sleeps: list[float] = []
+        def _clear_handler(req: _httpx.Request) -> _httpx.Response:
+            clear_calls["n"] += 1
+            if clear_calls["n"] == 1:
+                return _httpx.Response(503, json={"error": {"code": "MODEL_BUSY", "message": "model is busy"}})
+            return _httpx.Response(200, json={"deleted_count": 3})
+        orig_mk_clr = hlc.make_heylook_client
+        hlc.make_heylook_client = lambda base, **kw: _httpx.Client(transport=_httpx.MockTransport(_clear_handler), trust_env=False)  # type: ignore[assignment]
+        try:
+            clr_res = hlc.clear_heylook_cache("http://127.0.0.1:8000", model_id="m", sleep_fn=sleeps.append)
+        finally:
+            hlc.make_heylook_client = orig_mk_clr
+        ok(
+            clear_calls["n"] == 2 and clr_res == {"deleted_count": 3} and sleeps,
+            f"clear_heylook_cache retries 503 MODEL_BUSY until cleared: calls={clear_calls['n']} res={clr_res}",
         )
         b_none_fold = hlc.build_heylook_request_body(
             model_row=off_row,

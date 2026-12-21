@@ -37,7 +37,7 @@ import urllib.parse
 import uuid
 import weakref
 from pathlib import Path
-from typing import Any, Callable, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence, TypeVar
 
 import httpx
 import numpy as np
@@ -69,19 +69,37 @@ THINKING_MODES: tuple[str, ...] = ("model default", "on", "off")
 THINKING_LOOP_GUARD_MODES: tuple[str, ...] = ("off", "standard", "strict")
 SAMPLER_MODES: tuple[str, ...] = ("heylook / preset default", "custom")
 
+RETIRED_WIRE_KEYS: tuple[str, ...] = (
+    "steering",
+    "response_format",
+    "vision_tokens",
+    "loop_contrast",
+)
+THINKING_PREFIX_MAX_LENGTH = 4096
+_DEDICATED_UI_SCHEMA_FIELDS: frozenset[str] = frozenset(
+    {
+        "enable_thinking",
+        "reasoning_effort",
+        "seed",
+        "thinking_prefix",
+    }
+)
 STANDARD_SAMPLER_KEYS: tuple[str, ...] = (
     "max_tokens",
     "temperature",
     "top_p",
     "top_k",
     "min_p",
+    "top_n_sigma",
+    "xtc_probability",
+    "xtc_threshold",
     "repetition_penalty",
     "presence_penalty",
 )
 ADVANCED_DECODING_KEYS: tuple[str, ...] = (
     "repetition_context_size",
-    "loop_contrast",
     "layer_contrast",
+    "preserve_thinking",
 )
 ALL_OVERRIDE_SAMPLER_KEYS: tuple[str, ...] = STANDARD_SAMPLER_KEYS + ADVANCED_DECODING_KEYS
 
@@ -91,26 +109,33 @@ VALID_PRESET_PARAM_KEYS: frozenset[str] = frozenset(
         "top_p",
         "top_k",
         "min_p",
+        "top_n_sigma",
+        "xtc_probability",
+        "xtc_threshold",
         "max_tokens",
         "repetition_penalty",
         "repetition_context_size",
         "presence_penalty",
-        "loop_contrast",
         "layer_contrast",
         "enable_thinking",
         "reasoning_effort",
+        "preserve_thinking",
         "seed",
         "thinking_budget_tokens",
         "thinking_loop_guard",
+        "thinking_prefix",
     }
 )
 
+# Fallback specs used only when Heylook is unreachable or older than 2.0.458
+# (when GET /v1/presets/schema is unavailable). Aligned to heylookitsanllm v2.0.573.
 SAMPLER_FIELD_SPECS: dict[str, dict[str, Any]] = {
     "max_tokens": {"kind": "int", "min": 1, "max": 1048576, "label": "Max tokens", "group": "core"},
     "temperature": {"kind": "float", "min": 0.0, "max": 2.0, "label": "Temperature", "group": "core"},
     "top_p": {"kind": "float", "min": 0.0, "max": 1.0, "label": "Top-p", "group": "core"},
     "top_k": {"kind": "int", "min": 0, "max": 100000, "label": "Top-k", "group": "core"},
     "min_p": {"kind": "float", "min": 0.0, "max": 1.0, "label": "Min-p", "group": "core"},
+    "top_n_sigma": {"kind": "float", "min": -1.0, "max": 10.0, "label": "Top-n sigma", "group": "core"},
     "thinking_budget_tokens": {
         "kind": "int",
         "min": 0,
@@ -123,16 +148,46 @@ SAMPLER_FIELD_SPECS: dict[str, dict[str, Any]] = {
     },
     "repetition_penalty": {"kind": "float", "min": 0.1, "max": 2.0, "label": "Repetition penalty", "group": "core"},
     "presence_penalty": {"kind": "float", "min": 0.0, "max": 2.0, "label": "Presence penalty", "group": "core"},
+    "xtc_probability": {"kind": "float", "min": 0.0, "max": 1.0, "label": "XTC probability", "group": "advanced"},
+    "xtc_threshold": {
+        "kind": "float",
+        "min": 0.0,
+        "max": 1.0,
+        "label": "XTC threshold",
+        "group": "advanced",
+        "depends_on": {"xtc_probability": ">0"},
+    },
     "repetition_context_size": {"kind": "int", "min": 1, "max": 131072, "label": "Repetition window", "group": "advanced"},
-    "loop_contrast": {"kind": "float", "min": 0.0, "max": 2.0, "label": "Loop contrast", "group": "advanced", "capability": "loop_contrast"},
     "layer_contrast": {"kind": "float", "min": 0.0, "max": 2.0, "label": "Layer contrast", "group": "advanced", "capability": "layer_contrast"},
+    "preserve_thinking": {
+        "kind": "bool",
+        "min": None,
+        "max": None,
+        "label": "Preserve thinking",
+        "group": "advanced",
+        "capability": "preserve_thinking",
+        "wire_target": "preserve_thinking",
+    },
+    "thinking_loop_guard": {
+        "kind": "enum",
+        "min": None,
+        "max": None,
+        "choices": list(THINKING_LOOP_GUARD_MODES),
+        "label": "Thinking loop guard",
+        "group": "advanced",
+        "capability": "thinking_loop_guard",
+        "depends_on": {"enable_thinking": True},
+        "wire_target": "thinking_loop_guard",
+    },
 }
 SAMPLER_KEY_ALIASES: dict[str, str] = {"thinking_budget": "thinking_budget_tokens"}
+
+_T = TypeVar("_T")
 
 _PRESET_FLOAT_BOUNDS: dict[str, tuple[float, float]] = {
     name: (float(spec["min"]), float(spec["max"]))
     for name, spec in SAMPLER_FIELD_SPECS.items()
-    if spec["kind"] == "float"
+    if spec["kind"] == "float" and spec.get("min") is not None and spec.get("max") is not None
 }
 _PRESET_INT_BOUNDS: dict[str, tuple[int, int | None]] = {
     "top_k": (0, None),
@@ -160,72 +215,266 @@ def read_thinking_budget(params: Mapping[str, Any] | None) -> int | None:
     return int(raw)
 
 
+def _normalize_schema_field_spec(name: str, srv: Mapping[str, Any], fallback: Mapping[str, Any] | None = None) -> dict[str, Any]:
+    """Normalize one `GET /v1/presets/schema` `sampler_fields` entry without `providers` hints."""
+    fb = fallback or {}
+    srv_type = str(srv.get("type") or "").strip().lower()
+    raw_enum = srv.get("enum")
+    if srv_type == "integer":
+        kind = "int"
+    elif srv_type == "number":
+        kind = "float"
+    elif srv_type == "boolean":
+        kind = "bool"
+    elif srv_type == "string":
+        if (isinstance(raw_enum, list) and raw_enum) or name == "thinking_loop_guard":
+            kind = "enum"
+        else:
+            kind = "string"
+    else:
+        kind = str(fb.get("kind") or "string")
+
+    min_val: int | float | None = None
+    max_val: int | float | None = None
+    raw_ex_min = srv.get("exclusive_min")
+    if kind in ("int", "float"):
+        raw_min = srv.get("min")
+        if raw_min is not None:
+            min_val = int(raw_min) if kind == "int" else float(raw_min)
+        elif raw_ex_min is not None:
+            min_val = int(raw_ex_min) + 1 if kind == "int" else float(raw_ex_min)
+        elif fb.get("min") is not None:
+            min_val = fb["min"]
+        raw_max = srv.get("max")
+        if raw_max is not None:
+            max_val = int(raw_max) if kind == "int" else float(raw_max)
+        elif fb.get("max") is not None:
+            max_val = fb["max"]
+
+    label_default = name.replace("_", " ").capitalize()
+    entry: dict[str, Any] = {
+        "name": name,
+        "kind": kind,
+        "min": min_val,
+        "max": max_val,
+        "label": str(fb.get("label") or label_default),
+        "group": str(fb.get("group") or "advanced"),
+        "capability": srv["capability"] if "capability" in srv else fb.get("capability"),
+    }
+    if kind == "enum":
+        if isinstance(raw_enum, list) and raw_enum:
+            entry["choices"] = [str(x) for x in raw_enum]
+        elif fb.get("choices"):
+            entry["choices"] = [str(x) for x in fb["choices"]]
+        elif name == "thinking_loop_guard":
+            entry["choices"] = list(THINKING_LOOP_GUARD_MODES)
+    if kind == "string":
+        raw_ml = srv.get("max_length")
+        if isinstance(raw_ml, int) and not isinstance(raw_ml, bool) and raw_ml >= 1:
+            entry["max_length"] = raw_ml
+        elif isinstance(fb.get("max_length"), int) and not isinstance(fb.get("max_length"), bool):
+            entry["max_length"] = int(fb["max_length"])
+    if "depends_on" in srv or "depends_on" in fb:
+        dep = srv["depends_on"] if "depends_on" in srv else fb.get("depends_on")
+        if isinstance(dep, Mapping):
+            entry["depends_on"] = dict(dep)
+        elif dep is None:
+            entry["depends_on"] = None
+    if raw_ex_min is not None:
+        entry["exclusive_min"] = float(raw_ex_min)
+    wire_t = srv.get("wire_target") if "wire_target" in srv else fb.get("wire_target")
+    entry["wire_target"] = str(wire_t) if wire_t else name
+    desc = srv.get("description") if isinstance(srv.get("description"), str) else ""
+    if desc.strip():
+        entry["description"] = desc.strip()
+    help_obj = srv.get("help")
+    if isinstance(help_obj, Mapping) and help_obj:
+        entry["help"] = dict(help_obj)
+    return entry
+
+
+def _fallback_spec_entry(name: str, fb: Mapping[str, Any]) -> dict[str, Any]:
+    return _normalize_schema_field_spec(name, {}, fb)
+
+
+def _record_active_schema_specs(specs_list: Sequence[Mapping[str, Any]]) -> None:
+    if not specs_list:
+        return
+    with _DISCOVERY_CACHE_LOCK:
+        _ACTIVE_SCHEMA_SPECS.clear()
+        for entry in specs_list:
+            nm = str(entry.get("name") or "").strip()
+            if not nm or nm in RETIRED_WIRE_KEYS or nm in _DEDICATED_UI_SCHEMA_FIELDS:
+                continue
+            _ACTIVE_SCHEMA_SPECS[nm] = dict(entry)
+
+
+def _order_sampler_specs(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    known_keys = list(SAMPLER_FIELD_SPECS.keys())
+    known_rank = {k: idx for idx, k in enumerate(known_keys)}
+    core: list[tuple[int, int, dict[str, Any]]] = []
+    adv: list[tuple[int, int, dict[str, Any]]] = []
+    unknown: list[tuple[int, dict[str, Any]]] = []
+    for pos, entry in enumerate(entries):
+        nm = entry["name"]
+        if nm in known_rank:
+            rank = known_rank[nm]
+            if entry.get("group") == "core":
+                core.append((rank, pos, entry))
+            else:
+                adv.append((rank, pos, entry))
+        else:
+            unknown.append((pos, entry))
+    core.sort(key=lambda t: (t[0], t[1]))
+    adv.sort(key=lambda t: (t[0], t[1]))
+    return [t[2] for t in core] + [t[2] for t in adv] + [t[1] for t in unknown]
+
+
+def active_sampler_field_specs(
+    preset_schema: Mapping[str, Any] | None = None,
+) -> dict[str, dict[str, Any]]:
+    """Return active UI/override sampler specs (fallback overlaid with cached/live `/v1/presets/schema`).
+
+    Never includes retired wire keys (`RETIRED_WIRE_KEYS`) or dedicated UI fields
+    (`_DEDICATED_UI_SCHEMA_FIELDS`).
+    """
+    out: dict[str, dict[str, Any]] = {
+        name: _fallback_spec_entry(name, fb)
+        for name, fb in SAMPLER_FIELD_SPECS.items()
+        if name not in RETIRED_WIRE_KEYS and name not in _DEDICATED_UI_SCHEMA_FIELDS
+    }
+    with _DISCOVERY_CACHE_LOCK:
+        for name, spec in _ACTIVE_SCHEMA_SPECS.items():
+            if name not in RETIRED_WIRE_KEYS and name not in _DEDICATED_UI_SCHEMA_FIELDS:
+                out[name] = dict(spec)
+    raw_fields = preset_schema.get("sampler_fields") if isinstance(preset_schema, Mapping) else None
+    if isinstance(raw_fields, Mapping) and raw_fields:
+        for raw_name, raw_srv in raw_fields.items():
+            name = str(raw_name).strip()
+            if not name or name in RETIRED_WIRE_KEYS or name in _DEDICATED_UI_SCHEMA_FIELDS:
+                continue
+            srv = raw_srv if isinstance(raw_srv, Mapping) else {}
+            out[name] = _normalize_schema_field_spec(name, srv, SAMPLER_FIELD_SPECS.get(name))
+    return out
+
+
 def build_sampler_field_specs(preset_schema: Mapping[str, Any] | None = None) -> list[dict[str, Any]]:
     """Build capability- and `depends_on`-gated sampler specs from `GET /v1/presets/schema`.
 
+    When the server supplies a non-empty `sampler_fields` map, iterates over the server's
+    fields directly so newly added fields appear automatically and retired fields disappear.
     Intentionally drops server `providers` hints so frontend controls follow `capability`,
     `depends_on`, and `request_fields` exclusively (single-capability-gate rule).
     """
     raw_fields = preset_schema.get("sampler_fields") if isinstance(preset_schema, Mapping) else None
-    server_fields = raw_fields if isinstance(raw_fields, Mapping) else {}
-    out: list[dict[str, Any]] = []
-    for name, fallback in SAMPLER_FIELD_SPECS.items():
-        srv = server_fields.get(name) if isinstance(server_fields.get(name), Mapping) else {}
-        srv_type = str(srv.get("type") or "").strip().lower()
-        kind = "int" if srv_type == "integer" else ("float" if srv_type == "number" else fallback["kind"])
-        raw_min = srv.get("min")
-        raw_ex_min = srv.get("exclusive_min")
-        if raw_min is not None:
-            min_val: int | float = int(raw_min) if kind == "int" else float(raw_min)
-        elif raw_ex_min is not None:
-            min_val = int(raw_ex_min) + 1 if kind == "int" else float(raw_ex_min)
+    if isinstance(raw_fields, Mapping) and raw_fields:
+        entries: list[dict[str, Any]] = []
+        for raw_name, raw_srv in raw_fields.items():
+            name = str(raw_name).strip()
+            if not name or name in RETIRED_WIRE_KEYS or name in _DEDICATED_UI_SCHEMA_FIELDS:
+                continue
+            srv = raw_srv if isinstance(raw_srv, Mapping) else {}
+            entries.append(_normalize_schema_field_spec(name, srv, SAMPLER_FIELD_SPECS.get(name)))
+        ordered = _order_sampler_specs(entries)
+        _record_active_schema_specs(ordered)
+        return ordered
+    return _order_sampler_specs(
+        [
+            _fallback_spec_entry(name, fb)
+            for name, fb in SAMPLER_FIELD_SPECS.items()
+            if name not in RETIRED_WIRE_KEYS and name not in _DEDICATED_UI_SCHEMA_FIELDS
+        ]
+    )
+
+
+def _apply_wire_target(body: dict[str, Any], wire_target: str, value: Any) -> None:
+    """Assign `value` into `body` along a flat or dotted `wire_target` (e.g. `thinking.prefix`)."""
+    wt = str(wire_target or "").strip()
+    if not wt:
+        return
+    if "." not in wt:
+        body[wt] = value
+        return
+    parent, child = wt.split(".", 1)
+    if parent == "thinking":
+        existing = body.get("thinking")
+        if existing is False or (
+            isinstance(existing, Mapping) and str(existing.get("type") or "").strip().lower() == "disabled"
+        ):
+            return
+        if isinstance(existing, Mapping):
+            think_obj = dict(existing)
+        elif existing is True:
+            think_obj = {"type": "enabled"}
         else:
-            min_val = fallback["min"]
-        raw_max = srv.get("max")
-        max_val: int | float = (
-            (int(raw_max) if kind == "int" else float(raw_max))
-            if raw_max is not None
-            else fallback["max"]
-        )
-        entry: dict[str, Any] = {
-            "name": name,
-            "kind": kind,
-            "min": min_val,
-            "max": max_val,
-            "label": fallback["label"],
-            "group": fallback["group"],
-            "capability": srv["capability"] if "capability" in srv else fallback.get("capability"),
-        }
-        if "depends_on" in srv or "depends_on" in fallback:
-            dep = srv["depends_on"] if "depends_on" in srv else fallback.get("depends_on")
-            if isinstance(dep, Mapping):
-                entry["depends_on"] = dict(dep)
-            elif dep is None:
-                entry["depends_on"] = None
-        if raw_ex_min is not None:
-            entry["exclusive_min"] = float(raw_ex_min)
-        wire_t = srv.get("wire_target") if "wire_target" in srv else fallback.get("wire_target")
-        if wire_t:
-            entry["wire_target"] = str(wire_t)
-        desc = srv.get("description") if isinstance(srv.get("description"), str) else ""
-        if desc.strip():
-            entry["description"] = desc.strip()
-        out.append(entry)
-    return out
+            think_obj = {}
+        think_obj[child] = value
+        body["thinking"] = think_obj
+        return
+    existing_parent = body.get(parent)
+    sub = dict(existing_parent) if isinstance(existing_parent, Mapping) else {}
+    sub[child] = value
+    body[parent] = sub
 
 
-def parse_sampler_field(name: str, raw: Any) -> int | float | None:
-    """Validate and parse a single sampler override field against `SAMPLER_FIELD_SPECS`."""
+def parse_sampler_field(
+    name: str,
+    raw: Any,
+    *,
+    specs: Mapping[str, Mapping[str, Any]] | None = None,
+) -> int | float | bool | str | None:
+    """Validate and parse a single sampler override field against active schema specs."""
     canon = canonical_sampler_key(name)
     if raw is None:
         return None
     if isinstance(raw, str) and raw.strip() == "":
         return None
+    table = specs if specs is not None else active_sampler_field_specs()
+    spec = table[canon]
+    kind = str(spec.get("kind") or "float")
+
+    if kind == "bool":
+        if isinstance(raw, bool):
+            return raw
+        if isinstance(raw, str):
+            low = raw.strip().lower()
+            if low in ("model default", "default"):
+                return None
+            if low in ("true", "on", "1", "yes"):
+                return True
+            if low in ("false", "off", "0", "no"):
+                return False
+        raise ValueError(f"{canon} must be a boolean, got {raw!r}")
+
+    if kind == "enum":
+        if not isinstance(raw, str):
+            raise ValueError(f"{canon} must be a string, got {raw!r}")
+        low = raw.strip().lower()
+        if low in ("", "model default", "default"):
+            return None
+        choices = [str(c) for c in (spec.get("choices") or ())]
+        if choices:
+            by_low = {c.lower(): c for c in choices}
+            if low not in by_low:
+                raise ValueError(f"{canon} must be one of {choices}, got {raw!r}")
+            return by_low[low]
+        return raw.strip()
+
+    if kind == "string":
+        if not isinstance(raw, str):
+            raise ValueError(f"{canon} must be a string, got {raw!r}")
+        val_s = raw.strip()
+        if not val_s:
+            return None
+        max_len = spec.get("max_length")
+        if isinstance(max_len, int) and not isinstance(max_len, bool) and len(val_s) > max_len:
+            raise ValueError(f"{canon} must be at most {max_len} characters, got {len(val_s)}")
+        return val_s
+
     if isinstance(raw, bool):
         raise ValueError(f"{canon} must be a number, got {raw!r}")
-    spec = SAMPLER_FIELD_SPECS[canon]
     try:
-        if spec["kind"] == "int":
+        if kind == "int":
             if isinstance(raw, float):
                 if not raw.is_integer():
                     raise ValueError(f"{canon} must be an integer, got {raw!r}")
@@ -235,12 +484,18 @@ def parse_sampler_field(name: str, raw: Any) -> int | float | None:
         else:
             val = float(raw)
     except (TypeError, ValueError) as exc:
-        raise ValueError(f"{canon} must be a valid {spec['kind']}, got {raw!r}") from exc
+        raise ValueError(f"{canon} must be a valid {kind}, got {raw!r}") from exc
     if not math.isfinite(val):
         raise ValueError(f"{canon} must be finite, got {raw!r}")
-    lo, hi = spec["min"], spec["max"]
-    if val < lo or val > hi:
-        raise ValueError(f"{canon} must be between {lo} and {hi}, got {val}")
+    lo = spec.get("min")
+    hi = spec.get("max")
+    ex_lo = spec.get("exclusive_min")
+    if ex_lo is not None and val <= float(ex_lo):
+        raise ValueError(f"{canon} must be > {ex_lo}, got {val}")
+    if lo is not None and val < lo:
+        raise ValueError(f"{canon} must be >= {lo}, got {val}")
+    if hi is not None and val > hi:
+        raise ValueError(f"{canon} must be <= {hi}, got {val}")
     return val
 
 
@@ -259,13 +514,18 @@ def raw_sampler_field_from_mapping(raw: Mapping[str, Any], key: str) -> tuple[bo
     return False, None
 
 
-def parse_sampler_params(payload: Mapping[str, Any], *, strict: bool = True) -> dict[str, int | float | None]:
-    """Parse all known `SAMPLER_FIELD_SPECS` entries from a request or profile mapping."""
-    out: dict[str, int | float | None] = {}
-    for key in SAMPLER_FIELD_SPECS:
+def parse_sampler_params(
+    payload: Mapping[str, Any],
+    *,
+    strict: bool = True,
+) -> dict[str, int | float | bool | str | None]:
+    """Parse all active schema sampler entries from a request or profile mapping."""
+    specs = active_sampler_field_specs()
+    out: dict[str, int | float | bool | str | None] = {}
+    for key in specs:
         _present, raw_val = raw_sampler_field_from_mapping(payload, key)
         try:
-            out[key] = parse_sampler_field(key, raw_val)
+            out[key] = parse_sampler_field(key, raw_val, specs=specs)
         except ValueError:
             if strict:
                 raise
@@ -273,8 +533,30 @@ def parse_sampler_params(payload: Mapping[str, Any], *, strict: bool = True) -> 
     return out
 
 
+def wire_sampler_overrides_from_params(
+    sampler_params: Mapping[str, Any],
+    *,
+    exclude: Sequence[str] = (),
+) -> dict[str, Any]:
+    """Extract all active non-None sampler overrides for wire forwarding.
+
+    Excludes retired keys, `thinking_budget_tokens` and `thinking_loop_guard` (which
+    callers pass through dedicated parameters), and any caller-supplied `exclude` keys.
+    """
+    specs = active_sampler_field_specs()
+    skip = set(RETIRED_WIRE_KEYS) | {"thinking_budget_tokens", "thinking_loop_guard"} | set(exclude)
+    out: dict[str, Any] = {}
+    for key, val in sampler_params.items():
+        canon = canonical_sampler_key(str(key))
+        if val is None or val == "" or canon in skip:
+            continue
+        if canon in specs or canon in ALL_OVERRIDE_SAMPLER_KEYS:
+            out[canon] = val
+    return out
+
+
 def build_sampler_overrides(
-    sampler_params: Mapping[str, int | float | None],
+    sampler_params: Mapping[str, Any],
     *,
     thinking: str,
     model_row: Mapping[str, Any] | None = None,
@@ -287,25 +569,35 @@ def build_sampler_overrides(
     rf_meta = dec.get("request_fields")
     allowed_fields = rf_meta.get("value") if isinstance(rf_meta, Mapping) else None
     allowed_set = set(allowed_fields) if isinstance(allowed_fields, list) else None
+    caps = set(row.get("capabilities") or ())
+    specs = active_sampler_field_specs()
 
     overrides: dict[str, Any] = {}
-    for key in ALL_OVERRIDE_SAMPLER_KEYS:
-        val = sampler_params.get(key)
-        if val is None:
+    for key, val in sampler_params.items():
+        canon = canonical_sampler_key(str(key))
+        if val is None or val == "" or canon in RETIRED_WIRE_KEYS:
             continue
-        if allowed_set is not None and key not in allowed_set:
+        if canon == "thinking_budget_tokens":
             continue
-        overrides[key] = val
+        if canon == "thinking_prefix":
+            continue
+        spec = specs.get(canon)
+        if spec is None and canon not in ALL_OVERRIDE_SAMPLER_KEYS:
+            continue
+        cap = spec.get("capability") if spec is not None else None
+        if cap and row and cap not in caps:
+            continue
+        wt = str((spec or {}).get("wire_target") or canon)
+        if "." not in wt and allowed_set is not None and wt not in allowed_set:
+            continue
+        _apply_wire_target(overrides, wt, val)
 
+    for rk in RETIRED_WIRE_KEYS:
+        overrides.pop(rk, None)
     if allowed_set is not None:
         for k in list(overrides.keys()):
-            if k not in allowed_set:
+            if k != "thinking" and k not in allowed_set:
                 overrides.pop(k, None)
-    caps = set(row.get("capabilities") or ())
-    if overrides.get("loop_contrast") is not None and row and "loop_contrast" not in caps:
-        overrides.pop("loop_contrast", None)
-    if overrides.get("layer_contrast") is not None and row and "layer_contrast" not in caps:
-        overrides.pop("layer_contrast", None)
 
     budget = read_thinking_budget(sampler_params)
     preset_disabled = existing_thinking is False or (
@@ -405,9 +697,9 @@ def validate_preset_params(
                 logger.warning("Ignoring %s", msg)
                 continue
             cleaned[key] = int(val)
-        elif key == "enable_thinking":
+        elif key in ("enable_thinking", "preserve_thinking"):
             if not isinstance(val, bool):
-                msg = f"{label}: preset param enable_thinking={val!r} must be a bool"
+                msg = f"{label}: preset param {key}={val!r} must be a bool"
                 if strict:
                     raise ValueError(msg)
                 logger.warning("Ignoring %s", msg)
@@ -433,6 +725,25 @@ def validate_preset_params(
                 logger.warning("Ignoring %s", msg)
                 continue
             cleaned[key] = norm_lg
+        elif key == "thinking_prefix":
+            if not isinstance(val, str):
+                msg = f"{label}: preset param thinking_prefix={val!r} must be a string"
+                if strict:
+                    raise ValueError(msg)
+                logger.warning("Ignoring %s", msg)
+                continue
+            if not val:
+                continue
+            if len(val) > THINKING_PREFIX_MAX_LENGTH:
+                msg = (
+                    f"{label}: preset param thinking_prefix length {len(val)} exceeds "
+                    f"{THINKING_PREFIX_MAX_LENGTH}"
+                )
+                if strict:
+                    raise ValueError(msg)
+                logger.warning("Ignoring %s", msg)
+                continue
+            cleaned[key] = val
 
     return cleaned
 
@@ -469,6 +780,7 @@ def heylook_version_at_least(
 _DISCOVERY_CACHE_LOCK = threading.Lock()
 _CAPABILITIES_CACHE: dict[tuple[str, Any], tuple[float, str | None]] = {}
 _PRESETS_INDEX_CACHE: dict[tuple[str, Any], tuple[float, list[dict[str, Any]]]] = {}
+_ACTIVE_SCHEMA_SPECS: dict[str, dict[str, Any]] = {}
 _DISCOVERY_CACHE_GENERATION: int = 0
 _MOCK_SCOPE_COUNTER: int = 0
 
@@ -515,6 +827,7 @@ def invalidate_heylook_discovery_cache(base_url: str | None = None) -> None:
         if norm is None:
             _CAPABILITIES_CACHE.clear()
             _PRESETS_INDEX_CACHE.clear()
+            _ACTIVE_SCHEMA_SPECS.clear()
         else:
             for k in [k for k in _CAPABILITIES_CACHE if k[0] == norm]:
                 _CAPABILITIES_CACHE.pop(k, None)
@@ -638,7 +951,11 @@ def fetch_heylook_preset_schema(
     if r.status_code >= 400:
         raise _http_error(r, base, "/v1/presets/schema", sent_auth=_did_send_auth(r, hdrs, client))
     data = r.json()
-    return dict(data) if isinstance(data, Mapping) else None
+    if isinstance(data, Mapping):
+        out = dict(data)
+        build_sampler_field_specs(out)
+        return out
+    return None
 
 
 def normalize_preset_tags(
@@ -1587,10 +1904,14 @@ def _http_error(
             )
         retry = _parse_retry_after(r)
         raw_retry = (r.headers.get("Retry-After") or "").strip()
-        if err_code == "model_overloaded" or retry is not None or bool(raw_retry):
-            msg = "model_overloaded"
+        code_low = str(err_code or "").strip().lower()
+        if code_low in ("model_overloaded", "model_busy") or retry is not None or bool(raw_retry):
+            code_label = str(err_code).strip() if code_low in ("model_overloaded", "model_busy") else "model_overloaded"
+            msg = code_label
             if err_obj.get("message"):
-                msg = f"model_overloaded: {err_obj['message']}"
+                msg = f"{code_label}: {err_obj['message']}"
+            elif detail and detail != code_label:
+                msg = f"{code_label}: {detail}"
             return HeylookOverloadedError(msg, retry_after=retry)
         return RuntimeError(f"heylook HTTP 503 on {path}: {detail or 'service unavailable'}")
     if r.status_code == 403:
@@ -1753,7 +2074,11 @@ def discover_heylook_model(
         if mr.status_code == 200:
             models_map = mr.json().get("models")
             if isinstance(models_map, dict):
-                resident = set(models_map.keys())
+                resident = {
+                    k
+                    for k, v in models_map.items()
+                    if not (isinstance(v, Mapping) and v.get("loaded") is False)
+                }
     except Exception:
         pass
     return next((row for row in fit if row["id"] in resident), fit[0])
@@ -1781,6 +2106,7 @@ def _compile_preset_body_fields(preset: dict, model_row: dict) -> dict:
     has_switch = "thinking" in caps or bool(thinking_meta.get("switch"))
     switch = params.pop("enable_thinking", None)
     budget = params.pop("thinking_budget_tokens", None)
+    thinking_prefix = params.pop("thinking_prefix", None)
     if switch is False:
         if "thinking" in caps:
             body["thinking"] = False
@@ -1798,9 +2124,9 @@ def _compile_preset_body_fields(preset: dict, model_row: dict) -> dict:
     thinking_disabled = body.get("thinking") is False or (
         isinstance(body.get("thinking"), dict) and body["thinking"].get("type") == "disabled"
     )
+    off_set = {str(v).lower() for v in (depth.get("off") or [])} if isinstance(depth, Mapping) else set()
     if isinstance(depth, Mapping) and effort is not None:
         eff_str = str(effort).strip()
-        off_set = {str(v).lower() for v in (depth.get("off") or [])}
         if eff_str and eff_str.lower() in off_set:
             if "thinking" in caps:
                 body["thinking"] = False
@@ -1819,12 +2145,39 @@ def _compile_preset_body_fields(preset: dict, model_row: dict) -> dict:
         if off_tok:
             body["reasoning_effort"] = off_tok
 
+    thinking_disabled = body.get("thinking") is False or (
+        isinstance(body.get("thinking"), dict) and body["thinking"].get("type") == "disabled"
+    )
+    eff_effort_lower = str(body.get("reasoning_effort") or "").strip().lower()
+    default_depth_off = (
+        isinstance(depth, Mapping)
+        and not eff_effort_lower
+        and bool(str(depth.get("default") or "").strip())
+        and str(depth.get("default") or "").strip().lower() in off_set
+    )
+    if (
+        isinstance(thinking_prefix, str)
+        and 0 < len(thinking_prefix) <= THINKING_PREFIX_MAX_LENGTH
+        and not thinking_disabled
+        and not (eff_effort_lower and eff_effort_lower in off_set)
+        and not (default_depth_off and switch is not True)
+        and (has_switch or isinstance(depth, Mapping) or not caps)
+    ):
+        _apply_wire_target(body, "thinking.prefix", thinking_prefix)
+
     loop_guard = params.pop("thinking_loop_guard", None)
-    for removed_key in ("steering", "response_format", "vision_tokens"):
+    for removed_key in RETIRED_WIRE_KEYS:
         params.pop(removed_key, None)
+    specs = active_sampler_field_specs()
     for k, v in params.items():
-        if v is not None:
-            body[k] = v
+        if v is None:
+            continue
+        spec = specs.get(k)
+        cap = spec.get("capability") if spec is not None else None
+        if cap and caps and cap not in caps:
+            continue
+        wt = str((spec or {}).get("wire_target") or k)
+        _apply_wire_target(body, wt, v)
     if (
         loop_guard in THINKING_LOOP_GUARD_MODES
         and "thinking_loop_guard" in caps
@@ -2435,17 +2788,31 @@ def build_heylook_request_body(
     elif system_prompt:
         body["system"] = system_prompt
 
-    for removed_key in ("steering", "response_format", "vision_tokens"):
+    for removed_key in RETIRED_WIRE_KEYS:
         body.pop(removed_key, None)
+    specs = active_sampler_field_specs()
     if sampler_mode == "custom" and sampler_overrides:
         for k, v in sampler_overrides.items():
-            if k not in ("steering", "response_format", "vision_tokens") and v is not None:
-                body[k] = v
-    for removed_key in ("steering", "response_format", "vision_tokens"):
+            if k in RETIRED_WIRE_KEYS or v is None:
+                continue
+            if k == "thinking_prefix":
+                _apply_wire_target(body, "thinking.prefix", v)
+                continue
+            spec = specs.get(k)
+            wt = str((spec or {}).get("wire_target") or k)
+            _apply_wire_target(body, wt, v)
+    if "thinking_prefix" in body:
+        raw_tp = body.pop("thinking_prefix", None)
+        if raw_tp is not None:
+            _apply_wire_target(body, "thinking.prefix", raw_tp)
+    for removed_key in RETIRED_WIRE_KEYS:
         body.pop(removed_key, None)
 
-    if body.get("loop_contrast") is not None and "loop_contrast" not in caps:
-        body.pop("loop_contrast", None)
+    for name, spec in specs.items():
+        cap = spec.get("capability")
+        wt = str(spec.get("wire_target") or name)
+        if cap and model_row and cap not in caps and "." not in wt:
+            body.pop(wt, None)
     if body.get("layer_contrast") is not None and "layer_contrast" not in caps:
         body.pop("layer_contrast", None)
 
@@ -2500,7 +2867,7 @@ def build_heylook_request_body(
         want_on = thinking == "on"
         if has_switch:
             existing = body.get("thinking")
-            if want_on and isinstance(existing, dict) and "budget_tokens" in existing:
+            if want_on and isinstance(existing, dict) and ("budget_tokens" in existing or "prefix" in existing):
                 body["thinking"] = {**existing, "type": "enabled"}
             else:
                 body["thinking"] = want_on
@@ -2561,7 +2928,10 @@ def build_heylook_request_body(
         body["seed"] = int(request_seed) & 0x7FFFFFFF
 
     if allowed_set is not None:
-        for k in ALL_OVERRIDE_SAMPLER_KEYS + ("seed",):
+        gate_keys = set(ALL_OVERRIDE_SAMPLER_KEYS) | set(specs.keys()) | {"seed"}
+        gate_keys.discard("thinking_budget_tokens")
+        gate_keys.discard("thinking_loop_guard")
+        for k in list(gate_keys):
             if k in body and k not in allowed_set:
                 del body[k]
 
@@ -2611,7 +2981,26 @@ def build_heylook_request_body(
     if extra_messages:
         messages.extend(extra_messages)
 
-    for removed_key in ("steering", "response_format", "vision_tokens"):
+    # Guard thinking.prefix against all HTTP 400 conditions (v2.0.564+/v2.0.565+):
+    # thinking off, off reasoning_effort, model default off depth, unsupported model,
+    # invalid/empty/overlong prefix, or trailing assistant continuation.
+    cur_t = body.get("thinking")
+    if isinstance(cur_t, Mapping) and "prefix" in cur_t:
+        raw_pfx = cur_t.get("prefix")
+        is_continuation = bool(messages) and str(messages[-1].get("role") or "").strip().lower() == "assistant"
+        eff_off_depth = bool(eff_effort_lower) and eff_effort_lower in depth_off_lower
+        def_depth_raw = str(depth.get("default") or "").strip().lower()
+        def_depth_off = (not eff_effort_lower) and bool(def_depth_raw) and def_depth_raw in depth_off_lower and thinking != "on"
+        lacks_thinking = bool(caps) and not has_switch and not depth
+        bad_prefix = (not isinstance(raw_pfx, str)) or len(raw_pfx) == 0 or len(raw_pfx) > THINKING_PREFIX_MAX_LENGTH
+        if thinking_disabled or eff_off_depth or def_depth_off or lacks_thinking or is_continuation or bad_prefix:
+            trimmed_t = {k: v for k, v in cur_t.items() if k != "prefix"}
+            if trimmed_t:
+                body["thinking"] = trimmed_t
+            else:
+                body.pop("thinking", None)
+
+    for removed_key in RETIRED_WIRE_KEYS:
         body.pop(removed_key, None)
     body["model"] = model_row["id"]
     body["messages"] = messages
@@ -2704,13 +3093,13 @@ def cancel_heylook_request(
 
 
 def with_heylook_backoff(
-    fn: Callable[[], HeylookStreamResult],
+    fn: Callable[[], _T],
     *,
     attempts: int = 5,
     interrupt_check: Callable[[], None] | None = None,
     cancel_token: HeylookCancelToken | None = None,
     sleep_fn: Callable[[float], None] = time.sleep,
-) -> HeylookStreamResult:
+) -> _T:
     """Retry HTTP 503 (`HeylookOverloadedError`) honouring `Retry-After` (floored at 1s, capped at 30s)."""
 
     def _check_all() -> None:
@@ -3161,6 +3550,32 @@ def _normalize_sent_briefs(sent_briefs: Mapping[str, Any] | None) -> dict[str, A
     return out
 
 
+def _extract_chat_template_info(model_row: Mapping[str, Any] | None) -> dict[str, Any] | None:
+    """Extract active chat-template metadata from `/v1/models` `engine.template` without leaking host paths."""
+    if not isinstance(model_row, Mapping):
+        return None
+    engine = model_row.get("engine") if isinstance(model_row.get("engine"), Mapping) else {}
+    think_meta = engine.get("thinking") if isinstance(engine.get("thinking"), Mapping) else {}
+    origin = _fact_value(engine, "template", "origin")
+    path = _fact_value(engine, "template", "path") or think_meta.get("template")
+    sha = _fact_value(engine, "template", "running_sha256") or _fact_value(engine, "template", "sha256")
+    prefix_stable = _fact_value(engine, "template", "prefix_stable")
+    out: dict[str, Any] = {}
+    if isinstance(origin, str) and origin.strip():
+        out["origin"] = origin.strip()
+    if isinstance(path, str) and path.strip():
+        clean_path = path.strip()
+        if os.path.isabs(clean_path) or clean_path.startswith("/") or ("\\" in clean_path):
+            clean_path = Path(clean_path.replace("\\", "/")).name
+        if clean_path:
+            out["path"] = clean_path
+    if isinstance(sha, str) and sha.strip():
+        out["sha256"] = sha.strip()
+    if isinstance(prefix_stable, bool):
+        out["prefix_stable"] = prefix_stable
+    return out or None
+
+
 def build_heylook_provenance(
     *,
     requested_model: str = "",
@@ -3286,6 +3701,9 @@ def build_heylook_provenance(
         prov["cache_read_input_tokens"] = cached_tok
     if sys_media_count > 0:
         prov["system_media_count"] = sys_media_count
+    chat_tmpl = _extract_chat_template_info(model_row)
+    if chat_tmpl:
+        prov["chat_template"] = chat_tmpl
     raw_decoding = getattr(res, "decoding", None)
     if not (isinstance(raw_decoding, Mapping) and raw_decoding):
         raw_perf_dec = getattr(res, "performance", None)
@@ -3295,11 +3713,24 @@ def build_heylook_provenance(
     if decoding_info:
         prov["decoding"] = dict(decoding_info)
 
-    sent = {
-        k: body_map[k]
-        for k in (*ALL_OVERRIDE_SAMPLER_KEYS, "thinking", "reasoning_effort", "thinking_loop_guard", "seed")
-        if k in body_map
-    }
+    sent_keys = list(
+        dict.fromkeys(
+            [
+                *ALL_OVERRIDE_SAMPLER_KEYS,
+                *(
+                    str(spec.get("wire_target") or name)
+                    for name, spec in active_sampler_field_specs().items()
+                    if "." not in str(spec.get("wire_target") or name)
+                ),
+                "thinking",
+                "reasoning_effort",
+                "thinking_loop_guard",
+                "preserve_thinking",
+                "seed",
+            ]
+        )
+    )
+    sent = {k: body_map[k] for k in sent_keys if k in body_map and k not in RETIRED_WIRE_KEYS}
     if sent:
         prov["sent"] = sent
         tmpl = template_fields or {}
@@ -3546,7 +3977,11 @@ def probe_heylook_catalog(
                 if sr.status_code == 200:
                     mmap = sr.json().get("models")
                     if isinstance(mmap, dict):
-                        info["resident_models"] = list(mmap.keys())
+                        info["resident_models"] = [
+                            k
+                            for k, v in mmap.items()
+                            if not (isinstance(v, Mapping) and v.get("loaded") is False)
+                        ]
             except Exception:
                 pass
             try:
@@ -3754,6 +4189,67 @@ def warm_heylook_cache(
         return {"ok": True}
 
 
+def clear_heylook_cache(
+    base_url: str,
+    *,
+    model_id: str | None = None,
+    api_key: str | None = None,
+    admin_token: str | None = None,
+    allow_key: bool | None = None,
+    timeout: float = 15.0,
+    attempts: int = 5,
+    interrupt_check: Callable[[], None] | None = None,
+    cancel_token: HeylookCancelToken | None = None,
+    sleep_fn: Callable[[float], None] = time.sleep,
+) -> dict[str, Any]:
+    """Call `POST /v1/cache/clear` with backoff retry on HTTP 503 `MODEL_BUSY` (`v2.0.570+`)."""
+    base = normalize_heylook_base_url(base_url)
+    eff_allow = _resolve_allow_key(base, api_key=api_key) if allow_key is None else bool(allow_key)
+    payload: dict[str, Any] = {}
+    mid = str(model_id or "").strip()
+    if mid:
+        payload["model"] = mid
+    eff_admin = (admin_token if admin_token is not None else os.environ.get("HEYLOOK_ADMIN_TOKEN") or "").strip()
+
+    def _attempt() -> dict[str, Any]:
+        req_id = str(uuid.uuid4())
+        base_hdrs = {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "X-Request-ID": req_id,
+        }
+        if eff_allow and eff_admin:
+            base_hdrs["X-Heylook-Admin-Token"] = eff_admin
+        hdrs = _req_headers(base_hdrs, api_key=api_key, allow_key=eff_allow)
+        with make_heylook_client(base, timeout=timeout, api_key=api_key, allow_key=eff_allow) as client:
+            r = _post_cancellable(
+                client,
+                f"{base}/v1/cache/clear",
+                hdrs,
+                payload,
+                base=base,
+                req_id=req_id,
+                cancel_token=cancel_token,
+                api_key=api_key,
+                allow_key=eff_allow,
+            )
+            if r.status_code >= 400:
+                raise _http_error(r, base, "/v1/cache/clear", sent_auth=_did_send_auth(r, hdrs, client))
+        try:
+            data = r.json()
+            return dict(data) if isinstance(data, Mapping) else {"ok": True}
+        except ValueError:
+            return {"ok": True}
+
+    return with_heylook_backoff(
+        _attempt,
+        attempts=attempts,
+        interrupt_check=interrupt_check,
+        cancel_token=cancel_token,
+        sleep_fn=sleep_fn,
+    )
+
+
 def end_reasoning_heylook_request(
     base_url: str,
     request_id: str,
@@ -3798,7 +4294,7 @@ def plan_heylook_images(
     client: httpx.Client | None = None,
     allow_key: bool | None = None,
 ) -> dict[str, Any]:
-    """Call `POST /v1/models/{id}/image-plan` (resident models; returns `{'resident': False}` on 409)."""
+    """Call `POST /v1/models/{id}/image-plan` (exact when resident; static `estimated: true` when unloaded on v2.0.528+; 409 if static geometry is unavailable)."""
     base = normalize_heylook_base_url(base_url)
     eff_allow = _client_allow_key(base, client=client, api_key=api_key, allow_key=allow_key)
     encoded = urllib.parse.quote(str(model_id or "").strip(), safe="")
@@ -3822,10 +4318,12 @@ def plan_heylook_images(
             used_client = owned_client
             r = owned_client.post(f"{base}/v1/models/{encoded}/image-plan", headers=hdrs, json=payload)
     if r.status_code == 409:
-        return {"resident": False, "images": []}
+        return {"resident": False, "estimated": False, "planned": False, "images": []}
     if r.status_code >= 400:
         raise _http_error(r, base, f"/v1/models/{encoded}/image-plan", sent_auth=_did_send_auth(r, hdrs, used_client))
-    return {"resident": True, **(r.json() or {})}
+    data = dict(r.json() or {})
+    is_estimated = bool(data.get("estimated"))
+    return {"resident": not is_estimated, "estimated": is_estimated, "planned": True, **data}
 
 
 def prepare_heylook_images_with_meta(
@@ -3868,7 +4366,7 @@ def prepare_heylook_images_with_meta(
                 api_key=api_key,
                 client=client,
             )
-            if plan.get("resident") and isinstance(plan.get("images"), list):
+            if (plan.get("planned") or plan.get("resident") or plan.get("estimated")) and isinstance(plan.get("images"), list):
                 for idx, entry in enumerate(plan["images"][: len(items)]):
                     if isinstance(entry, Mapping) and isinstance(entry.get("target"), (list, tuple)) and len(entry["target"]) == 2:
                         tw, th = int(entry["target"][0]), int(entry["target"][1])

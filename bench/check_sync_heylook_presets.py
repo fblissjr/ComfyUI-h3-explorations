@@ -98,12 +98,13 @@ def check_exact_matching_and_param_preservation() -> str:
     # Existing underscore `h3_image_t2i` MUST NOT match hyphenated `h3-image-t2i`.
     # Sync writes canonical `.md` prompts verbatim (stripping any legacy HTML sentinels),
     # omits `"params"` on PUT unless `--reset-params` is passed (never stripping remote sampler
-    # keys such as `loop_contrast` / `layer_contrast`), and prints `Params:` diffs on `--reset-params`.
+    # keys such as `top_n_sigma` / `layer_contrast`), and prints `Params:` diffs on `--reset-params`.
     assert shp.DEFAULT_PRESET_PARAMS == {}, shp.DEFAULT_PRESET_PARAMS
-    assert {"loop_contrast", "layer_contrast"} <= shp.VALID_PRESET_PARAM_KEYS
+    assert {"top_n_sigma", "layer_contrast", "preserve_thinking", "thinking_prefix"} <= shp.VALID_PRESET_PARAM_KEYS
+    assert "loop_contrast" not in shp.VALID_PRESET_PARAM_KEYS
     assert shp.sanitize_preset_params(
-        {"temperature": 0.42, "loop_contrast": 0.25, "layer_contrast": 0.15, "bogus_key": 99, "top_p": None}
-    ) == {"temperature": 0.42, "loop_contrast": 0.25, "layer_contrast": 0.15}
+        {"temperature": 0.42, "top_n_sigma": 2.0, "layer_contrast": 0.15, "loop_contrast": 0.25, "bogus_key": 99, "top_p": None}
+    ) == {"temperature": 0.42, "top_n_sigma": 2.0, "layer_contrast": 0.15}
 
     legacy_pre = "<!-- H3_LOCAL_PREAMBLE_START -->\nFavor 35mm film grain.\n<!-- H3_LOCAL_PREAMBLE_END -->"
     legacy_add = "<!-- H3_LOCAL_ADDENDUM_START -->\nPreserve subject lighting.\n<!-- H3_LOCAL_ADDENDUM_END -->"
@@ -118,7 +119,7 @@ def check_exact_matching_and_param_preservation() -> str:
             "id": "p-native-edit",
             "name": "h3-image-edit",
             "system_prompt": f"{legacy_pre}\n\nOutdated body text that must be replaced.\n\n{legacy_add}\n",
-            "params": {"temperature": 0.42, "loop_contrast": 0.3, "layer_contrast": 0.2, "top_p": None},
+            "params": {"temperature": 0.42, "top_n_sigma": 2.0, "layer_contrast": 0.2, "top_p": None},
         },
         {
             "id": "p-unfenced",
@@ -173,9 +174,9 @@ def check_exact_matching_and_param_preservation() -> str:
     assert len(put_ops) == 2, ops
     for _path, pbody in put_ops:
         assert "params" not in pbody, f"PUT without --reset-params must omit params: {pbody}"
-    # Remote sampler knobs (including loop_contrast & layer_contrast) remain untouched on server!
+    # Remote sampler knobs (including top_n_sigma & layer_contrast) remain untouched on server!
     assert remote[1]["params"]["temperature"] == 0.42
-    assert remote[1]["params"]["loop_contrast"] == 0.3
+    assert remote[1]["params"]["top_n_sigma"] == 2.0
     assert remote[1]["params"]["layer_contrast"] == 0.2
 
     # Re-plan without --reset-params: prompt matches, so even with non-empty remote params -> unchanged!
@@ -196,7 +197,7 @@ def check_exact_matching_and_param_preservation() -> str:
     assert by_rd["h3-image-edit"].action == "skip_existing"
     assert by_rd["h3-image-edit"].new_params == {}
     assert by_rd["h3-image-edit"].diff_text.startswith("Params:\n"), by_rd["h3-image-edit"].diff_text
-    assert '"loop_contrast": 0.3' in by_rd["h3-image-edit"].diff_text
+    assert '"top_n_sigma": 2.0' in by_rd["h3-image-edit"].diff_text
     assert '"temperature": 0.42' in by_rd["h3-image-edit"].diff_text
 
     # Apply with --overwrite --reset-params: PUT sends "params": {} and resets remote params
@@ -764,12 +765,12 @@ def check_steering_params_and_sync_params() -> str:
         manifest.write_text(
             '[[presets]]\nname = "steer-preset"\ngroup = "demo"\npath = "steer.md"\ndescription = "Params"\n'
             '[[presets.system_media]]\ntype = "image"\n[presets.system_media.source]\ntype = "base64"\nmedia_type = "image/png"\ndata = "AA=="\n'
-            '[presets.params]\ntemperature = 0.55\nloop_contrast = 0.3\n',
+            '[presets.params]\ntemperature = 0.55\ntop_n_sigma = 2.0\n',
             encoding="utf-8",
         )
         specs = shp.load_preset_catalog(manifest, repo=td_p)
         assert len(specs) == 1
-        assert specs[0].params == {"temperature": 0.55, "loop_contrast": 0.3}, specs[0].params
+        assert specs[0].params == {"temperature": 0.55, "top_n_sigma": 2.0}, specs[0].params
         assert specs[0].system_media == [
             {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": "AA=="}},
         ], specs[0].system_media
@@ -803,9 +804,9 @@ def check_steering_params_and_sync_params() -> str:
             repo=td_p,
         )
         put2 = [b for m, _, b in ops if m == "PUT"][0]
-        assert put2["body"]["params"] == {"temperature": 0.55, "loop_contrast": 0.3}, put2
+        assert put2["body"]["params"] == {"temperature": 0.55, "top_n_sigma": 2.0}, put2
         assert put2["req_id"], "X-Request-ID attached on PUT"
-        assert remote[0]["params"] == {"temperature": 0.55, "loop_contrast": 0.3}
+        assert remote[0]["params"] == {"temperature": 0.55, "top_n_sigma": 2.0}
 
         # --sync-params and --reset-params must be mutually exclusive
         try:
