@@ -1900,7 +1900,19 @@ def build_fresh_prompt_user_prompt(
             f"Target format: Single-frame still image (sectionless visual prose only; zero soundscape/music sections).{pic_note}"
         )
     else:
-        parts.append(f"Target format: Text-to-video with audio (3 required sections; no reference images attached).\n{pacing_note}")
+        if n_images > 0:
+            parts.append(
+                "Target format: Text-to-video with audio (3 required sections). "
+                "Visual reference image(s) are attached for your inspection only — the video generator will NOT receive them. "
+                "Draw visual details, subject appearance, lighting, setting, or style from the attached image(s) as fits the user's request, "
+                "and write a completely self-contained text-to-video prompt describing every visible detail in words "
+                "(do NOT use `<Picture N>` tags or refer to 'the attached image').\n"
+                f"{pacing_note}"
+            )
+        else:
+            parts.append(
+                f"Target format: Text-to-video with audio (3 required sections; no reference images attached).\n{pacing_note}"
+            )
 
     if concept_brief is not None:
         parts.append(

@@ -61,9 +61,77 @@ CHOICES = ["unchanged", "fp32", "fp16", "bf16"]
 
 
 def _module_dtype(module):
+    for sub in module.modules():
+        for name, param in sub.named_parameters(recurse=False):
+            if param.is_floating_point():
+                archived = getattr(sub, f"{name}_comfy_model_dtype", None)
+                return archived if isinstance(archived, torch.dtype) else param.dtype
     for p in module.parameters():
         return p.dtype
     return None
+
+
+def _needs_dtype_change(module, target_dtype) -> bool:
+    """True when any floating-point param/buffer or its archived model dtype differs from `target_dtype`."""
+    for sub in module.modules():
+        for name, param in sub.named_parameters(recurse=False):
+            if param.is_floating_point():
+                archived = getattr(sub, f"{name}_comfy_model_dtype", None)
+                if param.dtype != target_dtype or (archived is not None and archived != target_dtype):
+                    return True
+        for name, buf in sub.named_buffers(recurse=False):
+            if buf.is_floating_point():
+                archived = getattr(sub, f"{name}_comfy_model_dtype", None)
+                if buf.dtype != target_dtype or (archived is not None and archived != target_dtype):
+                    return True
+    return False
+
+
+def _reset_patcher_for_dtype_change(vae, model) -> None:
+    """Release cached VBAR allocations, pinned host buffers, and loaded backups before an in-place cast.
+
+    `ModelPatcherDynamic.load()` reuses existing `m._v` allocations (`if not hasattr(m, "_v")`) and
+    restores `patcher.backup` on reload. Promoting e.g. an fp16-staged encoder to fp32 without
+    clearing those leaves fp16-sized VBAR slots (`22528` bytes vs `41472` needed for `conv_in`) and
+    triggers `ValueError: Buffer too small` on the next forward pass.
+    """
+    try:
+        import comfy.model_management as _mm
+        _mm.synchronize()
+    except Exception:
+        _mm = None
+    try:
+        import comfy.model_prefetch as _mprefetch
+        _mprefetch.cleanup_prefetch_queues()
+    except Exception:
+        pass
+
+    patcher = getattr(vae, "patcher", None)
+    if patcher is not None:
+        if _mm is not None and hasattr(_mm, "unload_model_and_clones") and hasattr(patcher, "clone_base_uuid"):
+            try:
+                _mm.unload_model_and_clones(patcher)
+            except Exception:
+                pass
+        if hasattr(patcher, "unpatch_model"):
+            patcher.unpatch_model(getattr(patcher, "offload_device", None), unpatch_weights=True)
+        if hasattr(patcher, "size"):
+            patcher.size = 0
+
+    for sub in model.modules():
+        for attr in ("_v", "_v_block", "_v_signature", "_v_weight", "_v_bias"):
+            sub.__dict__.pop(attr, None)
+        group = getattr(sub, "_combined_linear", None)
+        if group is not None:
+            group._v = None
+            group._v_weight = None
+
+    dynamic_vbars = getattr(model, "dynamic_vbars", None)
+    if isinstance(dynamic_vbars, dict):
+        for dev in list(dynamic_vbars.keys()):
+            vb = dynamic_vbars.pop(dev)
+            if vb is not None and hasattr(vb, "close"):
+                vb.close()
 
 
 def _is_quantized(module) -> bool:
@@ -193,22 +261,32 @@ class MiniMaxH3VAEPrecision(io.ComfyNode):
                     f"(h3_config.VIDEO_VAE_FP16) to change its precision.")
 
         out = copy.copy(vae)
-        if encoder != "unchanged":
-            enc_dt = DTYPES[encoder]
+        enc_dt = DTYPES[encoder] if encoder != "unchanged" else None
+        dec_dt = DTYPES[decoder] if decoder != "unchanged" else None
+        enc_changed = enc_dt is not None and (
+            _needs_dtype_change(model.encoder, enc_dt)
+            or (hasattr(model, "quant_conv") and _needs_dtype_change(model.quant_conv, enc_dt))
+        )
+        dec_changed = dec_dt is not None and (
+            _needs_dtype_change(model.decoder, dec_dt)
+            or (hasattr(model, "post_quant_conv") and _needs_dtype_change(model.post_quant_conv, dec_dt))
+        )
+        if enc_changed or dec_changed:
+            _reset_patcher_for_dtype_change(vae, model)
+        if enc_dt is not None:
             model.encoder.to(enc_dt)
             _sync_archived_dtypes(model.encoder, enc_dt)
             if hasattr(model, "quant_conv"):
                 model.quant_conv.to(enc_dt)
                 _sync_archived_dtypes(model.quant_conv, enc_dt)
-        if decoder != "unchanged":
-            dec_dt = DTYPES[decoder]
+        if dec_dt is not None:
             model.decoder.to(dec_dt)
             _sync_archived_dtypes(model.decoder, dec_dt)
             if hasattr(model, "post_quant_conv"):
                 model.post_quant_conv.to(dec_dt)
                 _sync_archived_dtypes(model.post_quant_conv, dec_dt)
         if encoder != "unchanged" or decoder != "unchanged":
-            # comfy/sd.py::VAE.get_sd_size caches `self.size` on first call and
+            # comfy/sd.py::VAE.model_size caches `self.size` on first call and
             # copies `n.size = self.size` on clone. Promoting the encoder to
             # fp32 adds ~0.34 GiB on the shared module; clearing both caches
             # makes model_management recompute the live footprint.

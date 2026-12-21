@@ -2082,6 +2082,55 @@ def check_wn1_wn4_wn5_wn6_wn9_regressions(problems):
     if getattr(vae_out2.memory_used_decode, "_h3_orig_mem_dec", None) is not getattr(vae_out.memory_used_decode, "_h3_orig_mem_dec", None):
         _fail(problems, "WN-1: re-executing MiniMaxH3VAEPrecision nested memory_used_decode wrappers")
 
+    # Dynamic-VRAM VBAR + backup + archived-dtype reset when a file-backed fp32 VAE was staged as fp16:
+    fsm_dyn = _FirstStage().float()  # file-backed fp32 weights on CPU
+    for sub in fsm_dyn.modules():
+        for pname, p in sub.named_parameters(recurse=False):
+            setattr(sub, f"{pname}_comfy_model_dtype", torch.float16)
+        for bname, b in sub.named_buffers(recurse=False):
+            setattr(sub, f"{bname}_comfy_model_dtype", torch.float16)
+    fsm_dyn.encoder.conv._v = ("vbar", 0, 22528)
+    fsm_dyn.encoder.conv._v_signature = 123
+    vbar_closed = []
+
+    class _FakeVbar:
+        def close(self):
+            vbar_closed.append(True)
+
+    fsm_dyn.dynamic_vbars = {"cuda:0": _FakeVbar()}
+    unpatch_calls = []
+
+    class _FakePatcher:
+        def __init__(self):
+            self.offload_device = torch.device("cpu")
+            self.size = 999999
+
+        def unpatch_model(self, device_to=None, unpatch_weights=True):
+            unpatch_calls.append((device_to, unpatch_weights))
+
+    vae_dyn = _FakeVAE(fsm_dyn)
+    vae_dyn.patcher = _FakePatcher()
+    (vae_dyn_out,) = vp.MiniMaxH3VAEPrecision.execute(vae_dyn, encoder="fp32", decoder="unchanged")
+    if hasattr(fsm_dyn.encoder.conv, "_v") or hasattr(fsm_dyn.encoder.conv, "_v_signature"):
+        _fail(problems, "WN-1: stale VBAR _v/_v_signature not cleared on archived fp16->fp32 promotion")
+    if fsm_dyn.dynamic_vbars or not vbar_closed:
+        _fail(problems, "WN-1: dynamic_vbars not closed/cleared on archived fp16->fp32 promotion")
+    if not unpatch_calls or vae_dyn.patcher.size != 0:
+        _fail(problems, f"WN-1: patcher not unpatched/size-reset (calls={unpatch_calls}, size={vae_dyn.patcher.size})")
+    if vae_dyn_out.vae_dtype != torch.float32:
+        _fail(problems, f"WN-1: dynamic vae_dtype expected fp32, got {vae_dyn_out.vae_dtype}")
+    # Decoder stayed archived fp16 even though file-backed tensor is fp32:
+    mem_calls.clear()
+    vae_dyn_out.memory_used_decode((1, 24, 1, 64, 64), vae_dyn_out.vae_dtype)
+    if mem_calls[-1] != torch.float16:
+        _fail(problems, f"WN-1: untouched file-backed decoder expected archived fp16, got {mem_calls[-1]}")
+    # Re-executing with same precision must NOT tear down hot VBAR again:
+    fsm_dyn.encoder.conv._v = ("vbar2", 0, 42496)
+    unpatch_calls.clear()
+    vp.MiniMaxH3VAEPrecision.execute(vae_dyn_out, encoder="fp32", decoder="unchanged")
+    if not hasattr(fsm_dyn.encoder.conv, "_v") or unpatch_calls:
+        _fail(problems, "WN-1: no-op re-execution tore down already-matching dynamic VBAR")
+
     # --- WN-4: MiniMaxH3AudioRefRouter Regime A defaults ---
     arr = importlib.import_module("_h3pack.audio_ref_router")
     arr_schema = arr.MiniMaxH3AudioRefRouter.define_schema()

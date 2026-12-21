@@ -641,17 +641,27 @@ def expand_image_prompt(
 
     preset_name = (preset or "").strip()
     has_images = n_input_images > 0
+    is_edit_mode = has_images and not str(resolved_mode_override or "").strip().lower().startswith(
+        ("t2i", "pika_t2i")
+    )
     if concept_brief is not None:
         # Pictures sent without a `<Picture N>:` label (`image_label_template=None`, the Pika guide
-        # edit) go to a system prompt that forbids the tag, so the lens names them in plain words.
+        # edit or T2I visual-context) go to a system prompt that forbids the tag, so the lens names them in plain words.
         reference_label = "<Picture N>" if image_label_template else "reference image"
         concept_block = format_concept_brief_block(
             concept_brief, mode="image", reference_label=reference_label
         )
         if user_text:
             eff_user_text = f"{concept_block}\n\nUser image request:\n{user_text}"
-        elif has_images:
+        elif is_edit_mode:
             eff_user_text = f"{concept_block}\n\nUser image request:\n{lens_apply_request(image_label_template)}"
+        elif has_images:
+            eff_user_text = (
+                f"{concept_block}\n\nUser image request:\n"
+                "Draw visual inspiration from the attached reference image(s) and create a vivid standalone "
+                "single-frame visual scene embodying this concept (describe everything in plain visual prose "
+                "without referencing 'the image' or using <Picture N> tags)."
+            )
         else:
             eff_user_text = (
                 f"{concept_block}\n\nUser image request:\n"
@@ -777,7 +787,7 @@ def expand_image_prompt(
                 # An addon-only preset selected without a base prompt overlays the auto base.
                 _, auto_local_base = resolve_expander_system_prompt(
                     "auto",
-                    has_images=has_images,
+                    has_images=is_edit_mode,
                     custom_system_prompt="",
                     has_preset=False,
                 )
@@ -801,7 +811,7 @@ def expand_image_prompt(
             norm_resolved_ar = (
                 append_aspect_ratio_footer(
                     norm_resolved_sys,
-                    has_images=has_images,
+                    has_images=is_edit_mode,
                     resolved_tags=preset_tags,
                 )
                 .replace("\r\n", "\n")
@@ -828,7 +838,7 @@ def expand_image_prompt(
                 preset_won = bool(sys_source.startswith("preset:") and (preset_name or uses_server_preset))
                 if resolved_mode == "heylook preset + aspect_ratio" and eff_sys_prompt:
                     eff_sys_prompt = append_aspect_ratio_footer(
-                        eff_sys_prompt, has_images=has_images, resolved_tags=preset_tags
+                        eff_sys_prompt, has_images=is_edit_mode, resolved_tags=preset_tags
                     )
                 elif prefer_preset_system and sys_source.startswith("preset:"):
                     if preset_name:
@@ -837,7 +847,7 @@ def expand_image_prompt(
                             eff_resolved_mode = f"preset:{preset_name}"
                     elif "aspect_ratio" in resolved_mode and eff_sys_prompt:
                         eff_sys_prompt = append_aspect_ratio_footer(
-                            eff_sys_prompt, has_images=has_images, resolved_tags=preset_tags
+                            eff_sys_prompt, has_images=is_edit_mode, resolved_tags=preset_tags
                         )
             int_cb()
             if cancel_token is not None:
