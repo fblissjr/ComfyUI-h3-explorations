@@ -1330,13 +1330,13 @@ def resolve_modules(
         active.add("hidden_preamble")
     for row in settle_conflicts(active):
         if row.yields == "query_router":
-            _drop_fields(route_fields, "route", query_router_fields, "route.query_router", row.message)
+            _drop_fields(route_fields, "route", query_router_fields, "route.query_router", row.left_out)
         elif row.yields == "articulation":
             _drop_fields(
-                route_fields, "route", ("articulation_mode", "articulation_gain"), "route.articulation", row.message
+                route_fields, "route", ("articulation_mode", "articulation_gain"), "route.articulation", row.left_out
             )
         elif row.yields == "hidden_preamble":
-            _drop_fields(lang_fields, "language", ("hidden_preamble",), "language.hidden_preamble", row.message)
+            _drop_fields(lang_fields, "language", ("hidden_preamble",), "language.hidden_preamble", row.left_out)
 
     notes: list[dict[str, Any]] = []
     has_rig = any(v is not None for v in rig_fields.values())

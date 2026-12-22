@@ -17,7 +17,7 @@ from typing import Collection
 FEATURE_LABELS: dict[str, str] = {
     "spatial_router": "1x World Split / Portal",
     "query_router": "1x Sight <-> Sound Split",
-    "articulation": "Articulation Router (ARTIC_9)",
+    "articulation": "Articulation Router",
     "clause_volume": "Clause Volume (±log m)",
     "hidden_preamble": "Hidden Briefing",
     "edit_guidance": "2x Edit Guidance",
@@ -41,6 +41,11 @@ class FeatureConflict:
             f"{FEATURE_LABELS[self.yields]} cannot be combined with {FEATURE_LABELS[self.keeps]} "
             f"in the same pass; {self.hint}"
         )
+
+    @property
+    def left_out(self) -> str:
+        """The same pair as a recipe reports it, once it has dropped `yields` itself."""
+        return f"{FEATURE_LABELS[self.yields]} is left out: it cannot run in the same pass as {FEATURE_LABELS[self.keeps]}."
 
 
 #: In the order they are settled: a feature dropped by an earlier row no longer conflicts with a later one.
