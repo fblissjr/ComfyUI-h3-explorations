@@ -322,28 +322,6 @@ def _built_in_modules() -> dict[str, H3Module]:
             ),
         ),
         H3Module(
-            id="route/keep_subject_warp_world",
-            title="1x Split: Keep Subject, Warp World",
-            description="SelfMaskRouter isolates foreground subject while background transforms cleanly in 1x.",
-            kind="route",
-            tags=("route", "spatial", "1x"),
-            families=VIDEO_RECIPE_FAMILIES,
-            route=RouteChannel(
-                spatial_split="keep_subject_warp_world",
-            ),
-        ),
-        H3Module(
-            id="route/warp_subject_keep_world",
-            title="1x Split: Warp Subject, Keep World",
-            description="SelfMaskRouter isolates the foreground subject so subject morphs and wardrobe swaps transform the person while the room and lighting stay intact in 1x.",
-            kind="route",
-            tags=("route", "spatial", "subject", "1x"),
-            families=VIDEO_RECIPE_FAMILIES,
-            route=RouteChannel(
-                spatial_split="warp_subject_keep_world",
-            ),
-        ),
-        H3Module(
             id="route/cursed_audio_deadpan_faces",
             title="1x Split: Cursed Audio / Deadpan Faces",
             description="Routes soundscape separately from visual prose with aud_to_vid_gain=0.0 and preserved lip sync.",
@@ -377,18 +355,6 @@ def _built_in_recipes() -> dict[str, H3Module]:
     # `h3_image` (TQ-13). `lens/*` (hidden_preamble, text-only) and `rig/*` (refs only) never run in the
     # same workflow (TQ-11), so each recipe keeps whichever one its title/description is built on.
     recs = (
-        H3Module(
-            id="recipe/aspic_room_real_person",
-            title="Aspic Room + Real Person",
-            description="Shallow 2-step recipe: encase the environment in translucent gelatin aspic while keeping the subject intact.",
-            kind="recipe",
-            tags=("surreal", "look", "route"),
-            families=VIDEO_RECIPE_FAMILIES,
-            composition=(
-                CompositionStep(ref="concept/gelatin_aspic_world", strength_scale=1.0),
-                CompositionStep(ref="route/keep_subject_warp_world"),
-            ),
-        ),
         H3Module(
             id="recipe/haunted_dental_broadcast",
             title="3 AM Haunted Dental Broadcast",

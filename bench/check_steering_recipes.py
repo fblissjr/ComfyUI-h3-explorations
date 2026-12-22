@@ -297,6 +297,21 @@ def main(argv: list[str] | None = None) -> int:
     assert len(sm.BUILT_IN_MACRO_PRESETS) == 24, len(sm.BUILT_IN_MACRO_PRESETS)
     assert len(macros_wrapped) >= 24
 
+    # A saved recipe may still carry a split that follows a subject. No built-in does: on a render the
+    # split holds too loosely to keep what such a recipe's title says.
+    assert not [m.id for m in reg.values() if m.route is not None and m.route.spatial_split], "a built-in follows a subject"
+    reg["route/keep_subject_warp_world"] = sr.H3Module(
+        id="route/keep_subject_warp_world", title="Split fixture", description="", kind="route",
+        families=sr.VIDEO_RECIPE_FAMILIES, route=sr.RouteChannel(spatial_split="keep_subject_warp_world"),
+    )
+    reg["recipe/aspic_room_real_person"] = sr.H3Module(
+        id="recipe/aspic_room_real_person", title="Two-step fixture", description="", kind="recipe", families=sr.VIDEO_RECIPE_FAMILIES,
+        composition=(
+            sr.CompositionStep(ref="concept/gelatin_aspic_world", strength_scale=1.0),
+            sr.CompositionStep(ref="route/keep_subject_warp_world"),
+        ),
+    )
+
     # 2. Shallow 2-step recipe works without preambles or atoms
     shallow = sr.resolve_modules(["recipe/aspic_room_real_person"], family="fl2va", registry=reg)
     assert shallow.cost == "1x"
@@ -552,7 +567,7 @@ ref = "rig/dream_loosen"
         comp_path, _ = sr.save_user_recipe_toml(
             {
                 "title": "Composed Override Mix",
-                "composition": [{"ref": "recipe/aspic_room_real_person"}],
+                "composition": [{"ref": "concept/gelatin_aspic_world"}],
                 "encoder_steers": [
                     {
                         "vector": "midlayer/gelatin_aspic_world__qwen3vl_l15_36.safetensors",
