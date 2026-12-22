@@ -34,6 +34,7 @@ from .constants import (
     normalize_families,
     normalize_family,
 )
+from .feature_conflicts import settle_conflicts
 from .midlayer import (
     list_midlayer_vector_files,
     midlayer_stem_from_path,
@@ -1284,62 +1285,58 @@ def resolve_modules(
     had_hidden_preamble = bool(lang_fields.get("hidden_preamble"))
     preamble_source = sources.get("language.hidden_preamble")
 
-    # Match `app/graph_lens.py::wire_hidden_preamble` guards: hidden_preamble is text-only and
-    # cannot co-exist with ref pictures, 1x spatial world splits, separate audio/video query
-    # router prompts, or 2x EditGuider in the same pass.
-    if lang_fields.get("hidden_preamble"):
-        drop_reason: str | None = None
-        if has_picture_ref:
-            drop_reason = "hidden_preamble only supports text-only workflows (dropped with reference pictures)"
-        elif route_fields.get("guider_mode") == "2x_edit":
-            drop_reason = "hidden_preamble cannot combine with 2x Edit Guidance in the same pass"
-        elif route_fields.get("spatial_split"):
-            drop_reason = "hidden_preamble cannot combine with 1x World Split / Portal in the same pass"
-        elif route_fields.get("audio_world_prompt"):
-            drop_reason = "hidden_preamble cannot combine with separate Query Router audio_world_prompt"
-        if drop_reason is not None:
-            dropped.append(
-                {
-                    "id": str(sources.get("language.hidden_preamble") or "language"),
-                    "channel": "language.hidden_preamble",
-                    "reason": drop_reason,
-                }
-            )
-            lang_fields["hidden_preamble"] = None
-            sources.pop("language.hidden_preamble", None)
+    def _drop_fields(bag: dict[str, Any], prefix: str, fields: Sequence[str], channel: str, reason: str) -> None:
+        """Clear `fields` of one channel and record which module asked for them and why they went."""
+        dropped.append(
+            {
+                "id": next((str(sources[f"{prefix}.{f}"]) for f in fields if sources.get(f"{prefix}.{f}")), prefix),
+                "channel": channel,
+                "reason": reason,
+            }
+        )
+        for f in fields:
+            bag[f] = None
+            sources.pop(f"{prefix}.{f}", None)
 
-    # Match `app/graph_video_fx.py` mutual exclusion: 1x Spatial World Split / Portal cannot
-    # combine with 1x Query Router in the same pass (`audio_zone` handles audio splits).
-    has_qr = bool(
+    if lang_fields.get("hidden_preamble") and has_picture_ref:
+        _drop_fields(
+            lang_fields,
+            "language",
+            ("hidden_preamble",),
+            "language.hidden_preamble",
+            "hidden_preamble only supports text-only workflows (dropped with reference pictures)",
+        )
+
+    # What one pass cannot run together is `steering/feature_conflicts.py`'s list, the same one the
+    # graph builder refuses by, so a resolved patch always builds.
+    query_router_fields = ("query_router_mode", "aud_to_vid_gain", "aud_to_vid_mode", "audio_world_prompt")
+    active: set[str] = set()
+    if route_fields.get("spatial_split"):
+        active.add("spatial_router")
+    if (
         (route_fields.get("query_router_mode") and route_fields.get("query_router_mode") != "off")
         or (route_fields.get("aud_to_vid_gain") is not None and float(route_fields["aud_to_vid_gain"]) < 1.0)
         or route_fields.get("aud_to_vid_mode")
         or route_fields.get("audio_world_prompt")
-    )
-    if route_fields.get("spatial_split") and has_qr:
-        dropped.append(
-            {
-                "id": str(
-                    sources.get("route.query_router_mode")
-                    or sources.get("route.aud_to_vid_gain")
-                    or sources.get("route.audio_world_prompt")
-                    or "route"
-                ),
-                "channel": "route.query_router",
-                "reason": "1x World Split / Portal cannot combine with 1x Query Router in the same pass; use World Split audio_zone instead",
-            }
-        )
-        route_fields["query_router_mode"] = None
-        route_fields["aud_to_vid_gain"] = None
-        route_fields["aud_to_vid_mode"] = None
-        route_fields["audio_world_prompt"] = None
-        for qk in (
-            "route.query_router_mode",
-            "route.aud_to_vid_gain",
-            "route.aud_to_vid_mode",
-            "route.audio_world_prompt",
-        ):
-            sources.pop(qk, None)
+    ):
+        active.add("query_router")
+    if route_fields.get("audio_world_prompt"):
+        active.add("separate_av_prompts")
+    if route_fields.get("articulation_mode") and route_fields.get("articulation_mode") != "off":
+        active.add("articulation")
+    if route_fields.get("guider_mode") == "2x_edit":
+        active.add("edit_guidance")
+    if lang_fields.get("hidden_preamble"):
+        active.add("hidden_preamble")
+    for row in settle_conflicts(active):
+        if row.yields == "query_router":
+            _drop_fields(route_fields, "route", query_router_fields, "route.query_router", row.message)
+        elif row.yields == "articulation":
+            _drop_fields(
+                route_fields, "route", ("articulation_mode", "articulation_gain"), "route.articulation", row.message
+            )
+        elif row.yields == "hidden_preamble":
+            _drop_fields(lang_fields, "language", ("hidden_preamble",), "language.hidden_preamble", row.message)
 
     notes: list[dict[str, Any]] = []
     has_rig = any(v is not None for v in rig_fields.values())
