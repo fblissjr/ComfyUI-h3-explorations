@@ -118,6 +118,7 @@ try:
         probe_heylook_server_info,
         resolve_heylook_base_url,
         resolve_heylook_preset_stack_for_request,
+        resolve_image_max_tokens,
         stream_heylook_message,
         stream_heylook_with_repair,
         try_inherit_heylook_preset,
@@ -181,6 +182,7 @@ except ImportError:  # run from the repo root by a check
         probe_heylook_server_info,
         resolve_heylook_base_url,
         resolve_heylook_preset_stack_for_request,
+        resolve_image_max_tokens,
         stream_heylook_message,
         stream_heylook_with_repair,
         try_inherit_heylook_preset,
@@ -580,10 +582,12 @@ def expand_image_prompt(
     image_label_template: str | None = "<Picture {idx}>:",
     image_kinds: Sequence[str] | None = None,
     sent_briefs: Mapping[str, Any] | None = None,
+    image_detail: Sequence[str] | None = None,
 ) -> dict[str, Any]:
     """Expand a short T2I or 1..16-image edit request via local/LAN `heylook` and `parse_expander_reply`.
 
     `addon_template` names an `@extend` preset laid over whichever system prompt wins below.
+    `image_detail` is one of `heylook_client.IMAGE_DETAILS` per picture.
     """
     if not enabled:
         raw = (prompt or "").strip()
@@ -734,6 +738,7 @@ def expand_image_prompt(
             model_fallback_warning = (
                 f"Saved model '{model}' is unavailable on Heylook — fell back to Auto ({resolved_row_id})."
             )
+        image_max_tokens = resolve_image_max_tokens(http_client, base, model_row, image_detail)
         img_meta: list[dict[str, Any]] = []
         if prepared_images is not None:
             prepared = list(prepared_images)
@@ -743,6 +748,7 @@ def expand_image_prompt(
                 base_url=base,
                 model_row=model_row,
                 client=http_client,
+                image_max_tokens=image_max_tokens,
             )
         elif img_tensors:
             tensor_blobs = [
@@ -754,6 +760,7 @@ def expand_image_prompt(
                 base_url=base,
                 model_row=model_row,
                 client=http_client,
+                image_max_tokens=image_max_tokens,
             )
         else:
             prepared = []
@@ -1008,6 +1015,7 @@ def expand_image_prompt(
             default_reasoning_effort=req_effort,
             thinking_budget=eff_budget,
             image_label_template=image_label_template,
+            image_max_tokens=image_max_tokens,
             interrupt_check=int_cb,
             cancel_token=cancel_token,
             on_event=on_event,

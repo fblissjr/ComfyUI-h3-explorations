@@ -82,6 +82,7 @@ try:
         resolve_heylook_model,
         resolve_heylook_preset_prefix,
         resolve_heylook_preset_stack_for_request,
+        resolve_image_max_tokens,
         stream_heylook_message,
         stream_heylook_with_repair,
         try_inherit_heylook_preset,
@@ -135,6 +136,7 @@ except ImportError:  # run from the repo root by a check or script
         resolve_heylook_model,
         resolve_heylook_preset_prefix,
         resolve_heylook_preset_stack_for_request,
+        resolve_image_max_tokens,
         stream_heylook_message,
         stream_heylook_with_repair,
         try_inherit_heylook_preset,
@@ -2365,6 +2367,7 @@ def run_auto_edit_rewrite(
     image_label_template: str | None = "<Picture {idx}>:",
     image_kinds: Sequence[str] | None = None,
     sent_briefs: Mapping[str, Any] | None = None,
+    image_detail: Sequence[str] | None = None,
 ) -> dict[str, Any]:
     """Execute or cache-hit one `MiniMaxH3AutoEditPrompt` rewrite (or fresh generation when `original` is blank) and compile its `EditPlan`."""
     orig_norm = _rules.normalize_prompt(original)
@@ -2526,6 +2529,7 @@ def run_auto_edit_rewrite(
         resolved_mode,
         eff_length,
         manifest.labels,
+        tuple(image_detail or ()),
     )
 
     def _hit_cached(ck: tuple[Any, ...]) -> dict[str, Any] | None:
@@ -2802,6 +2806,7 @@ def run_auto_edit_rewrite(
                 model_fallback_warning = (
                     f"Saved model '{model}' is unavailable on Heylook — fell back to Auto ({resolved_row_id})."
                 )
+            image_max_tokens = resolve_image_max_tokens(req_client, base, model_row, image_detail)
             img_meta: list[dict[str, Any]] = []
             if raw_blobs:
                 prepared_images, img_meta = prepare_heylook_images_with_meta(
@@ -2809,6 +2814,7 @@ def run_auto_edit_rewrite(
                     base_url=base,
                     model_row=model_row,
                     client=req_client,
+                    image_max_tokens=image_max_tokens,
                 )
             elif vision_tensors:
                 tensor_blobs = [
@@ -2820,6 +2826,7 @@ def run_auto_edit_rewrite(
                     base_url=base,
                     model_row=model_row,
                     client=req_client,
+                    image_max_tokens=image_max_tokens,
                 )
             else:
                 prepared_images = []
@@ -2963,6 +2970,7 @@ def run_auto_edit_rewrite(
             ).hexdigest()[:16]
             cache_key = base_cache_key + (
                 image_hashes,
+                tuple(image_max_tokens or ()),
                 hashlib.sha256(sys_prompt.encode("utf-8")).hexdigest()[:16],
                 hashlib.sha256(final_user_prompt.encode("utf-8")).hexdigest()[:16],
                 preset_sig_hash,
@@ -3014,6 +3022,7 @@ def run_auto_edit_rewrite(
                     thinking_budget=eff_budget,
                     extra_user_content=extra_media_blocks or None,
                     image_label_template=image_label_template,
+                    image_max_tokens=image_max_tokens,
                     interrupt_check=eff_interrupt,
                     cancel_token=cancel_token,
                     on_event=on_event,

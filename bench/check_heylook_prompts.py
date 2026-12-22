@@ -1274,6 +1274,75 @@ def check_heylook_client_protocol_hardening() -> str:
     return "HL-1/2/3/4/6/7/10/13, DS-3, and SL-15 protocol regressions verified"
 
 
+def check_image_detail() -> str:
+    """A picture's `max_tokens` sizes it, prices it and reaches its block, and only where heylook reads it."""
+    import io as _io
+
+    import httpx
+    from PIL import Image
+
+    def row(runtime: str = "mlx", steps: list[int] | None = None, default: int | None = None) -> dict[str, Any]:
+        return {
+            "id": "m",
+            "capabilities": ["chat", "vision"],
+            "engine": {
+                "runtime": {"value": runtime},
+                "vision": {"patch_align_px": 48, "max_soft_tokens": default, "supported_soft_tokens": steps},
+            },
+        }
+
+    stepped = row(steps=[70, 140, 280, 560, 1120], default=280)
+    assert hlc.image_detail_budgets(stepped, "2.0.586") == {"fast": 280, "detailed": 560}
+    assert hlc.image_detail_budgets(row(), "2.0.586") == {"fast": 512, "detailed": 1024}
+    for blocked in (
+        hlc.image_detail_budgets(stepped, "2.0.585"),
+        hlc.image_detail_budgets(stepped, None),
+        hlc.image_detail_budgets(row("llama.cpp"), "2.0.586"),
+        hlc.image_detail_budgets({**stepped, "capabilities": ["chat"]}, "2.0.586"),
+    ):
+        assert blocked is None, blocked
+
+    seen: list[dict[str, Any]] = []
+
+    def _handler(req: httpx.Request) -> httpx.Response:
+        if req.url.path == "/v1/capabilities":
+            return httpx.Response(200, json={"server_version": "2.0.586"})
+        seen.append(json.loads(req.content))
+        return httpx.Response(409, json={})
+
+    buf = _io.BytesIO()
+    Image.new("RGB", (2400, 2400), (90, 140, 60)).save(buf, format="JPEG")
+    base = "http://127.0.0.1:8000"
+    with httpx.Client(transport=httpx.MockTransport(_handler)) as client:
+        assert hlc.resolve_image_max_tokens(client, base, stepped, ["auto", ""]) is None
+        limits = hlc.resolve_image_max_tokens(client, base, stepped, ["auto", "detailed"])
+        assert limits == [None, 560], limits
+        prepared, metas = hlc.prepare_heylook_images_with_meta(
+            [buf.getvalue()] * 2, base_url=base, model_row=stepped, client=client, image_max_tokens=limits
+        )
+        hlc.prepare_heylook_images_with_meta([buf.getvalue()], base_url=base, model_row=stepped, client=client)
+    assert seen[0]["budgets"] == [None, 560] and "budgets" not in seen[1], seen
+    # With no plan to go by, Detailed must not be shrunk to the model's smaller default first.
+    cells = [m["width"] * m["height"] // 48**2 for m in metas]
+    assert cells[0] <= 280 < cells[1] <= 560, cells
+
+    body = hlc.build_heylook_request_body(
+        model_row=stepped, system_prompt="s", user_prompt="u", prepared_images=prepared, image_max_tokens=limits
+    )
+    blocks = [b for b in body["messages"][0]["content"] if b["type"] == "image"]
+    assert "max_tokens" not in blocks[0] and blocks[1]["max_tokens"] == 560, blocks
+    assert "max_tokens" not in body, "a picture's limit is not the reply's"
+    for bad in (15, 16385, 280.0, True):
+        try:
+            hlc.build_heylook_request_body(
+                model_row=stepped, system_prompt="s", user_prompt="u", prepared_images=prepared, image_max_tokens=[bad]
+            )
+        except ValueError:
+            continue
+        raise AssertionError(f"image max_tokens {bad!r} was not refused")
+    return "sent per picture, sized by it, and withheld from gguf and servers before 2.0.586"
+
+
 def main() -> int:
     case("zero_lore_prompts_and_envelopes", check_zero_lore_prompts_and_envelopes)
     case("exemplar_diversity_and_optical_restraint", check_exemplar_diversity_and_optical_restraint)
@@ -1281,6 +1350,7 @@ def main() -> int:
     case("preset_prefix_resolution", check_preset_prefix_resolution)
     case("provenance_and_llm_pairs_contracts", check_provenance_and_llm_pairs_contracts)
     case("heylook_client_protocol_hardening", check_heylook_client_protocol_hardening)
+    case("image_detail", check_image_detail)
     return finish()
 
 

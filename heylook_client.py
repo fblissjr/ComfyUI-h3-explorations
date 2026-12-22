@@ -58,6 +58,14 @@ HEYLOOK_MAX_VIDEO_FRAMES = 64
 HEYLOOK_DISCOVERY_CACHE_TTL_S = 60.0
 DEFAULT_HEYLOOK_MODEL = ""
 HEYLOOK_MIN_V2458_VERSION = "2.0.458"
+# `max_tokens` on an image block. An older server ignores it with a 200, so it is never sent there.
+HEYLOOK_MIN_IMAGE_BUDGET_VERSION = "2.0.586"
+HEYLOOK_IMAGE_BUDGET_RANGE = (16, 16384)
+IMAGE_DETAILS: tuple[str, ...] = ("auto", "fast", "detailed")
+# What a detail choice sends: by fixed step where the model has `supported_soft_tokens` (Gemma 4),
+# by picture size where it does not (Qwen, Muse). `auto` sends nothing.
+IMAGE_DETAIL_STEP_TOKENS: dict[str, int] = {"fast": 280, "detailed": 560}
+IMAGE_DETAIL_SIZE_TOKENS: dict[str, int] = {"fast": 512, "detailed": 1024}
 # How long a model load may take (`load_heylook_model`), and so how long a stream may be silent:
 # heylook loads the model before it starts the stream, then sends a `ping` event whenever it has
 # been silent for its `streaming_utils.KEEPALIVE_INTERVAL_S`. A stream quiet for longer has stalled,
@@ -1813,6 +1821,60 @@ def prepare_heylook_tensor(
     return encoded
 
 
+def normalize_image_detail(raw: Any) -> str:
+    """One of `IMAGE_DETAILS`; blank or None is `auto`. Anything else is a ValueError."""
+    detail = str(raw or "auto").strip().lower()
+    if detail not in IMAGE_DETAILS:
+        raise ValueError(f"picture detail must be one of {list(IMAGE_DETAILS)}, got {raw!r}")
+    return detail
+
+
+def image_detail_budgets(model_row: Mapping[str, Any] | None, server_version: str | None) -> dict[str, int] | None:
+    """The image-block `max_tokens` each detail choice sends to this `/v1/models` row.
+
+    None where the setting would be ignored: a server before `HEYLOOK_MIN_IMAGE_BUDGET_VERSION`,
+    an engine other than MLX, or a model that takes no pictures.
+    """
+    row = model_row if isinstance(model_row, Mapping) else {}
+    engine = row.get("engine") if isinstance(row.get("engine"), Mapping) else {}
+    runtime = str(_fact_value(engine, "runtime") or row.get("provider") or "").strip().lower()
+    if (
+        runtime != "mlx"
+        or "vision" not in (row.get("capabilities") or ())
+        or not heylook_version_at_least(server_version, HEYLOOK_MIN_IMAGE_BUDGET_VERSION)
+    ):
+        return None
+    vision = engine.get("vision") if isinstance(engine.get("vision"), Mapping) else {}
+    return dict(IMAGE_DETAIL_STEP_TOKENS if vision.get("supported_soft_tokens") else IMAGE_DETAIL_SIZE_TOKENS)
+
+
+def resolve_image_max_tokens(
+    client: httpx.Client,
+    base_url: str,
+    model_row: Mapping[str, Any] | None,
+    details: Sequence[str] | None,
+    *,
+    api_key: str | None = None,
+) -> list[int | None] | None:
+    """Each picture's `max_tokens` for the model that will read it; None when no picture sends one."""
+    wanted = [normalize_image_detail(d) for d in (details or ())]
+    if all(d == "auto" for d in wanted):
+        return None
+    budgets = image_detail_budgets(model_row, fetch_heylook_server_version(client, base_url, api_key=api_key))
+    return [budgets.get(d) for d in wanted] if budgets else None
+
+
+def _image_max_tokens_at(image_max_tokens: Sequence[int | None] | None, idx: int) -> int | None:
+    """Picture `idx`'s `max_tokens`, refused here when heylook would answer it with a 422."""
+    value = image_max_tokens[idx] if image_max_tokens is not None and idx < len(image_max_tokens) else None
+    if value is None:
+        return None
+    low, high = HEYLOOK_IMAGE_BUDGET_RANGE
+    if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
+        raise ValueError(f"image max_tokens must be a whole number from {low} to {high}, got {value!r}")
+    return value
+
+
 def build_heylook_video_blocks(
     frames: list[tuple[str, str]],
     *,
@@ -2770,8 +2832,13 @@ def build_heylook_request_body(
     extra_user_content: list[dict[str, Any]] | None = None,
     extra_messages: list[dict] | None = None,
     image_label_template: str | None = "<Picture {idx}>:",
+    image_max_tokens: Sequence[int | None] | None = None,
 ) -> dict:
-    """Assemble a capability-gated `POST /v1/messages` request body."""
+    """Assemble a capability-gated `POST /v1/messages` request body.
+
+    `image_max_tokens` caps the vision tokens of each of `prepared_images`, in order; None leaves
+    that picture at the model's default. It is not the request's own `max_tokens`.
+    """
     if thinking not in THINKING_MODES:
         raise ValueError(f"unknown thinking setting {thinking!r}; expected one of {list(THINKING_MODES)}")
     if sampler_mode not in SAMPLER_MODES:
@@ -2993,8 +3060,10 @@ def build_heylook_request_body(
         for idx, (b64_data, media_type) in enumerate(prepared_images, start=1):
             if image_label_template:
                 content.append({"type": "text", "text": image_label_template.format(idx=idx, index=idx)})
+            budget = _image_max_tokens_at(image_max_tokens, idx - 1)
             content.append({
                 "type": "image",
+                **({"max_tokens": budget} if budget is not None else {}),
                 "source": {
                     "type": "base64",
                     "media_type": media_type,
@@ -3549,17 +3618,18 @@ def _extract_sent_images(
             else str(meta.get("kind") or "rgb").strip()
         )
         kind = raw_kind if raw_kind in ("rgb", "depth") else "rgb"
-        out.append(
-            {
-                "slot": img_idx + 1,
-                "label": label,
-                "kind": kind,
-                "width": max(0, w),
-                "height": max(0, h),
-                "media_type": media_type,
-                "planned": planned,
-            }
-        )
+        entry = {
+            "slot": img_idx + 1,
+            "label": label,
+            "kind": kind,
+            "width": max(0, w),
+            "height": max(0, h),
+            "media_type": media_type,
+            "planned": planned,
+        }
+        if blk.get("max_tokens") is not None:
+            entry["max_tokens"] = int(blk["max_tokens"])
+        out.append(entry)
         img_idx += 1
     return out
 
@@ -3996,8 +4066,8 @@ def probe_heylook_catalog(
                 raise _http_error(mr, base, "/v1/models", sent_auth=bool(key))
             rows = [r for r in (mr.json().get("data") or []) if isinstance(r, dict) and r.get("id")]
             info["raw_models"] = rows
-            for r in rows:
-                norm = _normalize_catalog_model(r)
+            norms = [_normalize_catalog_model(r) for r in rows]
+            for norm in norms:
                 caps = set(norm["capabilities"])
                 if "chat" in caps:
                     info["models"].append(norm)
@@ -4028,6 +4098,8 @@ def probe_heylook_catalog(
                     _set_cached_server_version(base, None, client)
             except Exception:
                 pass
+            for r, norm in zip(rows, norms):
+                norm["image_detail"] = image_detail_budgets(r, info["server_version"])
             if heylook_version_at_least(info.get("server_version"), HEYLOOK_MIN_V2458_VERSION):
                 try:
                     info["preset_schema"] = fetch_heylook_preset_schema(
@@ -4321,11 +4393,15 @@ def plan_heylook_images(
     images_dims: list[tuple[int, int]],
     *,
     max_tokens: int | None = None,
+    budgets: Sequence[int | None] | None = None,
     api_key: str | None = None,
     client: httpx.Client | None = None,
     allow_key: bool | None = None,
 ) -> dict[str, Any]:
-    """Call `POST /v1/models/{id}/image-plan` (exact when resident; static `estimated: true` when unloaded on v2.0.528+; 409 if static geometry is unavailable)."""
+    """Call `POST /v1/models/{id}/image-plan` (exact when resident; static `estimated: true` when unloaded on v2.0.528+; 409 if static geometry is unavailable).
+
+    `budgets` prices each image with the `max_tokens` its block will carry (None: the model's default).
+    """
     base = normalize_heylook_base_url(base_url)
     eff_allow = _client_allow_key(base, client=client, api_key=api_key, allow_key=allow_key)
     encoded = urllib.parse.quote(str(model_id or "").strip(), safe="")
@@ -4334,6 +4410,8 @@ def plan_heylook_images(
     }
     if max_tokens is not None:
         payload["max_tokens"] = int(max_tokens)
+    if budgets is not None and any(b is not None for b in budgets):
+        payload["budgets"] = [_image_max_tokens_at(budgets, i) for i in range(len(images_dims))]
     req_id = str(uuid.uuid4())
     hdrs = _req_headers(
         {"Content-Type": "application/json", "Accept": "application/json", "X-Request-ID": req_id},
@@ -4365,8 +4443,13 @@ def prepare_heylook_images_with_meta(
     client: httpx.Client | None = None,
     max_edge: int | None = None,
     api_key: str | None = None,
+    image_max_tokens: Sequence[int | None] | None = None,
 ) -> tuple[list[tuple[str, str]], list[dict[str, Any]]]:
-    """Resize/encode images for a discovered `heylook` model, returning `(prepared, meta_list)`."""
+    """Resize/encode images for a discovered `heylook` model, returning `(prepared, meta_list)`.
+
+    Pass the same `image_max_tokens` as the request will carry, so a picture is sized for its own
+    detail and not for the model's default.
+    """
     items = list(raw_images)
     if not items:
         return [], []
@@ -4394,6 +4477,7 @@ def prepare_heylook_images_with_meta(
                 base_url,
                 model_id,
                 capped_sizes,
+                budgets=image_max_tokens,
                 api_key=api_key,
                 client=client,
             )
@@ -4414,11 +4498,16 @@ def prepare_heylook_images_with_meta(
     patch_align = vmeta_map.get("patch_align_px")
     min_px = vmeta_map.get("min_pixels")
     max_px = vmeta_map.get("max_pixels")
-    max_soft = vmeta_map.get("max_soft_tokens")
+    # A picture's own `max_tokens` stands in for the model's default, above it as well as below.
+    vision_metas: list[Mapping[str, Any]] = []
+    for idx in range(len(items)):
+        budget = _image_max_tokens_at(image_max_tokens, idx)
+        vision_metas.append(vmeta_map if budget is None else {**vmeta_map, "max_soft_tokens": budget})
 
     expected_sizes: list[tuple[int, int]] = []
     for idx, (cw, ch) in enumerate(capped_sizes):
         pt = planned_targets[idx]
+        max_soft = vision_metas[idx].get("max_soft_tokens")
         if pt is not None:
             ew, eh = pt
         elif patch_align or min_px or max_px or max_soft:
@@ -4462,7 +4551,7 @@ def prepare_heylook_images_with_meta(
     for idx, item in enumerate(items):
         encoded, (ow, oh) = _prepare_heylook_image_with_size(
             item,
-            vision_meta=vision_meta,
+            vision_meta=vision_metas[idx],
             max_edge=max_edge,
             target_size=effective_targets[idx],
         )
@@ -4712,6 +4801,8 @@ class HeylookChatOptions:
     image_meta: Sequence[Mapping[str, Any]] | None = None
     image_kinds: Sequence[str] | None = None
     sent_briefs: Mapping[str, Any] | None = None
+    # One of `IMAGE_DETAILS` per picture, turned into `max_tokens` once the model is known.
+    image_detail: Sequence[str] | None = None
 
 
 def stream_heylook_with_repair(
@@ -4732,6 +4823,7 @@ def stream_heylook_with_repair(
     thinking_budget: int | None = None,
     extra_user_content: list[dict[str, Any]] | None = None,
     image_label_template: str | None = "<Picture {idx}>:",
+    image_max_tokens: Sequence[int | None] | None = None,
     api_key: str | None = None,
     interrupt_check: Callable[[], None] | None = None,
     cancel_token: HeylookCancelToken | None = None,
@@ -4765,6 +4857,7 @@ def stream_heylook_with_repair(
         thinking_budget=thinking_budget,
         extra_user_content=extra_user_content,
         image_label_template=image_label_template,
+        image_max_tokens=image_max_tokens,
     )
     res = with_heylook_backoff(
         lambda: stream_heylook_message(
@@ -4831,6 +4924,7 @@ def stream_heylook_with_repair(
                 extra_user_content=extra_user_content,
                 extra_messages=rep_extra_msgs,
                 image_label_template=image_label_template,
+                image_max_tokens=image_max_tokens,
             )
             res = with_heylook_backoff(
                 lambda: stream_heylook_message(
@@ -4980,6 +5074,7 @@ def run_heylook_chat(
 
         prep_imgs = list(options.prepared_images)
         img_meta: list[Mapping[str, Any]] = list(options.image_meta or ())
+        img_max_tokens = resolve_image_max_tokens(c, base, model_row, options.image_detail, api_key=options.api_key)
         if not prep_imgs and options.raw_images:
             prep_imgs, img_meta = prepare_heylook_images_with_meta(
                 options.raw_images,
@@ -4988,6 +5083,7 @@ def run_heylook_chat(
                 client=c,
                 max_edge=options.image_max_edge,
                 api_key=options.api_key,
+                image_max_tokens=img_max_tokens,
             )
 
         if build_user_prompt is not None:
@@ -5031,6 +5127,7 @@ def run_heylook_chat(
             thinking_budget=options.thinking_budget if has_budget else None,
             extra_user_content=options.extra_user_content,
             image_label_template=options.image_label_template,
+            image_max_tokens=img_max_tokens,
             api_key=options.api_key,
             interrupt_check=interrupt_check,
             cancel_token=cancel_token,
