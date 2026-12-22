@@ -2622,6 +2622,8 @@ async def _run_cdp_browser(director_url: str, anchor_png: Path) -> str:
                 "--no-sandbox",
                 "--disable-gpu",
                 "--disable-dev-shm-usage",
+                # Without this Chrome can wait on the desktop keyring and never answer Page.navigate.
+                "--password-store=basic",
                 "--window-size=1280,800",
                 f"--remote-debugging-port={cdp_port}",
                 f"--user-data-dir={user_data}",
