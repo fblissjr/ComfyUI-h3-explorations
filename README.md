@@ -243,7 +243,7 @@ with none is a helper the others import.
 | `prompt_bank/` | 550 | [`docs/prompting/prompt_bank.md`](docs/prompting/prompt_bank.md), the prompt catalogue |
 | `sparse_tables/` | 1 | [below](#sparse_tables) |
 | `standalone/` | 4 | [below](#standalone) |
-| `steering/` | 12 | [below](#steering) |
+| `steering/` | 13 | [below](#steering) |
 | `vendor/` | 15 | [below](#vendor) |
 | `vendor_config/` | 8 | [below](#vendor_config) |
 | `vendor_guides/` | 19 | [below](#vendor_guides) |
@@ -338,6 +338,7 @@ with none is a helper the others import.
 | [`__init__.py`](steering/__init__.py) | MiniMax H3 Steering v3 package (mid-layer Qwen3-VL encoder steering + recipes + attention routers). |
 | [`constants.py`](steering/constants.py) | Canonical dimensions, math constants, bus/regime enums, and checkpoint tables for `steering/`. |
 | [`data.py`](steering/data.py) | Contrastive pair TOML loader (`[vector]`, `[[pair]]`, `[[hold]]`, `[routing]`, `[provenance]`), differing-span validator, Markdown converter, and Gates A/B/C/D + setting-leak linter. |
+| [`feature_conflicts.py`](steering/feature_conflicts.py) | Which one-pass features cannot run together, and which one yields: the one list everybody reads. |
 | [`hooks.py`](steering/hooks.py) | Compiler-safe attention-hook runtime (`auto_1x_kv` stream split, `block_band`, and seam helpers). |
 | [`live_policy.py`](steering/live_policy.py) | Beat 3B Closed-Loop Self-Steering (`H3LivePolicy`) & Zero-Coordinate Self-Masked Routing (`MiniMaxH3SelfMaskRouter`). |
 | [`lse_surgery.py`](steering/lse_surgery.py) | Shared positive-convex LSE attention surgery for MiniMax H3 DiT (`ARTIC_9` & `±log(m)` clause knobs). |
