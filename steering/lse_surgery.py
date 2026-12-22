@@ -63,6 +63,11 @@ ARTIC_MODES: tuple[str, ...] = (
     "zero_all",
 )
 
+#: The modes that touch only the `ARTIC_9` heads and leave every other head on the model's own fast
+#: attention. The others rebuild attention on all blocks, which gives up `MiniMaxH3Sol`'s sparsity and
+#: makes a long render several times slower, so Studio does not offer them and no recipe may ask for one.
+FAST_ARTIC_MODES: tuple[str, ...] = ("off", "boost_articulation", "mute_articulation")
+
 LSE_BACKENDS: tuple[str, ...] = ("auto", "sage", "flash", "exact")
 
 #: Minimum key length where sm89 `sageattn_qk_int8_pv_fp8_cuda(..., return_lse=True)` is used.
@@ -759,7 +764,7 @@ def attach_vid_to_aud_artic_surgery(
     _steer_hooks.require_head_geometry(hmap, dm, what=_ARTIC_NODE, atlas_preset=hmap == _ARTIC_9_PRESET_MAP)
     head_counts = _steer_hooks.block_head_counts(dm)
     active_blocks = frozenset(hmap.keys())
-    is_sparse_splice = mode in ("boost_articulation", "mute_articulation")
+    is_sparse_splice = mode in FAST_ARTIC_MODES
     sage_bundle = _resolve_sage_fn() if (not is_sparse_splice and backend in ("auto", "sage")) else None
 
     def _wrapper(executor, x, timestep, context, transformer_options, **kwargs):

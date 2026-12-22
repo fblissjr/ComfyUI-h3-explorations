@@ -34,7 +34,7 @@ from .constants import (
     normalize_families,
     normalize_family,
 )
-from .feature_conflicts import settle_conflicts
+from .feature_conflicts import FAST_ARTICULATION_MODES, SLOW_ARTICULATION_LEFT_OUT, settle_conflicts
 from .midlayer import (
     list_midlayer_vector_files,
     midlayer_stem_from_path,
@@ -140,7 +140,7 @@ class RouteChannel:
     aud_to_vid_mode: str | None = None  # "uniform" | "preserve_lip_sync"
     audio_world_prompt: str | None = None
     spatial_split: str | None = None  # "keep_subject_warp_world" | "warp_subject_keep_world"
-    articulation_mode: str | None = None  # "preserve_articulation" | "boost_articulation" | "mute_articulation"
+    articulation_mode: str | None = None  # "boost_articulation" | "mute_articulation"
     articulation_gain: float | None = None
     guider_mode: str | None = None  # None | "1x" | "2x_edit"
 
@@ -1305,6 +1305,15 @@ def resolve_modules(
             ("hidden_preamble",),
             "language.hidden_preamble",
             "hidden_preamble only supports text-only workflows (dropped with reference pictures)",
+        )
+
+    if route_fields.get("articulation_mode") and route_fields["articulation_mode"] not in FAST_ARTICULATION_MODES:
+        _drop_fields(
+            route_fields,
+            "route",
+            ("articulation_mode", "articulation_gain"),
+            "route.articulation",
+            SLOW_ARTICULATION_LEFT_OUT,
         )
 
     # What one pass cannot run together is `steering/feature_conflicts.py`'s list, the same one the

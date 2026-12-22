@@ -27,6 +27,8 @@ import torch  # noqa: E402
 from steering import constants as sc  # noqa: E402
 from steering import data as sd  # noqa: E402
 from steering import midlayer as ml  # noqa: E402
+from steering import feature_conflicts as fc  # noqa: E402
+from steering import lse_surgery  # noqa: E402
 from steering import recipes as sm  # noqa: E402
 from steering import recipes as sr  # noqa: E402
 
@@ -279,6 +281,12 @@ def main(argv: list[str] | None = None) -> int:
     cli_args = parser.parse_args(argv)
 
     reg = sr.load_module_registry()
+
+    # 0. No recipe asks for an articulation mode that turns off fast attention (it would be dropped)
+    assert fc.FAST_ARTICULATION_MODES == set(lse_surgery.FAST_ARTIC_MODES)
+    slow = {k: m.route.articulation_mode for k, m in reg.items() if m.route and m.route.articulation_mode}
+    slow = {k: v for k, v in slow.items() if v not in fc.FAST_ARTICULATION_MODES}
+    assert not slow, f"recipes asking for a slow articulation mode: {slow}"
 
     # 1. Registry auto-populates midlayer/ concepts and all 24 BUILT_IN_MACRO_PRESETS
     concepts = [k for k, m in reg.items() if m.kind == "concept"]

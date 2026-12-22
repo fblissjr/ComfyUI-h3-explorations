@@ -48,6 +48,16 @@ class FeatureConflict:
         return f"{FEATURE_LABELS[self.yields]} is left out: it cannot run in the same pass as {FEATURE_LABELS[self.keeps]}."
 
 
+#: `articulation_mode` values that keep the model's fast attention (`steering/lse_surgery.py::FAST_ARTIC_MODES`,
+#: repeated here because this file imports no torch; `bench/check_steering_recipes.py` holds them equal).
+FAST_ARTICULATION_MODES: frozenset[str] = frozenset({"off", "boost_articulation", "mute_articulation"})
+
+#: Why a recipe's articulation mode outside that set is dropped.
+SLOW_ARTICULATION_LEFT_OUT = (
+    "Articulation Router is left out: this mode turns off fast attention and makes the render several times "
+    "slower. Use the 1x Sight <-> Sound Split instead."
+)
+
 #: In the order they are settled: a feature dropped by an earlier row no longer conflicts with a later one.
 FEATURE_CONFLICTS: tuple[FeatureConflict, ...] = (
     FeatureConflict(
