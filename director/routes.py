@@ -1,4 +1,4 @@
-"""ComfyUI cleanup route extension for Interactive Spatial Director (`/h3_spatial_director/forget`).
+"""ComfyUI cleanup route extension for Interactive Spatial Director (`/api/h3_spatial_director/forget`).
 
 Keeps top-level imports strictly stdlib so ``bench/check_imports.py`` passes offline.
 ComfyUI modules (``aiohttp``, ``folder_paths``, ``server``) are imported lazily inside
@@ -318,7 +318,7 @@ def delete_temp_files(
 
 
 async def forget(request: Any) -> Any:
-    """ComfyUI ``POST /h3_spatial_director/forget`` handler."""
+    """ComfyUI ``POST /api/h3_spatial_director/forget`` handler."""
     from aiohttp import web  # type: ignore
     import folder_paths  # type: ignore
     import server  # type: ignore
@@ -365,13 +365,16 @@ async def forget(request: Any) -> Any:
 
 
 def register() -> None:
-    """Register ``POST /h3_spatial_director/forget`` on ComfyUI's ``PromptServer``."""
+    """Register ``POST /api/h3_spatial_director/forget`` on ComfyUI's ``PromptServer``.
+
+    Added to the router directly, so ComfyUI makes no ``/api`` copy of it: the prefix is written here.
+    """
     import server  # type: ignore
 
     ps = getattr(server.PromptServer, "instance", None)
     if ps is None or getattr(ps, "app", None) is None:
         return
-    route_path = "/h3_spatial_director/forget"
+    route_path = "/api/h3_spatial_director/forget"
     for r in ps.app.router.routes():
         info = r.get_info() if hasattr(r, "get_info") else {}
         if info.get("path") == route_path and r.method == "POST":

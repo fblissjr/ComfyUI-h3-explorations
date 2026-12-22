@@ -299,7 +299,7 @@ with none is a helper the others import.
 | [`compiler.py`](director/compiler.py) | Runtime workflow compiler for Interactive Spatial Director. |
 | [`graph_builder.py`](director/graph_builder.py) | Structured ComfyUI graph builder and pipeline wiring helpers for Spatial Director. |
 | [`media.py`](director/media.py) | Media decoding, mask rasterization, cutout cropping, VLM reticles, and A\|B metrics. |
-| [`routes.py`](director/routes.py) | ComfyUI cleanup route extension for Interactive Spatial Director (`/h3_spatial_director/forget`). |
+| [`routes.py`](director/routes.py) | ComfyUI cleanup route extension for Interactive Spatial Director (`/api/h3_spatial_director/forget`). |
 | [`server.py`](director/server.py) | Standalone backend HTTP + WebSocket server for Interactive Spatial Director. |
 | [`static/docs.css`](director/static/docs.css) | H3 Documentation & Tutorial Hub — Strict Light Mode Reader */ |
 | [`static/docs.html`](director/static/docs.html) | <!doctype html> |

@@ -1,7 +1,7 @@
 """Standalone backend HTTP + WebSocket server for Interactive Spatial Director.
 
 Proxies ComfyUI (`/object_info`, `/system_stats`, `/prompt`, `/upload/image`,
-`/view`, `/history`, `/interrupt`, `/ws`, `/h3_spatial_director/forget`)
+`/view`, `/history`, `/interrupt`, `/ws`, `/h3_spatial_director/forget`, each under `/api` except `/ws`)
 and persists local take metadata in `--state-dir` (`data/spatial_director_app/`).
 """
 
@@ -278,7 +278,7 @@ async def _comfy_get_json(app: web.Application, path: str, *, timeout: float = 3
     session: ClientSession = app["http_client"]
     base: str = app["comfy_url"]
     try:
-        async with session.get(f"{base}{path}", timeout=ClientTimeout(total=timeout)) as resp:
+        async with session.get(f"{base}/api{path}", timeout=ClientTimeout(total=timeout)) as resp:
             if resp.status != 200:
                 return None
             return await resp.json()
@@ -290,7 +290,7 @@ async def _comfy_post_json(app: web.Application, path: str, payload: dict[str, A
     session: ClientSession = app["http_client"]
     base: str = app["comfy_url"]
     async with session.post(
-        f"{base}{path}",
+        f"{base}/api{path}",
         json=payload,
         timeout=ClientTimeout(total=timeout),
     ) as resp:
@@ -317,7 +317,7 @@ async def _comfy_upload_bytes(
     form.add_field("subfolder", subfolder)
     form.add_field("type", "input")
     form.add_field("overwrite", "true")
-    async with session.post(f"{base}/upload/image", data=form, timeout=ClientTimeout(total=30.0)) as resp:
+    async with session.post(f"{base}/api/upload/image", data=form, timeout=ClientTimeout(total=30.0)) as resp:
         body = await resp.text()
         if resp.status != 200:
             raise RuntimeError(f"ComfyUI /upload/image failed ({resp.status}): {body[:300]}")
@@ -328,7 +328,7 @@ async def _comfy_fetch_view(app: web.Application, desc: dict[str, str]) -> tuple
     session: ClientSession = app["http_client"]
     base: str = app["comfy_url"]
     qs = urlencode(desc)
-    async with session.get(f"{base}/view?{qs}", timeout=ClientTimeout(total=60.0)) as resp:
+    async with session.get(f"{base}/api/view?{qs}", timeout=ClientTimeout(total=60.0)) as resp:
         data = await resp.read()
         ctype = resp.headers.get("Content-Type") or mimetypes.guess_type(desc["filename"])[0] or "application/octet-stream"
         return resp.status, data, ctype
@@ -2422,7 +2422,7 @@ async def handle_view(request: web.Request) -> web.StreamResponse:
 
     try:
         async with session.get(
-            f"{base}/view?{qs}",
+            f"{base}/api/view?{qs}",
             headers=upstream_headers,
             timeout=ClientTimeout(total=60.0),
         ) as resp:

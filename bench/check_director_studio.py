@@ -1570,13 +1570,13 @@ def check_server_routes_and_escalate() -> str:
             return web.json_response({"prompt_id": f"stub_redub_pid_{len(submitted_prompts)}"})
 
         stub = web.Application()
-        stub.router.add_get("/object_info", lambda _r: web.json_response(MOCK_OBJECT_INFO_WITH_KJ))
-        stub.router.add_get("/system_stats", lambda _r: web.json_response({"system": {"ram_total": 64}, "devices": []}))
-        stub.router.add_get("/queue", lambda _r: web.json_response({"queue_running": [], "queue_pending": []}))
-        stub.router.add_get("/history", lambda _r: web.json_response({}))
-        stub.router.add_post("/upload/image", _stub_upload)
-        stub.router.add_get("/view", _stub_view)
-        stub.router.add_post("/prompt", _stub_prompt)
+        stub.router.add_get("/api/object_info", lambda _r: web.json_response(MOCK_OBJECT_INFO_WITH_KJ))
+        stub.router.add_get("/api/system_stats", lambda _r: web.json_response({"system": {"ram_total": 64}, "devices": []}))
+        stub.router.add_get("/api/queue", lambda _r: web.json_response({"queue_running": [], "queue_pending": []}))
+        stub.router.add_get("/api/history", lambda _r: web.json_response({}))
+        stub.router.add_post("/api/upload/image", _stub_upload)
+        stub.router.add_get("/api/view", _stub_view)
+        stub.router.add_post("/api/prompt", _stub_prompt)
 
         async with TestServer(stub) as comfy_srv:
             comfy_url = f"http://127.0.0.1:{comfy_srv.port}"
@@ -3607,10 +3607,18 @@ def check_tier2_live_cdp() -> str:
                 stderr=subprocess.STDOUT,
             )
             obj_info = _wait_http_json(
-                "http://127.0.0.1:8288/object_info", timeout_s=60.0, proc=comfy_proc, log_path=comfy_log_path
+                "http://127.0.0.1:8288/api/object_info", timeout_s=60.0, proc=comfy_proc, log_path=comfy_log_path
             )
             assert "MiniMaxH3SpatialDirector" in obj_info, "ComfyUI :8288 missing MiniMaxH3SpatialDirector"
             assert "ModelPreviewOverrideKJ" in obj_info, "ComfyUI :8288 missing ModelPreviewOverrideKJ"
+            # The address the Director's cleanup posts to, on this throwaway ComfyUI and its own folders.
+            forget_req = urllib.request.Request(
+                "http://127.0.0.1:8288/api/h3_spatial_director/forget",
+                data=b"{}",
+                headers={"Content-Type": "application/json"},
+            )
+            with urllib.request.urlopen(forget_req, timeout=10.0) as forget_resp:
+                assert "plan" in json.loads(forget_resp.read()), "cleanup route returned no plan"
 
             director_proc = subprocess.Popen(
                 cmd_dir,
