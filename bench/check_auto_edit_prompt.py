@@ -1807,6 +1807,37 @@ def check_url_resolution_and_mock_sse() -> None:
             extra_messages=[{"role": "assistant", "content": "Partial"}],
         )
         ok(b_cont.get("thinking") == {"type": "enabled"}, f"continuation strips thinking.prefix: {b_cont.get('thinking')}")
+        # The preset turns thinking off and the request turns it on: the opener and the cap still go.
+        b_reopened = hlc.build_heylook_request_body(
+            model_row=off_row,
+            system_prompt="base sys",
+            user_prompt="usr",
+            prepared_images=[],
+            thinking="on",
+            sampler_mode="custom",
+            sampler_overrides={"thinking_prefix": "Check: ", "thinking_budget_tokens": 256},
+            preset_fields={"thinking": False},
+        )
+        ok(
+            b_reopened.get("thinking") == {"type": "enabled", "prefix": "Check: ", "budget_tokens": 256},
+            f"thinking on over a preset's off keeps the opener and the cap: {b_reopened.get('thinking')}",
+        )
+        b_still_off = hlc.build_heylook_request_body(
+            model_row=off_row,
+            system_prompt="base sys",
+            user_prompt="usr",
+            prepared_images=[],
+            thinking="model default",
+            sampler_mode="custom",
+            sampler_overrides={"thinking_prefix": "Check: "},
+            preset_fields={"thinking": False},
+        )
+        ok(b_still_off.get("thinking") is False, f"a preset's off stands unless the request turns it on: {b_still_off.get('thinking')}")
+        ok(
+            hlc.parse_sampler_field("thinking_prefix", "Let me check:\n") == "Let me check:\n"
+            and hlc.parse_sampler_field("thinking_prefix", "  \n") is None,
+            "a saved thinking opener keeps its own line breaks and spaces, as a preset's does",
+        )
         b_def_off = hlc.build_heylook_request_body(
             model_row=def_off_row,
             system_prompt="base sys",

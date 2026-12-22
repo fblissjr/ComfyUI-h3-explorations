@@ -887,7 +887,7 @@ def expand_image_prompt(
                 )
                 _, local_base = resolve_expander_system_prompt(
                     local_mode,
-                    has_images=has_images,
+                    has_images=is_edit_mode,
                     custom_system_prompt="",
                     has_preset=False,
                 )
@@ -900,7 +900,7 @@ def expand_image_prompt(
                 )
                 if resolved_mode == "heylook preset + aspect_ratio":
                     eff_sys_prompt = append_aspect_ratio_footer(
-                        eff_sys_prompt, has_images=has_images, resolved_tags=preset_tags
+                        eff_sys_prompt, has_images=is_edit_mode, resolved_tags=preset_tags
                     )
                 if preset_fields:
                     active_preset_fields = {k: v for k, v in preset_fields.items() if k != "system"}
@@ -909,7 +909,7 @@ def expand_image_prompt(
                 if not local_base:
                     _, local_base = resolve_expander_system_prompt(
                         "auto",
-                        has_images=has_images,
+                        has_images=is_edit_mode,
                         custom_system_prompt="",
                         has_preset=False,
                     )
@@ -921,7 +921,7 @@ def expand_image_prompt(
                 )
                 if resolved_mode == "heylook preset + aspect_ratio":
                     eff_sys_prompt = append_aspect_ratio_footer(
-                        eff_sys_prompt, has_images=has_images, resolved_tags=preset_tags
+                        eff_sys_prompt, has_images=is_edit_mode, resolved_tags=preset_tags
                     )
                 active_preset_fields = {k: v for k, v in preset_fields.items() if k != "system"}
             elif not eff_sys_prompt and preset_fields:
@@ -931,7 +931,7 @@ def expand_image_prompt(
                     )
                 if resolved_mode == "heylook preset + aspect_ratio" and preset_sys:
                     eff_sys_prompt = append_aspect_ratio_footer(
-                        preset_sys, has_images=has_images, resolved_tags=preset_tags
+                        preset_sys, has_images=is_edit_mode, resolved_tags=preset_tags
                     )
                 else:
                     eff_sys_prompt = preset_sys
@@ -948,7 +948,7 @@ def expand_image_prompt(
                             eff_resolved_mode = f"preset:{preset_name}"
                     elif "aspect_ratio" in resolved_mode:
                         eff_with_ar = append_aspect_ratio_footer(
-                            preset_sys, has_images=has_images, resolved_tags=preset_tags
+                            preset_sys, has_images=is_edit_mode, resolved_tags=preset_tags
                         )
                         if eff_with_ar != preset_sys:
                             active_preset_fields = {**preset_fields, "system": eff_with_ar}

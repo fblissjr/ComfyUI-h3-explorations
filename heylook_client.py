@@ -473,8 +473,9 @@ def parse_sampler_field(
     if kind == "string":
         if not isinstance(raw, str):
             raise ValueError(f"{canon} must be a string, got {raw!r}")
-        val_s = raw.strip()
-        if not val_s:
+        # Kept as typed: a thinking opener's trailing space or line break is part of it.
+        val_s = raw
+        if not val_s.strip():
             return None
         max_len = spec.get("max_length")
         if isinstance(max_len, int) and not isinstance(max_len, bool) and len(val_s) > max_len:
@@ -2812,6 +2813,14 @@ def build_heylook_request_body(
     for removed_key in RETIRED_WIRE_KEYS:
         body.pop(removed_key, None)
     specs = active_sampler_field_specs()
+    preset_thinking = body.get("thinking")
+    if thinking == "on" and (
+        preset_thinking is False
+        or (isinstance(preset_thinking, Mapping) and str(preset_thinking.get("type") or "").strip().lower() == "disabled")
+    ):
+        # The request turns thinking on over a preset's off. Settled before the overrides, or
+        # `_apply_wire_target` would drop the opener and the cap as thinking-is-off fields.
+        body.pop("thinking")
     if sampler_mode == "custom" and sampler_overrides:
         for k, v in sampler_overrides.items():
             if k in RETIRED_WIRE_KEYS or v is None:

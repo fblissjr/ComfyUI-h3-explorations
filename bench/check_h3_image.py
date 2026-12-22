@@ -50,6 +50,7 @@ No model file and no card. What each case defends, i.e. what breaks if it is del
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import sys
 import tempfile
@@ -1132,6 +1133,24 @@ def heylook_custom_extend() -> None:
             ),
             "expand_image_prompt composes @extend:prepend inside custom_system_prompt cleanly with local aspect_ratio contract",
         )
+        png = base64.b64encode(b"\x89PNG\r\n\x1a\n").decode("ascii")
+        for override, want, other in (
+            ("t2i + aspect_ratio", "t2i + aspect_ratio", "edit + aspect_ratio"),
+            ("", "edit + aspect_ratio", "t2i + aspect_ratio"),
+        ):
+            hin.expand_image_prompt(
+                prompt="a brass compass",
+                base_url=f"http://127.0.0.1:{srv.server_port}",
+                custom_system_prompt="@extend:prepend\nCUSTOM OVERLAY",
+                thinking="off",
+                prepared_images=[(png, "image/png")],
+                resolved_mode_override=override,
+            )
+            sys_txt = str(posted[-1].get("system") or "")
+            report(
+                hin._read_local_prompt(want).strip() in sys_txt and hin._read_local_prompt(other).strip() not in sys_txt,
+                f"a picture with mode override {override!r} is expanded with the {want!r} instructions",
+            )
     finally:
         srv.shutdown()
         srv.server_close()
