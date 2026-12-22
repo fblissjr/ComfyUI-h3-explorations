@@ -1845,7 +1845,9 @@ def build_fresh_prompt_user_prompt(
     else:
         pacing_note = (
             f"Target duration: {dur_s:.2f}s ({snapped} frames) — concrete continuous action and camera "
-            "motion; never write meta-duration filler like 'across the six-second take'."
+            "motion in one unbroken [Shot 1] unless the user asks for a cut, with at most one short spoken "
+            "line unless the user supplies the words; never write meta-duration filler like 'across the "
+            "six-second take'."
         )
 
     if eff_mode == "ref2va":
@@ -1998,6 +2000,47 @@ def _normalize_loose_section_headers(text: str) -> tuple[str, int]:
     return _LOOSE_SECTION_HEADER_RE.sub(_sub, text), changed
 
 
+_ABSENT_SUBJECT_RE = re.compile(
+    r"^<Subject (\d+)> \((?:appears in (?:none|no shots?)|does not appear)[^)\n]*\):", re.I
+)
+
+
+def drop_absent_subjects(sections: Mapping[str, str]) -> tuple[dict[str, str], list[str]]:
+    """Drop each subject the reply itself says appears in no shot, and renumber the others.
+
+    A subject stays when any other section names it, when it is the only one, or when dropping it
+    would leave a picture, video or audio reference uncited.
+    """
+    out = dict(sections)
+    notes: list[str] = []
+    ret_lines = out.get("retention_analysis", "").splitlines()
+    absent = [int(m.group(1)) for ln in ret_lines if (m := _ABSENT_SUBJECT_RE.match(ln.strip()))]
+    label_re = re.compile(r"<(?:Picture|Video|Audio) \d+>")
+    for n in sorted(absent, reverse=True):
+        tag = f"<Subject {n}>"
+        kept: dict[str, str] = {}
+        for name, body in out.items():
+            if name in ("subject_definitions", "retention_analysis"):
+                body = "\n".join(ln for ln in body.splitlines() if not ln.strip().startswith(tag)).strip()
+            kept[name] = body
+        if any(tag in body for body in kept.values()):
+            continue
+        if not all(kept.get(s) for s in ("subject_definitions", "retention_analysis")):
+            continue
+        if set(label_re.findall("\n".join(out.values()))) - set(label_re.findall("\n".join(kept.values()))):
+            continue
+        out = {
+            name: re.sub(
+                r"<Subject (\d+)>",
+                lambda m: f"<Subject {int(m.group(1)) - 1}>" if int(m.group(1)) > n else m.group(0),
+                body,
+            )
+            for name, body in kept.items()
+        }
+        notes.append(f"dropped {tag}, which the reply said appears in no shot")
+    return out, notes
+
+
 def validate_fresh_h3_prompt(
     raw_reply: str,
     *,
@@ -2017,7 +2060,8 @@ def validate_fresh_h3_prompt(
 
     The result's `tidy_notes` names each change made to the reply before validation: a code fence
     and text around it, decorated section headers, text before the first section, a closing note
-    to the user, and text after `non_diegetic_music: N/A`. Nothing is removed without a note.
+    to the user, text after `non_diegetic_music: N/A`, and a subject the reply says appears in no
+    shot. Nothing is removed without a note.
     """
     eff_manifest = manifest if manifest is not None else _pc.describe_references(n_extra_images=n_images)
     eff_mode = (
@@ -2123,6 +2167,9 @@ def validate_fresh_h3_prompt(
             cleaned[s] = _strip_redundant_section_header(str(sec_map[s]).strip(), s)
         if eff_mode == "ref2va" and not _TASK_BRACKET_RE.match(cleaned["summary"]):
             cleaned["summary"] = f"[reference generation] {cleaned['summary']}"
+        if eff_mode == "ref2va":
+            cleaned, absent_notes = drop_absent_subjects(cleaned)
+            tidy_notes += absent_notes
         if eff_mode in _pc.KEYFRAME_BASE_MODES:
             cleaned["integrated_multimodal_description"] = _pc.strip_part_one(
                 cleaned["integrated_multimodal_description"]

@@ -752,6 +752,23 @@ def check_validators_and_repair() -> None:
        and "subject_definitions:\n" in nat_ref_res["edited_prompt"]
        and "[reference generation]" in nat_ref_res["edited_prompt"],
        "validate_fresh_h3_prompt validates native plain-text 6-section ref2va prompt cleanly")
+    absent_reply = (
+        "subject_definitions:\n<Subject 1> is the man in <Picture 1>.\n<Subject 2> is the woman in <Picture 1>.\n\n"
+        "summary:\n[reference generation] <Subject 2> stands on a pier.\n\n"
+        "retention_analysis:\n<Subject 1> (appears in none): fully_preserved - not in this scene.\n"
+        "<Subject 2> (appears in [Shot 1]): partially_preserved - face and tan parka are retained.\n\n"
+        "detailed_description:\nThe target video is in a cinematic style. [Shot 1] <Subject 2> looks at the water.\n\n"
+        "overall_soundscape:\nRain on wood.\n\nnon_diegetic_music:\nN/A"
+    )
+    absent_res = aep.validate_fresh_h3_prompt(absent_reply, n_images=1, resolved_mode="ref2va")
+    ok("the man" not in absent_res["edited_prompt"] and "<Subject 2>" not in absent_res["edited_prompt"]
+       and "<Subject 1> is the woman" in absent_res["edited_prompt"]
+       and any("appears in no shot" in n for n in absent_res["tidy_notes"]),
+       "a subject the reply says appears in no shot is dropped, the rest renumbered, and a note says so")
+    two_pic = aep.validate_fresh_h3_prompt(
+        absent_reply.replace("the woman in <Picture 1>", "the woman in <Picture 2>"), n_images=2, resolved_mode="ref2va")
+    ok("the man in <Picture 1>" in two_pic["edited_prompt"],
+       "an absent subject stays when it is the only line that cites an attached picture")
     ok(len(aep.validate_fresh_h3_prompt(
         native_ref_reply.replace(
             long_desc.strip(),
