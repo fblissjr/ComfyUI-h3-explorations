@@ -99,7 +99,7 @@ Full per-check history, 2026-08-23 amendments, and `"claims block"` notes are sh
 | check | defends | needs | claims block |
 |---|---|---|---|
 | ~~`check_correctness.py`~~ | RETIRED 2026-12-16 with `MiniMaxH3SageAttention` (`is_deprecated=True`; SolAttn / SparkAttn replaced SageAttention). ([detail](checks/index_01.md)) | n/a | no |
-| `check_clone_v_wiring.py` | clone_v reaches the forward, and... ([detail](checks/index_01.md)) | CUDA | no |
+| ~~`check_clone_v_wiring.py`~~ | RETIRED 2026-12-23 with `MiniMaxH3SageAttention`. ([detail](checks/index_01.md)) | n/a | no |
 | ~~`check_override_routing.py`~~ | RETIRED 2026-12-16 with `MiniMaxH3SageAttention`. ([detail](checks/index_01.md)) | n/a | no |
 | ~~`check_lowvram_handoff.py`~~ | RETIRED 2026-12-16 with `MiniMaxH3SageAttention`. ([detail](checks/index_01.md)) | n/a | no |
 | `check_vendor_config.py` | that vendor_config/ still is what... ([detail](checks/index_01.md)) | vendor_config/... | no |

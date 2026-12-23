@@ -1456,7 +1456,7 @@ def make_minimax_attn_forward(kernel_fn, kernel_kwargs, head_chunks=1,
         # *one* group as completely as by four: the saving tracks whether the
         # caller still holds the parents, not the group count. Routing n=1
         # through `_chunked_heads` would turn -286 MiB into +572 with nothing
-        # visible in the output. `check_clone_v_wiring.py` pins it.
+        # visible in the output. (`check_clone_v_wiring.py` pinned it until 2026-12-23.)
         qkv = [q, k, v]
         del q, k, v  # the list is now the only owner
 

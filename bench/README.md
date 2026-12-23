@@ -12,7 +12,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 |---|---|---|---|---|
 | [Audio & Covers](#audio--covers) | `audio` | 33 | 13 | Audio prep, music covers, audio freeze/refine, sound cues, loudness, lip-sync & voice spans. |
 | [Steering & Control Vectors](#steering--control-vectors) | `steering` | 25 | 13 | Control vectors, LSE surgery, QueryRouter, edit guidance, encoder lens, live policy & sensors. |
-| [Attention, Sol & Quantization](#attention-sol--quantization) | `attention` | 103 | 23 | Sol-Attn, SageAttention, VSA, channel balance, LoRA/checkpoint quant, activation captures & DiT math. |
+| [Attention, Sol & Quantization](#attention-sol--quantization) | `attention` | 102 | 22 | Sol-Attn, SageAttention, VSA, channel balance, LoRA/checkpoint quant, activation captures & DiT math. |
 | [Images (H3-Image)](#images-h3-image) | `image` | 7 | 3 | MiniMax-H3-Image weights, VAE conversion/tiles, studio & image workflows. |
 | [Prompting, Workflows & Preflight](#prompting-workflows--preflight) | `prompting` | 62 | 32 | Prompt grading/bank/catalogue, preflight, Ref2VA contracts, markers, Qwen grids & graph/widget checks. |
 | [Studio & Director](#studio--director) | `studio` | 11 | 8 | Spatial Director, director studio, MoGe-2 depth, depth beat masks, Heylook presets & film runners. |
@@ -121,7 +121,6 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [`check_capture_manifest.py`](check_capture_manifest.py) | Check that activation captures contain valid, conforming manifest.json files. |
 | [`check_capture_manifest_controls.py`](check_capture_manifest_controls.py) | Red controls for the capture-manifest contract: each case is a fixture built to violate one rule, and the run is green only when every violation is caught and the two legitimate fixtures pass. |
 | [`check_channel_balance.py`](check_channel_balance.py) | Check `MiniMaxH3ChannelBalance`: the fold is exact, RoPE-safe, off by default, and picks the blocks the shipped checkpoint's weights say it should. |
-| [`check_clone_v_wiring.py`](check_clone_v_wiring.py) | Check that `clone_v` reaches the forward, and only on modes that earn it. |
 | [`check_core_sparse_capture.py`](check_core_sparse_capture.py) | `core_sparse_capture.py` records core's sparse path and changes nothing. |
 | [`check_distill_grid.py`](check_distill_grid.py) | Check every distilled graph samples ON the sigma grid its LoRA was distilled at. |
 | [`check_distill_settings.py`](check_distill_settings.py) | Check every distill is loaded at the shift and step count it was trained at. |
