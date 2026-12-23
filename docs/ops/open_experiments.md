@@ -1993,6 +1993,13 @@ not asked for it.
 
 ## 27. The window's start, with the vendor's own step schedule as the prior
 
+> **2026-12-23: answered for Spark on base, by one pair.** The owner passed
+> `workflows/h3_config.py::SPARK_BASE_START_PERCENT`, one leading dense step as
+> the vendor's schedule keeps on our grid, against 0.2 on the stairwell ref2va
+> scene (`data/results/2026-12-23_stairwell_sol_settings/`, untracked), and it
+> ships on Spark base graphs with no reference video. Open: base graphs on tau,
+> and any graph with a reference video.
+
 Added 2026-09-04. `start_percent` on the Sol node (`MiniMaxH3Sol` since 2026-09-27) has never been
 measured at any value (`workflows/h3_config.py`, the note above the CUDA
 dict), and roadmap step 5 asks where the window should start. sglang's cube

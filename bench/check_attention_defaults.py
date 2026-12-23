@@ -106,8 +106,10 @@ in the slot, which our node replaced the same day; against our node, four ways,
 in-process through `load`: the tau recipe on an admitted graph (`spark_slot`
 and the SOL_SPARK values), SOL_SPARK on a graph the rule keeps on tau, core's
 node in a QueryRouter graph's slot (`spark_no_hooks`), and keep_percent 20 on
-one Spark graph (the resolver no longer admits it, so it reads as Spark where
-tau is kept).
+one Spark graph. Since 2026-12-23 `h3_config.spark_recipe` sets
+`h3_config.SPARK_PER_GRAPH_KEYS` per graph, so a wrong value on one of those
+fails as a value: it went red on every graph the change moved before they were
+regenerated.
 
     python bench/check_attention_defaults.py
 
@@ -518,12 +520,11 @@ def main() -> int:
             if state != "live":
                 continue
             # A Spark graph's Sol is graded on the recipe spark_recipe gives it
-            # (SOL_SPARK, or SOL_SPARK_PICTURE_REFS on still-picture ref2va),
+            # (SOL_SPARK, or SOL_SPARK_PICTURE_REFS on picture or video ref2va),
             # every other on the tau recipe the resolver gives for its steps.
             expected = (h3_config.spark_recipe(g) if wants_spark
                         else h3_config.sol_for_graph(graph_steps))
-            recipe = (("SOL_SPARK_PICTURE_REFS" if expected is h3_config.SOL_SPARK_PICTURE_REFS
-                       else "SOL_SPARK") if wants_spark else "SOL_RECOMMENDED_CUDA")
+            recipe = "spark_recipe" if wants_spark else "SOL_RECOMMENDED_CUDA"
             for k, want in expected.items():
                 if k in dev_fields:
                     if k in vals and vals[k] != want:

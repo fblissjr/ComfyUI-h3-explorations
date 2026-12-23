@@ -363,12 +363,23 @@ DECLARED: dict[tuple[str, str], tuple] = {
                   "(owner, 2026-12-15), against the node default 'tau': Spark-Attn at "
                   "keep 10 sampled faster per step than tau and the owner could not "
                   "tell them apart (data/results/2026-12-15_spark_pika_t2v_pair.md). "
-                  "Its keep_percent is the node default; quantizer 'plain' is on the "
-                  "quantizer row", h3_config.SOL_SPARK["selection"]),
+                  "quantizer 'plain' is on the quantizer row", h3_config.SOL_SPARK["selection"]),
+    ("MiniMaxH3Sol", "selection.keep_percent"):
+        ("ARM", "h3_config.SPARK_VIDEO_KEEP_PERCENT on spark-attn graphs with a "
+                "reference video (owner, 2026-12-23): at the "
+                "node default a video edit tore a small object in a moving hand "
+                "(data/results/2026-12-23_spark_video_ref_rows/). The default on every "
+                "other spark-attn graph. Picked by h3_config.spark_recipe"),
+    ("MiniMaxH3Sol", "start_percent"):
+        ("ARM", "h3_config.SPARK_BASE_START_PERCENT on spark-attn graphs on the base "
+                "schedule with no reference video (owner, 2026-12-23, "
+                "data/results/2026-12-23_stairwell_sol_settings/): one dense step. The "
+                "node default everywhere else. Picked by h3_config.spark_recipe"),
     ("MiniMaxH3Sol", "selection.reference_rows"):
-        ("ARM", "'sparse' on still-picture ref2va graphs on spark-attn "
+        ("ARM", "'sparse' on picture and video ref2va graphs on spark-attn "
                 "(h3_config.SOL_SPARK_PICTURE_REFS, owner 2026-12-15): reference "
-                "pictures join the sparse part, as core's text_and_audio; it sampled "
+                "pictures and video join the sparse part, as core's text_and_audio; "
+                "on a picture scene it sampled "
                 "faster and the owner saw the face hold "
                 "(data/results/2026-12-15_spark_pika_t2v_pair.md). The node default "
                 "'exact' on every other spark-attn graph (h3_config.SOL_SPARK), where "

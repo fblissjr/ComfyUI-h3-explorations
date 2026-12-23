@@ -794,9 +794,10 @@ SOL_RECOMMENDED_CUDA.update(SOL_ROWS_VIDEO_REFERENCES_ROUTED)
 #: of key blocks per query block, chosen after each head's keys are regrouped
 #: by similarity, and summarizes the rest per query row.
 #:
-#: Derived from SOL_RECOMMENDED_CUDA so the selection is the one variable
-#: against the Sol twin: the window, block 49 dense and the token floor are the
-#: recipe's. What differs, and why:
+#: Derived from SOL_RECOMMENDED_CUDA: block 49 dense and the token floor are the
+#: recipe's, and so is the window except where `spark_recipe` sets
+#: SPARK_BASE_START_PERCENT; a base graph's Sol twin keeps the recipe's window,
+#: so there the pair differs in both. What differs, and why:
 #:   - `selection` spark-attn at keep 10: on Pika t2va and ref2va at the shipped
 #:     seed, 10 sampled faster per step than Sol and 20 slower; the owner judged
 #:     ref2va at 10 better than Sol once (a held plate) and could not tell them
@@ -825,14 +826,37 @@ SOL_SPARK = {
 #: old-man Pika scene it sampled `6/6 [02:17` against `[02:26` with the
 #: pictures exact, and the owner saw the face hold
 #: (data/results/2026-12-15_spark_pika_t2v_pair.md). `spark_recipe` picks it.
+#: Reference video takes it too, with or without a picture beside it: `<Video N>`
+#: rows have been sparse on the tau recipe since 2026-11-17 (`0e43de1d`), and
+#: "exact" would put them back in the dense prefix. From 2026-12-16 (`4b61d772`)
+#: to 2026-12-23 the graphs with a video and no picture ran "exact" by oversight.
 SOL_SPARK_PICTURE_REFS = {**SOL_SPARK, "selection.reference_rows": "sparse"}
-#: What makes a graph still-picture ref2va for `spark_recipe`: it appends
-#: reference pictures, and carries no `MiniMaxH3Conditioning`, the node that
+#: What gives a graph that recipe in `spark_recipe`: it appends a reference
+#: picture or video, and carries no `MiniMaxH3Conditioning`, the node that
 #: takes fl2va's first and last keyframes, which "sparse" would also move and
-#: no render has covered. Audio references never reach Spark
-#: (SPARK_NODES leaves `MiniMaxH3AppendRefAudio` out).
-SPARK_PICTURE_REF_NODE = "MiniMaxH3AppendRefImage"
+#: no render has covered. A reference video's soundtrack rows stay exact
+#: (`sol_attn_h3.SPARK_EXACT_KINDS`); separate audio references never reach
+#: Spark (SPARK_NODES leaves `MiniMaxH3AppendRefAudio` out).
+SPARK_VISUAL_REF_NODES = frozenset({"MiniMaxH3AppendRefImage", "MiniMaxH3AppendRefVideo"})
 SPARK_KEYFRAME_NODE = "MiniMaxH3Conditioning"
+#: `keep_percent` on a Spark graph with a reference video (owner, 2026-12-23).
+#: On a video edit, keep 10 tore a small object in
+#: a moving hand that exact rows drew whole; at this value it stayed whole, and
+#: with the object written into the prompt it also moved on the source's timing.
+#: One scene, one seed (data/results/2026-12-23_spark_video_ref_rows/, untracked);
+#: graphs with a picture beside the video took it unrendered.
+SPARK_VIDEO_KEEP_PERCENT = 20.0
+#: `start_percent` on a Spark graph on the base schedule with no reference video
+#: (owner, 2026-12-23): one dense step instead of four, never none. The owner
+#: passed it against the recipe's value on the stairwell ref2va scene, one seed
+#: (data/results/2026-12-23_stairwell_sol_settings/, untracked). Not on a graph
+#: with a reference video: a run sparse from step zero lost its video reference
+#: (bench/results/2026-10-05_masked_v2v_motion_arms.md). Pika has one dense step
+#: at either value, so it keeps the recipe's. t2va and fl2va took it unrendered.
+SPARK_BASE_START_PERCENT = 0.05
+#: The keys `spark_recipe` sets per graph; the rest of SOL_SPARK is the same on
+#: every Spark graph.
+SPARK_PER_GRAPH_KEYS = frozenset({"selection.reference_rows", "selection.keep_percent", "start_percent"})
 
 # The Sol config for a PDD arm. **Since 2026-09-11 it is the base recipe
 # unchanged**: its one override, the narrower `end_percent` described below,
@@ -968,8 +992,9 @@ def spark_replaces_sol(graph: dict, stem: str) -> bool:
 
     True when every node is in SPARK_NODES (or is the Sol node), the dense
     floor is the kitchen backend Spark was rendered over, every Sol node
-    carries one of the two recipes (SOL_RECOMMENDED_CUDA or SOL_SPARK, so the
-    answer is the same on the generator's tau build and on the shipped graph)
+    carries one of the two recipes (SOL_RECOMMENDED_CUDA, or SOL_SPARK whatever
+    its SPARK_PER_GRAPH_KEYS say, so the answer is the same on the generator's
+    tau build and on the shipped graph)
     and not an arm's own values, and the graph is not a probe or candidate:
     those are records of what they rendered and keep it.
     """
@@ -981,27 +1006,34 @@ def spark_replaces_sol(graph: dict, stem: str) -> bool:
     if types - SPARK_NODES - {"MiniMaxH3Sol"}:
         return False
 
+    spark_common = {k: v for k, v in SOL_SPARK.items() if k not in SPARK_PER_GRAPH_KEYS}
+
     def carries(vals, recipe):
         return all(vals.get(k) == v for k, v in recipe.items())
     for n in graph.values():
         if isinstance(n, dict) and n.get("class_type") == "MiniMaxH3Sol":
             vals = n.get("inputs", {})
-            if not (carries(vals, SOL_RECOMMENDED_CUDA) or carries(vals, SOL_SPARK)
-                    or carries(vals, SOL_SPARK_PICTURE_REFS)):
+            if not (carries(vals, SOL_RECOMMENDED_CUDA) or carries(vals, spark_common)):
                 return False
     return True
 
 
 def spark_recipe(graph: dict) -> dict:
     """The Spark recipe for a graph `spark_replaces_sol` admits:
-    SOL_SPARK_PICTURE_REFS where it appends reference pictures and takes no
-    keyframes (SPARK_PICTURE_REF_NODE, SPARK_KEYFRAME_NODE), SOL_SPARK
-    everywhere else. The generator applies it and
-    `bench/check_attention_defaults.py` grades against it."""
+    SOL_SPARK_PICTURE_REFS where it appends reference pictures or video and takes
+    no keyframes (SPARK_VISUAL_REF_NODES, SPARK_KEYFRAME_NODE), SOL_SPARK
+    everywhere else; then SPARK_VIDEO_KEEP_PERCENT with a reference video, and
+    SPARK_BASE_START_PERCENT on the base schedule without one. The generator applies it and `bench/check_attention_defaults.py`
+    grades against it."""
     types = {n.get("class_type") for n in graph.values() if isinstance(n, dict)}
-    if SPARK_PICTURE_REF_NODE in types and SPARK_KEYFRAME_NODE not in types:
-        return SOL_SPARK_PICTURE_REFS
-    return SOL_SPARK
+    recipe = dict(SOL_SPARK_PICTURE_REFS
+                  if types & SPARK_VISUAL_REF_NODES and SPARK_KEYFRAME_NODE not in types
+                  else SOL_SPARK)
+    if "MiniMaxH3AppendRefVideo" in types:
+        recipe["selection.keep_percent"] = SPARK_VIDEO_KEEP_PERCENT
+    elif "BasicScheduler" in types:
+        recipe["start_percent"] = SPARK_BASE_START_PERCENT
+    return recipe
 
 # **What `MiniMaxH3Sol` gives you untouched**: its `define_schema` defaults,
 # for an arm that wants the node's own answer rather than the recipe's. Since
