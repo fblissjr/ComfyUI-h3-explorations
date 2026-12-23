@@ -272,6 +272,11 @@ of them. When a track moves onto a held person in the middle of a shot
 count as lost and the re-find search can run on them, while the report and the
 shot table record what was cut.
 
+**Where the mask may have changed person** (`mask_breaks`; 2026-12-23). The
+report names the frames where the finished mask grew several times over in
+one frame, and those where it came back after empty frames. It only tells:
+no mask moves on it, and a mask that shrinks onto somebody else is missed.
+
 **The tracker's own score** (`ScoreTap`; 2026-10-10). ComfyUI's tracker
 computes, per frame, a score that its object is there, and its node returns
 one number for the whole object. The score was seen falling before a loss
@@ -413,6 +418,12 @@ TRUNK_SIDE = 1008
 #: different people through a two-person scene, heads close and one passing behind the other, it never passed 0.039.
 #: Half sits in that gap.
 ON_OTHERS = 0.5
+#: The mask jumped (`mask_breaks`) when it covers at least this many times the area it covered one frame earlier.
+#: Chosen after looking at two clips, with no clip held out: `data/results/2026-12-23_cowtracker2_mask_drift/NOTES.md`.
+MASK_JUMP = 5.0
+#: Shares of the frame `mask_breaks` reads by, from the same two clips: a mask under the first counts as empty, one
+#: under the second is taken as that large when a growth is measured from it, and a growth to under the third is not told.
+MASK_NOTHING, MASK_SLIVER, MASK_JUMP_TO = 0.00015, 0.0001, 0.005
 
 PICK_LARGEST = "largest"
 PICK_CENTRAL = "most central"
@@ -2226,6 +2237,43 @@ def frames_on_others(mask: torch.Tensor, others: torch.Tensor, most: float = ON_
     return [int(f) for f in ((area > 0) & (both.to(torch.float32) > most * area.to(torch.float32))).nonzero().flatten().tolist()]
 
 
+def mask_breaks(mask: torch.Tensor, shots) -> tuple[list[tuple[int, int]], list[tuple[int, int]]]:
+    """Where the finished mask may have changed person inside a shot: (jumps, restarts), each a (frame before, frame).
+
+    A jump is a mask at least `MASK_JUMP` times larger than one frame earlier. A restart is a mask that comes back
+    after empty frames. Neither says who is under it: a restart is usually the subject coming back, and a mask that
+    SHRINKS onto somebody else is in neither list."""
+    pixels = int(mask.shape[1]) * int(mask.shape[2])
+    # a frame at a time: a clip's mask is gigabytes, and one comparison over it would hold a second copy's worth
+    share = [int((frame > 0.5).sum()) / pixels for frame in mask]
+    jumps: list[tuple[int, int]] = []
+    restarts: list[tuple[int, int]] = []
+    for shot in shots:
+        last = None
+        for f in range(shot.start, shot.end):
+            if share[f] < MASK_NOTHING:
+                continue
+            if last is not None and f - last > 1:
+                restarts.append((last, f))
+            elif last is not None and share[f] >= MASK_JUMP_TO and share[f] >= MASK_JUMP * max(share[last], MASK_SLIVER):
+                jumps.append((last, f))
+            last = f
+    return jumps, restarts
+
+
+def breaks_report(jumps: list[tuple[int, int]], restarts: list[tuple[int, int]], most: int = 16) -> str:
+    """The report's lines for `mask_breaks`, or nothing when there is nothing to look at."""
+    def said(pairs):
+        return ", ".join(f"{a} -> {b}" for a, b in pairs[:most]) + (f" and {len(pairs) - most} more" if len(pairs) > most else "")
+    lines = []
+    if jumps:
+        lines.append(f"CHECK WHO IT IS: the mask grew at least {MASK_JUMP:g} times in one frame, which is often a move onto "
+                     f"another person: {said(jumps)}")
+    if restarts:
+        lines.append(f"check who it is: the mask came back after empty frames, usually the same person: {said(restarts)}")
+    return "\n".join(lines)
+
+
 def others_report(shots, held: dict[int, frozenset], on_others: list[int]) -> str:
     """The report's lines about the `others` input: who is held, which shots that left with no subject, a person's word
     that names a held person, and the frames cut where this track lay mostly on another tracker's person. `held` is
@@ -2950,6 +2998,10 @@ class MiniMaxH3SubjectTrack(io.ComfyNode):
                 mask[left] = 0.0
             on_others = sorted(set(found.on_others).union(left))
             text += "\n" + others_report(found.shots, held.seen, on_others)
+        # read on the mask as it goes out, after the specks and another tracker's person are gone; it changes nothing
+        breaks = breaks_report(*mask_breaks(mask, found.shots))
+        if breaks:
+            text += "\n" + breaks
         if track_head:
             head_raw, _, _ = subject_tracks.drop_specks(
                 assemble(n, h, w, found.head_pieces), in_place=True,

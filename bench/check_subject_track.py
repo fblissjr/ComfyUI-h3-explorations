@@ -99,6 +99,10 @@ item drives the module's own functions on made-up frames and masks.
    does take that person; with it and no subject in the load, nobody is
    picked and every mask is empty; a table with no gallery, a missing file
    and text that is not a table are refused by name.
+12. **The report names where the finished mask may have changed person**
+   (`mask_breaks`): a mask several times larger than one frame earlier, and
+   one that comes back after empty frames. Controls: growth just under the
+   line, a shrinking mask, a late entrance and a change at a cut say nothing.
 
 What this cannot check: that SAM 3's features tell real people apart, that
 its tracker follows them, or that the text encoder loads. Those need the card;
@@ -3024,6 +3028,48 @@ def check_blind_prompt(problems):
                 problems.append(f"blind: {text!r} should be {'taken' if taken else 'refused as doubtful'}: {seeded}")
 
 
+def check_mask_breaks(problems):
+    """The report names a mask that jumped in size and one that came back, inside a shot and never across a cut."""
+    import inspect
+    side = 100
+    def clip(areas):
+        m = torch.zeros((len(areas), side, side))
+        for f, rows in enumerate(areas):
+            m[f, :rows] = 1.0
+        return m
+    one = [st.Shot(0, 8, 0)]
+    for name, areas, shots, want in (
+            ("a steady mask", [10] * 8, one, ([], [])),
+            ("a mask growing under the line", [10, 10, 10, 49, 49, 49, 49, 49], one, ([], [])),
+            ("a mask growing at the line", [10, 10, 10, 50, 50, 50, 50, 50], one, ([(2, 3)], [])),
+            ("a mask that shrinks", [50, 50, 50, 5, 5, 5, 5, 5], one, ([], [])),
+            ("a mask that comes back", [10, 10, 0, 0, 0, 60, 60, 60], one, ([], [(1, 5)])),
+            ("a subject who enters late", [0, 0, 0, 60, 60, 60, 60, 60], one, ([], [])),
+            ("the same change at a cut", [10, 10, 10, 50, 50, 50, 50, 50], [st.Shot(0, 3, 0), st.Shot(3, 8, 3)], ([], [])),
+            ("a gap over a cut", [10, 10, 0, 0, 0, 60, 60, 60], [st.Shot(0, 4, 0), st.Shot(4, 8, 4)], ([], []))):
+        mask = clip(areas)
+        before = mask.clone()
+        got = st.mask_breaks(mask, shots)
+        if got != want:
+            problems.append(f"breaks: {name} gives {got}, not {want}")
+        if not torch.equal(mask, before):
+            problems.append(f"breaks: {name}: reading the mask changed it")
+    sliver = torch.zeros((2, 200, 200))
+    sliver[0, 0, :7] = 1.0                                   # held, and smaller than the sliver line would divide by
+    sliver[1, :60] = 1.0
+    if st.mask_breaks(sliver, [st.Shot(0, 2, 0)]) != ([(0, 1)], []):
+        problems.append("breaks: a sliver that becomes a whole person in one frame is not told")
+    if st.breaks_report([], []) != "":
+        problems.append("breaks: a line is printed when there is nothing to look at")
+    text = st.breaks_report([(2, 3)], [(1, 5)])
+    if "grew at least" not in text or "2 -> 3" not in text or "came back after empty frames" not in text or "1 -> 5" not in text:
+        problems.append(f"breaks: the report does not name the frames: {text!r}")
+    source = inspect.getsource(st.MiniMaxH3SubjectTrack.execute)
+    told, cut = source.find("mask_breaks(mask, found.shots)"), source.find("mask[left] = 0.0")
+    if told < 0 or told < cut:
+        problems.append("breaks: the node does not read the finished mask for its report")
+
+
 def main() -> int:
     problems: list[str] = []
     for check in (check_cuts, check_borders, check_ranges, check_counted, check_choose, check_signature, check_follow, check_corrections,
@@ -3031,7 +3077,7 @@ def main() -> int:
                   check_track_score, check_schema, check_track_head, check_every_box, check_box_tiers, check_head_runs,
                   check_regain_at_a_box, check_one_box_calls, check_body_box, check_drawn_box,
                   check_head_anchors, check_review_gaps, check_ran_code, check_span_fill,
-                  check_blind_prompt):
+                  check_blind_prompt, check_mask_breaks):
         check(problems)
     for p in problems:
         print(f"FAIL  {p}")
