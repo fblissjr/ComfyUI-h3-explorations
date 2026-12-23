@@ -896,11 +896,12 @@ def check_provenance_and_llm_pairs_contracts() -> str:
                 from aiohttp import web
 
                 comfy_stub = web.Application()
+                # The Director calls ComfyUI under /api (db424b39).
                 comfy_stub.router.add_get(
-                    "/view",
+                    "/api/view",
                     lambda _r: web.Response(body=img_bytes, status=200, content_type="image/png"),
                 )
-                comfy_stub.router.add_get("/object_info", lambda _r: web.json_response({}))
+                comfy_stub.router.add_get("/api/object_info", lambda _r: web.json_response({}))
                 async with TestServer(comfy_stub) as comfy_srv:
                     app = dir_srv.create_app(comfy_url=f"http://127.0.0.1:{comfy_srv.port}")
                     async with TestClient(TestServer(app)) as client:

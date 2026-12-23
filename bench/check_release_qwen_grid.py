@@ -14,8 +14,8 @@ plausible, each was near the right answer, and nothing in the repo could have
 caught any of them. `bench/preflight_graph.py` now reports these numbers on
 every graph, so a silent regression would ship into a report people read.
 
-**What it guards, in one sentence:** that the release grid comes from the
-release processor, at the RAW sampled count.
+**What it guards, in one sentence:** that the reported release grid is the
+release's own, at the RAW sampled count.
 
 The raw-vs-padded guard is the load-bearing one and it is not cosmetic. At
 1344x768, 31 raw gives `[16, 42, 74]` and 32 padded gives `[16, 40, 72]` --
@@ -26,8 +26,11 @@ fails if `preflight_graph._release_qwen_grid` is ever "fixed" to pass the
 padded count.
 
 **Every expectation here is a released artifact's behaviour, not a number this
-file computed.** The processor is constructed from `vendor_config/`, which is
-the release's own config verbatim.
+file computed.** They were read off `Qwen3VLVideoProcessor` built from
+`vendor_config/`, at the `transformers` versions H3's serving pipelines pin.
+Later versions round an odd count up (huggingface/transformers #51155), which
+turned this check red on 2026-12-23 with nothing here changed; the report now
+uses our frozen copy of the release rule, the one renders resize with.
 """
 from __future__ import annotations
 
@@ -57,7 +60,7 @@ def check(name, fn):
 
 def grid(n, w, h):
     r = _release_qwen_grid(n, w, h)
-    assert r is not None, ("the release processor could not be reached -- this "
+    assert r is not None, ("the release resize could not run -- this "
                            "check cannot pass by being unable to run")
     g, per = r
     return g, per, g[2] * 16, g[1] * 16
@@ -108,13 +111,13 @@ def shipped_row_counts():
 
 
 def unreachable_reports_none():
-    """A processor that cannot run must return None, never a local guess."""
+    """A resize that cannot run must return None, never a guess."""
     r = _release_qwen_grid(31, 0, 0)
     assert r is None, f"a zero-sized input returned {r} instead of None"
 
 
 def main() -> int:
-    print("release Qwen video grid, from vendor_config/ via the real processor\n")
+    print("release Qwen video grid, from vendor_config/ via the rule renders use\n")
     check("1344x768: 25 fits, 26 resizes", boundary_1344)
     check("960x544: 49 fits, 50 resizes", boundary_960)
     check("raw sampled count, not repeat-padded", raw_not_padded)
@@ -123,7 +126,7 @@ def main() -> int:
     check("unreachable input reports None, not a substitute",
           unreachable_reports_none)
     print(f"\n{len(failures)} failure(s)" if failures else
-          "\nall ok -- the release grid is read off the release processor")
+          "\nall ok -- the reported grid is the release rule")
     return 1 if failures else 0
 
 

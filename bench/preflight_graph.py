@@ -836,14 +836,17 @@ def video_probe(path: Path) -> tuple[int, int] | None:
 
 
 def _release_qwen_grid(n_raw: int, w: int, h: int):
-    """The release's Qwen video grid, from the release processor itself.
+    """The release's Qwen video grid and rows per temporal block.
 
-    **Executed, never reimplemented.** `smart_resize` was hand-modelled twice
-    on 2026-08-22 and was wrong both times, so this runs the real
-    `Qwen3VLVideoProcessor` against `vendor_config/video_preprocessor_config.json`
-    and reads `video_grid_thw` off it. Returns None when transformers or the
-    config cannot be reached -- the caller then prints "not calculated" rather
-    than substituting local arithmetic, which is the whole point.
+    From `reference_geometry.qwen_video_smart_resize`, the function a
+    `video_policy="release"` render resizes with, under the bounds in
+    `vendor_config/video_preprocessor_config.json`. Until 2026-12-23 this ran
+    the installed `transformers` processor instead, and its odd-count rule
+    changed upstream (huggingface/transformers #51155) while the versions H3's
+    serving pipelines pin kept the old one, so the report drifted from both the
+    release and our renders. `check_reference_runtime.py` holds our function to
+    `transformers` on even counts, where every version agrees. Returns None
+    when it cannot run; the caller then prints "not calculated".
 
     **`n_raw` is the RAW sampled count, not the repeat-padded one**, and the
     difference is not cosmetic: at 1344x768, 31 gives [16,42,74] (1184x672)
@@ -854,27 +857,19 @@ def _release_qwen_grid(n_raw: int, w: int, h: int):
     """
     try:
         cfg = json.loads((_REPO / "vendor_config"
-                          / "video_preprocessor_config.json").read_text())
-        return _qwen_grid_from(n_raw, w, h, cfg)
+                          / "video_preprocessor_config.json").read_text(encoding="utf-8"))
+        _core_minimax_cpu()   # reference_geometry imports comfy_extras
+        from reference_geometry import qwen_video_smart_resize
+        patch, merge, temporal = (int(cfg[k]) for k in
+                                  ("patch_size", "merge_size", "temporal_patch_size"))
+        out_h, out_w = qwen_video_smart_resize(
+            n_raw, h, w, temporal_factor=temporal, factor=patch * merge,
+            min_pixels=int(cfg["size"]["shortest_edge"]),
+            max_pixels=int(cfg["size"]["longest_edge"]))
+        g = [-(-n_raw // temporal), out_h // patch, out_w // patch]
+        return g, g[1] * g[2] // merge ** 2
     except Exception:
         return None
-
-
-def _qwen_grid_from(n_raw: int, w: int, h: int, cfg: dict):
-    """One configured video processor's grid, executed. Raises on failure."""
-    import torch
-    from transformers.models.qwen3_vl.video_processing_qwen3_vl import (
-        Qwen3VLVideoProcessor,
-    )
-    proc = Qwen3VLVideoProcessor(
-        **{k: v for k, v in cfg.items()
-           if k not in ("processor_class", "video_processor_type")})
-    out = proc(videos=[torch.zeros(n_raw, 3, h, w, dtype=torch.uint8)],
-               do_sample_frames=False, input_data_format="channels_first",
-               return_tensors="pt")
-    g = out["video_grid_thw"][0].tolist()
-    merge = int(proc.merge_size) ** 2
-    return g, g[1] * g[2] // merge
 
 
 def _encoder_contract_for(ins: dict, graph: dict):
