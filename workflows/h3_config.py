@@ -831,13 +831,14 @@ SOL_SPARK = {
 #: to 2026-12-23 the graphs with a video and no picture ran "exact" by oversight.
 SOL_SPARK_PICTURE_REFS = {**SOL_SPARK, "selection.reference_rows": "sparse"}
 #: What gives a graph that recipe in `spark_recipe`: it appends a reference
-#: picture or video, and carries no `MiniMaxH3Conditioning`, the node that
-#: takes fl2va's first and last keyframes, which "sparse" would also move and
-#: no render has covered. A reference video's soundtrack rows stay exact
+#: picture or video, and carries neither `MiniMaxH3Conditioning`, the node that
+#: takes fl2va's first and last keyframes, nor `MiniMaxH3GuideLatent`, which pins
+#: a frame the same way: "sparse" would also move those rows and no render has
+#: covered it. A reference video's soundtrack rows stay exact
 #: (`sol_attn_h3.SPARK_EXACT_KINDS`); separate audio references never reach
 #: Spark (SPARK_NODES leaves `MiniMaxH3AppendRefAudio` out).
 SPARK_VISUAL_REF_NODES = frozenset({"MiniMaxH3AppendRefImage", "MiniMaxH3AppendRefVideo"})
-SPARK_KEYFRAME_NODE = "MiniMaxH3Conditioning"
+SPARK_KEYFRAME_NODES = frozenset({"MiniMaxH3Conditioning", "MiniMaxH3GuideLatent"})
 #: `keep_percent` on a Spark graph with a reference video (owner, 2026-12-23).
 #: On a video edit, keep 10 tore a small object in
 #: a moving hand that exact rows drew whole; at this value it stayed whole, and
@@ -957,9 +958,13 @@ def sol_for_graph(steps, _legacy_steps=None):
 #:     `MiniMaxH3PruneReferences`), rendered 2026-12-16: `base16_prune_spark`
 #:     ran `325.2s` vs `369.5s` Sol (`base16_prune_sol`); owner found it looked
 #:     and sounded good.
+#:   - Frozen audio (owner, 2026-12-23, asked for without a render): the freeze
+#:     nodes, the beat mask that drives SpatialQueryRouter, and the latent guide
+#:     the ref2va beat-cut graph pins. Frozen audio rows are the target audio's
+#:     rows, which spark-attn keeps exact.
 #: Plus nodes that only preview or produce prompt text. Every other graph keeps
-#: tau, because no Spark render has covered audio, masked, frozen, guided or
-#: trajectory inputs. An allowlist, so a new node keeps tau until a Spark
+#: tau, because no Spark render has covered reference audio, masked, edit-guided
+#: or trajectory inputs. An allowlist, so a new node keeps tau until a Spark
 #: render covers it; `bench/check_attention_defaults.py` grades every graph
 #: against `spark_replaces_sol`.
 SPARK_NODES = frozenset({
@@ -983,13 +988,23 @@ SPARK_NODES = frozenset({
     "MiniMaxH3SelfMaskRouter", "MiniMaxH3ArticulationRouter", "MiniMaxH3AudioRefRouter",
 })
 
+#: The nodes that freeze a target's audio (not rendered under Spark; the note
+#: above), and what Spark admits only beside one of them, since the owner asked
+#: for the frozen-audio graphs and not for every graph with a latent guide.
+#: ImageBatch and ImageFromBatch join the two-window graph's decoded frames.
+SPARK_FREEZE_NODES = frozenset({
+    "MiniMaxH3FreezeAudio", "MiniMaxH3FreezeAudioWindow", "MiniMaxH3AudioFreezeSong"})
+SPARK_WITH_FROZEN_AUDIO = SPARK_FREEZE_NODES | {
+    "LoadAudio", "MiniMaxH3DepthBeatMask", "MiniMaxH3GuideLatent", "ImageBatch", "ImageFromBatch"}
+
 
 def spark_replaces_sol(graph: dict, stem: str) -> bool:
     """Whether this graph's `MiniMaxH3Sol` runs SOL_SPARK rather than the tau
     recipe: the one rule the generator applies and
     `bench/check_attention_defaults.py` grades against.
 
-    True when every node is in SPARK_NODES (or is the Sol node), the dense
+    True when every node is in SPARK_NODES (or is the Sol node, or beside frozen
+    audio is in SPARK_WITH_FROZEN_AUDIO), the dense
     floor is the kitchen backend Spark was rendered over, every Sol node
     carries one of the two recipes (SOL_RECOMMENDED_CUDA, or SOL_SPARK whatever
     its SPARK_PER_GRAPH_KEYS say, so the answer is the same on the generator's
@@ -1002,7 +1017,8 @@ def spark_replaces_sol(graph: dict, stem: str) -> bool:
     types = {n.get("class_type") for n in graph.values() if isinstance(n, dict)}
     if "ModelAttentionBackend" not in types or "MiniMaxH3Sol" not in types:
         return False
-    if types - SPARK_NODES - {"MiniMaxH3Sol"}:
+    allowed = SPARK_NODES | (SPARK_WITH_FROZEN_AUDIO if types & SPARK_FREEZE_NODES else frozenset())
+    if types - allowed - {"MiniMaxH3Sol"}:
         return False
 
     spark_common = {k: v for k, v in SOL_SPARK.items() if k not in SPARK_PER_GRAPH_KEYS}
@@ -1020,13 +1036,13 @@ def spark_replaces_sol(graph: dict, stem: str) -> bool:
 def spark_recipe(graph: dict) -> dict:
     """The Spark recipe for a graph `spark_replaces_sol` admits:
     SOL_SPARK_PICTURE_REFS where it appends reference pictures or video and takes
-    no keyframes (SPARK_VISUAL_REF_NODES, SPARK_KEYFRAME_NODE), SOL_SPARK
+    no keyframes (SPARK_VISUAL_REF_NODES, SPARK_KEYFRAME_NODES), SOL_SPARK
     everywhere else; then SPARK_VIDEO_KEEP_PERCENT with a reference video, and
     SPARK_BASE_START_PERCENT on the base schedule without one. The generator applies it and `bench/check_attention_defaults.py`
     grades against it."""
     types = {n.get("class_type") for n in graph.values() if isinstance(n, dict)}
     recipe = dict(SOL_SPARK_PICTURE_REFS
-                  if types & SPARK_VISUAL_REF_NODES and SPARK_KEYFRAME_NODE not in types
+                  if types & SPARK_VISUAL_REF_NODES and not types & SPARK_KEYFRAME_NODES
                   else SOL_SPARK)
     if "MiniMaxH3AppendRefVideo" in types:
         recipe["selection.keep_percent"] = SPARK_VIDEO_KEEP_PERCENT

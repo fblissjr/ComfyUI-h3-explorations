@@ -73,9 +73,15 @@ grades every graph against it and prints the count.
   with identical values on the stock comfy-kitchen 0.2.44 wheel and on our fork
   build: upstream's, on the top-k path Spark uses.
 
+- **Frozen audio, since 2026-12-23** (owner, asked for without a render): the
+  audio-freeze and beat-cut graphs take Spark. The frozen audio is the target
+  audio's rows, which stay exact, and a guide picture pinned to a frame keeps
+  every reference row exact, as fl2va's keyframes do. Lip sync and beat timing
+  under Spark are unjudged.
+
 **Tau stays, and this page stays its authority, wherever a graph carries
-anything else:** inputs no Spark render has covered (`<Video N>`, `<Audio N>`,
-masked sources, frozen audio, latent guides, sound cues, trajectories, edit
+anything else:** inputs no Spark render has covered (`<Audio N>`, masked
+sources, latent guides without frozen audio, sound cues, trajectories, edit
 guidance, hidden preambles), and probes and candidates, which are records of
 what they rendered. The tau arm of each of the six first switched baselines
 ships as a twin, `h3_probe_sol_*` (`workflows/_catalog.py::_SOL_TWIN_OF`). So

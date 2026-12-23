@@ -180,19 +180,18 @@
         0
       ],
       "tau": 1.0,
-      "start_percent": 0.2,
+      "start_percent": 0.05,
       "end_percent": 1.0,
       "min_tokens": 12288,
       "sink_conditioning": "exact_kv_and_all_rows",
       "verbose": true,
       "dense_blocks": "49",
-      "quantizer": "rotated",
+      "quantizer": "plain",
       "token_routing": "off",
-      "rows": "per segment",
-      "rows.text_rows": "exact",
-      "rows.reference_rows": "exact",
-      "rows.audio_rows": "exact",
-      "rows.video_reference_rows": "routed"
+      "rows": "as sink_conditioning",
+      "selection": "spark-attn",
+      "selection.keep_percent": 10.0,
+      "selection.reference_rows": "exact"
     }
   },
   "26": {
