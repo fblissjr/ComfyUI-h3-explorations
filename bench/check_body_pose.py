@@ -230,6 +230,15 @@ def _sha(array: np.ndarray) -> str:
 
 # ----------------------------------------------------------------------------- without weights
 
+def _other_opencv() -> str:
+    import cv2
+    then = reference().get("crops_sampled_by_opencv")
+    if then == cv2.__version__:
+        return ""
+    return (f". Meta's were sampled by OpenCV {then} and this venv has {cv2.__version__}, which alone can do this: take them "
+            "again with `bench/compare_sam3d_body_core_against_meta.py crops`")
+
+
 def crop_is_metas_bit_for_bit():
     from comfy.ldm.sam3d_body.utils import prepare_batch as comfy_prepare
     graded, skipped = 0, []
@@ -242,7 +251,7 @@ def crop_is_metas_bit_for_bit():
             box = np.asarray(person["box_xyxy"], dtype=np.float32)
             ours, _, _, _ = bp.crop(pixels, box, bp.BODY_PADDING, (512, 512))
             assert _sha(ours) == person["meta_body_crop_sha256"], (
-                f"{image['label']} box {k}: our crop is not Meta's")
+                f"{image['label']} box {k}: our crop is not Meta's{_other_opencv()}")
             theirs = comfy_prepare(torch.from_numpy(pixels.copy()), torch.tensor([person["box_xyxy"]]),
                                    input_size=(512, 512))["img"][0, 0]
             theirs = (theirs * 255.0).round().to(torch.uint8).permute(1, 2, 0).numpy()

@@ -6,6 +6,7 @@
   "left",
   "right"
  ],
+ "crops_sampled_by_opencv": "5.1.0",
  "images": [
   {
    "label": "dancing",
@@ -1870,7 +1871,7 @@
        }
       }
      },
-     "meta_body_crop_sha256": "5242f686693b9c12611180877d773be2ebc6e9c39ce32ca109ccf444a69ab561"
+     "meta_body_crop_sha256": "2069a7993ac4bbc4df26474baeac0a419d889c8c09db0af1db91231ebc4ce199"
     },
     {
      "box_xyxy": [
@@ -2485,7 +2486,7 @@
        }
       }
      },
-     "meta_body_crop_sha256": "07ef74be07b22c19ee58a9cf8ea9033c03663a40216708c4e41838eb291b75a7"
+     "meta_body_crop_sha256": "724acd54daa0deb27220dd311c53e64e1a02c40e1e5614f860049023e478c325"
     },
     {
      "box_xyxy": [
@@ -3100,7 +3101,7 @@
        }
       }
      },
-     "meta_body_crop_sha256": "ae5e30091d0ae09034ed237e4de82f9e42fa1f5b9318e4e505976b14d892144f"
+     "meta_body_crop_sha256": "24f371fe6724516e6d3dfcee3e818c3fbdc9ad4845535dcf856f1a19ba2a9d08"
     },
     {
      "box_xyxy": [
@@ -3715,7 +3716,7 @@
        }
       }
      },
-     "meta_body_crop_sha256": "68c174f24012583f0b52e01194df785f855d7b34977c30c211b22594a24e8a7b"
+     "meta_body_crop_sha256": "f06a6b7540a1046fa92455a8baa291a5d81eecfa86600e7d0145f42096eed54e"
     }
    ]
   }

@@ -88,6 +88,7 @@ The Python for Meta's side, built once, outside the repo (as it was on
         timm omegaconf braceexpand pillow termcolor ftfy regex scikit-learn submitit torchmetrics
 
     <python> bench/compare_sam3d_body_core_against_meta.py fixture <meta python> <out.json> <label>=<image> <its JSON> <its meta npz>...
+    <python> bench/compare_sam3d_body_core_against_meta.py crops <meta python>   # after an OpenCV upgrade: the crop hashes only
     <python> bench/compare_sam3d_body_core_against_meta.py gather <out.json> <a run's JSON>...
     <python> bench/compare_sam3d_body_core_against_meta.py render <the JSON files>   # the record's tables
 """
@@ -232,12 +233,14 @@ for label, pixels_path, boxes in job["images"]:
     batch = prepare_batch(np.load(pixels_path), transform, np.asarray(boxes, dtype=np.float32))
     crops = (batch["img"][0] * 255.0).round().to(torch.uint8).permute(0, 2, 3, 1).contiguous().numpy()
     out[label] = [hashlib.sha256(c.tobytes()).hexdigest() for c in crops]
-print("CROPS " + json.dumps(out))
+import cv2
+print("CROPS " + json.dumps({"opencv": cv2.__version__, "hashes": out}))
 '''
 
 
 def meta_crop_hashes(meta_python: str, images: list) -> dict:
-    """{label: [sha256 of Meta's 8-bit body crop per box]}; `images` is [(label, pixels, boxes)]."""
+    """{"opencv": the version that sampled them, "hashes": {label: [sha256 of Meta's 8-bit body crop per box]}};
+    `images` is [(label, pixels, boxes)]."""
     with tempfile.TemporaryDirectory() as tmp:
         rows = []
         for label, pixels, boxes in images:
@@ -423,6 +426,12 @@ def render(paths) -> str:
     return "\n".join(lines) + "\n\n" + "\n".join(hands) + "\n"
 
 
+def _put_crops(images: list, crops: dict) -> None:
+    for image in images:
+        for person, digest in zip(image["people"], crops["hashes"][image["label"]], strict=True):
+            person["meta_body_crop_sha256"] = digest
+
+
 def main() -> int:
     if len(sys.argv) > 1 and sys.argv[1] == "render":
         print(render(sys.argv[2:]))
@@ -456,15 +465,34 @@ def main() -> int:
             images.append({"label": label, "size_wh": run["image_size_wh"], "fov_arm_degrees": run["fov_arm_degrees"],
                            "pixels_sha256": hashlib.sha256(pixels.tobytes()).hexdigest(), "people": people})
             for_crops.append((label, pixels, run["boxes_xyxy"]))
-        hashes = meta_crop_hashes(meta_python, for_crops)
-        for image in images:
-            for person, digest in zip(image["people"], hashes[image["label"]], strict=True):
-                person["meta_body_crop_sha256"] = digest
+        crops = meta_crop_hashes(meta_python, for_crops)
+        _put_crops(images, crops)
         Path(out_path).write_text(json.dumps({
             "what": "Meta's SAM 3D Body inference code, float32 on the CPU, on public samples: its answers per box",
             "written_by": "bench/compare_sam3d_body_core_against_meta.py fixture",
             "record": "bench/results/2026-10-10_sam3d_body_core_against_meta.md",
+            "crops_sampled_by_opencv": crops["opencv"],
             "hand_order": ["left", "right"], "images": images}, indent=1) + "\n")
+        return 0
+    if len(sys.argv) > 1 and sys.argv[1] == "crops":
+        # OpenCV samples a crop differently from one version to the next, so Meta's crops are taken again with the
+        # version this venv has; the model's answers in the fixture stay: crops <meta python>
+        import cv2
+        import check_body_pose as check
+        fixture = json.loads(check.FIXTURE.read_text())
+        for_crops = []
+        for image in fixture["images"]:
+            pixels, why = check.sample(image["label"])
+            if pixels is None:
+                raise SystemExit(why)
+            for_crops.append((image["label"], pixels, [person["box_xyxy"] for person in image["people"]]))
+        crops = meta_crop_hashes(sys.argv[2], for_crops)
+        if crops["opencv"] != cv2.__version__:
+            raise SystemExit(f"Meta's side has OpenCV {crops['opencv']} and this venv {cv2.__version__}; install the same one there")
+        _put_crops(fixture["images"], crops)
+        images = fixture.pop("images")
+        fixture = {**fixture, "crops_sampled_by_opencv": crops["opencv"], "images": images}
+        check.FIXTURE.write_text(json.dumps(fixture, indent=1) + "\n")
         return 0
     if len(sys.argv) > 1 and sys.argv[1] == "gather":
         # several runs' JSON into the one file a record names: gather <out.json> <in.json>...
