@@ -49,7 +49,7 @@ What each model can and cannot tell the lane is on [`meta_perception_models.md`]
   ([`bench/shot_to_load.py::working_copy`](../bench/shot_to_load.py#L294)), and a source at any other rate is
   refused ([`bench/masked_job.py::analysed`](../bench/masked_job.py#L196)).
 - **`data/<video>/shots.json`**: where each shot starts and ends and who is on it. Only a person writes it. The
-  tracker's own cut finder ([`subject_track.py::cut_scores`](../subject_track.py#L488), edge maps of neighbouring
+  tracker's own cut finder ([`subject_track.py::cut_scores`](../subject_track.py#L499), edge maps of neighbouring
   frames compared, so a lighting change is not a cut) proposes cuts inside a load; it does not write this file.
 - **`data/<video>/cast/cast.jsonl`**: who is who, as a person answered it on the who page
   ([`bench/page_answers_to_cast.py::main`](../bench/page_answers_to_cast.py#L449)) or as a box checked against
@@ -69,13 +69,13 @@ preview job ([`bench/shot_to_load.py::preview_job`](../bench/shot_to_load.py#L46
 [`workflows/masked_job_graph.py::preview`](../workflows/masked_job_graph.py#L306) on ComfyUI. For each subject,
 in the job's order, with every earlier subject's mask passed in as someone else:
 
-1. **Track** ([`subject_track.py::follow`](../subject_track.py#L1400)): cut the load into shots; pick the subject
-   from the cast seeds ([`subject_track.py::name_seed`](../subject_track.py#L1832)) or, with none, by the pick rule
-   ([`subject_track.py::main_subject`](../subject_track.py#L995)); track each shot from that person's mask, never a
-   text prompt; join several seeds' tracks ([`subject_track.py::merge_tracks`](../subject_track.py#L1153)); look
+1. **Track** ([`subject_track.py::follow`](../subject_track.py#L1411)): cut the load into shots; pick the subject
+   from the cast seeds ([`subject_track.py::name_seed`](../subject_track.py#L1843)) or, with none, by the pick rule
+   ([`subject_track.py::main_subject`](../subject_track.py#L1006)); track each shot from that person's mask, never a
+   text prompt; join several seeds' tracks ([`subject_track.py::merge_tracks`](../subject_track.py#L1164)); look
    again for a person the tracker let go, against a gallery of the track's own frames
-   ([`subject_track.py::gallery_scores`](../subject_track.py#L1069)); and follow the head separately, per stretch
-   the person is seen ([`subject_track.py::_track_head_span`](../subject_track.py#L1252)).
+   ([`subject_track.py::gallery_scores`](../subject_track.py#L1080)); and follow the head separately, per stretch
+   the person is seen ([`subject_track.py::_track_head_span`](../subject_track.py#L1263)).
 2. **Parts** ([`sapiens2_parts.py::subject_parts`](../sapiens2_parts.py#L373)): the subject alone (everything
    further than a margin from the track blanked), cropped to the model's portrait shape, labelled by Sapiens2,
    pasted back, cut to the subject's mask, and a missed or doubtful frame held from its nearest good one.
