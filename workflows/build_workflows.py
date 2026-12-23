@@ -5423,20 +5423,22 @@ def main():
     # make on this box. Until 2026-09-17 a SageChainAssert in `require_absent`
     # mode made this render raise if anything patched attention on the model;
     # no generated graph carries that node now, so the baseline is a baseline
-    # by its wiring alone. The `_stamped` graph beside it is the repo's older "dense"
-    # convention, sage alone; every speedup number before 2026-09-03 was
-    # relative to that, not to this. Outside check_attention_defaults'
+    # by its wiring alone. The `_stamped` graph beside it is the dense
+    # kernel alone: the kitchen backend since 2026-12-23, sage before that.
+    # Every speedup number before 2026-09-03 was relative to sage alone, so
+    # re-render the baseline before comparing with one. Outside check_attention_defaults'
     # scope like every bench graph.
     # The bench copies name their own kernels and belong to the shipped tree
     # alone; an alternate-chain set is the default-taking graphs and nothing else.
-    for fname, task, prompt, sage in () if alt_chain else (
+    for fname, task, prompt, kitchen in () if alt_chain else (
         ("h3_text_to_video_dense_stamped_api.json", "t2v", BENCH_T2V_PROMPT, False),
         ("h3_text_to_video_stamped_api.json", "t2v", BENCH_T2V_PROMPT, True),
         ("h3_image_ref_plus_text_to_video_stamped_api.json", "r2v", None, True),
         ("h3_first_frame_to_video_stamped_api.json", "i2v", None, True),
     ):
-        wf = build_api(task, sage=sage, length=LONG_LENGTH,
+        wf = build_api(task, sage=False, length=LONG_LENGTH,
                        sol=None, prompt=prompt, stamp=True,
+                       **({"dense_backend": DENSE_BACKEND_NODE["attention"]} if kitchen else {}),
                        # A bench graph is an instrument: historical 2048-upscale
                        # shared copy, as every record taken on it was.
                        ref_upscale=True, ref_short_edge=2048,

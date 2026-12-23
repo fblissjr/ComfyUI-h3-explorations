@@ -322,20 +322,21 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
         # REF_VIDEO_BUDGET, so they move with the other reference arms.
         ("h3_probe_capture_ref3.json", "probe-capture-ref3", "r2v",
          _ref_prompt(images=("character", "garment", "environment")),
-         # dense_attn="sage" (sol_on=False until 2026-09-15, when the default
-         # floor stopped being sage): Sol absent and sage KEPT, because
-         # `h3_capture.py` records from inside the sage forward. And this is
-         # the ONE graph that earns the exception to the Sol-on-by-default rule: `h3_capture.py` records the activations a
-         # dense baseline is measured from, and a Sol arm gives sage only a
-         # subset of the sampler's steps, so a capture taken through Sol is a
-         # different trajectory than the one the analysis assumes.
+         # Every block dense on the kitchen backend, with the Sol node there to
+         # record: `h3_capture.seam_begin` takes each call Sol's override
+         # receives, so a graph with no Sol node captures nothing. Dense
+         # throughout, because the analysis assumes a dense trajectory and a
+         # sparse step would change it. On the sage node until 2026-12-23,
+         # when the owner had stopped using SageAttention. The `pre=` and
+         # `final=1` captures still live in the sage node alone, so this graph
+         # does not write them.
          #
          # It was previously done by hand-editing the emitted `_api.json` to
          # route past the Sol node, which CLAUDE.md forbids and which the next
          # regeneration silently reverted -- putting Sol back into the capture
          # chain with nothing going red. Declaring it here survives regeneration.
          dict(**REF_VIDEO_BUDGET, ref_images=CAPTURE_REF_IMAGES,
-              dense_attn="sage",
+              dense_attn="ck", sol_overrides={"dense_blocks": "0-49"},
               out_prefix="Video/h3_probe_capture_ref3"),
          "3 references spanning 0.78-4.23 MP; the h3_capture.py target"),
 
@@ -385,11 +386,12 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
         # as the twin above, so the only thing that differs is the unet. fl2va
         # was not trained on reference rows; that is fine for a capture, whose
         # question is what the attention inputs look like, not whether the
-        # clip is good. Sol off for the same reason as the twin.
+        # clip is good. Every block dense for the same reason as the twin.
         ("h3_probe_capture_ref3_fl2va.json", "probe-capture-ref3-fl2va", "r2v",
          _ref_prompt(images=("character", "garment", "environment")),
          dict(**REF_VIDEO_BUDGET, ref_images=CAPTURE_REF_IMAGES,
-              dense_attn="sage", unet=MODELS["unet_fl2va"],
+              dense_attn="ck", sol_overrides={"dense_blocks": "0-49"},
+              unet=MODELS["unet_fl2va"],
               out_prefix="Video/h3_probe_capture_ref3_fl2va"),
          "the capture twin on fl2va with no LoRA; the missing block-49 control"),
 
@@ -755,28 +757,10 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
         # (data/results/2026-09-10_sol_core_ab_outputs.json). `sol_impl="core"`
         # stays for the next such arm, core's node over the backend node.
 
-        # **Block-49 probes, 2026-09-15** (docs/attention/h3_block49_quant_error.md).
-        # Same prompt and seed as the shipped t2v graph, so they form
-        # same-seed pairs against it. `exact_tail` runs blocks 45, 48 and 49
-        # on ComfyUI's own bf16 attention: the ceiling of what any fix at
-        # those blocks can do, at a few percent of render time. It, `levers`
-        # and `policy` were rendered and scored on the sage chain, the default
-        # that morning, so they stay on it ("sage_sol") now that the default
-        # is the kitchen chain, and `exact_tail` keeps Sol's balance off as it
-        # rendered. `balanced` (the balance node plus sage's qk_balance) stood
-        # here until the flip: scored, and superseded by `levers`.
-        ("h3_probe_t2v_exact_tail.json", "t2v-exact-tail", "t2v", LONG_T2V_PROMPT,
-         dict(dense_attn="sage_sol", sol_overrides={"quantizer": "plain", "dense_blocks": ""},
-              exact_blocks="45,48,49", out_prefix="Video/h3_probe_t2v_exact_tail"),
-         "text -> video + audio, the sage chain with blocks 45/48/49 on exact bf16 attention"),
-        # The sage chain with every lever AND Sol's rotation (2026-09-15 night,
-        # owner's ask): the best the sage chain can do against the kitchen
-        # chain, same seed as every other market arm.
-        ("h3_probe_t2v_sage_rotate.json", "t2v-sage-rotate", "t2v", LONG_T2V_PROMPT,
-         dict(dense_attn="sage_sol", channel_balance="loud blocks (from weights)",
-              sage_mode="fp8++ balanced", sol_overrides={"quantizer": "balanced+rotated"},
-              out_prefix="Video/h3_probe_t2v_sage_rotate"),
-         "text -> video + audio, the sage chain with every free lever plus Sol rotate, no exact blocks"),
+        # The block-49 probes on the sage chain (`h3_probe_t2v_exact_tail`,
+        # `h3_probe_t2v_sage_rotate`, 2026-09-15) stood here until 2026-12-23,
+        # retired with SageAttention, which the owner no longer uses. What they
+        # showed is in docs/attention/h3_block49_quant_error.md.
 
         # **Candidates on trial, 2026-09-05.** The owner asked for canonical
         # graphs carrying the settings the lane currently thinks are its

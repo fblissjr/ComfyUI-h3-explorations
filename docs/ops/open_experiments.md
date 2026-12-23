@@ -1592,7 +1592,9 @@ differ only in `unet_name`, pruned against unpruned, compared at that step.
 
 - **Graphs:** the two capture graphs, `workflows/h3_probe_capture_ref3_api.json`
   (ref2va, three image references) and its twin
-  `workflows/h3_probe_capture_ref3_fl2va_api.json` (fl2va), because they wire
+  `workflows/h3_probe_capture_ref3_fl2va_api.json` (fl2va), because they wired
+  (until 2026-12-23; since then the kitchen backend, with a Sol node whose every
+  block is dense to do the recording, and no `final=1` output)
   sage without Sol and so record the true attention inputs; plus
   `workflows/bench/h3_text_to_video_stamped_api.json` for the no-reference
   input. The unpruned arms patch `--set LABEL:UNETLoader.unet_name=minimax_h3_{fl2va,ref2va}_int8_convrot.safetensors`

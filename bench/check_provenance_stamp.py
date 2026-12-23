@@ -49,6 +49,11 @@ What each case claims, i.e. what breaks if it is deleted:
       not an exception. If a graph is run without an override or with Sol bypassed,
       "correctly absent" is handled cleanly.
 
+  core_backend_is_not_broken_sol
+      Core's ModelAttentionBackend node installs an override too. Alone it
+      must record "absent" with the kernel's name; under Sol, "present"; and
+      an override nobody recognises must still record "broken".
+
   version_bump_has_no_consumer
       Records, and re-checks, that NOTHING reads `stamp_schema_version`.
       `STAMP_SCHEMA_VERSION` went 1 -> 2 with the key change, which is correct
@@ -171,6 +176,28 @@ def main() -> int:
                f"state={st.get('state')!r}")
     except Exception as exc:  # noqa: BLE001
         report("absent_is_not_broken", False, f"raised {type(exc).__name__}: {exc}")
+
+    # --- core's backend node installs an override and is not Sol ------------
+    # Built by core's own method, so a rename upstream turns this red.
+    from types import SimpleNamespace
+    import comfy.cli_args
+    comfy.cli_args.args.cpu = True         # no card needed to build a closure
+    from comfy.model_patcher import ModelPatcher
+
+    def some_kernel(*_a, **_k):
+        return None
+    patched = SimpleNamespace(model_options={"transformer_options": {}})
+    ModelPatcher.set_model_optimized_attention(patched, some_kernel)
+    core_override = patched.model_options["transformer_options"]["optimized_attention_override"]
+    st = prov._sol_state({"optimized_attention_override": core_override}, None)
+    on_top = prov._sol_state({"optimized_attention_override":
+                              sol.make_override(previous=core_override)}, None)
+    foreign = prov._sol_state({"optimized_attention_override": lambda *_a, **_k: None}, None)
+    report("core_backend_is_not_broken_sol",
+           st == {"state": "absent", "override_installed_by": ["some_kernel"]}
+           and on_top["state"] == "present" and foreign["state"] == "broken",
+           f"alone {st.get('state')!r}, under Sol {on_top['state']!r}, "
+           f"unknown override {foreign['state']!r}")
 
     # --- the version bump protects nobody yet, and that is the claim -------
     readers = []

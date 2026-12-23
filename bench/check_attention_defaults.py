@@ -156,14 +156,13 @@ OUTPUT_TYPES = {"VHS_VideoCombine", "SaveImage", "PreviewImage", "SaveAudio",
 #: declaration cannot outlive the graph it describes. A reason naming a file
 #: rather than a mechanism is not a reason.
 DEVIATIONS = {
-    "h3_probe_t2v_exact_tail": (("quantizer", "dense_blocks"),
-                                "the scored ceiling arm of the sage chain (2026-09-15, "
-                                "bench/results/2026-09-15_block49_*): kept as it rendered, "
-                                "so Sol's quantizer stays plain (no qk_balance); the "
-                                "switch predates the recipe's"),
-    "h3_probe_t2v_sage_rotate": (("mode", "quantizer"),
-                                 "the sage chain with every lever plus Sol rotate (2026-09-15 "
-                                 "night); the mode and the quantizer ARE the arm"),
+    "h3_probe_capture_ref3": (("dense_blocks",),
+                              "activation capture: every block dense, so the trajectory "
+                              "is the dense one the analysis assumes; the Sol node is "
+                              "there because h3_capture.py records in its override"),
+    "h3_probe_capture_ref3_fl2va": (("dense_blocks",),
+                                    "the same capture on the fl2va checkpoint with no "
+                                    "LoRA; every block dense for the same reason"),
 }
 
 #: Graphs that legitimately ship without live Sol, by MECHANISM. The
@@ -188,17 +187,9 @@ def _dense_tail_constants_agree() -> list[str]:
     return []
 
 
-SOL_EXEMPT_STEMS = {
-    "h3_probe_capture_ref3":
-        "activation capture: h3_capture.py records the attention inputs a dense "
-        "baseline is measured from, and Sol gives sage only the steps outside "
-        "its sigma window, so a capture taken through Sol is a different "
-        "trajectory than the analysis assumes",
-    "h3_probe_capture_ref3_fl2va":
-        "the same capture on the fl2va checkpoint with no LoRA, the control "
-        "for whether block 49's input structure is a property of the released "
-        "weights rather than of ref2va; Sol off for the same reason as its twin",
-}
+#: Empty since 2026-12-23: the two capture graphs carry Sol with every block
+#: dense (DEVIATIONS), because the capture hook is in its override.
+SOL_EXEMPT_STEMS: dict[str, str] = {}
 #: {graph stem: (floor, reason)} for graphs whose dense attention kernel is NOT
 #: `h3_config.DENSE_BACKEND_NODE` (core's ModelAttentionBackend on kitchen
 #: int8), the default chain since 2026-09-15. `floor` is what the graph must
@@ -208,18 +199,6 @@ SOL_EXEMPT_STEMS = {
 #: that is back on the default fails. The PDD reference-replication arms are
 #: derived, not listed, by the same mechanism as their Sol exemption.
 FLOOR_STEMS = {
-    # Graphs where the sage node is part of the mechanism.
-    "h3_probe_capture_ref3":
-        ("sage", "h3_capture.py records from inside the sage forward, so a "
-                 "capture target needs the sage node"),
-    "h3_probe_capture_ref3_fl2va":
-        ("sage", "the capture twin on fl2va; the same reason"),
-    # Block-49 arms on the sage chain, scored or still being scored there.
-    "h3_probe_t2v_sage_rotate":
-        ("sage", "the sage chain with every lever plus Sol rotate, against the "
-                 "kitchen chain (2026-09-15 night)"),
-    "h3_probe_t2v_exact_tail":
-        ("sage", "the scored ceiling arm of the sage chain, kept as it rendered"),
     # Sol over ComfyUI's own attention.
     "h3_probe_t2v_sol_nosage":
         ("stock", "the just-Sol arm of 2026-09-04 (bench/arms/sol_nosage_arms.json): "

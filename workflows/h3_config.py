@@ -746,8 +746,7 @@ SOL_RECOMMENDED_CUDA = dict(
     # at no measurable wall time (bench/results/2026-09-15_block49_diner_batch.md).
     # Adopted with the kitchen dense floor (DENSE_BACKEND_NODE below): with
     # sage out of the default chain, Sol's routed steps are the only unrotated
-    # INT8 left on those blocks. h3_probe_t2v_ck and h3_probe_t2v_exact_tail
-    # carry False as declared deviations (bench/check_attention_defaults.py).
+    # INT8 left on those blocks.
     # rotate: off (2026-09-15, night). Sol's Hadamard rotation of q/k before INT8 (kitchen
     # fork branch h3-sol-rotate): graded on captures at about half of Sol's
     # block-49 quantization term (bench/results/2026-09-15_sol_rotate_*.json);

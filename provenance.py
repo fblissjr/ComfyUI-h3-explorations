@@ -219,6 +219,16 @@ def _returns_fallback() -> dict:
     return out
 
 
+def _core_backend(override):
+    """The attention function core's `set_model_optimized_attention` wrapped,
+    by name, or None when `override` is not that wrapper."""
+    if (getattr(override, "__module__", None) != "comfy.model_patcher"
+            or "set_model_optimized_attention" not in getattr(override, "__qualname__", "")):
+        return None
+    fn = _closure_values(override, ("optimized_attention",), depth=0).get("optimized_attention")
+    return getattr(fn, "__name__", None) or NOT_DETECTED
+
+
 def _sol_state(transformer_options, sigmas):
     """Three states, and the caller must be able to tell them apart.
 
@@ -249,6 +259,11 @@ def _sol_state(transformer_options, sigmas):
         return {"state": "absent", "override_installed_by": ours}
     if ours:
         override = probe
+    # The same mistake for core's `ModelAttentionBackend`, which marks nothing:
+    # a graph on that node with no Sol reported "broken" until 2026-12-23.
+    backend = _core_backend(override)
+    if backend is not None:
+        return {"state": "absent", "override_installed_by": [*ours, backend]}
 
     state: dict[str, object] = {"state": "present"}
     # Only when armed, so an ordinary stamp is byte for byte what it was.

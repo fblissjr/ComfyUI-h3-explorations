@@ -324,19 +324,11 @@ DECLARED: dict[tuple[str, str], tuple] = {
                   "(owner); bench/check_attention_defaults.py grades which graphs "
                   "carry the node", h3_config.DENSE_BACKEND_NODE["attention"]),
     ("MiniMaxH3Sol", "quantizer"):
-        ("ARM", "'plain' (no qk_balance) on h3_probe_t2v_ck and "
-                "h3_probe_t2v_exact_tail, which keep the chain as most people run "
-                "it and the arm as it rendered; 'balanced+rotated' on "
-                "h3_probe_t2v_rotate (the Tier 2 witness) and "
-                "h3_probe_t2v_sage_rotate (the sage chain with every lever), Sol's "
-                "Hadamard rotation of q/k before INT8 (2026-09-15, "
-                "docs/attention/h3_quant_policy.md); 'plain' on every graph on "
-                "selection spark-attn (h3_config.SOL_SPARK), since the kernel takes "
-                "no rotation with key grouping. The node default 'rotated' "
-                "(sol_attn_h3.SOL_QUANTIZER_DEFAULT) everywhere else. Replaced the "
-                "qk_balance and rotate rows with the 2026-09-27 node redesign; "
-                "the per-graph value is graded by "
-                "bench/check_attention_defaults.py::DEVIATIONS"),
+        ("ARM", "'plain' on every graph on selection spark-attn (h3_config.SOL_SPARK), "
+                "since the kernel takes no rotation with key grouping. The node "
+                "default 'rotated' (sol_attn_h3.SOL_QUANTIZER_DEFAULT) everywhere "
+                "else; the per-graph value is graded by "
+                "bench/check_attention_defaults.py"),
     ("MiniMaxH3Sol", "rows"):
         ("ARM", "'per segment' on every Sol graph on tau (owner, 2026-11-17): with "
                 "h3_config.SOL_ROWS_VIDEO_REFERENCES_ROUTED it routes video-reference "
@@ -353,11 +345,10 @@ DECLARED: dict[tuple[str, str], tuple] = {
                   "node default; same record as the 'rows' row",
          h3_config.SOL_ROWS_VIDEO_REFERENCES_ROUTED["rows.video_reference_rows"]),
     ("MiniMaxH3Sol", "dense_blocks"):
-        ("ARM", "'' (every block on Sol) on h3_probe_t2v_no_dense_tail, the control "
-                "for the 2026-09-25 dense-tail default, and on h3_probe_t2v_ck and "
-                "h3_probe_t2v_exact_tail, which keep the chain as most people run "
-                "it and the arm as it rendered. The node default is "
-                "sol_attn_h3.SOL_DENSE_TAIL."),
+        ("ARM", "every block on the two activation-capture graphs, so the trajectory "
+                "is dense while Sol's override does the recording "
+                "(bench/check_attention_defaults.py::DEVIATIONS). The node default "
+                "is sol_attn_h3.SOL_DENSE_TAIL."),
     ("MiniMaxH3Sol", "selection"):
         ("HOUSE", "'spark-attn' on every graph h3_config.spark_replaces_sol admits "
                   "(owner, 2026-12-15), against the node default 'tau': Spark-Attn at "
@@ -385,17 +376,6 @@ DECLARED: dict[tuple[str, str], tuple] = {
                 "'exact' on every other spark-attn graph (h3_config.SOL_SPARK), where "
                 "fl2va keyframes would also move. Picked by h3_config.spark_recipe and "
                 "graded per graph by bench/check_attention_defaults.py"),
-    ("MiniMaxH3SageAttention", "mode"):
-        ("ARM", "'fp8++ balanced' on the block-49 sage-chain arms "
-                "h3_probe_t2v_levers and h3_probe_t2v_policy: the fork's per-head "
-                "q/k rebalancing, the arms' subject (2026-09-15)"),
-    ("MiniMaxH3ChannelBalance", "balance"):
-        ("ARM", "'loud blocks (from weights)' on h3_probe_t2v_levers and "
-                "h3_probe_t2v_policy, the weights fold on the lopsided blocks "
-                "(2026-09-15, docs/attention/h3_block49_quant_error.md)"),
-    ("MiniMaxH3ExactBlocks", "blocks"):
-        ("ARM", "'45,48,49' on h3_probe_t2v_exact_tail and h3_probe_t2v_policy, "
-                "the bf16 ceiling at the three lopsided blocks (2026-09-15)"),
     ("MiniMaxH3PromptEdit", "edits"):
         ("ARM", "the graph's edit lines, data from prompt_bank/edit_guidance/, on "
                 "h3_text_to_video_pika_edit_guidance and "

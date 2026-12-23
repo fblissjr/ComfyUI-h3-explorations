@@ -9,30 +9,35 @@ Scenes are ordered by how many graphs carry them, so the defaults that reach the
 | scene | bank id | graphs | words | shots | speakers | markers |
 |---|---|---|---|---|---|---|
 | [`LONG_T2V_PROMPT`](#long-t2v-prompt) | `t2va_covered_market` | 17 | 290 | 3 | 2 | `<d>` |
+| [`ref2va_scene_kitchen`](#ref2va-scene-kitchen) | `ref2va_scene_kitchen` | 10 | 563 | 4 | 2 | `<d>`, `<|lyrics_start|>`, `<|caption_start|>`, `<|cutoff|>` |
 | [`ref2va_role_character_garment_environment`](#ref2va-role-character-garment-environment) | `ref2va_role_character_garment_environment` | 9 | 173 | 1 | 0 | — |
-| [`ref2va_scene_kitchen`](#ref2va-scene-kitchen) | `ref2va_scene_kitchen` | 9 | 563 | 4 | 2 | `<d>`, `<|lyrics_start|>`, `<|caption_start|>`, `<|cutoff|>` |
+| [`fl2va_interior_converge`](#fl2va-interior-converge) | `fl2va_interior_converge` | 5 | 159 | 1 | 0 | — |
+| [`ref2va_role_character_environment`](#ref2va-role-character-environment) | `ref2va_role_character_environment` | 4 | 135 | 1 | 0 | — |
+| [`CAMERA_SPLAT_REF2V_PROMPT`](#camera-splat-ref2v-prompt) | `ref2va_camera_splat_study_room` | 3 | 762 | 1 | 0 | — |
+| [`DIALOGUE_T2V_PROMPT`](#dialogue-t2v-prompt) | `t2va_stairwell_dialogue` | 3 | 224 | 3 | 2 | `<d>` |
 | [`I2V_PROMPT`](#i2v-prompt) | `i2va_lighthouse_keyframe` | 3 | 90 | 1 | 0 | — |
+| [`MV_VIOLIN_FREEZE_BASE_PROMPT`](#mv-violin-freeze-base-prompt) | — (composed) | 3 | 89 | 0 | 0 | — |
 | [`PIKA_IMAGE_EDIT_PROMPT`](#pika-image-edit-prompt) | `pika_image/edit_man_red_jacket` | 3 | 171 | 1 | 0 | — |
 | [`PIKA_IMAGE_T2I_PROMPT`](#pika-image-t2i-prompt) | `pika_image/t2i_clockmaker` | 3 | 121 | 1 | 0 | — |
-| [`fl2va_interior_converge`](#fl2va-interior-converge) | `fl2va_interior_converge` | 3 | 159 | 1 | 0 | — |
 | [`ref2va_image_video_audio_music`](#ref2va-image-video-audio-music) | `ref2va_image_video_audio_music` | 3 | 264 | 1 | 0 | — |
-| [`ref2va_role_character_environment`](#ref2va-role-character-environment) | `ref2va_role_character_environment` | 3 | 135 | 1 | 0 | — |
 | [`BENCH_T2V_PROMPT`](#bench-t2v-prompt) | `t2va_frontier_standoff` | 2 | 385 | 3 | 2 | `<d>` |
-| [`DIALOGUE_T2V_PROMPT`](#dialogue-t2v-prompt) | `t2va_stairwell_dialogue` | 2 | 224 | 3 | 2 | `<d>` |
-| [`MV_VIOLIN_FREEZE_BASE_PROMPT`](#mv-violin-freeze-base-prompt) | — (composed) | 2 | 89 | 0 | 0 | — |
 | [`PIKA_STILL_EDIT_PROMPT`](#pika-still-edit-prompt) | `guide_edit/man_red_jacket` | 2 | 20 | 0 | 0 | — |
+| [`derived:h3_first_last_frame_to_video_pika_query_router`](#derivedh3-first-last-frame-to-video-pika-query-router) | — (composed) | 2 | 159 | 1 | 0 | — |
 | [`derived:h3_text_to_video_pika_binaural_dialogue_split`](#derivedh3-text-to-video-pika-binaural-dialogue-split) | — (composed) | 2 | 120 | 1 | 2 | `<d>` |
 | [`ref2va_masked_person_motion`](#ref2va-masked-person-motion) | `ref2va_masked_person_motion` | 2 | 292 | 1 | 1 | — |
 | [`ref2va_masked_person_swap`](#ref2va-masked-person-swap) | `ref2va_masked_person_swap` | 2 | 233 | 1 | 1 | — |
 | [`ref2va_masked_person_upper_motion`](#ref2va-masked-person-upper-motion) | `ref2va_masked_person_upper_motion` | 2 | 230 | 1 | 1 | — |
-| [`t2va_cooking_show_meltdown`](#t2va-cooking-show-meltdown) | `t2va_cooking_show_meltdown` | 2 | 362 | 3 | 1 | `<d>` |
+| [`ref2va_video_motion_transfer`](#ref2va-video-motion-transfer) | `ref2va_video_motion_transfer` | 2 | 181 | 1 | 0 | — |
 | [`AUDIO_TRANSIENTS_STUDY_BASE_PROMPT`](#audio-transients-study-base-prompt) | — (composed) | 1 | 67 | 1 | 0 | — |
 | [`AUDIO_TRANSIENTS_STUDY_REGION_PROMPT`](#audio-transients-study-region-prompt) | — (composed) | 1 | 45 | 1 | 0 | — |
 | [`DIALOGUE_REF2V_PROMPT`](#dialogue-ref2v-prompt) | `ref2va_stairwell_dialogue` | 1 | 640 | 3 | 2 | `<d>` |
 | [`DPAD_SOUND_REF2V_PROMPT`](#dpad-sound-ref2v-prompt) | `ref2va_dpad_tortoise_sound_cues` | 1 | 616 | 1 | 0 | — |
+| [`DUAL_CHANNEL_COVER_REF2V_PROMPT`](#dual-channel-cover-ref2v-prompt) | `ref2va_dual_channel_cover` | 1 | 235 | 1 | 1 | `<d>` |
 | [`MARKET_REF2V_PROMPT`](#market-ref2v-prompt) | `ref2va_market_stallholder` | 1 | 598 | 3 | 2 | `<d>` |
 | [`MIDAS_WALK_SPRING_REF2V_PROMPT`](#midas-walk-spring-ref2v-prompt) | — (composed) | 1 | 225 | 1 | 0 | — |
 | [`MIDAS_WALK_WINTER_REF2V_PROMPT`](#midas-walk-winter-ref2v-prompt) | — (composed) | 1 | 205 | 1 | 0 | — |
+| [`MV_REF2V_BEATDROP_PROMPT`](#mv-ref2v-beatdrop-prompt) | — (composed) | 1 | 158 | 1 | 0 | — |
+| [`MV_REF2V_FREEZE_BASE_PROMPT`](#mv-ref2v-freeze-base-prompt) | — (composed) | 1 | 165 | 1 | 0 | — |
 | [`MV_VIOLIN_BEATDROP_PROMPT`](#mv-violin-beatdrop-prompt) | — (composed) | 1 | 68 | 0 | 0 | — |
 | [`PORTAL_TEAR_ROOM_BASE_I2V_PROMPT`](#portal-tear-room-base-i2v-prompt) | — (composed) | 1 | 109 | 1 | 0 | — |
 | [`PORTAL_TEAR_ROOM_RIFT_I2V_PROMPT`](#portal-tear-room-rift-i2v-prompt) | — (composed) | 1 | 114 | 1 | 0 | — |
@@ -42,10 +47,11 @@ Scenes are ordered by how many graphs carry them, so the defaults that reach the
 | [`SPATIAL_PORTAL_I2V_PROMPT`](#spatial-portal-i2v-prompt) | `i2va_spatial_reality_portal` | 1 | 179 | 1 | 0 | — |
 | [`SPATIAL_PORTAL_REF2V_PROMPT`](#spatial-portal-ref2v-prompt) | `ref2va_spatial_reality_portal` | 1 | 477 | 1 | 0 | — |
 | [`SPATIAL_PORTAL_T2V_PROMPT`](#spatial-portal-t2v-prompt) | `t2va_spatial_reality_portal` | 1 | 186 | 1 | 0 | — |
+| [`THREE_REF_COVER_PASS1_PROMPT`](#three-ref-cover-pass1-prompt) | `ref2va_3ref_cover_pass1` | 1 | 175 | 1 | 1 | `<d>` |
+| [`THREE_REF_COVER_REF2V_PROMPT`](#three-ref-cover-ref2v-prompt) | `ref2va_3ref_cover_2pass` | 1 | 309 | 1 | 1 | `<d>` |
 | [`WORLD_TARGETS_REF2V_PROMPT`](#world-targets-ref2v-prompt) | `ref2va_genie_world_targets` | 1 | 613 | 1 | 0 | — |
 | [`derived:h3_first_last_frame_pika_control_vector`](#derivedh3-first-last-frame-pika-control-vector) | — (composed) | 1 | 159 | 1 | 0 | — |
 | [`derived:h3_first_last_frame_pika_prompt_expander`](#derivedh3-first-last-frame-pika-prompt-expander) | — (composed) | 1 | 21 | 0 | 0 | — |
-| [`derived:h3_first_last_frame_to_video_pika_query_router`](#derivedh3-first-last-frame-to-video-pika-query-router) | — (composed) | 1 | 159 | 1 | 0 | — |
 | [`derived:h3_first_last_frame_to_video_pika_query_router`](#derivedh3-first-last-frame-to-video-pika-query-router) | — (composed) | 1 | 149 | 1 | 0 | — |
 | [`derived:h3_i2v_spatial_portal_pika`](#derivedh3-i2v-spatial-portal-pika) | — (composed) | 1 | 178 | 1 | 0 | — |
 | [`derived:h3_image_ref_plus_text_to_video_pika_edit_guidance`](#derivedh3-image-ref-plus-text-to-video-pika-edit-guidance) | — (composed) | 1 | 571 | 4 | 2 | `<d>`, `<|lyrics_start|>`, `<|caption_start|>`, `<|cutoff|>` |
@@ -57,9 +63,11 @@ Scenes are ordered by how many graphs carry them, so the defaults that reach the
 | [`derived:h3_spatial_portal_pika`](#derivedh3-spatial-portal-pika) | — (composed) | 1 | 185 | 1 | 0 | — |
 | [`derived:h3_text_to_video_pika_audio_freeze_spatial_portal`](#derivedh3-text-to-video-pika-audio-freeze-spatial-portal) | — (composed) | 1 | 72 | 0 | 0 | — |
 | [`derived:h3_text_to_video_pika_binaural_dialogue_split`](#derivedh3-text-to-video-pika-binaural-dialogue-split) | — (composed) | 1 | 130 | 1 | 2 | `<d>` |
+| [`derived:h3_text_to_video_pika_clause_volume`](#derivedh3-text-to-video-pika-clause-volume) | — (composed) | 1 | 74 | 1 | 0 | — |
 | [`derived:h3_text_to_video_pika_edit_guidance`](#derivedh3-text-to-video-pika-edit-guidance) | — (composed) | 1 | 294 | 3 | 2 | `<d>` |
 | [`derived:h3_text_to_video_pika_prompt_expander`](#derivedh3-text-to-video-pika-prompt-expander) | — (composed) | 1 | 19 | 0 | 0 | — |
 | [`derived:h3_text_to_video_pika_query_router`](#derivedh3-text-to-video-pika-query-router) | — (composed) | 1 | 220 | 3 | 2 | `<d>` |
+| [`derived:h3_text_to_video_pika_query_router_lipsync`](#derivedh3-text-to-video-pika-query-router-lipsync) | — (composed) | 1 | 214 | 3 | 2 | `<d>` |
 | [`derived:h3_text_to_video_pika_self_mask_contrastive_edit_guider`](#derivedh3-text-to-video-pika-self-mask-contrastive-edit-guider) | — (composed) | 1 | 163 | 1 | 0 | — |
 | [`derived:h3_text_to_video_pika_self_mask_speaker_edit_guider`](#derivedh3-text-to-video-pika-self-mask-speaker-edit-guider) | — (composed) | 1 | 126 | 1 | 2 | `<d>` |
 | [`derived:h3_world_targets_genie_pika`](#derivedh3-world-targets-genie-pika) | — (composed) | 1 | 625 | 1 | 0 | — |
@@ -77,15 +85,13 @@ Scenes are ordered by how many graphs carry them, so the defaults that reach the
 | [`ref2va_video_continuation`](#ref2va-video-continuation) | `ref2va_video_continuation` | 1 | 181 | 1 | 0 | — |
 | [`ref2va_video_garment_edit`](#ref2va-video-garment-edit) | `ref2va_video_garment_edit` | 1 | 240 | 1 | 0 | — |
 | [`ref2va_video_image_edit`](#ref2va-video-image-edit) | `ref2va_video_image_edit` | 1 | 284 | 1 | 0 | — |
-| [`ref2va_video_motion_transfer`](#ref2va-video-motion-transfer) | `ref2va_video_motion_transfer` | 1 | 181 | 1 | 0 | — |
 | [`ref2va_video_sound_structure`](#ref2va-video-sound-structure) | `ref2va_video_sound_structure` | 1 | 183 | 1 | 0 | — |
 | [`ref2va_video_structure_only`](#ref2va-video-structure-only) | `ref2va_video_structure_only` | 1 | 146 | 1 | 0 | — |
 | [`t2va_arena_rock_video`](#t2va-arena-rock-video) | `t2va_arena_rock_video` | 1 | 325 | 3 | 1 | `<d>`, `<|lyrics_start|>` |
+| [`t2va_cooking_show_meltdown`](#t2va-cooking-show-meltdown) | `t2va_cooking_show_meltdown` | 1 | 362 | 3 | 1 | `<d>` |
 | [`t2va_disco_roller_rink`](#t2va-disco-roller-rink) | `t2va_disco_roller_rink` | 1 | 357 | 3 | 1 | `<d>`, `<|lyrics_start|>` |
 | [`t2va_freight_elevator`](#t2va-freight-elevator) | `t2va_freight_elevator` | 1 | 221 | 3 | 2 | `<d>` |
-| [`t2va_hardware_aisle_short`](#t2va-hardware-aisle-short) | `t2va_hardware_aisle_short` | 1 | 290 | 3 | 2 | `<d>` |
 | [`t2va_silent_film`](#t2va-silent-film) | `t2va_silent_film` | 1 | 318 | 3 | 0 | — |
-| [`t2va_sitcom_kitchen`](#t2va-sitcom-kitchen) | `t2va_sitcom_kitchen` | 1 | 346 | 3 | 2 | `<d>` |
 | [`t2va_spatial_cyberpunk_rain`](#t2va-spatial-cyberpunk-rain) | `t2va_spatial_cyberpunk_rain` | 1 | 105 | 1 | 0 | — |
 | [`t2va_spatial_summer_street`](#t2va-spatial-summer-street) | `t2va_spatial_summer_street` | 1 | 99 | 1 | 0 | — |
 | [`t2va_studio_dancer_close`](#t2va-studio-dancer-close) | `t2va_studio_dancer_close` | 1 | 236 | 2 | 0 | — |
@@ -100,11 +106,11 @@ Carried by **17** graph(s). Sections: `integrated_multimodal_description`, `over
 
 - `h3_candidate_t2v_sol_only_api`
 - `h3_preview_pika_t2v_api`
+- `h3_probe_sol_text_to_video_api`
+- `h3_probe_sol_text_to_video_pika_api`
 - `h3_probe_t2v_base_euler32_api`
 - `h3_probe_t2v_base_euler32_savelat_api`
 - `h3_probe_t2v_base_euler32_x0_api`
-- `h3_probe_t2v_exact_tail_api`
-- `h3_probe_t2v_sage_rotate_api`
 - `h3_probe_t2v_sol_nosage_api`
 - `h3_text_to_video_api`
 - `h3_text_to_video_audio_freeze_2windows_api`
@@ -112,8 +118,8 @@ Carried by **17** graph(s). Sections: `integrated_multimodal_description`, `over
 - `h3_text_to_video_pika_api`
 - `h3_text_to_video_pika_auto_edit_guidance_api`
 - `h3_text_to_video_pika_control_vector_api`
-- `h3_text_to_video_pika_dual_control_vectors_api`
 - `h3_text_to_video_pika_edit_guidance_api`
+- `h3_text_to_video_pika_midlayer_steer_api`
 - `h3_text_to_video_savelat_api`
 
 </details>
@@ -123,6 +129,49 @@ integrated_multimodal_description:
 [Shot 1] Live-action, cinematic, handheld, shallow depth of field. A medium-wide shot frames a covered market aisle in late morning, crates of citrus stacked along a wooden stall front, dust turning slowly in a shaft of light from the roof vents and a hanging brass scale swaying gently at the edge of frame. A stallholder in her fifties with a warm, gravelly alto (S1) sets a crate on the counter, wipes both palms down her apron, and says: <d>[English] Last of the good ones. After this it is all imports.</d> Her lips close and she pushes the crate forward with the heel of her hand. The camera trucks left as a young porter, a lean man in his twenties with a quick, bright tenor (S2), steps into frame behind her shoulder. [Shot 2] The shot cuts to a close shot over the porter's shoulder as he squats, takes the crate at its corners, and lifts it to his chest. The porter (S2) answers: <d>[English] Then I will take two.</d> His lips close and he shifts the weight onto his hip, and with his free hand he drops coins one after another into a metal tin on the counter. [Shot 3] The camera holds a static shot, wide on the aisle, as he takes a second crate from the stall front and carries both away between the stalls, shoppers stepping aside around him, while the stallholder turns back and stacks fruit into a pyramid with both hands, her lips closed.
 overall_soundscape:
 Loose crowd murmur under a high roof, wooden crates knocking hollow as they stack, coins dropping one by one into a metal tin, boot steps on swept concrete, and the dry crackle of paper bags shaken open.
+
+non_diegetic_music:
+N/A
+```
+
+## ref2va_scene_kitchen
+
+Carried by **10** graph(s). Sections: `subject_definitions`, `summary`, `retention_analysis`, `detailed_description`, `overall_soundscape`, `non_diegetic_music`.
+
+<details><summary>graphs</summary>
+
+- `h3_guide_video_edit_api`
+- `h3_image_ref_plus_text_to_video_pika_api`
+- `h3_image_ref_plus_text_to_video_pika_auto_edit_guidance_api`
+- `h3_image_ref_plus_text_to_video_pika_control_vector_api`
+- `h3_image_ref_plus_text_to_video_pika_edit_guidance_api`
+- `h3_image_ref_plus_text_to_video_pika_midlayer_steer_api`
+- `h3_image_ref_plus_text_to_video_pika_query_router_api`
+- `h3_preview_pika_ref2va_api`
+- `h3_probe_sol_image_ref_plus_text_to_video_pika_api`
+- `h3_ref2v_scene_kitchen_api`
+
+</details>
+
+```text
+subject_definitions:
+<Subject 1> is the main character in <Picture 1>, whose face, hair, and clothing are carried into the target video.
+
+summary:
+[reference generation] The target video places <Subject 1> in a single continuous shot.
+
+retention_analysis:
+<Subject 1> (appears in [Shot 1]): fully_preserved - face, hair, and clothing are retained.
+
+detailed_description:
+The target video is in a cinematic live-action style.
+[Shot 1] Handheld, fast reframing, hard practical light off stainless steel. A medium-wide shot establishes a restaurant line mid-service, four burners lit, steam crossing the lens, a ticket rail loaded above the pass. The ticket closest to camera reads "TABLE 12 - 2 COVERS - FIRE" in narrow black type on white thermal paper. <|caption_start|>TABLE 12 - 2 COVERS - FIRE<|caption_end|> <Subject 1>, with a hard, carrying baritone (S1), works the pass, preserving the face, hair, wardrobe and build established in the reference, slaps the rail and calls down the line: <d>[English] Two on twelve, fire it now.</d> His lips close and he snaps the ticket free with two fingers. The camera tracks right at large amplitude and fast speed past three cooks, one tossing a pan so the flame climbs above the rim, the youngest working the flat top, and a runner waiting at the end of the pass.
+[Shot 2] The shot cuts to a close shot of the young line cook with a light, quick soprano (S2) at the flat top, moving fast, who answers without looking up: <d>[English] Two on twelve, heard.</d> Her lips close, and she sings along under her breath with a radio on the shelf behind her: <|lyrics_start|><d>[English] Keep it moving, keep it hot.</d><|lyrics_end|> Her lips close as she flips two portions in one motion and the flame flares behind her shoulder.
+[Shot 3] The camera pushes in fast with large amplitude on the pass as two plates land side by side, the hands of <Subject 1>, the young cook and the pan-tossing cook entering frame from three directions, the young cook's thumb wiping a rim clean. <Subject 1> (S1) and the young cook (S2), leaning in from the flat top, overlap with no gap between them: <d>[English] Where is my second plate.</d> <d>[English] Behind you, behind you.</d> Both sets of lips close as <Subject 1> spins a plate into position. The camera stays low across the pass so the stainless surfaces, the loaded ticket rail and the lit burners of the reference setting remain continuously visible behind the hands, steam crossing the lens twice without hiding either face.
+[Shot 4] The shot changes to a low shot as the runner lifts both plates and turns for the door, the kitchen receding behind him in a blur of steam. The camera pedestals up with small amplitude at slow speed as he passes, holding the lit burners and the loaded ticket rail of the reference setting across the top of the frame while the ticket printer starts another run behind the pass and the pan-tossing cook sets a pan down hard on the flat top. <Subject 1> (S1) calls after him already reading the next ticket: <d>[English] And tell them the special is</d><|cutoff|>
+
+overall_soundscape:
+A ticket printer chattering in bursts, a metal rail slapped flat, pans ringing on a flat top with sharp oil crackle, a gas burner whumping as it catches, plates set down hard in quick succession, and a thin radio behind everything.
 
 non_diegetic_music:
 N/A
@@ -171,46 +220,121 @@ non_diegetic_music:
 N/A
 ```
 
-## ref2va_scene_kitchen
+## fl2va_interior_converge
 
-Carried by **9** graph(s). Sections: `subject_definitions`, `summary`, `retention_analysis`, `detailed_description`, `overall_soundscape`, `non_diegetic_music`.
+Carried by **5** graph(s). Sections: none.
 
 <details><summary>graphs</summary>
 
-- `h3_guide_video_edit_api`
-- `h3_image_ref_make_media_erasure_pika_api`
-- `h3_image_ref_plus_text_to_video_pika_api`
-- `h3_image_ref_plus_text_to_video_pika_auto_edit_guidance_api`
-- `h3_image_ref_plus_text_to_video_pika_control_vector_api`
-- `h3_image_ref_plus_text_to_video_pika_edit_guidance_api`
-- `h3_image_ref_plus_text_to_video_pika_query_router_api`
-- `h3_preview_pika_ref2va_api`
-- `h3_ref2v_scene_kitchen_api`
+- `h3_first_last_frame_pika_api`
+- `h3_first_last_frame_to_video_api`
+- `h3_preview_pika_fl2va_api`
+- `h3_probe_sol_first_last_frame_pika_api`
+- `h3_probe_sol_first_last_frame_to_video_api`
+
+</details>
+
+```text
+How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the 15.08-second mark of the target video.
+
+integrated_multimodal_description: [Shot 1] Live-action, cinematic, one continuous shot that begins in the exact state of the opening frame and ends in the exact state of the closing frame. The subject holds the opening position, framing, lighting and colors, then moves steadily through the space while the camera trucks right with small amplitude at slow speed. Wardrobe, palette and the surrounding scene stay continuous throughout, and the subject's pose, placement and the camera's position, angle and framing converge on the closing composition, reaching it only at the final frame.
+
+overall_soundscape: Quiet room tone with a low ambient hum continues throughout, joined by soft physical sounds from the subject's movement and a single settling sound as the motion comes to rest.
+
+non_diegetic_music: N/A
+```
+
+## ref2va_role_character_environment
+
+Carried by **4** graph(s). Sections: `subject_definitions`, `summary`, `retention_analysis`, `detailed_description`, `overall_soundscape`, `non_diegetic_music`.
+
+<details><summary>graphs</summary>
+
+- `h3_image_ref_plus_text_to_video_api`
+- `h3_probe_reference_upscale_api`
+- `h3_probe_sol_image_ref_plus_text_to_video_api`
+- `h3_probe_sol_on_refs_api`
 
 </details>
 
 ```text
 subject_definitions:
 <Subject 1> is the main character in <Picture 1>, whose face, hair, and clothing are carried into the target video.
+<Subject 2> is the environment in <Picture 2>, which provides the setting for the target video.
 
 summary:
-[reference generation] The target video places <Subject 1> in a single continuous shot.
+[reference generation] The target video places <Subject 1> inside <Subject 2> for a single continuous shot.
 
 retention_analysis:
 <Subject 1> (appears in [Shot 1]): fully_preserved - face, hair, and clothing are retained.
+<Subject 2> (appears in [Shot 1]): fully_preserved - the visual setting is retained.
 
 detailed_description:
 The target video is in a cinematic live-action style.
-[Shot 1] Handheld, fast reframing, hard practical light off stainless steel. A medium-wide shot establishes a restaurant line mid-service, four burners lit, steam crossing the lens, a ticket rail loaded above the pass. The ticket closest to camera reads "TABLE 12 - 2 COVERS - FIRE" in narrow black type on white thermal paper. <|caption_start|>TABLE 12 - 2 COVERS - FIRE<|caption_end|> <Subject 1>, with a hard, carrying baritone (S1), works the pass, preserving the face, hair, wardrobe and build established in the reference, slaps the rail and calls down the line: <d>[English] Two on twelve, fire it now.</d> His lips close and he snaps the ticket free with two fingers. The camera tracks right at large amplitude and fast speed past three cooks, one tossing a pan so the flame climbs above the rim, the youngest working the flat top, and a runner waiting at the end of the pass.
-[Shot 2] The shot cuts to a close shot of the young line cook with a light, quick soprano (S2) at the flat top, moving fast, who answers without looking up: <d>[English] Two on twelve, heard.</d> Her lips close, and she sings along under her breath with a radio on the shelf behind her: <|lyrics_start|><d>[English] Keep it moving, keep it hot.</d><|lyrics_end|> Her lips close as she flips two portions in one motion and the flame flares behind her shoulder.
-[Shot 3] The camera pushes in fast with large amplitude on the pass as two plates land side by side, the hands of <Subject 1>, the young cook and the pan-tossing cook entering frame from three directions, the young cook's thumb wiping a rim clean. <Subject 1> (S1) and the young cook (S2), leaning in from the flat top, overlap with no gap between them: <d>[English] Where is my second plate.</d> <d>[English] Behind you, behind you.</d> Both sets of lips close as <Subject 1> spins a plate into position. The camera stays low across the pass so the stainless surfaces, the loaded ticket rail and the lit burners of the reference setting remain continuously visible behind the hands, steam crossing the lens twice without hiding either face.
-[Shot 4] The shot changes to a low shot as the runner lifts both plates and turns for the door, the kitchen receding behind him in a blur of steam. The camera pedestals up with small amplitude at slow speed as he passes, holding the lit burners and the loaded ticket rail of the reference setting across the top of the frame while the ticket printer starts another run behind the pass and the pan-tossing cook sets a pan down hard on the flat top. <Subject 1> (S1) calls after him already reading the next ticket: <d>[English] And tell them the special is</d><|cutoff|>
+[Shot 1] A medium shot establishes <Subject 2>, then <Subject 1> enters from the left and stops at the center of the frame. The camera trucks right with small amplitude at slow speed.
 
 overall_soundscape:
-A ticket printer chattering in bursts, a metal rail slapped flat, pans ringing on a flat top with sharp oil crackle, a gas burner whumping as it catches, plates set down hard in quick succession, and a thin radio behind everything.
+Natural ambient atmosphere continues throughout the shot.
 
 non_diegetic_music:
 N/A
+```
+
+## CAMERA_SPLAT_REF2V_PROMPT
+
+Carried by **3** graph(s). Sections: `subject_definitions`, `summary`, `retention_analysis`, `detailed_description`, `overall_soundscape`, `non_diegetic_music`.
+
+<details><summary>graphs</summary>
+
+- `h3_image_ref_camera_splat_base_api`
+- `h3_image_ref_camera_splat_pika_api`
+- `h3_video_extract_camera_transfer_pika_api`
+
+</details>
+
+```text
+subject_definitions:
+<Subject 1> is the mid-century furniture arrangement in <Picture 1>, consisting of the low rectangular walnut coffee table with two stacked hardcover art books on a woven off-white area rug, the tufted cognac brown leather armchair angled at left, and the long walnut credenza with two flat cabinet doors flanking three central drawers, topped with a matte black cone-shaded table lamp on its left end and three stacked thin books on its right end.
+<Subject 2> is the sunlit minimalist study room in <Picture 1>, with pale cream matte walls, blonde oak plank floorboards, white baseboards, a closed walnut-grained wooden door framed in white trim with a round dark brass doorknob at right, and a tall white-framed right casement window casting crisp diagonal bars of warm afternoon sunlight across the door and floor.
+<Video 1> is the camera-movement reference defining the continuous three-dimensional camera motion trajectory, framing rate, speed, and perspective parallax across [Shot 1].
+
+summary:
+[reference generation] In a single continuous six-second architectural interior shot inside <Subject 2>, warm afternoon sunlight illuminates <Subject 1> while the camera smoothly follows the exact continuous movement trajectory and perspective shift of <Video 1>.
+
+retention_analysis:
+<Subject 1> (appears in [Shot 1]): fully_preserved - the low walnut coffee table, two stacked hardcover books, cream woven area rug, tufted cognac brown leather armchair, long walnut credenza, matte black cone-shaded metal table lamp, and three side-stacked books are retained from <Picture 1>.
+<Subject 2> (appears in [Shot 1]): fully_preserved - the pale cream matte plaster walls, blonde oak plank floorboards, white-trimmed closed walnut wooden door with its dark round knob, tall white-framed right casement window, and crisp diagonal bars of afternoon sunlight are retained from <Picture 1>.
+<Video 1> (camera movement): attribute_transfer - only the continuous three-dimensional camera trajectory, travel velocity, framing, and architectural perspective parallax are transferred to [Shot 1], while all straight wall edges, door frames, wood grain, leather sheen, and sunlit gradients remain crisp and naturalistic.
+
+detailed_description:
+The target video is in a cinematic, naturalistic live-action architectural style captured on 35mm film with warm natural afternoon daylight, fine organic film grain, razor-sharp straight architectural verticals, balanced contrast, and rich optical clarity across foreground, middle ground, and rear surfaces.
+[Shot 1] A calm wide interior architectural shot opens inside <Subject 2> framing <Subject 1> across the peaceful sunlit study room in crisp afternoon stillness. Warm golden daylight pours unobstructed through the tall white-framed casement window along the right wall, throwing sharp diagonal geometric bars of bright afternoon sunlight across the rich vertical wood grain of the closed walnut door panel, along the painted white trim and baseboard, and in long angled ribbons across the pale blonde oak floorboards and woven off-white area rug. Tiny translucent dust motes drift slowly and lazily through the brightest slanting sunbeams near the window and doorway, catching faint warm highlights in the quiet air while the room remains completely still and uninhabited. In the foreground on the textured off-white flat-woven rug stands the low rectangular walnut coffee table supported on slender tapered wooden legs, holding two neatly aligned hardcover art books with a dark monochrome cover resting on top. Angled thoughtfully beside the rug in the left middle ground sits the tailored cognac brown leather armchair with deep button tufting across its backrest, soft natural creases catching warm window reflections along its smooth armrests and seat cushion, and sturdy dark wooden legs planted firmly on the floorboards. Centered cleanly against the smooth pale cream matte rear wall stretches the long mid-century walnut credenza with two flush wooden cabinet doors flanking three slim central drawers fitted with small dark circular pulls, balanced gracefully on slender splayed legs; on its left corner rests the crisp matte black cone-shaded metal table lamp on a thin vertical stem, and on its right corner sits a tidy horizontal stack of three slender books. Throughout the entire six-second single take, the cinema camera glides with fluid mechanical precision along the exact continuous three-dimensional camera trajectory, speed curve, framing, and perspective parallax established in <Video 1>, revealing authentic spatial depth separation between the foreground coffee table, the cognac leather armchair, the walnut credenza, the black cone lamp, and the sunlit rear plaster wall, walnut door, and tall window frame while every vertical architectural line and wood surface remains steady, solid, and sharply resolved.
+
+overall_soundscape:
+Quiet airy interior room tone inside a calm sunlit house, with gentle distant outdoor afternoon breeze brushing faintly against the closed glass windowpane, subtle muted distant birdsong far outside, and soft warm acoustic stillness across the wooden floor and plaster walls.
+
+non_diegetic_music:
+N/A
+```
+
+## DIALOGUE_T2V_PROMPT
+
+Carried by **3** graph(s). Sections: none.
+
+<details><summary>graphs</summary>
+
+- `h3_text_to_video_dialogue_api`
+- `h3_text_to_video_pika_query_router_api`
+- `h3_text_to_video_pika_query_router_lipsync_api`
+
+</details>
+
+```text
+integrated_multimodal_description: [Shot 1] Live-action, cinematic, handheld on 35mm, a medium two-shot frames a woman with dark shoulder-length hair in a charcoal wool coat facing a man with a close-cropped beard in a navy jacket on a concrete stairwell landing, lit hard from a caged bulb overhead. The woman with the low measured voice (S1) says, <d>[English] You said tomorrow.</d> The man with the lower gravelled voice (S2) answers immediately, <d>[English] It moved.</d> She says at once, <d>[English] To when?</d> He answers at once, <d>[English] Tonight.</d> Her jaw tightens and the camera shakes slightly with the operator's breathing. [Shot 2] The camera cuts to a close-up of the woman against painted cinderblock, the bulb throwing a hard edge down one cheek. She (S1) says, <d>[English] Who else knows?</d> Off screen he (S2) answers immediately, <d>[English] Nobody.</d> She says at once, <d>[English] Keep it that way.</d> She looks past the camera toward the stairs below. [Shot 3] The camera cuts to a close-up of the man, rain noise faint through a window well behind him. He (S2) says, <d>[English] Understood.</d> He looks down, adjusts the strap on his shoulder, and holds still until the final frame.
+
+overall_soundscape: Close handheld room tone in a hard concrete stairwell with a long reflective tail on every consonant and a faint electrical hum from the caged bulb overhead.
+
+non_diegetic_music: N/A
 ```
 
 ## I2V_PROMPT
@@ -233,6 +357,29 @@ integrated_multimodal_description: [Shot 1] Live-action, cinematic, the subject 
 overall_soundscape: Quiet room tone with a low ambient hum continues throughout, joined by soft physical sounds from the subject's movement.
 
 non_diegetic_music: N/A
+```
+
+## MV_VIOLIN_FREEZE_BASE_PROMPT
+
+Carried by **3** graph(s). Sections: `integrated_multimodal_description`, `overall_soundscape`, `non_diegetic_music`.
+
+<details><summary>graphs</summary>
+
+- `h3_text_to_video_pika_audio_freeze_articulation_api`
+- `h3_text_to_video_pika_audio_freeze_beat_cut_api`
+- `h3_text_to_video_pika_audio_freeze_spatial_portal_api`
+
+</details>
+
+```text
+integrated_multimodal_description:
+Live-action, warm 35mm film grain, medium tracking shot along a sunlit rustic European cobblestone alley at golden hour, warm limestone walls, terraced café shutters, and ivy balconies framing a focused street violinist wearing a dark olive wool coat playing an aged honey-spruce violin vigorously in crisp synchronized rhythm with a driving instrumental groove, his bow arm drawing swift rhythmic strokes across the strings while warm dust motes glint in slanted sunlight. He keeps his lips closed.
+
+overall_soundscape:
+Driving percussive acoustic groove with crisp bowed violin rhythm.
+
+non_diegetic_music:
+N/A
 ```
 
 ## PIKA_IMAGE_EDIT_PROMPT
@@ -291,28 +438,6 @@ overall_soundscape: N/A
 non_diegetic_music: N/A
 ```
 
-## fl2va_interior_converge
-
-Carried by **3** graph(s). Sections: none.
-
-<details><summary>graphs</summary>
-
-- `h3_first_last_frame_pika_api`
-- `h3_first_last_frame_to_video_api`
-- `h3_preview_pika_fl2va_api`
-
-</details>
-
-```text
-How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the 15.08-second mark of the target video.
-
-integrated_multimodal_description: [Shot 1] Live-action, cinematic, one continuous shot that begins in the exact state of the opening frame and ends in the exact state of the closing frame. The subject holds the opening position, framing, lighting and colors, then moves steadily through the space while the camera trucks right with small amplitude at slow speed. Wardrobe, palette and the surrounding scene stay continuous throughout, and the subject's pose, placement and the camera's position, angle and framing converge on the closing composition, reaching it only at the final frame.
-
-overall_soundscape: Quiet room tone with a low ambient hum continues throughout, joined by soft physical sounds from the subject's movement and a single settling sound as the motion comes to rest.
-
-non_diegetic_music: N/A
-```
-
 ## ref2va_image_video_audio_music
 
 Carried by **3** graph(s). Sections: `subject_definitions`, `summary`, `retention_analysis`, `detailed_description`, `overall_soundscape`, `non_diegetic_music`.
@@ -354,41 +479,6 @@ non_diegetic_music:
 A slow instrumental score follows the tempo and instrumentation of <Audio 2>.
 ```
 
-## ref2va_role_character_environment
-
-Carried by **3** graph(s). Sections: `subject_definitions`, `summary`, `retention_analysis`, `detailed_description`, `overall_soundscape`, `non_diegetic_music`.
-
-<details><summary>graphs</summary>
-
-- `h3_image_ref_plus_text_to_video_api`
-- `h3_probe_reference_upscale_api`
-- `h3_probe_sol_on_refs_api`
-
-</details>
-
-```text
-subject_definitions:
-<Subject 1> is the main character in <Picture 1>, whose face, hair, and clothing are carried into the target video.
-<Subject 2> is the environment in <Picture 2>, which provides the setting for the target video.
-
-summary:
-[reference generation] The target video places <Subject 1> inside <Subject 2> for a single continuous shot.
-
-retention_analysis:
-<Subject 1> (appears in [Shot 1]): fully_preserved - face, hair, and clothing are retained.
-<Subject 2> (appears in [Shot 1]): fully_preserved - the visual setting is retained.
-
-detailed_description:
-The target video is in a cinematic live-action style.
-[Shot 1] A medium shot establishes <Subject 2>, then <Subject 1> enters from the left and stops at the center of the frame. The camera trucks right with small amplitude at slow speed.
-
-overall_soundscape:
-Natural ambient atmosphere continues throughout the shot.
-
-non_diegetic_music:
-N/A
-```
-
 ## BENCH_T2V_PROMPT
 
 Carried by **2** graph(s). Sections: none.
@@ -408,47 +498,6 @@ overall_soundscape: Dry desert gusts whistle across hard-packed earth under an e
 non_diegetic_music: Sparse acoustic guitar notes plucked at a slow tempo, joined by a lonely tremolo harmonica line and a subtle sustained cello drone that ceases before the final frame.
 ```
 
-## DIALOGUE_T2V_PROMPT
-
-Carried by **2** graph(s). Sections: none.
-
-<details><summary>graphs</summary>
-
-- `h3_text_to_video_dialogue_api`
-- `h3_text_to_video_pika_query_router_api`
-
-</details>
-
-```text
-integrated_multimodal_description: [Shot 1] Live-action, cinematic, handheld on 35mm, a medium two-shot frames a woman with dark shoulder-length hair in a charcoal wool coat facing a man with a close-cropped beard in a navy jacket on a concrete stairwell landing, lit hard from a caged bulb overhead. The woman with the low measured voice (S1) says, <d>[English] You said tomorrow.</d> The man with the lower gravelled voice (S2) answers immediately, <d>[English] It moved.</d> She says at once, <d>[English] To when?</d> He answers at once, <d>[English] Tonight.</d> Her jaw tightens and the camera shakes slightly with the operator's breathing. [Shot 2] The camera cuts to a close-up of the woman against painted cinderblock, the bulb throwing a hard edge down one cheek. She (S1) says, <d>[English] Who else knows?</d> Off screen he (S2) answers immediately, <d>[English] Nobody.</d> She says at once, <d>[English] Keep it that way.</d> She looks past the camera toward the stairs below. [Shot 3] The camera cuts to a close-up of the man, rain noise faint through a window well behind him. He (S2) says, <d>[English] Understood.</d> He looks down, adjusts the strap on his shoulder, and holds still until the final frame.
-
-overall_soundscape: Close handheld room tone in a hard concrete stairwell with a long reflective tail on every consonant and a faint electrical hum from the caged bulb overhead.
-
-non_diegetic_music: N/A
-```
-
-## MV_VIOLIN_FREEZE_BASE_PROMPT
-
-Carried by **2** graph(s). Sections: `integrated_multimodal_description`, `overall_soundscape`, `non_diegetic_music`.
-
-<details><summary>graphs</summary>
-
-- `h3_text_to_video_pika_audio_freeze_beat_cut_api`
-- `h3_text_to_video_pika_audio_freeze_spatial_portal_api`
-
-</details>
-
-```text
-integrated_multimodal_description:
-Live-action, warm 35mm film grain, medium tracking shot along a sunlit rustic European cobblestone alley at golden hour, warm limestone walls, terraced café shutters, and ivy balconies framing a focused street violinist wearing a dark olive wool coat playing an aged honey-spruce violin vigorously in crisp synchronized rhythm with a driving instrumental groove, his bow arm drawing swift rhythmic strokes across the strings while warm dust motes glint in slanted sunlight. He keeps his lips closed.
-
-overall_soundscape:
-Driving percussive acoustic groove with crisp bowed violin rhythm.
-
-non_diegetic_music:
-N/A
-```
-
 ## PIKA_STILL_EDIT_PROMPT
 
 Carried by **2** graph(s). Sections: none.
@@ -462,6 +511,27 @@ Carried by **2** graph(s). Sections: none.
 
 ```text
 Replace the man's clothing with a red leather jacket, while preserving his identity, face, hair, pose, framing, lighting and background.
+```
+
+## derived:h3_first_last_frame_to_video_pika_query_router
+
+Carried by **2** graph(s). Sections: none.
+
+<details><summary>graphs</summary>
+
+- `h3_first_last_frame_to_video_pika_query_router_api`
+- `h3_still_to_video_fl2va_midguide_pika_api`
+
+</details>
+
+```text
+How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the 8.00-second mark of the target video.
+
+integrated_multimodal_description: [Shot 1] Live-action, cinematic, one continuous shot that begins in the exact state of the opening frame and ends in the exact state of the closing frame. The subject holds the opening position, framing, lighting and colors, then moves steadily through the space while the camera trucks right with small amplitude at slow speed. Wardrobe, palette and the surrounding scene stay continuous throughout, and the subject's pose, placement and the camera's position, angle and framing converge on the closing composition, reaching it only at the final frame.
+
+overall_soundscape: Quiet room tone with a low ambient hum continues throughout, joined by soft physical sounds from the subject's movement and a single settling sound as the motion comes to rest.
+
+non_diegetic_music: N/A
 ```
 
 ## derived:h3_text_to_video_pika_binaural_dialogue_split
@@ -575,23 +645,40 @@ overall_soundscape: Natural ambient atmosphere continues throughout the shot.
 non_diegetic_music: N/A
 ```
 
-## t2va_cooking_show_meltdown
+## ref2va_video_motion_transfer
 
-Carried by **2** graph(s). Sections: none.
+Carried by **2** graph(s). Sections: `subject_definitions`, `summary`, `retention_analysis`, `detailed_description`, `overall_soundscape`, `non_diegetic_music`.
 
 <details><summary>graphs</summary>
 
-- `h3_text_to_video_pika_stacked_erasure_api`
-- `h3_text_to_video_pika_vector_lens_claymation_api`
+- `h3_ref_video_motion_api`
+- `h3_ref_video_motion_pruned_api`
 
 </details>
 
 ```text
-integrated_multimodal_description: [Shot 1] Live-action, a morning television studio demonstration kitchen captures a cooking catastrophe across the fourteen-second take, bright floodlights illuminating copper cookware beneath a hanging neon studio logo reading "MORNING BITES". An eccentric French celebrity chef in an oversized white toque and double-breasted chef coat, on-screen, fifties, with a loud, flamboyant tenor and an excitable cadence (S1), stands before an industrial blender filled with vibrant beetroot soup. A smiling television co-host in a pastel blazer stands beside the fruit basket and produces no vocal sound. The chef (S1) waves a wooden spoon toward the studio camera and declares: <d>[English] Now we blend the velvet potage at maximum velocity for absolute perfection!</d> His mouth closes into a proud theatrical grin and his mustache twitches with enthusiasm. The camera pushes in with small amplitude at slow speed toward the glass blender pitcher. [Shot 2] The shot transitions to a close shot of the chef pressing the pulse button as the blender lid flies off like a rocket, shooting a fountain of bright purple beetroot puree directly toward the ceiling. The chef (S1) clutches his cheeks in total horror, looks into the live broadcast camera lens, and gasps: <d>[English] Mon dieu, shut the power off before it covers the monitors!</d> His lips clamp together in mortified shock as purple droplets rain down across his white toque. The camera zooms in with small amplitude at fast speed on his wide-eyed terror. [Shot 3] The shot changes to a wide two-shot of the kitchen studio as purple puree drips from the ceiling lighting grid onto the marble counter, with the co-host's shoulders shaking in silent laughter behind a dish towel while the chef frantically attempts to cover the spurting blender with a skillet. The camera holds a static shot as studio staff chuckle off-camera.
+subject_definitions:
+<Subject 1> is the person whose appearance comes from <Picture 1> and whose walking motion comes from <Video 1>.
+<Subject 2> is the environment in <Picture 2>, which provides the setting for the target video.
+<Video 1> is the source of the walking motion transferred to <Subject 1>; its own scene is not reused.
 
-overall_soundscape: A high-speed electric blender motor whirs and screeches, followed by a wet explosive pop as liquid erupts. Vegetable puree splatters heavily across marble counters, and studio production crew members break into muffled giggles and laughter.
+summary:
+[reference generation] The target video places <Subject 1> inside <Subject 2>, carrying the walking motion of <Video 1>.
 
-non_diegetic_music: A zany slapstick television comedy cue at a brisk tempo, featuring energetic pizzicato cellos, bouncy bassoons, slide whistle glissandos, and a triumphant comedic cymbal splash.
+retention_analysis:
+<Subject 1> (appears in [Shot 1]): fully_preserved - face, hair, and clothing are retained from <Picture 1>.
+<Subject 2> (appears in [Shot 1]): fully_preserved - the visual setting is retained.
+<Video 1> (motion source): attribute_transfer - only the gait and its timing are taken; the scene and the person are not.
+
+detailed_description:
+The target video is in a cinematic live-action style.
+[Shot 1] A medium shot establishes <Subject 2>, then <Subject 1> enters from the left, walking with the gait and timing taken from <Video 1>. The camera trucks right with small amplitude at slow speed.
+
+overall_soundscape:
+Natural ambient atmosphere continues throughout the shot.
+
+non_diegetic_music:
+N/A
 ```
 
 ## AUDIO_TRANSIENTS_STUDY_BASE_PROMPT
@@ -701,6 +788,41 @@ non_diegetic_music:
 N/A
 ```
 
+## DUAL_CHANNEL_COVER_REF2V_PROMPT
+
+Carried by **1** graph(s). Sections: `subject_definitions`, `summary`, `retention_analysis`, `detailed_description`, `overall_soundscape`, `non_diegetic_music`.
+
+<details><summary>graphs</summary>
+
+- `h3_ref2v_dual_channel_cover_api`
+
+</details>
+
+```text
+subject_definitions:
+<Subject 1> is the lead vocalist in <Picture 1>, whose face, hair, and clothing are carried into the target video.
+<Subject 2> is the live performance stage in <Picture 2>, which provides the setting for the target video.
+<Audio 1> is the voice-timbre and live accompaniment reference for <Subject 1> (S1).
+
+summary:
+[reference generation + audio reference] The target video places <Subject 1> on <Subject 2> for a single continuous shot, singing in the voice timbre and live band style of <Audio 1>.
+
+retention_analysis:
+<Subject 1> (appears in [Shot 1]): fully_preserved - face, hair, and clothing from <Picture 1> are retained.
+<Subject 2> (appears in [Shot 1]): fully_preserved - the stage setting and lighting from <Picture 2> are retained.
+<Audio 1>: reference - only vocal timbre and live accompaniment style are referenced, the signal is not copied.
+
+detailed_description:
+The target video is in a cinematic live-action style.
+[Shot 1] A medium shot holds a static shot on <Subject 1> seated at the microphone on <Subject 2> as warm stage lights glow across the room. <Subject 1> (S1) sings in the vocal timbre and live accompaniment style referenced from <Audio 1>, <d>[English] Hold the lantern through the quiet rain tonight, oh let the silver river carry us home.</d>
+
+overall_soundscape:
+Live stage room ambience continues throughout the shot, with the vocal timbre and acoustic accompaniment referenced from <Audio 1> without copying the original signal.
+
+non_diegetic_music:
+N/A
+```
+
 ## MARKET_REF2V_PROMPT
 
 Carried by **1** graph(s). Sections: `subject_definitions`, `summary`, `retention_analysis`, `detailed_description`, `overall_soundscape`, `non_diegetic_music`.
@@ -792,6 +914,62 @@ detailed_description:
 overall_soundscape: Cold hushed winter wind sighs softly across frozen flagstones under delicate crunchy footsteps on frost.
 
 non_diegetic_music: Sparse, cold frozen glass celesta notes.
+```
+
+## MV_REF2V_BEATDROP_PROMPT
+
+Carried by **1** graph(s). Sections: `subject_definitions`, `summary`, `retention_analysis`, `detailed_description`.
+
+<details><summary>graphs</summary>
+
+- `h3_r2v_pika_audio_freeze_beat_cut_api`
+
+</details>
+
+```text
+subject_definitions:
+<Subject 1> is the exact same person shown in <Picture 1>, wearing a sleek black iridescent jacket and playing a honey-spruce violin on a midnight neon rooftop.
+
+summary:
+[reference generation] In a dramatic sweeping rooftop shot at midnight, <Subject 1> plays violin intensely through neon-lit rain mist on the musical drop.
+
+retention_analysis:
+<Subject 1> (appears in [Shot 1]): partially_preserved - facial identity, hair, and build from <Picture 1>; lighting and setting replaced by the rain-drenched midnight neon rooftop.
+
+detailed_description:
+[Shot 1] Live-action, anamorphic 35mm cinema, a sweeping low-angle shot on a rain-drenched midnight neon rooftop overlooking glowing skyscrapers frames <Subject 1> playing the violin aggressively on a massive downbeat as pulsing cyan and violet rim light cuts through sparkling rain mist and wet concrete reflections. The camera arcs swiftly around him. He keeps his lips closed and produces no vocal sound.
+
+overall_soundscape: Massive reverberant electronic-orchestral drop with soaring violin lead and rushing midnight rooftop rain.
+
+non_diegetic_music: N/A
+```
+
+## MV_REF2V_FREEZE_BASE_PROMPT
+
+Carried by **1** graph(s). Sections: `subject_definitions`, `summary`, `retention_analysis`, `detailed_description`.
+
+<details><summary>graphs</summary>
+
+- `h3_r2v_pika_audio_freeze_beat_cut_api`
+
+</details>
+
+```text
+subject_definitions:
+<Subject 1> is the person shown in <Picture 1>, wearing a tailored dark olive wool coat and playing an aged honey-spruce violin.
+
+summary:
+[reference generation] In one continuous medium tracking shot along a sunlit cobblestone alley at golden hour, <Subject 1> plays an antique violin in crisp synchronized rhythm with the frozen groove track.
+
+retention_analysis:
+<Subject 1> (appears in [Shot 1]): partially_preserved - facial identity, hair, and build from <Picture 1>; wardrobe adapted to the wool coat and violin performance.
+
+detailed_description:
+[Shot 1] Live-action, warm 35mm film grain, a medium tracking shot along a sunlit rustic European cobblestone alley at golden hour frames <Subject 1> playing an aged honey-spruce violin in crisp synchronized rhythm with a driving instrumental groove, his bow arm drawing swift rhythmic strokes across the strings while warm dust motes glint in slanted sunlight. He keeps his lips closed and produces no vocal sound.
+
+overall_soundscape: Driving percussive acoustic groove with crisp bowed violin rhythm in open cobblestone alley air.
+
+non_diegetic_music: N/A
 ```
 
 ## MV_VIOLIN_BEATDROP_PROMPT
@@ -995,6 +1173,78 @@ overall_soundscape: Gentle clear water trickles softly in the limestone basin be
 non_diegetic_music: N/A
 ```
 
+## THREE_REF_COVER_PASS1_PROMPT
+
+Carried by **1** graph(s). Sections: `subject_definitions`, `summary`, `retention_analysis`, `detailed_description`, `overall_soundscape`, `non_diegetic_music`.
+
+<details><summary>graphs</summary>
+
+- `h3_ref2v_3ref_cover_2pass_api`
+
+</details>
+
+```text
+subject_definitions:
+<Subject 1> is the lead vocalist in <Picture 1>, whose face, hair, and clothing are carried into the target video.
+<Subject 2> is the outdoor twilight setting in <Picture 2>, which provides the environment for the target video.
+
+summary:
+[reference generation] The target video places <Subject 1> in <Subject 2> for a single continuous shot, singing expressively to the camera.
+
+retention_analysis:
+<Subject 1> (appears in [Shot 1]): fully_preserved - face, hair, and clothing from <Picture 1> are retained.
+<Subject 2> (appears in [Shot 1]): fully_preserved - the setting and lighting from <Picture 2> are retained.
+
+detailed_description:
+The target video is in a cinematic live-action style.
+[Shot 1] A medium close-up holds a static shot on <Subject 1> standing in <Subject 2> under soft twilight. <Subject 1> (S1) sings clearly and expressively with natural mouth articulation and breath between phrases: <d>[English] Hold the lantern through the quiet rain tonight, oh let the silver river carry us home.</d>
+
+overall_soundscape:
+Close vocal room tone and light evening air surround the singing voice throughout the shot.
+
+non_diegetic_music:
+N/A
+```
+
+## THREE_REF_COVER_REF2V_PROMPT
+
+Carried by **1** graph(s). Sections: `subject_definitions`, `summary`, `retention_analysis`, `detailed_description`, `overall_soundscape`, `non_diegetic_music`.
+
+<details><summary>graphs</summary>
+
+- `h3_ref2v_3ref_cover_2pass_api`
+
+</details>
+
+```text
+subject_definitions:
+<Subject 1> is the lead vocalist in <Picture 1>, whose face, hair, and clothing are carried into the target video.
+<Subject 2> is the outdoor twilight setting in <Picture 2>, which provides the environment for the target video.
+<Audio 1> is the isolated voice-timbre reference for <Subject 1> (S1).
+<Audio 2> is the vocal melody and phrasing reference for the song.
+<Audio 3> is the instrumental backing reference providing the accompaniment arrangement and acoustic body.
+
+summary:
+[reference generation + audio reference] The target video places <Subject 1> in <Subject 2> for a single continuous shot, singing the melody of <Audio 2> in the vocal timbre of <Audio 1> over the instrumental arrangement referenced from <Audio 3>.
+
+retention_analysis:
+<Subject 1> (appears in [Shot 1]): fully_preserved - face, hair, and clothing from <Picture 1> are retained.
+<Subject 2> (appears in [Shot 1]): fully_preserved - the setting and lighting from <Picture 2> are retained.
+<Audio 1>: reference - only the vocal timbre and delivery are referenced, without copying the original signal.
+<Audio 2>: reference - only melodic contour and syllable timing are referenced, without copying the original signal.
+<Audio 3>: reference - instrumental texture, stereo space, and acoustic body are referenced, without copying the original signal.
+
+detailed_description:
+The target video is in a cinematic live-action style.
+[Shot 1] A medium close-up holds a static shot on <Subject 1> standing in <Subject 2> under soft twilight. <Subject 1> (S1) sings in the vocal timbre referenced from <Audio 1>, following the melody of <Audio 2>: <d>[English] Hold the lantern through the quiet rain tonight, oh let the silver river carry us home.</d>
+
+overall_soundscape:
+Natural open studio-and-evening acoustic space blends the sung voice of <Subject 1> (S1) cleanly with the accompaniment referenced from <Audio 3>.
+
+non_diegetic_music:
+Warm atmospheric accompaniment following the harmonic bed of <Audio 3> supports the lead vocal without overpowering the voice.
+```
+
 ## WORLD_TARGETS_REF2V_PROMPT
 
 Carried by **1** graph(s). Sections: `subject_definitions`, `summary`, `retention_analysis`, `detailed_description`.
@@ -1060,26 +1310,6 @@ Carried by **1** graph(s). Sections: none.
 
 ```text
 Transition smoothly from the opening frame of Picture 1 through a cinematic mid-clip cut to the closing vista of Picture 2.
-```
-
-## derived:h3_first_last_frame_to_video_pika_query_router
-
-Carried by **1** graph(s). Sections: none.
-
-<details><summary>graphs</summary>
-
-- `h3_first_last_frame_to_video_pika_query_router_api`
-
-</details>
-
-```text
-How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the 8.00-second mark of the target video.
-
-integrated_multimodal_description: [Shot 1] Live-action, cinematic, one continuous shot that begins in the exact state of the opening frame and ends in the exact state of the closing frame. The subject holds the opening position, framing, lighting and colors, then moves steadily through the space while the camera trucks right with small amplitude at slow speed. Wardrobe, palette and the surrounding scene stay continuous throughout, and the subject's pose, placement and the camera's position, angle and framing converge on the closing composition, reaching it only at the final frame.
-
-overall_soundscape: Quiet room tone with a low ambient hum continues throughout, joined by soft physical sounds from the subject's movement and a single settling sound as the motion comes to rest.
-
-non_diegetic_music: N/A
 ```
 
 ## derived:h3_first_last_frame_to_video_pika_query_router
@@ -1354,6 +1584,24 @@ overall_soundscape: Deep marine diesel engine rumble vibrates through steel deck
 non_diegetic_music: N/A
 ```
 
+## derived:h3_text_to_video_pika_clause_volume
+
+Carried by **1** graph(s). Sections: none.
+
+<details><summary>graphs</summary>
+
+- `h3_text_to_video_pika_clause_volume_api`
+
+</details>
+
+```text
+integrated_multimodal_description: [Shot 1] Static wide-medium shot at dusk down a narrow historic Kyoto alley lined with wooden lanterns, warm paper shoji windows, and a glowing red neon sign on the left wall. A woman in a tan trench coat stands calmly near the center looking down the alley while heavy pouring rain falls hard and splashes across the cobblestones.
+
+overall_soundscape: Quiet evening city ambiance with heavy pouring rain splashing steadily on stone.
+
+non_diegetic_music: N/A
+```
+
 ## derived:h3_text_to_video_pika_edit_guidance
 
 Carried by **1** graph(s). Sections: `integrated_multimodal_description`, `overall_soundscape`, `non_diegetic_music`.
@@ -1402,6 +1650,24 @@ Carried by **1** graph(s). Sections: none.
 integrated_multimodal_description: [Shot 1] Live-action, cinematic, handheld on 35mm, a medium two-shot frames a woman with dark shoulder-length hair in a charcoal wool coat facing a man with a close-cropped beard in a navy jacket on a concrete stairwell landing, lit hard from a caged bulb overhead. The woman with the low measured voice (S1) says, <d>[English] You said tomorrow.</d> The man with the lower gravelled voice (S2) answers immediately, <d>[English] It moved.</d> She says at once, <d>[English] To when?</d> He answers at once, <d>[English] Tonight.</d> Her jaw tightens and the camera shakes slightly with the operator's breathing. [Shot 2] The camera cuts to a close-up of the woman against painted cinderblock, the bulb throwing a hard edge down one cheek. She (S1) says, <d>[English] Who else knows?</d> Off screen he (S2) answers immediately, <d>[English] Nobody.</d> She says at once, <d>[English] Keep it that way.</d> She looks past the camera toward the stairs below. [Shot 3] The camera cuts to a close-up of the man, rain noise faint through a window well behind him. He (S2) says, <d>[English] Understood.</d> He looks down, adjusts the strap on his shoulder, and holds still until the final frame.
 
 overall_soundscape: A violent thunderstorm hammers the building, heavy rain drumming on a metal roof, rolling thunder close overhead, and wind howling up the stairwell.
+
+non_diegetic_music: N/A
+```
+
+## derived:h3_text_to_video_pika_query_router_lipsync
+
+Carried by **1** graph(s). Sections: none.
+
+<details><summary>graphs</summary>
+
+- `h3_text_to_video_pika_query_router_lipsync_api`
+
+</details>
+
+```text
+integrated_multimodal_description: [Shot 1] Live-action, cinematic, handheld on 35mm, a medium two-shot frames a woman with dark shoulder-length hair in a charcoal wool coat facing a man with a close-cropped beard in a navy jacket on a concrete stairwell landing, lit hard from a caged bulb overhead. The woman with the low measured voice (S1) says, <d>[English] You said tomorrow.</d> The man with the lower gravelled voice (S2) answers immediately, <d>[English] It moved.</d> She says at once, <d>[English] To when?</d> He answers at once, <d>[English] Tonight.</d> Her jaw tightens and the camera shakes slightly with the operator's breathing. [Shot 2] The camera cuts to a close-up of the woman against painted cinderblock, the bulb throwing a hard edge down one cheek. She (S1) says, <d>[English] Who else knows?</d> Off screen he (S2) answers immediately, <d>[English] Nobody.</d> She says at once, <d>[English] Keep it that way.</d> She looks past the camera toward the stairs below. [Shot 3] The camera cuts to a close-up of the man, rain noise faint through a window well behind him. He (S2) says, <d>[English] Understood.</d> He looks down, adjusts the strap on his shoulder, and holds still until the final frame.
+
+overall_soundscape: Dead-quiet acoustic vocal booth with zero room reverberation, dry close-mic speech, and complete silence between spoken lines.
 
 non_diegetic_music: N/A
 ```
@@ -1967,41 +2233,6 @@ non_diegetic_music:
 N/A
 ```
 
-## ref2va_video_motion_transfer
-
-Carried by **1** graph(s). Sections: `subject_definitions`, `summary`, `retention_analysis`, `detailed_description`, `overall_soundscape`, `non_diegetic_music`.
-
-<details><summary>graphs</summary>
-
-- `h3_ref_video_motion_api`
-
-</details>
-
-```text
-subject_definitions:
-<Subject 1> is the person whose appearance comes from <Picture 1> and whose walking motion comes from <Video 1>.
-<Subject 2> is the environment in <Picture 2>, which provides the setting for the target video.
-<Video 1> is the source of the walking motion transferred to <Subject 1>; its own scene is not reused.
-
-summary:
-[reference generation] The target video places <Subject 1> inside <Subject 2>, carrying the walking motion of <Video 1>.
-
-retention_analysis:
-<Subject 1> (appears in [Shot 1]): fully_preserved - face, hair, and clothing are retained from <Picture 1>.
-<Subject 2> (appears in [Shot 1]): fully_preserved - the visual setting is retained.
-<Video 1> (motion source): attribute_transfer - only the gait and its timing are taken; the scene and the person are not.
-
-detailed_description:
-The target video is in a cinematic live-action style.
-[Shot 1] A medium shot establishes <Subject 2>, then <Subject 1> enters from the left, walking with the gait and timing taken from <Video 1>. The camera trucks right with small amplitude at slow speed.
-
-overall_soundscape:
-Natural ambient atmosphere continues throughout the shot.
-
-non_diegetic_music:
-N/A
-```
-
 ## ref2va_video_sound_structure
 
 Carried by **1** graph(s). Sections: `subject_definitions`, `summary`, `retention_analysis`, `detailed_description`, `overall_soundscape`, `non_diegetic_music`.
@@ -2088,6 +2319,24 @@ overall_soundscape: Pyrotechnic spark jets hiss sharply in synchronized blasts a
 non_diegetic_music: N/A
 ```
 
+## t2va_cooking_show_meltdown
+
+Carried by **1** graph(s). Sections: none.
+
+<details><summary>graphs</summary>
+
+- `h3_text_to_video_pika_stacked_erasure_api`
+
+</details>
+
+```text
+integrated_multimodal_description: [Shot 1] Live-action, a morning television studio demonstration kitchen captures a cooking catastrophe across the fourteen-second take, bright floodlights illuminating copper cookware beneath a hanging neon studio logo reading "MORNING BITES". An eccentric French celebrity chef in an oversized white toque and double-breasted chef coat, on-screen, fifties, with a loud, flamboyant tenor and an excitable cadence (S1), stands before an industrial blender filled with vibrant beetroot soup. A smiling television co-host in a pastel blazer stands beside the fruit basket and produces no vocal sound. The chef (S1) waves a wooden spoon toward the studio camera and declares: <d>[English] Now we blend the velvet potage at maximum velocity for absolute perfection!</d> His mouth closes into a proud theatrical grin and his mustache twitches with enthusiasm. The camera pushes in with small amplitude at slow speed toward the glass blender pitcher. [Shot 2] The shot transitions to a close shot of the chef pressing the pulse button as the blender lid flies off like a rocket, shooting a fountain of bright purple beetroot puree directly toward the ceiling. The chef (S1) clutches his cheeks in total horror, looks into the live broadcast camera lens, and gasps: <d>[English] Mon dieu, shut the power off before it covers the monitors!</d> His lips clamp together in mortified shock as purple droplets rain down across his white toque. The camera zooms in with small amplitude at fast speed on his wide-eyed terror. [Shot 3] The shot changes to a wide two-shot of the kitchen studio as purple puree drips from the ceiling lighting grid onto the marble counter, with the co-host's shoulders shaking in silent laughter behind a dish towel while the chef frantically attempts to cover the spurting blender with a skillet. The camera holds a static shot as studio staff chuckle off-camera.
+
+overall_soundscape: A high-speed electric blender motor whirs and screeches, followed by a wet explosive pop as liquid erupts. Vegetable puree splatters heavily across marble counters, and studio production crew members break into muffled giggles and laughter.
+
+non_diegetic_music: A zany slapstick television comedy cue at a brisk tempo, featuring energetic pizzicato cellos, bouncy bassoons, slide whistle glissandos, and a triumphant comedic cymbal splash.
+```
+
 ## t2va_disco_roller_rink
 
 Carried by **1** graph(s). Sections: none.
@@ -2124,24 +2373,6 @@ overall_soundscape: Heavy industrial elevator rattle with rhythmic cable slap ag
 non_diegetic_music: N/A
 ```
 
-## t2va_hardware_aisle_short
-
-Carried by **1** graph(s). Sections: `integrated_multimodal_description`.
-
-<details><summary>graphs</summary>
-
-- `h3_text_to_video_pika_word_vector_erasure_api`
-
-</details>
-
-```text
-integrated_multimodal_description:
-[Shot 1] Live-action, cinematic, handheld, shallow depth of field. A medium-wide shot frames a hardware aisle in the afternoon, a pegboard wall of hand tools on the left and open bins of fasteners along a low counter on the right. A clerk in his sixties with a dry, unhurried baritone (S1) stands at the bins with a paper bag open in one hand. The camera trucks left with small amplitude at slow speed as a customer, a woman in her forties with a clipped alto (S2), stops at the counter and says: <d>[English] Quarter inch, or the next size up?</d> Her lips close and she sets a small carton down on the counter edge. [Shot 2] The shot cuts to a close shot of the clerk's hands over an open bin of galvanised bolts, the paper bag held against the rim. The camera holds a static shot. He scoops once, lets the bolts run back into the bin, and answers: <d>[English] The next size up. These will strip on you.</d> His lips close and he folds the top of the bag over twice. [Shot 3] The shot changes to a medium-wide shot of the counter from the aisle, two other customers waiting behind the woman and the pegboard wall receding out of focus. The camera pushes in with small amplitude at slow speed. She takes the bag, weighs it in one hand, and says: <d>[English] Both boxes then. I will come back for the rest.</d> Her lips close and she turns toward the end of the aisle.
-overall_soundscape: Steady interior air handling under a high ceiling, the dry rattle of loose metal fasteners settling in a bin, paper creasing, and unhurried footsteps on a sealed concrete floor.
-
-non_diegetic_music: N/A
-```
-
 ## t2va_silent_film
 
 Carried by **1** graph(s). Sections: none.
@@ -2158,24 +2389,6 @@ integrated_multimodal_description: [Shot 1] Vintage film, silent-era black-and-w
 overall_soundscape: N/A
 
 non_diegetic_music: A solo upright piano at a slow tempo plays a steady arpeggiated figure in the left hand under a sparse single-note melody, holding at a soft level through the first two shots, swelling briefly as the man turns toward the camera, and thinning to a single sustained chord that fades out on the final frame.
-```
-
-## t2va_sitcom_kitchen
-
-Carried by **1** graph(s). Sections: none.
-
-<details><summary>graphs</summary>
-
-- `h3_text_to_video_pika_1d_vs_erasure_ab_api`
-
-</details>
-
-```text
-integrated_multimodal_description: [Shot 1] Live-action, a 1970s television sitcom style with warm tungsten lighting and avocado green kitchen cabinetry captures a domestic mishap across the fourteen-second take. A flustered suburban father in a brown polyester knit vest, on-screen, forties, with a bright, excitable tenor and an urgent delivery (S1), grapples with an electric coffee percolator spurting brown foam across the counter beneath a wall clock reading "SUNBEAM" in black lettering. A golden retriever rests on the linoleum floor beside the kitchen table and produces no vocal sound. The father (S1) waves a kitchen towel toward the table and calls out: <d>[English] Grab the unplug cord before the whole counter floats away!</d> His mouth closes into an aghast round shape and his jaw tightens. The camera pans left with small amplitude at slow speed from the sink to the breakfast nook. [Shot 2] The shot transitions to a medium shot of his teenage daughter seated at the laminate table in denim bell-bottoms, on-screen, late teens, with a flat, dry contralto and a deadpan delivery (S2), calmly buttering a piece of toast. The daughter (S2) looks up over her horn-rimmed glasses toward her father and remarks: <d>[English] You said you wanted extra strong brew this morning.</d> Her lips press shut into a slight smirk and she takes a leisurely bite of toast. The camera zooms in with small amplitude at fast speed on her unbothered expression. [Shot 3] The shot changes to a wide view framing both father and daughter as the percolator lid pops loose with a puff of white steam, sending the father hopping backward onto one foot. The camera holds a static shot as coffee foam bubbles gently down the cabinet doors.
-
-overall_soundscape: Coffee liquid hisses and spatters rhythmically against hot metal, followed by the metallic pop of an aluminum lid bouncing. Studio audience laughter and chuckles swell across the room as linoleum squeaks under shuffling slippers.
-
-non_diegetic_music: A jaunty 1970s television sitcom cue at a brisk tempo, featuring funky clavinet chords, bouncy electric bass, and a sharp brass accent that punctuates the final comedic beat.
 ```
 
 ## t2va_spatial_cyberpunk_rain

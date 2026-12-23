@@ -21,8 +21,10 @@ attribute a numerical change (CLAUDE.md). This does, at the call level:
 Inputs are `qkvpre_*.pt` records from `h3_capture.py` with `pre=` armed: the
 fused projection before RMSNorm and RoPE, the rope table, the q/k norm
 weights and eps, and the packed layout's segment table. Capture on a graph
-with Sol ABSENT so every cell sits on the dense-sage trajectory; the Base16
-capture's graph, `workflows/bench/h3_text_to_video_stamped_api.json`, is one.
+with Sol ABSENT so every cell sits on the dense trajectory. The `pre=` hook is
+in the sage node's forward, and no shipped graph carries that node since
+2026-12-23 (the Base16 capture's graph, `h3_text_to_video_stamped_api.json`, did
+until then), so a new `pre=` capture needs a graph with the sage node.
 
 Per cell, every arm is scored against fp32 exact attention on the same Q/K/V,
 rebuilt here with the same kitchen op the forward runs:

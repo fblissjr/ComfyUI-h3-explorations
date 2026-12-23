@@ -315,3 +315,6 @@ preprocess, so the routed steps stop needing a rebalance or a dense tail:
   `bench/results/2026-09-15_block49_repro_batch.md`; captioned
   default-over-sagelevers stacks per scene under
   `Video/block49_repro/stacks/`. Scoring is the owner's, pending.
+- 2026-12-23: the owner no longer uses SageAttention. `h3_probe_t2v_exact_tail`
+  and `h3_probe_t2v_sage_rotate` are retired (git history holds the graphs), and
+  the capture and stamped graphs moved to the kitchen backend.
