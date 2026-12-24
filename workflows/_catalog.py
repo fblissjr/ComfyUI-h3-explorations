@@ -12,6 +12,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
     AUDIO_TRANSIENTS_STUDY_BASE_PROMPT = bw.AUDIO_TRANSIENTS_STUDY_BASE_PROMPT
     AUDIO_TRANSIENTS_STUDY_REGION_PROMPT = bw.AUDIO_TRANSIENTS_STUDY_REGION_PROMPT
     BEAT_CUT_ISOLATION = bw.BEAT_CUT_ISOLATION
+    ACTIONMESH_4D_ORBIT_PROMPT = bw.ACTIONMESH_4D_ORBIT_PROMPT
     CACHE_NODE = bw.CACHE_NODE
     CAMERA_SPLAT_REF2V_PROMPT = bw.CAMERA_SPLAT_REF2V_PROMPT
     CAMERA_SPLAT_REF_IMAGES = bw.CAMERA_SPLAT_REF_IMAGES
@@ -523,6 +524,13 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
               codec_pruning=dict(mode="default", vlm_drop=True, prune_backend="pytorch"),
               out_prefix="Video/h3_r2v_motion_pruned"),
          "transfer motion from a video onto a subject from an image (training-free CodecOPSD pruning)"),
+
+        ("h3_ref_video_4d_orbit.json", "r2v-4d-orbit", "r2v",
+         ACTIONMESH_4D_ORBIT_PROMPT,
+         dict(**{**REF_VIDEO_BUDGET, "length": 141}, ref_video=True, ref_video_audio=False,
+              release_references=dict(video_end_percent=CAMERA_SPLAT_VIDEO_RELEASE_END),
+              out_prefix="Video/h3_r2v_4d_orbit"),
+         "4D moving-subject camera orbit: ActionMeshV2 clay `<Video 1>` (`bench/actionmesh_4d.py`) + `<Picture 1>` subject + `<Picture 2>` room + `MiniMaxH3ReleaseReferences(video_end_percent=0.33)` on Base Ref2VA (16-step `euler`/`simple`)"),
 
         ("h3_ref_audio_voice.json", "r2v-voice", "r2v",
          _ref_prompt(images=True, audio=True, audio_role="voice"),

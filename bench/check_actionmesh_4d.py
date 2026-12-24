@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Offline unit check for ActionMeshV2 4D moving-camera helpers and shipped workflow."""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+
+BENCH = Path(__file__).resolve().parent
+REPO = BENCH.parent
+sys.path.insert(0, str(BENCH))
+sys.path.insert(0, str(REPO))
+
+import h3_audio_rules  # noqa: E402
+from _lib import actionmesh_4d as am  # noqa: E402
+from _lib import actionmesh_4d_worker as worker  # noqa: E402
+
+
+def main() -> int:
+    # 1. Dual-clock lengths match repo SSOT.
+    expected_lengths = tuple(n for n in h3_audio_rules.DUAL_CLOCK_FRAMES if n >= 90)
+    assert am.ACTIONMESH_LENGTHS == expected_lengths, (am.ACTIONMESH_LENGTHS, expected_lengths)
+    assert 141 in am.ACTIONMESH_LENGTHS
+
+    # 2. All camera presets start at az_start=0.0 for Frame-0 alignment with <Picture 2>.
+    assert am.CAMERA_PRESETS, "CAMERA_PRESETS must not be empty"
+    for key, preset in am.CAMERA_PRESETS.items():
+        assert preset.key == key
+        assert preset.az_start == 0.0, f"{key} must start at az=0.0, got {preset.az_start}"
+        assert preset.label.strip()
+        assert preset.prompt_cue.strip()
+
+    # 3. Command builders stay strictly mesh-only (zero gaussians / TripoSplat / DINOv3).
+    lift_cmd = am.build_lift_cmd("/py", input_path="in.mp4", output_dir="out", target_frames=141)
+    render_cmd = am.build_render_cmd("/py", verts_path="v.npz", out_mp4="o.mp4", preset="orbit_right_60")
+    joined = " ".join(lift_cmd + render_cmd).lower()
+    for banned in ("gaussians", "triposplat", "dinov3"):
+        assert banned not in joined, f"banned token {banned!r} in worker cmd: {joined}"
+
+    # 4. Vertex upsampling preserves endpoints and target shape.
+    raw = np.stack([np.zeros((4, 3)), np.ones((4, 3)) * 2.0, np.ones((4, 3)) * 4.0], axis=0).astype(np.float32)
+    up = worker.upsample_vertices(raw, 9)
+    assert up.shape == (9, 4, 3) and up.dtype == np.float32
+    assert np.allclose(up[0], raw[0], atol=1e-5)
+    assert np.allclose(up[-1], raw[-1], atol=1e-5)
+
+    # 5. Floor stage disc geometry is finite and in-bounds.
+    verts, faces = worker.build_floor_disc(0.25, -0.5, 0.1, 1.4, segs=32, rings=6)
+    assert np.isfinite(verts).all()
+    assert faces.ndim == 2 and faces.shape[1] == 3
+    assert int(faces.min()) >= 0 and int(faces.max()) < len(verts)
+
+    # 6. Shipped workflow graph structural contract.
+    wf_path = REPO / "workflows" / "h3_ref_video_4d_orbit_api.json"
+    assert wf_path.is_file(), f"missing workflow: {wf_path}"
+    g = json.loads(wf_path.read_text(encoding="utf-8"))
+    by_type: dict[str, list[dict]] = {}
+    for node in g.values():
+        if isinstance(node, dict) and "class_type" in node:
+            by_type.setdefault(node["class_type"], []).append(node)
+    assert len(by_type.get("MiniMaxH3AppendRefImage", [])) == 2
+    assert len(by_type.get("MiniMaxH3AppendRefVideo", [])) == 1
+    assert len(by_type.get("MiniMaxH3Sol", [])) == 1
+    assert len(by_type.get("MiniMaxH3DecodeAudio", [])) == 1
+    rel = by_type.get("MiniMaxH3ReleaseReferences", [])
+    assert len(rel) == 1 and float(rel[0]["inputs"]["video_end_percent"]) == 0.33
+    res = by_type["MiniMaxH3Resolution"][0]["inputs"]
+    assert res["length"] == 141
+    assert "1024x768" in res.get("shape.standard_resolution", "")
+
+    print("check_actionmesh_4d: ok (6/6 checks passed)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

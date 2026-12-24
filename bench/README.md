@@ -16,7 +16,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [Images (H3-Image)](#images-h3-image) | `image` | 7 | 3 | MiniMax-H3-Image weights, VAE conversion/tiles, studio & image workflows. |
 | [Prompting, Workflows & Preflight](#prompting-workflows--preflight) | `prompting` | 62 | 32 | Prompt grading/bank/catalogue, preflight, Ref2VA contracts, markers, Qwen grids & graph/widget checks. |
 | [Studio & Director](#studio--director) | `studio` | 11 | 8 | Spatial Director, director studio, MoGe-2 depth, depth beat masks, Heylook presets & film runners. |
-| [Repo Hygiene, Evaluation & Ops](#repo-hygiene-evaluation--ops) | `ops` | 69 | 22 | Doc links, inventory, commits, indexes, blind panels/evals, GPU gate, telemetry & environment. |
+| [Repo Hygiene, Evaluation & Ops](#repo-hygiene-evaluation--ops) | `ops` | 71 | 23 | Doc links, inventory, commits, indexes, blind panels/evals, GPU gate, telemetry & environment. |
 | [Masked V2V (Parked)](#masked-v2v-parked) | `masked_v2v` | 182 | 86 | Parked masked video-to-video lane: SAM 3/Sapiens2 tracking, delivery tables, cast/shots/review pages & lane_db. |
 
 ## Audio & Covers
@@ -308,6 +308,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | script | what it says it does |
 |---|---|
 | [`_paths.py`](_paths.py) | Where ComfyUI's media and this box's captures live, resolved rather than typed. |
+| [`actionmesh_4d.py`](actionmesh_4d.py) | ActionMeshV2 4D moving-subject camera-orbit CLI (mesh-only, zero DINOv3 / zero TripoSplat). |
 | [`blind_batch.py`](blind_batch.py) | Turn a run_graph_arms JSONL into a blinded batch of clips with a sealed key. |
 | [`blind_batch_add_audio.py`](blind_batch_add_audio.py) | Replace a blind batch's silent singles with their muxed `-audio.mp4` sources, in place. |
 | [`blind_panel.py`](blind_panel.py) | Build a blinded panel of stacked pairs from clips that already exist, with a sealed key. |
@@ -318,6 +319,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [`build_outputs_record.py`](build_outputs_record.py) | Join a run JSONL to the clips the server wrote for it, before the server goes down. |
 | [`build_render_dataset.py`](build_render_dataset.py) | The 2026-09-26 renders as tables for DuckDB: renders, measures, models, findings. |
 | [`build_wiki_index.py`](build_wiki_index.py) | Report the documents under `docs/` that no link reaches. |
+| [`check_actionmesh_4d.py`](check_actionmesh_4d.py) | Offline unit check for ActionMeshV2 4D moving-camera helpers and shipped workflow. |
 | [`check_bench_lanes.py`](check_bench_lanes.py) | Offline checks for `bench/_lib/bench_lanes.py`, `bench/README.md` lanes, and `bench/run_checks.py --lane`. |
 | [`check_break_checks.py`](check_break_checks.py) | `bench/break_checks.py` tells a break a check sees from one it does not, and from a run that was red for no reason. |
 | [`check_changelog.py`](check_changelog.py) | `CHANGELOG.md`'s top is what the fragments in `changelog.d/` make, and the builder cannot lose an entry. |
@@ -590,6 +592,8 @@ Arm manifests, baselines and the like; a manifest's line is its own `what`.
 | file | what it says |
 |---|---|
 | [`__init__.py`](_lib/__init__.py) | The things a `bench/` check kept writing for itself. |
+| [`actionmesh_4d.py`](_lib/actionmesh_4d.py) | Shared ActionMeshV2 4D moving-camera constants, clip preparation, and command builders. |
+| [`actionmesh_4d_worker.py`](_lib/actionmesh_4d_worker.py) | Isolated ActionMeshV2 worker (`lift` and `render` subcommands). |
 | [`audio_prep.py`](_lib/audio_prep.py) | Pure-H3 deterministic audio preparation library (`$H3_INPUT_DIR` -> `32 kHz` `pcm_f32le` slices). |
 | [`bench_lanes.py`](_lib/bench_lanes.py) | Domain-lane classification for top-level `bench/` scripts and checks. |
 | [`code_stamp.py`](_lib/code_stamp.py) | Code-version stamps and upstream-mtime checks for derived lane files. |

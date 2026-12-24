@@ -1406,6 +1406,15 @@
       "brief": "Direction-neutral architectural interior prompt for zero-file 3D camera trajectory steering: <Picture 1> + Frame-0 MiniMaxH3GuideLatent supply the sunlit minimalist study room while MiniMaxH3AppendCameraTrajectory lifts the still via HyDen MoGe-2 into depth-edge-pruned 2D Gaussian surfels and appends a depth-calibrated 448x256 <Video 1> released at video_end_percent=0.33.",
       "tests": "Zero-file 2D-Gaussian-splat 3D camera steering (`camera_trajectory.py`, 2026-12-09): switching preset (`orbit_right`, `orbit_left`, `dolly_in`, `crane_up`, `truck_right`, `truck_left`, or `custom_keyframes`) drives bold opposite-direction 3D camera parallax (MAE 44.4-56.7 / 255 across orbit_right vs orbit_left vs crane_up) from byte-for-byte identical neutral prompt and seed while preserving straight architectural verticals.",
       "recorded_findings": "The bank's shape rule reads no camera motion on purpose: the shot follows <Video 1>'s 3D camera trajectory verbatim so any MiniMaxH3AppendCameraTrajectory preset (`orbit_right`, `orbit_left`, `dolly_in`, `crane_up`, `truck_right`, `truck_left`, or `custom_keyframes`) steers camera motion without contradicting prompt text."
+    },
+    {
+      "id": "ref2va_4d_orbit_dancer",
+      "mode": "ref2va",
+      "frames": 141,
+      "donor": "h3_ref_video_4d_orbit_api",
+      "brief": "4D moving-subject camera orbit prompt: <Picture 1> performer + <Picture 2> sunlit mid-century study room + ActionMeshV2 clay <Video 1> on a world-fixed radial stage disc, released at video_end_percent=0.33.",
+      "tests": "ActionMeshV2 matched-seed 4D moving-camera proof (2026-12-24, `seed=730451892`, 1024x768, 141f, sparse Base + `MiniMaxH3ReleaseReferences(video_end_percent=0.33)`): `fern_front` (251.0 s) held the room pixel-locked while `fern_orbit90` (240.6 s) swept ~45-55 deg right and upward with clean 3D room parallax and zero clay bleed.",
+      "recorded_findings": "Uses `arc shot ... at slow speed` from base_en 4.3 and keeps `speed`/`amplitude` reserved for the camera. Pair with camera presets starting at `az_start = 0.0` so Frame 0 aligns cleanly with a straight-on <Picture 2>."
     }
   ]
 }

@@ -341,6 +341,7 @@ Full per-check history, 2026-08-23 amendments, and `"claims block"` notes are sh
 | `check_codec_prune.py` | `codec_prune.py` & CodecOPSD composition on 2-stream AV and 1-stream Image models (`pruned_layout`, `DropWrapper`, `MiniMaxH3ReleaseReferences` dual wrapper orders, `MiniMaxH3LoRABranch`, step-window refusal) | `bench/_lib`, `comfy`, `torch`; no CUDA | no |
 | `check_reference_binding.py` | `reference_binding.py` (`MiniMaxH3ReferenceBinding`) attention output share scaling (`1.0`/`0.0`/`0.5`/`2.0`), control vs logit bias, `PackedLayout` vision run accounting, and small `MiniMaxH3Model.forward` hook parity | `bench/_lib`, `comfy`, `torch`; no CUDA | no |
 | `check_surfel_stage.py` | `surfel_stage.py` unified 2D-Gaussian stage engine (half-Lambert clay relighting, `inv_depth` lock, 2-pass Z-occlusion, `carve_mask`, dolly-zoom/`dof_rgb`, `@pan`/`@gain` audio panning, `codec_prune` valid-mask wiring) | `bench/_lib`, `comfy`, `torch`, `numpy`; no CUDA | no |
+| `check_actionmesh_4d.py` | ActionMeshV2 4D moving-camera helpers (`bench/_lib/actionmesh_4d.py`, `bench/_lib/actionmesh_4d_worker.py`) & `workflows/h3_ref_video_4d_orbit_api.json` invariants (dual-clock lengths, `az_start=0.0` presets, mesh-only zero-DINOv3/TripoSplat cmds, vertex upsampling, floor disc geometry) | `bench/_lib`, `h3_audio_rules`, `numpy`, `scipy`; no CUDA | no |
 
 ## What is deliberately not checked
 

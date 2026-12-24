@@ -234,13 +234,13 @@ with none is a helper the others import.
 | `.claude/` | 2 | [below](#claude) |
 | `.gemini/` | 8 | [below](#gemini) |
 | `assets/` | 1 | [below](#assets) |
-| `bench/` | 629 | [`bench/README.md`](bench/README.md) |
+| `bench/` | 633 | [`bench/README.md`](bench/README.md) |
 | `changelog.d/` | | [`changelog.d/README.md`](changelog.d/README.md), one file per changelog entry; not listed and not counted |
 | `contact_sheets/` | 1 | [below](#contact_sheets) |
 | `data/` | 1 | [below](#data) |
 | `director/` | 23 | [below](#director) |
-| `docs/` | 411 | [`docs/README.md`](docs/README.md), the hand-written LLM wiki router |
-| `prompt_bank/` | 550 | [`docs/prompting/prompt_bank.md`](docs/prompting/prompt_bank.md), the prompt catalogue |
+| `docs/` | 412 | [`docs/README.md`](docs/README.md), the hand-written LLM wiki router |
+| `prompt_bank/` | 551 | [`docs/prompting/prompt_bank.md`](docs/prompting/prompt_bank.md), the prompt catalogue |
 | `sparse_tables/` | 1 | [below](#sparse_tables) |
 | `standalone/` | 4 | [below](#standalone) |
 | `steering/` | 13 | [below](#steering) |
@@ -248,7 +248,7 @@ with none is a helper the others import.
 | `vendor_config/` | 8 | [below](#vendor_config) |
 | `vendor_guides/` | 19 | [below](#vendor_guides) |
 | `web/` | 4 | [below](#web) |
-| `workflows/` | 152 | [`workflows/README.md`](workflows/README.md) |
+| `workflows/` | 153 | [`workflows/README.md`](workflows/README.md) |
 
 ## .claude/
 
