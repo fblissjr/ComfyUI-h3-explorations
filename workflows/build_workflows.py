@@ -1540,7 +1540,7 @@ def _wire_codec_pruning(
             enc_in["codec_pruning.drop_rate"] = int(spec.get("drop_rate", 66))
         enc_in["codec_pruning.vlm_drop"] = bool(spec.get("vlm_drop", True))
         enc_in["codec_pruning.prune_backend"] = str(spec.get("prune_backend", "pytorch"))
-        if is_image or enc_node["class_type"] == "MiniMaxH3EncodeImageReferences":
+        if enc_node["class_type"] == "MiniMaxH3EncodeImageReferences":
             enc_in["codec_pruning.keep_slots"] = str(spec.get("keep_slots", ""))
     lora_spec = spec.get("lora")
     if lora_spec:
@@ -4400,6 +4400,9 @@ def build_h3_image_api(
         g["58"] = {"class_type": "ModelAttentionBackend",
                    "inputs": {"model": model_src, "attention": attention}}
         model_src = ["58", 0]
+    if codec_pruning is not None:
+        # Upstream of MiniMaxH3ReleaseReferences (WN-7: Backend -> Prune -> Release -> Guider).
+        model_src = _wire_codec_pruning(g, model_src, codec_pruning, is_image=True)
     if release_references is not None and release_references is not False:
         model_src = _wire_release_references(g, model_src, release_references)
     if spatial_query_router is not None:
@@ -4425,8 +4428,6 @@ def build_h3_image_api(
         model_src = ["149", 0]
     if self_mask_router is not None:
         model_src = _wire_self_mask_router(g, model_src, resolved_prompt, self_mask_router)
-    if codec_pruning is not None:
-        model_src = _wire_codec_pruning(g, model_src, codec_pruning, is_image=True)
     g["9"]["inputs"]["model"] = model_src
     if edit_guidance is not None:
         _wire_edit_guidance(g, resolved_prompt, edit_guidance)

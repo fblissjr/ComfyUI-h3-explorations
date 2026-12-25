@@ -132,7 +132,10 @@
       ],
       "video_policy": "comfy",
       "image_policy": "comfy",
-      "single_frame": true
+      "single_frame": true,
+      "codec_pruning": "default",
+      "codec_pruning.vlm_drop": true,
+      "codec_pruning.prune_backend": "pytorch"
     }
   },
   "15": {
@@ -190,11 +193,22 @@
       "attention": "comfy kitchen attention"
     }
   },
+  "240": {
+    "class_type": "MiniMaxH3PruneReferences",
+    "inputs": {
+      "model": [
+        "58",
+        0
+      ],
+      "start_percent": 0.0,
+      "end_percent": 1.0
+    }
+  },
   "135": {
     "class_type": "MiniMaxH3ReleaseReferences",
     "inputs": {
       "model": [
-        "58",
+        "240",
         0
       ],
       "end_percent": 1.0,

@@ -66,6 +66,8 @@ IMAGE_DETAILS: tuple[str, ...] = ("auto", "fast", "detailed")
 # by picture size where it does not (Qwen, Muse). `auto` sends nothing.
 IMAGE_DETAIL_STEP_TOKENS: dict[str, int] = {"fast": 280, "detailed": 560}
 IMAGE_DETAIL_SIZE_TOKENS: dict[str, int] = {"fast": 512, "detailed": 1024}
+IMAGE_DETAIL_SIZE_TIERS: tuple[int, ...] = (256, 512, 1024, 2048, 4096, 8192, 16384)
+IMAGE_DETAIL_DEFAULT_MAX_TOKENS: int = 4096
 # How long a model load may take (`load_heylook_model`), and so how long a stream may be silent:
 # heylook loads the model before it starts the stream, then sends a `ping` event whenever it has
 # been silent for its `streaming_utils.KEEPALIVE_INTERVAL_S`. A stream quiet for longer has stalled,
@@ -1822,15 +1824,32 @@ def prepare_heylook_tensor(
 
 
 def normalize_image_detail(raw: Any) -> str:
-    """One of `IMAGE_DETAILS`; blank or None is `auto`. Anything else is a ValueError."""
-    detail = str(raw or "auto").strip().lower()
-    if detail not in IMAGE_DETAILS:
-        raise ValueError(f"picture detail must be one of {list(IMAGE_DETAILS)}, got {raw!r}")
-    return detail
+    """Normalize a per-picture vision detail choice: `'auto'`, `'fast'`, `'detailed'`, or a whole-number token budget in `HEYLOOK_IMAGE_BUDGET_RANGE`."""
+    if raw is None:
+        return "auto"
+    if isinstance(raw, bool):
+        raise ValueError(f"picture detail must be 'auto', 'fast', 'detailed', or an integer in {list(HEYLOOK_IMAGE_BUDGET_RANGE)}, got {raw!r}")
+    low, high = HEYLOOK_IMAGE_BUDGET_RANGE
+    if isinstance(raw, int):
+        if low <= raw <= high:
+            return str(raw)
+        raise ValueError(f"picture detail token budget must be from {low} to {high}, got {raw!r}")
+    if isinstance(raw, str):
+        detail = raw.strip().lower()
+        if not detail or detail == "auto":
+            return "auto"
+        if detail in ("fast", "detailed"):
+            return detail
+        if detail.isascii() and detail.isdigit():
+            n = int(detail)
+            if low <= n <= high:
+                return str(n)
+            raise ValueError(f"picture detail token budget must be from {low} to {high}, got {raw!r}")
+    raise ValueError(f"picture detail must be 'auto', 'fast', 'detailed', or an integer in {list(HEYLOOK_IMAGE_BUDGET_RANGE)}, got {raw!r}")
 
 
-def image_detail_budgets(model_row: Mapping[str, Any] | None, server_version: str | None) -> dict[str, int] | None:
-    """The image-block `max_tokens` each detail choice sends to this `/v1/models` row.
+def image_detail_budgets(model_row: Mapping[str, Any] | None, server_version: str | None) -> dict[str, Any] | None:
+    """The image-block `max_tokens` ladder and presets supported by this `/v1/models` row.
 
     None where the setting would be ignored: a server before `HEYLOOK_MIN_IMAGE_BUDGET_VERSION`,
     an engine other than MLX, or a model that takes no pictures.
@@ -1845,7 +1864,68 @@ def image_detail_budgets(model_row: Mapping[str, Any] | None, server_version: st
     ):
         return None
     vision = engine.get("vision") if isinstance(engine.get("vision"), Mapping) else {}
-    return dict(IMAGE_DETAIL_STEP_TOKENS if vision.get("supported_soft_tokens") else IMAGE_DETAIL_SIZE_TOKENS)
+    low, high = HEYLOOK_IMAGE_BUDGET_RANGE
+    raw_steps = vision.get("supported_soft_tokens")
+    supported = (
+        sorted({int(v) for v in raw_steps if not isinstance(v, bool) and isinstance(v, int) and low <= v <= high})
+        if isinstance(raw_steps, (list, tuple))
+        else []
+    )
+    raw_def = vision.get("max_soft_tokens")
+    default_tok = (
+        int(raw_def)
+        if not isinstance(raw_def, bool) and isinstance(raw_def, int) and low <= raw_def <= high
+        else None
+    )
+    if supported:
+        options = [t for t in supported if t != default_tok]
+        if not options:
+            options = list(supported)
+        detailed_tok = supported[-1]
+        if 280 in options:
+            fast_tok = 280
+        else:
+            below_def = [t for t in options if default_tok is not None and t < default_tok]
+            fast_tok = below_def[-1] if below_def else options[0]
+        return {
+            "fast": fast_tok,
+            "detailed": detailed_tok,
+            "options": options,
+            "default": default_tok,
+            "max": supported[-1],
+            "stepped": True,
+        }
+    raw_max_px = vision.get("max_pixels")
+    raw_align = vision.get("patch_align_px")
+    has_pixel_cap = (
+        not isinstance(raw_max_px, bool)
+        and isinstance(raw_max_px, int)
+        and raw_max_px > 0
+        and not isinstance(raw_align, bool)
+        and isinstance(raw_align, int)
+        and raw_align > 0
+    )
+    if has_pixel_cap:
+        max_cap = min(int(raw_max_px) // (int(raw_align) ** 2), high)
+    else:
+        max_cap = high
+    max_cap = max(low, min(high, max_cap))
+    if default_tok is not None:
+        options = [t for t in IMAGE_DETAIL_SIZE_TIERS if low <= t < default_tok]
+    elif has_pixel_cap:
+        options = [t for t in IMAGE_DETAIL_SIZE_TIERS if low <= t <= max_cap]
+    else:
+        options = [t for t in IMAGE_DETAIL_SIZE_TIERS if low <= t <= IMAGE_DETAIL_DEFAULT_MAX_TOKENS]
+    fast_tok = 512 if 512 in options else (options[0] if options else min(512, max_cap))
+    detailed_tok = 1024 if 1024 in options else (options[-1] if options else min(1024, max_cap))
+    return {
+        "fast": fast_tok,
+        "detailed": detailed_tok,
+        "options": options,
+        "default": default_tok,
+        "max": max_cap,
+        "stepped": False,
+    }
 
 
 def resolve_image_max_tokens(
@@ -1861,7 +1941,27 @@ def resolve_image_max_tokens(
     if all(d == "auto" for d in wanted):
         return None
     budgets = image_detail_budgets(model_row, fetch_heylook_server_version(client, base_url, api_key=api_key))
-    return [budgets.get(d) for d in wanted] if budgets else None
+    if not budgets:
+        return None
+    out: list[int | None] = []
+    all_steps = (
+        sorted(set(budgets["options"]) | ({budgets["default"]} if budgets["default"] is not None else set()))
+        if budgets["stepped"]
+        else []
+    )
+    for d in wanted:
+        if d == "auto":
+            out.append(None)
+        elif d in ("fast", "detailed"):
+            out.append(int(budgets[d]))
+        else:
+            n = int(d)
+            if budgets["stepped"]:
+                le = [s for s in all_steps if s <= n]
+                out.append(le[-1] if le else all_steps[0])
+            else:
+                out.append(min(n, int(budgets["max"])))
+    return out
 
 
 def _image_max_tokens_at(image_max_tokens: Sequence[int | None] | None, idx: int) -> int | None:
@@ -4455,14 +4555,37 @@ def prepare_heylook_images_with_meta(
         return [], []
     engine = (model_row or {}).get("engine") if isinstance(model_row, Mapping) else {}
     vision_meta = engine.get("vision") if isinstance(engine, Mapping) and isinstance(engine.get("vision"), Mapping) else None
-    eff_max = max(32, int(max_edge)) if max_edge is not None else HEYLOOK_IMAGE_MAX_EDGE
+    vmeta_map = vision_meta if isinstance(vision_meta, Mapping) else {}
+    patch_align = vmeta_map.get("patch_align_px")
+    min_px = vmeta_map.get("min_pixels")
+    max_px = vmeta_map.get("max_pixels")
+    align_for_edge = int(patch_align) if (patch_align and int(patch_align) > 0) else 32
+    # A picture's own `max_tokens` stands in for the model's default, above it as well as below.
+    vision_metas: list[Mapping[str, Any]] = []
+    budgets_resolved: list[int | None] = []
+    for idx in range(len(items)):
+        budget = _image_max_tokens_at(image_max_tokens, idx)
+        budgets_resolved.append(budget)
+        vision_metas.append(vmeta_map if budget is None else {**vmeta_map, "max_soft_tokens": budget})
 
+    item_max_edges: list[int] = []
     capped_sizes: list[tuple[int, int]] = []
-    for item in items:
+    for idx, item in enumerate(items):
         src = _pyio.BytesIO(item) if isinstance(item, bytes) else item
         with Image.open(src) as opened:
             img = ImageOps.exif_transpose(opened)
-            w, h = img.size
+            orig_w, orig_h = img.size
+        budget = budgets_resolved[idx]
+        if max_edge is not None:
+            eff_max = max(32, int(max_edge))
+        elif budget is None:
+            eff_max = HEYLOOK_IMAGE_MAX_EDGE
+        else:
+            ar = float(max(orig_w, orig_h)) / float(max(1, min(orig_w, orig_h)))
+            needed = int(math.ceil(math.sqrt(float(budget) * align_for_edge * align_for_edge * ar))) + align_for_edge
+            eff_max = min(max(HEYLOOK_IMAGE_MAX_EDGE, needed), 8192)
+        item_max_edges.append(eff_max)
+        w, h = orig_w, orig_h
         if max(w, h) > eff_max:
             scale = float(eff_max) / float(max(w, h))
             w = max(1, int(round(w * scale)))
@@ -4485,7 +4608,7 @@ def prepare_heylook_images_with_meta(
                 for idx, entry in enumerate(plan["images"][: len(items)]):
                     if isinstance(entry, Mapping) and isinstance(entry.get("target"), (list, tuple)) and len(entry["target"]) == 2:
                         tw, th = int(entry["target"][0]), int(entry["target"][1])
-                        if tw > 0 and th > 0 and max(tw, th) <= eff_max:
+                        if tw > 0 and th > 0 and max(tw, th) <= item_max_edges[idx]:
                             planned_targets[idx] = (tw, th)
         except PermissionError:
             raise
@@ -4494,15 +4617,6 @@ def prepare_heylook_images_with_meta(
 
     max_single_px = int(HEYLOOK_MAX_IMAGE_PIXELS)
     req_budget = int(HEYLOOK_MAX_REQUEST_PIXELS)
-    vmeta_map = vision_meta if isinstance(vision_meta, Mapping) else {}
-    patch_align = vmeta_map.get("patch_align_px")
-    min_px = vmeta_map.get("min_pixels")
-    max_px = vmeta_map.get("max_pixels")
-    # A picture's own `max_tokens` stands in for the model's default, above it as well as below.
-    vision_metas: list[Mapping[str, Any]] = []
-    for idx in range(len(items)):
-        budget = _image_max_tokens_at(image_max_tokens, idx)
-        vision_metas.append(vmeta_map if budget is None else {**vmeta_map, "max_soft_tokens": budget})
 
     expected_sizes: list[tuple[int, int]] = []
     for idx, (cw, ch) in enumerate(capped_sizes):
@@ -4514,7 +4628,7 @@ def prepare_heylook_images_with_meta(
             ew, eh = _snap_dimensions_to_patch_align(
                 cw,
                 ch,
-                max_edge=eff_max,
+                max_edge=item_max_edges[idx],
                 patch_align_px=patch_align,
                 min_pixels=min_px,
                 max_pixels=max_px,
@@ -4552,7 +4666,7 @@ def prepare_heylook_images_with_meta(
         encoded, (ow, oh) = _prepare_heylook_image_with_size(
             item,
             vision_meta=vision_metas[idx],
-            max_edge=max_edge,
+            max_edge=item_max_edges[idx],
             target_size=effective_targets[idx],
         )
         prepared.append(encoded)

@@ -108,6 +108,8 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
     _edit_guidance_text = bw._edit_guidance_text
     _ref_prompt = bw._ref_prompt
     fl2v_prompt = bw.fl2v_prompt
+    _CODEC_PRUNE_VIDEO = dict(mode="default", vlm_drop=True, prune_backend="pytorch")
+    _CODEC_PRUNE_IMAGE = dict(mode="default", vlm_drop=True, prune_backend="pytorch", keep_slots="")
 
     # The ones you actually open in ComfyUI. Named for what they do, not for
     # the task abbreviation the code uses internally.
@@ -279,20 +281,23 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
         # sockets and a prompt naming one that is not there fails silently.
         ("h3_ref_video_to_video.json", "r2v-video", "r2v",
          _ref_prompt(images=True, video=True, video_audio=True),
-         dict(**REF_VIDEO_BUDGET, ref_video=True, out_prefix="Video/h3_r2v_video"),
-         "images + reference video + its soundtrack -> video + audio"),
+         dict(**REF_VIDEO_BUDGET, ref_video=True, codec_pruning=_CODEC_PRUNE_VIDEO,
+              out_prefix="Video/h3_r2v_video"),
+         "images + reference video + its soundtrack -> video + audio (training-free CodecOPSD pruning)"),
 
         ("h3_ref_video_only.json", "r2v-video-only", "r2v",
          _ref_prompt(images=False, video=True),
          dict(**REF_VIDEO_BUDGET, ref_video=True, ref_video_audio=False, ref_images_on=False,
+              codec_pruning=_CODEC_PRUNE_VIDEO,
               out_prefix="Video/h3_r2v_video_only"),
-         "reference video only, silent clip"),
+         "reference video only, silent clip (training-free CodecOPSD pruning)"),
 
         ("h3_ref_video_audio.json", "r2v-video-audio", "r2v",
          _ref_prompt(images=False, video=True, video_audio=True),
          dict(**REF_VIDEO_BUDGET, ref_video=True, ref_images_on=False,
+              codec_pruning=_CODEC_PRUNE_VIDEO,
               out_prefix="Video/h3_r2v_video_audio"),
-         "reference video + its soundtrack, no images"),
+         "reference video + its soundtrack, no images (training-free CodecOPSD pruning)"),
 
         ("h3_ref_image_audio.json", "r2v-image-audio", "r2v",
          _ref_prompt(images=True, audio=True),
@@ -302,8 +307,9 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
         ("h3_ref_image_video_audio.json", "r2v-all", "r2v",
          _ref_prompt(images=True, video=True, video_audio=True, audio=True),
          dict(**REF_VIDEO_BUDGET, ref_video=True, ref_audio=True,
+              codec_pruning=_CODEC_PRUNE_VIDEO,
               out_prefix="Video/h3_r2v_all"),
-         "images + video + its soundtrack + standalone audio"),
+         "images + video + its soundtrack + standalone audio (training-free CodecOPSD pruning)"),
 
         # A CAPTURE target, not a render target. It exists so `h3_capture.py`
         # has a graph to point at, and so the next capture is a re-run rather
@@ -488,14 +494,16 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
         ("h3_ref_video_edit.json", "r2v-edit", "r2v",
          _ref_prompt(images=False, video=True, video_audio=True, video_role="edit"),
          dict(**REF_VIDEO_BUDGET, ref_video=True, ref_images_on=False,
+              codec_pruning=_CODEC_PRUNE_VIDEO,
               out_prefix="Video/h3_r2v_edit"),
-         "edit a source video -- the closest thing H3 has to inpainting"),
+         "edit a source video with training-free CodecOPSD pruning -- the closest thing H3 has to inpainting"),
 
         ("h3_ref_video_image_edit.json", "r2v-edit-combo", "r2v",
          _ref_prompt(images=True, video=True, video_audio=True, video_role="edit"),
          dict(**REF_VIDEO_BUDGET, ref_video=True,
+              codec_pruning=_CODEC_PRUNE_VIDEO,
               out_prefix="Video/h3_r2v_edit_combo"),
-         "edit a source video, with images supplying what replaces what"),
+         "edit a source video with training-free CodecOPSD pruning, with images supplying what replaces what"),
 
         # The twin of h3_ref_video_image_edit: same sockets, same budget, a
         # different request. Kept adjacent so the pair reads as the A/B it is.
@@ -503,25 +511,28 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          _ref_prompt(images=True, video=True, video_audio=True,
                      video_role="swap", audio_role="copy"),
          dict(**REF_VIDEO_BUDGET, ref_video=True, ref_image_count=1,
+              codec_pruning=_CODEC_PRUNE_VIDEO,
               out_prefix="Video/h3_r2v_swap"),
-         "replace a character in a source video with one from an image"),
+         "replace a character in a source video with one from an image (training-free CodecOPSD pruning)"),
 
         ("h3_ref_video_continue.json", "r2v-continue", "r2v",
          _ref_prompt(images=False, video=True, video_audio=True, video_role="continue"),
          dict(**REF_VIDEO_BUDGET, ref_video=True, ref_images_on=False,
+              codec_pruning=_CODEC_PRUNE_VIDEO,
               out_prefix="Video/h3_r2v_continue"),
-         "continue from the end of a source video"),
+         "continue from the end of a source video (training-free CodecOPSD pruning)"),
 
         ("h3_ref_video_motion.json", "r2v-motion", "r2v",
          _ref_prompt(images=True, video=True, video_role="motion"),
          dict(**REF_VIDEO_BUDGET, ref_video=True, ref_video_audio=False,
+              codec_pruning=_CODEC_PRUNE_VIDEO,
               out_prefix="Video/h3_r2v_motion"),
-         "transfer motion from a video onto a subject from an image"),
+         "transfer motion from a video onto a subject from an image (training-free CodecOPSD pruning)"),
 
         ("h3_ref_video_motion_pruned.json", "r2v-motion-pruned", "r2v",
          _ref_prompt(images=True, video=True, video_role="motion"),
          dict(**REF_VIDEO_BUDGET, ref_video=True, ref_video_audio=False,
-              codec_pruning=dict(mode="default", vlm_drop=True, prune_backend="pytorch"),
+              codec_pruning=_CODEC_PRUNE_VIDEO,
               out_prefix="Video/h3_r2v_motion_pruned"),
          "transfer motion from a video onto a subject from an image (training-free CodecOPSD pruning)"),
 
@@ -531,7 +542,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
               ref_size_policy=PIKA_REF_SIZE_POLICY,
               ref_video=True, ref_video_audio=False,
               split_references=True,
-              codec_pruning=dict(mode="default", vlm_drop=True, prune_backend="pytorch"),
+              codec_pruning=_CODEC_PRUNE_VIDEO,
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
               **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
@@ -541,9 +552,10 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
         ("h3_ref_video_4d_orbit.json", "r2v-4d-orbit", "r2v",
          ACTIONMESH_4D_ORBIT_PROMPT,
          dict(**{**REF_VIDEO_BUDGET, "length": 141}, ref_video=True, ref_video_audio=False,
+              codec_pruning=_CODEC_PRUNE_VIDEO,
               release_references=dict(video_end_percent=CAMERA_SPLAT_VIDEO_RELEASE_END),
               out_prefix="Video/h3_r2v_4d_orbit"),
-         "4D moving-subject camera orbit: ActionMeshV2 clay `<Video 1>` (`bench/actionmesh_4d.py`) + `<Picture 1>` subject + `<Picture 2>` room + `MiniMaxH3ReleaseReferences(video_end_percent=0.33)` on Base Ref2VA (16-step `euler`/`simple`)"),
+         "4D moving-subject camera orbit: ActionMeshV2 clay `<Video 1>` (`bench/actionmesh_4d.py`) + `<Picture 1>` subject + `<Picture 2>` room + training-free CodecOPSD pruning + `MiniMaxH3ReleaseReferences(video_end_percent=0.33)` on Base Ref2VA (16-step `euler`/`simple`)"),
 
         ("h3_ref_video_4d_orbit_pika.json", "r2v-4d-orbit-pika", "r2v",
          ACTIONMESH_4D_ORBIT_PROMPT,
@@ -551,7 +563,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
               ref_size_policy=PIKA_REF_SIZE_POLICY,
               ref_video=True, ref_video_audio=False,
               split_references=True,
-              codec_pruning=dict(mode="default", vlm_drop=True, prune_backend="pytorch"),
+              codec_pruning=_CODEC_PRUNE_VIDEO,
               release_references=dict(video_end_percent=CAMERA_SPLAT_VIDEO_RELEASE_END),
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
               **PIKA_DEFAULTS,
@@ -1777,12 +1789,13 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          PIKA_IMAGE_EDIT_PROMPT,
          dict(ref_images=(PLACEHOLDER_IMAGE_A,), ref_image_count=1,
               ref_size_policy="match", single_frame=True,
+              codec_pruning=_CODEC_PRUNE_VIDEO,
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
               **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
               width=768, height=768,
               out_prefix="Image/h3_pika_image_edit"),
-         "picture + text -> single-frame edited image on unet_ref2va + Pika H3 Flex 6-step LCM (SVD995 branch), the picture as <Picture 1> sized to the output and the prompt in the reference guide's six sections (MiniMaxH3ReferenceConditioning, single_frame)"),
+         "picture + text -> single-frame edited image on unet_ref2va + Pika H3 Flex 6-step LCM (SVD995 branch) with training-free CodecOPSD pruning, the picture as <Picture 1> sized to the output and the prompt in the reference guide's six sections (MiniMaxH3ReferenceConditioning, single_frame)"),
         # The two plain Pika stills with MiniMaxH3SteerEncoder, so a vector can
         # be given to the edit form that needs no guide and no third-party
         # LoRA. Our conditioning nodes attach the section map, so every target
@@ -1807,6 +1820,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          PIKA_IMAGE_EDIT_PROMPT,
          dict(ref_images=(PLACEHOLDER_IMAGE_A,), ref_image_count=1,
               ref_size_policy="match", single_frame=True,
+              codec_pruning=_CODEC_PRUNE_VIDEO,
               lora=(PIKA_REF2VA_SVD995_LORA, PIKA_STRENGTH), lora_branch=True,
               **PIKA_DEFAULTS,
               manual_sigmas=PIKA_MANUAL_SIGMAS,
@@ -1818,7 +1832,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
               ),
               release_references=dict(end_percent=1.0, clean_level=0.999),
               out_prefix="Image/h3_pika_image_edit_control_vector"),
-         "picture + text -> single-frame edited image on unet_ref2va + Pika H3 Flex 6-step LCM (SVD995 branch) with MiniMaxH3SteerEncoder (film_16mm_1974 at +1.0, target=description_only) and MiniMaxH3ReleaseReferences"),
+         "picture + text -> single-frame edited image on unet_ref2va + Pika H3 Flex 6-step LCM (SVD995 branch) with training-free CodecOPSD pruning, MiniMaxH3SteerEncoder (film_16mm_1974 at +1.0, target=description_only) and MiniMaxH3ReleaseReferences"),
         # A one-frame edit on Pika with no reference picture: the picture to
         # edit is the guide, and the prompt is one plain sentence. No edit LoRA
         # and no `vfx_edit:` opening since 2026-11-11 (owner); the renders of
@@ -1890,19 +1904,19 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
               out_prefix="Image/h3_image_lens_blend"),
          "two thoughts + shared tail -> 4 MP zero-training concept hybrid on MiniMax-H3-Image (2x `MiniMaxH3EncoderLens` -> `MiniMaxH3LensBlend(alpha=0.5, keep_row0=True)` row-wise SLERP)"),
         ("h3_image_edit.json", "h3-image-edit", "h3img_edit", H3_IMAGE_EDIT_PROMPT,
-         dict(single_frame=True, out_prefix="Image/h3_image_edit"),
-         "picture + text -> 16 MP edited image at the picture's shape on MiniMax-H3-Image (the picture as <Picture 1>, read at its own size)"),
+         dict(single_frame=True, codec_pruning=_CODEC_PRUNE_IMAGE, out_prefix="Image/h3_image_edit"),
+         "picture + text -> 16 MP edited image at the picture's shape on MiniMax-H3-Image with training-free CodecOPSD pruning (the picture as <Picture 1>, read at its own size)"),
         ("h3_image_edit_pruned.json", "h3-image-edit-pruned", "h3img_edit", H3_IMAGE_EDIT_PROMPT,
          dict(single_frame=True,
-              codec_pruning=dict(mode="default", vlm_drop=True, prune_backend="pytorch", keep_slots=""),
+              codec_pruning=_CODEC_PRUNE_IMAGE,
               out_prefix="Image/h3_image_edit_pruned"),
          "picture + text -> edited image on MiniMax-H3-Image with training-free CodecOPSD pruning"),
         ("h3_image_t2i_heylook.json", "h3-image-t2i-heylook", "h3img_t2i", H3_IMAGE_T2I_INSTRUCTION,
          dict(single_frame=True, heylook=True, out_prefix="Image/h3_image_t2i_heylook"),
          "short text -> heylook local prompt expander -> 16 MP image on MiniMax-H3-Image (caption and shape from MiniMaxH3ImagePromptExpander)"),
         ("h3_image_edit_heylook.json", "h3-image-edit-heylook", "h3img_edit", H3_IMAGE_EDIT_INSTRUCTION,
-         dict(single_frame=True, heylook=True, out_prefix="Image/h3_image_edit_heylook"),
-         "picture + short edit instruction -> heylook local VLM prompt expander -> 16 MP edited image on MiniMax-H3-Image (caption and shape from MiniMaxH3ImagePromptExpander)"),
+         dict(single_frame=True, heylook=True, codec_pruning=_CODEC_PRUNE_IMAGE, out_prefix="Image/h3_image_edit_heylook"),
+         "picture + short edit instruction -> heylook local VLM prompt expander -> 16 MP edited image on MiniMax-H3-Image with training-free CodecOPSD pruning (caption and shape from MiniMaxH3ImagePromptExpander)"),
         ("h3_image_t2i_control_vector.json", "h3-image-t2i-control-vector", "h3img_t2i", H3_IMAGE_T2I_PROMPT,
          dict(single_frame=True,
               midlayer_steer=dict(
@@ -1921,13 +1935,14 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          "text -> 16 MP (4 MP delivered) image on MiniMax-H3-Image with universal Qwen3-VL mid-layer MiniMaxH3SteerEncoder (claymation_stopmotion at +1.0, L15..L36, Row-0 0.0x)"),
         ("h3_image_edit_control_vector.json", "h3-image-edit-control-vector", "h3img_edit", H3_IMAGE_EDIT_PROMPT,
          dict(single_frame=True,
+              codec_pruning=_CODEC_PRUNE_IMAGE,
               midlayer_steer=dict(
                   vector="film_16mm_1974",
                   strength=1.0,
               ),
               release_references=dict(end_percent=0.5, clean_level=0.999),
               out_prefix="Image/h3_image_edit_control_vector"),
-         "picture + text -> edited image at the picture's shape on MiniMax-H3-Image with MiniMaxH3SteerEncoder (film_16mm_1974 at +1.0, L15..L36) and MiniMaxH3ReleaseReferences(end_percent=0.5, clean_level=0.999)"),
+         "picture + text -> edited image at the picture's shape on MiniMax-H3-Image with training-free CodecOPSD pruning, MiniMaxH3SteerEncoder (film_16mm_1974 at +1.0, L15..L36) and MiniMaxH3ReleaseReferences(end_percent=0.5, clean_level=0.999)"),
         ("h3_image_t2i_spatial_query_router.json", "h3-image-t2i-spatial-query-router", "h3img_t2i",
          H3_IMAGE_VINTAGE_CLOCKMAKER_PROMPT,
          dict(single_frame=True,

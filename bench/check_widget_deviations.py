@@ -654,13 +654,14 @@ DECLARED: dict[tuple[str, str], tuple] = {
         ("ARM", "'custom' on the same graph, against the node default 'cinema_50': `fov_x_deg` is "
                 "wired from the extractor's recovered field of view, and only 'custom' reads it."),
     ("MiniMaxH3EncodeImageReferences", "codec_pruning"):
-        ("ARM", "'default' on `h3_image_edit_pruned`, against node default 'off': "
-                "opt-in training-free CodecOPSD pruning graph (`build_workflows.py`, "
-                "1ff3aeeb, 2026-12-16)."),
+        ("DEFAULT", "'default' on MiniMax-H3-Image edit workflows (`h3_image_edit`, "
+                    "`h3_image_edit_heylook`, `h3_image_edit_control_vector`, `h3_image_edit_pruned`), "
+                    "against node default 'off': owner-approved training-free CodecOPSD pruning "
+                    "default (2026-12-25)."),
     ("MiniMaxH3ReferenceConditioning", "codec_pruning"):
-        ("ARM", "'default' on `h3_ref_video_motion_pruned`, against node default 'off': "
-                "opt-in training-free CodecOPSD pruning graph (`build_workflows.py`, "
-                "1ff3aeeb, 2026-12-16)."),
+        ("DEFAULT", "'default' on Base video-ref (`h3_ref_video_*`) and Pika image-edit "
+                    "(`h3_pika_image_edit*`) workflows, against node default 'off': "
+                    "owner-approved training-free CodecOPSD pruning default (2026-12-25)."),
     ("MiniMaxH3EncodeReferences", "codec_pruning"):
         ("DEFAULT", "'default' on `h3_ref_video_motion_pika` and `h3_ref_video_4d_orbit_pika`, "
                     "against node default 'off': default training-free CodecOPSD pruning on Pika "

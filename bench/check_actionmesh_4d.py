@@ -74,6 +74,12 @@ def main() -> int:
         res = by_type["MiniMaxH3Resolution"][0]["inputs"]
         assert res["length"] == 141, fname
         assert "1024x768" in res.get("shape.standard_resolution", ""), fname
+        prune_ids = [
+            nid for nid, node in g.items()
+            if isinstance(node, dict) and node.get("class_type") == "MiniMaxH3PruneReferences"
+        ]
+        assert len(prune_ids) == 1, fname
+        assert rel[0]["inputs"]["model"] == [prune_ids[0], 0], (fname, rel[0]["inputs"], prune_ids)
         if is_pika:
             assert len(by_type.get("MiniMaxH3LoRABranch", [])) == 1, fname
             assert len(by_type.get("ManualSigmas", [])) == 1, fname
@@ -84,14 +90,11 @@ def main() -> int:
             assert enc_in.get("codec_pruning") == "default", fname
             assert enc_in.get("codec_pruning.vlm_drop") is True, fname
             assert enc_in.get("codec_pruning.prune_backend") == "pytorch", fname
-            prune_ids = [
-                nid for nid, node in g.items()
-                if isinstance(node, dict) and node.get("class_type") == "MiniMaxH3PruneReferences"
-            ]
-            assert len(prune_ids) == 1, fname
-            assert rel[0]["inputs"]["model"] == [prune_ids[0], 0], (fname, rel[0]["inputs"], prune_ids)
         else:
-            assert not by_type.get("MiniMaxH3PruneReferences"), fname
+            ref_in = by_type["MiniMaxH3ReferenceConditioning"][0]["inputs"]
+            assert ref_in.get("codec_pruning") == "default", fname
+            assert ref_in.get("codec_pruning.vlm_drop") is True, fname
+            assert ref_in.get("codec_pruning.prune_backend") == "pytorch", fname
 
     print("check_actionmesh_4d: ok (7/7 checks passed)")
     return 0

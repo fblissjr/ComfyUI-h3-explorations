@@ -41,7 +41,7 @@
     "class_type": "BasicScheduler",
     "inputs": {
       "model": [
-        "21",
+        "240",
         0
       ],
       "scheduler": "simple",
@@ -53,7 +53,7 @@
     "class_type": "BasicGuider",
     "inputs": {
       "model": [
-        "21",
+        "240",
         0
       ],
       "conditioning": [
@@ -178,7 +178,10 @@
         2
       ],
       "video_policy": "comfy",
-      "image_policy": "comfy"
+      "image_policy": "comfy",
+      "codec_pruning": "default",
+      "codec_pruning.vlm_drop": true,
+      "codec_pruning.prune_backend": "pytorch"
     }
   },
   "15": {
@@ -299,6 +302,17 @@
       "selection": "spark-attn",
       "selection.keep_percent": 20.0,
       "selection.reference_rows": "sparse"
+    }
+  },
+  "240": {
+    "class_type": "MiniMaxH3PruneReferences",
+    "inputs": {
+      "model": [
+        "21",
+        0
+      ],
+      "start_percent": 0.0,
+      "end_percent": 1.0
     }
   },
   "26": {

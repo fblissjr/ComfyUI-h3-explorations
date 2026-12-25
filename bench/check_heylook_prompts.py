@@ -1292,9 +1292,62 @@ def check_image_detail() -> str:
             },
         }
 
-    stepped = row(steps=[70, 140, 280, 560, 1120], default=280)
-    assert hlc.image_detail_budgets(stepped, "2.0.586") == {"fast": 280, "detailed": 560}
-    assert hlc.image_detail_budgets(row(), "2.0.586") == {"fast": 512, "detailed": 1024}
+    stepped = row(steps=[70, 140, 280, 560, 1120], default=560)
+    assert hlc.image_detail_budgets(stepped, "2.0.586") == {
+        "fast": 280,
+        "detailed": 1120,
+        "options": [70, 140, 280, 1120],
+        "default": 560,
+        "max": 1120,
+        "stepped": True,
+    }
+    stepped_low_default = row(steps=[70, 140, 280, 560, 1120], default=280)
+    assert hlc.image_detail_budgets(stepped_low_default, "2.0.586") == {
+        "fast": 140,
+        "detailed": 1120,
+        "options": [70, 140, 560, 1120],
+        "default": 280,
+        "max": 1120,
+        "stepped": True,
+    }
+    muse_row = row(default=4096)
+    assert hlc.image_detail_budgets(muse_row, "2.0.586") == {
+        "fast": 512,
+        "detailed": 1024,
+        "options": [256, 512, 1024, 2048],
+        "default": 4096,
+        "max": 16384,
+        "stepped": False,
+    }
+    qwen_row = {
+        "id": "qwen",
+        "capabilities": ["chat", "vision"],
+        "engine": {
+            "runtime": {"value": "mlx"},
+            "vision": {
+                "patch_align_px": 32,
+                "max_pixels": 16777216,
+                "max_soft_tokens": None,
+                "supported_soft_tokens": None,
+            },
+        },
+    }
+    assert hlc.image_detail_budgets(qwen_row, "2.0.586") == {
+        "fast": 512,
+        "detailed": 1024,
+        "options": [256, 512, 1024, 2048, 4096, 8192, 16384],
+        "default": None,
+        "max": 16384,
+        "stepped": False,
+    }
+    assert hlc.image_detail_budgets(row(), "2.0.586") == {
+        "fast": 512,
+        "detailed": 1024,
+        "options": [256, 512, 1024, 2048, 4096],
+        "default": None,
+        "max": 16384,
+        "stepped": False,
+    }
     for blocked in (
         hlc.image_detail_budgets(stepped, "2.0.585"),
         hlc.image_detail_budgets(stepped, None),
@@ -1304,31 +1357,65 @@ def check_image_detail() -> str:
         assert blocked is None, blocked
 
     seen: list[dict[str, Any]] = []
+    plan_reply: dict[str, Any] = {"status": 409, "json": {}}
 
     def _handler(req: httpx.Request) -> httpx.Response:
         if req.url.path == "/v1/capabilities":
             return httpx.Response(200, json={"server_version": "2.0.586"})
         seen.append(json.loads(req.content))
-        return httpx.Response(409, json={})
+        return httpx.Response(plan_reply["status"], json=plan_reply["json"])
 
     buf = _io.BytesIO()
     Image.new("RGB", (2400, 2400), (90, 140, 60)).save(buf, format="JPEG")
+    wide_buf = _io.BytesIO()
+    Image.new("RGB", (3840, 2160), (40, 100, 160)).save(wide_buf, format="JPEG")
     base = "http://127.0.0.1:8000"
     with httpx.Client(transport=httpx.MockTransport(_handler)) as client:
-        assert hlc.resolve_image_max_tokens(client, base, stepped, ["auto", ""]) is None
-        limits = hlc.resolve_image_max_tokens(client, base, stepped, ["auto", "detailed"])
+        assert hlc.resolve_image_max_tokens(client, base, stepped_low_default, ["auto", ""]) is None
+        limits = hlc.resolve_image_max_tokens(client, base, stepped_low_default, ["auto", "560"])
         assert limits == [None, 560], limits
+        # `detailed` hits 1120 even when Auto is 560; explicit `560` keeps 560 (not snapped down to 280);
+        # `max_soft_tokens` on Muse-Glimmer is Auto only and never caps explicit numeric budgets.
+        assert hlc.resolve_image_max_tokens(client, base, stepped, ["detailed", "70", "560", "1120", "2048", "300"]) == [
+            1120, 70, 560, 1120, 1120, 280
+        ]
+        assert hlc.resolve_image_max_tokens(client, base, muse_row, ["256", "4096", "8192"]) == [256, 4096, 8192]
+        assert hlc.resolve_image_max_tokens(client, base, qwen_row, ["4096", "16384"]) == [4096, 16384]
+        for bad_detail in ("15", "16385", "bogus", True, 280.0):
+            try:
+                hlc.normalize_image_detail(bad_detail)
+            except ValueError:
+                continue
+            raise AssertionError(f"image detail {bad_detail!r} was not refused")
         prepared, metas = hlc.prepare_heylook_images_with_meta(
-            [buf.getvalue()] * 2, base_url=base, model_row=stepped, client=client, image_max_tokens=limits
+            [buf.getvalue()] * 2, base_url=base, model_row=stepped_low_default, client=client, image_max_tokens=limits
         )
-        hlc.prepare_heylook_images_with_meta([buf.getvalue()], base_url=base, model_row=stepped, client=client)
+        hlc.prepare_heylook_images_with_meta([buf.getvalue()], base_url=base, model_row=stepped_low_default, client=client)
+
+        # High budgets (>2048px targets) must not be rejected by the default 2048 edge clamp.
+        plan_reply = {
+            "status": 200,
+            "json": {
+                "estimated": True,
+                "images": [{"size": [2544, 1431], "tokens": 1100, "target": [2112, 1200]}],
+            },
+        }
+        _hi_prep, hi_meta = hlc.prepare_heylook_images_with_meta(
+            [wide_buf.getvalue()], base_url=base, model_row=stepped, client=client, image_max_tokens=[1120]
+        )
+        assert hi_meta[0]["planned"] is True and (hi_meta[0]["width"], hi_meta[0]["height"]) == (2112, 1200), hi_meta
+        plan_reply = {"status": 409, "json": {}}
+        _q_prep, q_meta = hlc.prepare_heylook_images_with_meta(
+            [wide_buf.getvalue()], base_url=base, model_row=qwen_row, client=client, image_max_tokens=[4096]
+        )
+        assert max(q_meta[0]["width"], q_meta[0]["height"]) > 2048, q_meta
     assert seen[0]["budgets"] == [None, 560] and "budgets" not in seen[1], seen
     # With no plan to go by, Detailed must not be shrunk to the model's smaller default first.
     cells = [m["width"] * m["height"] // 48**2 for m in metas]
     assert cells[0] <= 280 < cells[1] <= 560, cells
 
     body = hlc.build_heylook_request_body(
-        model_row=stepped, system_prompt="s", user_prompt="u", prepared_images=prepared, image_max_tokens=limits
+        model_row=stepped_low_default, system_prompt="s", user_prompt="u", prepared_images=prepared, image_max_tokens=limits
     )
     blocks = [b for b in body["messages"][0]["content"] if b["type"] == "image"]
     assert "max_tokens" not in blocks[0] and blocks[1]["max_tokens"] == 560, blocks
@@ -1336,12 +1423,12 @@ def check_image_detail() -> str:
     for bad in (15, 16385, 280.0, True):
         try:
             hlc.build_heylook_request_body(
-                model_row=stepped, system_prompt="s", user_prompt="u", prepared_images=prepared, image_max_tokens=[bad]
+                model_row=stepped_low_default, system_prompt="s", user_prompt="u", prepared_images=prepared, image_max_tokens=[bad]
             )
         except ValueError:
             continue
         raise AssertionError(f"image max_tokens {bad!r} was not refused")
-    return "sent per picture, sized by it, and withheld from gguf and servers before 2.0.586"
+    return "model-driven tiers, numeric budgets, >2048px targets, and gguf/<2.0.586 withholding verified"
 
 
 def main() -> int:

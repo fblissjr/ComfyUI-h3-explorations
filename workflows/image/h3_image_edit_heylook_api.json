@@ -51,7 +51,7 @@
     "class_type": "BasicGuider",
     "inputs": {
       "model": [
-        "58",
+        "240",
         0
       ],
       "conditioning": [
@@ -219,7 +219,11 @@
       "images.image_1": [
         "15",
         0
-      ]
+      ],
+      "codec_pruning": "default",
+      "codec_pruning.vlm_drop": true,
+      "codec_pruning.prune_backend": "pytorch",
+      "codec_pruning.keep_slots": ""
     }
   },
   "58": {
@@ -230,6 +234,17 @@
         0
       ],
       "attention": "comfy kitchen attention"
+    }
+  },
+  "240": {
+    "class_type": "MiniMaxH3PruneReferences",
+    "inputs": {
+      "model": [
+        "58",
+        0
+      ],
+      "start_percent": 0.0,
+      "end_percent": 1.0
     }
   }
 }
