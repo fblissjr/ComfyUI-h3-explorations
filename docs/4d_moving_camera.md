@@ -2,7 +2,7 @@
 
 Lift a single video of a moving full-body subject, dancer, prop, or creature into a drift-free 4D clay mesh once (`~58 s`, `7.4 GB` VRAM), re-render it from any virtual camera orbit on CPU (`~8–15 s` per angle, zero GPU), and feed it to frozen `MiniMax-H3-Ref2VA` as `<Video 1>` released at `video_end_percent = 0.33`.
 
-**Code:** [`bench/actionmesh_4d.py`](../bench/actionmesh_4d.py) · [`bench/_lib/actionmesh_4d.py`](../bench/_lib/actionmesh_4d.py) · [`bench/_lib/actionmesh_4d_worker.py`](../bench/_lib/actionmesh_4d_worker.py) · [`bench/check_actionmesh_4d.py`](../bench/check_actionmesh_4d.py) · **Workflow:** [`workflows/h3_ref_video_4d_orbit_api.json`](../workflows/h3_ref_video_4d_orbit_api.json) · **Prompt bank:** [`prompt_bank/ref2va_4d_orbit_dancer.txt`](../prompt_bank/ref2va_4d_orbit_dancer.txt)
+**Code:** [`bench/actionmesh_4d.py`](../bench/actionmesh_4d.py) · [`bench/_lib/actionmesh_4d.py`](../bench/_lib/actionmesh_4d.py) · [`bench/_lib/actionmesh_4d_worker.py`](../bench/_lib/actionmesh_4d_worker.py) · [`bench/check_actionmesh_4d.py`](../bench/check_actionmesh_4d.py) · **Workflows:** [`workflows/h3_ref_video_4d_orbit_pika_api.json`](../workflows/h3_ref_video_4d_orbit_pika_api.json) (6-step Pika SVD995, used by H3 Studio) · [`workflows/h3_ref_video_4d_orbit_api.json`](../workflows/h3_ref_video_4d_orbit_api.json) (16-step Base) · **Prompt bank:** [`prompt_bank/ref2va_4d_orbit_dancer.txt`](../prompt_bank/ref2va_4d_orbit_dancer.txt)
 
 ---
 

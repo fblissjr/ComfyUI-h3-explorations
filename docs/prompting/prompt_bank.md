@@ -141,7 +141,7 @@
 | [`l2va_laundromat`](#l2va-laundromat) | l2va | 345 | 14.375 | pinned | 0 | — | 288 | 2 | 2 | English | Push In, Truck Left | scored | clean |
 | [`l2va_interior_converge`](#l2va-interior-converge) | l2va | 362 | 15.083 | yes | 1 | — | 82 | 1 | 0 | — | Truck Right | N/A | clean |
 | [`ref2va_dpad_tortoise_sound_cues`](#ref2va-dpad-tortoise-sound-cues) | ref2va | 124 | 5.167 | pinned | 1 | `h3_image_ref_dpad_sound_pika_api` | 364 | 1 | 0 | — | Static Shot | N/A | clean |
-| [`ref2va_4d_orbit_dancer`](#ref2va-4d-orbit-dancer) | ref2va | 141 | 5.875 | pinned | 1 | `h3_ref_video_4d_orbit_api` | 421 | 1 | 0 | — | Arc Shot | N/A | clean |
+| [`ref2va_4d_orbit_dancer`](#ref2va-4d-orbit-dancer) | ref2va | 141 | 5.875 | pinned | 2 | `h3_ref_video_4d_orbit_api` | 421 | 1 | 0 | — | Arc Shot | N/A | clean |
 | [`ref2va_camera_splat_study_room`](#ref2va-camera-splat-study-room) | ref2va | 141 | 5.875 | pinned | 3 | `h3_image_ref_camera_splat_pika_api` | 393 | 1 | 0 | — |  | N/A | clean |
 | [`ref2va_genie_world_targets`](#ref2va-genie-world-targets) | ref2va | 141 | 5.875 | yes | 1 | `h3_image_ref_dpad_sound_pika_api` | 373 | 1 | 0 | — | Static Shot | N/A | clean |
 | [`ref2va_spatial_reality_portal`](#ref2va-spatial-reality-portal) | ref2va | 141 | 5.875 | yes | 1 | `h3_image_ref_plus_text_to_video_pika_api` | 352 | 1 | 0 | — | Static Shot | N/A | clean |
@@ -195,7 +195,7 @@
 | [`ref2va_video_continuation`](#ref2va-video-continuation) | ref2va | 345 | 14.375 | yes | 1 | `h3_ref_video_continue_api` | 47 | 1 | 0 | — |  | N/A | 0 FAIL, 1 WARN (recorded; see the entry) |
 | [`ref2va_video_garment_edit`](#ref2va-video-garment-edit) | ref2va | 345 | 14.375 | yes | 1 | `h3_ref_video_edit_api` | 53 | 1 | 0 | — |  | N/A | clean |
 | [`ref2va_video_image_edit`](#ref2va-video-image-edit) | ref2va | 345 | 14.375 | yes | 1 | `h3_ref_video_image_edit_api` | 53 | 1 | 0 | — |  | N/A | clean |
-| [`ref2va_video_motion_transfer`](#ref2va-video-motion-transfer) | ref2va | 345 | 14.375 | yes | 2 | `h3_ref_video_motion_api` | 44 | 1 | 0 | — | Truck Right | N/A | 0 FAIL, 1 WARN (recorded; see the entry) |
+| [`ref2va_video_motion_transfer`](#ref2va-video-motion-transfer) | ref2va | 345 | 14.375 | yes | 3 | `h3_ref_video_motion_api` | 44 | 1 | 0 | — | Truck Right | N/A | 0 FAIL, 1 WARN (recorded; see the entry) |
 | [`ref2va_video_sound_structure`](#ref2va-video-sound-structure) | ref2va | 345 | 14.375 | yes | 1 | `h3_ref_video_audio_api` | 47 | 1 | 0 | — | Truck Right | N/A | 0 FAIL, 1 WARN (recorded; see the entry) |
 | [`ref2va_video_structure_only`](#ref2va-video-structure-only) | ref2va | 345 | 14.375 | yes | 1 | `h3_ref_video_only_api` | 47 | 1 | 0 | — | Truck Right | N/A | 0 FAIL, 1 WARN (recorded; see the entry) |
 | [`ref2va_video_swap`](#ref2va-video-swap) | ref2va | 362 | 15.083 | yes | 0 | `h3_ref_video_swap_api` | 351 | 2 | 1 | English | Static Shot | N/A | clean |
@@ -2949,7 +2949,7 @@ N/A
 
 ## ref2va_4d_orbit_dancer
 
-**ref2va, 141 frames, 5.875 s, donor `h3_ref_video_4d_orbit_api`.** 4D moving-subject camera orbit prompt: <Picture 1> performer + <Picture 2> sunlit mid-century study room + ActionMeshV2 clay <Video 1> on a world-fixed radial stage disc, released at video_end_percent=0.33. **Tests:** ActionMeshV2 matched-seed 4D moving-camera proof (2026-12-24, `seed=730451892`, 1024x768, 141f, sparse Base + `MiniMaxH3ReleaseReferences(video_end_percent=0.33)`): `fern_front` (251.0 s) held the room pixel-locked while `fern_orbit90` (240.6 s) swept ~45-55 deg right and upward with clean 3D room parallax and zero clay bleed. **Recorded findings:** Uses `arc shot ... at slow speed` from base_en 4.3 and keeps `speed`/`amplitude` reserved for the camera. Pair with camera presets starting at `az_start = 0.0` so Frame 0 aligns cleanly with a straight-on <Picture 2>. Ships in: `h3_ref_video_4d_orbit_api`.
+**ref2va, 141 frames, 5.875 s, donor `h3_ref_video_4d_orbit_api`.** 4D moving-subject camera orbit prompt: <Picture 1> performer + <Picture 2> sunlit mid-century study room + ActionMeshV2 clay <Video 1> on a world-fixed radial stage disc, released at video_end_percent=0.33. **Tests:** ActionMeshV2 matched-seed 4D moving-camera proof (2026-12-24, `seed=730451892`, 1024x768, 141f, sparse Base + `MiniMaxH3ReleaseReferences(video_end_percent=0.33)`): `fern_front` (251.0 s) held the room pixel-locked while `fern_orbit90` (240.6 s) swept ~45-55 deg right and upward with clean 3D room parallax and zero clay bleed. **Recorded findings:** Uses `arc shot ... at slow speed` from base_en 4.3 and keeps `speed`/`amplitude` reserved for the camera. Pair with camera presets starting at `az_start = 0.0` so Frame 0 aligns cleanly with a straight-on <Picture 2>. Ships in: `h3_ref_video_4d_orbit_api`, `h3_ref_video_4d_orbit_pika_api`.
 
 Derived: camera: Arc Shot; task: [reference generation]; labels: <Picture 1>, <Picture 2>, <Video 1>; 421 words in the main field; 5943 characters in all.
 
@@ -4832,7 +4832,7 @@ N/A
 
 ## ref2va_video_motion_transfer
 
-**ref2va, 345 frames, 14.375 s, donor `h3_ref_video_motion_api`.** Ref 2.1's multi-asset subject: appearance from <Picture 1>, walking motion from <Video 1>, with `attribute_transfer` on the source giving the trait away rather than on the recipient. **Recorded findings:** prompt_audit.md verdict `revise` for this scene: detailed_description is far under ref 5.2's 350-500 word budget, which the audit records as systematic across the composed ref2va arms. Shipped as composed -- narrowing the gap is a content change and belongs in the audit, not here. Ships in: `h3_ref_video_motion_api`, `h3_ref_video_motion_pruned_api`.
+**ref2va, 345 frames, 14.375 s, donor `h3_ref_video_motion_api`.** Ref 2.1's multi-asset subject: appearance from <Picture 1>, walking motion from <Video 1>, with `attribute_transfer` on the source giving the trait away rather than on the recipient. **Recorded findings:** prompt_audit.md verdict `revise` for this scene: detailed_description is far under ref 5.2's 350-500 word budget, which the audit records as systematic across the composed ref2va arms. Shipped as composed -- narrowing the gap is a content change and belongs in the audit, not here. Ships in: `h3_ref_video_motion_api`, `h3_ref_video_motion_pika_api`, `h3_ref_video_motion_pruned_api`.
 
 Derived: camera: Truck Right; task: [reference generation]; labels: <Picture 1>, <Picture 2>, <Video 1>; 44 words in the main field; 1183 characters in all.
 

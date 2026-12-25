@@ -53,25 +53,35 @@ def main() -> int:
     assert faces.ndim == 2 and faces.shape[1] == 3
     assert int(faces.min()) >= 0 and int(faces.max()) < len(verts)
 
-    # 6. Shipped workflow graph structural contract.
-    wf_path = REPO / "workflows" / "h3_ref_video_4d_orbit_api.json"
-    assert wf_path.is_file(), f"missing workflow: {wf_path}"
-    g = json.loads(wf_path.read_text(encoding="utf-8"))
-    by_type: dict[str, list[dict]] = {}
-    for node in g.values():
-        if isinstance(node, dict) and "class_type" in node:
-            by_type.setdefault(node["class_type"], []).append(node)
-    assert len(by_type.get("MiniMaxH3AppendRefImage", [])) == 2
-    assert len(by_type.get("MiniMaxH3AppendRefVideo", [])) == 1
-    assert len(by_type.get("MiniMaxH3Sol", [])) == 1
-    assert len(by_type.get("MiniMaxH3DecodeAudio", [])) == 1
-    rel = by_type.get("MiniMaxH3ReleaseReferences", [])
-    assert len(rel) == 1 and float(rel[0]["inputs"]["video_end_percent"]) == 0.33
-    res = by_type["MiniMaxH3Resolution"][0]["inputs"]
-    assert res["length"] == 141
-    assert "1024x768" in res.get("shape.standard_resolution", "")
+    # 6. Shipped workflow graph structural contracts (Base + Pika).
+    for fname, is_pika in (
+        ("h3_ref_video_4d_orbit_api.json", False),
+        ("h3_ref_video_4d_orbit_pika_api.json", True),
+    ):
+        wf_path = REPO / "workflows" / fname
+        assert wf_path.is_file(), f"missing workflow: {wf_path}"
+        g = json.loads(wf_path.read_text(encoding="utf-8"))
+        by_type: dict[str, list[dict]] = {}
+        for node in g.values():
+            if isinstance(node, dict) and "class_type" in node:
+                by_type.setdefault(node["class_type"], []).append(node)
+        assert len(by_type.get("MiniMaxH3AppendRefImage", [])) == 2, fname
+        assert len(by_type.get("MiniMaxH3AppendRefVideo", [])) == 1, fname
+        assert len(by_type.get("MiniMaxH3Sol", [])) == 1, fname
+        assert len(by_type.get("MiniMaxH3DecodeAudio", [])) == 1, fname
+        rel = by_type.get("MiniMaxH3ReleaseReferences", [])
+        assert len(rel) == 1 and float(rel[0]["inputs"]["video_end_percent"]) == 0.33, fname
+        res = by_type["MiniMaxH3Resolution"][0]["inputs"]
+        assert res["length"] == 141, fname
+        assert "1024x768" in res.get("shape.standard_resolution", ""), fname
+        if is_pika:
+            assert len(by_type.get("MiniMaxH3LoRABranch", [])) == 1, fname
+            assert len(by_type.get("ManualSigmas", [])) == 1, fname
+            assert by_type["KSamplerSelect"][0]["inputs"]["sampler_name"] == "lcm", fname
+            assert len(by_type.get("MiniMaxH3EncodeReferences", [])) == 1, fname
+            assert len(by_type.get("MiniMaxH3PromptOnReferences", [])) == 1, fname
 
-    print("check_actionmesh_4d: ok (6/6 checks passed)")
+    print("check_actionmesh_4d: ok (7/7 checks passed)")
     return 0
 
 
