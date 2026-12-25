@@ -2485,6 +2485,10 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
                    "inputs": {"model": model_src, "blocks": exact_blocks}}
         model_src = ["51", 0]
 
+    if codec_pruning is not None:
+        # Upstream of MiniMaxH3ReleaseReferences (WN-7: Sol -> Prune -> Release -> Guider).
+        model_src = _wire_codec_pruning(g, model_src, codec_pruning, is_image=bool(single_frame))
+
     if release_references is not None and release_references is not False:
         model_src = _wire_release_references(g, model_src, release_references)
 
@@ -2633,9 +2637,6 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
             },
         }
         model_src = ["152", 0]
-
-    if codec_pruning is not None:
-        model_src = _wire_codec_pruning(g, model_src, codec_pruning, is_image=bool(single_frame))
 
     if cache is not None:
         # Step caching, after the attention nodes: the cache is a

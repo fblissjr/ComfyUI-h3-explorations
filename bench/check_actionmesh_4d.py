@@ -80,6 +80,18 @@ def main() -> int:
             assert by_type["KSamplerSelect"][0]["inputs"]["sampler_name"] == "lcm", fname
             assert len(by_type.get("MiniMaxH3EncodeReferences", [])) == 1, fname
             assert len(by_type.get("MiniMaxH3PromptOnReferences", [])) == 1, fname
+            enc_in = by_type["MiniMaxH3EncodeReferences"][0]["inputs"]
+            assert enc_in.get("codec_pruning") == "default", fname
+            assert enc_in.get("codec_pruning.vlm_drop") is True, fname
+            assert enc_in.get("codec_pruning.prune_backend") == "pytorch", fname
+            prune_ids = [
+                nid for nid, node in g.items()
+                if isinstance(node, dict) and node.get("class_type") == "MiniMaxH3PruneReferences"
+            ]
+            assert len(prune_ids) == 1, fname
+            assert rel[0]["inputs"]["model"] == [prune_ids[0], 0], (fname, rel[0]["inputs"], prune_ids)
+        else:
+            assert not by_type.get("MiniMaxH3PruneReferences"), fname
 
     print("check_actionmesh_4d: ok (7/7 checks passed)")
     return 0

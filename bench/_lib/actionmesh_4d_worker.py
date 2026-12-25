@@ -257,9 +257,12 @@ def _cmd_lift(args: argparse.Namespace) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     import torch
-    from actionmeshv2.pipeline import ActionMeshV2
-    from actionmeshv2.representations.mesh.representation import MeshConfig
-    from actionmeshv2.video import BackgroundRemover, load_frames, preprocess_frames
+    try:
+        from actionmeshv2.pipeline import ActionMeshV2
+        from actionmeshv2.representations.mesh.representation import MeshConfig
+        from actionmeshv2.video import BackgroundRemover, load_frames, preprocess_frames
+    except ImportError as exc:
+        raise RuntimeError(f"ActionMeshV2 lifting requires H3_ACTIONMESH_PYTHON: {exc}") from exc
 
     t0 = time.perf_counter()
     step("masking")
@@ -375,9 +378,12 @@ def _make_sensor(mi, eye: np.ndarray, target: np.ndarray, width: int, height: in
 
 
 def _cmd_render(args: argparse.Namespace) -> int:
-    import drjit as dr
-    import mediapy as media
-    import mitsuba as mi
+    try:
+        import drjit as dr
+        import mediapy as media
+        import mitsuba as mi
+    except ImportError as exc:
+        raise RuntimeError(f"ActionMeshV2 clay rendering requires H3_ACTIONMESH_PYTHON: {exc}") from exc
 
     step("rendering clay")
     mi.set_variant(args.mi_variant)

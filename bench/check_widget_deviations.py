@@ -661,6 +661,11 @@ DECLARED: dict[tuple[str, str], tuple] = {
         ("ARM", "'default' on `h3_ref_video_motion_pruned`, against node default 'off': "
                 "opt-in training-free CodecOPSD pruning graph (`build_workflows.py`, "
                 "1ff3aeeb, 2026-12-16)."),
+    ("MiniMaxH3EncodeReferences", "codec_pruning"):
+        ("DEFAULT", "'default' on `h3_ref_video_motion_pika` and `h3_ref_video_4d_orbit_pika`, "
+                    "against node default 'off': default training-free CodecOPSD pruning on Pika "
+                    "video-ref workflows (matched-seed A/Bs 2026-12-25: `shot_10` GNM 1.81x, "
+                    "`shot_18` 4D Orbit 1.45x with zero visible regression)."),
 }
 
 #: **There is deliberately no exception table here.** One was written on
