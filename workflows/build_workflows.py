@@ -114,6 +114,7 @@ from h3_config import (  # noqa: E402
     SAPIENS2, SUBJECT_PARTS, MASKED_PARTS_SOURCE, MASKED_PARTS_PROMPT,
     MASKED_UPPER_PARTS, MASKED_UPPER_SOURCE, MASKED_UPPER_PROMPT,
     CACHE_NODE, CACHE_NODE_CLASS,
+    FORECAST_CACHE_NODE, FORECAST_CACHE_NODE_CLASS,
     DISTILL_SAMPLING,
     REF_VIDEO_BUDGET,
     CAPTURE_REF_IMAGES,
@@ -1637,6 +1638,7 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
               split_base_last: bool = True,
               single_frame: bool = False,
               cache: dict | None = None,
+              forecast_cache: dict | None = None,
               vae_encoder: str | None = None,
               clip: str | None = None,
               # Reference pathway knobs, 2026-09-03. `ref_latents=False`
@@ -2638,6 +2640,8 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
         }
         model_src = ["152", 0]
 
+    if cache is not None and forecast_cache is not None:
+        raise ValueError("Cannot wire both EasyCache (cache=) and ForecastCache (forecast_cache=) on one graph")
     if cache is not None:
         # Step caching, after the attention nodes: the cache is a
         # forward-skipping wrapper on top of the attention composition, not
@@ -2649,6 +2653,12 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
         # chain `split_at` builds.
         g["44"] = {"class_type": CACHE_NODE_CLASS,
                    "inputs": {"model": model_src, **cache}}
+        model_src = ["44", 0]
+    elif forecast_cache is not None:
+        # ComfyUI core ForecastCache (#18626) on un-gated 16-step Base graphs.
+        # Same forward-skipping slot (node 44) as EasyCache, mutually exclusive.
+        g["44"] = {"class_type": FORECAST_CACHE_NODE_CLASS,
+                   "inputs": {"model": model_src, **forecast_cache}}
         model_src = ["44", 0]
 
     # Reports what the assembled conditioning actually costs, before the

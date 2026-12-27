@@ -41,7 +41,7 @@
     "class_type": "BasicScheduler",
     "inputs": {
       "model": [
-        "21",
+        "44",
         0
       ],
       "scheduler": "simple",
@@ -53,7 +53,7 @@
     "class_type": "BasicGuider",
     "inputs": {
       "model": [
-        "21",
+        "44",
         0
       ],
       "conditioning": [
@@ -286,6 +286,19 @@
       "rows.reference_rows": "exact",
       "rows.audio_rows": "exact",
       "rows.video_reference_rows": "routed"
+    }
+  },
+  "44": {
+    "class_type": "ForecastCache",
+    "inputs": {
+      "model": [
+        "21",
+        0
+      ],
+      "reuse_threshold": 0.2,
+      "start_percent": 0.15,
+      "end_percent": 0.9,
+      "max_skip": 2
     }
   },
   "26": {

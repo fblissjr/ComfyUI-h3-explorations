@@ -1248,6 +1248,20 @@ CACHE_NODE_CLASS = "EasyCache"
 CACHE_NODE = dict(reuse_threshold=0.2, start_percent=0.15, end_percent=0.95,
                   verbose=True)
 
+# ComfyUI core ForecastCache (#18626, `comfy_extras/nodes_easycache.py`):
+# forecasts both video and audio streams separately on 16-step Base graphs.
+# Validated 2026-12-27 on RTX 4090 (90f 1024x768, euler/simple 16 steps, no LoRA):
+# - calm boardwalk (`data/results/2026-12-27_forecast_cache_base_ab.json`):
+#   6/16 calls forecasted, 1.60x speedup (95.81s -> 60.06s), PSNR 31.984, SSIM 0.96217
+# - fast-motion + vocal/dialogue (`data/results/2026-12-27_forecast_cache_stress_ab.json`):
+#   4/16 calls forecasted, 1.33x speedup (96.83s -> 73.18s), PSNR 32.477, SSIM 0.97239
+# Owner eye & ear cleared both pairs; wired onto the 22 un-gated shipped Base
+# graphs only (leaving 6-step Pika, H3-Image, music covers, audio-freeze,
+# release-ref, and probe graphs untouched).
+FORECAST_CACHE_NODE_CLASS = "ForecastCache"
+FORECAST_CACHE_NODE = dict(reuse_threshold=0.2, start_percent=0.15, end_percent=0.9,
+                           max_skip=2)
+
 # Flow shifts, on `MiniMaxH3SigmaShift` (display name ModelSamplingMiniMaxH3).
 # 12/3 are the base checkpoint's training shifts and the node's own defaults,
 # so these values change nothing on their own. The node is in the graph so the

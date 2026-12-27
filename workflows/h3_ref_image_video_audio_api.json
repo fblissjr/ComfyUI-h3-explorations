@@ -41,7 +41,7 @@
     "class_type": "BasicScheduler",
     "inputs": {
       "model": [
-        "240",
+        "44",
         0
       ],
       "scheduler": "simple",
@@ -53,7 +53,7 @@
     "class_type": "BasicGuider",
     "inputs": {
       "model": [
-        "240",
+        "44",
         0
       ],
       "conditioning": [
@@ -333,6 +333,19 @@
       ],
       "start_percent": 0.0,
       "end_percent": 1.0
+    }
+  },
+  "44": {
+    "class_type": "ForecastCache",
+    "inputs": {
+      "model": [
+        "240",
+        0
+      ],
+      "reuse_threshold": 0.2,
+      "start_percent": 0.15,
+      "end_percent": 0.9,
+      "max_skip": 2
     }
   },
   "26": {

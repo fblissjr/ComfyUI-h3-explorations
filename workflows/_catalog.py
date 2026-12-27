@@ -14,6 +14,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
     BEAT_CUT_ISOLATION = bw.BEAT_CUT_ISOLATION
     ACTIONMESH_4D_ORBIT_PROMPT = bw.ACTIONMESH_4D_ORBIT_PROMPT
     CACHE_NODE = bw.CACHE_NODE
+    FORECAST_CACHE_NODE = bw.FORECAST_CACHE_NODE
     CAMERA_SPLAT_REF2V_PROMPT = bw.CAMERA_SPLAT_REF2V_PROMPT
     CAMERA_SPLAT_REF_IMAGES = bw.CAMERA_SPLAT_REF_IMAGES
     CAMERA_SPLAT_VIDEO_RELEASE_END = bw.CAMERA_SPLAT_VIDEO_RELEASE_END
@@ -128,7 +129,8 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
     # canvas-comparable to the t2v and r2v graphs. See `_check_geometry`.
     # shared by construction and cannot drift apart.
     GRAPHS: tuple[tuple[str, str, str, str | None, dict[str, Any], str], ...] = (
-        ("h3_text_to_video.json", "t2v", "t2v", LONG_T2V_PROMPT, {},
+        ("h3_text_to_video.json", "t2v", "t2v", LONG_T2V_PROMPT,
+         dict(forecast_cache=FORECAST_CACHE_NODE),
          "text -> video + audio"),
         # The audio-freeze lane's first graph (docs/core/h3_audio_freeze.md,
         # section 4 step 1). One node between the preflight and the sampler
@@ -233,9 +235,11 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          LONG_T2V_PROMPT,
          dict(freeze_windows=2, freeze_context=39, length=LONG_WINDOW, out_prefix="Video/h3_t2v_audio_freeze_2windows"),
          "text + a frozen audio track -> two windows joined at a 39-frame frozen seam"),
-        ("h3_image_ref_plus_text_to_video.json", "r2v", "r2v", _ref_prompt(images=True), {},
+        ("h3_image_ref_plus_text_to_video.json", "r2v", "r2v", _ref_prompt(images=True),
+         dict(forecast_cache=FORECAST_CACHE_NODE),
          "reference image(s) + text -> video + audio"),
-        ("h3_first_frame_to_video.json", "i2v", "i2v", None, {},
+        ("h3_first_frame_to_video.json", "i2v", "i2v", None,
+         dict(forecast_cache=FORECAST_CACHE_NODE),
          "first frame + text -> video + audio (the conditioner takes its canvas from the keyframe)"),
 
         # fl2va: the same node, the same task string, one more LoadImage.
@@ -243,7 +247,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
         # "i2v" -- inventing a fourth task value would fork the geometry and
         # canvas logic that both modes share exactly.
         ("h3_first_last_frame_to_video.json", "fl2v", "i2v", None,
-         dict(last_frame=True, out_prefix="Video/h3_fl2v", **FL2V_CANVAS),
+         dict(last_frame=True, forecast_cache=FORECAST_CACHE_NODE, out_prefix="Video/h3_fl2v", **FL2V_CANVAS),
          "first frame + last frame + text -> video + audio"),
 
         # l2va: last frame ONLY, and the mode base_en names that this repo had
@@ -260,7 +264,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
         # distinction was carried by an uncalled branch emitting the guide's
         # placeholders literally until the same day.
         ("h3_last_frame_to_video.json", "l2v", "i2v", None,
-         dict(last_frame=True, first_frame=False,
+         dict(last_frame=True, first_frame=False, forecast_cache=FORECAST_CACHE_NODE,
               out_prefix="Video/h3_l2v", **FL2V_CANVAS),
          "last frame + text -> video + audio (the closing frame is the anchor)"),
 
@@ -282,32 +286,34 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
         ("h3_ref_video_to_video.json", "r2v-video", "r2v",
          _ref_prompt(images=True, video=True, video_audio=True),
          dict(**REF_VIDEO_BUDGET, ref_video=True, codec_pruning=_CODEC_PRUNE_VIDEO,
+              forecast_cache=FORECAST_CACHE_NODE,
               out_prefix="Video/h3_r2v_video"),
          "images + reference video + its soundtrack -> video + audio (training-free CodecOPSD pruning)"),
 
         ("h3_ref_video_only.json", "r2v-video-only", "r2v",
          _ref_prompt(images=False, video=True),
          dict(**REF_VIDEO_BUDGET, ref_video=True, ref_video_audio=False, ref_images_on=False,
-              codec_pruning=_CODEC_PRUNE_VIDEO,
+              codec_pruning=_CODEC_PRUNE_VIDEO, forecast_cache=FORECAST_CACHE_NODE,
               out_prefix="Video/h3_r2v_video_only"),
          "reference video only, silent clip (training-free CodecOPSD pruning)"),
 
         ("h3_ref_video_audio.json", "r2v-video-audio", "r2v",
          _ref_prompt(images=False, video=True, video_audio=True),
          dict(**REF_VIDEO_BUDGET, ref_video=True, ref_images_on=False,
-              codec_pruning=_CODEC_PRUNE_VIDEO,
+              codec_pruning=_CODEC_PRUNE_VIDEO, forecast_cache=FORECAST_CACHE_NODE,
               out_prefix="Video/h3_r2v_video_audio"),
          "reference video + its soundtrack, no images (training-free CodecOPSD pruning)"),
 
         ("h3_ref_image_audio.json", "r2v-image-audio", "r2v",
          _ref_prompt(images=True, audio=True),
-         dict(ref_audio=True, length=LONG_WINDOW, out_prefix="Video/h3_r2v_image_audio"),
+         dict(ref_audio=True, length=LONG_WINDOW, forecast_cache=FORECAST_CACHE_NODE,
+              out_prefix="Video/h3_r2v_image_audio"),
          "reference images + standalone audio"),
 
         ("h3_ref_image_video_audio.json", "r2v-all", "r2v",
          _ref_prompt(images=True, video=True, video_audio=True, audio=True),
          dict(**REF_VIDEO_BUDGET, ref_video=True, ref_audio=True,
-              codec_pruning=_CODEC_PRUNE_VIDEO,
+              codec_pruning=_CODEC_PRUNE_VIDEO, forecast_cache=FORECAST_CACHE_NODE,
               out_prefix="Video/h3_r2v_all"),
          "images + video + its soundtrack + standalone audio (training-free CodecOPSD pruning)"),
 
@@ -494,14 +500,14 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
         ("h3_ref_video_edit.json", "r2v-edit", "r2v",
          _ref_prompt(images=False, video=True, video_audio=True, video_role="edit"),
          dict(**REF_VIDEO_BUDGET, ref_video=True, ref_images_on=False,
-              codec_pruning=_CODEC_PRUNE_VIDEO,
+              codec_pruning=_CODEC_PRUNE_VIDEO, forecast_cache=FORECAST_CACHE_NODE,
               out_prefix="Video/h3_r2v_edit"),
          "edit a source video with training-free CodecOPSD pruning -- the closest thing H3 has to inpainting"),
 
         ("h3_ref_video_image_edit.json", "r2v-edit-combo", "r2v",
          _ref_prompt(images=True, video=True, video_audio=True, video_role="edit"),
          dict(**REF_VIDEO_BUDGET, ref_video=True,
-              codec_pruning=_CODEC_PRUNE_VIDEO,
+              codec_pruning=_CODEC_PRUNE_VIDEO, forecast_cache=FORECAST_CACHE_NODE,
               out_prefix="Video/h3_r2v_edit_combo"),
          "edit a source video with training-free CodecOPSD pruning, with images supplying what replaces what"),
 
@@ -511,28 +517,28 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
          _ref_prompt(images=True, video=True, video_audio=True,
                      video_role="swap", audio_role="copy"),
          dict(**REF_VIDEO_BUDGET, ref_video=True, ref_image_count=1,
-              codec_pruning=_CODEC_PRUNE_VIDEO,
+              codec_pruning=_CODEC_PRUNE_VIDEO, forecast_cache=FORECAST_CACHE_NODE,
               out_prefix="Video/h3_r2v_swap"),
          "replace a character in a source video with one from an image (training-free CodecOPSD pruning)"),
 
         ("h3_ref_video_continue.json", "r2v-continue", "r2v",
          _ref_prompt(images=False, video=True, video_audio=True, video_role="continue"),
          dict(**REF_VIDEO_BUDGET, ref_video=True, ref_images_on=False,
-              codec_pruning=_CODEC_PRUNE_VIDEO,
+              codec_pruning=_CODEC_PRUNE_VIDEO, forecast_cache=FORECAST_CACHE_NODE,
               out_prefix="Video/h3_r2v_continue"),
          "continue from the end of a source video (training-free CodecOPSD pruning)"),
 
         ("h3_ref_video_motion.json", "r2v-motion", "r2v",
          _ref_prompt(images=True, video=True, video_role="motion"),
          dict(**REF_VIDEO_BUDGET, ref_video=True, ref_video_audio=False,
-              codec_pruning=_CODEC_PRUNE_VIDEO,
+              codec_pruning=_CODEC_PRUNE_VIDEO, forecast_cache=FORECAST_CACHE_NODE,
               out_prefix="Video/h3_r2v_motion"),
          "transfer motion from a video onto a subject from an image (training-free CodecOPSD pruning)"),
 
         ("h3_ref_video_motion_pruned.json", "r2v-motion-pruned", "r2v",
          _ref_prompt(images=True, video=True, video_role="motion"),
          dict(**REF_VIDEO_BUDGET, ref_video=True, ref_video_audio=False,
-              codec_pruning=_CODEC_PRUNE_VIDEO,
+              codec_pruning=_CODEC_PRUNE_VIDEO, forecast_cache=FORECAST_CACHE_NODE,
               out_prefix="Video/h3_r2v_motion_pruned"),
          "transfer motion from a video onto a subject from an image (training-free CodecOPSD pruning)"),
 
@@ -573,7 +579,8 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
 
         ("h3_ref_audio_voice.json", "r2v-voice", "r2v",
          _ref_prompt(images=True, audio=True, audio_role="voice"),
-         dict(ref_audio=True, length=LONG_WINDOW, out_prefix="Video/h3_r2v_voice"),
+         dict(ref_audio=True, length=LONG_WINDOW, forecast_cache=FORECAST_CACHE_NODE,
+              out_prefix="Video/h3_r2v_voice"),
          "reference a speaker's voice timbre for generated speech"),
 
         # --- Parallel Decoding Distillation -----------------------------
@@ -693,6 +700,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
             (f"h3_ref2v_scene_{sc}.json", f"r2v-scene-{sc}", "r2v",
              _ref_prompt(images=("character",), scene=sc),
              dict(ref_images=SCENE_REF_IMAGES[sc], ref_image_count=1,
+                  forecast_cache=FORECAST_CACHE_NODE,
                   out_prefix=f"Video/h3_r2v_scene_{sc}"),
              note)
             for sc, note in (
@@ -706,6 +714,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
 
         ("h3_ref2v_market.json", "r2v-market", "r2v", MARKET_REF2V_PROMPT,
          dict(ref_images=MARKET_REF_IMAGES, ref_image_count=1,
+              forecast_cache=FORECAST_CACHE_NODE,
               out_prefix="Video/h3_r2v_market"),
          "the market scene as ref2va, base 16 steps"),
 
@@ -724,12 +733,13 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
         # "holds still until the final frame", names no duration.
         ("h3_text_to_video_dialogue.json", "t2v-dialogue", "t2v",
          DIALOGUE_T2V_PROMPT,
-         dict(length=LONG_LENGTH, out_prefix="Video/h3_t2v_dialogue"),
+         dict(length=LONG_LENGTH, forecast_cache=FORECAST_CACHE_NODE, out_prefix="Video/h3_t2v_dialogue"),
          "two speakers, eight clipped lines, dialogue markers throughout"),
 
         ("h3_image_ref_plus_text_to_video_dialogue.json", "r2v-dialogue", "r2v",
          DIALOGUE_REF2V_PROMPT,
          dict(length=LONG_LENGTH, ref_image_count=2, ref_images=DIALOGUE_REF_IMAGES,
+              forecast_cache=FORECAST_CACHE_NODE,
               out_prefix="Video/h3_r2v_dialogue"),
          "the same exchange, both speakers from reference stills"),
         # The triple, references with dialogue and a distill (the same exchange
@@ -2016,7 +2026,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
     for fname, label, task, prompt, extra, note in (
             [_by_name[f + ".json"] for f in _SAVELAT_OF] + list(_euler32_tests)):
         stem = fname.removesuffix(".json")
-        twin_extra = dict(extra, save_latents=True,
+        twin_extra = dict(extra, save_latents=True, forecast_cache=None,
                           out_prefix=extra.get("out_prefix", f"Video/{stem}") + "_savelat")
         if extra.get("audio_refine"):
             twin_extra["probe_frozen_rows"] = True
@@ -2042,7 +2052,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
         _f, label, task, prompt, extra, note = _by_name[src + ".json"]
         stem = "h3_probe_sol_" + src.removeprefix("h3_")
         _twins.append((f"{stem}.json", f"sol-{label}", task, prompt,
-                       dict(extra, out_prefix=f"Video/{stem}"),
+                       dict(extra, forecast_cache=None, out_prefix=f"Video/{stem}"),
                        f"Sol twin of {src}, which runs Spark-Attn in Sol's slot: {note}"))
     # The daily graphs (h3_config.DAILY_GRAPHS). Derived from the probe or
     # shipped entry, so a daily graph cannot drift from the graph it was

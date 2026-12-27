@@ -41,7 +41,7 @@
     "class_type": "BasicScheduler",
     "inputs": {
       "model": [
-        "21",
+        "44",
         0
       ],
       "scheduler": "simple",
@@ -53,7 +53,7 @@
     "class_type": "BasicGuider",
     "inputs": {
       "model": [
-        "21",
+        "44",
         0
       ],
       "conditioning": [
@@ -254,18 +254,32 @@
         0
       ],
       "tau": 1.0,
-      "start_percent": 0.05,
+      "start_percent": 0.2,
       "end_percent": 1.0,
       "min_tokens": 12288,
       "sink_conditioning": "exact_kv_and_all_rows",
       "verbose": true,
       "dense_blocks": "49",
-      "quantizer": "plain",
+      "quantizer": "rotated",
       "token_routing": "off",
-      "rows": "as sink_conditioning",
-      "selection": "spark-attn",
-      "selection.keep_percent": 10.0,
-      "selection.reference_rows": "sparse"
+      "rows": "per segment",
+      "rows.text_rows": "exact",
+      "rows.reference_rows": "exact",
+      "rows.audio_rows": "exact",
+      "rows.video_reference_rows": "routed"
+    }
+  },
+  "44": {
+    "class_type": "ForecastCache",
+    "inputs": {
+      "model": [
+        "21",
+        0
+      ],
+      "reuse_threshold": 0.2,
+      "start_percent": 0.15,
+      "end_percent": 0.9,
+      "max_skip": 2
     }
   },
   "26": {
