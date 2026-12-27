@@ -712,9 +712,8 @@ three distinct determinism scopes in play rather than the two insight 4 names:
 the audio encode with cuDNN off, the audio decode with cuDNN on but pinned, and
 the video path with neither.
 
-**File** (`coderef/sglang/python/sglang/multimodal_gen/runtime/entrypoints/utils.py::CudaVideoEncoder`,
-`::_cuda_video_ffmpeg_command`; this read cited a line range that now holds
-other code): frames `(x*255)` to
+**File** (`coderef/sglang/python/sglang/multimodal_gen/runtime/postprocess/video/encoder.py::CudaVideoEncoder`,
+line 261; `_cuda_video_ffmpeg_command` is no longer present in `sglang/multimodal_gen/`): frames `(x*255)` to
 uint8 `[T, H, W, 3]` streamed in 128 MiB chunks through a CUDA-registered
 memfd into
 `ffmpeg -f rawvideo -pix_fmt rgb24 -r 24 ... -vcodec libx264 -pix_fmt yuv420p -crf 25 -acodec aac`;

@@ -38,7 +38,7 @@ This file keeps only rules that have prevented a real mistake, and points at the
   4. **Price decision value & promote 1 spec:** Before a reviewer flags a loophole or extra control, name which ship/kill decision it changes (drop if none); brainstorm lists stay notes until 1 concrete *"test X on real scene Y vs. baseline, ship or kill"* step is promoted into the active handoff.
 - **`agy` (Gemini):** each shell call is a fresh subshell, so set `PY` and source `h3.env` in every call. Inspect media per [`.gemini/skills/video-understanding/SKILL.md`](.gemini/skills/video-understanding/SKILL.md).
 
-## Heylook (`heylookitsanllm v2.0.575`)
+## Heylook (`heylookitsanllm v2.0.587`)
 
 Contract reference: the **`heylook-provider`** skill (authoritative live endpoints: `GET /openapi.json`, `GET /v1/presets/schema`, `GET /v1/models`). Shared client: [`heylook_client.py`](heylook_client.py).
 
@@ -47,6 +47,7 @@ Contract reference: the **`heylook-provider`** skill (authoritative live endpoin
 - **`preserve_thinking` & caching:** Leave `preserve_thinking` unset (`null` / omitted) by default so requests follow the active chat template's default; if testing `preserve_thinking: true` on a retry turn, measure `usage.cache_read_input_tokens` rather than assuming a hit.
 - **`POST /v1/cache/clear` (`v2.0.570+` / `v2.0.575`):** Returns `503` with `error.code: "model_overloaded"` and a `Retry-After` header while a model is busy instead of `200 {"deleted_count": 0}`. Retry with backoff (`heylook_client.clear_heylook_cache` / `with_heylook_backoff`) rather than treating it as cleared; `503` `auth_misconfigured` fails immediately without retry.
 - **Unloaded estimates & template provenance:** `POST /v1/models/{id}/image-plan` returns `200` with `estimated: true` for unloaded models with static patch geometry (`v2.0.528+`); never label an unloaded estimate as `"resident"` (`plan_heylook_images` sets `resident: False, estimated: True`). Record active chat template metadata (`engine.template`, basename only) in provenance (`chat_template`).
+- **Per-image token budgets & Gemma 4 `1120` tier (`v2.0.586` `ac8d9e5c` / `v2.0.587` `22a134be`):** `engine.vision.max_soft_tokens` is strictly the `Auto` default (never a ceiling on per-image `max_tokens`); stepped models keep their snapped tiers in `POST /v1/models/{id}/image-plan` via `engine.vision.supported_soft_tokens` (preserving `1120` even when Auto is `280` or `560`), while continuous models accept numeric budgets `16..16384`.
 
 ## Where to start
 
