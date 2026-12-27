@@ -298,9 +298,7 @@ DECLARED: dict[tuple[str, str], tuple] = {
     # in 0.154.0; that row (`blocks` '34-49' on the FlashGen late-blocks
     # graphs) went with the FlashGen lane on 2026-11-04, when the last graph
     # carrying the branch node was retired.
-    ("EasyCache", "verbose"):
-        ("HOUSE", "h3_config.CACHE_NODE['verbose'] -- the cache logs what it "
-                  "skipped, which is the only way to see it worked", True),
+    # EasyCache row retired 2026-12-27 alongside h3_probe_cache_easy (superseded by ForecastCache).
     # SageChainAssert's five rows went when the node left every generated
     # graph (2026-09-17); a row for a widget no graph carries is stale.
     ("MiniMaxH3ImageSize", "generate_megapixels"):
@@ -655,7 +653,7 @@ DECLARED: dict[tuple[str, str], tuple] = {
                 "wired from the extractor's recovered field of view, and only 'custom' reads it."),
     ("MiniMaxH3EncodeImageReferences", "codec_pruning"):
         ("DEFAULT", "'default' on MiniMax-H3-Image edit workflows (`h3_image_edit`, "
-                    "`h3_image_edit_heylook`, `h3_image_edit_control_vector`, `h3_image_edit_pruned`), "
+                    "`h3_image_edit_heylook`, `h3_image_edit_control_vector`), "
                     "against node default 'off': owner-approved training-free CodecOPSD pruning "
                     "default (2026-12-25)."),
     ("MiniMaxH3ReferenceConditioning", "codec_pruning"):

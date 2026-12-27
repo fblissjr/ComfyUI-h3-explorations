@@ -71,31 +71,6 @@ from typing import Any
 
 HERE = Path(__file__).resolve().parent
 
-# Registry id from pyproject's [tool.comfy], and the nodes this pack owns.
-# Kept beside each other so a node added to one and not the other is visible.
-_CNR_ID = "comfyui-h3-explorations"
-_OUR_NODES = {
-    "MiniMaxH3SageAttention",
-    "MiniMaxH3Resolution", "MiniMaxH3Preflight",
-    "MiniMaxH3ProvenanceStamp", "MiniMaxH3FreezeAudio", "MiniMaxH3FreezeAudioWindow",
-    "MiniMaxH3EncodeTrack", "MiniMaxH3AudioAttentionGain",
-    "MiniMaxH3AudioFreezeSong", "MiniMaxH3PromptList",
-    "MiniMaxH3GuideLatent",
-    "MiniMaxH3SoundCues", "MiniMaxH3AppendSpriteTrajectory",
-    "MiniMaxH3AppendCameraTrajectory", "MiniMaxH3ExtractCameraTrajectory",
-    "MiniMaxH3ImageSize", "MiniMaxH3ImageDownscale", "MiniMaxH3ImagePromptExpander",
-    "MiniMaxH3EncodeImageReferences", "MiniMaxH3PromptOnImageReferences",
-    "MiniMaxH3EncoderLens", "MiniMaxH3HiddenPreamble", "MiniMaxH3LensBlend", "MiniMaxH3EmptyLatent",
-    "MiniMaxH3SpatialDirector", "MiniMaxH3DirectorHUD", "MiniMaxH3DepthBeatMask",
-    "MiniMaxH3AutoEditPrompt", "MiniMaxH3PromptExpander",
-    "MiniMaxH3QueryRouter", "MiniMaxH3SpatialQueryRouter", "MiniMaxH3SelfMaskRouter",
-    "MiniMaxH3ClauseVolume", "MiniMaxH3ArticulationRouter",
-    "MiniMaxH3AudioRefRouter", "MiniMaxH3AudioRefineMask",
-    "MiniMaxH3FreezeAudioChannel", "MiniMaxH3UnfreezeAudioChannel",
-    "MiniMaxH3PruneReferences",
-    "MiniMaxH3DecodeAudio",
-}
-
 # Model names, sampler settings, canvas geometry and the SolAttn knobs all
 # used to live here in duplicate with the bench. Single source is
 # h3_config.py -- see its docstring for why that matters.
@@ -113,7 +88,6 @@ from h3_config import (  # noqa: E402
     MASKED_MOTION_STEPS, MASKED_MOTION_SOURCE, MASKED_PROMPT, MASKED_PROMPT_NODE,
     SAPIENS2, SUBJECT_PARTS, MASKED_PARTS_SOURCE, MASKED_PARTS_PROMPT,
     MASKED_UPPER_PARTS, MASKED_UPPER_SOURCE, MASKED_UPPER_PROMPT,
-    CACHE_NODE, CACHE_NODE_CLASS,
     FORECAST_CACHE_NODE, FORECAST_CACHE_NODE_CLASS,
     DISTILL_SAMPLING,
     REF_VIDEO_BUDGET,
@@ -1543,26 +1517,6 @@ def _wire_codec_pruning(
         enc_in["codec_pruning.prune_backend"] = str(spec.get("prune_backend", "pytorch"))
         if enc_node["class_type"] == "MiniMaxH3EncodeImageReferences":
             enc_in["codec_pruning.keep_slots"] = str(spec.get("keep_slots", ""))
-    lora_spec = spec.get("lora")
-    if lora_spec:
-        anchor_id = next((nid for nid in ("19", "58", "9") if isinstance(g.get(nid), dict)), None)
-        if anchor_id is not None:
-            anchor_in = g[anchor_id]["inputs"]
-            g["241"] = {
-                "class_type": LORA_BRANCH_NODE,
-                "inputs": {
-                    "model": anchor_in["model"],
-                    "lora_name": str(lora_spec[0]),
-                    "strength": float(lora_spec[1]),
-                    "modules": "all",
-                    "blocks": "all",
-                    "start_percent": 0.0,
-                    "end_percent": 1.0,
-                    "first_step_mean_scale": 1.0,
-                    "row_scope": "ref_img",
-                },
-            }
-            anchor_in["model"] = ["241", 0]
     g["240"] = {
         "class_type": "MiniMaxH3PruneReferences",
         "inputs": {
@@ -1637,7 +1591,6 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
               split_at: int | None = None,
               split_base_last: bool = True,
               single_frame: bool = False,
-              cache: dict | None = None,
               forecast_cache: dict | None = None,
               vae_encoder: str | None = None,
               clip: str | None = None,
@@ -2640,23 +2593,9 @@ def build_api(task: str, *, sage: bool = True, prompt: str | None = None,
         }
         model_src = ["152", 0]
 
-    if cache is not None and forecast_cache is not None:
-        raise ValueError("Cannot wire both EasyCache (cache=) and ForecastCache (forecast_cache=) on one graph")
-    if cache is not None:
-        # Step caching, after the attention nodes: the cache is a
-        # forward-skipping wrapper on top of the attention composition, not
-        # part of it. On a reused step nothing downstream of the
-        # wrapper runs -- sage and Sol included -- which is the mechanism, not
-        # a conflict. See CACHE_NODE in h3_config.py for why this arm exists
-        # and its re-noising-sampler caveat. Node id 44: 28-33 are the reference loaders
-        # and split path, 34-39 the reference image slots, 40-43 the plain
-        # chain `split_at` builds.
-        g["44"] = {"class_type": CACHE_NODE_CLASS,
-                   "inputs": {"model": model_src, **cache}}
-        model_src = ["44", 0]
-    elif forecast_cache is not None:
+    if forecast_cache is not None:
         # ComfyUI core ForecastCache (#18626) on un-gated 16-step Base graphs.
-        # Same forward-skipping slot (node 44) as EasyCache, mutually exclusive.
+        # Forward-skipping wrapper on top of the attention composition (node 44).
         g["44"] = {"class_type": FORECAST_CACHE_NODE_CLASS,
                    "inputs": {"model": model_src, **forecast_cache}}
         model_src = ["44", 0]

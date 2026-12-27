@@ -13,7 +13,6 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
     AUDIO_TRANSIENTS_STUDY_REGION_PROMPT = bw.AUDIO_TRANSIENTS_STUDY_REGION_PROMPT
     BEAT_CUT_ISOLATION = bw.BEAT_CUT_ISOLATION
     ACTIONMESH_4D_ORBIT_PROMPT = bw.ACTIONMESH_4D_ORBIT_PROMPT
-    CACHE_NODE = bw.CACHE_NODE
     FORECAST_CACHE_NODE = bw.FORECAST_CACHE_NODE
     CAMERA_SPLAT_REF2V_PROMPT = bw.CAMERA_SPLAT_REF2V_PROMPT
     CAMERA_SPLAT_REF_IMAGES = bw.CAMERA_SPLAT_REF_IMAGES
@@ -535,12 +534,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
               out_prefix="Video/h3_r2v_motion"),
          "transfer motion from a video onto a subject from an image (training-free CodecOPSD pruning)"),
 
-        ("h3_ref_video_motion_pruned.json", "r2v-motion-pruned", "r2v",
-         _ref_prompt(images=True, video=True, video_role="motion"),
-         dict(**REF_VIDEO_BUDGET, ref_video=True, ref_video_audio=False,
-              codec_pruning=_CODEC_PRUNE_VIDEO, forecast_cache=FORECAST_CACHE_NODE,
-              out_prefix="Video/h3_r2v_motion_pruned"),
-         "transfer motion from a video onto a subject from an image (training-free CodecOPSD pruning)"),
+        # `h3_ref_video_motion_pruned.json` retired 2026-12-27 (identical to `h3_ref_video_motion.json` except filename_prefix).
 
         ("h3_ref_video_motion_pika.json", "r2v-motion-pika", "r2v",
          _ref_prompt(images=True, video=True, video_role="motion"),
@@ -855,26 +849,8 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
               out_prefix="Video/h3_probe_sol_on_all_refs"),
          "every reference type at once, with Sol-Attn ON"),
 
-        # The step-caching arm. Same references, same Sol config, same budget
-        # as h3_probe_sol_on_all_refs -- that graph IS the control; this one
-        # adds only the EasyCache node, so a timing pair between the two
-        # varies exactly one thing. Threshold sweeps patch the widget at
-        # submit time rather than multiplying graphs.
-        ("h3_probe_cache_easy.json", "r2v-all-cache", "r2v",
-         _ref_prompt(images=True, video=True, video_audio=True, audio=True),
-         dict(**REF_VIDEO_BUDGET, ref_video=True, ref_audio=True, sol_on=True,
-              cache=CACHE_NODE,
-              out_prefix="Video/h3_probe_cache_easy"),
-         "the all-refs Sol arm plus EasyCache step reuse"),
-
-        # Until 2026-10-05 an "euler pair" followed here (`h3_probe_euler`,
-        # `h3_probe_euler_cache`, owner-requested 2026-08-18): the two graphs
-        # above with only the sampler changed, because the base then sampled
-        # on `er_sde`, which re-noises and reused nothing at the stock cache
-        # threshold (data/results/2026-08-18_cache_arms.jsonl). The base
-        # runs Euler now (h3_config.SAMPLING), so the pair became those two
-        # graphs byte for byte and was retired: `h3_probe_sol_on_all_refs`
-        # against `h3_probe_cache_easy` is the deterministic cache pair.
+        # `h3_probe_cache_easy.json` (EasyCache) retired 2026-12-27: superseded by ForecastCache
+        # on the 22 un-gated Base graphs (ComfyUI #18492 reported EasyCache corrupts H3 on v0.49.1+).
 
         # --- the single-frame image gen/edit path -------------------------
         #
@@ -1916,11 +1892,7 @@ def build_catalog(bw: Any) -> tuple[tuple[str, str, str, str | None, dict[str, A
         ("h3_image_edit.json", "h3-image-edit", "h3img_edit", H3_IMAGE_EDIT_PROMPT,
          dict(single_frame=True, codec_pruning=_CODEC_PRUNE_IMAGE, out_prefix="Image/h3_image_edit"),
          "picture + text -> 16 MP edited image at the picture's shape on MiniMax-H3-Image with training-free CodecOPSD pruning (the picture as <Picture 1>, read at its own size)"),
-        ("h3_image_edit_pruned.json", "h3-image-edit-pruned", "h3img_edit", H3_IMAGE_EDIT_PROMPT,
-         dict(single_frame=True,
-              codec_pruning=_CODEC_PRUNE_IMAGE,
-              out_prefix="Image/h3_image_edit_pruned"),
-         "picture + text -> edited image on MiniMax-H3-Image with training-free CodecOPSD pruning"),
+        # `h3_image_edit_pruned.json` retired 2026-12-27 (byte-identical to `h3_image_edit.json`).
         ("h3_image_t2i_heylook.json", "h3-image-t2i-heylook", "h3img_t2i", H3_IMAGE_T2I_INSTRUCTION,
          dict(single_frame=True, heylook=True, out_prefix="Image/h3_image_t2i_heylook"),
          "short text -> heylook local prompt expander -> 16 MP image on MiniMax-H3-Image (caption and shape from MiniMaxH3ImagePromptExpander)"),

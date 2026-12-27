@@ -19,11 +19,12 @@ Scenes are ordered by how many graphs carry them, so the defaults that reach the
 | [`MV_VIOLIN_FREEZE_BASE_PROMPT`](#mv-violin-freeze-base-prompt) | — (composed) | 3 | 89 | 0 | 0 | — |
 | [`PIKA_IMAGE_EDIT_PROMPT`](#pika-image-edit-prompt) | `pika_image/edit_man_red_jacket` | 3 | 171 | 1 | 0 | — |
 | [`PIKA_IMAGE_T2I_PROMPT`](#pika-image-t2i-prompt) | `pika_image/t2i_clockmaker` | 3 | 121 | 1 | 0 | — |
-| [`ref2va_image_video_audio_music`](#ref2va-image-video-audio-music) | `ref2va_image_video_audio_music` | 3 | 264 | 1 | 0 | — |
+| [`ACTIONMESH_4D_ORBIT_PROMPT`](#actionmesh-4d-orbit-prompt) | `ref2va_4d_orbit_dancer` | 2 | 936 | 1 | 0 | — |
 | [`BENCH_T2V_PROMPT`](#bench-t2v-prompt) | `t2va_frontier_standoff` | 2 | 385 | 3 | 2 | `<d>` |
 | [`PIKA_STILL_EDIT_PROMPT`](#pika-still-edit-prompt) | `guide_edit/man_red_jacket` | 2 | 20 | 0 | 0 | — |
 | [`derived:h3_first_last_frame_to_video_pika_query_router`](#derivedh3-first-last-frame-to-video-pika-query-router) | — (composed) | 2 | 159 | 1 | 0 | — |
 | [`derived:h3_text_to_video_pika_binaural_dialogue_split`](#derivedh3-text-to-video-pika-binaural-dialogue-split) | — (composed) | 2 | 120 | 1 | 2 | `<d>` |
+| [`ref2va_image_video_audio_music`](#ref2va-image-video-audio-music) | `ref2va_image_video_audio_music` | 2 | 264 | 1 | 0 | — |
 | [`ref2va_masked_person_motion`](#ref2va-masked-person-motion) | `ref2va_masked_person_motion` | 2 | 292 | 1 | 1 | — |
 | [`ref2va_masked_person_swap`](#ref2va-masked-person-swap) | `ref2va_masked_person_swap` | 2 | 233 | 1 | 1 | — |
 | [`ref2va_masked_person_upper_motion`](#ref2va-masked-person-upper-motion) | `ref2va_masked_person_upper_motion` | 2 | 230 | 1 | 1 | — |
@@ -438,45 +439,42 @@ overall_soundscape: N/A
 non_diegetic_music: N/A
 ```
 
-## ref2va_image_video_audio_music
+## ACTIONMESH_4D_ORBIT_PROMPT
 
-Carried by **3** graph(s). Sections: `subject_definitions`, `summary`, `retention_analysis`, `detailed_description`, `overall_soundscape`, `non_diegetic_music`.
+Carried by **2** graph(s). Sections: `subject_definitions`, `summary`, `retention_analysis`, `detailed_description`, `overall_soundscape`, `non_diegetic_music`.
 
 <details><summary>graphs</summary>
 
-- `h3_probe_cache_easy_api`
-- `h3_probe_sol_on_all_refs_api`
-- `h3_ref_image_video_audio_api`
+- `h3_ref_video_4d_orbit_api`
+- `h3_ref_video_4d_orbit_pika_api`
 
 </details>
 
 ```text
 subject_definitions:
-<Subject 1> is the main character in <Picture 1>, whose face, hair, and clothing are carried into the target video.
-<Subject 2> is the environment in <Picture 2>, which provides the setting for the target video.
-<Audio 1> is the synchronized audio track of <Video 1> and is reused in the target video.
-<Video 1> is the source video whose camera movement the target video follows.
-<Audio 2> is a standalone music reference whose tempo and instrumentation the target video's score follows.
+<Subject 1> is the barefoot performer from <Picture 1> wearing a long pleated bright orange open coat over a dark crimson crew-neck top and wide cream trousers, holding a lush green potted fern in the right hand, whose spinning choreography and timing come from <Video 1>.
+<Subject 2> is the sunlit minimalist mid-century study room from <Picture 2>, with pale cream matte walls, blonde oak plank floorboards, a woven off-white area rug, a low rectangular walnut coffee table holding two stacked hardcover art books, a tufted cognac brown leather armchair angled at left, a long walnut credenza along the rear wall topped with a matte black cone-shaded table lamp on its left and three stacked books on its right, a closed walnut door framed in white trim with a round dark doorknob at right, and a tall white-framed right casement window throwing crisp diagonal bars of warm afternoon sunlight across the door and floor.
+<Subject 3> is the continuous spinning full-body motion performed by the grey clay figure holding the potted plant on the marked circular stage disc in <Video 1>: opening crouched low with the plant raised high on the left, rising into brisk continuous turns with the long coat billowing outward, turning full-back twice while carrying the potted plant overhead, sweeping the coat across the front, and landing upright facing forward with both arms stretched wide.
+<Video 1> is the 3D motion and camera-viewpoint reference showing the grey clay figure on the marked circular stage disc, defining the spin timing and three-dimensional camera framing across [Shot 1].
 
 summary:
-[reference generation + audio reuse + audio reference] The target video places <Subject 1> inside <Subject 2> for a single continuous shot, scored after <Audio 2>.
+[reference generation] In a single continuous six-second shot inside <Subject 2>, <Subject 1> performs the spinning dance choreography of <Subject 3> with the potted fern while the camera glides in a smooth arc shot around the room following the perspective shift of <Video 1>.
 
 retention_analysis:
-<Subject 1> (appears in [Shot 1]): fully_preserved - face, hair, and clothing are retained.
-<Subject 2> (appears in [Shot 1]): fully_preserved - the visual setting is retained.
-<Audio 1>: partially_copy - the ambience of <Audio 1> is kept under the new scene.
-<Video 1> (camera movement): weak_reference - only the path and pacing of the camera move is followed; its scene and cutting are not.
-<Audio 2>: reference - only tempo and instrumentation are referenced, the signal is not copied.
+<Subject 1> (appears in [Shot 1]): fully_preserved - the performer's face, hair, bright orange pleated coat, dark crimson top, wide cream trousers, bare feet, and lush green potted fern are retained from <Picture 1>.
+<Subject 2> (appears in [Shot 1]): fully_preserved - the pale cream plaster walls, blonde oak floor, off-white woven rug, walnut coffee table with two books, cognac leather armchair, walnut credenza with black cone lamp and three books, closed walnut door with white trim, tall right casement window, and diagonal afternoon sunlight are retained from <Picture 2>.
+<Subject 3> (appears in [Shot 1]): attribute_transfer - the full-body spinning trajectory, crouching opening, double full-back turns, raised plant path, billowing coat timing, and final wide arms-out stop are transferred from <Video 1>.
+<Video 1> (motion and camera source): attribute_transfer - only the body choreography timing and camera perspective path are carried across; all natural skin, pleated cloth physics, individual fern fronds, and sunlit architectural surfaces are rendered crisply in live action.
 
 detailed_description:
-The target video is in a cinematic live-action style.
-[Shot 1] A medium shot establishes <Subject 2>, then <Subject 1> enters from the left and stops at the center of the frame. The camera trucks right with small amplitude at slow speed, holding the unhurried pace of <Video 1>.
+The target video is cinematic, naturalistic live action captured on 35mm film in crisp warm afternoon daylight with subtle organic film grain, authentic cloth physics, realistic leafy foliage, balanced natural contrast, and razor-sharp architectural verticals across foreground, middle ground, and rear surfaces.
+[Shot 1] A smooth wide arc shot opens straight-on inside <Subject 2> at comfortable eye level and sweeps steadily rightward at slow speed while rising gently toward a higher three-quarter viewpoint by the end of the six-second take, following the continuous camera perspective established in <Video 1>. As the camera glides cleanly around the center of the sunlit study room, authentic three-dimensional parallax shifts steadily across the tufted cognac brown leather armchair angled at left, the low rectangular walnut coffee table with its two stacked hardcover art books on the flat-woven off-white area rug, the long mid-century walnut credenza along the pale cream matte rear wall topped with its matte black cone-shaded table lamp and three slim stacked books, the closed walnut door with white trim and round dark brass doorknob, and the tall right casement window throwing sharp diagonal ribbons of golden afternoon sunlight across the blonde oak floorboards. Framed from head to bare feet on the rug in front of the credenza, <Subject 1> performs <Subject 3> to the exact timing of <Video 1>. The take opens with <Subject 1> crouched low near the center of the rug, the lush green potted fern lifted high on the left as individual feathery fronds sway gently and the pleated bright orange coat swirls neatly around the knees. About a second in, <Subject 1> drives upward into a brisk continuous rotation, swinging the free left arm wide as the lightweight orange pleats lift and flare horizontally around the wide cream trousers and dark crimson top. Through the middle of the take, <Subject 1> completes continuous spinning turns, rotating to show the full back of the orange coat twice while carrying the potted fern securely aloft and trailing crisp bright orange pleats in sweeping circular arcs that catch the slanting afternoon light. Tiny sunlit dust motes hang softly in the warm air near the doorway and window while shadows pivot naturally across the floorboards beneath the turning feet. Around five seconds in, the coat skirt sweeps cleanly wide across the legs on the final turn, and in the last half second <Subject 1> settles upright facing forward with a warm natural smile, left arm stretched out wide to the side and the potted fern held proudly overhead in the right hand.
 
 overall_soundscape:
-The ambience of <Audio 1> continues under the shot.
+Warm quiet sunlit interior room tone sits underneath the crisp soft swish of pleated coat fabric whipping through the air, subtle rustling of fern leaves, and the soft brush and pivot of bare feet turning on the woven area rug and oak floorboards.
 
 non_diegetic_music:
-A slow instrumental score follows the tempo and instrumentation of <Audio 2>.
+N/A
 ```
 
 ## BENCH_T2V_PROMPT
@@ -551,6 +549,46 @@ integrated_multimodal_description: [Shot 1] Live-action, cinematic, handheld on 
 overall_soundscape: Close dry handheld room tone inside a poured-concrete stairwell with subtle acoustic decay and a faint 60 Hz electrical hum from the caged bulb overhead.
 
 non_diegetic_music: N/A
+```
+
+## ref2va_image_video_audio_music
+
+Carried by **2** graph(s). Sections: `subject_definitions`, `summary`, `retention_analysis`, `detailed_description`, `overall_soundscape`, `non_diegetic_music`.
+
+<details><summary>graphs</summary>
+
+- `h3_probe_sol_on_all_refs_api`
+- `h3_ref_image_video_audio_api`
+
+</details>
+
+```text
+subject_definitions:
+<Subject 1> is the main character in <Picture 1>, whose face, hair, and clothing are carried into the target video.
+<Subject 2> is the environment in <Picture 2>, which provides the setting for the target video.
+<Audio 1> is the synchronized audio track of <Video 1> and is reused in the target video.
+<Video 1> is the source video whose camera movement the target video follows.
+<Audio 2> is a standalone music reference whose tempo and instrumentation the target video's score follows.
+
+summary:
+[reference generation + audio reuse + audio reference] The target video places <Subject 1> inside <Subject 2> for a single continuous shot, scored after <Audio 2>.
+
+retention_analysis:
+<Subject 1> (appears in [Shot 1]): fully_preserved - face, hair, and clothing are retained.
+<Subject 2> (appears in [Shot 1]): fully_preserved - the visual setting is retained.
+<Audio 1>: partially_copy - the ambience of <Audio 1> is kept under the new scene.
+<Video 1> (camera movement): weak_reference - only the path and pacing of the camera move is followed; its scene and cutting are not.
+<Audio 2>: reference - only tempo and instrumentation are referenced, the signal is not copied.
+
+detailed_description:
+The target video is in a cinematic live-action style.
+[Shot 1] A medium shot establishes <Subject 2>, then <Subject 1> enters from the left and stops at the center of the frame. The camera trucks right with small amplitude at slow speed, holding the unhurried pace of <Video 1>.
+
+overall_soundscape:
+The ambience of <Audio 1> continues under the shot.
+
+non_diegetic_music:
+A slow instrumental score follows the tempo and instrumentation of <Audio 2>.
 ```
 
 ## ref2va_masked_person_motion
@@ -652,7 +690,7 @@ Carried by **2** graph(s). Sections: `subject_definitions`, `summary`, `retentio
 <details><summary>graphs</summary>
 
 - `h3_ref_video_motion_api`
-- `h3_ref_video_motion_pruned_api`
+- `h3_ref_video_motion_pika_api`
 
 </details>
 

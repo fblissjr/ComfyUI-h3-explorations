@@ -163,7 +163,7 @@ CORE_LOADED_ENCODERS = frozenset({
 #              `res_multistep`. Read in `comfy/k_diffusion/sampling.py`.
 #              Deterministic: no noise after the initial draw, so the base and
 #              the distills now share starting noise at one seed, and the
-#              step cache's deterministic-sampler caveat (CACHE_NODE below) no
+#              step cache's deterministic-sampler caveat (FORECAST_CACHE_NODE below) no
 #              longer applies to the shipped default. First order, where
 #              `er_sde` was a third-order multistep: at `steps` below the
 #              discretization error is larger per step, and **no render here
@@ -1244,10 +1244,10 @@ DEFAULT_DENSE_CHAIN = "kitchen"
 # with cached steps carries a provenance record indistinguishable from a
 # dense one. No shipped graph wires both today; a bench patching the cache
 # into a stamped graph would. Enforced by nothing.
-CACHE_NODE_CLASS = "EasyCache"
-CACHE_NODE = dict(reuse_threshold=0.2, start_percent=0.15, end_percent=0.95,
-                  verbose=True)
-
+# EasyCache (`CACHE_NODE_CLASS`, `CACHE_NODE`, `h3_probe_cache_easy`) was retired
+# on 2026-12-27 in favor of ComfyUI core ForecastCache below (ComfyUI #18492
+# reported EasyCache corrupts H3 from frame 1 on v0.49.1+).
+#
 # ComfyUI core ForecastCache (#18626, `comfy_extras/nodes_easycache.py`):
 # forecasts both video and audio streams separately on 16-step Base graphs.
 # Validated 2026-12-27 on RTX 4090 (90f 1024x768, euler/simple 16 steps, no LoRA):

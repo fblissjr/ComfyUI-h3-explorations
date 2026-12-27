@@ -1361,7 +1361,7 @@ worth acting on, in this order:
   - Data worth knowing: a recipe note (`7cbc776c1`, #9270) records that
     TaylorSeer at order 2 with more than four cached steps in a row
     smeared Ref2VA clips of ten seconds and longer, on NPU, with no
-    speedup; it is not the cache `h3_config.CACHE_NODE_CLASS` names.
+    speedup; it is not the cache `h3_config.FORECAST_CACHE_NODE_CLASS` names (the older `EasyCache` `CACHE_NODE_CLASS` was retired `2026-12-27`).
     `fb7ab7071` (#9331) documents Ref2VA's dialogue contract (a language
     tag, one stable speaker ID per voice, stage text the audio can voice),
     which agrees with [`../prompting.md`](prompting/prompting.md). `ea08ab618`

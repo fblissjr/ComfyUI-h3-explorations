@@ -161,7 +161,7 @@ All in `workflows/h3_config.py`, all single switches, all regenerate with
 | `CANVAS_TIER` | `full` | full / near / fast / draft | 1.00 / 0.91 / 0.73 / 0.58 attention |
 | length | 362 | 17n+5 grid | linear in tokens |
 | `SOL_RECOMMENDED_CUDA` / `SOL_CUDA_DEFAULTS` | Sol **on** in every video graph since 2026-08-14; `tau` 1.0 from 2026-08-20 by owner decision. **Two shipped configs from 2026-08-29, one again since 2026-09-11**, when `end_percent` moved to 1.0 on every graph, adopting upstream (sglang's `sol_attn` and core's `BlockSparseAttention` agree); `SOL_PDD_CUDA` left with PDD on 2026-11-06 and `h3_config.sol_for_graph` returns a copy of `SOL_RECOMMENDED_CUDA` | tau, window, sinks, dense blocks | see `docs/attention/SOLATTN.md`; 1.3 returns only if it shows no difference from 1.0 on the distilled LoRAs while buying meaningful speed. The PDD split is an owner reading of rendered arms, four knobs moved together, so nothing in it attributes an effect to one knob -- a blind distribution per knob is what would |
-| `CACHE_NODE` | probe graphs only, **not canonical** (owner decision 2026-08-20) | EasyCache threshold/window | 1.56-1.74x on deterministic samplers at 16 steps; a 16-step lever with nothing to skip at 4 |
+| `FORECAST_CACHE_NODE` | shipped on 22 un-gated 16-step Base graphs (`2026-12-27`); old `CACHE_NODE` (`EasyCache`) retired | ForecastCache threshold/window/max_skip | 1.33-1.60x on 16-step Base euler/simple (`data/results/2026-12-27_forecast_cache_*_ab.json`); leaves 6-step Pika untouched |
 
 **The PDD Sol recipe is four eyeballed knobs, and two of them have a
 calculable answer waiting.** `docs/attention/SOLATTN.md`, "What would replace the

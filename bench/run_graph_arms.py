@@ -32,15 +32,15 @@ and drop it at analysis time -- the row records `"warmup": true` either way.
 Usage:
 
   bench/run_graph_arms.py \
-      --arm control=workflows/h3_probe_sol_on_all_refs_api.json \
-      --arm cache=workflows/h3_probe_cache_easy_api.json \
+      --arm control=workflows/h3_probe_sol_text_to_video_api.json \
+      --arm cache=workflows/h3_text_to_video_api.json \
       --runs 2 --seed 730451892 \
-      --out data/results/2026-08-18_cache_arms.jsonl
+      --out data/results/2026-12-27_cache_arms.jsonl
 
   # widget patch: arm label, node CLASS or id, input name, JSON value
   bench/run_graph_arms.py \
-      --arm t03=workflows/h3_probe_cache_easy_api.json \
-      --set t03:EasyCache.reuse_threshold=0.3 \
+      --arm t03=workflows/h3_text_to_video_api.json \
+      --set t03:ForecastCache.reuse_threshold=0.3 \
       ...
 
 Needs a running ComfyUI. Runs are queued one at a time; the runner waits

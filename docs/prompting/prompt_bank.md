@@ -165,7 +165,7 @@
 | [`ref2va_image_audio_music`](#ref2va-image-audio-music) | ref2va | 345 | 14.375 | yes | 1 | `h3_ref_image_audio_api` | 42 | 1 | 0 | — | Truck Right | scored | 0 FAIL, 1 WARN (recorded; see the entry) |
 | [`ref2va_image_audio_voice`](#ref2va-image-audio-voice) | ref2va | 345 | 14.375 | yes | 1 | `h3_ref_audio_voice_api` | 68 | 1 | 1 | English | Truck Right | N/A | clean |
 | [`ref2va_image_ref_default`](#ref2va-image-ref-default) | ref2va | 345 | 14.375 | pinned | 1 | `h3_image_ref_plus_text_to_video_api` | 410 | 1 | 0 | — | Push In, Truck Right, Static Shot | N/A | clean |
-| [`ref2va_image_video_audio_music`](#ref2va-image-video-audio-music) | ref2va | 345 | 14.375 | yes | 3 | `h3_ref_image_video_audio_api` | 49 | 1 | 0 | — | Truck Right | scored | 0 FAIL, 1 WARN (recorded; see the entry) |
+| [`ref2va_image_video_audio_music`](#ref2va-image-video-audio-music) | ref2va | 345 | 14.375 | yes | 2 | `h3_ref_image_video_audio_api` | 49 | 1 | 0 | — | Truck Right | scored | 0 FAIL, 1 WARN (recorded; see the entry) |
 | [`ref2va_image_video_structure`](#ref2va-image-video-structure) | ref2va | 345 | 14.375 | yes | 1 | `h3_ref_video_to_video_api` | 49 | 1 | 0 | — | Truck Right | N/A | 0 FAIL, 1 WARN (recorded; see the entry) |
 | [`ref2va_look_anchor`](#ref2va-look-anchor) | ref2va | 345 | 14.375 | pinned | 0 | `h3_image_ref_plus_text_to_video_api` | 457 | 2 | 1 | English | Push In, Truck Left | scored | clean |
 | [`ref2va_look_anchor_cv_film_16mm_1974`](#ref2va-look-anchor-cv-film-16mm-1974) | ref2va | 345 | 14.375 | pinned | 0 | `h3_image_ref_plus_text_to_video_api` | 485 | 2 | 1 | English | Push In, Truck Left | scored | clean |
@@ -195,7 +195,7 @@
 | [`ref2va_video_continuation`](#ref2va-video-continuation) | ref2va | 345 | 14.375 | yes | 1 | `h3_ref_video_continue_api` | 47 | 1 | 0 | — |  | N/A | 0 FAIL, 1 WARN (recorded; see the entry) |
 | [`ref2va_video_garment_edit`](#ref2va-video-garment-edit) | ref2va | 345 | 14.375 | yes | 1 | `h3_ref_video_edit_api` | 53 | 1 | 0 | — |  | N/A | clean |
 | [`ref2va_video_image_edit`](#ref2va-video-image-edit) | ref2va | 345 | 14.375 | yes | 1 | `h3_ref_video_image_edit_api` | 53 | 1 | 0 | — |  | N/A | clean |
-| [`ref2va_video_motion_transfer`](#ref2va-video-motion-transfer) | ref2va | 345 | 14.375 | yes | 3 | `h3_ref_video_motion_api` | 44 | 1 | 0 | — | Truck Right | N/A | 0 FAIL, 1 WARN (recorded; see the entry) |
+| [`ref2va_video_motion_transfer`](#ref2va-video-motion-transfer) | ref2va | 345 | 14.375 | yes | 2 | `h3_ref_video_motion_api` | 44 | 1 | 0 | — | Truck Right | N/A | 0 FAIL, 1 WARN (recorded; see the entry) |
 | [`ref2va_video_sound_structure`](#ref2va-video-sound-structure) | ref2va | 345 | 14.375 | yes | 1 | `h3_ref_video_audio_api` | 47 | 1 | 0 | — | Truck Right | N/A | 0 FAIL, 1 WARN (recorded; see the entry) |
 | [`ref2va_video_structure_only`](#ref2va-video-structure-only) | ref2va | 345 | 14.375 | yes | 1 | `h3_ref_video_only_api` | 47 | 1 | 0 | — | Truck Right | N/A | 0 FAIL, 1 WARN (recorded; see the entry) |
 | [`ref2va_video_swap`](#ref2va-video-swap) | ref2va | 362 | 15.083 | yes | 0 | `h3_ref_video_swap_api` | 351 | 2 | 1 | English | Static Shot | N/A | clean |
@@ -3804,7 +3804,7 @@ N/A
 
 ## ref2va_image_video_audio_music
 
-**ref2va, 345 frames, 14.375 s, donor `h3_ref_image_video_audio_api`.** Every reference type at once: two picture subjects, a sounded reference video followed for camera movement only, and a standalone music clip. <Audio 1> is the video's own track and <Audio 2> the standalone one, which is the ordinal the tokenizer emits. **Recorded findings:** prompt_audit.md verdict `keep` for this scene: detailed_description is far under ref 5.2's 350-500 word budget, which the audit records as systematic across the composed ref2va arms. Shipped as composed -- narrowing the gap is a content change and belongs in the audit, not here. Ships in: `h3_probe_cache_easy_api`, `h3_probe_sol_on_all_refs_api`, `h3_ref_image_video_audio_api`.
+**ref2va, 345 frames, 14.375 s, donor `h3_ref_image_video_audio_api`.** Every reference type at once: two picture subjects, a sounded reference video followed for camera movement only, and a standalone music clip. <Audio 1> is the video's own track and <Audio 2> the standalone one, which is the ordinal the tokenizer emits. **Recorded findings:** prompt_audit.md verdict `keep` for this scene: detailed_description is far under ref 5.2's 350-500 word budget, which the audit records as systematic across the composed ref2va arms. Shipped as composed -- narrowing the gap is a content change and belongs in the audit, not here. Ships in: `h3_probe_sol_on_all_refs_api`, `h3_ref_image_video_audio_api`.
 
 Derived: camera: Truck Right; task: [reference generation + audio reuse + audio reference]; labels: <Audio 1>, <Audio 2>, <Picture 1>, <Picture 2>, <Video 1>; 49 words in the main field; 1667 characters in all.
 
@@ -4832,7 +4832,7 @@ N/A
 
 ## ref2va_video_motion_transfer
 
-**ref2va, 345 frames, 14.375 s, donor `h3_ref_video_motion_api`.** Ref 2.1's multi-asset subject: appearance from <Picture 1>, walking motion from <Video 1>, with `attribute_transfer` on the source giving the trait away rather than on the recipient. **Recorded findings:** prompt_audit.md verdict `revise` for this scene: detailed_description is far under ref 5.2's 350-500 word budget, which the audit records as systematic across the composed ref2va arms. Shipped as composed -- narrowing the gap is a content change and belongs in the audit, not here. Ships in: `h3_ref_video_motion_api`, `h3_ref_video_motion_pika_api`, `h3_ref_video_motion_pruned_api`.
+**ref2va, 345 frames, 14.375 s, donor `h3_ref_video_motion_api`.** Ref 2.1's multi-asset subject: appearance from <Picture 1>, walking motion from <Video 1>, with `attribute_transfer` on the source giving the trait away rather than on the recipient. **Recorded findings:** prompt_audit.md verdict `revise` for this scene: detailed_description is far under ref 5.2's 350-500 word budget, which the audit records as systematic across the composed ref2va arms. Shipped as composed -- narrowing the gap is a content change and belongs in the audit, not here. Ships in: `h3_ref_video_motion_api`, `h3_ref_video_motion_pika_api`.
 
 Derived: camera: Truck Right; task: [reference generation]; labels: <Picture 1>, <Picture 2>, <Video 1>; 44 words in the main field; 1183 characters in all.
 
