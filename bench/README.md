@@ -16,7 +16,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [Images (H3-Image)](#images-h3-image) | `image` | 7 | 3 | MiniMax-H3-Image weights, VAE conversion/tiles, studio & image workflows. |
 | [Prompting, Workflows & Preflight](#prompting-workflows--preflight) | `prompting` | 62 | 32 | Prompt grading/bank/catalogue, preflight, Ref2VA contracts, markers, Qwen grids & graph/widget checks. |
 | [Studio & Director](#studio--director) | `studio` | 11 | 8 | Spatial Director, director studio, MoGe-2 depth, depth beat masks, Heylook presets & film runners. |
-| [Repo Hygiene, Evaluation & Ops](#repo-hygiene-evaluation--ops) | `ops` | 71 | 23 | Doc links, inventory, commits, indexes, blind panels/evals, GPU gate, telemetry & environment. |
+| [Repo Hygiene, Evaluation & Ops](#repo-hygiene-evaluation--ops) | `ops` | 72 | 24 | Doc links, inventory, commits, indexes, blind panels/evals, GPU gate, telemetry & environment. |
 | [Masked V2V (Parked)](#masked-v2v-parked) | `masked_v2v` | 182 | 86 | Parked masked video-to-video lane: SAM 3/Sapiens2 tracking, delivery tables, cast/shots/review pages & lane_db. |
 
 ## Audio & Covers
@@ -326,6 +326,7 @@ Experiment logs and run data live in the untracked `data/results/` tree.
 | [`check_code_stamp.py`](check_code_stamp.py) | Check code-version stamps (`writer_stamp` / `npz_writer_fields`) and upstream-mtime checks across derived lane writers. |
 | [`check_codec_prune.py`](check_codec_prune.py) | CPU verification suite for `codec_prune.py` and end-to-end CodecOPSD composition. |
 | [`check_commit_ready.py`](check_commit_ready.py) | Pre-commit readiness check for explicit commit pathspecs (`C61` item 2d). |
+| [`check_continuation_pin.py`](check_continuation_pin.py) | CPU-only verification for `continuation_pin.py` (`MiniMaxH3ContinuationPin` & `Splice`). |
 | [`check_data_results_lookup.py`](check_data_results_lookup.py) | That `bench/_lib/results.py` finds archived run data where the archive move put it, and nowhere else. |
 | [`check_doc_inventory.py`](check_doc_inventory.py) | Every check on disk has a row in the index, and every row names a real file. |
 | [`check_doc_links.py`](check_doc_links.py) | Fail when a doc points at a file or line that is not there any more. |

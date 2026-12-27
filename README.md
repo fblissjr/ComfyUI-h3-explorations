@@ -177,6 +177,7 @@ with none is a helper the others import.
 | [`clip_folder.py`](clip_folder.py) |  | The analysis folder of an input video: where it is, whose it is, and whether it is still that video's. |
 | [`codec_prune.py`](codec_prune.py) | `MiniMaxH3PruneReferences` | Native, composable CodecOPSD reference-token pruning for MiniMax-H3 (Ref2VA & H3-Image). |
 | [`conditioning.py`](conditioning.py) | `MiniMaxH3Conditioning` | fl2va conditioning with the geometry seams measured here closed at one node. |
+| [`continuation_pin.py`](continuation_pin.py) | `MiniMaxH3ContinuationPin`, `MiniMaxH3ContinuationSplice` | Dual-edge x0-pin continuation and single-decode splicing for MiniMax H3. |
 | [`core_sparse_capture.py`](core_sparse_capture.py) | `MiniMaxH3CoreSparseCapture` | Capture q/k/v on core's sparse producer path, and change nothing. |
 | [`depth_beat_mask.py`](depth_beat_mask.py) | `MiniMaxH3DepthBeatMask` | Composable MoGe-2 Metric Depth + WAV Beat `[F, H, W]` MASK producer (`MiniMaxH3DepthBeatMask`). |
 | [`dual_channel_cover.py`](dual_channel_cover.py) | `MiniMaxH3FreezeAudioChannel`, `MiniMaxH3UnfreezeAudioChannel` | Dual-channel audio freeze & Stage-2 unfreeze nodes for 1-pass H3 covers. |
@@ -234,12 +235,12 @@ with none is a helper the others import.
 | `.claude/` | 2 | [below](#claude) |
 | `.gemini/` | 8 | [below](#gemini) |
 | `assets/` | 1 | [below](#assets) |
-| `bench/` | 633 | [`bench/README.md`](bench/README.md) |
+| `bench/` | 634 | [`bench/README.md`](bench/README.md) |
 | `changelog.d/` | | [`changelog.d/README.md`](changelog.d/README.md), one file per changelog entry; not listed and not counted |
 | `contact_sheets/` | 1 | [below](#contact_sheets) |
 | `data/` | 1 | [below](#data) |
 | `director/` | 23 | [below](#director) |
-| `docs/` | 412 | [`docs/README.md`](docs/README.md), the hand-written LLM wiki router |
+| `docs/` | 413 | [`docs/README.md`](docs/README.md), the hand-written LLM wiki router |
 | `prompt_bank/` | 551 | [`docs/prompting/prompt_bank.md`](docs/prompting/prompt_bank.md), the prompt catalogue |
 | `sparse_tables/` | 1 | [below](#sparse_tables) |
 | `standalone/` | 4 | [below](#standalone) |

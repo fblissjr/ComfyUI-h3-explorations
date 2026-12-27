@@ -23,6 +23,7 @@ from .auto_edit_prompt import MiniMaxH3AutoEditPrompt
 from .body_pose import MiniMaxH3BodyMeshVideo, MiniMaxH3BodyModelLoader, MiniMaxH3BodyPose
 from .codec_prune import MiniMaxH3PruneReferences
 from .conditioning import MiniMaxH3Conditioning
+from .continuation_pin import MiniMaxH3ContinuationPin, MiniMaxH3ContinuationSplice
 from .release_references import MiniMaxH3ReleaseReferences
 from .core_sparse_capture import MiniMaxH3CoreSparseCapture
 from .dual_channel_cover import MiniMaxH3FreezeAudioChannel, MiniMaxH3UnfreezeAudioChannel
@@ -206,6 +207,8 @@ class H3ExplorationsExtension(ComfyExtension):
             MiniMaxH3CoreSparseCapture,  # Capture core BlockSparseAttention Q/K/V tensors
             # MiniMaxH3EchoEdit retired 2026-12-01 to archive/echo_edit.py.
             MiniMaxH3DecodeAudio,  # Unity-gain H3 audio VAE decode without core std*5 crush
+            MiniMaxH3ContinuationPin,  # Dual-edge x0-pin + #12628 audio clamp continuation
+            MiniMaxH3ContinuationSplice,  # Trim overlaps & splice 2-3 AV latents for 1 decode
         ]
 
 

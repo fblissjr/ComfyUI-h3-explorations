@@ -318,6 +318,35 @@
       "Output"
     ]
   },
+  "MiniMaxH3ContinuationPin": {
+    "inputs": [
+      "model",
+      "positive",
+      "latent",
+      "overlap_frames",
+      "head_latent",
+      "tail_latent"
+    ],
+    "node_id": "MiniMaxH3ContinuationPin",
+    "outputs": [
+      "model",
+      "positive",
+      "report"
+    ]
+  },
+  "MiniMaxH3ContinuationSplice": {
+    "inputs": [
+      "first_latent",
+      "second_latent",
+      "overlap_frames",
+      "third_latent"
+    ],
+    "node_id": "MiniMaxH3ContinuationSplice",
+    "outputs": [
+      "latent",
+      "report"
+    ]
+  },
   "MiniMaxH3CoreSparseCapture": {
     "inputs": [
       "model"
