@@ -838,6 +838,11 @@ SOL_SPARK_PICTURE_REFS = {**SOL_SPARK, "selection.reference_rows": "sparse"}
 #: (`sol_attn_h3.SPARK_EXACT_KINDS`); separate audio references never reach
 #: Spark (SPARK_NODES leaves `MiniMaxH3AppendRefAudio` out).
 SPARK_VISUAL_REF_NODES = frozenset({"MiniMaxH3AppendRefImage", "MiniMaxH3AppendRefVideo"})
+SPARK_VIDEO_REF_NODES = frozenset({
+    "MiniMaxH3AppendRefVideo",
+    "MiniMaxH3AppendCameraTrajectory",
+    "MiniMaxH3AppendSpriteTrajectory",
+})
 SPARK_KEYFRAME_NODES = frozenset({"MiniMaxH3Conditioning", "MiniMaxH3GuideLatent"})
 #: `keep_percent` on a Spark graph with a reference video (owner, 2026-12-23).
 #: On a video edit, keep 10 tore a small object in
@@ -962,11 +967,20 @@ def sol_for_graph(steps, _legacy_steps=None):
 #:     nodes, the beat mask that drives SpatialQueryRouter, and the latent guide
 #:     the ref2va beat-cut graph pins. Frozen audio rows are the target audio's
 #:     rows, which spark-attn keeps exact.
+#:   - `ForecastCache` and Pika feature nodes (owner, 2026-12-27): restores
+#:     Spark-Attn alongside `ForecastCache` on the un-gated 16-step Base graphs
+#:     (where `b9faf86a` dropped them back to tau by omission) and moves all
+#:     non-probe Pika video workflows onto Spark-Attn (steering/control vectors,
+#:     edit guidance, spatial director/HUD, depth beat masks, latent guides,
+#:     sound cues, `LoadAudio`, camera/sprite trajectories, empty latents, and
+#:     hidden preambles). `MiniMaxH3AppendRefAudio`, `MiniMaxH3MaskedSource`, and
+#:     `SaveLatent` stay out so `<Audio N>` ref/cover, masked V2V, and savelat
+#:     graphs keep tau + rotated.
 #: Plus nodes that only preview or produce prompt text. Every other graph keeps
-#: tau, because no Spark render has covered reference audio, masked, edit-guided
-#: or trajectory inputs. An allowlist, so a new node keeps tau until a Spark
-#: render covers it; `bench/check_attention_defaults.py` grades every graph
-#: against `spark_replaces_sol`.
+#: tau: `<Audio N>` ref/cover, masked V2V, savelat, and probe/candidate records.
+#: An allowlist, so a new node keeps tau until admitted;
+#: `bench/check_attention_defaults.py` grades every graph against
+#: `spark_replaces_sol`.
 SPARK_NODES = frozenset({
     # the chain the Spark renders ran
     "UNETLoader", "VAELoader", "MiniMaxH3EncoderLoader", "MiniMaxH3LoRABranch",
@@ -976,7 +990,7 @@ SPARK_NODES = frozenset({
     "MiniMaxH3AppendRefImage", "MiniMaxH3AppendRefVideo", "MiniMaxH3PruneReferences",
     "LoadImage", "VHS_LoadVideoFFmpeg", "RandomNoise", "KSamplerSelect",
     "BasicScheduler", "ManualSigmas", "BasicGuider", "SamplerCustomAdvanced",
-    "VAEDecode", "MiniMaxH3DecodeAudio", "VHS_VideoCombine",
+    "VAEDecode", "MiniMaxH3DecodeAudio", "VHS_VideoCombine", "ForecastCache",
     # preview only (KJ's override is a sampler preview callback)
     "ModelPreviewOverrideKJ", "GetPreviewOverrideFramesKJ", "PreviewImage", "PreviewAny",
     # prompt text and values only
@@ -986,16 +1000,23 @@ SPARK_NODES = frozenset({
     # the attention-hook nodes, on mechanism (the note above)
     "MiniMaxH3QueryRouter", "MiniMaxH3ClauseVolume",
     "MiniMaxH3SelfMaskRouter", "MiniMaxH3ArticulationRouter", "MiniMaxH3AudioRefRouter",
+    # Pika feature, director, guide, trajectory, steering, and preamble nodes (2026-12-27)
+    "MiniMaxH3SteerEncoder",
+    "MiniMaxH3EditGuider", "MiniMaxH3PromptEdit", "MiniMaxH3AutoEditPrompt",
+    "MiniMaxH3SpatialDirector", "MiniMaxH3DirectorHUD", "MiniMaxH3DepthBeatMask",
+    "MiniMaxH3GuideLatent", "MiniMaxH3SoundCues", "LoadAudio",
+    "MiniMaxH3AppendCameraTrajectory", "MiniMaxH3ExtractCameraTrajectory",
+    "MiniMaxH3AppendSpriteTrajectory",
+    "MiniMaxH3EmptyLatent", "MiniMaxH3HiddenPreamble",
 })
 
 #: The nodes that freeze a target's audio (not rendered under Spark; the note
-#: above), and what Spark admits only beside one of them, since the owner asked
-#: for the frozen-audio graphs and not for every graph with a latent guide.
-#: ImageBatch and ImageFromBatch join the two-window graph's decoded frames.
+#: above), and what Spark admits only beside one of them. ImageBatch and
+#: ImageFromBatch join the two-window graph's decoded frames (`LoadAudio`,
+#: `MiniMaxH3DepthBeatMask`, and `MiniMaxH3GuideLatent` are in SPARK_NODES).
 SPARK_FREEZE_NODES = frozenset({
     "MiniMaxH3FreezeAudio", "MiniMaxH3FreezeAudioWindow", "MiniMaxH3AudioFreezeSong"})
-SPARK_WITH_FROZEN_AUDIO = SPARK_FREEZE_NODES | {
-    "LoadAudio", "MiniMaxH3DepthBeatMask", "MiniMaxH3GuideLatent", "ImageBatch", "ImageFromBatch"}
+SPARK_WITH_FROZEN_AUDIO = SPARK_FREEZE_NODES | {"ImageBatch", "ImageFromBatch"}
 
 
 def spark_replaces_sol(graph: dict, stem: str) -> bool:
@@ -1044,7 +1065,7 @@ def spark_recipe(graph: dict) -> dict:
     recipe = dict(SOL_SPARK_PICTURE_REFS
                   if types & SPARK_VISUAL_REF_NODES and not types & SPARK_KEYFRAME_NODES
                   else SOL_SPARK)
-    if "MiniMaxH3AppendRefVideo" in types:
+    if types & SPARK_VIDEO_REF_NODES:
         recipe["selection.keep_percent"] = SPARK_VIDEO_KEEP_PERCENT
     elif "BasicScheduler" in types:
         recipe["start_percent"] = SPARK_BASE_START_PERCENT

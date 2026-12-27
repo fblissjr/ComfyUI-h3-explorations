@@ -79,13 +79,22 @@ grades every graph against it and prints the count.
   every reference row exact, as fl2va's keyframes do. Lip sync and beat timing
   under Spark are unjudged.
 
+- **ForecastCache and all non-probe Pika video workflows, since 2026-12-27**
+  (owner): `ForecastCache` Base workflows and all non-probe Pika video
+  workflows (control vectors, edit guidance, spatial director/HUD, depth beat
+  masks, latent guides, sound cues, camera/sprite trajectories, and hidden
+  preambles) ship on `MiniMaxH3Sol(selection="spark-attn", quantizer="plain")`.
+  Synthetic `<Video N>` trajectory nodes (`MiniMaxH3AppendCameraTrajectory`,
+  `MiniMaxH3AppendSpriteTrajectory`) join `SPARK_VIDEO_REF_NODES`, so those
+  graphs keep `SPARK_VIDEO_KEEP_PERCENT` and do not lower Base `start_percent`.
+  Graphs with `MiniMaxH3GuideLatent` stay on `selection.reference_rows="exact"`
+  via `SPARK_KEYFRAME_NODES`.
+
 **Tau stays, and this page stays its authority, wherever a graph carries
-anything else:** inputs no Spark render has covered (`<Audio N>`, masked
-sources, latent guides without frozen audio, sound cues, trajectories, edit
-guidance, hidden preambles), and probes and candidates, which are records of
-what they rendered. The tau arm of each of the six first switched baselines
-ships as a twin, `h3_probe_sol_*` (`workflows/_catalog.py::_SOL_TWIN_OF`). So
-the fork and its `rotate` stay required.
+`<Audio N>` references/covers, masked V2V sources, `SaveLatent` (`savelat`),
+or is a probe/candidate record** (`h3_probe_*`, `h3_candidate_*`, including the
+Sol twins `workflows/_catalog.py::_SOL_TWIN_OF`). So the `h3-frontier` fork and
+its `rotate` stay required for those workflows.
 
 ## Start here: this page, and the two it links to
 
