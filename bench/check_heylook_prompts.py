@@ -1163,7 +1163,7 @@ def check_heylook_client_protocol_hardening() -> str:
             assert hlc.fetch_heylook_server_version(c_cache, c_base) == "2.0.464"
             assert hits["cap"] == 2, hits
 
-        # 5. HL-7: 503 classification
+        # 5. HL-7 & v2.0.590+: 503 classification (queue overload, Metal OOM bare detail, non-overload code, stalled, auth_misconfigured)
         err_ov = hlc._http_error(
             httpx.Response(503, json={"error": {"code": "model_overloaded", "message": "busy"}}),
             "http://127.0.0.1:8000",
@@ -1176,12 +1176,37 @@ def check_heylook_client_protocol_hardening() -> str:
             "/v1/messages",
         )
         assert isinstance(err_ra, hlc.HeylookOverloadedError) and err_ra.retry_after == 2.0
+        err_oom = hlc._http_error(
+            httpx.Response(503, json={"detail": "Metal OOM: insufficient GPU memory"}),
+            "http://127.0.0.1:8000",
+            "/v1/messages",
+        )
+        assert isinstance(err_oom, hlc.HeylookOverloadedError) and err_oom.retry_after is None, (type(err_oom), getattr(err_oom, "retry_after", None))
+        assert "Metal OOM" in str(err_oom), str(err_oom)
+        err_ov_type = hlc._http_error(
+            httpx.Response(503, json={"error": {"type": "overloaded_error", "message": "memory pressure"}}),
+            "http://127.0.0.1:8000",
+            "/v1/messages",
+        )
+        assert isinstance(err_ov_type, hlc.HeylookOverloadedError) and err_ov_type.retry_after is None
         err_generic_503 = hlc._http_error(
-            httpx.Response(503, json={"detail": "engine crashed"}),
+            httpx.Response(503, json={"error": {"code": "internal_error", "message": "engine crashed"}}),
             "http://127.0.0.1:8000",
             "/v1/messages",
         )
         assert type(err_generic_503) is RuntimeError, type(err_generic_503)
+        err_stalled_503 = hlc._http_error(
+            httpx.Response(503, json={"status": "stalled"}),
+            "http://127.0.0.1:8000",
+            "/health",
+        )
+        assert type(err_stalled_503) is RuntimeError, type(err_stalled_503)
+        err_auth_503 = hlc._http_error(
+            httpx.Response(503, headers={"Retry-After": "1"}, json={"error": {"code": "auth_misconfigured", "message": "bad perms"}}),
+            "http://127.0.0.1:8000",
+            "/v1/messages",
+        )
+        assert isinstance(err_auth_503, PermissionError), type(err_auth_503)
 
         # 6. HL-10 & DS-3: legacy system_media hoist + {idx}/{index} template parity + repair seed increment
         body_hoist = hlc.build_heylook_request_body(
@@ -1431,6 +1456,106 @@ def check_image_detail() -> str:
     return "model-driven tiers, numeric budgets, >2048px targets, and gguf/<2.0.586 withholding verified"
 
 
+def check_metal_oom_v2590_retry_and_sse_overloaded() -> str:
+    """Verify v2.0.590+ Metal OOM handling: streaming `overloaded_error` and bare 503 `{"detail": "..."}` retry cleanly."""
+    import httpx
+
+    seen_req_ids: list[str] = []
+    deleted_ids: list[str] = []
+    sleeps: list[float] = []
+    attempt = {"n": 0}
+
+    def _stream_handler(req: httpx.Request) -> httpx.Response:
+        if req.method == "DELETE" and req.url.path.startswith("/v1/requests/"):
+            deleted_ids.append(req.url.path.rsplit("/", 1)[-1])
+            return httpx.Response(200, json={"cancelled": 1})
+        if req.url.path == "/v1/messages":
+            attempt["n"] += 1
+            rid = req.headers.get("X-Request-ID") or ""
+            seen_req_ids.append(rid)
+            if attempt["n"] == 1:
+                sse = (
+                    f"event: message_start\ndata: {json.dumps({'message': {'model': 'm-oom'}})}\n\n"
+                    f"event: content_block_delta\ndata: {json.dumps({'delta': {'type': 'text_delta', 'text': 'stale partial '}})}\n\n"
+                    f"event: error\ndata: {json.dumps({'type': 'error', 'error': {'type': 'overloaded_error', 'message': 'Metal OOM'}})}\n\n"
+                ).encode("utf-8")
+                return httpx.Response(200, content=sse, headers={"content-type": "text/event-stream", "X-Request-ID": rid})
+            sse = (
+                f"event: message_start\ndata: {json.dumps({'message': {'model': 'm-oom'}})}\n\n"
+                f"event: content_block_delta\ndata: {json.dumps({'delta': {'type': 'text_delta', 'text': 'clean retry'}})}\n\n"
+                f"event: message_delta\ndata: {json.dumps({'delta': {'stop_reason': 'end_turn'}})}\n\n"
+                f"event: message_stop\ndata: {{}}\n\n"
+            ).encode("utf-8")
+            return httpx.Response(200, content=sse, headers={"content-type": "text/event-stream", "X-Request-ID": rid})
+        return httpx.Response(404)
+
+    with httpx.Client(transport=httpx.MockTransport(_stream_handler), trust_env=False) as cli:
+        res = hlc.with_heylook_backoff(
+            lambda: hlc.stream_heylook_message(
+                "http://127.0.0.1:8000",
+                {"model": "m-oom", "messages": [{"role": "user", "content": "hi"}]},
+                client=cli,
+            ),
+            attempts=3,
+            sleep_fn=sleeps.append,
+        )
+    assert attempt["n"] == 2, attempt
+    assert len(set(seen_req_ids)) == 2, seen_req_ids
+    assert deleted_ids == [], f"in-band error must not send redundant DELETE: {deleted_ids}"
+    assert sum(sleeps) >= 1.0, sleeps
+    assert res.text == "clean retry", repr(res.text)
+
+    # Non-overload streaming api_error must not retry and must not send DELETE.
+    api_err_calls = {"n": 0}
+    api_err_sleeps: list[float] = []
+
+    def _api_err_handler(req: httpx.Request) -> httpx.Response:
+        if req.method == "DELETE":
+            deleted_ids.append(req.url.path)
+            return httpx.Response(200, json={"cancelled": 1})
+        api_err_calls["n"] += 1
+        sse = (
+            f"event: error\ndata: {json.dumps({'type': 'error', 'error': {'type': 'api_error', 'message': 'backend crash'}})}\n\n"
+        ).encode("utf-8")
+        return httpx.Response(200, content=sse, headers={"content-type": "text/event-stream"})
+
+    with httpx.Client(transport=httpx.MockTransport(_api_err_handler), trust_env=False) as cli:
+        try:
+            hlc.with_heylook_backoff(
+                lambda: hlc.stream_heylook_message(
+                    "http://127.0.0.1:8000",
+                    {"model": "m-oom", "messages": [{"role": "user", "content": "hi"}]},
+                    client=cli,
+                ),
+                attempts=3,
+                sleep_fn=api_err_sleeps.append,
+            )
+            raise AssertionError("api_error should have raised RuntimeError")
+        except RuntimeError as exc:
+            assert not isinstance(exc, hlc.HeylookOverloadedError), type(exc)
+            assert "api_error" in str(exc)
+    assert api_err_calls["n"] == 1 and not api_err_sleeps and deleted_ids == []
+
+    # Non-streaming Metal OOM (bare 503 {"detail": "..."} without Retry-After or error.code) retries cleanly.
+    oom_calls = {"n": 0}
+    oom_sleeps: list[float] = []
+
+    def _oom_503_handler(req: httpx.Request) -> httpx.Response:
+        oom_calls["n"] += 1
+        if oom_calls["n"] == 1:
+            return httpx.Response(503, json={"detail": "Metal OOM: command buffer allocation failed"})
+        return httpx.Response(200, json={"deleted_count": 2})
+
+    orig_mk = hlc.make_heylook_client
+    hlc.make_heylook_client = lambda base, **kw: httpx.Client(transport=httpx.MockTransport(_oom_503_handler), trust_env=False)  # type: ignore[assignment]
+    try:
+        clr = hlc.clear_heylook_cache("http://127.0.0.1:8000", model_id="m-oom", attempts=3, sleep_fn=oom_sleeps.append)
+    finally:
+        hlc.make_heylook_client = orig_mk
+    assert oom_calls["n"] == 2 and clr == {"deleted_count": 2} and sum(oom_sleeps) >= 1.0
+    return "streaming overloaded_error and bare 503 Metal OOM retry cleanly; api_error/internal_error/stalled fail fast"
+
+
 def main() -> int:
     case("zero_lore_prompts_and_envelopes", check_zero_lore_prompts_and_envelopes)
     case("exemplar_diversity_and_optical_restraint", check_exemplar_diversity_and_optical_restraint)
@@ -1439,6 +1564,7 @@ def main() -> int:
     case("provenance_and_llm_pairs_contracts", check_provenance_and_llm_pairs_contracts)
     case("heylook_client_protocol_hardening", check_heylook_client_protocol_hardening)
     case("image_detail", check_image_detail)
+    case("metal_oom_v2590_retry_and_sse_overloaded", check_metal_oom_v2590_retry_and_sse_overloaded)
     return finish()
 
 

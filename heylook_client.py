@@ -10,10 +10,11 @@ Used by both `MiniMaxH3ImagePromptExpander` (`h3_image_nodes.py`) and
   EXIF-aware, PNG kept as PNG and photos encoded as quality-85 RGB JPEG).
 - Capability-gates `thinking`, `thinking_budget`, `reasoning_effort`, and
   `engine.decoding.request_fields`.
-- Retries HTTP 503 (`model_overloaded`) with `Retry-After` backoff, sends a fresh
-  UUID `X-Request-ID` per attempt, cancels via `DELETE /v1/requests/{id}` on abort,
-  separates `thinking_delta` from `text_delta`, and reports `generation_duration_ms`
-  throughput defensively.
+- Retries HTTP 503 (`model_overloaded`, bare `{"detail": "..."}` Metal OOM) and
+  streaming `event: error` (`overloaded_error`) with `Retry-After` / exponential
+  backoff, sends a fresh UUID `X-Request-ID` per attempt, cancels via
+  `DELETE /v1/requests/{id}` on abort, separates `thinking_delta` from `text_delta`,
+  and reports `generation_duration_ms` throughput defensively.
 """
 
 from __future__ import annotations
@@ -1077,7 +1078,7 @@ CANONICAL_PRESET_SLUGS: dict[str, str] = {
 
 
 class HeylookOverloadedError(RuntimeError):
-    """HTTP 503 `model_overloaded`: queue signal on a single-user local server."""
+    """Retryable HTTP 503 (`model_overloaded` / Metal OOM) or SSE `overloaded_error` signal."""
 
     def __init__(self, message: str = "model_overloaded", retry_after: float | None = None):
         super().__init__(message)
@@ -2082,20 +2083,46 @@ def _http_error(
 
     if r.status_code == 503:
         code_low = str(err_code or "").strip().lower()
+        type_low = str(err_obj.get("type") or "").strip().lower()
         if code_low == "auth_misconfigured":
             return PermissionError(
                 f"{base}{path} answered HTTP 503 (auth_misconfigured): "
                 f"{detail or 'access key file is misconfigured'}. "
                 "Fix server key-file permissions or ensure the key file is non-empty."
             )
+        status_low = str(payload.get("status") or "").strip().lower() if isinstance(payload, dict) else ""
         retry = _parse_retry_after(r)
         raw_retry = (r.headers.get("Retry-After") or "").strip()
-        if code_low == "model_overloaded" or retry is not None or bool(raw_retry):
-            msg = "model_overloaded"
+        # Non-streaming Metal OOM (heylook v2.0.590+) returns HTTP 503 with bare {"detail": "..."}
+        # and no Retry-After header or error.code wrapper; treat as retryable memory pressure while
+        # keeping explicit non-overload error.code payloads and /health stalled responses non-retryable.
+        bare_detail_503 = (
+            not code_low
+            and not type_low
+            and status_low != "stalled"
+            and isinstance(payload, dict)
+            and payload.get("detail") is not None
+            and bool(str(payload.get("detail")).strip())
+        )
+        if (
+            code_low in ("model_overloaded", "overloaded_error")
+            or type_low == "overloaded_error"
+            or retry is not None
+            or bool(raw_retry)
+            or bare_detail_503
+        ):
             if err_obj.get("message"):
-                msg = f"model_overloaded: {err_obj['message']}"
+                label = "overloaded_error" if type_low == "overloaded_error" else "model_overloaded"
+                msg = f"{label}: {err_obj['message']}"
             elif detail and detail != "model_overloaded":
-                msg = f"model_overloaded: {detail}"
+                label = (
+                    "model_overloaded"
+                    if (code_low == "model_overloaded" or retry is not None or bool(raw_retry))
+                    else "overloaded_error"
+                )
+                msg = f"{label}: {detail}"
+            else:
+                msg = "model_overloaded"
             return HeylookOverloadedError(msg, retry_after=retry)
         return RuntimeError(f"heylook HTTP 503 on {path}: {detail or 'service unavailable'}")
     if r.status_code == 403:
@@ -3300,7 +3327,7 @@ def with_heylook_backoff(
     cancel_token: HeylookCancelToken | None = None,
     sleep_fn: Callable[[float], None] = time.sleep,
 ) -> _T:
-    """Retry HTTP 503 (`HeylookOverloadedError`) honouring `Retry-After` (floored at 1s, capped at 30s)."""
+    """Retry `HeylookOverloadedError` (HTTP 503 or SSE `overloaded_error`) with `Retry-After` or exponential backoff (1s–30s)."""
 
     def _check_all() -> None:
         if interrupt_check is not None:
@@ -3513,11 +3540,14 @@ def stream_heylook_message(
                         finished = True
                         break
                     elif event == "error":
+                        server_rejected = True
                         err = data.get("error") or {}
-                        etype = err.get("type") or "error"
+                        etype = str(err.get("type") or "error").strip()
                         emsg = err.get("message") or str(data)
                         if etype == "invalid_request_error":
                             raise ValueError(f"heylook invalid_request_error: {emsg}")
+                        if etype == "overloaded_error":
+                            raise HeylookOverloadedError(f"heylook overloaded_error: {emsg}")
                         raise RuntimeError(f"heylook {etype}: {emsg}")
         except BaseException:
             done_ev.set()
@@ -4724,7 +4754,7 @@ def embed_heylook_items(
     with make_heylook_client(base, timeout=timeout, api_key=api_key) as client:
         r = client.post(f"{base}/v1/embeddings", headers=hdrs, json=payload)
     if r.status_code >= 400:
-        raise _http_error(r, base, "/v1/embeddings")
+        raise _http_error(r, base, "/v1/embeddings", sent_auth=_did_send_auth(r, hdrs, client))
     return dict(r.json() or {})
 
 
