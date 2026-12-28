@@ -107,6 +107,7 @@ class EncoderSteerItem:
     erasure_strength: float | None = None
     target: str = "auto"
     protect_dialogue: bool = True
+    span_text: str = ""
 
 
 @dataclasses.dataclass(frozen=True)
@@ -775,6 +776,7 @@ def _parse_module_toml(path: Path) -> H3Module:
                 erasure_strength=(float(er_raw) if er_raw is not None else None),
                 target=str(raw_st.get("target") or "auto"),
                 protect_dialogue=bool(raw_st.get("protect_dialogue", True)),
+                span_text=str(raw_st.get("span_text") or "").strip(),
             )
         )
 
@@ -1027,8 +1029,8 @@ def resolve_modules(
         "articulation_gain": None,
         "guider_mode": None,
     }
-    steers_by_key: dict[str, EncoderSteerItem] = {}
-    steer_order: list[str] = []
+    steers_by_key: dict[tuple[str, str], EncoderSteerItem] = {}
+    steer_order: list[tuple[str, str]] = []
 
     def _set_scalar(
         bag: dict[str, Any],
@@ -1151,6 +1153,8 @@ def resolve_modules(
                     }
                 )
                 continue
+            span_clean = str(st.span_text or "").strip()
+            span_key = span_clean.lower()
             item_out = EncoderSteerItem(
                 vector=st.vector,
                 strength=round(float(st.strength) * eff_scale, 4),
@@ -1159,21 +1163,23 @@ def resolve_modules(
                 erasure_strength=(eff_erasure if eff_erasure is not None else st.erasure_strength),
                 target=st.target,
                 protect_dialogue=st.protect_dialogue,
+                span_text=span_clean,
             )
-            fq_st = f"encoder_steers[{vkey}]"
-            if vkey in steers_by_key:
+            slot_key = (vkey, span_key)
+            fq_st = f"encoder_steers[{vkey}@{span_key}]" if span_key else f"encoder_steers[{vkey}]"
+            if slot_key in steers_by_key:
                 shadowed.append(
                     {
                         "field": fq_st,
                         "old_source": sources.get(fq_st),
                         "new_source": mod.id,
-                        "old_value": dataclasses.asdict(steers_by_key[vkey]),
+                        "old_value": dataclasses.asdict(steers_by_key[slot_key]),
                         "new_value": dataclasses.asdict(item_out),
                     }
                 )
             else:
-                steer_order.append(vkey)
-            steers_by_key[vkey] = item_out
+                steer_order.append(slot_key)
+            steers_by_key[slot_key] = item_out
             sources[fq_st] = mod.id
 
         if mod.rig is not None:
@@ -1501,6 +1507,9 @@ def save_user_recipe_toml(
         ly_pair = _parse_layers_pair(item)
         if ly_pair is not None:
             lines.append(f"layers = [{ly_pair[0]}, {ly_pair[1]}]")
+        span_raw = str(item.get("span_text") or "").strip()
+        if span_raw:
+            lines.append(f"span_text = {_toml_val(span_raw)}")
         emitted_steers += 1
 
     emitted_comp = 0

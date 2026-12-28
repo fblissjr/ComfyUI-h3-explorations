@@ -562,6 +562,7 @@ MIDLAYER_STEER_DEFAULTS = dict(
     protect_dialogue=True,
     layer_weighting="snr",
     erasure_strength=0.35,
+    span_text="",
 )
 
 #: `MiniMaxH3ReleaseReferences` schema defaults (`release_references.py`).

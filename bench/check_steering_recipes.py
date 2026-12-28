@@ -844,6 +844,52 @@ ref = "rig/dream_loosen"
         builtin_failures.extend(b_issues)
     assert not builtin_failures, f"Built-in recipes failed budget/collision checks: {builtin_failures}"
 
+    # 15b. EncoderSteerItem.span_text TOML round-trip & disjoint-span resolution
+    with tempfile.TemporaryDirectory() as td_span:
+        td_p = Path(td_span)
+        saved_p, saved_mod = sr.save_user_recipe_toml(
+            {
+                "id": "recipe/test_dual_span_roundtrip",
+                "title": "Dual Span Test",
+                "description": "Two disjoint spans on one pass",
+                "kind": "recipe",
+                "families": ["video", "h3_image"],
+                "encoder_steers": [
+                    {
+                        "vector": "felt_muppet",
+                        "strength": 2.0,
+                        "erasure_strength": 0.5,
+                        "target": "scene_only",
+                        "span_text": "A woman in a crimson coat",
+                    },
+                    {
+                        "vector": "mercury_liquid_chrome",
+                        "strength": 2.0,
+                        "erasure_strength": 0.55,
+                        "target": "scene_only",
+                        "span_text": "a man in a yellow raincoat",
+                    },
+                ],
+            },
+            user_dir=td_p,
+        )
+        assert saved_p.is_file()
+        assert [s.span_text for s in saved_mod.encoder_steers] == [
+            "A woman in a crimson coat",
+            "a man in a yellow raincoat",
+        ]
+        reparsed = sr._parse_module_toml(saved_p)
+        assert [s.span_text for s in reparsed.encoder_steers] == [
+            "A woman in a crimson coat",
+            "a man in a yellow raincoat",
+        ]
+        span_reg = dict(reg)
+        span_reg[reparsed.id] = reparsed
+        patch_span = sr.resolve_modules([reparsed.id], family="video", registry=span_reg)
+        assert len(patch_span.encoder_steers) == 2
+        assert patch_span.encoder_steers[0].span_text == "A woman in a crimson coat"
+        assert patch_span.encoder_steers[1].span_text == "a man in a yellow raincoat"
+
     # 16. Recipe TOML bank audit (strict hard-fail by default; pass --warn-only to downgrade TQ-2/5/6/10/11/12/13)
     toml_dirs: list[tuple[str, Path]] = [("tracked", sr.PROMPT_RECIPE_DIR)]
     if cli_args.include_extra:

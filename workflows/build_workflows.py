@@ -1409,6 +1409,10 @@ def _wire_midlayer_encoder_steer(g: dict[str, Any], midlayer_steer: Any) -> None
             )
         node_in = dict(MIDLAYER_STEER_DEFAULTS)
         node_in.update(spec)
+        if not str(node_in.get("span_text") or "").strip():
+            node_in.pop("span_text", None)
+        else:
+            node_in["span_text"] = str(node_in["span_text"]).strip()
         if edit_pass == "edited_only":
             edited_items.append(node_in)
         else:
