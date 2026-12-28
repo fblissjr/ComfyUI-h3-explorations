@@ -54,6 +54,15 @@ Lift a single video of a moving full-body subject, dancer, prop, or creature int
   --verts "$H3_OUTPUT_DIR/Video/my_orbit/anim_verts.npz" \
   --out "$H3_OUTPUT_DIR/Video/my_orbit/orbit_left_60.mp4" \
   --preset orbit_left_60 --sheet "$H3_OUTPUT_DIR/Video/my_orbit/orbit_left_60_sheet.jpg"
+
+# 5. Shared-camera Z-composite inside a MoGe-2 3D room surfel cloud (+ free zero-SAM 4D occlusion mask)
+<comfy venv python> bench/actionmesh_4d.py composite "$H3_INPUT_DIR/portal_tear_sunny_study_room.png" \
+  --verts "$H3_OUTPUT_DIR/Video/my_orbit/anim_verts.npz" \
+  --out "$H3_OUTPUT_DIR/Video/my_orbit/room_zcomp_clay.mp4" \
+  --mask-out "$H3_OUTPUT_DIR/Video/my_orbit/actor_vis_mask.mp4" \
+  --sheet "$H3_OUTPUT_DIR/Video/my_orbit/room_zcomp_sheet.jpg" \
+  --actor-x -0.04 --actor-y 1.08 --actor-z 4.18 --scale 0.78 \
+  --yaw-end 14 --dolly-end 0.12 --rise-end 0.07
 ```
 
 Outputs in `--out-dir`: `mask_sheet.jpg`, `animated.glb`, `nodes.npz`, `anim_verts.npz` (`vertices`, `vertices_raw`, `faces`, `fps`), `meta.json` (timings, peak VRAM, foreground coverage warning), and the requested clay `.mp4` + 8-frame contact sheet.
@@ -105,4 +114,4 @@ Because 4D Orbit enters H3 strictly as `<Video 1>` + `MiniMaxH3ReleaseReferences
 - **Cluttered / Real-World Clips (`SAM 3.1` → `--mask-video`):** Feed existing SAM 3.1 mask videos or RGBA PNG folders straight into `bench/actionmesh_4d.py lift` to bypass `RMBG-1.4` (unlocks outdoor/crowd/dance clips where GNM Head breaks).
 - **1.0× Style & Audio Layering:** Stack **Steering v3** (`MiniMaxH3SteerEncoder` for claymation, 16mm film, ink wash, anime), **Query Routing / Re-Dub** (`MiniMaxH3QueryRouter` to swap soundscapes without disturbing body motion), and **multi-window `Continue`** (`39 + 51m`).
 - **H3-to-H3 Recycling & `{Video + 3D} → 4D`:** Lift a lucky full-body H3 take into `anim_verts.npz` to re-shoot it from new camera angles on CPU, or animate any Y-up `.glb` asset directly via `--asset` (`37.4 s` on `kangaroo`).
-- **Parked v2 upgrade (deliberately skipped in v1):** Depth-compositing `ActionMeshV2` meshes directly inside [`camera_trajectory.py`](../camera_trajectory.py)'s `MoGe-2` room surfels under a shared virtual camera for exact in-front-of-furniture occlusion (`fern_orbit90` placed the dancer cleanly behind the coffee table using `<Picture 2>` alone).
+- **Shared-Camera 3D Room Surfels + 4D Mesh Z-Composite (`bench/actionmesh_4d.py composite`, verified `2026-12-28`):** Lifts `<Picture 2>` into a metric `MoGe-2` surfel cloud (`surfel_stage.py`, `cinema_50`) and renders `anim_verts.npz` in Mitsuba under the **exact OpenCV camera rig** (`opencv_to_mitsuba_c2w_matrix`, verified `< 0.09 px` reprojection error on `f000` and `f140`), compositing `actor_z < room_z` with matching half-Lambert clay shading and emitting a **free zero-SAM visible-actor 4D mask** (`--mask-out`). On matched-seed Pika SVD995 (`seed=730451892`, `1024×768`, `141f`, `video_end_percent=0.33`), `composite` held the study room layout and foreground walnut coffee-table occlusion locked across all `141` frames (whereas the standalone `fern_spin_floor_orbit90` plinth drifted the coffee table left on `f105–f138` to accommodate its wider `90°` sweep). **Trade-off:** use `composite` when exact room geometry, foreground furniture occlusion, or a free occlusion mask matters (`yaw` kept modest `~14–20°` so single-photo surfel voids stay low); use the standalone `--floor` plinth when you want a wide `60–90°` orbit where H3 invents the off-screen room.

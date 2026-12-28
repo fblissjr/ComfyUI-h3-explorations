@@ -1206,7 +1206,8 @@
       "end_layer",
       "protect_dialogue",
       "layer_weighting",
-      "erasure_strength"
+      "erasure_strength",
+      "span_text"
     ],
     "node_id": "MiniMaxH3SteerEncoder",
     "outputs": [

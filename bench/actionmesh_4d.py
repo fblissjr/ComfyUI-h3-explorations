@@ -6,6 +6,7 @@ Examples:
     <comfy venv python> bench/actionmesh_4d.py lift clip.mp4 --out-dir DIR --start-s 0.5 --frames 141 --preset orbit_right_60
     <comfy venv python> bench/actionmesh_4d.py lift clip.mp4 --out-dir DIR --mask-video sam31_mask.mp4 --preset crane_orbit
     <comfy venv python> bench/actionmesh_4d.py render --verts DIR/anim_verts.npz --out DIR/orbit_left.mp4 --preset orbit_left_60
+    <comfy venv python> bench/actionmesh_4d.py composite room.png --verts DIR/anim_verts.npz --out DIR/zcomp.mp4 --mask-out DIR/mask.mp4
 """
 
 from __future__ import annotations
@@ -118,6 +119,155 @@ def _cmd_render(args: argparse.Namespace) -> int:
     return _run_worker(cmd, env)
 
 
+def _cmd_composite(args: argparse.Namespace) -> int:
+    import tempfile
+    import numpy as np
+    from PIL import Image
+    import torch
+
+    repo_root = BENCH.parent
+    if str(repo_root) not in sys.path:
+        sys.path.insert(0, str(repo_root))
+    import scene_geometry as geom
+    import surfel_stage as ss
+
+    py_exe, _repo, model_store = am.resolve_env()
+    w, h = am.parse_size(args.size)
+    n_frames = int(args.frames)
+    src = Image.open(args.room_image).convert("RGB")
+    sw, sh = src.size
+    target_ar = w / h
+    if sw / sh > target_ar:
+        nw = int(round(sh * target_ar))
+        x0 = (sw - nw) // 2
+        crop = src.crop((x0, 0, x0 + nw, sh)).resize((w, h), Image.Resampling.LANCZOS)
+    else:
+        nh = int(round(sw / target_ar))
+        y0 = (sh - nh) // 2
+        crop = src.crop((0, y0, sw, y0 + nh)).resize((w, h), Image.Resampling.LANCZOS)
+    rgb_u8 = np.asarray(crop, dtype=np.uint8)
+    rgb_t = torch.from_numpy(rgb_u8.astype(np.float32) / 255.0)
+
+    with geom.MoGeSession(prefer_cuda=not args.cpu) as moge:
+        lift = moge.infer_rgb_u8(rgb_u8, fov_mode=args.fov_mode, fov_x_deg=float(args.fov_x))
+
+    dev = torch.device("cuda" if (not args.cpu and torch.cuda.is_available()) else "cpu")
+    anchor_z = float(args.actor_z) if args.actor_z is not None else float(lift.pivot_z_m)
+    anchor_y = float(args.actor_y) if args.actor_y is not None else float(np.quantile(lift.points_hw3.numpy()[int(h * 0.82) :, :, 1], 0.5))
+    anchor_x = float(args.actor_x)
+
+    scene = ss.build_scene_layers_from_lift(
+        lift.points_hw3.to(dev),
+        rgb_t.to(dev),
+        lift.valid_hw.to(dev),
+        lift.K_3x3.to(dev),
+        sky_hw=lift.sky_hw.to(dev),
+        pivot_z_m=anchor_z,
+        bg_p90_m=lift.bg_p90_m,
+        depth_ratio=lift.depth_ratio,
+        fov_xy=lift.fov_xy,
+    )
+    kfs = (
+        ss.CameraRigKeyframe(frame=0, yaw=0.0, pitch=0.0, dolly=0.0, truck=0.0, rise=0.0),
+        ss.CameraRigKeyframe(
+            frame=n_frames - 1,
+            yaw=float(args.yaw_end),
+            pitch=float(args.pitch_end),
+            dolly=float(args.dolly_end),
+            truck=float(args.truck_end),
+            rise=float(args.rise_end),
+        ),
+    )
+    bg_layers = [l for l in scene.layers if l.static_bg_for_void_fill]
+    light_dir, ambient, diffuse, tint_rgb = ss.evaluate_light(None, 0.0, device=dev)
+
+    room_clay = np.empty((n_frames, h, w, 3), dtype=np.uint8)
+    room_z = np.empty((n_frames, h, w), dtype=np.float16)
+    R_arr = np.empty((n_frames, 3, 3), dtype=np.float32)
+    t_arr = np.empty((n_frames, 3), dtype=np.float32)
+    intr_arr = np.empty((n_frames, 4), dtype=np.float32)
+    fov_x_arr = np.empty((n_frames,), dtype=np.float32)
+
+    with torch.inference_mode():
+        for f in range(n_frames):
+            pose = ss.evaluate_camera_rig(kfs, float(f), scene.fov_xy[0])
+            R_np, t_np, eye, _tgt = ss.camera_rig_to_w2c(pose, scene.pivot_z_m)
+            fx, fy, cx, cy = ss.intrinsics_for_fov(scene.K_norm, scene.fov_xy[0], pose.fov_x_deg, w, h)
+            p1 = ss._rasterize_surfel_pass(
+                *ss._concat_layer_tensors(bg_layers, float(f), eye, dev),
+                len(bg_layers),
+                torch.from_numpy(R_np).to(dev),
+                torch.from_numpy(t_np).to(dev),
+                fx,
+                fy,
+                cx,
+                cy,
+                w,
+                h,
+                want_normal=True,
+                want_depth=True,
+                want_layer_weights=False,
+            )
+            acc_w = p1["acc_w"]
+            alpha_np = (1.0 - torch.exp(-1.8 * acc_w)).view(h, w).clamp(0.0, 1.0).cpu().numpy()
+            denom = acc_w.clamp(min=1e-5)
+            nrm = p1["normal"] / denom[:, None]
+            nrm = nrm / nrm.norm(dim=-1, keepdim=True).clamp(min=1e-8)
+            sky_frac = (p1["sky_w"] / denom).view(h, w)
+            raw_clay = ss.shade_clay_from_normals(
+                nrm.view(h, w, 3),
+                light_dir,
+                ambient=ambient,
+                diffuse=diffuse,
+                tint_rgb=tint_rgb,
+                flat_mask=(sky_frac > 0.5),
+                flat_val=0.78,
+            ).cpu().numpy()
+            clay_filled = ss.fill_disocclusion_voids(raw_clay, alpha_np, mode="blur_inpaint")
+            z_min_hw = p1["z_min"].view(h, w).cpu().numpy()
+            z_mean_hw = (p1["z_mean"] / denom).view(h, w).cpu().numpy()
+            z_eff = np.where(z_min_hw < 1e5, z_min_hw, np.where(alpha_np >= 0.25, z_mean_hw, 50.0))
+
+            room_clay[f] = np.clip(clay_filled * 255.0 + 0.5, 0, 255).astype(np.uint8)
+            room_z[f] = np.clip(z_eff, 0.05, 100.0).astype(np.float16)
+            R_arr[f] = R_np
+            t_arr[f] = t_np
+            intr_arr[f] = [fx, fy, cx, cy]
+            fov_x_arr[f] = float(pose.fov_x_deg if pose.fov_x_deg is not None else scene.fov_xy[0])
+
+    env = {**os.environ, "H3_MODEL_STORE": str(model_store), "PYTHONDONTWRITEBYTECODE": "1"}
+    if args.mi_variant == "llvm_ad_rgb":
+        env["CUDA_VISIBLE_DEVICES"] = ""
+
+    with tempfile.TemporaryDirectory(prefix="h3_4d_zcomp_") as td:
+        gb_path = Path(td) / "room_gbuffer.npz"
+        np.savez(
+            gb_path,
+            room_clay=room_clay,
+            room_z=room_z,
+            R_w2c=R_arr,
+            t_w2c=t_arr,
+            intrinsics=intr_arr,
+            fov_x_deg=fov_x_arr,
+            light_dir_cv=np.asarray(ss.DEFAULT_CLAY_LIGHT_DIR, dtype=np.float32),
+            actor_anchor=np.asarray([anchor_x, anchor_y, anchor_z], dtype=np.float32),
+            fps=np.float32(args.fps),
+        )
+        cmd = am.build_composite_cmd(
+            py_exe,
+            gbuffer_path=gb_path,
+            verts_path=args.verts,
+            out_mp4=args.out,
+            mask_out=args.mask_out,
+            sheet=args.sheet,
+            scale=args.scale,
+            spp=args.spp,
+            z_bias=args.z_bias,
+            mi_variant=args.mi_variant,
+        )
+        return _run_worker(cmd, env)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="command", required=True)
@@ -162,11 +312,41 @@ def main() -> int:
     pr.add_argument("--mi-variant", default="llvm_ad_rgb")
     pr.add_argument("--sheet", default=None)
 
+    pc = sub.add_parser(
+        "composite",
+        help="Z-composite a 4D ActionMeshV2 clay mesh inside a MoGe-2 3D room surfel cloud under one shared camera",
+    )
+    pc.add_argument("room_image", help="Reference room/background still (<Picture 2>) to lift with MoGe-2")
+    pc.add_argument("--verts", required=True, help="ActionMeshV2 anim_verts.npz file")
+    pc.add_argument("--out", required=True, help="Output Z-composited clay guide MP4")
+    pc.add_argument("--mask-out", default=None, help="Optional free zero-SAM visible-actor 4D mask MP4")
+    pc.add_argument("--sheet", default=None, help="Optional 3-row room / Z-comp / mask diagnostic JPEG")
+    pc.add_argument("--size", default="1024x768")
+    pc.add_argument("--frames", type=int, default=141)
+    pc.add_argument("--fps", type=float, default=24.0)
+    pc.add_argument("--fov-mode", choices=("cinema_50", "auto_moge", "custom"), default="cinema_50")
+    pc.add_argument("--fov-x", type=float, default=50.0)
+    pc.add_argument("--actor-x", type=float, default=0.0)
+    pc.add_argument("--actor-y", type=float, default=None, help="Floor Y in OpenCV meters (+Y down); auto if omitted")
+    pc.add_argument("--actor-z", type=float, default=None, help="Actor depth Z in meters; defaults to room pivot_z")
+    pc.add_argument("--scale", type=float, default=0.78)
+    pc.add_argument("--yaw-end", type=float, default=14.0)
+    pc.add_argument("--pitch-end", type=float, default=0.0)
+    pc.add_argument("--dolly-end", type=float, default=0.12)
+    pc.add_argument("--truck-end", type=float, default=0.0)
+    pc.add_argument("--rise-end", type=float, default=0.07)
+    pc.add_argument("--z-bias", type=float, default=0.015)
+    pc.add_argument("--spp", type=int, default=4)
+    pc.add_argument("--mi-variant", default="llvm_ad_rgb")
+    pc.add_argument("--cpu", action="store_true", help="Run MoGe-2 + surfel rasterizer on CPU")
+
     args = ap.parse_args()
     if args.command == "presets":
         return _cmd_presets()
     if args.command == "lift":
         return _cmd_lift(args)
+    if args.command == "composite":
+        return _cmd_composite(args)
     return _cmd_render(args)
 
 

@@ -293,7 +293,7 @@ def main(argv: list[str] | None = None) -> int:
         assert schema.node_id == "MiniMaxH3SteerEncoder"
         for inp in schema.inputs:
             assert not getattr(inp, "advanced", False), f"input {inp.id} must not set advanced=True"
-        assert [inp.id for inp in schema.inputs][-2:] == ["layer_weighting", "erasure_strength"]
+        assert [inp.id for inp in schema.inputs][-3:] == ["layer_weighting", "erasure_strength", "span_text"]
         bypass_clip, bypass_info = ml.MiniMaxH3SteerEncoder.execute(base_clip, vector="none", strength=1.0).args
         assert bypass_clip is base_clip
         assert "bypassed" in bypass_info
@@ -651,6 +651,83 @@ b = "integrated_multimodal_description: [Shot 1] Static shot of a hall.\\n\\nove
             base_clip, vector=str(p3), strength=-1.0, erasure_strength=0.4
         ).args
         assert "erasure=0.00(disabled:neg_strength,req=0.40)" in info_neg_er, info_neg_er
+
+        # 13b2. Append-only span_text input & zero-bleed disjoint multi-subject 1x span steering
+        schema = ml.MiniMaxH3SteerEncoder.define_schema()
+        input_names = [inp.id for inp in schema.inputs]
+        assert input_names[-1] == "span_text", f"span_text must be appended last (Rule 5): {input_names}"
+        assert ml.parse_span_phrases("crimson coat | yellow raincoat\ncrimson coat") == (
+            "crimson coat",
+            "yellow raincoat",
+        )
+
+        dual_prompt = (
+            "integrated_multimodal_description: [Shot 1] Wide shot in a quiet courtyard. "
+            "A woman in a long crimson wool coat walks past a man in a bright yellow raincoat. "
+            '(S1) says <d>[English] Keep walking.</d>\n\n'
+            "overall_soundscape: Crisp footsteps on cobblestone.\n\n"
+            "non_diegetic_music: N/A"
+        )
+        dual_tokens = tok.tokenize_with_weights(dual_prompt)
+        dual_entries = dual_tokens["qwen3vl_32b"][0]
+        dual_tags = torch.ones((len(dual_entries),), dtype=torch.long)
+        m_woman = ml.resolve_midlayer_row_mask(
+            dual_entries, dual_tags, tok, target="scene_only", protect_dialogue=True,
+            span_text="A woman in a long crimson wool coat",
+        )
+        m_man = ml.resolve_midlayer_row_mask(
+            dual_entries, dual_tags, tok, target="scene_only", protect_dialogue=True,
+            span_text="a man in a bright yellow raincoat",
+        )
+        m_both_pipe = ml.resolve_midlayer_row_mask(
+            dual_entries, dual_tags, tok, target="scene_only", protect_dialogue=True,
+            span_text="crimson wool coat | yellow raincoat",
+        )
+        m_miss = ml.resolve_midlayer_row_mask(
+            dual_entries, dual_tags, tok, target="scene_only", protect_dialogue=True,
+            span_text="nonexistent submarine phrase",
+        )
+        assert int(m_woman.sum().item()) > 0 and int(m_man.sum().item()) > 0
+        assert not bool((m_woman & m_man).any().item()), "Woman and Man spans must be strictly disjoint"
+        assert not bool(m_woman[0].item()) and not bool(m_man[0].item()), "Row 0 must remain False"
+        assert int(m_both_pipe.sum().item()) > 0 and int(m_miss.sum().item()) == 0, (
+            "Unmatched span_text must fail safe to 0 tokens rather than global steering"
+        )
+        # Disjoint dual-subject chaining steers Woman with p1 (dim 0) and Man with p_desc (dim 4) with zero cross-bleed
+        dual_clip_w, info_w = ml.MiniMaxH3SteerEncoder.execute(
+            base_clip, vector=str(p1), strength=1.5, target="scene_only",
+            start_layer=15, end_layer=15, erasure_strength=0.0,
+            span_text="A woman in a long crimson wool coat",
+        ).args
+        assert "span='A woman in a long crimson wool coat'" in info_w, info_w
+        dual_clip_wm, info_wm = ml.MiniMaxH3SteerEncoder.execute(
+            dual_clip_w, vector=str(p_desc), strength=1.5, target="scene_only",
+            start_layer=15, end_layer=15, erasure_strength=0.0,
+            span_text="a man in a bright yellow raincoat",
+        ).args
+        assert "stack=2" in info_wm and "span='a man in a bright yellow raincoat'" in info_wm, info_wm
+        dual_base_out = base_clip.encode_from_tokens(dual_tokens)
+        dual_out = dual_clip_wm.encode_from_tokens(dual_tokens)
+        dual_diff = dual_out - dual_base_out
+        dual_bg = ~(m_woman | m_man)
+        assert float(dual_diff[0, m_woman, 0].abs().min().item()) > 0.5, "Woman span must receive vector A (dim 0)"
+        assert float(dual_diff[0, m_woman, 4].abs().max().item()) == 0.0, "Woman span must have 0 bleed from vector B (dim 4)"
+        assert float(dual_diff[0, m_man, 4].abs().min().item()) > 0.5, "Man span must receive vector B (dim 4)"
+        assert float(dual_diff[0, m_man, 0].abs().max().item()) == 0.0, "Man span must have 0 bleed from vector A (dim 0)"
+        assert float(dual_diff[0, dual_bg, :].abs().max().item()) == 0.0, "Background and dialogue tokens must remain untouched"
+
+        # Split-cache condition_prompt_midlayer_context propagates span_text cleanly across vision prefix
+        vis_pref_s = [(h3_spans.VISION_START, 1.0), ({"type": "image"}, 1.0), (h3_spans.VISION_END, 1.0)]
+        ref_dual_tokens = {"qwen3vl_32b": [vis_pref_s + list(dual_entries)]}
+        ref_dual_tags = torch.cat([torch.zeros((5,), dtype=torch.long), dual_tags], dim=0)
+        with ml.condition_prompt_midlayer_context(
+            dual_clip_wm, ref_dual_tokens, ref_dual_tags, start_offset=5, suffix_len=len(dual_entries)
+        ):
+            x_suf = torch.zeros((1, len(dual_entries), 16), dtype=torch.float32)
+            for layer in dual_clip_wm.transformer.model.layers:
+                o = layer(x_suf)
+                x_suf = o[0] if isinstance(o, tuple) else o
+        assert torch.allclose(x_suf, dual_diff, atol=1e-5), "Split-cache Ref2VA span_text must match direct encode"
 
         # 13c. Batch size > 1 with vision dicts preserves vision & <d> dialogue protection
         class _BatchFakeClip(_FakeClip):

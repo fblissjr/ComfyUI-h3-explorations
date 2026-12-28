@@ -355,3 +355,43 @@ def build_render_cmd(
     if sheet is not None:
         cmd += ["--sheet", str(sheet)]
     return cmd
+
+
+def build_composite_cmd(
+    python_exe: Path | str,
+    *,
+    gbuffer_path: Path | str,
+    verts_path: Path | str,
+    out_mp4: Path | str,
+    mask_out: Path | str | None = None,
+    sheet: Path | str | None = None,
+    scale: float = 0.78,
+    spp: int = 4,
+    z_bias: float = 0.015,
+    mi_variant: str = "llvm_ad_rgb",
+) -> list[str]:
+    """Build the isolated worker command for shared-camera surfel + 4D mesh Z-compositing."""
+    cmd = [
+        str(python_exe),
+        str(WORKER_PATH),
+        "composite",
+        "--gbuffer",
+        str(gbuffer_path),
+        "--verts",
+        str(verts_path),
+        "--out",
+        str(out_mp4),
+        "--scale",
+        str(float(scale)),
+        "--spp",
+        str(int(spp)),
+        "--z-bias",
+        str(float(z_bias)),
+        "--mi-variant",
+        str(mi_variant),
+    ]
+    if mask_out is not None:
+        cmd += ["--mask-out", str(mask_out)]
+    if sheet is not None:
+        cmd += ["--sheet", str(sheet)]
+    return cmd

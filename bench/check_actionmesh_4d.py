@@ -36,9 +36,26 @@ def main() -> int:
     # 3. Command builders stay strictly mesh-only (zero gaussians / TripoSplat / DINOv3).
     lift_cmd = am.build_lift_cmd("/py", input_path="in.mp4", output_dir="out", target_frames=141)
     render_cmd = am.build_render_cmd("/py", verts_path="v.npz", out_mp4="o.mp4", preset="orbit_right_60")
-    joined = " ".join(lift_cmd + render_cmd).lower()
+    comp_cmd = am.build_composite_cmd("/py", gbuffer_path="gb.npz", verts_path="v.npz", out_mp4="c.mp4", mask_out="m.mp4")
+    joined = " ".join(lift_cmd + render_cmd + comp_cmd).lower()
     for banned in ("gaussians", "triposplat", "dinov3"):
         assert banned not in joined, f"banned token {banned!r} in worker cmd: {joined}"
+
+    # 3b. Shared-camera OpenCV -> Mitsuba matrix stays strictly proper (det=+1, orthonormal) & actor placement grounds feet.
+    R_id = np.eye(3, dtype=np.float32)
+    t_cam = np.array([0.2, -0.3, 1.5], dtype=np.float32)
+    M_mi = worker.opencv_to_mitsuba_c2w_matrix(R_id, t_cam)
+    assert M_mi.shape == (4, 4)
+    assert abs(float(np.linalg.det(M_mi[:3, :3])) - 1.0) < 1e-6, "Mitsuba c2w rotation must be proper (det=+1)"
+    assert np.allclose(M_mi[:3, :3] @ M_mi[:3, :3].T, np.eye(3), atol=1e-6)
+    assert np.allclose(M_mi[:3, 3], -t_cam, atol=1e-6)
+
+    dummy_v = np.array([[[0.0, -1.0, 0.0], [1.0, 1.0, 0.5]]], dtype=np.float32)
+    placed = worker.place_actor_vertices_opencv(dummy_v, (-0.04, 1.08, 4.18), scale=0.8)
+    assert placed.shape == dummy_v.shape and np.isfinite(placed).all()
+    # Feet (min y in Y-up -> max y in OpenCV +Y down) sit at anchor_y = 1.08
+    assert abs(float(placed[0, :, 1].max()) - 1.08) < 1e-5, placed[0, :, 1]
+    assert float(placed[0, 1, 1]) < float(placed[0, 0, 1]), "head must sit above feet (-Y in OpenCV)"
 
     # 4. Vertex upsampling preserves endpoints and target shape.
     raw = np.stack([np.zeros((4, 3)), np.ones((4, 3)) * 2.0, np.ones((4, 3)) * 4.0], axis=0).astype(np.float32)

@@ -62,6 +62,45 @@ def compute_vertex_normals(vertices: np.ndarray, faces: np.ndarray) -> np.ndarra
     return vn
 
 
+def opencv_to_mitsuba_c2w_matrix(R_w2c: np.ndarray, t_w2c: np.ndarray) -> np.ndarray:
+    """Convert OpenCV `(R_w2c, t_w2c)` (`+X right, +Y down, +Z forward`) into a `4x4` Mitsuba `to_world` matrix.
+
+    Mitsuba's perspective camera uses `+X left (u=0), +Y up (v=0), +Z forward`, so
+    `p_mi_cam = diag(-1, -1, +1) @ p_cv_cam` (`det == +1`, strictly proper rotation).
+    """
+    R = np.asarray(R_w2c, dtype=np.float64)
+    t = np.asarray(t_w2c, dtype=np.float64).reshape(3)
+    origin = -(R.T @ t)
+    R_c2w_mi = R.T @ np.diag([-1.0, -1.0, 1.0])
+    M = np.eye(4, dtype=np.float64)
+    M[:3, :3] = R_c2w_mi
+    M[:3, 3] = origin
+    return M
+
+
+def place_actor_vertices_opencv(
+    verts_raw: np.ndarray,
+    anchor_xyz: tuple[float, float, float] | np.ndarray,
+    scale: float = 0.78,
+) -> np.ndarray:
+    """Map Y-up `+Z`-front ActionMeshV2 vertices `(T, V, 3)` into OpenCV world coords grounded at `anchor_xyz`.
+
+    Applies a proper `180°` X-axis rotation `(x, y, z)_yup -> (x, -y, -z)_cv` (`det == +1`) so the
+    actor's front faces `-Z` toward the OpenCV camera while feet rest at `anchor_xyz[1]`.
+    """
+    v = np.asarray(verts_raw, dtype=np.float32)
+    anchor = np.asarray(anchor_xyz, dtype=np.float32).reshape(3)
+    s = float(scale)
+    cx = float(np.median(v[:, :, 0]))
+    cz = float(np.median(v[:, :, 2]))
+    y_feet = float(np.percentile(v[:, :, 1].min(axis=1), 10))
+    out = np.empty_like(v, dtype=np.float32)
+    out[:, :, 0] = (v[:, :, 0] - cx) * s + anchor[0]
+    out[:, :, 1] = -(v[:, :, 1] - y_feet) * s + anchor[1]
+    out[:, :, 2] = -(v[:, :, 2] - cz) * s + anchor[2]
+    return out
+
+
 def build_floor_disc(
     cx: float,
     y_floor: float,
@@ -492,6 +531,203 @@ def _cmd_render(args: argparse.Namespace) -> int:
     return 0
 
 
+def _make_opencv_sensor(mi, R_w2c: np.ndarray, t_w2c: np.ndarray, fov_x_deg: float, width: int, height: int, spp: int):
+    M = opencv_to_mitsuba_c2w_matrix(R_w2c, t_w2c)
+    return mi.load_dict(
+        {
+            "type": "perspective",
+            "fov": float(fov_x_deg),
+            "fov_axis": "x",
+            "to_world": mi.ScalarTransform4f(M.tolist()),
+            "film": {
+                "type": "hdrfilm",
+                "width": int(width),
+                "height": int(height),
+                "pixel_format": "rgba",
+                "rfilter": {"type": "box"},
+            },
+            "sampler": {"type": "independent", "sample_count": int(spp)},
+        }
+    )
+
+
+def _verify_opencv_camera_lock(
+    mi,
+    R_w2c: np.ndarray,
+    t_w2c: np.ndarray,
+    intr: np.ndarray,
+    fov_x_deg: float,
+    width: int,
+    height: int,
+    probe_xyz: np.ndarray,
+) -> float:
+    fx, fy, cx, cy = [float(x) for x in intr]
+    pt = np.asarray(probe_xyz, dtype=np.float64)
+    p_cam = np.asarray(R_w2c, dtype=np.float64) @ pt + np.asarray(t_w2c, dtype=np.float64)
+    u_cv = fx * p_cam[0] / p_cam[2] + cx
+    v_cv = fy * p_cam[1] / p_cam[2] + cy
+    probe_scene = mi.load_dict(
+        {
+            "type": "scene",
+            "integrator": {"type": "aov", "aovs": "pp:position"},
+            "probe": {"type": "sphere", "center": pt.tolist(), "radius": 0.04, "bsdf": {"type": "diffuse"}},
+        }
+    )
+    sensor = _make_opencv_sensor(mi, R_w2c, t_w2c, fov_x_deg, width, height, spp=1)
+    img = np.asarray(mi.render(probe_scene, sensor=sensor, spp=1), dtype=np.float32)
+    hit = np.linalg.norm(img[..., 4:7], axis=-1) > 1e-3
+    if not bool(hit.any()):
+        raise RuntimeError("Shared-camera verification sphere fell outside sensor view")
+    ys, xs = np.nonzero(hit)
+    err = math.hypot((float(xs.mean()) + 0.5) - u_cv, (float(ys.mean()) + 0.5) - v_cv)
+    if err >= 1.5:
+        raise RuntimeError(f"OpenCV/Mitsuba shared-camera mismatch: {err:.2f} px >= 1.5 px")
+    return float(err)
+
+
+def _cmd_composite(args: argparse.Namespace) -> int:
+    try:
+        import drjit as dr
+        import mediapy as media
+        import mitsuba as mi
+    except ImportError as exc:
+        raise RuntimeError(f"ActionMeshV2 Z-compositing requires H3_ACTIONMESH_PYTHON: {exc}") from exc
+
+    t0 = time.perf_counter()
+    step("compositing 4d mesh into room surfels")
+    mi.set_variant(args.mi_variant)
+
+    gb = np.load(args.gbuffer)
+    room_clay = gb["room_clay"]
+    room_z = gb["room_z"].astype(np.float32)
+    R_all = gb["R_w2c"]
+    t_all = gb["t_w2c"]
+    intr_all = gb["intrinsics"]
+    fov_x_all = gb["fov_x_deg"]
+    light_dir = gb["light_dir_cv"].astype(np.float32)
+    light_dir /= max(float(np.linalg.norm(light_dir)), 1e-8)
+    anchor = gb["actor_anchor"].astype(np.float32)
+    fps = float(gb["fps"]) if "fps" in gb else 24.0
+
+    n_frames, h, w, _ = room_clay.shape
+    probe_pt = anchor + np.array([0.0, -0.5, 0.0], dtype=np.float32)
+    err0 = _verify_opencv_camera_lock(mi, R_all[0], t_all[0], intr_all[0], float(fov_x_all[0]), w, h, probe_pt)
+    err1 = _verify_opencv_camera_lock(mi, R_all[-1], t_all[-1], intr_all[-1], float(fov_x_all[-1]), w, h, probe_pt)
+
+    fern = np.load(args.verts)
+    verts_raw = fern["vertices"].astype(np.float32)
+    faces = fern["faces"].astype(np.uint32)
+    if int(verts_raw.shape[0]) != n_frames:
+        verts_raw = upsample_vertices(verts_raw, n_frames)
+    verts_cv = place_actor_vertices_opencv(verts_raw, anchor, scale=float(args.scale))
+
+    normals0 = compute_vertex_normals(verts_cv[0], faces)
+    mesh_props = mi.Properties()
+    mesh_props["bsdf"] = mi.load_dict({"type": "twosided", "bsdf": {"type": "diffuse"}})
+    mi_mesh = mi.Mesh(mesh_props)
+    mi_mesh.from_fields(faces=mi.TensorXu32(faces), positions=mi.TensorXf32(verts_cv[0]), normals=mi.TensorXf32(normals0))
+    scene = mi.load_dict(
+        {
+            "type": "scene",
+            "integrator": {"type": "aov", "aovs": "nn:sh_normal,pp:position"},
+            "mesh": mi_mesh,
+        }
+    )
+    params = mi.traverse(scene)
+
+    comp_frames = np.empty((n_frames, h, w, 3), dtype=np.uint8)
+    mask_frames = np.empty((n_frames, h, w, 3), dtype=np.uint8) if (args.mask_out or args.sheet) else None
+    occ_fracs: list[float] = []
+    z_bias = float(args.z_bias)
+
+    with dr.suspend_grad():
+        for i in range(n_frames):
+            if i > 0:
+                params["mesh.positions"] = mi.TensorXf32(verts_cv[i])
+                params["mesh.normals"] = mi.TensorXf32(compute_vertex_normals(verts_cv[i], faces))
+                params.update()
+
+            R = R_all[i]
+            t = t_all[i]
+            sensor = _make_opencv_sensor(mi, R, t, float(fov_x_all[i]), w, h, spp=int(args.spp))
+            img = np.asarray(mi.render(scene, sensor=sensor, spp=int(args.spp)), dtype=np.float32)
+            n_raw = img[..., 4:7]
+            p_world = img[..., 7:10]
+            n_norm = np.linalg.norm(n_raw, axis=-1)
+            hit = n_norm > 0.35
+
+            p_cam_z = p_world[..., 0] * R[2, 0] + p_world[..., 1] * R[2, 1] + p_world[..., 2] * R[2, 2] + t[2]
+            vis = hit & (p_cam_z > 0.15) & (p_cam_z < (room_z[i] + z_bias))
+            occ_fracs.append(float((hit & (~vis)).sum()) / float(max(int(hit.sum()), 1)))
+
+            cam_pos = -(R.T @ t)
+            to_cam = cam_pos.reshape(1, 1, 3) - p_world
+            to_cam /= np.maximum(np.linalg.norm(to_cam, axis=-1, keepdims=True), 1e-6)
+            n_unit = n_raw / np.maximum(n_norm[..., None], 1e-6)
+            ndv = (n_unit * to_cam).sum(axis=-1, keepdims=True)
+            n_unit = np.where(ndv < 0.0, -n_unit, n_unit)
+
+            ndotl = (n_unit * light_dir.reshape(1, 1, 3)).sum(axis=-1)
+            rim = np.clip(1.0 - np.abs(ndv[..., 0]), 0.0, 1.0) ** 2.5 * 0.10
+            shade = np.clip(0.30 + 0.60 * (0.5 + 0.5 * ndotl) + rim, 0.0, 1.0)
+            actor_rgb = np.repeat(shade[..., None], 3, axis=-1)
+            room_f = room_clay[i].astype(np.float32) / 255.0
+            a = np.where(vis, np.clip(n_norm, 0.0, 1.0), 0.0)[..., None]
+            comp_frames[i] = (np.clip(actor_rgb * a + room_f * (1.0 - a), 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8)
+            if mask_frames is not None:
+                m_u8 = np.where(vis, 255, 0).astype(np.uint8)
+                mask_frames[i] = np.repeat(m_u8[..., None], 3, axis=-1)
+
+    out_path = Path(args.out)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    media.write_video(str(out_path), comp_frames, fps=fps, crf=12)
+    if args.mask_out and mask_frames is not None:
+        mpath = Path(args.mask_out)
+        mpath.parent.mkdir(parents=True, exist_ok=True)
+        media.write_video(str(mpath), mask_frames, fps=fps, crf=12)
+    if args.sheet and mask_frames is not None:
+        from PIL import Image, ImageDraw
+
+        idxs = np.linspace(0, n_frames - 1, min(5, n_frames)).round().astype(int)
+        tw, th, bar = 360, int(round(360 * h / w)), 24
+        rows = [
+            ("Room MoGe-2 Clay Surfels (shared cam)", room_clay),
+            ("Z-Composite: Room Surfels + 4D Actor Clay", comp_frames),
+            ("Free Zero-SAM Visible-Actor 4D Mask (actor_z < room_z)", mask_frames),
+        ]
+        sheet_im = Image.new("RGB", (tw * len(idxs), (th + bar) * len(rows)), (14, 16, 20))
+        draw = ImageDraw.Draw(sheet_im)
+        for r, (lbl, arr) in enumerate(rows):
+            y0 = r * (th + bar)
+            draw.text((8, y0 + 5), lbl, fill=(235, 240, 250))
+            for c, idx in enumerate(idxs):
+                im = Image.fromarray(arr[int(idx)]).resize((tw, th), Image.Resampling.LANCZOS)
+                sheet_im.paste(im, (c * tw, y0 + bar))
+                tag = f"f{int(idx):03d} occ={occ_fracs[int(idx)] * 100:.1f}%" if r == 1 else f"f{int(idx):03d}"
+                draw.text((c * tw + 6, y0 + bar + 6), tag, fill=(255, 220, 80))
+        sp = Path(args.sheet)
+        sp.parent.mkdir(parents=True, exist_ok=True)
+        sheet_im.save(sp, quality=92)
+
+    print(
+        json.dumps(
+            {
+                "out": str(out_path),
+                "mask_out": str(args.mask_out) if args.mask_out else None,
+                "cam_err_f0_px": round(err0, 3),
+                "cam_err_last_px": round(err1, 3),
+                "actor_occluded_pct_mean": round(float(np.mean(occ_fracs)) * 100.0, 2),
+                "actor_occluded_pct_max": round(max(occ_fracs) * 100.0, 2),
+                "elapsed_s": round(time.perf_counter() - t0, 2),
+            },
+            ensure_ascii=False,
+        ),
+        flush=True,
+    )
+    step("done")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     sub = ap.add_subparsers(dest="command", required=True)
@@ -530,9 +766,22 @@ def main() -> int:
     pr.add_argument("--mi-variant", default="llvm_ad_rgb")
     pr.add_argument("--floor", action=argparse.BooleanOptionalAction, default=True)
 
+    pc = sub.add_parser("composite")
+    pc.add_argument("--gbuffer", required=True)
+    pc.add_argument("--verts", required=True)
+    pc.add_argument("--out", required=True)
+    pc.add_argument("--mask-out", default=None)
+    pc.add_argument("--sheet", default=None)
+    pc.add_argument("--scale", type=float, default=0.78)
+    pc.add_argument("--spp", type=int, default=4)
+    pc.add_argument("--z-bias", type=float, default=0.015)
+    pc.add_argument("--mi-variant", default="llvm_ad_rgb")
+
     args = ap.parse_args()
     if args.command == "lift":
         return _cmd_lift(args)
+    if args.command == "composite":
+        return _cmd_composite(args)
     return _cmd_render(args)
 
 

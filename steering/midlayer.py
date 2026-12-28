@@ -402,6 +402,7 @@ class MidLayerSteerSpec:
     protect_dialogue: bool = True
     layer_weighting: str = MIDLAYER_DEFAULT_LAYER_WEIGHTING
     erasure_strength: float = MIDLAYER_ERASURE_DEFAULT_STRENGTH
+    span_text: str = ""
 
     def is_active(self) -> bool:
         if not (self.vector and self.vector != "none"):
@@ -603,6 +604,26 @@ def _resolve_target_mode(requested: str, vec: MidLayerVector) -> str:
     return req
 
 
+def parse_span_phrases(span_text: str | Sequence[str] | None) -> tuple[str, ...]:
+    """Parse optional pipe- or newline-separated prompt substrings for span-scoped steering."""
+    if span_text is None:
+        return ()
+    if isinstance(span_text, str):
+        raw_parts = span_text.replace("\n", "|").split("|")
+    else:
+        raw_parts = []
+        for item in span_text:
+            raw_parts.extend(str(item or "").replace("\n", "|").split("|"))
+    out: list[str] = []
+    seen: set[str] = set()
+    for part in raw_parts:
+        clean = part.strip()
+        if clean and clean.lower() not in seen:
+            seen.add(clean.lower())
+            out.append(clean)
+    return tuple(out)
+
+
 def resolve_midlayer_row_mask(
     entries: Sequence[Any],
     tags: Sequence[int] | torch.Tensor,
@@ -610,6 +631,7 @@ def resolve_midlayer_row_mask(
     *,
     target: str = "scene_only",
     protect_dialogue: bool = True,
+    span_text: str | Sequence[str] = "",
 ) -> torch.BoolTensor:
     """Compute a `[L]` boolean row mask for mid-layer Qwen3-VL residual steering.
 
@@ -618,18 +640,29 @@ def resolve_midlayer_row_mask(
       - Vision rows (`tags == 0`) are ALWAYS `False`.
       - When `protect_dialogue=True`, `<d>...</d>` dialogue and `(S1)` speaker
         tokens are ALWAYS `False`.
+      - When `span_text` is non-empty, restricts steering strictly to tokens
+        overlapping the matched prompt substring(s) (failing safe to all-False
+        rather than global steering if no tokens match).
     """
     tag_t = torch.as_tensor(tags, dtype=torch.long).detach().cpu().flatten()
     L = int(tag_t.numel())
     if L == 0:
         return torch.zeros((0,), dtype=torch.bool)
 
+    phrases = parse_span_phrases(span_text)
     hf_tok = _spans.unwrap_hf_tokenizer(tokenizer_or_clip)
     decode_fn = (lambda ids: hf_tok.decode(ids, skip_special_tokens=False)) if hf_tok is not None else None
     try:
         expanded_ids = _spans.expand_token_ids(entries, tag_t)
         sm = _spans.spans(expanded_ids, tag_t, decode=decode_fn)
     except Exception as exc:
+        if phrases:
+            logger.warning(
+                "[h3-midlayer] span_text=%r could not resolve spans (%s); bypassing to avoid global bleed",
+                span_text,
+                exc,
+            )
+            return torch.zeros((L,), dtype=torch.bool)
         logger.warning("[h3-midlayer] span mask fallback (tags==1, row0=False): %s", exc)
         mask = (tag_t != 0).clone()
         if L > 0:
@@ -642,6 +675,25 @@ def resolve_midlayer_row_mask(
         mask = _spans.inference_mask(sm, target).clone()
     else:
         mask = _spans.inference_mask(sm, "scene_only").clone()
+
+    if phrases:
+        try:
+            p_mask, matched = _spans.phrase_token_mask(sm, phrases, tokenizer=hf_tok)
+        except Exception as exc:
+            logger.warning(
+                "[h3-midlayer] span_text=%r phrase matching failed (%s); bypassing to avoid global bleed",
+                span_text,
+                exc,
+            )
+            return torch.zeros((L,), dtype=torch.bool)
+        if not matched or not bool((mask & p_mask).any().item()):
+            logger.warning(
+                "[h3-midlayer] span_text=%r matched 0 steerable tokens (target=%s); bypassing steering for this spec",
+                span_text,
+                target,
+            )
+            return torch.zeros((L,), dtype=torch.bool)
+        mask = mask & p_mask
 
     if protect_dialogue:
         mask = mask & (~sm["dialogue"]) & (~sm["speaker"])
@@ -915,6 +967,7 @@ def midlayer_steer_context(
                         tags = torch.ones((seq_len,), dtype=torch.long)
                         tags[b0 : b0 + vis_len] = 0
 
+            span_text_spec = str(active[spec_idx][0].span_text or "").strip() if spec_idx < len(active) else ""
             if entries and tags is not None:
                 m = resolve_midlayer_row_mask(
                     entries,
@@ -922,6 +975,7 @@ def midlayer_steer_context(
                     clip,
                     target=target,
                     protect_dialogue=protect_dialogue,
+                    span_text=span_text_spec,
                 )
             elif entries and has_vision_dict:
                 # Multi-vision batch item without matching last_tags: protect all prefix/vision rows and
@@ -968,6 +1022,7 @@ def midlayer_steer_context(
                         clip,
                         target=target,
                         protect_dialogue=protect_dialogue,
+                        span_text=span_text_spec,
                     )[3:]
                     m = torch.zeros((seq_len,), dtype=torch.bool)
                     m[prefix_len:] = tail_mask
@@ -982,18 +1037,28 @@ def midlayer_steer_context(
                     )
                     m = torch.zeros((seq_len,), dtype=torch.bool)
             else:
-                if entries:
+                if span_text_spec:
                     logger.warning(
-                        "[h3-midlayer] batch item %d/%d token length mismatch (entries=%d, seq_len=%d) "
-                        "without token tags; falling back to all non-row0 rows",
+                        "[h3-midlayer] batch item %d/%d could not align tokens for span_text=%r; "
+                        "bypassing steering on this item to avoid global bleed",
                         b + 1,
                         batch_size,
-                        len(entries),
-                        seq_len,
+                        span_text_spec,
                     )
-                m = torch.ones((seq_len,), dtype=torch.bool)
-                if start_offset == 0 and seq_len > 0:
-                    m[0] = False
+                    m = torch.zeros((seq_len,), dtype=torch.bool)
+                else:
+                    if entries:
+                        logger.warning(
+                            "[h3-midlayer] batch item %d/%d token length mismatch (entries=%d, seq_len=%d) "
+                            "without token tags; falling back to all non-row0 rows",
+                            b + 1,
+                            batch_size,
+                            len(entries),
+                            seq_len,
+                        )
+                    m = torch.ones((seq_len,), dtype=torch.bool)
+                    if start_offset == 0 and seq_len > 0:
+                        m[0] = False
             rows_list.append(m)
 
         bm = torch.stack(rows_list, dim=0)
@@ -1334,6 +1399,7 @@ def condition_prompt_midlayer_context(
             clip,
             target=target,
             protect_dialogue=bool(spec.protect_dialogue),
+            span_text=str(spec.span_text or ""),
         )
         sliced = full_mask[start_offset : start_offset + suffix_len].clone()
         if int(sliced.numel()) != suffix_len:
@@ -2043,6 +2109,17 @@ if _comfy_io is not None:
                             "(default 0.35; 0.0 disables erasure; strength=0.0 with erasure_strength>0 runs pure Pole-A erasure)."
                         ),
                     ),
+                    _comfy_io.String.Input(
+                        "span_text",
+                        default="",
+                        optional=True,
+                        tooltip=(
+                            "Optional prompt substring(s) (pipe-separated, e.g. 'a man in a bright yellow raincoat') "
+                            "restricting L15..L36 steering strictly to those token spans at 1.0x cost. Chain multiple "
+                            "nodes with distinct span_text phrases for zero-bleed multi-subject steering in one pass. "
+                            "Leave empty to steer all rows selected by target."
+                        ),
+                    ),
                 ],
                 outputs=[
                     _comfy_io.Clip.Output(display_name="clip"),
@@ -2062,6 +2139,7 @@ if _comfy_io is not None:
             protect_dialogue=True,
             layer_weighting=MIDLAYER_DEFAULT_LAYER_WEIGHTING,
             erasure_strength=MIDLAYER_ERASURE_DEFAULT_STRENGTH,
+            span_text="",
         ):
             vec_name = str(vector or "none").strip()
             s = float(strength)
@@ -2077,6 +2155,7 @@ if _comfy_io is not None:
                     ),
                 ),
             )
+            span_clean = str(span_text or "").strip()
 
             is_bypass = (not vec_name or vec_name == "none" or (abs(s) < 1e-6 and er_scale < 1e-6))
             if is_bypass:
@@ -2097,6 +2176,7 @@ if _comfy_io is not None:
                 protect_dialogue=bool(protect_dialogue),
                 layer_weighting=lw_mode,
                 erasure_strength=er_scale,
+                span_text=span_clean,
             )
             steered_clip = apply_midlayer_to_clip(clip, spec)
             n_active = len(get_clip_midlayer_specs(steered_clip))
@@ -2106,11 +2186,12 @@ if _comfy_io is not None:
                 er_telemetry = "0.00"
             else:
                 er_telemetry = f"{er_scale:.2f}"
+            span_bit = f" span={span_clean!r}" if span_clean else ""
             info = (
                 f"midlayer steer: {loaded.name} strength={s:+.2f} "
                 f"layers=L{lo}..L{hi} target={resolved_target} "
                 f"protect_dialogue={bool(protect_dialogue)} "
-                f"weighting={lw_mode} erasure={er_telemetry} stack={n_active}"
+                f"weighting={lw_mode} erasure={er_telemetry}{span_bit} stack={n_active}"
             )
             logger.info("[h3-midlayer] %s", info)
             return _comfy_io.NodeOutput(steered_clip, info)
